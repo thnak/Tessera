@@ -12,10 +12,10 @@
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <expected>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>

@@ -5,6 +5,7 @@
 // the report JSON. The set/restyle/undo half is scene_canvas_override_tests.cpp.
 
 #include "scene_canvas_override_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -223,9 +224,10 @@ int main() {
     test_validate_override();
     test_override_report_json();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_override_commit: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_override_commit: " << failures()
+                                << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_override_commit: ok\n";
+    tessera::testing::out() << "scene_canvas_override_commit: ok\n";
     return 0;
 }

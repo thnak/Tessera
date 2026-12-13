@@ -9,6 +9,7 @@
 #include "tessera/appfw/background_job_fake.hpp"
 #include "tessera/appfw/background_job_host.hpp"
 #include "tessera/appfw/service_runner.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 
@@ -281,6 +282,6 @@ int main() {
     if (!ok || appfw_task_test::failures != 0) {
         return 1;
     }
-    std::cout << "appfw_background_job: ok\n";
+    tessera::testing::out() << "appfw_background_job: ok\n";
     return 0;
 }

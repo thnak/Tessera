@@ -10,10 +10,10 @@
 
 #include "tessera/appfw/permission_fake.hpp"
 #include "tessera/appfw/permission_service.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -29,14 +29,14 @@ inline int failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
     return condition;
 }
 
 inline void note_case(std::string_view name) {
-    std::cerr << "case: " << name << "\n";
+    tessera::testing::err() << "case: " << name << "\n";
 }
 
 // The whole deterministic stack for one case: a manual clock, a completion queue, the fake back end

@@ -7,6 +7,7 @@
 #include "mcp_test_support.hpp"
 #include "session.hpp"
 #include "stdio_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
 #include <string>
@@ -134,7 +135,7 @@ int main() {
     test_stop_flag_is_observed();
     test_rejected_frame_is_answered();
     if (mcp_test::failures == 0) {
-        std::cout << "mcp_call: ok\n";
+        tessera::testing::out() << "mcp_call: ok\n";
     }
     return mcp_test::failures == 0 ? 0 : 1;
 }

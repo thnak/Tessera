@@ -14,6 +14,7 @@
 #include "preview_tools.hpp"
 #include "scene_canvas_inspect.hpp"
 #include "scene_prepare.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -243,7 +244,7 @@ int main() {
     test_refusals();
     test_deterministic_and_redacted();
     if (mcp_test::failures == 0) {
-        std::cout << "mcp_query: ok\n";
+        tessera::testing::out() << "mcp_query: ok\n";
     }
     return mcp_test::failures == 0 ? 0 : 1;
 }

@@ -18,6 +18,7 @@
 #include "tessera/appfw/i18n_locale.hpp"
 #include "tessera/appfw/i18n_service.hpp"
 #include "tessera/appfw/i18n_text.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -29,7 +30,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -63,7 +63,7 @@ inline int g_failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_i18n: " << message << "\n";
+        tessera::testing::err() << "appfw_i18n: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -93,9 +93,9 @@ inline LocaleTableConfig table_config(std::string_view fallback = "en",
 // ends the test binary with a message instead of returning a value no assertion could interpret. It
 // is deterministic: the fixture data is constant.
 [[noreturn]] inline void fixture_failed(std::string_view what, std::string_view detail) {
-    std::cerr << "appfw_i18n: fixture failed: " << what << "\n";
+    tessera::testing::err() << "appfw_i18n: fixture failed: " << what << "\n";
     if (!detail.empty()) {
-        std::cerr << "  " << detail << "\n";
+        tessera::testing::err() << "  " << detail << "\n";
     }
     std::exit(1);
 }

@@ -9,12 +9,12 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/path/path_texture_cache.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <expected>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -29,7 +29,7 @@ namespace rhi = tessera::rendering::rhi;
 
 [[nodiscard]] inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "path_texture_cache: " << message << "\n";
+        tessera::testing::err() << "path_texture_cache: " << message << "\n";
     }
     return condition;
 }

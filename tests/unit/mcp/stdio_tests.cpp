@@ -9,6 +9,7 @@
 #include "mcp_test_support.hpp"
 #include "session.hpp"
 #include "stdio_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -163,7 +164,7 @@ int main() {
     test_malformed_line_is_answered();
     test_crlf_and_eof_tail();
     if (mcp_test::failures == 0) {
-        std::cout << "mcp_stdio: ok\n";
+        tessera::testing::out() << "mcp_stdio: ok\n";
     }
     return mcp_test::failures == 0 ? 0 : 1;
 }

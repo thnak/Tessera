@@ -9,6 +9,7 @@
 // Deterministic: UNORM target, AA disabled (golden config), exact byte comparison.
 
 #include "clip_shape_scene.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <vector>
@@ -82,6 +83,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "polygon_clip: ok\n";
+    tessera::testing::out() << "polygon_clip: ok\n";
     return 0;
 }

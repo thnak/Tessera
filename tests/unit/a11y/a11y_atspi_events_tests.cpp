@@ -4,6 +4,7 @@
 // and the event factories the scene code posts.
 
 #include "a11y_dbus_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_events.hpp"
 
 #include <array>
@@ -228,6 +229,6 @@ int main() {
     if (!announcement_event()) {
         return 9;
     }
-    std::cout << "a11y_atspi_events: ok\n";
+    tessera::testing::out() << "a11y_atspi_events: ok\n";
     return 0;
 }

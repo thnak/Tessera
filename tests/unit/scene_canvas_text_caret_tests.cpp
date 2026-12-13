@@ -6,6 +6,7 @@
 // with the field's own box, never with a constant that a different font would move.
 
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "wasm_canvas_support.hpp"
@@ -254,9 +255,9 @@ int main() {
     test_double_and_triple_click_select_word_and_value();
     test_press_elsewhere_and_composition_leave_the_caret();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_text_caret: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_text_caret: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_text_caret: ok\n";
+    tessera::testing::out() << "scene_canvas_text_caret: ok\n";
     return 0;
 }

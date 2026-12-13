@@ -7,8 +7,8 @@
 #pragma once
 
 #include "tessera/appfw/observable.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -24,7 +24,7 @@ inline int failures = 0;
 // (a `std::to_string` result) may allocate, so those checks stay outside a measured window.
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "appfw_observable: " << message << "\n";
+        tessera::testing::err() << "appfw_observable: " << message << "\n";
         ++failures;
     }
     return condition;

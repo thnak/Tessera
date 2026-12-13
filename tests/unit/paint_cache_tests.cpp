@@ -7,6 +7,7 @@
 // random ids: the scene is built by hand and the sink records every call verbatim.
 
 #include "paint_cache_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 namespace paint_cache_test {
@@ -331,9 +332,9 @@ int main() {
     ok = paint_cache_test::test_determinism() && ok;
 
     if (!ok) {
-        std::cerr << "paint_cache: failed\n";
+        tessera::testing::err() << "paint_cache: failed\n";
         return 1;
     }
-    std::cout << "paint_cache: ok\n";
+    tessera::testing::out() << "paint_cache: ok\n";
     return 0;
 }

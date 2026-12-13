@@ -3,6 +3,7 @@
 // Randomized edits for the Yoga clean-children tests: after every step the incrementally edited
 // tree must have the same boxes as one built from scratch with the same final state.
 
+#include "tessera/testing/err_stream.hpp"
 #include "yoga_clean_children_fixture.hpp"
 
 namespace yct {
@@ -143,8 +144,8 @@ void fuzz(unsigned seed, std::size_t steps) {
             }
         }
         if (!matches_fresh(live, spec)) {
-            std::cerr << "FAIL: fuzz seed " << seed << " step " << step
-                      << " differs from a fresh layout\n";
+            tessera::testing::err() << "FAIL: fuzz seed " << seed << " step " << step
+                                    << " differs from a fresh layout\n";
             ++failures;
             break;
         }
