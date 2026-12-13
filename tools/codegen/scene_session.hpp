@@ -435,8 +435,8 @@ private:
         FormState() = default;
         FormState(const FormState&) = delete;
         FormState& operator=(const FormState&) = delete;
-        FormState(FormState&&) = default;
-        FormState& operator=(FormState&&) = default;
+        FormState(FormState&&) = delete;
+        FormState& operator=(FormState&&) = delete;
         SceneFormBinding binding;
         std::optional<tessera::ui::forms::Form> controller;
         bool errors_visible = false;
