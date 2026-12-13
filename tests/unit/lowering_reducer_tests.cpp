@@ -324,6 +324,56 @@ void test_parameter_shadows_a_same_named_state_cell() {
     }
 }
 
+void test_spread_case_with_computed_field() {
+    // `{...state, count: state.count + 1}` in a case body is a record update whose field is
+    // computed from the cell it updates; it previously failed on the literal path.
+    const std::string source =
+        "type CounterState = { count: int; label: string };\n"
+        "type CounterAction = { type: \"increment\" } | { type: \"reset\" };\n"
+        "function reduce(state: CounterState, action: CounterAction): CounterState {\n"
+        "  switch (action.type) {\n"
+        "    case \"increment\":\n"
+        "      return { ...state, count: state.count + 1 };\n"
+        "    case \"reset\":\n"
+        "      return { count: 0, label: \"start\" };\n"
+        "  }\n"
+        "}\n"
+        "function A() {\n"
+        "  const [state, dispatch] = useReducer(reduce, { count: 0, label: \"start\" });\n"
+        "  return <View/>;\n"
+        "}\n";
+    std::string error;
+    const std::optional<lowering::LoweredModule> lowered = lower_module(source, error);
+    check(lowered.has_value(), "a spread case with a computed field lowers: " + error);
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* component = component_of(*lowered);
+    if (component == nullptr || component->handlers.empty()) {
+        check(false, "the spread case handler is lowered");
+        return;
+    }
+    const ir::Action& action = component->handlers.front().actions.front();
+    check(action.value != nullptr && action.value->kind == ir::ExprKind::RecordUpdate,
+          "the case value is a record update");
+    if (action.value == nullptr || action.value->kind != ir::ExprKind::RecordUpdate) {
+        return;
+    }
+    check_eq(action.value->id, "state::state", "the update names the reducer cell as its base");
+    check(action.value->fields.size() == 1, "only the written member is present");
+    if (action.value->fields.size() == 1 && action.value->fields[0].value) {
+        const ir::Expr& field = *action.value->fields[0].value;
+        check(field.kind == ir::ExprKind::Binary && !field.operands.empty() && field.operands[0] &&
+                  field.operands[0]->kind == ir::ExprKind::Ref,
+              "the computed field reads a ref");
+        if (field.kind == ir::ExprKind::Binary && !field.operands.empty() && field.operands[0] &&
+            field.operands[0]->kind == ir::ExprKind::Ref) {
+            check_eq(field.operands[0]->id, "state::state.count",
+                     "the computed field reads the cell's count");
+        }
+    }
+}
+
 void test_a_payload_dispatch_is_refused() {
     // The dispatch table is keyed by the `type` literal, so a payload has nowhere to go.
     std::string error;
@@ -346,6 +396,7 @@ int main() {
     test_parameter_spelling_is_bound_by_identity();
     test_two_reducers_bind_their_own_parameters();
     test_parameter_shadows_a_same_named_state_cell();
+    test_spread_case_with_computed_field();
     test_a_payload_dispatch_is_refused();
     return finish("lowering reducer tests");
 }

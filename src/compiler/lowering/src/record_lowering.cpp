@@ -246,8 +246,17 @@ ir::ExprPtr lower_record_update(RecordLoweringState& state, const jsx::Expr& obj
                         property.key_span);
             return nullptr;
         }
-        ir::ExprPtr value =
-            lower_field_value(state, *property.value, *member, record.name, records);
+        // Mirror `lower_record_value`'s dispatch: literal, nested-record and array-literal fields
+        // take the literal path, anything else (a computed `{ ...state, count: state.count + 1 }`
+        // field) is a pure expression of the member type. Without this the literal path reported
+        // a misleading `TESSERA_IR_LITERAL` at the spread. Literal fields keep their exact
+        // lowering, so existing record-update output is unchanged.
+        ir::ExprPtr value;
+        if (is_literal_field_value(*property.value)) {
+            value = lower_field_value(state, *property.value, *member, record.name, records);
+        } else {
+            value = lower_expression_field(state, *property.value, *member, record.name);
+        }
         if (!value) {
             return nullptr;
         }
