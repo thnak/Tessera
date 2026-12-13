@@ -1,25 +1,35 @@
-# Building a native app
+#Building a native app
 
-How the Notes sample ([`samples/notes`](../../samples/notes/README.md)) is put together, and where a
-complete native app still has to work around the framework. Everything here runs on the shipped
-pipeline: TSX, `tessera_codegen`, C++, the native window driver (Vulkan). No Wasm, no Studio.
+How the Notes sample([`samples / notes`](../../ samples / notes / README.md)) is put together,
+    and where a complete native app still has to work around the framework.Everything here runs on the shipped pipeline : TSX, `tessera_codegen`,
+    C++, the native window driver(Vulkan).No Wasm,
+    no Studio.
 
-## What the app does
+        ##What the app does
 
-Notebooks (nested) and tags in a sidebar; pinned notes; sort (updated, created, title), a pinned-only
-filter and a tag filter; multi-select with bulk pin, move and trash; undo and redo of edits (a coalescing
-history); a markdown-lite preview (headings, bullets, bold); per-note created and updated stamps, word and
-character counts; a trash with restore and delete for good; JSON export and import through Storage; search
-with highlighted matches; a settings page whose options persist (theme, language en/vi, text size, default
-notebook, sort, pinned-only); inline confirmations; hotkeys (Ctrl+N, Ctrl+S, Ctrl+F, Delete, Ctrl+Z, Ctrl+Y,
-arrows, Space, Ctrl+A, Esc); a status bar with the save state; an accessible name on every control; a
-single-pane layout under 760px; an empty-state hint on first launch; `--seed N` to fill a virtual list.
+        Notebooks(nested) and
+        tags in a sidebar;
+pinned notes;
+sort(updated, created, title), a pinned - only filter and a tag filter;
+multi - select with bulk pin, move and trash;
+undo and redo of edits(a coalescing history);
+a markdown - lite preview(headings, bullets, bold);
+per - note created and updated stamps, word and character counts; a trash with restore and delete for good;
+JSON export and import through Storage;
+search with highlighted matches;
+a settings page whose options persist(theme, language en / vi, text size, default notebook, sort,
+                                      pinned - only);
+inline confirmations;
+hotkeys(Ctrl + N, Ctrl + S, Ctrl + F, Delete, Ctrl + Z, Ctrl + Y, arrows, Space, Ctrl + A, Esc);
+a status bar with the save state;
+an accessible name on every control;
+a single - pane layout under 760px;
+an empty - state hint on first launch;
+`--seed N` to fill a virtual list.
 
-## Shape of the app
+    ##Shape of the app
 
-| Piece | Where | What it shows |
-| --- | --- | --- |
-| Screens | `ui/*.tsx` | `Routes`/`Route`/`Outlet`/`NavLink` (`/notebook/:id/note/:nid`), `VirtualList`, `Tabs`, `Chip`, `Banner`, `useHotkeys`, `useThemeState`, `t()` |
+    | Piece | Where | What it shows | | -- -| -- -| -- -| | Screens | `ui/*.tsx` | `Routes`/`Route`/`Outlet`/`NavLink` (`/notebook/:id/note/:nid`), `VirtualList`, `Tabs`, `Chip`, `Banner`, `useHotkeys`, `useThemeState`, `t()` |
 | Model | `src/model.*`, `markdown.*`, `history.hpp`, `transfer.*`, `seed.*` | pure C++: library, filters, search, markdown runs, undo history, JSON, seed data |
 | Service | `ui/services.json`, `src/notes_service.*`, `notes_editor.cpp`, `notes_actions.cpp` | observables (`rows`, `folders`, `tags`, `blocks`, `current`, `info`) and the manifest methods the TSX calls |
 | Store | `ui/store.tsx` | a zustand-shaped store for UI prefs (theme, language, text size) |
@@ -55,7 +65,7 @@ cmake --build --preset dev
 
 | Need | Workaround | Gap |
 | --- | --- | --- |
-| Clickable rows | a `ListRow` component; its click passes the row id and Ctrl to `pick_id` | #1239 |
+| Clickable rows | a `ListRow` component; its click passes the row id and Ctrl to `pick_id` (a row handler may also read the loop record's fields directly, #1239) | — |
 | More than 4096 rows | the generated geometry now grows to 1048576; the notes service may lift its cap | #1244 |
 | Confirmation dialog | inline confirm row driven by `ask()`/`confirm()` | #1248 |
 | Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
@@ -70,7 +80,7 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 
 | Gap | Issue |
 | --- | --- |
-| A list item template cannot close over a loop record or take a dynamic class | [#1239](https://github.com/thnak/Tessera/issues/1239), [#1240](https://github.com/thnak/Tessera/issues/1240) |
+| A list item template cannot take a dynamic class | [#1240](https://github.com/thnak/Tessera/issues/1240) |
 | Handler argument papercuts | [#1222](https://github.com/thnak/Tessera/issues/1222) |
 | Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
 | Multi-component layout: developer classes live in `--out` | [#1224](https://github.com/thnak/Tessera/issues/1224), [#1237](https://github.com/thnak/Tessera/issues/1237) |
@@ -117,6 +127,6 @@ Fixed directly while building the sample:
 
 ## What a complete-app author still cannot do
 
-- Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240).
+- Give a row a dynamic class (#1240). Closing over a loop record's fields in a row handler works (#1239): `onClick={() => open(n.id)}` and a component's `onOpen={() => open(n.id)}` both capture only the read fields.
 - Load a locale or persist a store without hand-written glue (#1226, #1227).
 - Submit a field with Enter, open a modal or pick a file (#1246, #1248, #1247).

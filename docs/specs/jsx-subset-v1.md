@@ -1,24 +1,33 @@
-# JSX/TSX subset v1
+#JSX / TSX subset v1
 
-Status: proposed (Big Step C, defined in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step)).
-Decision records: [ADR-036](../../decisions/ADR-036-own-jsx-frontend-and-react-like-model.md) (own
-JSX/TSX front end; React-like model) and [ADR-037](../../decisions/ADR-037-self-contained-wasm-designer.md)
-(self-contained Wasm designer).
+Status : proposed(Big Step C, defined in[AGENTS.md](../../ AGENTS.md #big - steps - group - work -
+                                                    dont - micro - step))
+             .Decision records
+    : [ADR - 036](../../ decisions / ADR - 036 - own - jsx - frontend - and - react - like -
+                  model.md)(own JSX / TSX front end;
+                            React -
+                            like model) and [ADR - 037](../../ decisions / ADR - 037 - self -
+                                                        contained - wasm -
+                                                        designer.md)(self - contained Wasm designer)
+             .
 
-This document is the normative definition of the source language that the Tessera front end accepts.
-Anything not accepted here is a compile error (section 12). It does not define what the accepted
-constructs mean at run time; that is defined in [`component-model-v1.md`](component-model-v1.md) and
-[`ir-v1.md`](ir-v1.md).
+      This document is the normative definition of the source language that the Tessera front end
+      accepts.Anything not accepted here is a compile error(section 12)
+             .It does not define what the accepted constructs mean at run time;
+that is defined in[`component - model - v1.md`](component - model - v1.md) and[`ir - v1.md`](ir -
+                                                                                             v1.md)
+        .
 
-## 0. How to read this document
+    ##0. How to read this document
 
-### 0.1 Terms
+    ## #0.1 Terms
 
-| Term | Meaning in this document |
-|---|---|
-| Front end | The Tessera lexer, parser and analyzer that turn source text into an AST and then IR ([`compiler.md`](../design/compiler.md) section 3) |
-| AST | Abstract syntax tree: the parser output (section 16). It never reaches code generation |
-| IR | The intermediate representation defined in [`ir-v1.md`](ir-v1.md); the only input to code generation |
+    | Term | Meaning in this document | | -- -| -- -| | Front end | The Tessera lexer,
+    parser and analyzer that turn source text into an AST and then
+        IR([`compiler.md`](../ design / compiler.md) section 3) |
+        | AST
+        | Abstract syntax tree : the parser output(section 16).It never reaches code generation |
+        | IR | The intermediate representation defined in[`ir - v1.md`](ir - v1.md); the only input to code generation |
 | Subset | The part of JSX/TSX defined here |
 | Component | A function that returns JSX and follows section 6 |
 | Intrinsic | A built-in element such as `View` (section 11) |
@@ -26,34 +35,51 @@ constructs mean at run time; that is defined in [`component-model-v1.md`](compon
 | Setter | The second value returned by `useState`, for example `setCount` |
 | Handler | A function value passed to an event prop or to an effect (section 9) |
 | Native handler | A handler whose run-time behavior is developer-written C++ in the developer-owned component class, announced by a `// Note: bind::<id>` comment (section 9.3). The bind id names a required member of that class ([ADR-040](../../decisions/ADR-040-generated-base-and-developer-class.md)) |
-| Preview body | The TypeScript body of a native handler; the browser designer runs it because it cannot run C++ (section 9.3) |
-| Span | A source location: file, byte offset and length, and 1-based start and end line and column (section 13.2) |
+| Preview body | The TypeScript body of a native handler;
+the browser designer runs it because it cannot run C++(section 9.3) | | Span
+    | A source location : file,
+    byte offset and length,
+    and 1 - based start and end line and column(section 13.2) |
 
-The rest of the vocabulary is in the [glossary](../reference/glossary.md).
+        The rest of the vocabulary is in the[glossary](../ reference / glossary.md)
+            .
 
-The specs this one depends on are indexed in [`docs/README.md`](../README.md). The ones a reader of
-this document needs most: [`component-model-v1.md`](component-model-v1.md) (component, hook, props,
-event and lifecycle semantics), [`ir-v1.md`](ir-v1.md) (the IR this document lowers to),
-[`compiler.md`](../design/compiler.md) (the stages, and "Tier 1" versus "Tier 2"),
-[`stylesheet-v1.md`](stylesheet-v1.md) (`style` and `className` values) and
-[`custom-hooks-v1.md`](custom-hooks-v1.md) (a project-declared `use...` function).
-## 1. Purpose and non-goals
+        The specs this one depends on are indexed in[`docs / README.md`](../ README.md)
+            .The ones a reader of this document needs most
+    : [`component - model - v1.md`](component - model - v1.md)(component, hook, props,
+                                                               event and lifecycle semantics),
+    [`ir - v1.md`](ir - v1.md)(the IR this document lowers to),
+    [`compiler.md`](../ design / compiler.md)(the stages, and "Tier 1" versus "Tier 2"),
+    [`stylesheet - v1.md`](stylesheet - v1.md)(`style` and `className` values) and [`custom -
+                                                                                    hooks - v1.md`](
+        custom - hooks - v1.md)(a project - declared `use...` function)
+            .##1. Purpose and non
+        - goals
 
-Purpose: let React/TypeScript developers write UI in familiar syntax while keeping the language small
-enough to parse, analyze statically, lower to IR and run in the designer without a JavaScript
-engine ([ADR-036](../../decisions/ADR-036-own-jsx-frontend-and-react-like-model.md)).
+              Purpose : let React
+                        /
+                        TypeScript developers write UI in familiar syntax
+                        while keeping the language small enough to parse,
+    analyze statically,
+    lower to IR and run in the designer without a JavaScript
+            engine([ADR - 036](../../ decisions / ADR - 036 - own - jsx - frontend - and - react -
+                               like - model.md))
+                .
 
-Non-goals:
-- Running arbitrary TypeScript or JavaScript. There is no JavaScript runtime in a production app or
-  in the designer ([ADR-024](../../decisions/ADR-024-native-first-boundaries.md)).
-- Type checking. Types are parsed and used to lower values to IR types (section 5); the front end
-  does not implement TypeScript's type system and never reports TypeScript type errors.
-- Compatibility with existing React code. Such code compiles only if it already stays inside this
-  subset.
+            Non
+            - goals : -Running arbitrary TypeScript
+        or JavaScript.There is no JavaScript runtime in a production app or
+        in the designer([ADR - 024](../../ decisions / ADR - 024 - native - first - boundaries.md))
+                .-
+            Type checking.Types are parsed and used to lower values to IR types(section 5);
+the front end
+            does not implement TypeScript's type system and never reports TypeScript type errors. -
+        Compatibility with existing React
+            code.Such code compiles only if it already stays inside this subset.
 
-## 2. Source files
+        ##2. Source files
 
-- Extensions: `.tsx` and `.jsx`. Both use the same grammar; type annotations in `.jsx` are an error
+        - Extensions : `.tsx` and `.jsx`.Both use the same grammar; type annotations in `.jsx` are an error
   (`TESSERA_JSX_SUBSET_TYPES`).
 - Encoding: UTF-8. A leading byte order mark is ignored. Invalid UTF-8 is an error.
 - Line endings: LF and CRLF are both accepted and are one line break for spans. A lone CR is an
@@ -82,7 +108,9 @@ Non-goals:
 |---|---|---|
 | Number | decimal integer or decimal with fraction and optional exponent: `0`, `42`, `0.5`, `1e3` | No hex/octal/binary, no numeric separators (`1_000`), no BigInt suffix. Unary minus is an operator, not part of the literal |
 | String | `"..."` or `'...'` | Escapes: `\\ \" \' \n \r \t \uXXXX \u{X...}`. A raw line break inside a string is an error |
-| Template | `` `text ${expr} text` `` | Each `${}` holds a pure expression; no tagged templates |
+| Template | `` `text ${expr} text` `` | Each `${}
+` holds a pure expression;
+no tagged templates |
 | Boolean | `true`, `false` | |
 | Null | `null` | Only as a ref initial value and in comparisons allowed by section 8 |
 
@@ -92,35 +120,55 @@ section 8.3.
 
 ### 3.3 Punctuators and automatic semicolon insertion
 
-`( ) { } [ ] < > </ /> , ; : . ... => = ? ?? ?. + - * / % == != === !== < <= > >= && || ! `` ` `` `${`.
-`==` and `!=` are lexed so they can be rejected with a suggestion to use `===` and `!==`
-(section 8.2). `??` and `?.` are accepted over an `optional<T>` (section 8.2). All other JavaScript
-operators (`++ -- += ** & | ^ ~ << >> >>>`, comma operator) are lexed and rejected (section 12).
+`( ) { } [ ] < > </ /> , ; : . ... => = ? ?? ?. + - * / % == != === !== < <= > >= && || ! `` ` `` `${
+    `.
+`==` and `!=` are lexed so they can be rejected with a suggestion to use `== =` and `!=
+        =` (section 8.2). `
+        ? ?` and `?.` are accepted over an `optional<T>` (section 8.2)
+                           .All other JavaScript operators(`++--+= **&| ^~<< >>>>>`, comma operator)
+                               are lexed and
+                       rejected(section 12)
+                           .
 
-Automatic semicolon insertion is not supported in V1: every statement ends with `;`. A missing `;` is
-reported at the end of the previous token with the suggested fix "insert `;`". This is a design choice
-to keep the grammar unambiguous. The project owner decided this.
+                       Automatic semicolon insertion is not supported in V1
+                  : every statement ends with `;
+    `.A missing `;
+    ` is reported at the end of the previous token with the suggested fix
+        "insert `;`".This is a design choice to keep the grammar
+            unambiguous.The project owner decided this.
 
-## 4. Module structure
+        ##4. Module structure
 
-A file is a sequence of top-level items in any order:
+            A file is a sequence of top -
+        level items in any order :
 
-```ebnf
-Module        = { Import | ReExport | TypeAlias | ComponentDecl | ConstDecl } ;
-Import        = "import" [ "type" ] NamedImports "from" STRING ";"
-              | "import" IDENT "from" STRING ";"   (* STRING must end in ".module.css" *)
-              | "import" "React" "from" "\"react\"" ";"
-              | "import" "*" "as" "React" "from" "\"react\"" ";"
-              | "import" STRING ";" ;
-NamedImports  = "{" [ ImportName { "," ImportName } [ "," ] ] "}" ;
-ImportName    = IDENT [ "as" IDENT ] ;
-ReExport      = "export" "type" "{" [ ImportName { "," ImportName } [ "," ] ] "}"
-                [ "from" STRING ] ";" ;
-TypeAlias     = [ "export" ] "type" IDENT "=" TypeExpr ";" ;
-ComponentDecl = [ "export" [ "default" ] ] "function" IDENT "(" [ Param ] ")" [ ":" TypeExpr ] Block
-              | [ "export" ] "const" IDENT "=" ArrowComponent ";" ;
-ArrowComponent = "(" [ Param ] ")" "=>" ( Block | JsxElement ) ;
-ConstDecl     = [ "export" ] "const" IDENT [ ":" TypeExpr ] "=" PureExpr ";" ;
+```ebnf Module = {Import | ReExport | TypeAlias | ComponentDecl | ConstDecl};
+    Import = "import"["type"] NamedImports "from" STRING ";" |
+             "import" IDENT "from" STRING ";"(*STRING must end in ".module.css" *) |
+             "import"
+             "React"
+             "from"
+             "\"react\""
+             ";" |
+             "import"
+             "*"
+             "as"
+             "React"
+             "from"
+             "\"react\""
+             ";" |
+             "import" STRING ";";
+    NamedImports = "{"[ImportName{"," ImportName}[","]] "}";
+    ImportName = IDENT["as" IDENT];
+    ReExport = "export"
+               "type"
+               "{"[ImportName{"," ImportName}[","]] "}"["from" STRING] ";";
+    TypeAlias = ["export"] "type" IDENT "=" TypeExpr ";";
+    ComponentDecl = ["export"["default"]] "function" IDENT "("[Param] ")"[":" TypeExpr] Block |
+                    ["export"] "const" IDENT "=" ArrowComponent ";";
+    ArrowComponent = "("[Param] ")"
+                                "=>"(Block | JsxElement);
+    ConstDecl = ["export"] "const" IDENT[":" TypeExpr] "=" PureExpr ";";
 ```
 
 Rules:
@@ -133,16 +181,26 @@ Rules:
   - `from "tessera"` imports built-in intrinsics and hooks (for example `useState`, `View`,
     `CustomElement`). Library components such as `Field` and `Form` are not built in: importing one
     from `"tessera"` is `TESSERA_IR_UNSUPPORTED` naming `tessera-ui`. `from "react"` is accepted for hooks, `lazy` and `Suspense`, as an alias of `"tessera"`;
-    `const X = lazy(() => import("./X"))` is the import `{ X } from "./X"` ([`pending-ui-v1.md`](pending-ui-v1.md) section 7; other forms are `TESSERA_REACT_UNSUPPORTED_API`).
-  - **`import React from "react"` and `import * as React from "react"` are accepted and ignored**
-    (ADR-066 item 1): the automatic JSX runtime means the binding is never read, so a port that keeps
-    the import compiles. Any other default or namespace import stays `TESSERA_JSX_SUBSET_IMPORT`.
-  - `from "./X"` or `from "../X"` imports a component, type or constant exported by another source
-    file of the project (extension omitted). Absolute paths are errors.
-  - `from "pkg"` or `from "pkg/Sub"` resolves through a package root configured in `tessera.json`
-    `packages` ([`project-config-v1.md`](project-config-v1.md)): `"pkg"` is `<root>/index` and
-    `"pkg/Sub"` is `<root>/Sub`, extensions omitted like a relative import. A bare specifier with
-    no package root is `TESSERA_IR_UNSUPPORTED` naming the specifier; a configured root without the
+`const X = lazy(() = > import("./X"))` is the import `{X} from
+               "./X"` ([`pending - ui - v1.md`](pending - ui - v1.md) section 7;
+                       other forms are `TESSERA_REACT_UNSUPPORTED_API`)
+                   .-
+               **`import React from "react"` and `import * as React from "react"` are accepted and
+           ignored * *(ADR - 066 item 1)
+    : the automatic JSX runtime means the binding is never read,
+       so a port that keeps the import compiles.Any other default or
+           namespace import stays `TESSERA_JSX_SUBSET_IMPORT`.- `from "./X"` or `from
+           "../X"` imports a component,
+       type or
+           constant exported by another source file of the project(extension omitted)
+                   .Absolute paths are errors.- `from
+               "pkg"` or `from "pkg/Sub"` resolves through a package root configured
+                                     in `tessera.json`
+    `packages` ([`project - config - v1.md`](project - config - v1.md))
+    : `"pkg"` is `<root> / index` and
+    `"pkg/Sub"` is `<root> / Sub`,
+       extensions omitted like a relative import.A bare specifier with no package root
+           is `TESSERA_IR_UNSUPPORTED` naming the specifier; a configured root without the
     named file is `TESSERA_IR_UNRESOLVED`. `"tessera"` and `"react"` stay built in and are never
     captured by a package root of the same name. A package entry that declares a `version` is
     checked against the root's `tessera-package.json` before compilation (`TESSERA_PACKAGE_VERSION`,
@@ -153,7 +211,7 @@ Rules:
     compiler (`Field`, `Form`); an unknown name or subpath is `TESSERA_IR_UNRESOLVED`. A configured
     `tessera-ui` entry replaces the bundled library with its own files.
   - **An imported component shadows an intrinsic element of the same name in that file** (issue
-    #291). `import { Button } from "tessera-ui"` makes `<Button>` the library component; a file
+# 291). `import{Button } from "tessera-ui"` makes `<Button>` the library component; a file
     without the import keeps the intrinsic `Button`, and a renamed import shadows under its local
     name only. A component declared in the same file does not shadow an intrinsic. The library
     component renders intrinsic elements (`View`) itself, so the intrinsic stays reachable.
@@ -180,10 +238,12 @@ Rules:
     `conditional` expression (section 10.4). Anything else — a bare `styles`, or any expression the
     compiler cannot evaluate — is `TESSERA_JSX_STYLES_DYNAMIC` (the same reason `style` keys must be
     static, section 10.3). Two forms are refused earlier by the subset's own rules: `styles[k]` is
-    `TESSERA_JSX_SUBSET_MEMBER` and `{...styles}` is `TESSERA_JSX_SUBSET_SPREAD`, since a more
+    `TESSERA_JSX_SUBSET_MEMBER` and `{
+        ... styles}` is `TESSERA_JSX_SUBSET_SPREAD`, since a more
     fundamental error is the more useful one to report. A `styles.<ident>` with no matching class in
     the file is `TESSERA_CSS_MODULE_UNKNOWN_CLASS`, naming the file and the class. `:global(.x)`
-    leaves one class unrenamed; the block form `:global { ... }` is not supported. `import type`
+    leaves one class unrenamed; the block form `:global {
+        ... }` is not supported. `import type`
     binds types, and a class map is a value, so `import type styles from "./Card.module.css";` stays
     `TESSERA_JSX_SUBSET_IMPORT`. A plain `import "./x.css";` keeps its global meaning.
 - **Exports**: named exports, plus `export default function Name(...)` (ADR-066 item 1). The
@@ -214,7 +274,8 @@ TypeExpr   = UnionType ;
 UnionType  = PrimaryType { "|" PrimaryType } ;
 PrimaryType= "number" | "boolean" | "string" | "null"
            | STRING                                  (* string literal type *)
-           | IDENT [ "<" TypeExpr { "," TypeExpr } ">" ]   (* alias or built-in *)
+           | IDENT [ "<" TypeExpr {
+        "," TypeExpr } ">" ]   (* alias or built-in *)
            | PrimaryType "[]"
            | "{" [ Member { ( ";" | "," ) Member } [ ";" | "," ] ] "}"
            | "(" [ ParamType { "," ParamType } ] ")" "=>" TypeExpr ;
@@ -240,9 +301,12 @@ ParamType  = IDENT ":" TypeExpr ;
   `+ - *` and unary `-` on two `int` give `int`, otherwise `float`. `/` always gives `float`. `%` on two
   `int` gives `int`, otherwise `float`. Integer width, overflow, division by zero and number
   formatting are defined by [`ir-v1.md`](ir-v1.md) section 4.1, not here.
-- **`Children`.** The type of the prop named `children` (`type CardProps = { children: Children }`),
+- **`Children`.** The type of the prop named `children` (`type CardProps = {
+    children:
+        Children }`),
   imported from `"tessera"`. It is the only type of `children`, is never optional, and has no value
-  expression: `{children}` is accepted only as a child of an element, once per component, not in a
+  expression: `{
+        children}` is accepted only as a child of an element, once per component, not in a
   loop, and lowers to the IR `Slot` node ([`ir-v1.md`](ir-v1.md) section 3.4). A `Children` value
   cannot be stored, compared, passed to another prop or used in text.
 - A union is accepted only as `T | null` or as a union of string literals (an enum). Type aliases are
@@ -301,7 +365,8 @@ Hook calls are statements of these exact forms. Argument expressions are pure ex
 | Animated value | `const v = useAnimatedValue(init);` | `init` is a number literal or a pure expression of numbers. Handlers use `v.set(expr)` and `v.set(expr, { animate, duration, easing, spring, onComplete })`; the option rules, the accepted easings and the rejected forms are in [`animation.md`](../design/animation.md) section 6 and [`ir-v1.md`](ir-v1.md) section 2.1. Reading the value (`v.value` or any other member) is `TESSERA_JSX_SUBSET_ANIMATED_READ`; an animated value is passed whole as a prop or style value. The project owner decided this |
 | Effect | `useEffect(() => { ... }, [dep, ...]);` | The body is a native handler body (section 9.3), unless it is made of setter, service and timer calls only (`setTimeout`/`setInterval`/`clearTimeout`, owned by the effect: [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 12.1, ADR-104), and so is its cleanup if it has one: then it needs no `// Note: bind::<id>` and lowers to an inline handler (#1228; `nav.open(id)` in `useEffect`, effect `handler` is a `handler::N`, and so is its `cleanup` when it returns one, #1235). Dependencies are names of props, state variables or animated values, and `obs.field` of a `useObservable` record (the effect re-runs when that field changes; the body must read the observable); an expression is not allowed. Exact matching is enforced as in [`component-model-v1.md`](component-model-v1.md) section 2. `useLayoutEffect` has the same form, accepted with `useEffect` timing (ADR-066 item 1): there is no browser paint to order against |
 | Id | `const id = useId();` | A stable string from the instance identity and the call ordinal (ADR-066 item 1). No arguments, one name, read-only; its purpose is an `id`/`aria-labelledby` pair |
-| Pending UI | `const [isPending, startTransition] = useTransition();` `const feed = useResource(api.m, { k }, { suspend: true });` `const d = useDeferredValue(x);` | ADR-067, [`pending-ui-v1.md`](pending-ui-v1.md) sections 3, 5 and 6. `isPending` is a read-only bool (`beh::<isPending>.isPending`); `startTransition(() => setX(v))` is a handler statement, one parameterless arrow with one state-setter call, lowered to that `set` with `"transition": true` (any other form is `TESSERA_REACT_BIND_MISSING` or `TESSERA_IR_UNSUPPORTED`). `useResource` takes a method of a `useService` binding (never a URL), a pure key (a scalar or an object of scalars) and `{ suspend }` only; `feed.status`, `feed.data` and `feed.error` read it (`res::feed.*`; `error` is the failure text, `data` typed from the manifest method's scalar return), may be listed in an effect's dependencies, and the key must match the method's parameters (`TESSERA_REACT_HOOK_ARG`). `useDeferredValue` takes a `useState` name holding a bool, number or string-literal union, or a bool or number prop (any other type is `TESSERA_IR_UNSUPPORTED`); `d` is read-only |
+| Pending UI | `const [isPending, startTransition] = useTransition();` `const feed = useResource(api.m, { k }, { suspend: true });` `const d = useDeferredValue(x);` | ADR-067, [`pending-ui-v1.md`](pending-ui-v1.md) sections 3, 5 and 6. `isPending` is a read-only bool (`beh::<isPending>.isPending`); `startTransition(() => setX(v))` is a handler statement, one parameterless arrow with one state-setter call, lowered to that `set` with `"transition": true` (any other form is `TESSERA_REACT_BIND_MISSING` or `TESSERA_IR_UNSUPPORTED`). `useResource` takes a method of a `useService` binding (never a URL), a pure key (a scalar or an object of scalars) and `{
+        suspend }` only; `feed.status`, `feed.data` and `feed.error` read it (`res::feed.*`; `error` is the failure text, `data` typed from the manifest method's scalar return), may be listed in an effect's dependencies, and the key must match the method's parameters (`TESSERA_REACT_HOOK_ARG`). `useDeferredValue` takes a `useState` name holding a bool, number or string-literal union, or a bool or number prop (any other type is `TESSERA_IR_UNSUPPORTED`); `d` is read-only |
 | Memo | `const v = useMemo(() => <PureExpr>, [deps]);` | The safe form only (ADR-066 item 1, [`react-compat.md`](jsx-intrinsics-v1/react-compat.md) section 4.2): the wrapped expression becomes the local, because a pure inlined expression needs no memo. The dependency list is compared with the inferred set and a mismatch warns `TESSERA_REACT_MEMO_DEPS`, never errors; an absent list is accepted (section 4.2.1). A block body of `const` locals and one `return <PureExpr>;` is folded into that one expression (ADR-111 item 2: last local first, so a local may read an earlier one); any other block body, a repeated local, a local shadowed by an inner arrow parameter, markup, or a result over 2048 nodes keeps `TESSERA_REACT_UNSUPPORTED_API` |
 | Callback | `const f = useCallback(() => <body>, [deps]);` | The safe form only: the wrapped arrow becomes the handler, because nothing here observes a function's identity. The body is classified like any declared handler (section 9). Its dependency list is checked like the memo's |
 
@@ -336,21 +401,20 @@ at `share/tessera/hooks-manifest.json` for the typings generator.
 
 ```json
 {
-  "schemaVersion": 1,
-  "hooks": [
-    {
-      "name": "useBreakpoint",
-      "params": [],
-      "returns": { "ts": "\"compact\" | \"medium\" | \"expanded\"", "ir": "string" },
-      "lowering": { "kind": "environment", "provider": "breakpoint" }
-    },
-    {
-      "name": "useThemeState",
-      "params": [],
-      "returns": { "ts": "[string, (id: string) => void]", "ir": "string" },
-      "lowering": { "kind": "environment", "provider": "theme", "writable": true }
-    }
-  ]
+        "schemaVersion" : 1, "hooks" : [
+            {
+                "name" : "useBreakpoint",
+                "params" : [],
+                "returns" : {"ts" : "\"compact\" | \"medium\" | \"expanded\"", "ir" : "string"},
+                "lowering" : {"kind" : "environment", "provider" : "breakpoint"}
+            },
+            {
+                "name" : "useThemeState",
+                "params" : [],
+                "returns" : {"ts" : "[string, (id: string) => void]", "ir" : "string"},
+                "lowering" : {"kind" : "environment", "provider" : "theme", "writable" : true}
+            }
+        ]
 }
 ```
 
@@ -358,7 +422,8 @@ at `share/tessera/hooks-manifest.json` for the typings generator.
 |---|---|---|
 | `schemaVersion` | integer | `1`. Any other value makes the front end refuse to start (`TESSERA_JSX_MANIFEST_VERSION`) |
 | `hooks[].name` | string | Hook name; starts with `use` followed by an uppercase letter; unique; must not equal a core hook name |
-| `hooks[].params` | array | Parameters in order, each `{ "name": string, "ts": string, "ir": string }`. `ts` is a type of section 5; `ir` is an IR type of [`ir-v1.md`](ir-v1.md) section 2. V1 library hooks have no parameters |
+| `hooks[].params` | array | Parameters in order, each `{
+        "name" : string, "ts" : string, "ir" : string }`. `ts` is a type of section 5; `ir` is an IR type of [`ir-v1.md`](ir-v1.md) section 2. V1 library hooks have no parameters |
 | `hooks[].returns` | object | `ts`: the type seen by the analyzer; `ir`: the IR type of the value. For a `writable` hook, `ts` is a pair of the value and its setter |
 | `hooks[].lowering` | object | How the call lowers to IR. The only kind in V1 is `environment` (below), with `provider` and optional `writable` (boolean, default `false`) |
 
@@ -385,29 +450,46 @@ V1 library hooks (the full contents of the V1 manifest):
 |---|---|---|
 | `useTheme()` | `string` | The id of the active theme. The engine always provides a built-in theme with id `default` (no tokens); it is the active theme at start unless the project's theme asset (`assets.theme` in [`project-config-v1.md`](project-config-v1.md)) names another start theme ([`stylesheet-v1.md`](stylesheet-v1.md) section 9.1). Never empty. The project owner decided this |
 | `useThemeState()` | `[string, (id: string) => void]` | The pair of the active theme id (the same value as `useTheme()`) and a setter. `setTheme(id)` makes `id` the active theme: the stylesheet engine re-resolves styles, as for any theme change ([`stylesheet-v1.md`](stylesheet-v1.md) section 9). Calling `setTheme` from a handler **is lowered** (#1236): it becomes a `set` on the component's writable `env::<name>`, and the generated handler forwards the request to the host, which routes it to `AppHost::set_theme` and pushes the accepted id back to every `useThemeState()` consumer. The argument is any pure string expression (a literal, a ternary, a value read from state). An id that is not a theme of the installed asset (`default` plus the asset's keys) is refused by `set_theme`: the active theme and the consumers are left unchanged. The component never writes the value itself, so with no host attached the call is a no-op |
-| `useBreakpoint()` | `"compact" \| "medium" \| "expanded"` | The size class of the window width in dp (logical pixels): `compact` below 600, `medium` from 600 to 839, `expanded` from 840 upward; the same thresholds as [`responsive.md`](../design/responsive.md) section 2. Uses the window, not the display, and updates on resize, fold change and multi-window changes. **Implemented** (issue #692): the thresholds are the named constants in `include/tessera/ui/responsive/size_class.hpp`, computed from the same `MediaContext::viewport_width` the `@media` evaluator reads, so a stylesheet breakpoint and the hook cannot disagree. A change that stays inside one class schedules nothing |
-| `useReducedMotion()` | `boolean` | True when `prefers-reduced-motion: reduce` matches: the `MediaContext::prefers_reduced_motion` value that `@media` and the animation runtime's clamp read, so the hook and the stylesheet cannot disagree. For a component that picks another layout or drops a decorative element; it does not replace the runtime clamp. **Implemented** (#1316, [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md) decision 4) |
+| `useBreakpoint()` | `"compact" \| "medium" \| "expanded"` | The size class of the window width in dp (logical pixels): `compact` below 600, `medium` from 600 to 839, `expanded` from 840 upward;
+the same thresholds as[`responsive.md`](../ design / responsive.md) section 2. Uses the window,
+    not the display, and updates on resize,
+    fold change and multi - window changes.* *Implemented *
+                                *(issue #692)
+    : the thresholds are the named constants in `include /
+                                tessera / ui / responsive / size_class.hpp`,
+computed from the same `MediaContext::viewport_width` the `@media` evaluator reads,
+so a stylesheet breakpoint and
+    the hook cannot disagree.A change that stays inside one class schedules nothing |
+        | `useReducedMotion()` | `boolean` |
+        True when `prefers - reduced -
+            motion : reduce` matches : the `MediaContext::prefers_reduced_motion` value that `
+                                       @media` and
+    the animation runtime's clamp read, so the hook and the stylesheet cannot disagree. For a component that picks another layout or drops a decorative element; it does not replace the runtime clamp. **Implemented** (#1316, [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md) decision 4) |
 
-In the browser designer, the values come from the viewer environment set by `viewport.set` ([`designer-protocol-v1.md`](designer-protocol-v1.md) section 5). Adding a hook, changing a signature or a threshold is a change to this specification, the manifest, the evaluator and the code generator together.
+    In the browser designer,
+    the values come from the viewer environment set by `viewport
+        .set` ([`designer - protocol - v1.md`](designer - protocol - v1.md) section 5)
+        .Adding a hook,
+    changing a signature or a threshold is a change to this specification, the manifest,
+    the evaluator and the code generator together.
 
-## 8. Expressions
+    ##8. Expressions
 
-### 8.1 Grammar
+    ## #8.1 Grammar
 
-```ebnf
-PureExpr   = Cond ;
-Cond       = Or [ "?" PureExpr ":" PureExpr ] ;
-Or         = Coalesce { "||" Coalesce } ;
-Coalesce   = And { "??" And } ;
-And        = Equality { "&&" Equality } ;
-Equality   = Relational { ( "===" | "!==" ) Relational } ;
-Relational = Additive { ( "<" | "<=" | ">" | ">=" ) Additive } ;
-Additive   = Mul { ( "+" | "-" ) Mul } ;
-Mul        = Unary { ( "*" | "/" | "%" ) Unary } ;
-Unary      = [ "!" | "-" | "+" ] Postfix ;
-Postfix    = Primary { "." IDENT | "?." IDENT | "[" PureExpr "]" | "(" [ PureExpr { "," PureExpr } ] ")" } ;
-Primary    = NUMBER | STRING | TEMPLATE | "true" | "false" | "null"
-           | IDENT | "(" PureExpr ")" | ArrayLit | ObjectLit ;
+```ebnf PureExpr = Cond;
+Cond = Or["?" PureExpr ":" PureExpr];
+Or = Coalesce{"||" Coalesce};
+Coalesce = And{"??" And};
+And = Equality{"&&" Equality};
+Equality = Relational{("===" | "!==") Relational};
+Relational = Additive{("<" | "<=" | ">" | ">=") Additive};
+Additive = Mul{("+" | "-") Mul};
+Mul = Unary{("*" | "/" | "%") Unary};
+Unary = ["!" | "-" | "+"] Postfix;
+Postfix = Primary{"." IDENT | "?." IDENT | "[" PureExpr "]" | "("[PureExpr{"," PureExpr}] ")"};
+Primary = NUMBER | STRING | TEMPLATE | "true" | "false" | "null" | IDENT | "(" PureExpr ")" |
+          ArrayLit | ObjectLit;
 ```
 
 Operator precedence and left associativity follow JavaScript for the operators listed.
@@ -427,47 +509,70 @@ Operator precedence and left associativity follow JavaScript for the operators l
 | template literal | `template` |
 | `f(args)` where `f` is on the pure-function allowlist | `call` |
 | `a.b` where `a` is a props object, a record-typed state, or a loop item | `ref` with a dotted id (for example `item.id`) |
-| `a[i]`, `a[i].b`, `a[i]?.b`, `a[i] ?? d` over a `list<T>` | `listIndex` (ADR-134): the element (or member) in range; outside, the zero value of its type or `d` |
+| `a[i]`, `a[i].b`, `a[i]?.b`, `a[i] ?? d` over a `list<T>` | `listIndex` (ADR-134): the element (or member) in range;
+outside,
+    the zero value of its
+            type or `d` |
 
-- `==` and `!=` are rejected with the suggestion "use `===`/`!==`" (`TESSERA_JSX_SUBSET_LOOSE_EQUALITY`).
-- `??` and `?.` are accepted only over an `optional<T>` (ADR-066 item 1) and a list read (ADR-134): the IR has
-  no null literal, so both are their own expression kinds. A plain `.` on an optional stays an error.
-- Operands must have compatible IR types; a mismatch is `TESSERA_JSX_TYPE_MISMATCH`. There is no
-  implicit string/number coercion: `"a" + 1` is an error.
-- The pure-function allowlist is defined in [`ir-v1.md`](ir-v1.md) section 4.2. A function is used by
-  importing its name from `"tessera"` and calling it; calling any other function in a pure
-  expression is `TESSERA_JSX_SUBSET_CALL`.
-- Member access `a.b` is accepted only when the front end knows the record type of `a` (props type,
-  type alias, loop item type); elsewhere `TESSERA_JSX_SUBSET_MEMBER`. `a[i]` reads a `list<T>` (a literal index
-  is a whole number) and `record[key]` a map state (ADR-111 item 4); the declared type decides (ADR-134).
-- Evaluation: no side effects, no assignment, no closures, no function values except those in
-  section 9. Order is left to right; `&&`, `||`, `??` and `?:` short-circuit. Integer overflow,
-  division by zero and number formatting follow [`ir-v1.md`](ir-v1.md) section 4.1.
+                        - `==` and `!=` are rejected with the suggestion
+                                          "use `===`/`!==`"(`TESSERA_JSX_SUBSET_LOOSE_EQUALITY`)
+                                              .- `
+    ? ?` and `
+           ?.` are accepted only over an `optional<T>` (ADR - 066 item 1) and a list read(ADR - 134)
+           : the IR has no null literal,
+    so both are their own expression kinds.A plain `.` on an optional stays an error.-
+        Operands must have compatible IR types;
+a mismatch is `TESSERA_JSX_TYPE_MISMATCH`.There is no implicit string / number coercion : `"a" +
+    1` is an error.- The pure -
+    function allowlist is defined in[`ir - v1.md`](ir - v1.md)
+        section 4.2. A function is used by importing its name from `"tessera"` and calling it;
+calling any other function in a pure expression is `TESSERA_JSX_SUBSET_CALL`.-
+    Member access `a.b` is accepted only when the front end knows the record type of `a` (
+        props type, type alias, loop item type);
+elsewhere `TESSERA_JSX_SUBSET_MEMBER`. `a[i]` reads a `list<T>` (
+    a literal index is a whole number) and `record[key]` a map state(ADR - 111 item 4);
+the declared type decides(ADR - 134).- Evaluation : no side effects, no assignment, no closures,
+    no function values except those in section 9. Order is left to right;
+`&&`, `||`, `? ?` and `?:` short - circuit.Integer overflow,
+    division by zero and number formatting follow[`ir - v1.md`](ir - v1.md) section 4.1.
 
-### 8.3 Array and object literals
+    ## #8.3 Array and object literals
 
-An array literal is accepted only as a `useState` initial value of a declared array type
-(`useState<string[]>([])`, `useState<int[]>([1, 2])`) — elements must be literals of the declared
-element type; a dynamic element, a nested array, a record element type and a scalar initial for a
+        An array literal is accepted only as a `useState` initial value of a declared array
+            type(`useState<string[]>([])`, `useState<int[]>(
+                     [ 1, 2 ])`) — elements must be literals of the declared element type; a dynamic element, a nested array, a record element type and a scalar initial for a
 list type are rejected as `TESSERA_IR_UNSUPPORTED`. A top-level constant list is not accepted yet.
 A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice`/`sort` of one, and
-a `useMemo` inlines to a local so a memoized filter lowers to `listFilter`; anything else is rejected.
+a `useMemo` inlines to a local so a memoized filter lowers to `listFilter`;
+anything else is rejected.
 
-An object literal is accepted only as: the `style` attribute value (section 10.3), the `props`
-attribute of `CustomElement` ([`custom-elements-v1.md`](custom-elements-v1.md)), the `initial`
-attribute of library `Form` components, a `useState` initial or prop default of a declared record type
-(ADR-051), and a record-typed prop of a component reference (ADR-103). Keys are identifiers or
-string literals: no shorthand with a function value, no spread of a non-record. A computed key `[k]: v` is the map form of ADR-111 item 4. An array spread `[...a, x, ...b]` is accepted (ADR-111 item 3) and lowers to one `listConcat`; a spread of an array literal or outside an array is `TESSERA_JSX_SUBSET_SPREAD`.
+    An object literal is accepted only as : the `style` attribute value(section 10.3),
+    the `props` attribute of `CustomElement` ([`custom - elements - v1.md`](custom - elements -
+                                                                            v1.md)),
+    the `initial` attribute of library `Form` components,
+    a `useState` initial or prop default of a declared record type(ADR - 051),
+    and a record - typed prop of a component reference(ADR - 103).Keys are identifiers or
+        string literals : no shorthand with a function value,
+    no spread of a non - record.A computed key `[k] : v` is the map form of ADR -
+            111 item 4. An array spread `[... a, x, ... b]` is accepted(ADR - 111 item 3) and
+        lowers to one `listConcat`;
+a spread of an array literal or
+    outside an array is `TESSERA_JSX_SUBSET_SPREAD`
+            .
 
-A record's field values are literals (`-5` is one), nested records, arrays of literals or records of
-the member's element type, or a pure expression of the member type; a nested array is
-`TESSERA_IR_UNSUPPORTED`. A non-member/repeated key or a missing required member is
-`TESSERA_IR_RECORD_VALUE`; the declaration supplies field order.
+        A record's field values are literals (`-5` is one), nested records, arrays of literals or records of the
+            member's element type, or a pure expression of the member type; a nested array is
+`TESSERA_IR_UNSUPPORTED`.A non -
+        member / repeated key or
+    a missing required member is
+`TESSERA_IR_RECORD_VALUE`;
+the declaration supplies field order.
 
-## 9. Handlers
+    ##9. Handlers
 
-A handler is a function value given to an event prop, to `useEffect`, or to a callback prop such as
-`onError`. Exactly three forms are accepted; a callback prop of the component itself may also be
+        A handler is a function value given to an event prop,
+    to `useEffect`, or to a callback prop such as
+`onError`.Exactly three forms are accepted; a callback prop of the component itself may also be
 forwarded as an event handler (section 9.4).
 
 ### 9.1 Setter reference
@@ -480,72 +585,123 @@ The name of a state setter: `onChange={setEmail}`. The setter receives the event
 
 An arrow function whose body is a sequence of calls to setters, animated-value `.set(...)` and ref
 `r.focus()` / `r.blur()` (no arguments, `r` from `useRef`; issue #226), `e.stopPropagation()` (`e` the handler's first parameter; ADR-100) and `focusFirst()` (no arguments; descends into the component's one `focus="first"` Overlay, [`elements-other.md`](jsx-intrinsics-v1/elements-other.md) section 4.2), with pure argument
-expressions, separated by `;`:
+expressions, separated by `;
+`:
 
-```tsx
-<Button onClick={() => { setCount(count + 1); setLast("increment"); }}>Increment</Button>
-<Button onClick={() => setCount(count + 1)}>Increment</Button>
+```tsx < Button onClick = {() =>{setCount(count + 1);
+setLast("increment");
+}
+}
+> Increment</ Button><Button onClick = {() = > setCount(count + 1)}> Increment</ Button>
 ```
 
-- Inside a `.map` template the arrow may also read the item and index (`onSelect={() => setSel(i + 1)}`, issue #1196; IR `captures`, [`ir-v1.md`](ir-v1.md) section 2.1), on a component's callback prop.
-- Parameters are allowed and typed by the event (section 9.4); they may be used in the arguments. A pointer handler reads its node-local `e.x`/`e.y` and divides by the width its own `onSizeChange` stored ([`common-and-events.md`](jsx-intrinsics-v1/common-and-events.md) section 3.1, issue #532).
-- A statement may be guarded: `guard && setter(...)` runs the call only when the pure bool `guard`
-  holds (issue #236). A key handler uses it as `(e) => e.key === "Escape" && setOpen(false)`; the
-  `KeyEvent` `key` is compared with a W3C key-value string literal (`"Escape"`, `"ArrowDown"`, `" "`,
-  a letter). It lowers to the IR action `guard`, and the generated code tests it with
-  `tessera::ui::key_is`. A guard on a non-setter call is rejected.
-- No other statements: no loops but `for (const x of <list source>) { ... }` (ADR-111 item 1: one `const` item, a list reference or `filter`/`slice` of one, a body of the same statements as an `if` branch, no `break`/`continue`/index), no declarations beyond `const`, no calls other than setters, `.set`,
+        - Inside a `.map` template the arrow may also read the item and
+              index(`onSelect = { () = > setSel(i + 1) }`, issue #1196;
+                    IR `captures`, [`ir - v1.md`](ir - v1.md) section 2.1),
+    on a
+        component's callback prop or on an element event (`<View onClick={() => open(n.id)}>`, #1199). Over a record item the arrow reads the fields it uses (`n.id`, `n.meta.id`); generated code captures and hashes only those fields, and a read of the whole record captures the record (#1239, field-granular capture). -
+        Parameters are allowed and typed by the event(section 9.4);
+they may be used in the arguments.A pointer handler reads its node -
+    local `e.x`/`e.y` and divides by the width its
+                    own `onSizeChange` stored([`common - and-events.md`](jsx - intrinsics -
+                                                                         v1 / common - and -
+                                                                         events.md) section 3.1,
+                                              issue #532)
+                        .-
+    A statement may be guarded : `guard&& setter(...)` runs the call only when the pure
+    bool `guard` holds(issue #236)
+        .A key handler uses it as `(e) = > e.key ==
+    = "Escape" && setOpen(false)`;
+the
+  `KeyEvent` `key` is compared with a W3C key -
+    value string literal(`"Escape"`, `"ArrowDown"`, `" "`, a letter)
+        .It lowers to the IR action `guard`,
+    and the generated code tests it with
+  `tessera::ui::key_is`.A guard on a non - setter call is rejected.-
+        No other statements : no loops but `for (const x of<list source>) {
+    ...
+}` (ADR-111 item 1: one `const` item, a list reference or `filter`/`slice` of one, a body of the same statements as an `if` branch, no `break`/`continue`/index), no declarations beyond `const`, no calls other than setters, `.set`,
   `r.focus()`, `r.blur()`, `e.stopPropagation()`, `focusFirst()` and calls of the component's own callback props (section 9.4). The front end
-  lowers this form to IR and generates C++ for it; no developer member is required, and the designer
-  runs it exactly as the generated code would. `startViewTransition(update, options)` accepts only a
-  handler of this form as `update` ([`view-transitions-v1.md`](view-transitions-v1.md) section 3.1).
-- **Control flow** (ADR-066 item 2): `if`/`else`, `const` and an early `return;` are also accepted.
-  `if (cond) { ... } else { ... }` lowers to one `if` action whose `guard` is the condition and whose
-  two lists are the branches; `else if` nests in the else branch. `const x = <PureExpr>;` is a local,
-  inlined at each use. `return;` ends the list it appears in; `return <value>;` stays a preview-body
-  return (section 9.3). `let`, loops, `switch` and mutation stay in native handlers.
-- **Conditional call** (issue #1705): a ternary whose condition is any pure expression the guard and
-  `if` forms accept and whose two arms are each a single call of the forms above — `cond ? setA(x) :
-  setB(y)`, `info.phase === "running" ? train.pause() : train.resume()` — is one statement, in a block
-  or concise body and inside an `if` branch, lowering to the same `if` action as the equivalent
-  `if`/`else`. A `!`-negated single call `!cond && call(...)` lowers to that call with the negated
-  guard. A nested ternary, a guarded call in an arm, or any other arm shape is
-  `TESSERA_IR_UNSUPPORTED`; a body that needs more goes to a native handler (section 9.3) or the `if` form.
+  lowers this form to IR and generates C++ for it;
+no developer member is required,
+    and the designer runs it exactly as the generated code would
+            . `startViewTransition(update, options)` accepts only a handler of
+        this form as `update` ([`view - transitions - v1.md`](view - transitions - v1.md)
+                                   section 3.1)
+            .-
+        **Control flow **(ADR - 066 item 2)
+    : `if `/`else `, `const` and an early `return;
+` are also accepted.
+  `if (cond) {
+    ...
+}
+else {
+    ...
+}
+` lowers to one `if ` action whose `guard` is the condition and whose two lists are the branches;
+`else if ` nests in the else branch. `const x = <PureExpr>;
+` is a local, inlined at each use. `return;
+` ends the list it appears in;
+`return <value>;
+` stays a preview - body return (section 9.3). `let`,
+    loops, `switch` and mutation stay in native handlers.- **Conditional call **(issue #1705)
+    : a ternary whose condition is any pure expression the guard
+                   and
+  `if ` forms accept and whose two arms are each a single call of the forms above — `cond
+               ? setA(x)
+               : setB(y)`, `info.phase ==
+                           = "running" ? train.pause() : train.resume()` — is one statement,
+in a block or concise body and inside an `if ` branch,
+lowering to the same `if ` action as the equivalent
+  `if `/`else `.A `!`- negated single call `!cond &&
+    call(...)` lowers to that call with the negated guard.A nested ternary,
+a guarded call in an arm,
+or any other arm shape is
+  `TESSERA_IR_UNSUPPORTED`;
+a body that needs more goes to a native handler(section 9.3) or
+    the `if ` form.
 
-### 9.3 Native handler
+        ## #9.3 Native handler
 
-A handler that runs developer-written C++ in production. It is a `const` arrow function declared in
-the component body and preceded on the previous line by the comment `// Note: bind::<id>`:
+        A handler that runs developer
+        - written C++ in production.It is a `const` arrow function declared in the component
+          body and preceded on the previous line by the comment ` // Note: bind::<id>`:
 
 ```tsx
-// Note: bind::on_submit
-const submit = (values: FormValues): void => {
-  setStatus("saving");
+          // Note: bind::on_submit
+          const submit = (values : FormValues)
+    : void => {
+    setStatus("saving");
 };
-...
-<Form onSubmit={submit} />
+...<Form onSubmit = {submit} />
 ```
 
-- `<id>` is `[a-z][a-z0-9_]*`, unique in the project; duplicates and malformed ids are errors
+    - `<id>` is `[a - z][a - z0 - 9_] *`,
+    unique in the project; duplicates and malformed ids are errors
   (`TESSERA_REACT_BIND_ID`). The id becomes the name of a required member of the developer class
   ([ADR-040](../../decisions/ADR-040-generated-base-and-developer-class.md)).
 - Every parameter has a type annotation (section 5 types only). The return type annotation is
   required when the handler returns a value and may be omitted for a handler that returns nothing
   (`void`).
 - In production, behavior is the developer's C++ member `<id>(...)` of the developer-owned
-  `<Component>` class; a missing member is a compile error (`TESSERA_CG_MISSING_BINDING`), never a
-  silent no-op. The TSX body is not translated to C++.
-- The TSX body is the **preview body**: the browser designer runs it (it cannot run C++). It follows
-  the rules of section 9.2, and may additionally contain `return <PureExpr>;` for a non-`void` handler.
+  `<Component>` class;
+a missing member is a compile error(`TESSERA_CG_MISSING_BINDING`),
+    never a silent no - op.The TSX body is not translated to C++.-
+        The TSX body is the * *preview body *
+            * : the browser designer runs it(it cannot run C++).It follows the rules of section 9.2,
+    and may additionally contain `return <PureExpr>;` for a non-`void` handler.
   It is optional: an empty body is allowed, and the designer then does nothing for that event and
   reports the warning `TESSERA_REACT_NO_PREVIEW_BODY`. A body that is not setter calls plus an
   optional final `return` is `TESSERA_REACT_PREVIEW_BODY`. Both are warnings, never errors, and
   neither stops code generation. The project owner decided this.
-- The compiler does not check the preview body against the C++ code; keeping them equivalent is the
-  developer's responsibility. A project can compare them with the preview-parity test: a script of
-  handler calls runs on the IR evaluator and on the generated component, and the state must match
-  after every step ([`designer.md`](../design/designer.md) section 2, `tests/parity/`).
-- The annotation may also precede a hook call to give its binding a stable id; the accepted
+- The compiler does not check the preview body against the C++ code;
+keeping them equivalent is the
+    developer's responsibility. A project can compare them with the preview-parity test: a script of handler
+        calls runs on the IR evaluator and on the generated component,
+    and the state must match after every
+            step([`designer.md`](../ design / designer.md) section 2, `tests / parity /`)
+                .-
+        The annotation may also precede a hook call to give its binding a stable id; the accepted
   positions are: before a handler declaration and before a `useEffect` statement. Any other position
   is `TESSERA_REACT_BIND_POSITION`.
 - **Event parameter types.** Event names and payload types are those listed in
@@ -563,33 +719,62 @@ A component may declare a function-typed prop and hand it on (issue #286). The p
 ([`jsx-intrinsics-v1`](jsx-intrinsics-v1/common-and-events.md) section 2):
 
 ```tsx
-export type ButtonProps = { onPress: () => void; children: Children };
-export function Button({ onPress, children }: ButtonProps) {
-  return <View role="button" tabIndex={0} onClick={onPress}>{children}</View>;
+export type ButtonProps = { onPress: () => void;
+children : Children
+}
+;
+export function Button({onPress, children} : ButtonProps) {
+    return <View role = "button" tabIndex = {0} onClick = {onPress}>{children} < / View > ;
 }
 ```
 
-- `onClick={onPress}` with `onPress` a destructured callback prop of the same component lowers to one
-  handler with a single IR `callProp` action ([`ir-v1.md`](ir-v1.md) section 6). Nothing is captured:
-  the generated code calls the prop's `std::function` member, bound once by the caller, and skips an
-  unset one. There is no allocation per event (`codegen_callback_forward_runtime` counts heap
-  allocations over 10000 forwarded clicks and requires zero). Forwarding through components adds one
-  `std::function` call per level, bounded by the nesting depth: a component reference cycle is
-  `TESSERA_IR_CYCLE` (`lowering_callback_forward` covers a 12-deep chain and a cycle).
-- A `() => void` prop forwards to any event, because the call ignores the payload. A payload prop
-  forwards only to an event that delivers that same record; any other pairing is
-  `TESSERA_IR_UNSUPPORTED` naming both records. A prop that is not a callback (or whose type is
-  unknown) is `TESSERA_IR_UNSUPPORTED`; a name that is not a prop, setter or handler stays
-  `TESSERA_IR_UNRESOLVED`.
-- On a component reference (`<Inner onPress={onPress} />`) a `() => void` prop or a scalar `(v: int) => void` prop is handed on; a scalar arrow on a reference needs its parameter annotated (`(v: int) => ...`, component-model-v1 section 3).
-- A callback prop may also be called as a statement of an inline handler (section 9.2), after or
-  between setter calls: `() => { setPressed(false); onPress(); }`,
-  `(e) => { setValue(e.value); onChange(e); }`. A `() => void` prop is called with no argument. A
-  payload prop is called with the handler's own parameter, the whole payload and nothing else
-  (`onChange(e)`, not `onChange(e.value)`), and the parameter's record must be the prop's. Anything
-  else is `TESSERA_IR_UNSUPPORTED`. The call lowers to the same `callProp` action, runs in order with
-  the other statements and may carry a `guard`.
+    - `onClick =
+{ onPress }` with `onPress` a destructured callback prop of the same component lowers to one handler
+    with a single IR `callProp` action([`ir - v1.md`](ir - v1.md) section 6)
+        .Nothing is captured
+    : the generated code calls the
+          prop's `std::function` member, bound once by the caller, and skips an unset one
+        .There is no allocation per
+        event(`codegen_callback_forward_runtime` counts heap allocations
+                  over 10000 forwarded clicks and
+              requires zero)
+        .Forwarding through components adds one
+  `std::function` call per level,
+      bounded by the nesting depth : a component reference cycle is
+  `TESSERA_IR_CYCLE` (`lowering_callback_forward` covers a 12 - deep chain and a cycle).- A `() =
+          > void` prop forwards to any event,
+      because the call ignores the payload
+          .A payload prop forwards only to an event that delivers that same record;
+any other pairing is
+  `TESSERA_IR_UNSUPPORTED` naming both records.A prop that is not a callback(
+    or whose type is unknown) is `TESSERA_IR_UNSUPPORTED`;
+a name that is not a prop, setter or handler stays
+  `TESSERA_IR_UNRESOLVED`.- On a component reference(`<Inner onPress = {onPress} />`) a `() =
+                               > void` prop or a scalar `(v : int) = > void` prop is handed on;
+a scalar arrow on a reference needs its parameter annotated(`(v : int) = > ...`,
+                                                            component - model - v1 section 3)
+        .-
+    A callback prop may also be called as a statement of an inline handler(section 9.2),
+    after or between setter calls : `() => {
+    setPressed(false);
+    onPress();
+}
+`,
+  `(e) => {
+    setValue(e.value);
+    onChange(e);
+}
+`.A `() = > void` prop is called with no argument.A payload prop is called with the
+            handler's own parameter, the whole payload and nothing else (`onChange(e)`,
+                                                                         not `onChange(e.value)`),
+    and the parameter 's record must be the prop' s.Anything
+        else is `TESSERA_IR_UNSUPPORTED`.The call lowers to the same `callProp` action,
+    runs in order with the other statements and may carry a `guard`.
 
-## Continued in part 2
+        ##Continued in part 2
 
-Sections 10-18 live in [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) (10 JSX, 11 intrinsics, 12 rejected constructs, 13 diagnostics, 14 parsing, 15 limits, 16 front-end output, 17 tests, 18 open questions); numbering is unchanged.
+        Sections 10 -
+        18 live in[`jsx - subset - v1 - jsx.md`](jsx - subset - v1 - jsx.md)(
+            10 JSX, 11 intrinsics, 12 rejected constructs, 13 diagnostics, 14 parsing, 15 limits,
+            16 front - end output, 17 tests, 18 open questions);
+numbering is unchanged.

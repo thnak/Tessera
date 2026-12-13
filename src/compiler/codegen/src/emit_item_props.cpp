@@ -8,6 +8,7 @@
 
 #include "emit_dirty.hpp"
 #include "emit_events.hpp"
+#include "emit_handler_captures.hpp"
 #include "emit_props.hpp"
 #include "value_ops.hpp"
 
@@ -22,6 +23,150 @@ namespace {
 
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
+    return false;
+}
+
+// Issue #1239: the capture values a per-item callback lambda passes and hashes. A record loop
+// item the handler reads only through dotted leaves expands to one value per leaf (`n.id` ->
+// the item local plus `.id`); every other capture keeps its loop-name value. The bound handler
+// is found through the instance's callback member name (`handler_<n>`): `binding.callback`
+// records it, and the handler id is its dotted form. Returns the values in capture order, or
+// fails when a capture is not a loop local of the template.
+struct CallbackCaptureValue {
+    std::string read;     // the C++ read of the captured value (`n.id`, `i`)
+    std::string ir_type;  // its IR type (`int`, `optional<string>`, `list<string>`)
+    bool is_leaf = false; // true for a field-granular leaf of a record item (#1239)
+};
+
+bool capturing_callback_values(const ir::Component& owner, const PropBinding& binding,
+                               const LocalBindings& locals, std::span<const ir::RecordType> records,
+                               std::vector<CallbackCaptureValue>& values, bool& field_captures,
+                               std::string& error) {
+    values.clear();
+    field_captures = false;
+    const ir::Handler* handler = nullptr;
+    // The binding's callback is the generated handler method name; the IR handler id is
+    // `handler::<n>` for `handler_<n>`. Recover it by matching the method name.
+    for (const ir::Handler& candidate : owner.handlers) {
+        if (method_name(candidate.id) == binding.callback) {
+            handler = &candidate;
+            break;
+        }
+    }
+    for (const std::string& name : binding.captures) {
+        const LocalBinding* local = find_local(locals, name);
+        if (local != nullptr) {
+            // A scalar, index, or whole-record capture: the loop local's own C++ form. A record
+            // item the handler reads only as dotted leaves still arrives here as the whole name;
+            // expand it below.
+            const bool is_record_item = [&] {
+                for (const ir::RecordType& record : records) {
+                    if (record.name == local->ir_type) {
+                        return true;
+                    }
+                }
+                return false;
+            }();
+            if (is_record_item && handler != nullptr) {
+                const std::vector<std::string> reads = handler_dotted_reads(*handler, name);
+                bool expand = !reads.empty();
+                for (const std::string& read : reads) {
+                    if (read == name ||
+                        handler_leaf_ir_type(records, local->ir_type, read).empty()) {
+                        expand = false;
+                        break;
+                    }
+                }
+                if (expand) {
+                    field_captures = true;
+                    for (const std::string& read : reads) {
+                        const std::string root = read.substr(0, read.find('.'));
+                        const LocalBinding* root_local = find_local(locals, root);
+                        if (root_local == nullptr) {
+                            return fail(error, "callback prop `" + binding.name + "` reads `" +
+                                                   read +
+                                                   "`, which is not a loop name of its list "
+                                                   "template");
+                        }
+                        values.push_back({root_local->cpp + read.substr(root.size()),
+                                          handler_leaf_ir_type(records, local->ir_type, read),
+                                          true});
+                    }
+                    continue;
+                }
+            }
+            values.push_back({local->cpp, local->ir_type, false});
+            continue;
+        }
+        // A dotted leaf path carried directly (`n.id`): read it off its root local.
+        const std::size_t dot = name.find('.');
+        if (dot != std::string_view::npos) {
+            const LocalBinding* root_local = find_local(locals, name.substr(0, dot));
+            if (root_local != nullptr) {
+                values.push_back({root_local->cpp + name.substr(dot),
+                                  handler_leaf_ir_type(records, root_local->ir_type, name), true});
+                field_captures = true;
+                continue;
+            }
+        }
+        return fail(error, "callback prop `" + binding.name + "` reads `" + name +
+                               "`, which is not a loop name of its list template");
+    }
+    return true;
+}
+
+// Issue #1239: folds one captured leaf value (by IR type and C++ read) into `hash_var`, the
+// rebind guard of a field-capturing callback. The shapes follow `emit_record_hash.cpp`: an
+// optional folds presence then value, a list folds length then elements, a string folds as a
+// view, a nested record folds its `hash_value`, and a scalar folds directly. Returns false with
+// `error` set for a type with no hash form.
+bool emit_one_leaf_hash(CppWriter& writer, const std::string& hash_var, std::string_view ir_type,
+                        const std::string& read, std::span<const ir::RecordType> records, int depth,
+                        std::string& error) {
+    const auto inner_of = [](std::string_view type, std::string_view wrapper) -> std::string_view {
+        if (type.size() > wrapper.size() + 1 && type.rfind(wrapper, 0) == 0 && type.back() == '>') {
+            return type.substr(wrapper.size(), type.size() - wrapper.size() - 1);
+        }
+        return {};
+    };
+    if (const std::string_view element = inner_of(ir_type, "list<"); !element.empty()) {
+        writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var +
+                    ", static_cast<std::int64_t>(" + read + ".size()));");
+        const std::string item = "tessera_leaf_item_" + std::to_string(depth);
+        writer.open("for (const auto& " + item + " : " + read + ")");
+        const bool ok =
+            emit_one_leaf_hash(writer, hash_var, element, item, records, depth + 1, error);
+        writer.close("");
+        return ok;
+    }
+    if (const std::string_view element = inner_of(ir_type, "optional<"); !element.empty()) {
+        writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var + ", " + read +
+                    ".has_value());");
+        writer.open("if (" + read + ".has_value())");
+        const std::string held =
+            inner_of(element, "list<").empty() ? "*" + read : "(*" + read + ")";
+        const bool ok = emit_one_leaf_hash(writer, hash_var, element, held, records, depth, error);
+        writer.close("");
+        return ok;
+    }
+    for (const ir::RecordType& record : records) {
+        if (record.name == ir_type) {
+            writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var +
+                        ", static_cast<std::int64_t>(hash_value(" + read + ")));");
+            return true;
+        }
+    }
+    if (ir_type == "string" || ir_type == "color") {
+        writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var + ", std::string_view(" +
+                    read + "));");
+        return true;
+    }
+    if (ir_type == "bool" || ir_type == "int" || ir_type == "float" || ir_type == "length") {
+        writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var + ", " + read + ");");
+        return true;
+    }
+    error = "TESSERA_CODEGEN_UNSUPPORTED: the captured field type `" + std::string(ir_type) +
+            "` has no hash form";
     return false;
 }
 
@@ -124,14 +269,15 @@ bool emit_capturing_callback(CppWriter& writer, const ir::Component& owner,
                              std::string_view record, const std::string& member,
                              const LocalBindings& locals, bool initial,
                              std::span<const ir::RecordType> records, std::string& error) {
+    std::vector<CallbackCaptureValue> captures;
+    bool field_captures = false;
+    if (!capturing_callback_values(owner, binding, locals, records, captures, field_captures,
+                                   error)) {
+        return false;
+    }
     std::vector<std::string> values;
-    for (const std::string& name : binding.captures) {
-        const LocalBinding* local = find_local(locals, name);
-        if (local == nullptr) {
-            return fail(error, "callback prop `" + binding.name + "` reads `" + name +
-                                   "`, which is not a loop name of its list template");
-        }
-        values.push_back(local->cpp);
+    for (const CallbackCaptureValue& capture : captures) {
+        values.push_back(capture.read);
     }
     if (initial) {
         return emit_callback_lambda(writer, member, binding, error, values);
@@ -141,33 +287,56 @@ bool emit_capturing_callback(CppWriter& writer, const ir::Component& owner,
     const std::string hash_member =
         std::string(record) + "." + prop_guard_member(instance.ordinal, binding.name);
     writer.line("std::uint64_t " + hash_var + " = tessera::ui::kEffectHashSeed;");
-    for (const std::string& name : binding.captures) {
-        // A record loop item has no printable form of its own (issue #1239): hash the fields it
-        // can print (scalars and strings), so the lambda rebinds when any of them changes. A
-        // nested record, list or optional member is not tracked.
-        const LocalBinding* local = find_local(locals, name);
-        const ir::RecordType* record_type = nullptr;
-        for (const ir::RecordType& candidate : records) {
-            if (local != nullptr && candidate.name == local->ir_type) {
-                record_type = &candidate;
-            }
-        }
-        if (record_type == nullptr) {
-            const ir::ExprPtr reference = ir::make_ref(name);
-            if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "", error)) {
-                return false;
-            }
-            continue;
-        }
-        for (const ir::RecordMember& member_field : record_type->members) {
-            const ir::ExprPtr reference = ir::make_ref(name + "." + member_field.name);
-            if (member_field.optional ||
-                !printable_text_expression(*reference, owner, records, locals)) {
+    // Issue #1239: the rebind guard hashes exactly the captured values. A field capture hashes
+    // each leaf (`n.id`, `n.meta.id`, an optional leaf, a list leaf) with the value-ops spelling;
+    // a whole-record capture hashes the record with its generated field-wise `hash_value`, which
+    // covers nested, optional and list members recursively. A scalar/index capture keeps the
+    // value-ops hash of its loop name.
+    if (field_captures) {
+        // Hash each captured leaf by its IR type: an optional folds presence plus value, a
+        // list folds length plus elements, a nested record folds its `hash_value`.
+        for (const CallbackCaptureValue& capture : captures) {
+            if (!capture.is_leaf) {
                 continue;
             }
+            if (!emit_one_leaf_hash(writer, hash_var, capture.ir_type, capture.read, records, 0,
+                                    error)) {
+                return false;
+            }
+        }
+        // A non-leaf capture alongside leaves (the index) hashes by its loop name.
+        for (const CallbackCaptureValue& capture : captures) {
+            if (capture.is_leaf) {
+                continue;
+            }
+            const std::size_t slot = static_cast<std::size_t>(&capture - captures.data());
+            const ir::ExprPtr reference = ir::make_ref(binding.captures[slot]);
             if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "", error)) {
                 return false;
             }
+        }
+    } else {
+        for (const std::string& name : binding.captures) {
+            const LocalBinding* local = find_local(locals, name);
+            const ir::RecordType* record_type = nullptr;
+            for (const ir::RecordType& candidate : records) {
+                if (local != nullptr && candidate.name == local->ir_type) {
+                    record_type = &candidate;
+                }
+            }
+            if (record_type == nullptr) {
+                const ir::ExprPtr reference = ir::make_ref(name);
+                if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "",
+                                    error)) {
+                    return false;
+                }
+                continue;
+            }
+            // Whole-record capture: the record's generated field-wise hash (ADR-051) is the
+            // guard, the same value `hash_value` folds for a record prop.
+            writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var +
+                        ", static_cast<std::int64_t>(hash_value(" +
+                        (local != nullptr ? local->cpp : name) + ")));");
         }
     }
     writer.open("if (" + hash_var + " != " + hash_member + ")");

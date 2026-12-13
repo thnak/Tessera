@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -55,13 +56,25 @@ struct PayloadParams {
 [[nodiscard]] std::string prevent_clear(std::string_view owner);
 [[nodiscard]] std::string method_name(std::string_view id);
 
-// One captured loop name with its IR and C++ types (issue #1196, shared with the item-scoped scene
-// event adapter of #1199).
+// One captured loop value with its IR and C++ types (issue #1196, shared with the item-scoped scene
+// event adapter of #1199). A record loop item is captured field-granularly (issue #1239): when the
+// handler reads only dotted leaves (`n.id`, `n.meta.id`) the capture names each leaf path instead
+// of the whole record, so the stored value, the rebind hash and the handler parameter are the
+// leaf's type. `name` is the loop name for a scalar/index capture and the dotted leaf path
+// otherwise; the handler takes it as a parameter of that name only for a whole-name capture (a
+// dotted path cannot be a C++ parameter name, so the handler body reconstructs it — see
+// `handler_leaf_locals`).
 struct HandlerCapture {
     std::string name;
     std::string ir_type;  // `int` for the index, the source list's element type for the item
     std::string cpp_type; // the by-value C++ type (`int`) or the element type (`std::string`)
     bool is_index = false;
+    // Issue #1239: the dotted leaf path (`n.meta.id`) when this capture is one field of a record
+    // loop item; empty for a whole-name (scalar, index, or whole-record) capture.
+    std::string leaf_path;
+    // Issue #1239: true when the handler reads the whole record (`n` itself, e.g. `setSel(n)`), so
+    // the record is captured whole and hashed with its generated `hash_value`.
+    bool whole_record = false;
 };
 
 // Handler id -> its captures, in `Handler::captures` order. A handler with none has no entry.
@@ -114,12 +127,15 @@ struct EventAdapter {
 // node event to its handler method, payload type and EventType. Sets `error` on an unsupported
 // JSX event name or an unresolved handler/binding target. `plan`, when given, resolves the list
 // template an event node sits in so a handler that reads the loop names binds per item (#1199).
+// `records` is the module record table (issue #1239): a record item read only through dotted
+// leaves resolves to field captures.
 [[nodiscard]] bool collect_event_adapters(const ir::Node& node, const ir::Component& component,
                                           const std::vector<const ir::Binding*>& bindings,
                                           const std::vector<ControlledInput>& controlled_inputs,
                                           unsigned& ordinal, std::vector<EventAdapter>& adapters,
                                           std::string& error, const DynamicPlan* plan = nullptr,
-                                          bool in_item_template = false);
+                                          bool in_item_template = false,
+                                          std::span<const ir::RecordType> records = {});
 
 // Emits the adapter functions in an anonymous namespace (deterministic IR order).
 void emit_event_adapters(CppWriter& writer, std::string_view component_name,

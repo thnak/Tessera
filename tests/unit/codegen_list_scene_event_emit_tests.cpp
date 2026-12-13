@@ -83,6 +83,34 @@ int main() {
                                                                      "static_cast<int>("),
           "the per-item pass refreshes the captured values");
 
+    // Issue #1239: a scene-event handler over a record list that reads only `n.id` captures the
+    // leaf field-granularly: the adapter stores an `int`, the handler takes the leaf, and the
+    // per-item refresh re-reads `n.id`.
+    {
+        std::string record_error;
+        const auto record_module = tessera::test::list_scene_event::compile_source(
+            tessera::test::list_scene_event::kRecordHost, record_error);
+        check(record_module.has_value(),
+              "the record scene-event fixture compiles: " + record_error);
+        if (record_module) {
+            const auto record_generated =
+                tessera::compiler::codegen::generate(*record_module, {}, std::nullopt);
+            check(record_generated.has_value(),
+                  "a scene-event handler reading a loop-record field generates");
+            if (record_generated) {
+                const std::string record_host = file_text(*record_generated, "Host.g.hpp");
+                check(contains(record_host, "int v0{}; // `n.id`"),
+                      "the adapter stores the read leaf, not the whole record");
+                check(contains(record_host, "void handler_1(const int& n_id,"),
+                      "the handler takes the leaf as its leading parameter");
+                check(contains(record_host, "capture_0->v0 = n.id;"),
+                      "the item builder stores the leaf from the current item");
+                check(contains(record_host, "capture_0->v0 != n.id"),
+                      "the per-item pass refreshes the leaf");
+            }
+        }
+    }
+
     // A handler outside any list template that reads a loop name must still be rejected: the
     // fixture's Host has none, so this asserts the design kept the guard (a synthetic IR would be
     // needed to exercise it end to end; the guard is checked by the emitted error path in codegen).

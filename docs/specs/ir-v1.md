@@ -1,4 +1,4 @@
-# Tessera IR v1: module, components, nodes and record types
+#Tessera IR v1 : module, components, nodes and record types
 
 Status: proposed (Big Step C, the compiler vertical slice, defined in
 [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step), section "Big Steps"). Normative for `src/compiler/ir/` and
@@ -15,81 +15,110 @@ Codegen must not read the parser AST.
 This is **part 1** of the spec: the module, components, handlers, node kinds (including virtual
 collections and inline spans), automation IDs, custom elements, text input nodes and component
 nodes. Expressions, loops, bindings, spans, validation, codegen mapping, determinism, versioning and
-the worked example are in [`ir-v1-expr.md`](ir-v1-expr.md), part 2; section numbers continue across
-both parts, so every `section N` reference stays valid.
+the worked example are in [`ir-v1-expr.md`](ir-v1-expr.md), part 2;
+section numbers continue across both parts, so every `section N` reference stays valid.
 
-## 1. Top level
+                                            ##1. Top level
 
-```json
-{
-  "irVersion": 1,
-  "module": {
-    "name": "factory",
-    "imports": ["std", "tessera"]
-  },
-  "components": [],
-  "bindings": [],
-  "stylesheets": []
+```json {
+    "irVersion" : 1, "module" : {"name" : "factory", "imports" : [ "std", "tessera" ]},
+                                "components" : [],
+                                               "bindings" : [],
+                                                            "stylesheets" : []
 }
 ```
 
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `irVersion` | integer | yes | Must be `1` |
-| `module.name` | string | yes | Lowercase C++ namespace root |
-| `module.imports` | string[] | no | Resolved module ids; no file paths |
-| `components` | Component[] | yes | Deterministic order (source path, then name) |
-| `bindings` | Binding[] | no | Sorted by id |
-| `stylesheets` | StylesheetRef[] | no | One per imported `.css` (`id`, `path`, `hash` = `fnv1a64:` of the file bytes), sorted by path. A `*.module.css` also carries `classes` (section 1.1) |
-| `types` | RecordType[] | no | Declared record types, sorted by `name` (section 2.2). Omitted when a module declares no record |
-| `stores` | Store[] | no | The zustand-shim stores, sorted by `name` (section 2.3). Omitted when a module declares none |
+    | Field | Type | Required | Notes | | -- -| -- -| -- -| -- -| | `irVersion` | integer | yes |
+    Must be `1` | | `module.name` | string | yes | Lowercase C++ namespace root |
+    | `module.imports` | string[] | no | Resolved module ids;
+no file paths | | `components` | Component[] | yes | Deterministic order(source path, then name) |
+    | `bindings` | Binding[] | no | Sorted by id | | `stylesheets` | StylesheetRef[] | no
+    | One per imported `.css` (`id`, `path`, `hash` = `fnv1a64 :` of the file bytes),
+    sorted by path.A `*.module.css` also carries `classes` (section 1.1) |
+        | `types` | RecordType[] | no | Declared record types,
+    sorted by `name` (section 2.2).Omitted when a module declares no record |
+        | `stores` | Store[] | no | The zustand - shim stores,
+    sorted by `name` (section 2.3).Omitted when a module declares none |
 
-### 1.1 Scoped classes of a CSS module (additive, issue #463)
+        ## #1.1 Scoped classes of a CSS module(additive, issue #463)
 
-A `*.module.css` stylesheet ([`css-isolation.md`](../design/css-isolation.md)) carries the class map
-its TSX reads, so the inspector can show the authored name and the selector index can see the scoped
-one. `classes` is optional and omitted when empty, so a module with no `.module.css` stays
-byte-identical to the IR before it (the same rule as `types`, section 2.2); no `ir_version` bump.
+            A `*.module.css` stylesheet([`css - isolation.md`](../ design / css -
+                                                               isolation.md)) carries the
+        class map its TSX reads,
+    so the inspector can show the authored name and the selector index can see the scoped one
+        . `classes` is optional and omitted when empty,
+    so a module with no `.module.css` stays byte - identical to the IR before
+        it(the same rule as `types`, section 2.2);
+no `ir_version` bump
+    .
 
-```json
-"stylesheets": [
-  {
-    "id": "css::ui/Card.module",
-    "path": "ui/Card.module.css",
-    "hash": "fnv1a64:...",
-    "classes": [
-      { "local": "card", "scoped": "card_0b82a5" },
-      { "local": "title", "scoped": "title_0b82a5" }
-    ]
-  }
-]
+```json "stylesheets" : [ {
+        "id" : "css::ui/Card.module",
+        "path" : "ui/Card.module.css",
+        "hash" : "fnv1a64:...",
+        "classes" : [
+            {"local" : "card", "scoped" : "card_0b82a5"},
+            {"local" : "title", "scoped" : "title_0b82a5"}
+        ]
+    } ]
 ```
 
-`classes` is sorted by `local` and unique. `scoped` is `<local>_<h>`, where `<h>` is 6 lowercase hex
-digits of FNV-1a 64 over `path`; the compiler computes it, so the native CLI and the Wasm preview
-agree. `hash` stays the hash of the file bytes — it identifies the source file, not the rewrite.
+`classes` is sorted by `local` and unique. `scoped` is `<local>
+                             _<h>`,
+    where `<h>` is 6 lowercase hex digits of FNV - 1a 64 over `path`;
+the compiler computes it,
+    so the native CLI and the Wasm preview agree. `hash` stays the hash of the file
+        bytes — it identifies the source file,
+    not the rewrite.
 
-## 2. Component
+        ##2. Component
 
-```json
-{
-  "id": "comp::Counter", "componentId": "1234567890123456789", "name": "Counter",
-  "source": { "file": "ui/Counter.tsx", "offset": 0, "length": 310, "line": 1, "column": 1, "endLine": 14, "endColumn": 2 },
-  "props": [{ "name": "initial", "type": "int", "default": 0 }],
-  "state": [{ "id": "state::count", "name": "count", "type": "int", "initial": 0 }],
-  "effects": [{ "id": "effect::sync", "deps": ["state::count"], "handler": "bind::on_count_changed", "cleanup": "bind::on_count_changed_cleanup" }],
-  "refs": [{ "id": "ref::label", "name": "label", "target": "node::2" }],
-  "animatedValues": [{ "id": "anim::opacity", "name": "opacity", "type": "float", "initial": 1.0 }],
-  "root": { "kind": "View", "id": "node::1", "uiId": "111111111111111111",
-    "source": { "file": "ui/Counter.tsx", "offset": 52, "length": 250, "line": 3, "column": 3, "endLine": 13, "endColumn": 9 },
-    "children": [] }
+```json {
+    "id" : "comp::Counter",
+           "componentId" : "1234567890123456789",
+                           "name" : "Counter",
+                                    "source" : {
+                                        "file" : "ui/Counter.tsx",
+                                        "offset" : 0,
+                                        "length" : 310,
+                                        "line" : 1,
+                                        "column" : 1,
+                                        "endLine" : 14,
+                                        "endColumn" : 2
+                                    },
+                                               "props"
+        : [ {"name" : "initial", "type" : "int", "default" : 0} ],
+          "state" : [ {"id" : "state::count", "name" : "count", "type" : "int", "initial" : 0} ],
+                    "effects" : [ {
+                        "id" : "effect::sync",
+                        "deps" : ["state::count"],
+                        "handler" : "bind::on_count_changed",
+                        "cleanup" : "bind::on_count_changed_cleanup"
+                    } ],
+                                "refs"
+        : [ {"id" : "ref::label", "name" : "label", "target" : "node::2"} ],
+          "animatedValues"
+        : [ {"id" : "anim::opacity", "name" : "opacity", "type" : "float", "initial" : 1.0} ],
+          "root" : {
+        "kind" : "View",
+                 "id" : "node::1",
+                        "uiId" : "111111111111111111",
+                                 "source" : {
+                                     "file" : "ui/Counter.tsx",
+                                     "offset" : 52,
+                                     "length" : 250,
+                                     "line" : 3,
+                                     "column" : 3,
+                                     "endLine" : 13,
+                                     "endColumn" : 9
+                                 },
+                                            "children" : []
+    }
 }
 ```
 
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `id` | string | yes | Debug key, unique within the project |
-| `componentId` | string | yes | uint64 decimal string; stable automation/trace identity |
+    | Field | Type | Required | Notes | | -- -| -- -| -- -| -- -| | `id` | string | yes | Debug key,
+    unique within the project | | `componentId` | string | yes | uint64 decimal string; stable automation/trace identity |
 | `name` | string | yes | PascalCase component name |
 | `source` | SourceSpan | yes | For diagnostics/source maps |
 | `props` | Prop[] | no | Typed props |
@@ -106,8 +135,8 @@ agree. `hash` stays the hash of the file bytes — it identifies the source file
 | `root` | Node | yes | Exactly one root node; a `Fragment` root makes a multi-root component ([`ir-v1-multi-root.md`](ir-v1-multi-root.md), ADR-133) |
 
 `props[].default` and `state[].initial` are Expressions (section 4): a literal is the bare JSON value,
-any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `Prop` is `{ "name",
-"type", "optional"?, "default"? }`; `optional` is the source `?` (the caller may omit the prop), and
+any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `Prop` is `{
+    "name", "type", "optional" ?, "default" ? }`; `optional` is the source `?` (the caller may omit the prop), and
 `children` has type `children` and neither. Reference ids are `state::`, `prop::`, `ref::`, `anim::`,
 `env::<name>`; a field of a record-typed value is dotted (`item.id`); loop item/index names are as
 written. V1 types: `bool`, `int`, `float`, `string`, `color`, `length`, `node_ref`, `list<T>`, `children`
@@ -129,7 +158,8 @@ An inline setter handler ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 9.2) ne
 it is an IR record of its own, referenced from `events`:
 
 ```json
-{ "id": "handler::1", "params": [{ "name": "e", "type": "string" }],
+{
+    "id": "handler::1", "params": [{ "name": "e", "type": "string" }],
   "actions": [
     { "kind": "set", "target": "state::count", "value": { "kind": "binary", "op": "+", "left": { "kind": "ref", "id": "state::count" }, "right": { "kind": "literal", "value": 1 } } },
     { "kind": "animSet", "target": "anim::opacity", "value": { "kind": "literal", "value": 0.5 }, "animate": false } ],
@@ -144,7 +174,10 @@ it is an IR record of its own, referenced from `events`:
   Generated code passes the item's current values as leading arguments of the handler method. For a
   callback prop of a per-item component instance it rebinds the lambda when they change; for a
   scene event (`onClick` on a template node) the item record owns an item-scoped adapter object that
-  carries the values and refreshes them in the per-item pass (#1199). Both forms are supported.
+  carries the values and refreshes them in the per-item pass (#1199). Both forms are supported. For a
+  record item read only through dotted fields (`n.id`, `n.meta.id`) the generated leading arguments,
+  the stored adapter values and the rebind hashes are the read fields, not the whole record (#1239);
+  a read of the whole record keeps the whole-record form.
 - `async` (additive, ADR-124, written only when true) marks a handler that is a task: its actions hold `await`
   steps (an `async` handler arrow, or a `.then`/`.catch`/`.finally` chain, which lowers to a top-level `try`
   whose body is the `await` of the first call followed by the step bodies, with the catch and finally bodies of the
@@ -161,7 +194,8 @@ it is an IR record of its own, referenced from `events`:
   together (`idempotent` only when every child is). It is one step of the handler task (once against the 8-step bound),
   valid where an `await` is, and needs an error route unless `allSettled`. For `all` and `allSettled` a child's
   `result` / `resultType` names the local its tuple member is bound to (all children or none; a `void` child only in an
-  unbound `all`; for `allSettled` the local is the record `{ ok, value, error }`). For `race` the children bind nothing and
+  unbound `all`; for `allSettled` the local is the record `{
+    ok, value, error }`). For `race` the children bind nothing and
   share one `resultType`, and the join carries `result` / `resultType` for the winner. A malformed join is
   `TESSERA_IR_MALFORMED`. There is no `chain` action or `AsyncError` type: a chain is `try` over `await`.
 - `actions` run in order. `set` writes a state variable through its setter; `animSet` is an
@@ -174,8 +208,10 @@ it is an IR record of its own, referenced from `events`:
   an early `return;` in a handler body lower:
 
   ```json
-  { "kind": "if", "guard": { "kind": "ref", "id": "prop::disabled" },
-    "then": [], "else": [ { "kind": "set", "target": "state::busy", "value": { "kind": "literal", "value": true } } ] }
+  {
+    "kind" : "if", "guard" : {"kind" : "ref", "id" : "prop::disabled"}, "then" : [], "else" : [
+        {"kind" : "set", "target" : "state::busy", "value" : {"kind" : "literal", "value" : true}}
+    ] }
   ```
 
   An `if` with no `guard`, or one that carries a `target` or a `value`, is `TESSERA_IR_MALFORMED`.
@@ -183,7 +219,8 @@ it is an IR record of its own, referenced from `events`:
   ADR asks for. A conditional call `cond ? a() : b()` (issue #1705) lowers to this same action with
   one action in each list, so no new kind is needed and a module that contains one is byte-identical
   in shape to one written with `if`/`else`; `irVersion` stays `1` (section 12).
-- `forEach` (additive, ADR-111 item 1) is `for (const x of list) { ... }`: `item` names the loop local, `list` is
+- `forEach` (additive, ADR-111 item 1) is `for (const x of list) {
+    ... }`: `item` names the loop local, `list` is
   the source (a list `ref`, or a `listFilter`/`listSlice`/`listSort` of one, the `loop` source rule) and `then` the body, whose
   actions are those of an `if` branch. The item is visible in the body only and must not shadow a name in
   scope; a missing item, a source that is not a list source, or a `target` is `TESSERA_IR_MALFORMED`. The
@@ -203,14 +240,19 @@ it is an IR record of its own, referenced from `events`:
   content, pending on the entry until it mounts); a component with no such Overlay is
   `TESSERA_CODEGEN_UNSUPPORTED` at generation time. The evaluator has no scene, so it is a no-op there.
 - An `animSet` may carry literal timing, omitted when absent (default 200 ms `ease-out`): `durationMs`
-  (0..60000), `easing` (a CSS keyword or `cubic-bezier(x1, y1, x2, y2)` with x in [0, 1]) or, exclusive with both and with `animate: false`, `spring` `{stiffness, damping, mass}` in (0, 1e5], [0, 1e4], (0, 1000]; invalid timing is `TESSERA_IR_ANIMATION`.
+  (0..60000), `easing` (a CSS keyword or `cubic-bezier(x1, y1, x2, y2)` with x in [0, 1]) or, exclusive with both and with `animate: false`, `spring` `{
+    stiffness, damping, mass}` in (0, 1e5], [0, 1e4], (0, 1000]; invalid timing is `TESSERA_IR_ANIMATION`.
   `onComplete` (additive) is the `handler::N` of a parameterless handler of the component, run once when the value reaches that set's target (a snap completes at once); unknown: `TESSERA_IR_UNRESOLVED`, with parameters or on a `set`: `TESSERA_IR_ANIMATION`.
 - A handler declared once and used by several event props is one record with several references.
 
 ## 2.2 Record types (additive, ADR-051)
 
 `types` is the module's declared record table ([ADR-051](../../decisions/ADR-051-ir-record-types-and-record-values.md)):
-a record is a TypeScript object type with named, typed members (`type Size = { w: int; h: int }`). The
+a record is a TypeScript object type with named, typed members (`type Size = {
+w:
+    int;
+h:
+    int }`). The
 array is **sorted by `name`** for determinism (section 11) and **omitted when empty**, so a module that
 declares no record writes exactly the bytes it wrote before this section existed.
 
@@ -254,7 +296,14 @@ declares no record writes exactly the bytes it wrote before this section existed
   or a `ref` base) or reachable from such a record through its member types; a record reachable only
   from an unused record stays unused.
 - **Anonymous record types.** An object type written inline in a props value position
-  (`{ rows: { id: string; label: string }[] }`) has no alias to name it, so lowering synthesizes a
+  (`{
+rows: {
+id:
+    string;
+label:
+    string
+}
+    [] }`) has no alias to name it, so lowering synthesizes a
   deterministic one (issue #804): the file stem in PascalCase, suffixed `_2`, `_3`, ... on a
   collision with a declared alias or another synthesized name. The synthesized record is a normal
   `types` entry and the prop type names it, so everything downstream — validation, codegen, the
@@ -301,19 +350,29 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 
 ```json
 {
-  "id": "node::2",
-  "uiId": "987654321098765432",
-  "automationId": null,
-  "source": { "file": "ui/Counter.tsx", "offset": 80, "length": 52, "line": 4, "column": 5, "endLine": 4, "endColumn": 57 },
-  "kind": "Text",
-  "key": null,
-  "props": { "className": "label" },
-  "style": { "font-size": "14px", "color": "var(--text)" },
-  "events": { "onClick": "bind::on_click" },
-  "text": { "kind": "template", "parts": ["Count: ", { "kind": "ref", "id": "state::count" }] },
-  "children": [],
-  "condition": null,
-  "loop": null
+    "id" : "node::2",
+           "uiId" : "987654321098765432",
+                    "automationId" : null,
+                                     "source" : {
+                                         "file" : "ui/Counter.tsx",
+                                         "offset" : 80,
+                                         "length" : 52,
+                                         "line" : 4,
+                                         "column" : 5,
+                                         "endLine" : 4,
+                                         "endColumn" : 57
+                                     },
+                                                "kind" : "Text",
+                                                         "key" : null,
+                                                                 "props" : {"className" : "label"},
+                                                                           "style"
+        : {"font-size" : "14px", "color" : "var(--text)"},
+          "events" : {"onClick" : "bind::on_click"},
+                     "text"
+        : {"kind" : "template", "parts" : [ "Count: ", {"kind" : "ref", "id" : "state::count"} ]},
+          "children" : [],
+                       "condition" : null,
+                                     "loop" : null
 }
 ```
 
@@ -338,7 +397,8 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `itemTemplate` | Node/null | for `VirtualList`/`VirtualGrid` | The static item template of a virtual collection (section 3.5) |
 | `provider` | string | no | ADR-066 item 5 (issue #802): the module-scope context a `<Ctx.Provider>` provides. The node is a wrapper whose children are the provided subtree |
 | `providerValue` | Expr/null | only with `provider` | The provided value, a pure expression of its component's props and state. A record-typed context makes this a record value (section 4.3) |
-| `sources` | Group[] | no | [ADR-092](../../decisions/ADR-092-structured-image-sources.md) (#1299): a structured responsive source list on an `Image`, omitted when empty so a module without `<picture>` is byte-identical. Each group is `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`, in priority order (first matching `media` wins, the `<img>` fallback last); it lowers to one `paint::ResponseSources` with per-group priority and `sizes`. A group and a group's candidates are capped at 8; a candidate names a non-empty `src` and at most one of `x`/`w` |
+| `sources` | Group[] | no | [ADR-092](../../decisions/ADR-092-structured-image-sources.md) (#1299): a structured responsive source list on an `Image`, omitted when empty so a module without `<picture>` is byte-identical. Each group is `{
+    media ?, sizes ?, type ?, candidates : [ {src, x ?, w ? }] }`, in priority order (first matching `media` wins, the `<img>` fallback last); it lowers to one `paint::ResponseSources` with per-group priority and `sizes`. A group and a group's candidates are capped at 8; a candidate names a non-empty `src` and at most one of `x`/`w` |
 
 Node kinds are closed in V1; the list above, with `Component` and `Slot` (section 3.4), is the complete list.
 A reference to a project or library component is a `Component` node; there is no dynamic
@@ -354,19 +414,24 @@ represent VM/container virtualization or a virtual DOM.
 
 ```json
 {
-  "kind": "VirtualList",
-  "id": "node::rows",
-  "uiId": "111111111111111111",
-  "props": { "estimateSize": 32, "overscan": 200, "gap": 4 },
-  "events": { "onEndReached": "bind::on_end_reached" },
-  "itemTemplate": {
-    "kind": "View",
-    "id": "node::row",
-    "uiId": "222222222222222222",
-    "key": { "kind": "ref", "id": "row.id" },
-    "loop": { "kind": "loop", "item": "row", "index": "i", "source": { "kind": "ref", "id": "state::rows" } },
-    "style": { "padding": "4px 8px" }
-  }
+    "kind" : "VirtualList",
+             "id" : "node::rows",
+                    "uiId" : "111111111111111111",
+                             "props" : {"estimateSize" : 32, "overscan" : 200, "gap" : 4},
+                                       "events" : {"onEndReached" : "bind::on_end_reached"},
+                                                  "itemTemplate" : {
+        "kind" : "View",
+                 "id" : "node::row",
+                        "uiId" : "222222222222222222",
+                                 "key" : {"kind" : "ref", "id" : "row.id"},
+                                         "loop" : {
+                                             "kind" : "loop",
+                                             "item" : "row",
+                                             "index" : "i",
+                                             "source" : {"kind" : "ref", "id" : "state::rows"}
+                                         },
+                                                  "style" : {"padding" : "4px 8px"}
+    }
 }
 ```
 
@@ -397,11 +462,29 @@ A `Text` node may carry inline spans instead of one `text` Expression
 ([`elements-basic.md`](jsx-intrinsics-v1/elements-basic.md) section 2.1); it stays one layout box.
 
 ```json
-{ "kind": "Text", "id": "node::7", "uiId": "123456789012345678", "style": { "font-size": "14px" },
-  "children": [
-    { "kind": "Text", "id": "node::8", "uiId": "223456789012345678", "text": { "kind": "literal", "value": "By continuing you agree to the " } },
-    { "kind": "Text", "id": "node::9", "uiId": "323456789012345678", "props": { "role": "link" }, "style": { "color": "#0b57d0", "font-weight": "700" },
-      "events": { "onClick": "bind::on_terms" }, "text": { "kind": "literal", "value": "Terms" } } ] }
+{
+    "kind" : "Text",
+             "id" : "node::7",
+                    "uiId" : "123456789012345678",
+                             "style" : {"font-size" : "14px"},
+                                       "children"
+        : [
+            {
+                "kind" : "Text",
+                "id" : "node::8",
+                "uiId" : "223456789012345678",
+                "text" : {"kind" : "literal", "value" : "By continuing you agree to the "}
+            },
+            {
+                "kind" : "Text",
+                "id" : "node::9",
+                "uiId" : "323456789012345678",
+                "props" : {"role" : "link"},
+                "style" : {"color" : "#0b57d0", "font-weight" : "700"},
+                "events" : {"onClick" : "bind::on_terms"},
+                "text" : {"kind" : "literal", "value" : "Terms"}
+            }
+        ] }
 ```
 
 - The parent has no `text`; its `children` are all and only its spans, in paint order. A span is a
@@ -421,11 +504,22 @@ it is written: codegen builds its one child subtree into the component and the h
 overlay content root while `open` holds ([`overlay-lowering.md`](../design/overlay-lowering.md)).
 
 ```json
-{ "kind": "Overlay", "id": "node::4", "uiId": "123456789012345678",
-  "props": { "open": { "kind": "ref", "id": "state::open" }, "anchor": "ref::trigger",
-             "layer": "overlay", "side": "bottom", "align": "start", "gap": 4, "focus": "content" },
-  "events": { "onDismiss": "handler::2" },
-  "children": [ { "kind": "View", "id": "node::5", "uiId": "223456789012345678" } ] }
+{
+    "kind" : "Overlay",
+             "id" : "node::4",
+                    "uiId" : "123456789012345678",
+                             "props" : {
+                                 "open" : {"kind" : "ref", "id" : "state::open"},
+                                 "anchor" : "ref::trigger",
+                                 "layer" : "overlay",
+                                 "side" : "bottom",
+                                 "align" : "start",
+                                 "gap" : 4,
+                                 "focus" : "content"
+                             },
+                                       "events" : {"onDismiss" : "handler::2"},
+                                                  "children"
+        : [ {"kind" : "View", "id" : "node::5", "uiId" : "223456789012345678"} ] }
 ```
 
 - `props` is the closed set `open` (Expression, required), `anchor` (literal string: the `ref::` id of a
@@ -435,7 +529,10 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
   `priority` (a literal integer) and, since ADR-100, `side`, `align`, `gap`, `dismissOnEscape`,
   `dismissOnOutside` and `persistent`, each of which is either a literal of its kind (a closed token, a
   number of at least 0, a boolean) or any pure Expression, read when the entry opens. Since #1327 the set
-  also carries `anchorPointX`/`anchorPointY` (the two numeric halves of the TSX `anchorPoint={{ x, y }}`
+  also carries `anchorPointX`/`anchorPointY` (the two numeric halves of the TSX `anchorPoint={
+    {
+        x, y
+    }}`
   prop, in window logical px, written together or not at all), each a numeric literal or any pure
   Expression, read when the entry opens. `events` may carry
   `onDismiss` only (no payload).
@@ -476,13 +573,14 @@ A component instance is identified at design time by `(componentId, instanceKey)
 
 ```json
 {
-  "kind": "CustomElement",
-  "id": "node::waterfall",
-  "uiId": "444444444444444444",
-  "element": "Waterfall3D",
-  "props": { "intensity": 0.8, "camera": "main" },
-  "events": { "onSelect": "bind::on_select", "onPointer": "bind::on_pointer" },
-  "children": []
+    "kind" : "CustomElement",
+             "id" : "node::waterfall",
+                    "uiId" : "444444444444444444",
+                             "element" : "Waterfall3D",
+                                         "props" : {"intensity" : 0.8, "camera" : "main"},
+                                                   "events"
+        : {"onSelect" : "bind::on_select", "onPointer" : "bind::on_pointer"},
+          "children" : []
 }
 ```
 
@@ -498,20 +596,18 @@ A component instance is identified at design time by `(componentId, instanceKey)
 
 ```json
 {
-  "kind": "TextInput",
-  "id": "node::email",
-  "uiId": "555555555555555555",
-  "props": {
-    "value": { "kind": "ref", "id": "state::email" },
-    "placeholder": "Email",
-    "inputMode": "email",
-    "autofill": "email"
-  },
-  "events": {
-    "onChange": "bind::on_email_changed",
-    "onSubmit": "bind::on_submit"
-  },
-  "children": []
+    "kind" : "TextInput",
+             "id" : "node::email",
+                    "uiId" : "555555555555555555",
+                             "props" : {
+                                 "value" : {"kind" : "ref", "id" : "state::email"},
+                                 "placeholder" : "Email",
+                                 "inputMode" : "email",
+                                 "autofill" : "email"
+                             },
+                                       "events"
+        : {"onChange" : "bind::on_email_changed", "onSubmit" : "bind::on_submit"},
+          "children" : []
 }
 ```
 
@@ -527,13 +623,14 @@ A component instance is identified at design time by `(componentId, instanceKey)
 
 ```json
 {
-  "kind": "Component",
-  "id": "node::5",
-  "uiId": "666666666666666666",
-  "component": "comp::Row",
-  "props": { "label": { "kind": "ref", "id": "item.label" } },
-  "events": { "onPick": "handler::1" },
-  "children": []
+    "kind" : "Component",
+             "id" : "node::5",
+                    "uiId" : "666666666666666666",
+                             "component" : "comp::Row",
+                                           "props"
+        : {"label" : {"kind" : "ref", "id" : "item.label"}},
+          "events" : {"onPick" : "handler::1"},
+                     "children" : []
 }
 ```
 
@@ -551,10 +648,15 @@ A component instance is identified at design time by `(componentId, instanceKey)
 
   ```json
   {
-    "kind": "Slot",
-    "id": "node::7",
-    "uiId": "777777777777777777",
-    "source": { "file": "ui/Card.tsx", "offset": 42, "length": 10, "line": 3, "column": 5, "endLine": 3, "endColumn": 15 }
+    "kind" : "Slot", "id" : "node::7", "uiId" : "777777777777777777", "source" : {
+        "file" : "ui/Card.tsx",
+        "offset" : 42,
+        "length" : 10,
+        "line" : 3,
+        "column" : 5,
+        "endLine" : 3,
+        "endColumn" : 15
+    }
   }
   ```
 

@@ -186,7 +186,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     unsigned ordinal = 0;
     std::vector<EventAdapter> adapters;
     if (!collect_event_adapters(component.root, component, bindings, controlled_inputs, ordinal,
-                                adapters, error, &plan)) {
+                                adapters, error, &plan, false, module.types)) {
         return false;
     }
     append_form_button_adapters(forms, adapters);
@@ -349,7 +349,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     HandlerCaptureTable handler_captures;
-    if (!collect_handler_captures(component, plan, handler_captures, error)) {
+    if (!collect_handler_captures(component, plan, handler_captures, error, module.types)) {
         return false;
     }
     for (const ir::Handler& handler : component.handlers) {
