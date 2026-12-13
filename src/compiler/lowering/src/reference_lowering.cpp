@@ -168,6 +168,28 @@ std::string reference_chain(const jsx::Expr& expr) {
 }
 
 ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr) {
+    // Issue #1527 (ADR-110): a `useRef` has no `.current` - the ref IS the node. Reading
+    // `r.current` (the React habit) in a pure expression, a handler preview or an effect body
+    // gets this named rejection instead of the generic unresolved/member-access fallthroughs,
+    // pointing at the direct ref ops that replace it. A useRef name resolves to a `ref::` id
+    // (component_names.cpp), which is how the resolver marks it here; a shadowed local or a
+    // scope-bound name never resolves that way, so those keep their ordinary meaning.
+    if (expr.kind == jsx::ExprKind::Member && expr.text == "current" && expr.operands.size() == 1 &&
+        expr.operands[0] && expr.operands[0]->kind == jsx::ExprKind::Identifier &&
+        state.context.names != nullptr) {
+        const std::string& base_name = expr.operands[0]->text;
+        const std::optional<std::string> resolved = state.context.names->resolve(base_name);
+        if (resolved && resolved->starts_with("ref::")) {
+            fail(state, kUnsupported,
+                 "`" + base_name +
+                     "` is a `useRef` and has no `.current`: the ref is the node itself",
+                 expr.span,
+                 "call the ref op directly: `" + base_name + ".focus()`, `" + base_name +
+                     ".blur()`, `" + base_name + ".scrollIntoView()` or `" + base_name +
+                     ".scrollTo(x, y)`");
+            return nullptr;
+        }
+    }
     // ADR-066 item 3: `list.length` is the `length(list)` pure function, not a field read. The
     // property has no IR form of its own; the function already exists and is total, so the two
     // spellings lower to one node.

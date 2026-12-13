@@ -91,6 +91,11 @@ an ordinary ref and costs nothing at run time.
   `getElementsByClassName`, `getElementsByTagName`, `closest`, `addEventListener`, `removeEventListener`,
   `dispatchEvent`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `getBoundingClientRect`, `offsetWidth`,
   `offsetHeight`, `clientWidth`, `clientHeight`, `scrollIntoView`, `classList`.
+- **`r.current` on a `useRef`** (issue #1527): a ref has no `.current` — the ref IS the node — so the
+  member is rejected by name (`TESSERA_JSX_SUBSET_DOM`, with the ref ops `r.focus()` / `r.blur()` /
+  `r.scrollIntoView()` / `r.scrollTo(x, y)` as the suggestion) in handlers, effect bodies and pure
+  expressions alike; lowering repeats the rejection for a hand-built analysis. A shadowed local or
+  parameter spelled `r` keeps its ordinary `.current`.
 - It applies to every body: render, handlers and native effect bodies. One diagnostic per use, spanning the member
   expression; the item is marked invalid, so it produces no IR.
 - **Shadowing.** A name the item or the module declares (prop, `const`, import, helper or hook parameter, arrow
