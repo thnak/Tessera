@@ -7,9 +7,9 @@
 #include "tessera/harness/latency_audit.hpp"
 #include "tessera/harness/script.hpp"
 #include "tessera/harness/session.hpp"
+#include "tessera/harness/text_sink.hpp"
 
 #include <optional>
-#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ namespace tessera::harness::detail {
 // The script lane of the CLI (`cli_script.cpp`), split out of `cli.cpp` so argument parsing and
 // script execution stay under the file-size limit. Not public API.
 
-void print_script_error(std::ostream& err, std::string_view command, const ScriptError& error);
+void print_script_error(TextSink& err, std::string_view command, const ScriptError& error);
 
 [[nodiscard]] bool wants_diagnostics(const Script& script);
 
@@ -30,7 +30,7 @@ void print_script_error(std::ostream& err, std::string_view command, const Scrip
                              std::string_view output_directory, const std::string& report_path,
                              bool diagnostics_enabled, const std::optional<LatencyProfile>& latency,
                              SessionClock& audit_clock, const automation::AppManifest* app,
-                             const std::optional<CliFrameRequest>& frame_request, std::ostream& out,
-                             std::ostream& err);
+                             const std::optional<CliFrameRequest>& frame_request, TextSink& out,
+                             TextSink& err);
 
 } // namespace tessera::harness::detail

@@ -6,11 +6,11 @@
 // byte-identical reports.
 
 #include "tessera/harness/cli.hpp"
+#include "tessera/harness/text_sink.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,7 +25,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cli_integration: " << message << "\n";
+        tessera::testing::err() << "cli_integration: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -43,8 +43,8 @@ Outcome run(const std::vector<std::string>& args) {
     for (const std::string& argument : args) {
         views.emplace_back(argument);
     }
-    std::ostringstream out;
-    std::ostringstream err;
+    tessera::harness::StringSink out;
+    tessera::harness::StringSink err;
     Outcome outcome;
     outcome.code = tessera::harness::run_cli(views, out, err);
     outcome.out = out.str();
@@ -129,9 +129,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "cli_integration: " << failures << " failure(s)\n";
+        tessera::testing::err() << "cli_integration: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "cli_integration: ok\n";
+    tessera::testing::out() << "cli_integration: ok\n";
     return 0;
 }

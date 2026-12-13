@@ -6,11 +6,11 @@
 
 #include "tessera/harness/cli.hpp"
 #include "tessera/harness/in_process_transport.hpp"
+#include "tessera/harness/text_sink.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,7 +25,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cli_app_scene: " << message << "\n";
+        tessera::testing::err() << "cli_app_scene: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -39,8 +39,8 @@ struct Outcome {
 
 Outcome run(const std::vector<std::string>& args) {
     std::vector<std::string_view> views(args.begin(), args.end());
-    std::ostringstream out;
-    std::ostringstream err;
+    tessera::harness::StringSink out;
+    tessera::harness::StringSink err;
     Outcome outcome;
     outcome.code = tessera::harness::run_cli(views, out, err);
     outcome.out = out.str();
@@ -78,15 +78,15 @@ int main() {
         pair.second->close();
         std::vector<std::string_view> serve_args{"headless", "--mode", "structural", "--app",
                                                  "harness_app_fixture/tessera.json"};
-        std::ostringstream out;
-        std::ostringstream err;
+        tessera::harness::StringSink out;
+        tessera::harness::StringSink err;
         const int code = tessera::harness::run_cli(serve_args, out, err, pair.first.get());
         expect(code == 0, "serving the manifest scene ends cleanly on EOF");
         std::vector<std::string_view> bad_args{"headless", "--mode", "structural", "--app",
                                                "nope/tessera.json"};
         tessera::harness::InProcessPair other = tessera::harness::make_in_process_pair();
         other.second->close();
-        std::ostringstream bad_err;
+        tessera::harness::StringSink bad_err;
         expect(tessera::harness::run_cli(bad_args, out, bad_err, other.first.get()) == 2 &&
                    contains(bad_err.str(), "ConfigUnreadable"),
                "a missing --app config is exit 2");

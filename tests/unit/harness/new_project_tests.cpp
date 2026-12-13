@@ -14,14 +14,14 @@
 #include "app_identity.hpp"
 #include "new_project.hpp"
 #include "tessera/harness/json_parse.hpp"
+#include "tessera/harness/text_sink.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,7 +34,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -52,8 +52,8 @@ Outcome run(const std::vector<std::string>& args) {
     for (const std::string& argument : args) {
         views.emplace_back(argument);
     }
-    std::ostringstream out;
-    std::ostringstream err;
+    tessera::harness::StringSink out;
+    tessera::harness::StringSink err;
     Outcome outcome;
     outcome.code = tessera::generator::run_new(views, out, err);
     outcome.out = out.str();
@@ -418,9 +418,9 @@ int main(int argc, char** argv) {
     check_portable(blank);
 
     if (failures != 0) {
-        std::cerr << "new_project: " << failures << " failure(s)\n";
+        tessera::testing::err() << "new_project: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "new_project: ok\n";
+    tessera::testing::out() << "new_project: ok\n";
     return 0;
 }

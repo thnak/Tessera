@@ -25,7 +25,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <ostream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -53,8 +52,9 @@ constexpr std::string_view kUsage =
     "\n"
     "Exit codes: 0 created, 1 write failure, 2 usage or the directory is not empty.\n";
 
-int usage_error(std::ostream& err, std::string_view message) {
-    err << "tessera new: " << message << "\n\n" << kUsage;
+int usage_error(tessera::harness::TextSink& err, std::string_view message) {
+    tessera::harness::SinkWriter err_writer(err);
+    err_writer << "tessera new: " << message << "\n\n" << kUsage;
     return 2;
 }
 
@@ -122,7 +122,10 @@ bool holds_entries(const fs::path& path, std::string& why) {
 
 } // namespace
 
-int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostream& err) {
+int run_new(std::span<const std::string_view> args, tessera::harness::TextSink& out,
+            tessera::harness::TextSink& err) {
+    tessera::harness::SinkWriter out_writer(out);
+    tessera::harness::SinkWriter err_writer(err);
     std::string directory;
     std::string template_name = "blank";
     std::string title;
@@ -130,12 +133,12 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
     for (std::size_t index = 0; index < args.size(); ++index) {
         const std::string_view argument = args[index];
         if (argument == "--help" || argument == "-h") {
-            out << kUsage;
+            out_writer << kUsage;
             return 0;
         }
         if (argument == "--list-templates") {
             for (const std::string& name : template_names()) {
-                out << name << "\n";
+                out_writer << name << "\n";
             }
             return 0;
         }
@@ -144,7 +147,7 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
                 ++index;
                 return std::string(args[index]);
             }
-            err << "tessera new: " << name << " requires a value\n";
+            err_writer << "tessera new: " << name << " requires a value\n";
             return {};
         };
         if (argument == "--template" || argument == "--title") {
@@ -196,7 +199,7 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
 
     std::string why;
     if (holds_entries(target, why)) {
-        err << "tessera new: " << why << "\n";
+        err_writer << "tessera new: " << why << "\n";
         return 2;
     }
 
@@ -215,8 +218,8 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
     std::error_code error;
     fs::create_directories(target, error);
     if (error) {
-        err << "tessera new: cannot create '" << target.string() << "': " << error.message()
-            << "\n";
+        err_writer << "tessera new: cannot create '" << target.string() << "': " << error.message()
+                   << "\n";
         return 1;
     }
 
@@ -227,8 +230,8 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
         if (!path.parent_path().empty()) {
             fs::create_directories(path.parent_path(), error);
             if (error) {
-                err << "tessera new: cannot create '" << path.parent_path().string()
-                    << "': " << error.message() << "\n";
+                err_writer << "tessera new: cannot create '" << path.parent_path().string()
+                           << "': " << error.message() << "\n";
                 return 1;
             }
         }
@@ -237,23 +240,23 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
         std::ofstream stream(path, std::ios::binary | std::ios::trunc);
         stream << entry.text;
         if (!stream) {
-            err << "tessera new: cannot write '" << path.string() << "'\n";
+            err_writer << "tessera new: cannot write '" << path.string() << "'\n";
             return 1;
         }
         ++written;
     }
 
-    out << "tessera new: created " << options.app_name << " (" << template_name << ", " << written
-        << " files) in " << directory << "\n";
-    out << "\n";
-    out << "Next:\n";
-    out << "  cd " << directory << "\n";
-    out << "  cmake --preset dev -DTESSERA_SOURCE_DIR=<tessera checkout>\n";
-    out << "  cmake --build --preset dev\n";
-    out << "  ./build/dev/" << options.app_name << " --frames 120\n";
-    out << "\n";
-    out << "The project needs a Tessera checkout or an installed SDK and a font (--font);\n";
-    out << "see README.md. Nothing was downloaded and no repository was initialised.\n";
+    out_writer << "tessera new: created " << options.app_name << " (" << template_name << ", "
+               << written << " files) in " << directory << "\n";
+    out_writer << "\n";
+    out_writer << "Next:\n";
+    out_writer << "  cd " << directory << "\n";
+    out_writer << "  cmake --preset dev -DTESSERA_SOURCE_DIR=<tessera checkout>\n";
+    out_writer << "  cmake --build --preset dev\n";
+    out_writer << "  ./build/dev/" << options.app_name << " --frames 120\n";
+    out_writer << "\n";
+    out_writer << "The project needs a Tessera checkout or an installed SDK and a font (--font);\n";
+    out_writer << "see README.md. Nothing was downloaded and no repository was initialised.\n";
     return 0;
 }
 

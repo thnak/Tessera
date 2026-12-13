@@ -1682,6 +1682,15 @@ enum include/tessera/harness/stdio_transport.hpp tessera::harness::StdioIoStatus
 function include/tessera/harness/stdio_transport.hpp tessera::harness::make_process_stdio_stream
 constant include/tessera/harness/stdio_transport.hpp tessera::harness::kStdioWriteQueueBytes
 
+header include/tessera/harness/text_sink.hpp
+class include/tessera/harness/text_sink.hpp tessera::harness::NullSink
+class include/tessera/harness/text_sink.hpp tessera::harness::SinkWriter
+class include/tessera/harness/text_sink.hpp tessera::harness::StreamSink
+class include/tessera/harness/text_sink.hpp tessera::harness::StringSink
+class include/tessera/harness/text_sink.hpp tessera::harness::TextSink
+concept include/tessera/harness/text_sink.hpp tessera::harness::detail::SinkChar
+concept include/tessera/harness/text_sink.hpp tessera::harness::detail::SinkInteger
+
 header include/tessera/harness/utf8.hpp
 function include/tessera/harness/utf8.hpp tessera::harness::append_utf8
 function include/tessera/harness/utf8.hpp tessera::harness::is_valid_utf8

@@ -32,6 +32,10 @@
 // Anything else (a user type with an iostream operator, std::hex, std::setw, an std::istringstream,
 // ...) is a compile error on purpose: such a statement keeps using <iostream>.
 //
+// The production twin of the formatting rules here is `SinkWriter` in
+// `tessera/harness/text_sink.hpp` (the CLI's text seam, which production code may use but tests
+// must not depend on for stdout/stderr): keep the two operator<< sets in step if a rule changes.
+//
 // This header deliberately has no library dependency: the 1000+ tests that print a failure link
 // nothing but the code they test. The structured-record path (tessera::diagnostics, and the opt-in
 // telemetry of `telemetry.hpp`) hangs off `expect.hpp`, which already links tessera_testing.

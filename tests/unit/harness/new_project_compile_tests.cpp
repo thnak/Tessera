@@ -10,11 +10,10 @@
 // Arguments: <work dir> <codegen cli> <library dir (packages)>.
 
 #include "new_project.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdlib>
 #include <filesystem>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -45,7 +44,8 @@ int run_command(const std::string& line) {
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        std::cerr << "usage: new_project_compile_tests <work> <codegen-cli> <packages-dir>\n";
+        tessera::testing::err()
+            << "usage: new_project_compile_tests <work> <codegen-cli> <packages-dir>\n";
         return 2;
     }
     const fs::path work = fs::absolute(argv[1]);
@@ -58,8 +58,8 @@ int main(int argc, char** argv) {
 
     const std::vector<std::string> args{project.string(), "--template", "settings"};
     std::vector<std::string_view> views(args.begin(), args.end());
-    std::ostringstream out;
-    std::ostringstream err;
+    tessera::harness::StringSink out;
+    tessera::harness::StringSink err;
     check(tessera::generator::run_new(views, out, err) == 0, "settings scaffolded: " + err.str());
 
     fs::create_directories(project / "packages", error);
@@ -82,9 +82,9 @@ int main(int argc, char** argv) {
     }
 
     if (failures != 0) {
-        std::cerr << "new_project_compile: " << failures << " failure(s)\n";
+        tessera::testing::err() << "new_project_compile: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "new_project_compile: ok\n";
+    tessera::testing::out() << "new_project_compile: ok\n";
     return 0;
 }
