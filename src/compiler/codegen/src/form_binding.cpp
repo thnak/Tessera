@@ -278,6 +278,18 @@ std::string form_field_adapter(unsigned form_ordinal, std::string_view symbol) {
     return form_field_handler(form_ordinal, symbol) + "_adapter";
 }
 
+std::string form_field_submit_action(unsigned form_ordinal, std::string_view symbol) {
+    return form_field_handler(form_ordinal, symbol) + "_submit_action";
+}
+
+std::string form_text_editor_member(unsigned widget_ordinal) {
+    return "input_" + std::to_string(widget_ordinal) + "_editor_";
+}
+
+std::string form_text_runtime_member(unsigned widget_ordinal) {
+    return "input_" + std::to_string(widget_ordinal) + "_runtime_";
+}
+
 std::string form_symbol(std::string_view text) {
     std::string out;
     out.reserve(text.size());

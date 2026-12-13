@@ -147,6 +147,27 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
             break;
         }
 
+        // Issue #1140 item 2: Enter in a form-bound single-line field submits its Form. The
+        // action only records the request; `dispatch()` runs it after the router (and after the
+        // edit fold), exactly like generated code runs `submit_form_N` after the field handlers.
+        // A multiline field never installs one (Enter is the line break), and a form without a
+        // controller (unmodeled seeds/rules) installs none, so Enter falls through unchanged.
+        if (!spec.multiline) {
+            field->runtime.set_submit_action(nullptr, nullptr);
+            for (std::size_t form_index = 0; form_index < form_states_.size(); ++form_index) {
+                const FormState& state = *form_states_[form_index];
+                if (!state.controller) {
+                    continue;
+                }
+                for (const SceneFormField& form_field : state.binding.fields) {
+                    if (form_field.widget == spec.automation_id) {
+                        field->runtime.set_submit_action(&PreviewSession::on_form_submit_action,
+                                                         field.get());
+                        break;
+                    }
+                }
+            }
+        }
         field->runtime.attach(node);
         constexpr ui::EventType kEditing[] = {
             ui::EventType::Text,
@@ -164,6 +185,26 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
         next.push_back(std::move(field));
     }
     text_fields_ = std::move(next);
+}
+
+void PreviewSession::on_form_submit_action(void* context) {
+    auto* const field = static_cast<TextField*>(context);
+    if (field == nullptr || field->session == nullptr) {
+        return;
+    }
+    PreviewSession& session = *field->session;
+    for (std::size_t form_index = 0; form_index < session.form_states_.size(); ++form_index) {
+        const FormState& state = *session.form_states_[form_index];
+        if (!state.controller) {
+            continue;
+        }
+        for (const SceneFormField& form_field : state.binding.fields) {
+            if (form_field.widget == field->automation_id) {
+                session.pending_form_submit_ = static_cast<long long>(form_index);
+                return;
+            }
+        }
+    }
 }
 
 void PreviewSession::on_text_event(void* context, const ui::Event& event) {

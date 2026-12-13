@@ -11,6 +11,7 @@
 #include "scene_preview.hpp"
 #include "scene_session.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
@@ -211,8 +212,122 @@ export function Rows(): Node {
 
 } // namespace
 
+// #1140 item 2: Enter inside a form-bound single-line field submits the form in the preview --
+// the same `submit_form_N` path as the submit button (invalid: report/focus, no `onSubmit`;
+// valid after typing: `onSubmit` runs). The preview already attaches an editor per text field;
+// the Enter submit action rides it (multiline fields install none).
+void test_enter_in_a_form_field_submits() {
+    constexpr const char* kFormSource = R"(
+import { Form, Field } from "tessera-ui";
+export function Signup(): Node {
+  const [submitted, setSubmitted] = useState<string>("no");
+  return (
+    <View>
+      <Form initial={["email="]} validateOnSubmit onSubmit={() => setSubmitted("yes")}>
+        <Field name="email" label="Email" required><TextInput /></Field>
+        <button type="submit">Save</button>
+      </Form>
+      <Text>{submitted}</Text>
+    </View>
+  );
+}
+)";
+    auto evaluated = cli::evaluate_source(kFormSource, options().file, options().salt, "Signup");
+    if (!expect(evaluated.has_value(),
+                "the Enter form source evaluates: " +
+                    (evaluated ? std::string() : evaluated.error().detail))) {
+        return;
+    }
+    const ui::style::CompiledStyleSheet sheet = preview_sheet();
+    cli::PreviewSession::Options session_options;
+    cli::PreviewSession session(evaluated->module, evaluated->selected(), sheet, session_options);
+    if (!expect(session.built(), "the Enter form scene builds: " + session.build_error())) {
+        return;
+    }
+    struct Walk {
+        static std::uint64_t text_input(const tessera::compiler::ir::Node& node) {
+            if (node.kind == tessera::compiler::ir::NodeKind::TextInput &&
+                !node.automation_id.empty()) {
+                return std::stoull(node.automation_id);
+            }
+            for (const auto& child : node.children) {
+                if (const std::uint64_t got = text_input(child); got != 0) {
+                    return got;
+                }
+            }
+            return 0;
+        }
+        static std::uint64_t button(const tessera::compiler::ir::Node& node,
+                                    std::string_view action) {
+            if (node.kind == tessera::compiler::ir::NodeKind::Button) {
+                const auto found = node.events.find("onClick");
+                if (found != node.events.end() && found->second == action &&
+                    !node.automation_id.empty()) {
+                    return std::stoull(node.automation_id);
+                }
+            }
+            for (const auto& child : node.children) {
+                if (const std::uint64_t got = button(child, action); got != 0) {
+                    return got;
+                }
+            }
+            return 0;
+        }
+    };
+    const std::uint64_t input_id = Walk::text_input(evaluated->selected().root);
+    const std::uint64_t submit_button = Walk::button(evaluated->selected().root, "form::submit");
+    if (!expect(input_id != 0 && submit_button != 0,
+                "the form field and submit button carry automation ids")) {
+        return;
+    }
+    // Focus the field the proven way: an invalid submit click focuses the first invalid
+    // widget (the existing test's flow), then Enter and typing ride that focus.
+    const cli::PreviewClickResult invalid = session.click(submit_button);
+    expect(invalid.found && invalid.dispatched, "the submit button click dispatches");
+    expect(invalid.unrun.empty(), "the submit click is not reported unrun");
+    expect(session.router().focus_manager().focused() != nullptr &&
+               session.router().focus_manager().focused()->automation_id() == input_id,
+           "the invalid submit focused the email field");
+    (void)invalid;
+
+    // Enter on the empty required field: an invalid submit (no `onSubmit`), reported as run.
+    {
+        cli::PreviewInput enter;
+        enter.kind = cli::PreviewInput::Kind::KeyDown;
+        enter.key = ui::key::kEnter;
+        expect(session.dispatch(enter), "the Enter key dispatches in the focused field");
+    }
+    expect(text_cell(session.state(), "state::submitted") == "no",
+           "an invalid Enter submit does not run onSubmit, got " +
+               text_cell(session.state(), "state::submitted"));
+    expect(session.router().focus_manager().focused() != nullptr &&
+               session.router().focus_manager().focused()->automation_id() == input_id,
+           "an invalid Enter submit focuses the first invalid field");
+
+    // Type a valid value, then Enter again: the settled form submits.
+    {
+        cli::PreviewInput text;
+        text.kind = cli::PreviewInput::Kind::Text;
+        text.text = "ada@example.com";
+        expect(session.dispatch(text), "the typed text reaches the focused field");
+    }
+    expect(session.router().focus_manager().focused() != nullptr &&
+               session.router().focus_manager().focused()->automation_id() == input_id,
+           "the field keeps focus while typing");
+    {
+        cli::PreviewInput enter;
+        enter.kind = cli::PreviewInput::Kind::KeyDown;
+        enter.key = ui::key::kEnter;
+        expect(session.dispatch(enter), "the second Enter dispatches");
+    }
+    expect(text_cell(session.state(), "state::submitted") == "yes",
+           "a valid Enter submit runs onSubmit, got " +
+               text_cell(session.state(), "state::submitted"));
+}
+
 int main() {
     test_form_submit_reset_buttons_run();
+    test_enter_in_a_form_field_submits();
     test_virtual_list_form_preview_is_refused_by_name();
     if (failures != 0) {
         tessera::testing::err() << "scene_form_session: " << failures << " failure(s)\n";

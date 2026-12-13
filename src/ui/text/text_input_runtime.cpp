@@ -77,14 +77,24 @@ bool TextInputRuntime::handle_event(Event& event) {
     if (!style::has_state(target_->pseudo_state(), style::PseudoState::Focus)) {
         return false;
     }
-    // Enter submits a single-line field whose owner bound `onSubmit` (issue #1246). This runs
-    // BEFORE the editor so a listener can `preventDefault` the key (the web's `preventDefault` on
-    // submit): `dispatch_event_to` bubbles through the field's ancestors, so a listener on an
+    // Enter submits a single-line field. The field's own `onSubmit` (issue #1246) runs first,
+    // BEFORE the editor so a listener can `preventDefault` the key (the web's `preventDefault`
+    // on submit): `dispatch_event_to` bubbles through the field's ancestors, so a listener on an
     // enclosing form sees it and can stop the default. The event carries the field's value and
-    // selection, which the node's text-change path already publishes into `text_view`.
-    if (submit_on_enter_ && event.type == EventType::KeyDown && event.key == key::kEnter &&
-        !has_modifier(event.modifiers, Modifier::Shift)) {
-        if (dispatch_submit(event)) {
+    // selection, which the node's text-change path already publishes into `text_view`. A
+    // form submit action (issue #1140 item 2) runs after those handlers -- the documented order
+    // is field handler, then form submit -- and consumes the key even when the field bound no
+    // handler of its own, so Enter submits the form exactly like its submit button does.
+    if (is_submit_enter(event)) {
+        bool consumed = false;
+        if (submit_on_enter_) {
+            consumed = dispatch_submit(event);
+        }
+        if (submit_action_ != nullptr) {
+            submit_action_(submit_action_context_);
+            consumed = true;
+        }
+        if (consumed) {
             event.handled = true;
             publish_decoration();
             return true;
@@ -223,6 +233,11 @@ void TextInputRuntime::emit_change() {
     dispatch_event_to(*target_, change);
     last_change_handled_ = change.handled || target_->has_event_binding(EventType::TextChange);
     ++change_events_;
+}
+
+bool TextInputRuntime::is_submit_enter(const Event& event) const {
+    return event.type == EventType::KeyDown && event.key == key::kEnter && !event.repeat &&
+           !controller_->multiline() && !has_modifier(event.modifiers, Modifier::Shift);
 }
 
 bool TextInputRuntime::dispatch_submit(Event& key_event) {

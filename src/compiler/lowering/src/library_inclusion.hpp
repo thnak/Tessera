@@ -17,4 +17,9 @@ namespace tessera::compiler::lowering::internal {
 void add_referenced_library_components(std::span<const std::span<const ComponentRef>> references,
                                        std::vector<ir::Component>& components);
 
+// Issue #1140 item 1: when a lowered tree names `comp::Field` without an import (the synthesized
+// label+input pair), append the bundled `Field` declaration and its parts, unless a project
+// component named `Field` already won.
+void add_synthesized_field_components(std::vector<ir::Component>& components);
+
 } // namespace tessera::compiler::lowering::internal
