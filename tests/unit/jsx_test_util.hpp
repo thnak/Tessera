@@ -3,8 +3,8 @@
 #pragma once
 
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -14,7 +14,7 @@ inline int failures = 0;
 
 inline void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -22,8 +22,8 @@ inline void check(bool condition, std::string_view message) {
 inline void check_eq(const std::string& actual, const std::string& expected,
                      std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -80,10 +80,10 @@ inline std::string dump_module(std::string_view source) {
 
 inline int finish(const char* name) {
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << name << " passed\n";
+    tessera::testing::out() << name << " passed\n";
     return 0;
 }
 

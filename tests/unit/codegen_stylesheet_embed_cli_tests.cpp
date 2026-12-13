@@ -6,6 +6,7 @@
 // from `codegen_stylesheet_embed_tests.cpp` (which keeps the in-memory header shape) so each file
 // stays under the source-size limit.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
 
@@ -13,7 +14,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -42,14 +42,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -279,7 +279,7 @@ void test_cli_rejects_broken_css(const fs::path& cli) {
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: codegen_stylesheet_embed_cli_tests CLI\n";
+        tessera::testing::err() << "usage: codegen_stylesheet_embed_cli_tests CLI\n";
         return 2;
     }
     const fs::path cli = fs::path(argv[1]).make_preferred();
@@ -287,20 +287,18 @@ int main(int argc, char** argv) {
     test_cli_default_embeds_tables(cli);
     test_cli_rejects_broken_css(cli);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen stylesheet embed CLI tests passed\n";
+    tessera::testing::out() << "codegen stylesheet embed CLI tests passed\n";
     return 0;
 }
 
 #else
 
-#include <iostream>
-
 int main() {
-    std::cout << "codegen stylesheet embed CLI tests skipped: subprocess execution is unavailable "
-                 "on this platform\n";
+    tessera::testing::out() << "codegen stylesheet embed CLI tests skipped: subprocess execution "
+                               "is unavailable on this platform\n";
     return 0;
 }
 

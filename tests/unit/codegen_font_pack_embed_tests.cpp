@@ -7,10 +7,11 @@
 // that names no pack is not checked. Deterministic: literal bytes and a temp project; needs
 // subprocess execution, so it is a no-op where that is unavailable.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -30,14 +31,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "codegen_font_pack_embed: " << message << "\n";
+        tessera::testing::err() << "codegen_font_pack_embed: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -159,7 +160,7 @@ void test_unreadable_manifest(const fs::path& cli) {
 int main(int argc, char** argv) {
 #if !defined(TESSERA_NO_SUBPROCESS)
     if (argc != 2) {
-        std::cerr << "usage: codegen_font_pack_embed_tests CLI\n";
+        tessera::testing::err() << "usage: codegen_font_pack_embed_tests CLI\n";
         return 2;
     }
     const fs::path cli = fs::path(argv[1]).make_preferred();
@@ -170,14 +171,15 @@ int main(int argc, char** argv) {
 #else
     (void)argc;
     (void)argv;
-    std::cout << "codegen font pack embed CLI tests skipped: subprocess execution is unavailable\n";
+    tessera::testing::out()
+        << "codegen font pack embed CLI tests skipped: subprocess execution is unavailable\n";
 #endif
 #if !defined(TESSERA_NO_SUBPROCESS)
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
 #endif
-    std::cout << "codegen font pack embed: ok\n";
+    tessera::testing::out() << "codegen font pack embed: ok\n";
     return 0;
 }

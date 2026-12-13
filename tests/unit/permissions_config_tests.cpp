@@ -8,10 +8,11 @@
 // file-size budget: the gate is what caught that, and the rule it enforces ("split by
 // responsibility") is also the right one here, because this is about one config key.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -27,7 +28,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -93,7 +94,7 @@ int run_cli(const std::string& cli, const std::string& arguments, const fs::path
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: permissions_config_tests <codegen-cli>\n";
+        tessera::testing::err() << "usage: permissions_config_tests <codegen-cli>\n";
         return 2;
     }
     const std::string cli = argv[1];
@@ -169,10 +170,10 @@ int main(int argc, char** argv) {
     check(run(work / "perm-none") == 0, "an absent `permissions` key is accepted");
 
     if (failures != 0) {
-        std::cerr << "permissions_config: " << failures << " failure(s)\n";
+        tessera::testing::err() << "permissions_config: " << failures << " failure(s)\n";
         return 1;
     }
     fs::remove_all(work, ignored);
-    std::cout << "permissions_config: ok\n";
+    tessera::testing::out() << "permissions_config: ok\n";
     return 0;
 }

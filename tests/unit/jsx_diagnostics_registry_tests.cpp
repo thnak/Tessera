@@ -24,13 +24,13 @@
 #include "tessera/compiler/jsx/source_map.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <map>
 #include <set>
 #include <sstream>
@@ -182,11 +182,12 @@ void check_case(const jsx_registry::Case& test, std::map<std::string, std::strin
         "fixture `" + std::string(test.name) + "` (" + std::string(test.code) + ")";
     const std::vector<Diagnostic> diagnostics = run_case(test, where);
     if (diagnostics.size() != test.report_size) {
-        std::cerr << "FAIL: report size for " << where << ": expected " << test.report_size
-                  << ", got " << diagnostics.size() << "\n";
+        tessera::testing::err() << "FAIL: report size for " << where << ": expected "
+                                << test.report_size << ", got " << diagnostics.size() << "\n";
         for (const Diagnostic& diagnostic : diagnostics) {
-            std::cerr << "  reported: " << diagnostic.code << " at " << diagnostic.span.start.line
-                      << " (" << diagnostic.message << ")\n";
+            tessera::testing::err()
+                << "  reported: " << diagnostic.code << " at " << diagnostic.span.start.line << " ("
+                << diagnostic.message << ")\n";
         }
         ++failures;
     }
@@ -265,8 +266,8 @@ std::set<std::string> emitted_codes() {
         std::error_code error;
         if (!std::filesystem::exists(directory, error)) {
             ++failures;
-            std::cerr << "FAIL: front-end source directory not readable: " << directory.string()
-                      << "\n";
+            tessera::testing::err()
+                << "FAIL: front-end source directory not readable: " << directory.string() << "\n";
             continue;
         }
         for (std::filesystem::recursive_directory_iterator it(directory, error), last;
@@ -277,7 +278,7 @@ std::set<std::string> emitted_codes() {
                 continue;
             }
             std::ifstream in(it->path(), std::ios::binary);
-            std::ostringstream text;
+            tessera::testing::TextBuilder text;
             text << in.rdbuf();
             collect_quoted_codes(text.str(), out);
         }
@@ -295,7 +296,7 @@ std::set<std::string> registry_codes() {
 
 void report_failure(const std::string& message) {
     ++failures;
-    std::cerr << "FAIL: " << message << "\n";
+    tessera::testing::err() << "FAIL: " << message << "\n";
 }
 
 void check_registry(const std::set<std::string>& emitted, const std::set<std::string>& covered) {
@@ -423,11 +424,11 @@ void compare_golden(const std::string& actual, bool update) {
     if (update) {
         std::ofstream out(path, std::ios::binary | std::ios::trunc);
         out << actual;
-        std::cout << "rewrote " << path << "\n";
+        tessera::testing::out() << "rewrote " << path << "\n";
         return;
     }
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     const std::string golden = text.str();
     if (!in && golden.empty()) {
@@ -438,12 +439,12 @@ void compare_golden(const std::string& actual, bool update) {
         return;
     }
     ++failures;
-    std::cerr << "FAIL: the diagnostic registry golden is out of date\n"
-              << "  path: " << path << "\n"
-              << "  adding or renaming a code requires updating this golden\n"
-              << "  --- committed golden ---\n"
-              << golden << "  --- registry and fixtures ---\n"
-              << actual;
+    tessera::testing::err() << "FAIL: the diagnostic registry golden is out of date\n"
+                            << "  path: " << path << "\n"
+                            << "  adding or renaming a code requires updating this golden\n"
+                            << "  --- committed golden ---\n"
+                            << golden << "  --- registry and fixtures ---\n"
+                            << actual;
 }
 
 } // namespace
@@ -455,11 +456,11 @@ int main(int argc, char** argv) {
     std::set<std::string> names;
     for (const auto& test : all_cases()) {
         if (!covered.emplace(test.code).second) {
-            std::cerr << "FAIL: duplicate fixture for `" << test.code << "`\n";
+            tessera::testing::err() << "FAIL: duplicate fixture for `" << test.code << "`\n";
             ++failures;
         }
         if (!names.emplace(test.name).second) {
-            std::cerr << "FAIL: duplicate fixture id `" << test.name << "`\n";
+            tessera::testing::err() << "FAIL: duplicate fixture id `" << test.name << "`\n";
             ++failures;
         }
         check_case(test, messages);
@@ -469,8 +470,8 @@ int main(int argc, char** argv) {
     test_excerpt_cap();
     test_sink_text_cap();
     compare_golden(build_golden(messages), update);
-    std::cout << kDiagnosticCodeRegistry.size() << " registry codes, " << all_cases().size()
-              << " fixtures, " << jsx_registry::kSkips.size() << " skips, " << emitted.size()
-              << " emitted codes\n";
+    tessera::testing::out() << kDiagnosticCodeRegistry.size() << " registry codes, "
+                            << all_cases().size() << " fixtures, " << jsx_registry::kSkips.size()
+                            << " skips, " << emitted.size() << " emitted codes\n";
     return finish("jsx diagnostics registry tests");
 }

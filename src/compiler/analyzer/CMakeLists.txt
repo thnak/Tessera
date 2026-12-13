@@ -92,6 +92,7 @@ if (TESSERA_BUILD_TESTS)
     enable_testing()
     add_executable(compiler_limits_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/compiler_limits_tests.cpp)
+    target_include_directories(compiler_limits_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(compiler_limits_tests PRIVATE tessera_jsx_frontend)
     add_test(NAME compiler_limits COMMAND compiler_limits_tests)
 
@@ -105,6 +106,7 @@ if (TESSERA_BUILD_TESTS)
     # only the front end: the rules edge is test-only.
     add_executable(jsx_diagnostics_registry_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/jsx_diagnostics_registry_tests.cpp)
+    target_include_directories(jsx_diagnostics_registry_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(jsx_diagnostics_registry_tests PRIVATE
         tessera_jsx_frontend
         tessera_react_rules)
@@ -115,6 +117,7 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(hook_manifest_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/hook_manifest_tests.cpp)
+    target_include_directories(hook_manifest_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(hook_manifest_tests PRIVATE tessera_jsx_frontend)
     target_compile_definitions(hook_manifest_tests PRIVATE
         TESSERA_HOOKS_MANIFEST="${CMAKE_CURRENT_SOURCE_DIR}/hooks-manifest.json")

@@ -2633,6 +2633,7 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(codegen_stylesheet_embed_cli_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_stylesheet_embed_cli_tests.cpp)
+    target_include_directories(codegen_stylesheet_embed_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(codegen_stylesheet_embed_cli_tests PRIVATE
         tessera_codegen
         tessera_style)
@@ -2680,6 +2681,7 @@ if (TESSERA_BUILD_TESTS)
     # `assets.fontPack` (#970): the CLI checks the theme's `fontPacks` pins against the manifest.
     add_executable(codegen_font_pack_embed_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_font_pack_embed_tests.cpp)
+    target_include_directories(codegen_font_pack_embed_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(codegen_font_pack_embed_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
@@ -3944,6 +3946,7 @@ if (TESSERA_BUILD_TESTS)
     # user-facing switches, through the built CLI. The scratch directory lives under the build tree.
     add_executable(optimize_config_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/optimize_config_tests.cpp)
+    target_include_directories(optimize_config_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     add_test(NAME optimize_config
         COMMAND optimize_config_tests $<TARGET_FILE:tessera_codegen_cli>
                 ${CMAKE_CURRENT_BINARY_DIR}/optimize_config_tests-work)
@@ -3954,6 +3957,7 @@ if (TESSERA_BUILD_TESTS)
     if (NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         add_executable(permissions_config_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/permissions_config_tests.cpp)
+        target_include_directories(permissions_config_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
         add_test(NAME permissions_config
             COMMAND permissions_config_tests $<TARGET_FILE:tessera_codegen_cli>)
@@ -3961,6 +3965,7 @@ if (TESSERA_BUILD_TESTS)
         # `tessera.json` `dependencies` and its `modules` key (issue #983).
         add_executable(dependencies_config_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/dependencies_config_tests.cpp)
+        target_include_directories(dependencies_config_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
         add_test(NAME dependencies_config
             COMMAND dependencies_config_tests $<TARGET_FILE:tessera_codegen_cli>)
@@ -3969,6 +3974,7 @@ if (TESSERA_BUILD_TESTS)
         # unused-key report (issues #1105, #1108).
         add_executable(codegen_catalog_cli_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/codegen_catalog_cli_tests.cpp)
+        target_include_directories(codegen_catalog_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
         add_test(NAME codegen_catalog_cli
             COMMAND codegen_catalog_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
@@ -3976,6 +3982,7 @@ if (TESSERA_BUILD_TESTS)
         # Add-on fields of `tessera-package.json` through the driver (ADR-082 slices 1 and 6).
         add_executable(add_on_manifest_cli_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/add_on_manifest_cli_tests.cpp)
+        target_include_directories(add_on_manifest_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
         add_test(NAME add_on_manifest_cli
             COMMAND add_on_manifest_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
@@ -3983,6 +3990,7 @@ if (TESSERA_BUILD_TESTS)
         # Add-on services and elements merged into the project registries (ADR-082 slice 3).
         add_executable(add_on_merge_cli_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/add_on_merge_cli_tests.cpp)
+        target_include_directories(add_on_merge_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
         add_test(NAME add_on_merge_cli
             COMMAND add_on_merge_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
@@ -3991,6 +3999,7 @@ if (TESSERA_BUILD_TESTS)
         # slice 4).
         add_executable(add_on_resources_cli_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/add_on_resources_cli_tests.cpp)
+        target_include_directories(add_on_resources_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
         add_test(NAME add_on_resources_cli
             COMMAND add_on_resources_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
