@@ -111,10 +111,6 @@ struct ElementInfo {
     // (`input type="checkbox"`, `progress`, `details`, ...); null for every other element. The
     // component attributes are rewritten through it and `summary` is read from a `details`.
     const schema::LibraryLowering* library = nullptr;
-    // Issue #1140 item 1: a synthesized `Field` node reuses the component lowering, which does not
-    // know the library table; the flag marks the node so the walkers route it through the Field
-    // path instead of the intrinsic one. Set only by the native-field synthesis.
-    bool synthesized_field = false;
     // ADR-121: the component was bound by `lazy(() => import(...))`. Last, so the positional
     // initializers of the alias rows stay valid.
     bool lazy = false;
