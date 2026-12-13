@@ -155,6 +155,24 @@ public:
             if (const Substitute* row = ref_call ? nullptr : member_substitute(e.text)) {
                 report("`." + e.text + "`", *row, e.span);
             }
+            // `r.current` on a `useRef` (issue #1527, ADR-110): the ref IS the node, so there is
+            // no `.current` to read. The React habit is rejected by name, pointing at the direct
+            // ref ops, instead of passing silently into lowering's generic member rules. A
+            // shadowed name (a handler parameter or body local with the same spelling) is an
+            // ordinary value and keeps its meaning.
+            if (e.text == "current" && object.kind == ExprKind::Identifier &&
+                refs_.contains(object.text) &&
+                std::ranges::find(shadowed_, object.text) == shadowed_.end()) {
+                failed_ = true;
+                sink_.error(kDom,
+                            "`" + object.text +
+                                "` is a `useRef` and has no `.current`: the ref is the node itself "
+                                "(ADR-110)",
+                            e.span,
+                            "call the ref op directly: `" + object.text + ".focus()`, `" +
+                                object.text + ".blur()`, `" + object.text +
+                                ".scrollIntoView()` or `" + object.text + ".scrollTo(x, y)`");
+            }
         } else if (e.kind == ExprKind::Identifier && is_global(e.text)) {
             report_global(e.text, {}, e.span);
             return;

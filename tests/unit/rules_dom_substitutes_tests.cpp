@@ -151,6 +151,33 @@ void test_scroll_into_view_on_a_ref_is_the_substitute() {
                     "r.scrollIntoView() on a `useRef`", false);
 }
 
+void test_ref_current_is_rejected_with_the_ref_ops_hint() {
+    // A `useRef` has no `.current` (issue #1527, ADR-110): the ref IS the node, and the handler
+    // forms are `r.focus()` / `r.blur()` / `r.scrollIntoView()` / `r.scrollTo(x, y)`. Reading
+    // `r.current` in a handler is the React habit the port brings over, so the rejection names
+    // the replacement instead of falling through to the generic body-shape rule.
+    const Pipeline handler_read(
+        component(
+            "  const r = useRef<Element>(null);\n  const go = () => { r.current.focus(); };\n"),
+        true);
+    check(!handler_read.ok(),
+          "r.current.focus() in a handler is rejected: " + first_diagnostic(handler_read));
+    const std::string handler_report = dom_report(handler_read);
+    check(handler_report.find("has no `.current`") != std::string::npos,
+          "the handler rejection names the missing .current: " + handler_report);
+    check(handler_report.find("r.focus()") != std::string::npos,
+          "the handler rejection points at the ref op: " + handler_report);
+
+    const Pipeline effect_read(component("  const r = useRef<Element>(null);\n"
+                                         "  useEffect(() => { const node = r.current; }, []);\n"),
+                               true);
+    check(!effect_read.ok(),
+          "r.current in an effect is rejected: " + first_diagnostic(effect_read));
+    const std::string effect_report = dom_report(effect_read);
+    check(effect_report.find("has no `.current`") != std::string::npos,
+          "the effect rejection names the missing .current: " + effect_report);
+}
+
 void test_storage_lowers_to_a_persisted_state() {
     const std::string tail = "  return <Text>{name}</Text>;\n}\n";
     const Pipeline raw("import { useStorage } from \"tessera\";\nexport function S() {\n"
@@ -201,6 +228,7 @@ int main() {
     test_shortcut_lowers_like_hotkeys();
     test_shortcut_argument_count();
     test_scroll_into_view_on_a_ref_is_the_substitute();
+    test_ref_current_is_rejected_with_the_ref_ops_hint();
     test_storage_lowers_to_a_persisted_state();
     test_document_title_lowers_like_the_options_form();
     test_window_event_lowers_like_the_options_form();
