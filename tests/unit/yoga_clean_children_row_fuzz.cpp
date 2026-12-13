@@ -4,6 +4,7 @@
 // incrementally edited tree must have the same boxes as one built from scratch with the same
 // final state. Seeded std::mt19937, as the column fixture's fuzz (deterministic per seed).
 
+#include "tessera/testing/err_stream.hpp"
 #include "yoga_clean_children_row_fixture.hpp"
 
 namespace yrt {
@@ -174,8 +175,8 @@ void fuzz(unsigned seed, std::size_t steps) {
             }
         }
         if (!matches_fresh(live, spec)) {
-            std::cerr << "FAIL: row fuzz seed " << seed << " step " << step
-                      << " differs from a fresh layout\n";
+            tessera::testing::err() << "FAIL: row fuzz seed " << seed << " step " << step
+                                    << " differs from a fresh layout\n";
             ++failures;
             break;
         }

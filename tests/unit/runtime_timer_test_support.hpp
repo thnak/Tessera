@@ -10,10 +10,10 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <functional>
-#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -35,7 +35,7 @@ inline int failures = 0;
 
 inline bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "runtime_timer: " << message << "\n";
+        tessera::testing::err() << "runtime_timer: " << message << "\n";
         ++failures;
     }
     return condition;

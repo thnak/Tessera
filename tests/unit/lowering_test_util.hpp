@@ -8,12 +8,11 @@
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/expression_lowering.hpp"
 #include "tessera/compiler/lowering/name_resolver.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <fstream>
 #include <initializer_list>
-#include <iostream>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -29,7 +28,7 @@ inline int failures = 0;
 
 inline void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -37,8 +36,8 @@ inline void check(bool condition, std::string_view message) {
 inline void check_eq(const std::string& actual, const std::string& expected,
                      std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -108,17 +107,17 @@ inline jsx::Diagnostic first_diagnostic(const lowering::ExpressionLoweringResult
 
 inline std::string read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
 
 inline int finish(const char* name) {
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << name << " passed\n";
+    tessera::testing::out() << name << " passed\n";
     return 0;
 }
 

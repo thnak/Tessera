@@ -5,6 +5,7 @@
 // replay and empty-text behavior. Stub metrics keep the geometry deterministic.
 
 #include "paint_text_decoration_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -309,9 +310,9 @@ int main() {
     ok = test_damage_replay() && ok;
     ok = test_empty_text() && ok;
     if (!ok) {
-        std::cerr << "paint_text_decoration: failed\n";
+        tessera::testing::err() << "paint_text_decoration: failed\n";
         return 1;
     }
-    std::cout << "paint_text_decoration: ok\n";
+    tessera::testing::out() << "paint_text_decoration: ok\n";
     return 0;
 }

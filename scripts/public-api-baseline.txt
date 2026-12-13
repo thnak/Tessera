@@ -62,6 +62,7 @@ struct include/tessera/app/host_config.hpp tessera::app::HostConfig
 header include/tessera/app/idle_policy.hpp
 class include/tessera/app/idle_policy.hpp tessera::app::LiveRecreateBudget
 function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_seconds
+function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_with_timer_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::pacer_wait_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::present_needs_repaint
 function include/tessera/app/idle_policy.hpp tessera::app::should_present

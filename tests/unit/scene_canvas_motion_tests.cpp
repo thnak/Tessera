@@ -17,6 +17,7 @@
 
 #include "scene_canvas_motion.hpp"
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 
@@ -303,9 +304,9 @@ int main() {
     test_state_survives_animation_frames();
     test_tick_report();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_motion: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_motion: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_motion: ok\n";
+    tessera::testing::out() << "scene_canvas_motion: ok\n";
     return 0;
 }

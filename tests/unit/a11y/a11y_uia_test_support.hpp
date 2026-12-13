@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 
 #include <algorithm>
@@ -13,7 +14,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -22,7 +22,7 @@ namespace a11y_uia_test {
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "a11y uia: " << message << "\n";
+        tessera::testing::err() << "a11y uia: " << message << "\n";
     }
     return condition;
 }
@@ -31,8 +31,8 @@ inline bool expect_equal(std::string_view actual, std::string_view expected, con
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y uia: " << message << " (actual=\"" << actual << "\", expected=\"" << expected
-              << "\")\n";
+    tessera::testing::err() << "a11y uia: " << message << " (actual=\"" << actual
+                            << "\", expected=\"" << expected << "\")\n";
     return false;
 }
 
@@ -40,8 +40,8 @@ inline bool expect_eq(std::int64_t actual, std::int64_t expected, const char* me
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y uia: " << message << " (actual=" << actual << ", expected=" << expected
-              << ")\n";
+    tessera::testing::err() << "a11y uia: " << message << " (actual=" << actual
+                            << ", expected=" << expected << ")\n";
     return false;
 }
 

@@ -12,13 +12,13 @@
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -36,7 +36,7 @@ inline constexpr rhi::Color kRed = rhi::rgba8(255, 0, 0);
 
 inline bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "clip_shape: " << message << "\n";
+        tessera::testing::err() << "clip_shape: " << message << "\n";
     }
     return condition;
 }
@@ -68,8 +68,8 @@ public:
         try {
             fixture->device_ = rendering::vulkan::create_vulkan_device(device_desc);
         } catch (const std::exception& error) {
-            std::cout << test_name << ": skipped (Vulkan device unavailable: " << error.what()
-                      << ")\n";
+            tessera::testing::out()
+                << test_name << ": skipped (Vulkan device unavailable: " << error.what() << ")\n";
             return nullptr;
         }
         rhi::RenderTargetDesc& desc = fixture->desc_;

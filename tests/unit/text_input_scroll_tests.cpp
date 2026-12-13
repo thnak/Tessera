@@ -6,6 +6,7 @@
 // window back to the start. Split out of `text_input_runtime_tests.cpp` so each file stays
 // within the source-size limit.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "text_input_runtime_fixture.hpp"
 
@@ -60,6 +61,6 @@ int main() {
     if (!single_line_scroll_follows_caret()) {
         return 1;
     }
-    std::cout << "text_input_scroll: ok\n";
+    tessera::testing::out() << "text_input_scroll: ok\n";
     return 0;
 }

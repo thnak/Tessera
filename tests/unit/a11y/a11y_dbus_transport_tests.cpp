@@ -5,6 +5,7 @@
 
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/transport.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <chrono>
@@ -239,6 +240,6 @@ int main() {
         return 8;
     }
 #endif
-    std::cout << "a11y_dbus_transport: ok\n";
+    tessera::testing::out() << "a11y_dbus_transport: ok\n";
     return 0;
 }

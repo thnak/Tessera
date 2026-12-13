@@ -5,6 +5,7 @@
 // first frame shows what the generated `tessera::store::CartStore` starts with.
 
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <string>
@@ -84,9 +85,9 @@ int main() {
     test_the_preview_shows_the_initial_state();
     test_a_service_observable_reads_its_zero_value();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_store: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_store: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_store: ok\n";
+    tessera::testing::out() << "scene_canvas_store: ok\n";
     return 0;
 }

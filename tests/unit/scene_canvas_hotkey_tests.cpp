@@ -7,6 +7,7 @@
 // handler, with the chord string read from the behavior's own `CallbackPayload`.
 
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -78,9 +79,9 @@ void test_chord_reaches_the_arrow_with_its_payload() {
 int main() {
     test_chord_reaches_the_arrow_with_its_payload();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_hotkey: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_hotkey: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_hotkey: ok\n";
+    tessera::testing::out() << "scene_canvas_hotkey: ok\n";
     return 0;
 }

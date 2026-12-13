@@ -21,6 +21,7 @@
 #include "project_load.hpp"
 #include "scene_preview.hpp"
 #include "tessera/hal/fold_posture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -249,7 +250,7 @@ int main() {
     test_postures_differ();
     test_snapshot_project_matches_the_driver();
     if (mcp_test::failures == 0) {
-        std::cout << "mcp_preview: ok\n";
+        tessera::testing::out() << "mcp_preview: ok\n";
     }
     return mcp_test::failures == 0 ? 0 : 1;
 }

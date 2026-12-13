@@ -10,13 +10,13 @@
 #include "tessera/rendering/path/path_texture_key.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <span>
 #include <string>
@@ -33,7 +33,7 @@ inline constexpr std::uint32_t kBox = 64;
 
 [[nodiscard]] inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "path_texture_draw: " << message << "\n";
+        tessera::testing::err() << "path_texture_draw: " << message << "\n";
     }
     return condition;
 }
@@ -136,12 +136,12 @@ private:
 [[nodiscard]] inline std::vector<std::uint8_t> read_svg_fixture(std::string_view name) {
     const std::filesystem::path path = find_svg_fixture(name);
     if (path.empty()) {
-        std::cerr << "path_texture_draw: cannot locate fixture " << name << "\n";
+        tessera::testing::err() << "path_texture_draw: cannot locate fixture " << name << "\n";
         return {};
     }
     std::ifstream input(path, std::ios::binary);
     if (!input) {
-        std::cerr << "path_texture_draw: cannot open " << path.string() << "\n";
+        tessera::testing::err() << "path_texture_draw: cannot open " << path.string() << "\n";
         return {};
     }
     return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(input),

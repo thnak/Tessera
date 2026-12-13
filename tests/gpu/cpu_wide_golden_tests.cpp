@@ -24,6 +24,7 @@
 // `cpu_wide_scene_support.hpp`, so each case below reads as a scene.
 #include "cpu_wide_scene_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -281,7 +282,7 @@ bool run_case(const char* name, BuildFn build, CheckFn check) {
                                          static_cast<int>(kHeight), 4, first.data(),
                                          static_cast<int>(kWidth) * 4);
         ok = expect(wrote != 0, std::string(name) + ": baseline written") && ok;
-        std::cout << "cpu-wide-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "cpu-wide-golden: wrote " << baseline.string() << "\n";
         return ok;
     }
 
@@ -306,8 +307,8 @@ bool run_case(const char* name, BuildFn build, CheckFn check) {
             ImageSize{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)},
             expected, 0);
         if (diff.mismatched != 0) {
-            std::cerr << "cpu-wide-golden: " << name << " baseline mismatch (" << diff.mismatched
-                      << "/" << (kWidth * kHeight) << " pixels)\n";
+            tessera::testing::err() << "cpu-wide-golden: " << name << " baseline mismatch ("
+                                    << diff.mismatched << "/" << (kWidth * kHeight) << " pixels)\n";
         }
         ok = expect(diff.mismatched == 0 && !diff.size_mismatch,
                     std::string(name) + ": matches the baseline bit-exactly") &&
@@ -324,7 +325,7 @@ int main(int argc, char** argv) {
             update_goldens = true;
             continue;
         }
-        std::cerr << "cpu-wide-golden: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "cpu-wide-golden: unknown argument " << argv[index] << "\n";
         return 2;
     }
 
@@ -346,9 +347,9 @@ int main(int argc, char** argv) {
         ok = run_case(rounded_case.name, rounded_case.build, rounded_case.check) && ok;
     }
     if (!ok) {
-        std::cerr << "cpu-wide-golden: FAILED\n";
+        tessera::testing::err() << "cpu-wide-golden: FAILED\n";
         return 1;
     }
-    std::cout << "cpu-wide-golden: ok\n";
+    tessera::testing::out() << "cpu-wide-golden: ok\n";
     return 0;
 }

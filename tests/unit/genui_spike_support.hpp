@@ -6,9 +6,9 @@
 #include "genui_compile.hpp"
 #include "genui_fixtures.hpp"
 #include "genui_instance.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdio>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -23,17 +23,17 @@ inline int failures = 0;
 
 inline void check(bool condition, const std::string& what) {
     if (!condition) {
-        std::cerr << "FAIL: " << what << '\n';
+        tessera::testing::err() << "FAIL: " << what << '\n';
         ++failures;
     }
 }
 
 inline int finish(const char* name) {
     if (failures != 0) {
-        std::cerr << name << ": " << failures << " check(s) failed\n";
+        tessera::testing::err() << name << ": " << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << name << " passed\n";
+    tessera::testing::out() << name << " passed\n";
     return 0;
 }
 

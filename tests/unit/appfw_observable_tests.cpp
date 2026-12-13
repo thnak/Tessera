@@ -10,6 +10,7 @@
 // allocation-counting proof lives in `appfw_observable_allocation.cpp`.
 
 #include "appfw_observable_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace appfw_test {
 
@@ -136,9 +137,9 @@ int main() {
     ok = appfw_test::a_late_observer_starts_at_the_next_flush() && ok;
     ok = appfw_test::subscription_semantics() && ok;
     if (!ok || appfw_test::failures != 0 || !allocation_ok) {
-        std::cerr << appfw_test::failures << " check(s) failed\n";
+        tessera::testing::err() << appfw_test::failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "appfw_observable: ok\n";
+    tessera::testing::out() << "appfw_observable: ok\n";
     return 0;
 }
