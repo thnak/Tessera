@@ -61,6 +61,12 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
                       style::format_color(*sample.border_colors[index]));
         }
     }
+    if (sample.box_shadow) {
+        // `set` drops the style's derived values (the paint parse and the shadow list), so paint
+        // re-parses this value instead of serving the authoritative style's cached shadow: a
+        // `none` sample clears a static shadow the same way.
+        style.set("box-shadow", *sample.box_shadow);
+    }
 }
 
 } // namespace tessera::ui::frame

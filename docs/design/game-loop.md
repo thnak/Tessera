@@ -134,9 +134,11 @@ the scope decision.
 - **Samples.** Each tick captures the paint-visible declarations of its animation samples
   (`ui/frame_interpolation.hpp`, `PaintSamples`): `transform` (resolved to a matrix around the
   node's box origin, using the node's current box for percentages and `transform-origin`),
-  `opacity`, `color`, `background-color` and the four `border-*-color` values. A sample containing
+  `opacity`, `color`, `background-color`, the four `border-*-color` values and `box-shadow`
+  (issue #1731; carried verbatim, since the sampler already interpolated the list and the paint
+  pass owns its grammar). A sample containing
   only layout/text properties produces no entry, so a `width` or `font-size` animation is provably
-  invisible to interpolation. Declarations are typed at capture time (numbers, sRGB colors,
+  invisible to interpolation. Other declarations are typed at capture time (numbers, sRGB colors,
   matrices), not re-parsed from strings later.
 - **Blend.** For every field present on the current tick, the render paints
   `lerp(previous, current, alpha)`: alpha 0 paints the previous tick's sample (the value on screen
@@ -146,7 +148,8 @@ the scope decision.
   provider owns the reverted value. Transforms blend as translate/scale/rotate components, with
   rotation taking the shorter arc; a matrix that has no such form (a skew, or a `matrix()` with a
   shear) holds the current tick's value instead of wobbling through a wrong shape. Colors blend in
-  sRGB, like the animation sampler.
+  sRGB, like the animation sampler. A `box-shadow` list blends with the animation shadow
+  interpolator; a pair it cannot blend (mixed `inset`, `currentColor`) holds the current tick.
 - **Seam.** `FramePipeline::tick(root, dt, alpha)` stores the tick pair; `interpolation_view()`
   returns an `InterpolationPaintView`, a read-only `paint::PaintView`. The paint pass applies it to
   a local copy of the computed style and to the matrix it paints with (`paint_pass.hpp`), so the

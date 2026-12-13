@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "node_lookup.hpp"
+#include "paint_shadow.hpp"
 #include "painted_geometry.hpp"
 #include "redraw_cull.hpp"
 #include "style_diff.hpp"
@@ -331,11 +332,59 @@ FrameRender FramePipeline::finish_frame(Node& root) {
     const InterpolationPaintView view = interpolation_view();
     if (view.empty()) {
         last_damaged_corners_.clear();
+        last_shadow_samples_.clear();
     } else {
         detail::NodeLookup lookup(node_lookup_buffer_);
         detail::resolve_ids(root, lookup, view.samples(),
                             [](const auto& entry) { return entry.first; });
         for (const auto& [node_id, sample] : view.samples()) {
+            if (sample.box_shadow) {
+                // An interpolated shadow can reach past the authoritative style's synced
+                // outsets (issue #1731): damage the union of this frame's sampled reach and
+                // the previous frame's, so a growing shadow paints its new pixels and a
+                // shrinking one clears its old ones. The bounds already carry the node's
+                // box; the reach grows them like `node_damage_rect` does.
+                Node* const found = lookup.find(node_id);
+                if (found != nullptr && found->rendered()) {
+                    const Node& node = *found;
+                    style::ComputedStyle overlaid;
+                    overlaid.set("box-shadow", *sample.box_shadow);
+                    const paint::detail::ShadowOutsets reach =
+                        paint::detail::shadow_outsets(overlaid);
+                    const Node::PaintOutsets& synced = node.paint_outsets();
+                    const float left = std::max({reach.left, synced.left});
+                    const float top = std::max({reach.top, synced.top});
+                    const float right = std::max({reach.right, synced.right});
+                    const float bottom = std::max({reach.bottom, synced.bottom});
+                    const auto previous = last_shadow_samples_.find(node_id);
+                    const float prev_left = previous != last_shadow_samples_.end()
+                                                ? std::max(previous->second[0], left)
+                                                : left;
+                    const float prev_top = previous != last_shadow_samples_.end()
+                                               ? std::max(previous->second[1], top)
+                                               : top;
+                    const float prev_right = previous != last_shadow_samples_.end()
+                                                 ? std::max(previous->second[2], right)
+                                                 : right;
+                    const float prev_bottom = previous != last_shadow_samples_.end()
+                                                  ? std::max(previous->second[3], bottom)
+                                                  : bottom;
+                    last_shadow_samples_[node_id] =
+                        std::array<float, 4>{reach.left, reach.top, reach.right, reach.bottom};
+                    const rhi::Mat3 world = painted_world(node, view);
+                    const float scale = std::max({std::hypot(world.m[0], world.m[3]),
+                                                  std::hypot(world.m[1], world.m[4]), 0.0f});
+                    rhi::Rect rect = transformed_aabb(
+                        world, rhi::Rect{0.0f, 0.0f, node.bounds().width, node.bounds().height});
+                    rect.x -= prev_left * scale;
+                    rect.y -= prev_top * scale;
+                    rect.width += (prev_left + prev_right) * scale;
+                    rect.height += (prev_top + prev_bottom) * scale;
+                    if (rect.width > 0.0f && rect.height > 0.0f) {
+                        damage_->add(rect, config_.damage_margin);
+                    }
+                }
+            }
             if (!sample.transform) {
                 continue;
             }
@@ -377,6 +426,10 @@ FrameRender FramePipeline::finish_frame(Node& root) {
         std::erase_if(last_damaged_corners_, [&view](const auto& entry) {
             const auto sample = view.samples().find(entry.first);
             return sample == view.samples().end() || !sample->second.transform;
+        });
+        std::erase_if(last_shadow_samples_, [&view](const auto& entry) {
+            const auto sample = view.samples().find(entry.first);
+            return sample == view.samples().end() || !sample->second.box_shadow;
         });
         result.damage.rects = damage_->rects().size();
         result.damage.full_redraw = damage_->full_redraw();

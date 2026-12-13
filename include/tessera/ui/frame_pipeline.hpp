@@ -456,6 +456,10 @@ private:
     // Painted corners (x0,y0..x3,y3, device px) of each transform-sampled node at the last frame
     // that added its box to damage; the reference the suppression distance is measured from.
     std::unordered_map<NodeId, std::array<float, 8>> last_damaged_corners_;
+    // The sampled `box-shadow` reach (left, top, right, bottom, local px) of each shadow-sampled
+    // node at the last frame that damaged it (issue #1731): a growing shadow paints its new
+    // pixels and a shrinking one clears its old ones, unioned with the synced outsets.
+    mutable std::unordered_map<NodeId, std::array<float, 4>> last_shadow_samples_;
     // The ids one frame stage resolved this frame, as (id, node) pairs sorted by id (issue #735,
     // slice H). Retained so a steady frame reuses its capacity instead of allocating a map of the
     // whole tree; `node_lookup.hpp` owns the lookup over it.
