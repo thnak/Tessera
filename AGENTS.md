@@ -732,15 +732,16 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `Dispatch` action. Corpus 38→39, 24→26. `useContext` is still rejected, and the generated
       C++ for a reducer state is the next slice: codegen has no record table in its text-value
       typing, so `{state.count}` reports `TESSERA_CODEGEN_UNSUPPORTED` even though the IR is valid.
-- [ ] Pending UI (ADR-067, Accepted 2026-11-28): spec #655, front end and engine behaviors #656
+- [x] Pending UI (ADR-067, Accepted 2026-11-28): spec #655, front end and engine behaviors #656
       (preview support #657 belongs to V1-M4). #656 slice 3 landed: `useResource` (typed scalar
       `.data`, `.status`), `useDeferredValue`, `useTransition` end to end from TSX through the
       evaluator and generated C++ (`codegen_pending_tsx`), the boundary keeping its old subtree
       while a transition is pending, and a fix for Suspense fallback ordinals (a binding after a
-      boundary got its neighbour's mask). Left before the box can be ticked: `.error` has no
-      generated form, the data-store adapter publishes no typed `.data`, a resource in an effect
-      dependency list is rejected, and the host (not generated code) binds a `ResourceView` per
-      resource. Decisions 10 to 15 of `docs/specs/pending-ui-v1.md` section 12.
+      boundary got its neighbour's mask). The remaining four items (`.error` generated form,
+      typed `.data` from the data-store adapter, resources in effect dependency lists, host
+      `ResourceView` binding) all landed in #956 (decisions 16-20 of
+      `docs/specs/pending-ui-v1.md` §12, tests `codegen_pending_provider`/`pending_resource`);
+      decisions 10-15 stand resolved there, and #655/#656 are closed.
 
 
 ### V1-M3 Backends and shader chain ([milestone 3](https://github.com/thnak/Tessera/milestone/3))
