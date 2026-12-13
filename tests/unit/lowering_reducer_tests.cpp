@@ -178,6 +178,202 @@ void test_dispatch_call_lowers_to_the_action() {
     check_eq(action.action, "increment", "the dispatch names the type literal");
 }
 
+// The first computed ref of a handler's set record (`{ count: s.count + 1 }`), or null.
+const ir::Expr* first_computed_ref(const ir::Component& component, std::size_t handler_index) {
+    if (handler_index >= component.handlers.size()) {
+        return nullptr;
+    }
+    const ir::Handler& handler = component.handlers[handler_index];
+    if (handler.actions.size() != 1 || !handler.actions.front().value ||
+        handler.actions.front().value->kind != ir::ExprKind::Record ||
+        handler.actions.front().value->fields.empty()) {
+        return nullptr;
+    }
+    const ir::Expr& field = *handler.actions.front().value->fields.front().value;
+    if (!field.operands.empty() && field.operands[0] &&
+        field.operands[0]->kind == ir::ExprKind::Ref) {
+        return field.operands[0].get();
+    }
+    return &field;
+}
+
+void test_parameter_spelling_is_bound_by_identity() {
+    // Helper parameter `s`, component binding `state`: the case body reads `s.count`, which must
+    // land on the cell's field by identity, or lowering produced an unresolved name.
+    const std::string source =
+        "type CounterState = { count: int };\n"
+        "type CounterAction = { type: \"increment\" } | { type: \"reset\" };\n"
+        "function reduce(s: CounterState, action: CounterAction): CounterState {\n"
+        "  switch (action.type) {\n"
+        "    case \"increment\":\n"
+        "      return { count: s.count + 1 };\n"
+        "    case \"reset\":\n"
+        "      return { count: 0 };\n"
+        "  }\n"
+        "}\n"
+        "function A() {\n"
+        "  const [state, dispatch] = useReducer(reduce, { count: 0 });\n"
+        "  return <View/>;\n"
+        "}\n";
+    std::string error;
+    const std::optional<lowering::LoweredModule> lowered = lower_module(source, error);
+    check(lowered.has_value(), "a mismatched parameter spelling lowers: " + error);
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* component = component_of(*lowered);
+    if (component == nullptr || component->handlers.empty()) {
+        check(false, "the case handler is lowered");
+        return;
+    }
+    const ir::Expr* ref = first_computed_ref(*component, 0);
+    check(ref != nullptr, "the case field is a computed ref");
+    if (ref != nullptr) {
+        check_eq(ref->id, "state::state.count", "the ref names the reducer cell's field");
+    }
+}
+
+void test_two_reducers_bind_their_own_parameters() {
+    // Both helpers mismatch their bindings (`state` vs `sa`, `state` vs `sb` with different record
+    // fields). Each case body must read its OWN cell; a shared resolver would conflate them.
+    const std::string source = "type SA = { a: int };\n"
+                               "type AA = { type: \"inc\" } | { type: \"noop\" };\n"
+                               "function reduceA(saParam: SA, action: AA): SA {\n"
+                               "  switch (action.type) {\n"
+                               "    case \"inc\":\n"
+                               "      return { a: saParam.a + 1 };\n"
+                               "    case \"noop\":\n"
+                               "      return { a: saParam.a };\n"
+                               "  }\n"
+                               "}\n"
+                               "type SB = { b: int };\n"
+                               "type AB = { type: \"inc\" } | { type: \"noop\" };\n"
+                               "function reduceB(sbParam: SB, action: AB): SB {\n"
+                               "  switch (action.type) {\n"
+                               "    case \"inc\":\n"
+                               "      return { b: sbParam.b + 1 };\n"
+                               "    case \"noop\":\n"
+                               "      return { b: sbParam.b };\n"
+                               "  }\n"
+                               "}\n"
+                               "function A() {\n"
+                               "  const [sa, dispatchA] = useReducer(reduceA, { a: 0 });\n"
+                               "  const [sb, dispatchB] = useReducer(reduceB, { b: 0 });\n"
+                               "  return <View/>;\n"
+                               "}\n";
+    std::string error;
+    const std::optional<lowering::LoweredModule> lowered = lower_module(source, error);
+    check(lowered.has_value(), "two mismatched reducers lower: " + error);
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* component = component_of(*lowered);
+    if (component == nullptr || component->handlers.size() < 4) {
+        check(false, "four case handlers are lowered");
+        return;
+    }
+    const ir::Expr* ref_a = first_computed_ref(*component, 0);
+    const ir::Expr* ref_b = first_computed_ref(*component, 2);
+    check(ref_a != nullptr, "reducer A's first case reads a ref");
+    check(ref_b != nullptr, "reducer B's first case reads a ref");
+    if (ref_a != nullptr) {
+        check_eq(ref_a->id, "state::sa.a", "reducer A's case names its own cell");
+    }
+    if (ref_b != nullptr) {
+        check_eq(ref_b->id, "state::sb.b", "reducer B's case names its own cell");
+    }
+}
+
+void test_parameter_shadows_a_same_named_state_cell() {
+    // The collision that silently produced wrong code: a `useState` binding `form` and a helper
+    // whose parameter is also `form`. The case body must read the reducer cell, never
+    // `state::form`.
+    const std::string source =
+        "type FormState = { count: int };\n"
+        "type CounterState = { count: int };\n"
+        "type CounterAction = { type: \"increment\" } | { type: \"reset\" };\n"
+        "function reduce(form: CounterState, action: CounterAction): CounterState {\n"
+        "  switch (action.type) {\n"
+        "    case \"increment\":\n"
+        "      return { count: form.count + 1 };\n"
+        "    case \"reset\":\n"
+        "      return { count: 0 };\n"
+        "  }\n"
+        "}\n"
+        "function A() {\n"
+        "  const [form, setForm] = useState<FormState>({ count: 100 });\n"
+        "  const [state, dispatch] = useReducer(reduce, { count: 0 });\n"
+        "  return <View/>;\n"
+        "}\n";
+    std::string error;
+    const std::optional<lowering::LoweredModule> lowered = lower_module(source, error);
+    check(lowered.has_value(), "the collision fixture lowers: " + error);
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* component = component_of(*lowered);
+    if (component == nullptr || component->handlers.empty()) {
+        check(false, "the case handler is lowered");
+        return;
+    }
+    const ir::Expr* ref = first_computed_ref(*component, 0);
+    check(ref != nullptr, "the case field is a computed ref");
+    if (ref != nullptr) {
+        check_eq(ref->id, "state::state.count",
+                 "the case reads the reducer cell, not the colliding useState cell");
+    }
+}
+
+void test_spread_case_with_computed_field() {
+    // `{...state, count: state.count + 1}` in a case body is a record update whose field is
+    // computed from the cell it updates; it previously failed on the literal path.
+    const std::string source =
+        "type CounterState = { count: int; label: string };\n"
+        "type CounterAction = { type: \"increment\" } | { type: \"reset\" };\n"
+        "function reduce(state: CounterState, action: CounterAction): CounterState {\n"
+        "  switch (action.type) {\n"
+        "    case \"increment\":\n"
+        "      return { ...state, count: state.count + 1 };\n"
+        "    case \"reset\":\n"
+        "      return { count: 0, label: \"start\" };\n"
+        "  }\n"
+        "}\n"
+        "function A() {\n"
+        "  const [state, dispatch] = useReducer(reduce, { count: 0, label: \"start\" });\n"
+        "  return <View/>;\n"
+        "}\n";
+    std::string error;
+    const std::optional<lowering::LoweredModule> lowered = lower_module(source, error);
+    check(lowered.has_value(), "a spread case with a computed field lowers: " + error);
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* component = component_of(*lowered);
+    if (component == nullptr || component->handlers.empty()) {
+        check(false, "the spread case handler is lowered");
+        return;
+    }
+    const ir::Action& action = component->handlers.front().actions.front();
+    check(action.value != nullptr && action.value->kind == ir::ExprKind::RecordUpdate,
+          "the case value is a record update");
+    if (action.value == nullptr || action.value->kind != ir::ExprKind::RecordUpdate) {
+        return;
+    }
+    check_eq(action.value->id, "state::state", "the update names the reducer cell as its base");
+    check(action.value->fields.size() == 1, "only the written member is present");
+    if (action.value->fields.size() == 1 && action.value->fields[0].value) {
+        const ir::Expr& field = *action.value->fields[0].value;
+        check(field.kind == ir::ExprKind::Binary && !field.operands.empty() && field.operands[0] &&
+                  field.operands[0]->kind == ir::ExprKind::Ref,
+              "the computed field reads a ref");
+        if (field.kind == ir::ExprKind::Binary && !field.operands.empty() && field.operands[0] &&
+            field.operands[0]->kind == ir::ExprKind::Ref) {
+            check_eq(field.operands[0]->id, "state::state.count",
+                     "the computed field reads the cell's count");
+        }
+    }
+}
+
 void test_a_payload_dispatch_is_refused() {
     // The dispatch table is keyed by the `type` literal, so a payload has nowhere to go.
     std::string error;
@@ -197,6 +393,10 @@ int main() {
     test_dispatch_table_keys();
     test_case_body_reads_the_cell();
     test_dispatch_call_lowers_to_the_action();
+    test_parameter_spelling_is_bound_by_identity();
+    test_two_reducers_bind_their_own_parameters();
+    test_parameter_shadows_a_same_named_state_cell();
+    test_spread_case_with_computed_field();
     test_a_payload_dispatch_is_refused();
     return finish("lowering reducer tests");
 }

@@ -10,12 +10,12 @@
 #include "CanvasPage.hpp"
 #include "paint_cache_test_support.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/canvas/canvas_host.hpp"
 #include "tessera/ui/canvas/canvas_surface.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_builder.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -28,7 +28,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -139,9 +139,9 @@ int main() {
     test_generated_canvas_box();
     test_surface_paints_into_generated_box();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cerr << "codegen canvas tsx tests passed\n";
+    tessera::testing::err() << "codegen canvas tsx tests passed\n";
     return 0;
 }
