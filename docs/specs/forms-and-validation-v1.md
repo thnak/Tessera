@@ -256,7 +256,8 @@ this exception; a `Form` component reference written with a capital `Form` keeps
 - **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics, the `preventDefault`
   idiom and its rejections), `forms_form_codegen`
   (button outside a Form; the payload-free `onSubmit` shape and its parameterized twin;
-  template buttons bind the enclosing Form, a template Form/Field is rejected),
+  template buttons bind the enclosing Form, a template Form/Field is rejected;
+  `forms_template_codegen`),
   `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
   a reset click restores the seeds; a realized row's submit/reset button drives the same single
   controller), `scene_input` and `scene_form_session` (the preview's scripted submit/reset clicks run

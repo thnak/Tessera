@@ -3877,6 +3877,17 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME forms_form_codegen COMMAND forms_form_codegen_tests)
 
+    # Issue #1140 item 5: submit/reset buttons inside list item templates bind the one
+    # enclosing Form; a Form/Field component inside a template stays deferred.
+    add_executable(forms_template_codegen_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/forms_template_codegen_tests.cpp)
+
+    target_link_libraries(forms_template_codegen_tests PRIVATE
+        tessera_codegen
+        tessera_lowering)
+
+    add_test(NAME forms_template_codegen COMMAND forms_template_codegen_tests)
+
     # The machine-readable diagnostics document (issue #165, docs/specs/compiler-diagnostics-v1.md):
     # the CLI's --diagnostics-json output, its span fidelity against the printed diagnostic, and the
     # document's determinism. In process, no subprocess: it runs the real `cli::run()`, so it needs

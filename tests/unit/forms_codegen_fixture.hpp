@@ -143,8 +143,7 @@ inline ir::Component make_form_page() {
     page.source = span(0, 520, 1, 1, 24);
 
     // #1140 item 5: the virtual rows below repeat over this list state.
-    page.state.push_back({"state::items", "items", "list<string>",
-                          ir::make_array([] {
+    page.state.push_back({"state::items", "items", "list<string>", ir::make_array([] {
                               std::vector<ir::ExprPtr> items;
                               items.push_back(text("a"));
                               items.push_back(text("b"));
@@ -202,8 +201,7 @@ inline ir::Component make_form_page() {
         node_of(ir::NodeKind::Button, "node::11", "511", span(420, 40, 15, 9, 40));
     row_submit.props.emplace("label", text("RowSave"));
     row_submit.events.emplace("onClick", "form::submit");
-    ir::Node row_reset =
-        node_of(ir::NodeKind::Button, "node::12", "512", span(460, 40, 16, 9, 40));
+    ir::Node row_reset = node_of(ir::NodeKind::Button, "node::12", "512", span(460, 40, 16, 9, 40));
     row_reset.props.emplace("label", text("RowReset"));
     row_reset.events.emplace("onClick", "form::reset");
     row.children.push_back(std::move(row_submit));

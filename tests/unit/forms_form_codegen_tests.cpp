@@ -335,127 +335,6 @@ void test_form_submit_prevent_default_shape() {
     }
 }
 
-// --- Issue #1140 item 5: submit/reset buttons inside a list item template ---
-//
-// The enclosing Form is the one controller: a template button binds the same
-// `submit_form_N()`/`reset_form_N()` adapter as a button in the Form's direct slot
-// content, realized per item row by `build_item_<n>()`. A `Form`/`Field` *component*
-// inside a template is a per-item binding and stays deferred.
-
-ir::Node form_button_node(const char* id, const char* action) {
-    ir::Node button =
-        node_of(ir::NodeKind::Button, id, "509", span(400, 40, 14, 5, 40));
-    button.props.emplace("label", text("Go"));
-    button.events.emplace("onClick", action);
-    return button;
-}
-
-// Wraps `item` in a second VirtualList inside the Form's slot, repeating over the
-// fixture's own `state::items`. Ordinals follow the fixture (Form 2, Fields/buttons
-// 3..8, the fixture's list subtree 9..12), so this list takes ordinal 13 next.
-void add_virtual_list_with(ir::IrModule& module, ir::Node item) {
-    ir::Node list =
-        node_of(ir::NodeKind::VirtualList, "node::13", "513", span(500, 60, 13, 5, 40));
-    list.props.emplace("itemSize", ir::make_literal(std::int64_t{32}));
-    item.key = ir::make_ref("item");
-    item.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
-    list.item_template = std::make_unique<ir::Node>(std::move(item));
-    form_page(module).children.push_back(std::move(list));
-}
-
-void test_template_submit_button_binds_the_enclosing_form() {
-    // The fixture's own list already carries row submit/reset buttons (ordinals 11/12);
-    // these cases add a second list/eager template with its own button. Pre-order:
-    // Form(2) Fields(3..6) buttons(7,8) fixture list(9) row(10) buttons(11,12), then the
-    // added list(13) row(14) button(15) / eager item(13) button(14).
-    {
-        ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
-        item.children.push_back(form_button_node("node::15", "form::submit"));
-        add_virtual_list_with(module, std::move(item));
-        const std::string source = header_of(module);
-        check(!source.empty(), "a submit button in a virtual item template generates");
-        check(source.find("event_adapter_15_onClick") != std::string::npos,
-              "the template submit button gets its click adapter");
-        check(source.find("(void)component->submit_form_2();") != std::string::npos,
-              "the template submit adapter runs the enclosing Form's submit");
-        check(source.find("node_15->bind_event(tessera::ui::EventType::Click, "
-                          "&Thunks<Self>::event_adapter_15_onClick, this);") != std::string::npos,
-              "build_item_<n>() binds the realized template button");
-    }
-    // Reset in a virtual template.
-    {
-        ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
-        item.children.push_back(form_button_node("node::15", "form::reset"));
-        add_virtual_list_with(module, std::move(item));
-        const std::string source = header_of(module);
-        check(!source.empty(), "a reset button in a virtual item template generates");
-        check(source.find("(void)component->reset_form_2();") != std::string::npos,
-              "the template reset adapter runs the enclosing Form's reset");
-    }
-    // Eager (.map) template: same single controller, same binding.
-    {
-        ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::13", "513", span(500, 60, 13, 5, 40));
-        item.key = ir::make_ref("item");
-        item.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
-        item.children.push_back(form_button_node("node::14", "form::submit"));
-        form_page(module).children.push_back(std::move(item));
-        const std::string source = header_of(module);
-        check(!source.empty(), "a submit button in an eager item template generates");
-        check(source.find("event_adapter_14_onClick") != std::string::npos,
-              "the eager template submit button gets its click adapter");
-        check(source.find("&Thunks<Self>::event_adapter_14_onClick, this);") != std::string::npos,
-              "build_item_<n>() binds the realized eager-template button");
-    }
-}
-
-void test_a_template_button_outside_a_form_is_rejected() {
-    ir::IrModule module = make_forms_module();
-    ir::Component& page = module.components[component_index(module, "FormPage")];
-    ir::Node list =
-        node_of(ir::NodeKind::VirtualList, "node::13", "513", span(500, 60, 13, 5, 40));
-    list.props.emplace("itemSize", ir::make_literal(std::int64_t{32}));
-    ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
-    item.key = ir::make_ref("item");
-    item.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
-    item.children.push_back(form_button_node("node::15", "form::submit"));
-    list.item_template = std::make_unique<ir::Node>(std::move(item));
-    page.root.children.push_back(std::move(list));
-    check_rejected(module, "is outside a `<form>`",
-                   "a template submit button with no enclosing Form is rejected like any other");
-}
-
-void test_a_form_or_field_in_a_template_is_rejected() {
-    // A per-row Form needs per-item controller storage (already deferred by the
-    // composition collector); pin the diagnostic so a later slice cannot silently
-    // start binding it to the template row.
-    {
-        ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
-        ir::Node row_form =
-            node_of(ir::NodeKind::Component, "node::15", "515", span(515, 45, 15, 7, 40));
-        row_form.component = "comp::Form";
-        item.children.push_back(std::move(row_form));
-        add_virtual_list_with(module, std::move(item));
-        check_rejected(module, "inside a list template is deferred",
-                       "a Form inside a virtual item template is rejected by name");
-    }
-    {
-        ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
-        ir::Node row_field =
-            node_of(ir::NodeKind::Component, "node::15", "515", span(515, 45, 15, 7, 40));
-        row_field.component = "comp::Field";
-        row_field.props.emplace("name", text("rowmail"));
-        item.children.push_back(std::move(row_field));
-        add_virtual_list_with(module, std::move(item));
-        check_rejected(module, "inside a list template is deferred",
-                       "a Field inside a virtual item template is rejected by name");
-    }
-}
-
 // #1134: a submit/reset button needs the controller of an enclosing Form.
 void test_form_buttons_need_a_form() {
     {
@@ -492,9 +371,6 @@ int main() {
     test_form_and_callback_shape();
     test_form_submit_prevent_default_shape();
     test_form_buttons_need_a_form();
-    test_template_submit_button_binds_the_enclosing_form();
-    test_a_template_button_outside_a_form_is_rejected();
-    test_a_form_or_field_in_a_template_is_rejected();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
