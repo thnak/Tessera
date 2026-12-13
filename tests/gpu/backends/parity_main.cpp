@@ -18,11 +18,13 @@
 // was possible), 1 on a parity/determinism/structure failure, 2 on a usage or I/O error.
 
 #include "parity_backend.hpp"
+#include "parity_file_io.hpp"
 #include "parity_policy.hpp"
 #include "parity_render.hpp"
 #include "parity_report.hpp"
 #include "parity_scenes.hpp"
 #include "tessera/harness/image_compare.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +32,6 @@
 #include <expected>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -60,7 +61,8 @@ struct Options {
     std::filesystem::path reference_dir;
 };
 
-void print_usage(std::ostream& out) {
+// Builds the usage text into `out`; the caller emits it so the bytes stay identical.
+void print_usage(tessera::testing::TextBuilder& out) {
     out << "usage: gpu_backend_parity --out-dir <dir> [--write-reference]\n"
            "  --out-dir          directory for actual/reference/diff artifacts and the report\n"
            "  --write-reference  render the lavapipe reference images (needs the lvp ICD)\n"
@@ -68,6 +70,18 @@ void print_usage(std::ostream& out) {
            "with\n"
            "  --reference-dir    reference PNGs to compare against (default <out-dir>/reference)\n"
            "  --help             print this text\n";
+}
+
+void print_usage_to_err() {
+    tessera::testing::TextBuilder usage;
+    print_usage(usage);
+    tessera::testing::err() << usage.str();
+}
+
+void print_usage_to_out() {
+    tessera::testing::TextBuilder usage;
+    print_usage(usage);
+    tessera::testing::out() << usage.str();
 }
 
 bool parse_options(int argc, char** argv, Options& options) {
@@ -83,21 +97,22 @@ bool parse_options(int argc, char** argv, Options& options) {
         }
         if (argument == "--reference-arm") {
             if (index + 1 >= argc) {
-                std::cerr << "gpu_backend_parity: --reference-arm needs a name\n";
+                tessera::testing::err() << "gpu_backend_parity: --reference-arm needs a name\n";
                 return false;
             }
             const std::string_view name = argv[++index];
             if (name == "vulkan") {
                 options.reference = Arm::Vulkan;
             } else if (name != "lavapipe") {
-                std::cerr << "gpu_backend_parity: --reference-arm is lavapipe or vulkan\n";
+                tessera::testing::err()
+                    << "gpu_backend_parity: --reference-arm is lavapipe or vulkan\n";
                 return false;
             }
             continue;
         }
         if (argument == "--reference-dir") {
             if (index + 1 >= argc) {
-                std::cerr << "gpu_backend_parity: --reference-dir needs a path\n";
+                tessera::testing::err() << "gpu_backend_parity: --reference-dir needs a path\n";
                 return false;
             }
             options.reference_dir = argv[++index];
@@ -105,43 +120,22 @@ bool parse_options(int argc, char** argv, Options& options) {
         }
         if (argument == "--out-dir") {
             if (index + 1 >= argc) {
-                std::cerr << "gpu_backend_parity: --out-dir needs a path\n";
+                tessera::testing::err() << "gpu_backend_parity: --out-dir needs a path\n";
                 return false;
             }
             options.out_dir = argv[++index];
             continue;
         }
-        std::cerr << "gpu_backend_parity: unknown argument '" << argument << "'\n";
-        print_usage(std::cerr);
+        tessera::testing::err() << "gpu_backend_parity: unknown argument '" << argument << "'\n";
+        print_usage_to_err();
         return false;
     }
     if (!options.help && options.out_dir.empty()) {
-        std::cerr << "gpu_backend_parity: --out-dir is required\n";
-        print_usage(std::cerr);
+        tessera::testing::err() << "gpu_backend_parity: --out-dir is required\n";
+        print_usage_to_err();
         return false;
     }
     return true;
-}
-
-bool write_bytes(const std::filesystem::path& path, std::string_view bytes) {
-    std::ofstream file(path, std::ios::binary | std::ios::trunc);
-    if (!file) {
-        return false;
-    }
-    file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    return file.good();
-}
-
-std::optional<std::string> read_bytes(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file) {
-        return std::nullopt;
-    }
-    std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    if (!file.good() && !file.eof()) {
-        return std::nullopt;
-    }
-    return bytes;
 }
 
 std::string display_path(const std::filesystem::path& path) {
@@ -167,13 +161,14 @@ std::vector<std::filesystem::path> scene_png_paths(const std::filesystem::path& 
 int run_reference(const Options& options) {
     OpenedArm arm = open_arm(options.reference);
     if (!arm.available()) {
-        std::cout << "gpu_backend_parity: reference skipped (" << arm.unavailable_reason << ")\n";
+        tessera::testing::out() << "gpu_backend_parity: reference skipped ("
+                                << arm.unavailable_reason << ")\n";
         return 0;
     }
     std::unique_ptr<tessera::rendering::rhi::Pipeline> pipeline(
         arm.device->create_pipeline(pipeline_for(arm)));
     if (pipeline == nullptr) {
-        std::cerr << "gpu_backend_parity: cannot create the batched2d pipeline\n";
+        tessera::testing::err() << "gpu_backend_parity: cannot create the batched2d pipeline\n";
         return 2;
     }
 
@@ -181,8 +176,8 @@ int run_reference(const Options& options) {
     std::error_code error;
     std::filesystem::create_directories(reference_dir, error);
     if (error) {
-        std::cerr << "gpu_backend_parity: cannot create '" << display_path(reference_dir)
-                  << "': " << error.message() << "\n";
+        tessera::testing::err() << "gpu_backend_parity: cannot create '"
+                                << display_path(reference_dir) << "': " << error.message() << "\n";
         return 2;
     }
 
@@ -193,15 +188,15 @@ int run_reference(const Options& options) {
         const RgbaImage image{rendered.width, rendered.height, rendered.rgba};
         const std::expected<std::string, ImageError> encoded = tessera::harness::encode_png(image);
         if (!encoded.has_value() || !write_bytes(paths[index], *encoded)) {
-            std::cerr << "gpu_backend_parity: cannot write '" << display_path(paths[index])
-                      << "'\n";
+            tessera::testing::err()
+                << "gpu_backend_parity: cannot write '" << display_path(paths[index]) << "'\n";
             return 2;
         }
-        std::cout << "gpu_backend_parity: reference " << scenes[index].name << ": "
-                  << display_path(paths[index]) << "\n";
+        tessera::testing::out() << "gpu_backend_parity: reference " << scenes[index].name << ": "
+                                << display_path(paths[index]) << "\n";
     }
-    std::cout << "gpu_backend_parity: reference written to " << display_path(reference_dir) << " ("
-              << scenes.size() << " scenes)\n";
+    tessera::testing::out() << "gpu_backend_parity: reference written to "
+                            << display_path(reference_dir) << " (" << scenes.size() << " scenes)\n";
     return 0;
 }
 
@@ -213,8 +208,8 @@ int run_compare(const Options& options) {
     std::error_code error;
     std::filesystem::create_directories(actual_root, error);
     if (error) {
-        std::cerr << "gpu_backend_parity: cannot create '" << display_path(actual_root)
-                  << "': " << error.message() << "\n";
+        tessera::testing::err() << "gpu_backend_parity: cannot create '"
+                                << display_path(actual_root) << "': " << error.message() << "\n";
         return 2;
     }
 
@@ -232,15 +227,15 @@ int run_compare(const Options& options) {
         if (!run.opened.available()) {
             report.arms.push_back(
                 ArmReport{name, ArmState::Unavailable, run.opened.unavailable_reason});
-            std::cout << "gpu_backend_parity: backend '" << name << "': skipped ("
-                      << run.opened.unavailable_reason << ")\n";
+            tessera::testing::out() << "gpu_backend_parity: backend '" << name << "': skipped ("
+                                    << run.opened.unavailable_reason << ")\n";
             continue;
         }
         run.pipeline = std::unique_ptr<tessera::rendering::rhi::Pipeline>(
             run.opened.device->create_pipeline(pipeline_for(run.opened)));
         if (run.pipeline == nullptr) {
-            std::cerr << "gpu_backend_parity: backend '" << name
-                      << "': cannot create the batched2d pipeline\n";
+            tessera::testing::err() << "gpu_backend_parity: backend '" << name
+                                    << "': cannot create the batched2d pipeline\n";
             render_failed = true;
             continue;
         }
@@ -256,8 +251,9 @@ int run_compare(const Options& options) {
                 const std::filesystem::path arm_dir = actual_root / name;
                 std::filesystem::create_directories(arm_dir, error);
                 if (error) {
-                    std::cerr << "gpu_backend_parity: cannot create '" << display_path(arm_dir)
-                              << "': " << error.message() << "\n";
+                    tessera::testing::err()
+                        << "gpu_backend_parity: cannot create '" << display_path(arm_dir)
+                        << "': " << error.message() << "\n";
                     return 2;
                 }
                 const std::vector<std::filesystem::path> paths = scene_png_paths(arm_dir);
@@ -269,35 +265,36 @@ int run_compare(const Options& options) {
                     if (rendered.rgba != repeat.rgba) {
                         run.deterministic = false;
                         deterministic = false;
-                        std::cout << "gpu_backend_parity: backend '" << name << "' scene '"
-                                  << scenes[index].name
-                                  << "': two runs differ (non-deterministic render)\n";
+                        tessera::testing::out()
+                            << "gpu_backend_parity: backend '" << name << "' scene '"
+                            << scenes[index].name
+                            << "': two runs differ (non-deterministic render)\n";
                     }
                     const RgbaImage image{rendered.width, rendered.height, rendered.rgba};
                     const std::expected<std::string, ImageError> encoded =
                         tessera::harness::encode_png(image);
                     if (!encoded.has_value() || !write_bytes(paths[index], *encoded)) {
-                        std::cerr << "gpu_backend_parity: cannot write '"
-                                  << display_path(paths[index]) << "'\n";
+                        tessera::testing::err() << "gpu_backend_parity: cannot write '"
+                                                << display_path(paths[index]) << "'\n";
                         return 2;
                     }
                     run.scenes.push_back(std::move(rendered));
                 }
-                std::cout << "gpu_backend_parity: backend '" << name << "': available ("
-                          << scenes.size()
-                          << " scenes, deterministic=" << (run.deterministic ? "yes" : "no")
-                          << ")\n";
+                tessera::testing::out()
+                    << "gpu_backend_parity: backend '" << name << "': available (" << scenes.size()
+                    << " scenes, deterministic=" << (run.deterministic ? "yes" : "no") << ")\n";
             } else {
                 for (const Scene& scene : scenes) {
                     run.scenes.push_back(
                         render_scene(*run.opened.device, *run.pipeline, scene.name));
                 }
-                std::cout << "gpu_backend_parity: backend '" << name
-                          << "': structure-only (no pixel output; command counts checked)\n";
+                tessera::testing::out()
+                    << "gpu_backend_parity: backend '" << name
+                    << "': structure-only (no pixel output; command counts checked)\n";
             }
         } catch (const std::exception& exception) {
-            std::cerr << "gpu_backend_parity: backend '" << name << "': " << exception.what()
-                      << "\n";
+            tessera::testing::err()
+                << "gpu_backend_parity: backend '" << name << "': " << exception.what() << "\n";
             render_failed = true;
             continue;
         }
@@ -325,9 +322,9 @@ int run_compare(const Options& options) {
                     structure_baseline[index].vertices == check.vertices;
                 if (!check.matches_reference) {
                     report.passed = false;
-                    std::cout << "gpu_backend_parity: FAIL structure " << check.arm << " vs "
-                              << structure_baseline_arm << " " << check.scene
-                              << ": draw_calls/vertices differ\n";
+                    tessera::testing::out() << "gpu_backend_parity: FAIL structure " << check.arm
+                                            << " vs " << structure_baseline_arm << " "
+                                            << check.scene << ": draw_calls/vertices differ\n";
                 }
             }
             report.structure.push_back(check);
@@ -345,15 +342,17 @@ int run_compare(const Options& options) {
     std::vector<RgbaImage> reference_images;
     bool reference_ready = false;
     if (reference_run == nullptr && options.reference_dir.empty()) {
-        std::cout << "gpu_backend_parity: comparison skipped (no lavapipe reference backend)\n";
+        tessera::testing::out()
+            << "gpu_backend_parity: comparison skipped (no lavapipe reference backend)\n";
     } else {
         const std::vector<std::filesystem::path> paths = scene_png_paths(reference_dir);
         reference_ready = true;
         for (const std::filesystem::path& path : paths) {
             const std::optional<std::string> bytes = read_bytes(path);
             if (!bytes.has_value()) {
-                std::cout << "gpu_backend_parity: comparison skipped (reference image missing: "
-                          << display_path(path) << ")\n";
+                tessera::testing::out()
+                    << "gpu_backend_parity: comparison skipped (reference image missing: "
+                    << display_path(path) << ")\n";
                 reference_ready = false;
                 break;
             }
@@ -361,8 +360,9 @@ int run_compare(const Options& options) {
                 tessera::harness::decode_png(std::span<const std::uint8_t>(
                     reinterpret_cast<const std::uint8_t*>(bytes->data()), bytes->size()));
             if (!decoded.has_value()) {
-                std::cerr << "gpu_backend_parity: reference image is not a PNG: "
-                          << display_path(path) << "\n";
+                tessera::testing::err()
+                    << "gpu_backend_parity: reference image is not a PNG: " << display_path(path)
+                    << "\n";
                 return 2;
             }
             reference_images.push_back(*decoded);
@@ -376,10 +376,11 @@ int run_compare(const Options& options) {
             const RenderedScene& rendered = reference_run->scenes[index];
             if (reference_images[index].rgba != rendered.rgba) {
                 report.passed = false;
-                std::cout << "gpu_backend_parity: FAIL committed reference '"
-                          << parity_scenes()[index].name << "' differs from what "
-                          << arm_name(options.reference) << " renders; regenerate with "
-                          << "--write-reference\n";
+                tessera::testing::out()
+                    << "gpu_backend_parity: FAIL committed reference '"
+                    << parity_scenes()[index].name << "' differs from what "
+                    << arm_name(options.reference) << " renders; regenerate with "
+                    << "--write-reference\n";
             }
         }
     }
@@ -412,8 +413,9 @@ int run_compare(const Options& options) {
                     const std::expected<std::string, ImageError> png = diff_png(
                         actual, reference, pair_report.comparison.tolerance.edge_tolerance);
                     if (!png.has_value()) {
-                        std::cerr << "gpu_backend_parity: cannot build the diff image for "
-                                  << pair_report.comparison.pair << "\n";
+                        tessera::testing::err()
+                            << "gpu_backend_parity: cannot build the diff image for "
+                            << pair_report.comparison.pair << "\n";
                         return 2;
                     }
                     const std::filesystem::path diff_path =
@@ -421,15 +423,16 @@ int run_compare(const Options& options) {
                         (pair_report.comparison.pair + "_" + scene_report.scene + ".diff.png");
                     std::filesystem::create_directories(diff_root, error);
                     if (error || !write_bytes(diff_path, *png)) {
-                        std::cerr << "gpu_backend_parity: cannot write '" << display_path(diff_path)
-                                  << "'\n";
+                        tessera::testing::err() << "gpu_backend_parity: cannot write '"
+                                                << display_path(diff_path) << "'\n";
                         return 2;
                     }
                     pair_report.artifacts.diff = display_path(diff_path);
-                    std::cout << "gpu_backend_parity: FAIL " << pair_report.comparison.pair << " "
-                              << scene_report.scene << ": " << pair_report.comparison.reason << "\n"
-                              << "gpu_backend_parity: diff written: " << pair_report.artifacts.diff
-                              << "\n";
+                    tessera::testing::out()
+                        << "gpu_backend_parity: FAIL " << pair_report.comparison.pair << " "
+                        << scene_report.scene << ": " << pair_report.comparison.reason << "\n"
+                        << "gpu_backend_parity: diff written: " << pair_report.artifacts.diff
+                        << "\n";
                 }
                 scene_report.pairs.push_back(std::move(pair_report));
             }
@@ -447,20 +450,24 @@ int run_compare(const Options& options) {
 
     const std::filesystem::path report_path = options.out_dir / "parity-report.json";
     if (!write_bytes(report_path, parity_report_json(report))) {
-        std::cerr << "gpu_backend_parity: cannot write '" << display_path(report_path) << "'\n";
+        tessera::testing::err() << "gpu_backend_parity: cannot write '" << display_path(report_path)
+                                << "'\n";
         return 2;
     }
-    std::cout << "gpu_backend_parity: report written: " << display_path(report_path) << "\n";
-    std::cout << "gpu_backend_parity: verdict " << (report.passed ? "pass" : "fail")
-              << " (compared=" << (report.compared ? "yes" : "no")
-              << ", scenes=" << parity_scenes().size() << ")\n";
+    tessera::testing::out() << "gpu_backend_parity: report written: " << display_path(report_path)
+                            << "\n";
+    tessera::testing::out() << "gpu_backend_parity: verdict " << (report.passed ? "pass" : "fail")
+                            << " (compared=" << (report.compared ? "yes" : "no")
+                            << ", scenes=" << parity_scenes().size() << ")\n";
     if (runs.empty()) {
-        std::cout << "gpu_backend_parity: skipped (no RHI backend arm could be opened)\n";
+        tessera::testing::out()
+            << "gpu_backend_parity: skipped (no RHI backend arm could be opened)\n";
         return 0;
     }
     if (report.passed && !report.compared) {
-        std::cout << "gpu_backend_parity: note: no reference-to-candidate pixel comparison was "
-                     "possible on this host (see the skipped lines above)\n";
+        tessera::testing::out()
+            << "gpu_backend_parity: note: no reference-to-candidate pixel comparison was "
+               "possible on this host (see the skipped lines above)\n";
     }
     return report.passed ? 0 : 1;
 }
@@ -473,7 +480,7 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (options.help) {
-        print_usage(std::cout);
+        print_usage_to_out();
         return 0;
     }
     return options.write_reference ? run_reference(options) : run_compare(options);

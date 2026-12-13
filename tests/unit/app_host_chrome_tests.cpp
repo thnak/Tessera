@@ -13,12 +13,12 @@
 #include "tessera/hal/chrome.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -39,7 +39,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "app_host_chrome: " << message << "\n";
+        tessera::testing::err() << "app_host_chrome: " << message << "\n";
         ++failures;
     }
 }
@@ -222,5 +222,9 @@ int main() {
         expect(second_root.children().size() == 1 && second_root.children()[0].get() == &kept,
                "the bar leaves the scene with its host");
     }
-    return failures == 0 ? (std::cout << "app_host_chrome: ok\n", 0) : 1;
+    if (failures == 0) {
+        tessera::testing::out() << "app_host_chrome: ok\n";
+        return 0;
+    }
+    return 1;
 }
