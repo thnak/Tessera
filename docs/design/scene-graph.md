@@ -164,7 +164,11 @@ valid during dispatch. Mapping (schema/IR name → C++ type): `PointerEvent` →
 `TextSelection` → `TextSelection`, `CompositionEvent` → `CompositionEvent`,
 `ScrollEvent` → `ScrollEventInfo`, `WheelEvent` → `WheelEventInfo`, `ErrorInfo` → `ErrorInfo`. Fields come from the payload record
 definitions; fields the scene `Event` does not carry yet are zero/empty (`KeyEventInfo::code`,
-`ErrorInfo`) and `KeyEventInfo::key` is the code point in this slice. `ScrollEventInfo` is filled
+`ErrorInfo`) and `KeyEventInfo::key` is the code point in this slice. The bound node's
+border-box extent rides the node-space copy as `Event::box_width`/`box_height` and maps to
+`width`/`height` on `PointerEventInfo`, `ClickEvent`, `LongPressEventInfo` and
+`ContextMenuEventInfo` (issue #1729), so a handler normalizes with `e.x / e.width` in the same
+box space `x`/`y` are mapped into. `ScrollEventInfo` is filled
 from the container's live state when the scene emits `EventType::Scroll`: `offset_x`/`offset_y` are
 the resulting offsets, the viewport is the scrollport (border box inset by `scrollport_insets`), and
 the content extents are the node's content size.

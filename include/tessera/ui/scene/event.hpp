@@ -46,7 +46,16 @@ struct Event {
     float scroll_viewport_height = 0;
     float scroll_content_width = 0;
     float scroll_content_height = 0;
-    float pressure = 0;
+    // Extent of the bound node's box (issue #1729): the border-box width/height the last layout
+    // pass wrote, filled by `run_bindings_in_node_space` on the node-space copy a generated
+    // binding receives (zero on the scene event a native listener sees, and for a node that
+    // never had a layout). `pointer_event_info`/`click_event`/`long_press_event_info` map them
+    // to `width`/`height`, the denominator of the node-local `x`/`y` beside them, so a handler
+    // can normalize synchronously (`e.x / e.width`) with no state round trip. The pair fills
+    // the padding after `scroll_content_height`; `pressure` moves to the tail hole below so
+    // `sizeof(Event)` does not grow.
+    float box_width = 0;
+    float box_height = 0;
     double timestamp_s = 0;
     // Meaningful for EventType::LongPress only: how long the press had been held (seconds) when
     // the long press fired. Fits the padding after `timestamp_s`, so `sizeof(Event)` is unchanged.
@@ -94,6 +103,10 @@ struct Event {
     // carries the whole buffer rather than a truncated prefix.
     const char* text_view = nullptr;
     std::uint32_t text_view_size = 0;
+    // The platform pressure of a pointer event, moved to the tail hole after `text_view_size`
+    // (issue #1729) so the `box_width`/`box_height` pair above could fill the hole after
+    // `scroll_content_height` without growing `sizeof(Event)`.
+    float pressure = 0;
 
     // Const so generated handler code, which only sees `const Event&`, can end the dispatch after
     // the current node's bindings (`e.stopPropagation()`, ADR-100).

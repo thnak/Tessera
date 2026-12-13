@@ -81,8 +81,8 @@ The field lists are the proposal of this spec; the normative event model is
 
 | Record | Fields (all required) | Used by |
 |---|---|---|
-| `PointerEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on: `(0, 0)` is its top-left corner, so a captured drag can read below 0 or past the width, section 3.1), `pointerId: int`, `pointerType: "mouse" \| "touch" \| "pen"`, `button: int` (0 left, 1 middle, 2 right, 3 back, 4 forward, 5 other), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onPointerDown/Up/Move/Enter/Leave/Cancel` |
-| `ClickEvent` | the fields of `PointerEvent`, but `pointerType` also allows `"keyboard"` and `"assistive"`; for those, `x`,`y` are the node center and `button` is `0` | `onClick` |
+| `PointerEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on: `(0, 0)` is its top-left corner, so a captured drag can read below 0 or past the width, section 3.1), `width: float`, `height: float` (the border-box extent of that same node from the last layout, issue #1729: `e.x / e.width` is a 0..1 fraction, `0` before any layout), `pointerId: int`, `pointerType: "mouse" \| "touch" \| "pen"`, `button: int` (0 left, 1 middle, 2 right, 3 back, 4 forward, 5 other), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onPointerDown/Up/Move/Enter/Leave/Cancel` |
+| `ClickEvent` | the fields of `PointerEvent`, but `pointerType` also allows `"keyboard"` and `"assistive"`; for those, `x`,`y` are the node center (`width / 2`, `height / 2`) and `button` is `0` | `onClick` |
 | `KeyEvent` | `key: string` (W3C key value: `"Enter"`, `"Escape"`, `"a"`), `code: string`, `repeat: bool`, `shift`, `ctrl`, `alt`, `meta: bool` | `onKeyDown`, `onKeyUp` |
 | `FocusEvent` | no fields | `onFocus`, `onBlur` |
 | `TextChangeEvent` | `value: string`, `target: TextTarget` | `onChange` |
@@ -92,7 +92,7 @@ The field lists are the proposal of this spec; the normative event model is
 | `CompositionEvent` | `text: string`, `start: int`, `end: int` | `onCompositionStart/Update/End` |
 | `ScrollEvent` | `offsetX: float`, `offsetY: float`, `viewportWidth: float`, `viewportHeight: float`, `contentWidth: float`, `contentHeight: float` | `onScroll` |
 | `ClickEvent` | the click record, also the `onDoubleClick` payload | `onClick`, `onDoubleClick` |
-| `ContextMenuEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on, like `PointerEvent`; for a keyboard request it is the handler node's centre), `keyboard: bool` (`true` for Shift+F10 / Menu key) | `onContextMenu` |
+| `ContextMenuEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on, like `PointerEvent`; for a keyboard request it is the handler node's centre), `width: float`, `height: float` (the handler node's border-box extent, issue #1729, like `PointerEvent`), `keyboard: bool` (`true` for Shift+F10 / Menu key) | `onContextMenu` |
 | `WheelEvent` | `deltaX: float`, `deltaY: float` (platform wheel units with the web sign, so a positive `deltaY` scrolls content down; one notch is one unit on every platform), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onWheel` |
 | `SizeChangeEvent` | `width: float`, `height: float`, `contentWidth: float`, `contentHeight: float` (logical px; border box and content box, [layout observation](../../design/layout-observation.md) section 6.1) | `onSizeChange` |
 | `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
@@ -198,11 +198,10 @@ Not defined in V1, so rejected as unknown:
 [`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5, which name no handler props
 [Q21]; they are open design items (drag and drop #1324, gesture props #1328), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
 
-### 3.1 Reading the node's own box in a pointer handler (issue #532)
+### 3.1 Reading the node's own box in a pointer handler (issues #532, #1729)
 
 A handler never reads a layout box directly: there is no `getBoundingClientRect`, no `currentTarget`
-accessor and no new IR expression. A node's geometry reaches its handler by two existing paths that
-compose:
+accessor and no new IR expression. A node's geometry reaches its handler through the event payload:
 
 - **Where the pointer is.** `x`/`y` of `PointerEvent` and `ClickEvent` are in the box space of the
   node that declared the handler (bubbled clicks included), so no origin arithmetic is needed. The
@@ -210,26 +209,36 @@ compose:
   testing uses), so scale and rotation are accounted for. A native C++ listener added with
   `Node::on_event` still sees scene coordinates; only generated bindings are mapped. A keyboard or
   assistive `ClickEvent` reports the node center, that is `(width / 2, height / 2)`.
-- **How big the node is.** `onSizeChange` ([`size-change-events-v1.md`](../size-change-events-v1.md))
-  stores `e.width` in a `float` state. The value is the box of the last layout, and the state
-  starts at its initial value until the first delivery, so guard the division with `w > 0 &&`.
+- **How big the node is (issue #1729).** `width`/`height` on `PointerEvent`, `ClickEvent` and
+  `LongPressEvent` are the border-box extent of that same node from the last layout pass, sampled
+  at dispatch on the node-space copy (before any layout it is `0`, so guard the division). The
+  extent is in untransformed box space -- the same space `x`/`y` are mapped into -- so a scaled or
+  rotated node normalizes exactly like an unscaled one. This supersedes the `onSizeChange` state
+  round trip below for in-handler reads; `onSizeChange` and `useElementSize` remain the reactive
+  paths for painting. Guard with `e.width > 0 &&`, as in the example.
 
 ```tsx
-const [w, setW] = useState<float>(0);
 const [frac, setFrac] = useState<float>(0);
 <View
-  onSizeChange={(e: SizeChangeEvent) => setW(e.width)}
-  onPointerDown={(e: PointerEvent) => w > 0 && setFrac(clamp(e.x / w, 0, 1))}
-  onPointerMove={(e: PointerEvent) => w > 0 && setFrac(clamp(e.x / w, 0, 1))}
+  onPointerDown={(e: PointerEvent) => e.width > 0 && setFrac(clamp(e.x / e.width, 0, 1))}
+  onPointerMove={(e: PointerEvent) => e.width > 0 && setFrac(clamp(e.x / e.width, 0, 1))}
 />
 ```
 
+The pre-#1729 form keeps working: `onSizeChange` ([`size-change-events-v1.md`](../size-change-events-v1.md))
+stores `e.width` in a `float` state that starts at its initial value until the first delivery, and
+the handler divides by that state. `useElementSize(ref)` (section 9 of
+[`dom-substitutes-v1.md`](../dom-substitutes-v1.md)) returns the same extent reactively for a node
+the handler cannot reach, but a value read in a frame is the previous pass's, so it cannot answer
+synchronously inside the handler that needs it.
+
 A press captures its pointer implicitly, so moves keep reaching the node outside its box (`e.x` goes
-negative or past `w`; `clamp` handles it). This is what unblocks `Slider`, a splitter, a drag handle
-and a color-picker square. Not provided in V1: a position read outside an event, `e.height`-style box
-fields on the pointer payload, and `hasPointerCapture`/`setPointerCapture` (capture is implicit).
-Decision record: this composes ADR-041 (observation) and the event contract above, so it adds no
-surface and needs no ADR.
+negative or past `width`; `clamp` handles it). This is what unblocks `Slider`, a splitter, a drag handle
+and a color-picker square. Not provided in V1: a position read outside an event, and
+`hasPointerCapture`/`setPointerCapture` (capture is implicit). The extent is the node's box, not
+any canvas content drawn inside it. Decision record: this composes ADR-041 (observation) and the
+event contract above; issue #1729 adds the extent to the payload that already carries the position
+in the same box space, so it needs no ADR.
 
 ## 4. Focusable `View` and `Text` (issue #226, closes Q13)
 

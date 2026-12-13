@@ -63,6 +63,8 @@ export interface CanvasElement {
 export interface PointerEvent {
   x: number;
   y: number;
+  width: number;
+  height: number;
   pointerId: number;
   pointerType: "mouse" | "touch" | "pen";
   button: number;
@@ -75,6 +77,8 @@ export interface PointerEvent {
 export interface ClickEvent {
   x: number;
   y: number;
+  width: number;
+  height: number;
   pointerId: number;
   pointerType: "mouse" | "touch" | "pen" | "keyboard" | "assistive";
   button: number;
@@ -134,6 +138,8 @@ export interface ScrollEvent {
 export interface ContextMenuEvent {
   x: number;
   y: number;
+  width: number;
+  height: number;
   sceneX: number;
   sceneY: number;
   keyboard: boolean;
@@ -151,6 +157,8 @@ export interface WheelEvent {
 export interface LongPressEvent {
   x: number;
   y: number;
+  width: number;
+  height: number;
   pointerId: number;
   pointerType: "mouse" | "touch" | "pen";
   button: number;

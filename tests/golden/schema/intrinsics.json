@@ -5697,6 +5697,14 @@
           "type": "float"
         },
         {
+          "name": "width",
+          "type": "float"
+        },
+        {
+          "name": "height",
+          "type": "float"
+        },
+        {
           "name": "pointerId",
           "type": "int"
         },
@@ -5726,7 +5734,7 @@
         }
       ],
       "name": "PointerEvent",
-      "note": "Node-local logical pixels; button 0 left, 1 middle, 2 right."
+      "note": "Node-local logical pixels; width/height are the bound node's border box (issue #1729), so e.x / e.width is a 0..1 fraction; button 0 left, 1 middle, 2 right."
     },
     {
       "fields": [
@@ -5736,6 +5744,14 @@
         },
         {
           "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "width",
+          "type": "float"
+        },
+        {
+          "name": "height",
           "type": "float"
         },
         {
@@ -5922,6 +5938,14 @@
           "type": "float"
         },
         {
+          "name": "width",
+          "type": "float"
+        },
+        {
+          "name": "height",
+          "type": "float"
+        },
+        {
           "name": "sceneX",
           "type": "float"
         },
@@ -5975,6 +5999,14 @@
         },
         {
           "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "width",
+          "type": "float"
+        },
+        {
+          "name": "height",
           "type": "float"
         },
         {
