@@ -6,6 +6,7 @@
 #include "scene_layout.hpp"
 #include "scene_override.hpp"
 #include "scene_pending.hpp"
+#include "scene_session_input.hpp"
 #include "scene_state.hpp"
 #include "scene_stylesheet.hpp"
 #include "scene_text_field.hpp"
@@ -52,47 +53,6 @@ namespace tessera::compiler::codegen::cli {
 
 // The text module this session's measurement seam names lives one namespace up.
 namespace text = tessera::ui::text;
-
-// One normalized input event, as the browser page produces it: the subset of `ui::InputEvent` a
-// pointer or key gesture needs, flat because it crosses a C ABI (`wasm_scene_entry.cpp`).
-struct PreviewInput {
-    enum class Kind : std::uint8_t {
-        PointerMove,
-        PointerDown,
-        PointerUp,
-        PointerCancel,
-        KeyDown,
-        KeyUp,
-        // Text for the focused field (issue #601): a commit, and the IME preedit lifecycle.
-        Text,
-        CompositionStart,
-        CompositionUpdate,
-        CompositionEnd,
-    };
-    Kind kind = Kind::PointerDown;
-    float x = 0.0f;
-    float y = 0.0f;
-    // Bitmask of `ui::Modifier` (Shift 1, Control 2, Alt 4, Meta 8, CapsLock 16, NumLock 32).
-    std::uint32_t modifiers = 0;
-    std::uint32_t key = 0; // a `ui::KeyCode`; 0 when not a key event
-    bool repeat = false;   // auto-repeat of a held key (Enter does not activate on a repeat)
-    std::uint32_t pointer_id = 0;
-    std::string text; // UTF-8 payload of a Text/Composition kind, at most `ui::kMaxEditTextBytes`
-};
-
-// The engine's normalized event for `input`. `timestamp_s` comes from the session's fixed step
-// counter (never a wall clock), so two runs of one script produce identical events.
-[[nodiscard]] ui::InputEvent to_input_event(const PreviewInput& input, double timestamp_s);
-
-// What a scripted click did. A miss (no node with that automation id) and a handler this session
-// cannot run are separate results, because they are different failures for a page author.
-struct PreviewClickResult {
-    bool found = false;      // a visible node carries that automation id
-    bool dispatched = false; // the press reached a scene target
-    std::uint64_t target_id = 0;
-    std::vector<std::string> ran;   // handler ids whose IR body executed, in dispatch order
-    std::vector<std::string> unrun; // handler ids the dispatch reached but could not execute
-};
 
 // One evaluation. Construction seeds the scope (carried cells first, then initializers), builds the
 // scene, binds the IR handlers, resolves style and lays the tree out.
