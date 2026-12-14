@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <optional>
 #include <span>
 
@@ -41,8 +42,16 @@ std::size_t SensorSampleRing::drain(std::span<SensorSample> out) {
     if (count == 0) {
         return 0;
     }
-    for (std::size_t index = 0; index < count; ++index) {
-        out[index] = storage_[slot(head + index)];
+    // One division for the whole drain, then at most two contiguous runs (split where the
+    // window wraps the storage end): the per-element `slot()` modulo below cost a 64-bit divide
+    // per sample at ~9 ns/sample, which dominates a 256-sample drain.
+    const std::size_t capacity = storage_.size();
+    const std::size_t first = static_cast<std::size_t>(head % capacity);
+    const std::size_t lead = std::min(count, capacity - first);
+    std::memcpy(out.data(), storage_.data() + first, lead * sizeof(SensorSample));
+    const std::size_t rest = count - lead;
+    if (rest > 0) {
+        std::memcpy(out.data() + lead, storage_.data(), rest * sizeof(SensorSample));
     }
     // Release so the consumer's reads happen-before the producer reuses these slots.
     head_.store(head + count, std::memory_order_release);
