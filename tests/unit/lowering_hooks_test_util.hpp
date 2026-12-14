@@ -179,6 +179,16 @@ inline std::string action_text(const ir::Action& action) {
         }
         return out + "]";
     }
+    // Issue #1533: the loop jumps and the early return carry no target or value.
+    if (action.kind == ir::ActionKind::Break) {
+        return "break";
+    }
+    if (action.kind == ir::ActionKind::Continue) {
+        return "continue";
+    }
+    if (action.kind == ir::ActionKind::Return) {
+        return "return";
+    }
     std::string out = action.kind == ir::ActionKind::Set ? "set " : "animSet ";
     out += action.target + " = " + expr_text(action.value.get());
     if (action.kind == ir::ActionKind::AnimSet) {

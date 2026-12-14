@@ -161,6 +161,57 @@ void test_if_without_a_condition_is_rejected() {
     check(!result.has_value(), "an `if` with no condition produces no code");
 }
 
+// Issue #1533: jumps and the early return in generated C++.
+void test_continue_emits_cpp_continue() {
+    ir::IrModule module = module_with_handler({});
+    ir::Component& component = module.components.front();
+    component.state.push_back(ir::State{"state::items", "items", "list<int>", ir::make_array({})});
+    ir::Action loop;
+    loop.kind = ir::ActionKind::ForEach;
+    loop.item = "it";
+    loop.value = ir::make_ref("state::items");
+    ir::Action jump;
+    jump.kind = ir::ActionKind::Continue;
+    jump.guard = ir::make_binary("==", ir::make_ref("it"), ir::make_literal(std::int64_t{2}));
+    loop.then_actions.push_back(std::move(jump));
+    component.handlers.front().actions.push_back(std::move(loop));
+    const std::string text = generate(module);
+    check(contains(text, "continue;"), "the continue action emits a C++ continue");
+    check(contains(text, "if ("), "the guarded continue keeps an if guard");
+    check(contains(text, "continue;"), "the continue action emits a C++ continue");
+}
+
+void test_guarded_break_and_return_shapes() {
+    // A well-typed loop over a list state: the guarded break nests in its `if`, and the early
+    // return is a goto to the trailer label, never a bare `return;` that would skip the trailer.
+    ir::IrModule module = module_with_handler({});
+    ir::Component& component = module.components.front();
+    component.state.push_back(ir::State{"state::items", "items", "list<int>", ir::make_array({})});
+    ir::Action loop;
+    loop.kind = ir::ActionKind::ForEach;
+    loop.item = "it";
+    loop.value = ir::make_ref("state::items");
+    ir::Action branch;
+    branch.kind = ir::ActionKind::If;
+    branch.guard = ir::make_binary(">", ir::make_ref("it"), ir::make_literal(std::int64_t{2}));
+    ir::Action jump;
+    jump.kind = ir::ActionKind::Break;
+    branch.then_actions.push_back(std::move(jump));
+    loop.then_actions.push_back(std::move(branch));
+    ir::Action early;
+    early.kind = ir::ActionKind::Return;
+    component.handlers.front().actions.push_back(std::move(loop));
+    component.handlers.front().actions.push_back(std::move(early));
+    component.handlers.front().actions.push_back(set_busy(true));
+    const std::string text = generate(module);
+    check(contains(text, "for ([[maybe_unused]] const auto& it : state_items_)"),
+          "the loop is emitted");
+    check(contains(text, "break;"), "the guarded break is a C++ break");
+    check(contains(text, "goto tessera_return;"), "the early return jumps to the trailer");
+    check(contains(text, "tessera_return:"), "the trailer label is written");
+    check(!contains(text, "return;\n  state_busy_"), "no bare return strands the trailer");
+}
+
 void test_validation_rejects_a_malformed_if() {
     // The validator is what a hand-written or tool-generated IR meets first, so it must reject an
     // `If` that carries a target or a value: those belong to the other kinds.
@@ -207,6 +258,8 @@ int main() {
     test_bare_if_has_no_else();
     test_nested_if();
     test_if_without_a_condition_is_rejected();
+    test_continue_emits_cpp_continue();
+    test_guarded_break_and_return_shapes();
     test_validation_rejects_a_malformed_if();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
