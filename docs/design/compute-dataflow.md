@@ -2,12 +2,12 @@
 
 Status: **accepted design** (ADR-102 Accepted 2026-12-14). Slices S1 (primitives) and S2
 (capture pipeline skeleton) are implemented; S2b-S9 remain proposals in sections 5-9 unless
-the text says **exists** and names a file. Companion to the
-[gap survey](appfw-gap-survey.md). The behaviour contract for camera and microphone already exists as
-a spec, [media-capture-v1.md](../specs/media-capture-v1.md); this note is the engineering design that sits
-under it and under any other device or compute service. Statements about third-party APIs (Vulkan external
-memory, compute SDKs, Media Foundation, V4L2, Android) are from memory and marked **(unverified)** where a wrong
-detail would change the design; each must be checked against vendor documentation in the slice that uses it.
+the text says **exists** and names a file. Companion to the [gap survey](appfw-gap-survey.md)
+and to [media-capture-v1.md](../specs/media-capture-v1.md), the camera/microphone behaviour
+contract. Statements about third-party APIs (Vulkan external memory, compute SDKs, Media
+Foundation, V4L2, Android) are from memory and marked **(unverified)** where a wrong detail
+would change the design; each must be checked against vendor documentation in the slice that
+uses it.
 
 ## 1. Question and short answer
 
@@ -575,26 +575,7 @@ one completion per interval. User-stage CI: output within tolerance of the CPU r
 | S9 TSX T1 | user pure functions (section 7.3) | compiler + evaluator + codegen parity tests |
 | later | audio and sensors on the same primitives; Android and iOS sources; worker-rendered surfaces after the render-thread work | per spec |
 
-S1 and S2 need no GPU and no OS API; they can start immediately and unblock the rest.
-
-**S2 implementation status (2026-12-14, branch `feat/compute-service`).** The fake device and the
-reference service exist in `tessera_appfw_capture` (`src/appfw/CMakeLists.txt`): `FakeCaptureDevice`
-(`include/tessera/appfw/capture_fake.hpp`, spec section 11 - scripted device list, generated pattern
-frames, `ManualClock` pacing, interruption at frame N, device loss at frame M, call recording) behind
-the `CaptureBackend` seam (`capture_backend.hpp`), and `CapturePipelineService`
-(`capture_pipeline.hpp`) with the CPU stage oracle (`capture_stage.hpp`), the bounded frame pool
-(`capture_pool.hpp`, design 4.5 simplified to CPU leases), the DropOldest ring and MPSC command queue
-(design 4.3/4.6), the permission gate on `PermissionService::status(Permission::Camera)` (never open
-before `Granted`), state/metrics/devices/error/level observables (design 6.1/6.2, with a hand-rolled
-coalescing publisher as the interim `ObservablePublisher` replacement point), and device-loss drain
-(design 9.2). The compute loop runs on an interim member thread joined in `stop()`
-(`capture_pipeline_thread.cpp`); S1's `ServiceThread` replaces it without touching the seam, and the
-ring/publisher are likewise marked S1 replacement points. Contract tests 1-13 of
-[media-capture-v1.md](../specs/media-capture-v1.md) section 12 run against the fake in
-`tests/unit/capture_contract_tests.cpp` (ctest `appfw_capture`), with tests 5, 6 and 7 in their
-simplified CPU shapes (still result shape + busy, metering coalescing, bounded drop-counted pool/ring)
-and test 4's rotation re-apply proven as "no reopen" rather than pixel rotation. The services manifest
-and `services.d.ts` for the pipeline are **not** in this slice (S4 ergonomics); ADR-102 stays Proposed.
+S1/S2 implementation status: see [`compute-dataflow-status.md`](compute-dataflow-status.md).
 
 ### 11.2 Owner questions
 
@@ -615,5 +596,5 @@ and `services.d.ts` for the pipeline are **not** in this slice (S4 ergonomics); 
 10. **Preview.** Should Studio show the surface from a recorded clip (a fake source) by default?
 11. **Audio.** Is real-time audio (device callback thread, ring sized in ms) in scope of the same primitives, or its own ADR?
 
-## 12. Documents to update when accepted
-[ADR-050 roadmap](../../decisions/ADR-050/roadmap-questions-and-follow-up.md) (an AF9 line), [services/](services/README.md), [native-render-surfaces.md](native-render-surfaces.md) section 10.4, [media-capture-v1.md](../specs/media-capture-v1.md), [rhi.md](gpu/rhi.md) when S6 starts.
+## 12. Follow-up documents
+Update: [ADR-050 roadmap](../../decisions/ADR-050/roadmap-questions-and-follow-up.md), [services/](services/README.md), [native-render-surfaces.md](native-render-surfaces.md) §10.4, [rhi.md](gpu/rhi.md) when S6 starts.
