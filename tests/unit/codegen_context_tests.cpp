@@ -270,12 +270,119 @@ void test_nested_consumer_through_intermediate() {
           "the intermediate's registry delivers the stored forwarded value to sinks below");
 }
 
+// #1187 item 1 (convergence): a screen in another file reads `OutletContext_Row` while the layout
+// provides it. The generated C++ is one module, so the identity is the context const name: the
+// reader's env entry `provider = "context:OutletContext_Row"` and the provider node's `provider =
+// "OutletContext_Row"` match by that string, and the default the reader falls back to is the
+// synthesized zero of the declaring file's `Row` (`{ id: "", count: 0 }`). The nested lowering
+// pin (shim_router_nested) proves the IR side; this pins that the provider push and the consumer
+// field the codegen emits for the two names meet.
+void test_cross_file_outlet_context_reaches_reader() {
+    ir::IrModule module;
+    module.name = "crossfile";
+
+    ir::RecordType row;
+    row.id = "type::Row";
+    row.name = "Row";
+    row.source = span(20, 14);
+    row.members.push_back(ir::RecordMember{"id", "string", false});
+    row.members.push_back(ir::RecordMember{"count", "int", false});
+    module.types.push_back(std::move(row));
+
+    // The layout: `<Outlet context={ctx}/>` over its children slot, with the provider value the
+    // record literal `{ id: "a", count: 2 }`. Its slot content is the screen instance (another
+    // file), so the caller (the app) registers the sink that moves the screen's setter — the same
+    // registry shape `test_provider_over_slot_content` pins for a same-file fixture.
+    ir::Component layout;
+    layout.id = "comp::Layout";
+    layout.component_id = "90";
+    layout.name = "Layout";
+    layout.source = span(0, 1);
+    ir::Prop children_prop;
+    children_prop.name = "children";
+    children_prop.type = "children";
+    layout.props.push_back(std::move(children_prop));
+    layout.root = node_of(ir::NodeKind::View, "node::910", "910", 80);
+    ir::Node provider_node = node_of(ir::NodeKind::View, "node::911", "911", 90);
+    provider_node.provider = "OutletContext_Row";
+    std::vector<ir::RecordField> provided;
+    provided.push_back(ir::RecordField{"id", ir::make_literal(std::string("a"))});
+    provided.push_back(ir::RecordField{"count", ir::make_literal(std::int32_t(2))});
+    provider_node.provider_value = ir::make_record("Row", std::move(provided));
+    provider_node.children.push_back(node_of(ir::NodeKind::Slot, "node::912", "912", 100));
+    layout.root.children.push_back(std::move(provider_node));
+    module.components.push_back(std::move(layout));
+
+    // The screen (another file): one environment entry over the same context name, starting at the
+    // zero default the reader synthesized from the declaring file's record shape.
+    ir::Component screen;
+    screen.id = "comp::Screen";
+    screen.component_id = "91";
+    screen.name = "Screen";
+    screen.source = span(0, 1);
+    ir::Environment env;
+    env.id = "env::row";
+    env.name = "row";
+    env.provider = "context:OutletContext_Row";
+    env.type = "Row";
+    env.source = span(30, 20);
+    std::vector<ir::RecordField> zero;
+    zero.push_back(ir::RecordField{"id", ir::make_literal(std::string())});
+    zero.push_back(ir::RecordField{"count", ir::make_literal(std::int32_t(0))});
+    env.argument = std::move(*ir::make_record("Row", std::move(zero)));
+    screen.environment.push_back(std::move(env));
+    screen.root = node_of(ir::NodeKind::Text, "node::913", "913", 50);
+    module.components.push_back(std::move(screen));
+
+    ir::Component app;
+    app.id = "comp::App";
+    app.component_id = "92";
+    app.name = "App";
+    app.source = span(0, 1);
+    app.root = node_of(ir::NodeKind::View, "node::914", "914", 110);
+    ir::Node host = node_of(ir::NodeKind::Component, "node::915", "915", 120);
+    host.component = "comp::Layout";
+    ir::Node consumer = node_of(ir::NodeKind::Component, "node::916", "916", 130);
+    consumer.component = "comp::Screen";
+    host.children.push_back(std::move(consumer));
+    app.root.children.push_back(std::move(host));
+    module.components.push_back(std::move(app));
+
+    const auto result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), result ? std::string() : result.error().front());
+    if (!result) {
+        return;
+    }
+    std::string all;
+    for (const codegen::GeneratedFile& file : *result) {
+        all += file.text;
+    }
+    check(all.find("Row env_row_ = Row{.id = \"\", .count = 0};") != std::string::npos,
+          "the cross-file reader starts at the declaring record's zero value");
+    check(all.find("void ScreenBase<Self>::set_environment_row(Row value)") != std::string::npos,
+          "the cross-file reader has the context setter");
+    check(
+        all.find("void on_slot_context_OutletContext_Row(std::function<void(const Row&)> sink);") !=
+            std::string::npos,
+        "the provider exposes its sink registry under the canonical context name");
+    check(all.find("const Row value = Row{.id = \"a\", .count = 2};") != std::string::npos,
+          "the provider materializes the layout's record literal for the registry");
+    check(all.find("sink(value);") != std::string::npos,
+          "the provider pushes the layout's record literal through the registry");
+    check(all.find(".on_slot_context_OutletContext_Row([this](const Row& value) {") !=
+              std::string::npos,
+          "the caller registers the sink that reaches the reader in the slot content");
+    check(all.find("set_environment_row(value);") != std::string::npos,
+          "the registry sink reaches the reader's setter (provider value, not the zero default)");
+}
+
 } // namespace
 
 int main() {
     test_consumer_surface_and_default();
     test_provider_over_slot_content();
     test_nested_consumer_through_intermediate();
+    test_cross_file_outlet_context_reaches_reader();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

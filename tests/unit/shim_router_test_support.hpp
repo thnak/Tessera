@@ -30,6 +30,26 @@ struct ShimFile {
                                              &metrics.call_sites);
         }
     }
+    // `expand_at_once` false defers expansion and analysis to `expand()` (the cross-file fixture
+    // binds an imported record alias first, as the drivers do). `path` is the file name the
+    // lowering reports, so two files of one project stay distinct.
+    ShimFile(std::string text, std::string path, bool expand_at_once)
+        : file(std::move(path)),
+          source(std::move(text)),
+          parsed(jsx::parse_module(source)),
+          map(source),
+          sink(map, jsx::Limits{}) {
+        if (expand_at_once) {
+            expand();
+        }
+    }
+    void expand() {
+        if (parsed.root != nullptr) {
+            metrics = jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+            analyzed = rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr,
+                                             &metrics.call_sites);
+        }
+    }
     ShimFile(const ShimFile&) = delete;
     ShimFile& operator=(const ShimFile&) = delete;
 
@@ -61,9 +81,11 @@ struct ShimFile {
         return {};
     }
     [[nodiscard]] lowering::ModuleSource module_source() const {
-        return lowering::ModuleSource{"ui/Nav.tsx", parsed.root.get(), &analyzed, &map};
+        return lowering::ModuleSource{file.empty() ? std::string_view("ui/Nav.tsx") : file,
+                                      parsed.root.get(), &analyzed, &map};
     }
 
+    std::string file;
     std::string source;
     jsx::ModuleParseResult parsed;
     jsx::SourceMap map;
@@ -93,6 +115,68 @@ struct Lowered {
     }
     ShimFile file;
     lowering::ModuleLoweringResult result = std::unexpected(lowering::NodeLoweringErrors{});
+    const ir::Component* nav = nullptr;
+};
+
+// A two-file project (#1187 item 1): `types.tsx` declares the record the reader's file imports, so
+// cross-file `useOutletContext<T>`. The declaring file's alias is bound with `import_outlet_types`
+// before the reader's expansion runs, exactly as the drivers bind it. Both files are expanded
+// separately; the reader's expansion happens in `finish`, after the binding, so the ordering the
+// drivers guarantee (declaring finished first) is visible to the test.
+struct CrossFileOutlet {
+    CrossFileOutlet(std::string declaring, std::string reader)
+        : decl(std::move(declaring), std::string("ui/types.tsx"), false),
+          read(std::move(reader), std::string("ui/screen.tsx"), false) {}
+    CrossFileOutlet(const CrossFileOutlet&) = delete;
+    CrossFileOutlet& operator=(const CrossFileOutlet&) = delete;
+
+    // Binds `decl`'s exported record aliases into `read`, per the reader's imports from the
+    // declaring path, before `expand_custom_hooks` runs on the reader. Returns the first error of
+    // the reader's shim/rules passes, empty when clean.
+    [[nodiscard]] std::string finish() {
+        if (read.parsed.root != nullptr && decl.parsed.root != nullptr) {
+            jsx::import_outlet_types(*read.parsed.root, *decl.parsed.root, "./types");
+            read.metrics = jsx::expand_custom_hooks(*read.parsed.root, read.map,
+                                                    jsx::FrontEndOptions{}, read.sink);
+            read.analyzed = rules::analyze_module(*read.parsed.root, read.map, jsx::Limits{},
+                                                  nullptr, &read.metrics.call_sites);
+        }
+        return read.first_code();
+    }
+
+    [[nodiscard]] bool lower(std::string_view module_name) {
+        (void)finish();
+        check(read.first_code().empty(),
+              "cross-file reader is clean: " + read.first_code() + " " + read.first_message());
+        if (!read.first_code().empty()) {
+            return false;
+        }
+        const std::vector<lowering::ModuleSource> sources{decl.module_source(),
+                                                          read.module_source()};
+        result = lowering::lower_project(sources, module_name);
+        check(result.has_value(), "cross-file lowering succeeds");
+        return result.has_value();
+    }
+
+    ShimFile decl;
+    ShimFile read;
+    lowering::ModuleLoweringResult result = std::unexpected(lowering::NodeLoweringErrors{});
+};
+
+// The IR of a clean two-file fixture (#1187 item 1), or null after reporting. `screen.tsx` reads
+// the outlet context of a record `types.tsx` declares; the alias is bound before the reader's
+// expansion runs, as the drivers bind it. Named in `nav` after the module lowered.
+struct CrossFileLowered {
+    CrossFileLowered(std::string declaring, std::string reader,
+                     std::string_view module_name = "nav")
+        : cross(std::move(declaring), std::move(reader)) {
+        check(cross.decl.parsed.ok(), "declaring file parses: " + codes(cross.decl.parsed));
+        check(cross.read.parsed.ok(), "reader file parses: " + codes(cross.read.parsed));
+        if (cross.lower(module_name)) {
+            nav = find_component(*cross.result, "Nav");
+        }
+    }
+    CrossFileOutlet cross;
     const ir::Component* nav = nullptr;
 };
 

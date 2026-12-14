@@ -40,6 +40,14 @@ void expand_shims(Module& module, DiagnosticSink& sink,
 // drops the import names. `declaring` must outlive the importer's analysis.
 void import_stores(Module& importer, const Module& declaring, std::string_view import_source);
 
+// Binds the record aliases `declaring` exports that `importer` imports from `import_source`
+// (issue #1187 item 1): one `ImportedOutletType` per imported name, holding a clone of the
+// declaring record's object type under the import's local name. Call it for each project import
+// before `expand_shims(importer)`; the router shim then synthesizes the reader's outlet context
+// from the clone, keyed by the declaring record's canonical name. The clone owns its shape, so
+// `declaring` need only outlive this call.
+void import_outlet_types(Module& importer, const Module& declaring, std::string_view import_source);
+
 // True for a package specifier this pass owns (`react-router-dom`, `zustand`, ...).
 [[nodiscard]] bool is_shim_package(std::string_view specifier) noexcept;
 

@@ -472,22 +472,6 @@ private:
 
 } // namespace
 
-void import_stores(Module& importer, const Module& declaring, std::string_view import_source) {
-    for (const ModuleItem& item : importer.items) {
-        if (item.kind != ItemKind::Import || item.side_effect || item.source != import_source) {
-            continue;
-        }
-        for (const ImportName& name : item.names) {
-            for (const StoreDecl& store : declaring.stores) {
-                if (store.hook == name.name) {
-                    importer.imported_stores.push_back(
-                        ImportedStore{&store, std::string(name.local())});
-                }
-            }
-        }
-    }
-}
-
 bool is_shim_package(std::string_view specifier) noexcept {
     return shim::is_known_package(specifier);
 }

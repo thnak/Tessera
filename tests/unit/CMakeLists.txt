@@ -5736,6 +5736,15 @@ target_link_libraries(shim_router_nested_tests PRIVATE tessera_lowering tessera_
 
 add_test(NAME shim_router_nested COMMAND shim_router_nested_tests)
 
+# Cross-file `useOutletContext<T>` (issue #1187 item 1): split from shim_router_nested at the
+# source-size gate.
+add_executable(shim_router_crossfile_tests
+    shim_router_crossfile_tests.cpp)
+
+target_link_libraries(shim_router_crossfile_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_router_crossfile COMMAND shim_router_crossfile_tests)
+
 # `useBlocker`, `useSearchParams` and `<Navigate>` of the react-router shim (ADR-105, issues #1528, #1529).
 add_executable(shim_router_guards_tests
     shim_router_guards_tests.cpp)
