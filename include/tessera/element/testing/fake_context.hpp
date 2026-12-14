@@ -22,10 +22,10 @@ class FakeContext {
 public:
     FakeContext(const ElementManifest& manifest, double start_seconds = 0.0,
                 float refresh_hz = 60.0f, float scale = 1.0f)
-        : manifest_(manifest)
-        , clock_(start_seconds)
-        , refresh_hz_(refresh_hz)
-        , scale_(scale) {}
+        : manifest_(manifest),
+          clock_(start_seconds),
+          refresh_hz_(refresh_hz),
+          scale_(scale) {}
 
     FakeContext(const FakeContext&) = delete;
     FakeContext& operator=(const FakeContext&) = delete;
@@ -56,7 +56,8 @@ private:
     float refresh_hz_ = 60.0f;
     float scale_ = 1.0f;
     std::uint64_t frame_index_ = 0;
-    CustomElementContext context_{manifest_, FrameInfo{clock_.now_seconds(), 0, refresh_hz_, scale_}};
+    CustomElementContext context_{manifest_,
+                                  FrameInfo{clock_.now_seconds(), 0, refresh_hz_, scale_}};
 };
 
 } // namespace tessera::element::testing

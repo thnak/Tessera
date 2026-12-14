@@ -92,9 +92,9 @@ struct TestCapabilities {
 };
 
 struct ElementManifest {
-    std::string id;         // dotted identifier (`Gauge`, `acme.Gauge`)
-    std::string cpp_class;  // kept as data; the registry maps the id, never parses this
-    std::string source;     // project-relative path inside `ui/`; validated, unused at runtime
+    std::string id;        // dotted identifier (`Gauge`, `acme.Gauge`)
+    std::string cpp_class; // kept as data; the registry maps the id, never parses this
+    std::string source;    // project-relative path inside `ui/`; validated, unused at runtime
     std::vector<PropSchema> props;
     std::vector<EventSchema> events;
     std::vector<InputKind> input;

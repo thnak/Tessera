@@ -31,24 +31,23 @@ ElementHost::~ElementHost() {
         try {
             instance_->on_detach();
         } catch (...) {
-            // A destructor cannot report; the failure is swallowed (detach() is the reporting path).
+            // A destructor cannot report; the failure is swallowed (detach() is the reporting
+            // path).
         }
     }
 }
 
-std::expected<void, ui::boundary::Error>
-ElementHost::gate_live(std::string_view operation) const {
+std::expected<void, ui::boundary::Error> ElementHost::gate_live(std::string_view operation) const {
     if (state_ == ElementState::Disabled) {
-        return std::unexpected(
-            make_error("TESSERA_ELEMENT_DISABLED",
-                       std::string(operation) + ": element `" +
-                           (manifest_ != nullptr ? manifest_->id : std::string()) +
-                           "` is disabled after an earlier failure"));
+        return std::unexpected(make_error(
+            "TESSERA_ELEMENT_DISABLED", std::string(operation) + ": element `" +
+                                            (manifest_ != nullptr ? manifest_->id : std::string()) +
+                                            "` is disabled after an earlier failure"));
     }
     if (instance_ == nullptr) {
-        return std::unexpected(make_error(
-            "TESSERA_ELEMENT_NOT_ATTACHED",
-            std::string(operation) + ": no element is attached (call attach first)"));
+        return std::unexpected(
+            make_error("TESSERA_ELEMENT_NOT_ATTACHED",
+                       std::string(operation) + ": no element is attached (call attach first)"));
     }
     return {};
 }
@@ -59,7 +58,7 @@ void ElementHost::disable(ui::boundary::Error error) {
 }
 
 std::expected<void, ui::boundary::Error> ElementHost::attach(const ElementManifest& manifest,
-                                                            CustomElementContext& context) {
+                                                             CustomElementContext& context) {
     if (instance_ != nullptr || state_ == ElementState::Disabled) {
         return std::unexpected(make_error(
             "TESSERA_ELEMENT_ALREADY_ATTACHED",
@@ -71,9 +70,9 @@ std::expected<void, ui::boundary::Error> ElementHost::attach(const ElementManife
     }
     const ElementFactory factory = registry_.find(manifest.id);
     if (factory == nullptr) {
-        return std::unexpected(make_error("TESSERA_ELEMENT_UNKNOWN_ID",
-                                          "attach: no factory registered for element id `" +
-                                              manifest.id + "`"));
+        return std::unexpected(
+            make_error("TESSERA_ELEMENT_UNKNOWN_ID",
+                       "attach: no factory registered for element id `" + manifest.id + "`"));
     }
     std::unique_ptr<CustomElement> instance;
     try {
@@ -83,14 +82,14 @@ std::expected<void, ui::boundary::Error> ElementHost::attach(const ElementManife
                                           "attach: factory for `" + manifest.id +
                                               "` threw: " + exception_text(exception.what())));
     } catch (...) {
-        return std::unexpected(make_error(
-            "TESSERA_ELEMENT_EXCEPTION",
-            "attach: factory for `" + manifest.id + "` threw an unknown exception"));
+        return std::unexpected(
+            make_error("TESSERA_ELEMENT_EXCEPTION",
+                       "attach: factory for `" + manifest.id + "` threw an unknown exception"));
     }
     if (instance == nullptr) {
-        return std::unexpected(make_error("TESSERA_ELEMENT_FACTORY_FAILED",
-                                          "attach: factory for `" + manifest.id +
-                                              "` returned null"));
+        return std::unexpected(
+            make_error("TESSERA_ELEMENT_FACTORY_FAILED",
+                       "attach: factory for `" + manifest.id + "` returned null"));
     }
     instance->set_manifest(&manifest);
     auto result = instance->on_attach(context);
@@ -108,9 +107,9 @@ std::expected<void, ui::boundary::Error> ElementHost::attach(const ElementManife
 }
 
 std::expected<void, ui::boundary::Error> ElementHost::update(const PropertyBag& props,
-                                                            rendering::rhi::Extent2D logical_size,
-                                                            float scale, bool visible, bool focused,
-                                                            FrameInfo frame) {
+                                                             rendering::rhi::Extent2D logical_size,
+                                                             float scale, bool visible,
+                                                             bool focused, FrameInfo frame) {
     if (auto gated = gate_live("update"); !gated) {
         return gated;
     }
@@ -134,13 +133,12 @@ std::expected<void, ui::boundary::Error> ElementHost::update(const PropertyBag& 
         result = instance_->on_update(payload);
     } catch (const std::exception& exception) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "update: element `" + manifest_->id + "` threw: " +
-                               exception_text(exception.what())));
+                           "update: element `" + manifest_->id +
+                               "` threw: " + exception_text(exception.what())));
         return std::unexpected(*error_);
     } catch (...) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "update: element `" + manifest_->id +
-                               "` threw an unknown exception"));
+                           "update: element `" + manifest_->id + "` threw an unknown exception"));
         return std::unexpected(*error_);
     }
     if (!result) {
@@ -162,13 +160,12 @@ std::expected<void, ui::boundary::Error> ElementHost::resize(rendering::rhi::Ext
         result = instance_->on_resize(pixel_size);
     } catch (const std::exception& exception) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "resize: element `" + manifest_->id + "` threw: " +
-                               exception_text(exception.what())));
+                           "resize: element `" + manifest_->id +
+                               "` threw: " + exception_text(exception.what())));
         return std::unexpected(*error_);
     } catch (...) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "resize: element `" + manifest_->id +
-                               "` threw an unknown exception"));
+                           "resize: element `" + manifest_->id + "` threw an unknown exception"));
         return std::unexpected(*error_);
     }
     if (!result) {
@@ -192,13 +189,12 @@ ElementHost::dispatch_event(const ElementEvent& event) {
         result = instance_->on_event(event, dispatch_);
     } catch (const std::exception& exception) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "event: element `" + manifest_->id + "` threw: " +
-                               exception_text(exception.what())));
+                           "event: element `" + manifest_->id +
+                               "` threw: " + exception_text(exception.what())));
         return std::unexpected(*error_);
     } catch (...) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "event: element `" + manifest_->id +
-                               "` threw an unknown exception"));
+                           "event: element `" + manifest_->id + "` threw an unknown exception"));
         return std::unexpected(*error_);
     }
     if (!dispatch_.emitted().empty()) {
@@ -211,7 +207,7 @@ ElementHost::dispatch_event(const ElementEvent& event) {
 }
 
 std::expected<std::uint32_t, ui::boundary::Error> ElementHost::hit_test_part(float local_x,
-                                                                           float local_y) {
+                                                                             float local_y) {
     if (auto gated = gate_live("hit_test_part"); !gated) {
         return std::unexpected(gated.error());
     }
@@ -220,13 +216,12 @@ std::expected<std::uint32_t, ui::boundary::Error> ElementHost::hit_test_part(flo
         part = instance_->hit_test_part(local_x, local_y);
     } catch (const std::exception& exception) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "hit_test_part: element `" + manifest_->id + "` threw: " +
-                               exception_text(exception.what())));
+                           "hit_test_part: element `" + manifest_->id +
+                               "` threw: " + exception_text(exception.what())));
         return std::unexpected(*error_);
     } catch (...) {
-        disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "hit_test_part: element `" + manifest_->id +
-                               "` threw an unknown exception"));
+        disable(make_error("TESSERA_ELEMENT_EXCEPTION", "hit_test_part: element `" + manifest_->id +
+                                                            "` threw an unknown exception"));
         return std::unexpected(*error_);
     }
     last_part_ = part;
@@ -243,13 +238,12 @@ std::expected<bool, ui::boundary::Error> ElementHost::test_command(std::string_v
         handled = instance_->on_test_command(name, args);
     } catch (const std::exception& exception) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "test_command: element `" + manifest_->id + "` threw: " +
-                               exception_text(exception.what())));
+                           "test_command: element `" + manifest_->id +
+                               "` threw: " + exception_text(exception.what())));
         return std::unexpected(*error_);
     } catch (...) {
-        disable(make_error("TESSERA_ELEMENT_EXCEPTION",
-                           "test_command: element `" + manifest_->id +
-                               "` threw an unknown exception"));
+        disable(make_error("TESSERA_ELEMENT_EXCEPTION", "test_command: element `" + manifest_->id +
+                                                            "` threw an unknown exception"));
         return std::unexpected(*error_);
     }
     return handled;
@@ -316,17 +310,17 @@ std::expected<void, ui::boundary::Error> ElementHost::detach() {
     try {
         instance->on_detach();
     } catch (const std::exception& exception) {
-        thrown = make_error("TESSERA_ELEMENT_EXCEPTION",
-                            "detach: element `" +
-                                (detached_manifest != nullptr ? detached_manifest->id
-                                                              : std::string()) +
-                                "` threw in on_detach: " + exception_text(exception.what()));
+        thrown =
+            make_error("TESSERA_ELEMENT_EXCEPTION",
+                       "detach: element `" +
+                           (detached_manifest != nullptr ? detached_manifest->id : std::string()) +
+                           "` threw in on_detach: " + exception_text(exception.what()));
     } catch (...) {
-        thrown = make_error("TESSERA_ELEMENT_EXCEPTION",
-                            "detach: element `" +
-                                (detached_manifest != nullptr ? detached_manifest->id
-                                                              : std::string()) +
-                                "` threw an unknown exception in on_detach");
+        thrown =
+            make_error("TESSERA_ELEMENT_EXCEPTION",
+                       "detach: element `" +
+                           (detached_manifest != nullptr ? detached_manifest->id : std::string()) +
+                           "` threw an unknown exception in on_detach");
     }
     state_ = ElementState::Detached;
     error_.reset();

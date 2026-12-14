@@ -37,4 +37,12 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(custom_element_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(custom_element_tests PRIVATE tessera_element tessera_testing)
     add_test(NAME custom_element COMMAND custom_element_tests)
+
+    # Host half (split at the source-size limit): lifecycle order/failure rules, park,
+    # snapshots, test commands, event recording, FakeContext determinism.
+    add_executable(custom_element_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_host_tests.cpp)
+    target_include_directories(custom_element_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(custom_element_host_tests PRIVATE tessera_element tessera_testing)
+    add_test(NAME custom_element_host COMMAND custom_element_host_tests)
 endif()

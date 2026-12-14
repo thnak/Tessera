@@ -20,8 +20,8 @@ namespace tessera::element {
 class CustomElementContext {
 public:
     CustomElementContext(const ElementManifest& manifest, FrameInfo frame)
-        : manifest_(manifest)
-        , frame_(frame) {}
+        : manifest_(manifest),
+          frame_(frame) {}
 
     CustomElementContext(const CustomElementContext&) = delete;
     CustomElementContext& operator=(const CustomElementContext&) = delete;

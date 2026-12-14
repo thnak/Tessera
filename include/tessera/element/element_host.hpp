@@ -59,7 +59,8 @@ public:
            bool visible, bool focused, FrameInfo frame);
 
     // Pixel target changed. Suppressed while parked.
-    [[nodiscard]] std::expected<void, ui::boundary::Error> resize(rendering::rhi::Extent2D pixel_size);
+    [[nodiscard]] std::expected<void, ui::boundary::Error>
+    resize(rendering::rhi::Extent2D pixel_size);
 
     // Drive `on_event` with a fresh recorder; `Ignored` while parked.
     [[nodiscard]] std::expected<EventResult, ui::boundary::Error>
@@ -70,7 +71,7 @@ public:
 
     // Element-local picking refinement (0 = the element itself).
     [[nodiscard]] std::expected<std::uint32_t, ui::boundary::Error> hit_test_part(float local_x,
-                                                                                 float local_y);
+                                                                                  float local_y);
 
     [[nodiscard]] std::expected<bool, ui::boundary::Error> test_command(std::string_view name,
                                                                         const TestArgs& args);
@@ -109,7 +110,8 @@ public:
     }
 
 private:
-    [[nodiscard]] std::expected<void, ui::boundary::Error> gate_live(std::string_view operation) const;
+    [[nodiscard]] std::expected<void, ui::boundary::Error>
+    gate_live(std::string_view operation) const;
     void disable(ui::boundary::Error error);
 
     const ElementRegistry& registry_;

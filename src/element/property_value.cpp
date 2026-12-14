@@ -10,13 +10,13 @@
 namespace tessera::element {
 namespace {
 
-constexpr std::array<PropType, 12> kAllKinds = {PropType::Bool,   PropType::Int,   PropType::Float,
-                                                 PropType::String, PropType::Color, PropType::Vec2,
-                                                 PropType::Vec3,   PropType::Vec4,  PropType::Mat4,
-                                                 PropType::Texture, PropType::Buffer, PropType::Node};
+constexpr std::array<PropType, 12> kAllKinds = {
+    PropType::Bool,  PropType::Int,     PropType::Float,  PropType::String,
+    PropType::Color, PropType::Vec2,    PropType::Vec3,   PropType::Vec4,
+    PropType::Mat4,  PropType::Texture, PropType::Buffer, PropType::Node};
 
-constexpr std::array<std::string_view, 12> kKindNames = {"bool",  "int",   "float", "string",
-                                                         "color", "vec2",  "vec3",  "vec4",
+constexpr std::array<std::string_view, 12> kKindNames = {"bool",  "int",     "float",  "string",
+                                                         "color", "vec2",    "vec3",   "vec4",
                                                          "mat4",  "texture", "buffer", "node"};
 
 } // namespace

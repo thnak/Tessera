@@ -1181,6 +1181,71 @@ enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TracePhase
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_chrome_trace_json
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::trace_category_name
 
+header include/tessera/element/context.hpp
+class include/tessera/element/context.hpp tessera::element::CustomElementContext
+class include/tessera/element/context.hpp tessera::element::CustomElementRenderContext
+
+header include/tessera/element/custom_element.hpp
+class include/tessera/element/custom_element.hpp tessera::element::CustomElement
+class include/tessera/element/custom_element.hpp tessera::element::ElementHost
+struct include/tessera/element/custom_element.hpp tessera::element::CustomElementUpdate
+struct include/tessera/element/custom_element.hpp tessera::element::SemanticsBuilder
+
+header include/tessera/element/element_host.hpp
+class include/tessera/element/element_host.hpp tessera::element::ElementHost
+
+header include/tessera/element/event.hpp
+class include/tessera/element/event.hpp tessera::element::CustomEventDispatch
+struct include/tessera/element/event.hpp tessera::element::ElementEvent
+struct include/tessera/element/event.hpp tessera::element::EmittedEvent
+enum include/tessera/element/event.hpp tessera::element::EventResult
+alias include/tessera/element/event.hpp tessera::element::TestArgs
+function include/tessera/element/event.hpp tessera::element::test_arg
+
+header include/tessera/element/frame_info.hpp
+struct include/tessera/element/frame_info.hpp tessera::element::FrameInfo
+
+header include/tessera/element/manifest.hpp
+struct include/tessera/element/manifest.hpp tessera::element::ElementManifest
+struct include/tessera/element/manifest.hpp tessera::element::EventSchema
+struct include/tessera/element/manifest.hpp tessera::element::PayloadField
+struct include/tessera/element/manifest.hpp tessera::element::PropSchema
+struct include/tessera/element/manifest.hpp tessera::element::SemanticsDefaults
+struct include/tessera/element/manifest.hpp tessera::element::TestCapabilities
+enum include/tessera/element/manifest.hpp tessera::element::InputKind
+enum include/tessera/element/manifest.hpp tessera::element::RenderComposition
+enum include/tessera/element/manifest.hpp tessera::element::RenderMode
+function include/tessera/element/manifest.hpp tessera::element::input_kind_from_name
+function include/tessera/element/manifest.hpp tessera::element::input_kind_name
+function include/tessera/element/manifest.hpp tessera::element::validate_manifest
+
+header include/tessera/element/property_bag.hpp
+class include/tessera/element/property_bag.hpp tessera::element::PropertyBag
+
+header include/tessera/element/property_value.hpp
+struct include/tessera/element/property_value.hpp tessera::element::PropertyValue
+enum include/tessera/element/property_value.hpp tessera::element::PropType
+alias include/tessera/element/property_value.hpp tessera::element::Mat4Value
+alias include/tessera/element/property_value.hpp tessera::element::Vec2Value
+alias include/tessera/element/property_value.hpp tessera::element::Vec3Value
+alias include/tessera/element/property_value.hpp tessera::element::Vec4Value
+function include/tessera/element/property_value.hpp tessera::element::prop_type_from_name
+function include/tessera/element/property_value.hpp tessera::element::prop_type_name
+
+header include/tessera/element/registry.hpp
+class include/tessera/element/registry.hpp tessera::element::ElementRegistry
+alias include/tessera/element/registry.hpp tessera::element::ElementFactory
+
+header include/tessera/element/snapshot.hpp
+struct include/tessera/element/snapshot.hpp tessera::element::CustomElementSnapshot
+struct include/tessera/element/snapshot.hpp tessera::element::SnapshotField
+enum include/tessera/element/snapshot.hpp tessera::element::ElementState
+function include/tessera/element/snapshot.hpp tessera::element::element_state_name
+function include/tessera/element/snapshot.hpp tessera::element::snapshot_value_text
+
+header include/tessera/element/testing/fake_context.hpp
+class include/tessera/element/testing/fake_context.hpp tessera::element::testing::FakeContext
+
 header include/tessera/extension/version.hpp
 extension include/tessera/extension/version.hpp
 constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersion

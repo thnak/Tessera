@@ -176,9 +176,9 @@ PropertyBag::validate(const ElementManifest& manifest) const {
     for (const auto& [name, value] : entries_) {
         const PropSchema* schema = manifest.find_prop(name);
         if (schema == nullptr) {
-            return std::unexpected(fail("TESSERA_ELEMENT_PROP_UNKNOWN",
-                                        "element `" + manifest.id + "`: unknown prop `" + name +
-                                            "`"));
+            return std::unexpected(
+                fail("TESSERA_ELEMENT_PROP_UNKNOWN",
+                     "element `" + manifest.id + "`: unknown prop `" + name + "`"));
         }
         if (!kinds_match(schema->type, value)) {
             return std::unexpected(
@@ -188,18 +188,17 @@ PropertyBag::validate(const ElementManifest& manifest) const {
                          std::string(prop_type_name(schema->type)) + "`"));
         }
         if (is_resource_kind(schema->type) && value.as_resource().value_or(0) == 0) {
-            return std::unexpected(fail("TESSERA_ELEMENT_PROP_TYPE",
-                                        "element `" + manifest.id + "`: prop `" + name +
-                                            "` resource id must be nonzero"));
+            return std::unexpected(
+                fail("TESSERA_ELEMENT_PROP_TYPE", "element `" + manifest.id + "`: prop `" + name +
+                                                      "` resource id must be nonzero"));
         }
         if (schema->type == PropType::Float || schema->type == PropType::Int) {
             const double numeric = numeric_of(value);
             if ((schema->min_value && numeric < *schema->min_value) ||
                 (schema->max_value && numeric > *schema->max_value)) {
-                return std::unexpected(
-                    fail("TESSERA_ELEMENT_PROP_RANGE",
-                         "element `" + manifest.id + "`: prop `" + name +
-                             "` is outside its declared range"));
+                return std::unexpected(fail("TESSERA_ELEMENT_PROP_RANGE",
+                                            "element `" + manifest.id + "`: prop `" + name +
+                                                "` is outside its declared range"));
             }
         }
     }

@@ -19,8 +19,7 @@ std::string float_text(double value) {
     return "0";
 }
 
-template <std::size_t Count>
-std::string array_text(const std::array<float, Count>& values) {
+template<std::size_t Count> std::string array_text(const std::array<float, Count>& values) {
     std::string out = "[";
     bool first = true;
     for (const float component : values) {

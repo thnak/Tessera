@@ -61,7 +61,8 @@ public:
     on_update(const CustomElementUpdate& update) = 0;
 
     // Pixel target changed (logical size x scale).
-    virtual std::expected<void, ui::boundary::Error> on_resize(rendering::rhi::Extent2D pixel_size) = 0;
+    virtual std::expected<void, ui::boundary::Error>
+    on_resize(rendering::rhi::Extent2D pixel_size) = 0;
 
     // Normalized input in element-local coordinates (slice 3 routes it). May emit custom
     // events/capture/focus through `dispatch`.

@@ -323,8 +323,9 @@ std::expected<void, ui::boundary::Error> validate_manifest(const ElementManifest
     }
     if (!is_include_path(manifest.source)) {
         return fail_with(std::string(kSyntax),
-                         who + ": `source` must be a project-relative path inside `ui/` with no "
-                               "`..`, `\"` or newline, not `" +
+                         who +
+                             ": `source` must be a project-relative path inside `ui/` with no "
+                             "`..`, `\"` or newline, not `" +
                              manifest.source + "`");
     }
     if (!manifest.source.starts_with("ui/")) {
@@ -364,10 +365,10 @@ std::expected<void, ui::boundary::Error> validate_manifest(const ElementManifest
                              who + ": prop `" + prop.name + "` has min greater than max");
         }
         if (prop.default_value && (prop.type == PropType::Float || prop.type == PropType::Int)) {
-            const double numeric = prop.type == PropType::Float
-                                       ? prop.default_value->as_float().value_or(0.0)
-                                       : static_cast<double>(
-                                             prop.default_value->as_int().value_or(0));
+            const double numeric =
+                prop.type == PropType::Float
+                    ? prop.default_value->as_float().value_or(0.0)
+                    : static_cast<double>(prop.default_value->as_int().value_or(0));
             if ((prop.min_value && numeric < *prop.min_value) ||
                 (prop.max_value && numeric > *prop.max_value)) {
                 return fail_with("TESSERA_ELEMENT_MANIFEST_TYPE",
@@ -397,8 +398,7 @@ std::expected<void, ui::boundary::Error> validate_manifest(const ElementManifest
     }
     for (const InputKind kind : manifest.input) {
         if (input_kind_name(kind).empty()) {
-            return fail_with("TESSERA_ELEMENT_MANIFEST_TYPE",
-                             who + ": unknown input kind");
+            return fail_with("TESSERA_ELEMENT_MANIFEST_TYPE", who + ": unknown input kind");
         }
     }
     if (manifest.shaders.empty()) {
@@ -411,14 +411,14 @@ std::expected<void, ui::boundary::Error> validate_manifest(const ElementManifest
         }
     }
     if (std::ranges::find(manifest.shaders, manifest.pipeline_shader) == manifest.shaders.end()) {
-        return fail_with(std::string(kSyntax),
-                         who + ": pipeline shader `" + manifest.pipeline_shader +
-                             "` must be listed in `shaders`");
+        return fail_with(std::string(kSyntax), who + ": pipeline shader `" +
+                                                   manifest.pipeline_shader +
+                                                   "` must be listed in `shaders`");
     }
     if (!is_identifier(manifest.pipeline_topology)) {
-        return fail_with(std::string(kSyntax),
-                         who + ": pipeline topology `" + manifest.pipeline_topology +
-                             "` must be an identifier");
+        return fail_with(std::string(kSyntax), who + ": pipeline topology `" +
+                                                   manifest.pipeline_topology +
+                                                   "` must be an identifier");
     }
     if (manifest.samples == 0) {
         return fail_with(std::string(kSyntax), who + ": `render.samples` must be at least 1");
@@ -431,9 +431,9 @@ std::expected<void, ui::boundary::Error> validate_manifest(const ElementManifest
         return fail_with(std::string(kSyntax), who + ": `render.colorFormat` is required");
     }
     if (!manifest.depth_format.empty() && !is_identifier(manifest.depth_format)) {
-        return fail_with(std::string(kSyntax),
-                         who + ": `render.depthFormat` `" + manifest.depth_format +
-                             "` must be an identifier");
+        return fail_with(std::string(kSyntax), who + ": `render.depthFormat` `" +
+                                                   manifest.depth_format +
+                                                   "` must be an identifier");
     }
     return {};
 }
