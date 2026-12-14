@@ -104,14 +104,20 @@ void tracker_paths_allocate_nothing() {
     budget.cpu_arena_bytes = 100000;
     budget.max_leases = 100;
     appfw::HeavyBudgetTracker tracker(budget);
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 64); // warm
-    (void)tracker.release(HeavyBudgetField::CpuArenaBytes, 64);
+    const auto result_1 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 64);
+    expect(result_1.has_value(), "warm-up reserve succeeds");
+    const auto result_2 = tracker.release(HeavyBudgetField::CpuArenaBytes, 64);
+    expect(result_2.has_value(), "budget operation succeeds");
     const HeapWindow before = heap_window();
     for (int index = 0; index < 64; ++index) {
-        (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 128);
-        (void)tracker.reserve(HeavyBudgetField::Leases, 1);
-        (void)tracker.release(HeavyBudgetField::Leases, 1);
-        (void)tracker.release(HeavyBudgetField::CpuArenaBytes, 128);
+        const auto result_3 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 128);
+        expect(result_3.has_value(), "budget operation succeeds");
+        const auto result_4 = tracker.reserve(HeavyBudgetField::Leases, 1);
+        expect(result_4.has_value(), "budget operation succeeds");
+        const auto result_5 = tracker.release(HeavyBudgetField::Leases, 1);
+        expect(result_5.has_value(), "budget operation succeeds");
+        const auto result_6 = tracker.release(HeavyBudgetField::CpuArenaBytes, 128);
+        expect(result_6.has_value(), "budget operation succeeds");
     }
     const HeapWindow after = heap_window();
     expect(after.allocations == before.allocations && after.bytes == before.bytes,

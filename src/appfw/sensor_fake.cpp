@@ -46,9 +46,9 @@ void FakeSensorBackend::set_max_rate(SensorKind kind, double max_rate_hz) noexce
     capabilities_.per_kind[kind_index(kind)].max_rate_hz = max_rate_hz;
 }
 
-void FakeSensorBackend::fail_next_start(SensorError error, std::size_t n) {
+void FakeSensorBackend::fail_next_start(const SensorError& error, std::size_t n) {
     for (std::size_t index = 0; index < n; ++index) {
-        start_failures_.push_back(std::move(error));
+        start_failures_.push_back(error);
     }
 }
 

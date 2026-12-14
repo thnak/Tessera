@@ -190,8 +190,10 @@ void concurrent_reserve_release_bounded() {
                     refusals.fetch_add(1, std::memory_order_relaxed);
                     continue;
                 }
-                (void)tracker.release(HeavyBudgetField::CpuArenaBytes, kAmount);
-                (void)tracker.release(HeavyBudgetField::Leases, 1);
+                const auto result_1 = tracker.release(HeavyBudgetField::CpuArenaBytes, kAmount);
+                expect(result_1.has_value(), "budget operation succeeds");
+                const auto result_2 = tracker.release(HeavyBudgetField::Leases, 1);
+                expect(result_2.has_value(), "budget operation succeeds");
             }
         });
     }

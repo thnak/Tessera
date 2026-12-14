@@ -75,7 +75,7 @@ public:
 
     // The next `n` start calls fail with `error` (after the call is recorded). This is how an
     // `Unavailable`, `PermissionDenied` or `Busy` refusal is scripted without a platform.
-    void fail_next_start(SensorError error, std::size_t n = 1);
+    void fail_next_start(const SensorError& error, std::size_t n = 1);
 
     // A `last_known` preset: what the back end reports before anything was pushed. The stamp is
     // the clock's current time unless the caller already stamped the sample.

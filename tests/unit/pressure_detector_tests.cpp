@@ -111,7 +111,8 @@ void direct_refusal_escalates_high_then_critical() {
     detector.observe_tracker(tracker);
 
     // First refusal: spec section 7 names a refusal High.
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    const auto result_1 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    expect(result_1.has_value(), "the first 600 against a 1000 cap fits");
     const auto refused = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
     expect(!refused.has_value(), "the second 600 against a 1000 cap refuses");
     detector.tick();
@@ -121,7 +122,8 @@ void direct_refusal_escalates_high_then_critical() {
 
     // A refusal inside the cooldown counts but relieves nothing new (the count is below the
     // critical threshold, so the level-step is not yet owed).
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    const auto result_2 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    expect(!result_2.has_value(), "600 more against a full 1000 cap refuses");
     detector.tick();
     expect(fake.asked_rungs.size() == 1, "the cooldown suppresses the early refusal's relieve");
     expect(detector.refusals_observed() == 2, "suppressed refusals still count");
@@ -129,7 +131,8 @@ void direct_refusal_escalates_high_then_critical() {
     // The storm crosses the critical count (3 in the window): the Critical level-step is owed
     // immediately - the cooldown bounds one relieve per level-step, and a burst that proves the
     // service still cannot allocate after a High relieve does not wait out the clock.
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    const auto result_3 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    expect(!result_3.has_value(), "the third 600 refuses too");
     detector.tick();
     expect(detector.level() == PressureLevel::Critical, "repeated refusals escalate to Critical");
     expect(fake.asked_rungs.size() == 2 && fake.asked_rungs[1] == appfw::ReclaimRung::CacheTrim,
@@ -190,11 +193,13 @@ void producer_thread_marshals_through_queue() {
     appfw::HeavyBudgetTracker tracker(HeavyBudget{.cpu_arena_bytes = 1000});
     PressureDetector detector(registry, clock, scheduler, &queue);
     detector.observe_tracker(tracker);
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 900);
+    const auto result_4 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 900);
+    expect(result_4.has_value(), "900 against a 1000 cap fits");
 
     std::atomic<bool> refused_done{false};
     std::thread producer([&] {
-        (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+        const auto result_5 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+        expect(!result_5.has_value(), "the producer reserve refuses (cap nearly full)");
         refused_done.store(true, std::memory_order_release);
     });
     producer.join();
@@ -207,7 +212,8 @@ void producer_thread_marshals_through_queue() {
     expect(detector.completions_posted() == 1, "one coalesced completion posted");
 
     // A second producer refusal inside the same beat posts nothing new (post-once).
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    const auto result_6 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    expect(!result_6.has_value(), "the second refusal also refuses");
     expect(detector.completions_posted() == 1, "post-once: the storm posts one completion");
     expect(detector.pending_signals() == 2, "both refusals staged");
 
@@ -308,8 +314,10 @@ void refusal_emits_one_structured_diagnostic() {
     config.cooldown_seconds = 5.0;
     PressureDetector detector(registry, clock, scheduler, nullptr, &logger, &metrics, config);
     detector.observe_tracker(tracker);
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 900);
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    const auto result_7 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 900);
+    expect(result_7.has_value(), "900 against a 1000 cap fits");
+    const auto result_8 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    expect(!result_8.has_value(), "the next 600 refuses");
     detector.tick();
 
     expect(detector.level() == PressureLevel::High, "the refusal escalated");
@@ -337,7 +345,8 @@ void refusal_emits_one_structured_diagnostic() {
     expect(counted == 1, "the escalations metric counted the escalation");
 
     // A cooldown-suppressed refusal writes no second line.
-    (void)tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    const auto result_9 = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 600);
+    expect(!result_9.has_value(), "still full: refuses, and stays suppressed");
     detector.tick();
     expect(sink.records().size() == 1, "a suppressed refusal emits no extra diagnostic");
     detector.unobserve_tracker(tracker);
