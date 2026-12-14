@@ -17,6 +17,7 @@
 
 #include <charconv>
 #include <cstddef>
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -446,12 +447,13 @@ void execute_tsx_steps(PreviewSession& session, const std::vector<TsxStep>& step
             result.ran = session.last_ran();
             result.unrun = session.last_unrun();
             result.unrun_reason = session.last_unrun_reason();
+        } else if (step.kind == "advance") {
+            // The session clock (ADR-104): resumes the async-effect runs whose sleep elapsed.
+            session.advance(static_cast<std::uint64_t>(std::max<std::int64_t>(step.advance_ms, 0)));
+            result.dispatched = true;
         } else {
-            // advance / settle / snapshot / state: the preview owns no
-            // clock and every dispatch already settles, so these move
-            // nothing. They are reported (with the state after them) rather
-            // than rejected, so a script written for a clocked runtime
-            // still says what it meant.
+            // settle / snapshot / state: every dispatch already settles its tree, so these
+            // move nothing beyond the state they report.
             result.dispatched = false;
         }
 

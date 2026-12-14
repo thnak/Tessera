@@ -271,6 +271,46 @@ void profile_smoke(const fs::path& cli, const fs::path& dir) {
           "profile: the total approximates the sum of the stages");
 }
 
+
+// `advance` moves the session clock: a sleeping `useAsyncEffect` run resumes only once
+// its delay elapsed (ADR-104), and the step reports the state after it.
+void advance_resumes_sleeping_effect(const fs::path& cli, const fs::path& dir) {
+    const fs::path source = dir / "Slow.tsx";
+    write_file(source,
+               "import { useState, useAsyncEffect } from \"tessera\";\n"
+               "export function Slow(): Node {\n"
+               "  const [who, setWho] = useState<string>(\"nobody\");\n"
+               "  const [status, setStatus] = useState<string>(\"idle\");\n"
+               "  useAsyncEffect(async () => {\n"
+               "    setStatus(`saving ${who}`);\n"
+               "    await sleep(100);\n"
+               "    setStatus(\"done\");\n"
+               "  }, [who]);\n"
+               "  return (<View><Text>{status}</Text></View>);\n"
+               "}\n");
+    const fs::path script = dir / "steps.txt";
+    write_file(script, "state\nadvance 60\nstate\nadvance 40\nstate\n");
+    const std::optional<harness::JsonValue> doc =
+        run_json(cli, "\"" + source.string() + "\" --script \"" + script.string() + "\"", 0,
+                 dir, "advance");
+    check(doc.has_value(), "advance: a document came back");
+    if (!doc) {
+        return;
+    }
+    const harness::JsonValue* initial =
+        step_at(*doc, 0) != nullptr ? field(*step_at(*doc, 0), "state") : nullptr;
+    check(initial != nullptr && cell_string(*initial, "state::status", "saving nobody"),
+          "advance: the mount run waits at its sleep");
+    const harness::JsonValue* midway =
+        step_at(*doc, 2) != nullptr ? field(*step_at(*doc, 2), "state") : nullptr;
+    check(midway != nullptr && cell_string(*midway, "state::status", "saving nobody"),
+          "advance: 60 ms in, the delay has not elapsed");
+    const harness::JsonValue* woken =
+        step_at(*doc, 4) != nullptr ? field(*step_at(*doc, 4), "state") : nullptr;
+    check(woken != nullptr && cell_string(*woken, "state::status", "done"),
+          "advance: at the wake the run finishes");
+}
+
 } // namespace
 
 namespace tsx_cli_limits {
@@ -293,6 +333,7 @@ int main(int argc, char** argv) {
     unrun_is_not_a_failure(cli, work / "unrun");
     type_and_enter(cli, work / "type");
     profile_smoke(cli, work / "profile");
+    advance_resumes_sleeping_effect(cli, work / "advance");
 
     if (tsx_cli_failures() != 0) {
         tessera::testing::err() << tsx_cli_failures() << " check(s) failed\n";
