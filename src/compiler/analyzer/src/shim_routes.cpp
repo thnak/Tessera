@@ -344,9 +344,9 @@ namespace {
 
 // `<Outlet />` -> `{children}`: the layout component's slot, filled by the nested routes the
 // enclosing `Route` hands its element. `root` is true for the component's returned element.
-void convert_outlets(JsxNode& node, const std::string& outlet, bool has_children_prop,
-                     DiagnosticSink& sink, bool root, const ModuleItem& layout,
-                     std::set<std::string>& types) {
+void convert_outlets(JsxNode& node, const Module& module, const std::string& outlet,
+                     bool has_children_prop, DiagnosticSink& sink, bool root,
+                     const ModuleItem& layout, std::set<std::string>& types) {
     if (node.kind == JsxKind::Element && node.tag == outlet) {
         const Span at = node.tag_span;
         const bool has_context =
@@ -369,7 +369,7 @@ void convert_outlets(JsxNode& node, const std::string& outlet, bool has_children
         }
         if (has_context) {
             // The provider wraps the same `{children}` slot (decision 11).
-            wrap_outlet_context(node, layout, sink, types);
+            wrap_outlet_context(node, module, layout, sink, types);
             return;
         }
         node.kind = JsxKind::ExprContainer;
@@ -380,17 +380,18 @@ void convert_outlets(JsxNode& node, const std::string& outlet, bool has_children
     }
     for (JsxAttribute& attribute : node.attributes) {
         if (attribute.expr && attribute.expr->jsx) {
-            convert_outlets(*attribute.expr->jsx, outlet, has_children_prop, sink, false, layout,
-                            types);
+            convert_outlets(*attribute.expr->jsx, module, outlet, has_children_prop, sink, false,
+                            layout, types);
         }
     }
     for (JsxPtr& child : node.children) {
         if (child) {
-            convert_outlets(*child, outlet, has_children_prop, sink, false, layout, types);
+            convert_outlets(*child, module, outlet, has_children_prop, sink, false, layout, types);
         }
     }
     if (node.expr && node.expr->jsx) {
-        convert_outlets(*node.expr->jsx, outlet, has_children_prop, sink, false, layout, types);
+        convert_outlets(*node.expr->jsx, module, outlet, has_children_prop, sink, false, layout,
+                        types);
     }
 }
 
@@ -410,7 +411,8 @@ void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& ou
             std::ranges::any_of(item.props_bindings, [](const PropBinding& binding) {
                 return binding.name == "children";
             });
-        convert_outlets(*item.returned, outlet, has_children, sink, true, item, context_types);
+        convert_outlets(*item.returned, module, outlet, has_children, sink, true, item,
+                        context_types);
     }
 }
 

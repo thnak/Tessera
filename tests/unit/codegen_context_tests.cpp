@@ -364,7 +364,9 @@ void test_cross_file_outlet_context_reaches_reader() {
     check(all.find("void on_slot_context_OutletContext_Row(std::function<void(const Row&)> sink);") !=
               std::string::npos,
           "the provider exposes its sink registry under the canonical context name");
-    check(all.find("sink(Row{.id = \"a\", .count = 2});") != std::string::npos,
+    check(all.find("const Row value = Row{.id = \"a\", .count = 2};") != std::string::npos,
+          "the provider materializes the layout's record literal for the registry");
+    check(all.find("sink(value);") != std::string::npos,
           "the provider pushes the layout's record literal through the registry");
     check(all.find(".on_slot_context_OutletContext_Row([this](const Row& value) {") !=
               std::string::npos,

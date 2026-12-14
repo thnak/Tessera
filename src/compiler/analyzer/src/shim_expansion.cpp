@@ -10,6 +10,7 @@
 //   const { pathname } = useLocation();  ->  shim_location.cpp
 // Zustand: shim_store.cpp; forms: shim_forms.cpp. The output is subset code, adding no IR kind.
 
+#include "hook_expansion_internal.hpp"
 #include "shim_blocker.hpp"
 #include "shim_forms.hpp"
 #include "shim_i18n.hpp"
@@ -483,6 +484,38 @@ void import_stores(Module& importer, const Module& declaring, std::string_view i
                     importer.imported_stores.push_back(
                         ImportedStore{&store, std::string(name.local())});
                 }
+            }
+        }
+    }
+}
+
+void import_outlet_types(Module& importer, const Module& declaring,
+                         std::string_view import_source) {
+    for (const ModuleItem& item : importer.items) {
+        if (item.kind != ItemKind::Import || item.side_effect || item.source != import_source) {
+            continue;
+        }
+        for (const ImportName& name : item.names) {
+            for (const ModuleItem& candidate : declaring.items) {
+                if (candidate.kind != ItemKind::TypeAlias || candidate.name != name.name ||
+                    !candidate.type || candidate.type->kind != TypeKind::Object) {
+                    continue;
+                }
+                // One entry per imported name: a second import of the same source (or the same
+                // name) must not duplicate the binding the shim looks up.
+                bool bound = false;
+                for (const ImportedOutletType& existing : importer.imported_outlet_types) {
+                    if (existing.local == name.local()) {
+                        bound = true;
+                        break;
+                    }
+                }
+                if (!bound) {
+                    importer.imported_outlet_types.push_back(ImportedOutletType{
+                        std::string(name.local()), candidate.name,
+                        internal::clone_type(*candidate.type)});
+                }
+                break; // the first declaration of the name wins, as the lowering's table does
             }
         }
     }

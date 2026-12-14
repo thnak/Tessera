@@ -201,6 +201,18 @@ struct ModuleItem {
     ExprPtr hook_return;
 };
 
+// One record alias this module imports from a declaring file, for the router shim's outlet
+// context (issue #1187 item 1): the local name the import binds and the declaring record's canonical
+// name — the name the lowering's record table and the context identity are keyed by. `body` is the
+// declaring module's own object type, cloned by `import_outlet_types`, so the binding owns its
+// shape and outlives the declaring module exactly as long as this module does (unlike
+// `ImportedStore`, a borrowed view the driver keeps alive).
+struct ImportedOutletType {
+    std::string local;     // the name the import introduces here (`Row as R` -> `R`)
+    std::string canonical; // the declaring record's name (`Row`)
+    TypePtr body;          // the declaring record's object type, cloned
+};
+
 struct Module {
     std::vector<ModuleItem> items;
     // The zustand-shim stores (docs/specs/store-i18n-shims-v1.md), filled by the shim pass, which
@@ -209,6 +221,10 @@ struct Module {
     // Stores of other project files this module imports (issue #1113), bound by `import_stores`
     // before `expand_shims`; their hook calls are rewritten like a local store's.
     std::vector<ImportedStore> imported_stores;
+    // Record aliases imported from other project files for `useOutletContext<T>` (issue #1187
+    // item 1), bound by `import_outlet_types` before `expand_shims`, in import order. The shim
+    // synthesizes the reader's context from the cloned body under the canonical name.
+    std::vector<ImportedOutletType> imported_outlet_types;
     // The string enums and `as const` objects this file declares (#1034), for the files that import
     // them.
     std::vector<ValueNamespace> namespaces;
