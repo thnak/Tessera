@@ -26,6 +26,13 @@
 // fn ptr + context the detector registers - and the detector formats the line on the UI thread
 // after the escalation lands. `InvalidAmount` never invokes the hook: it is a caller bug
 // (spec section 7: refusal = High applies to `BudgetExceeded` only).
+//
+// Layering with admission (`memory_admission.hpp`, spec section 4.4): this tracker is
+// per-service enforcement. Cross-service *admission* — may the service join the resident set at
+// all, under its essential/reclaimable/transient declaration — is `ResourceAdmission`'s job, and
+// the caps a service is admitted under are the caps it is enforced under (build the tracker from
+// the declaration via `ResourceAdmission::make_tracker`). The tracker deliberately knows nothing
+// about other services, capacity walls, or the three classes.
 
 #pragma once
 

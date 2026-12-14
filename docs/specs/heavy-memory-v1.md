@@ -105,6 +105,58 @@ enforces it with lock-free `reserve`/`release` (error values, never a block, nev
 allocation), `set_budget` for the shrink rung (a cap below live is refused as a value), and the
 section 5 counters in `snapshot()`.
 
+### 4.4 Three-class declaration and admission control
+
+Sections 4–4.3 are per-service enforcement: a tracker cannot answer "may this service join the
+resident set at all, alongside the others?" That is admission, and it needs a declaration richer
+than per-field caps — the three classes (`appfw::MemoryDeclaration`,
+`include/tessera/appfw/memory_admission.hpp`):
+
+- **`essential_bytes`** — the working-set floor: memory the service must hold to remain
+  operational. Pressure may degrade features toward this floor; it never evicts below it, and
+  essential bytes are never a relieve target (section 7).
+- **`reclaimable_bytes`** — memory releasable under pressure without breaking correctness:
+  caches, idle pool slots, retained results.
+- **`transient_peak_bytes`** — short-lived headroom above the resident baseline (staging/scratch
+  during one operation), released when the operation ends.
+
+The algebra is deliberately *not* three additive caps. **Resident baseline = essential +
+reclaimable** (held, worst case, all the time); **worst-case envelope = baseline + transient**
+(touched only while an operation runs, never preallocated). This spec takes reading (a) of the
+two honest readings — transient as *additional* headroom above the baseline, not a slice borrowed
+out of reclaimable — because its guarantee is the one a service can plan against: *if you are
+admitted, your transient peak fits whenever your baseline fits* (subject to the wall rule below).
+Registration allocates nothing proportional to the declaration: a 512 MB envelope
+(128 + 256 + 128 in the owner's example) is three integers in one fixed table slot.
+
+`appfw::ResourceAdmission` is the cross-service manager (a separate type from both the tracker
+and the detector: the tracker is per-service producer-thread accounting, the detector is the
+escalation decision, admission is the open-time resident-set decision — folding admission into
+either would couple a producer hot path or a level policy to a table both must stay free of).
+Admission checks, in order (capacities are explicit ctor config, never an invented OS figure):
+
+| Class | Admitted against | Rule |
+|---|---|---|
+| essential | `essential_capacity_bytes` | strict: admitted sum + new <= capacity, else refused. No overcommit — the floor cannot go below itself. |
+| reclaimable | envelope × `reclaimable_overcommit_permille` | optimistic: projected baseline (essential+reclaimable sums) may reach the scaled wall, since pressure frees reclaimable first. |
+| transient | envelope headroom after essential+transient sums | strict, with the reclaimable carve-out: projected essential+transient sums plus *this* declaration's reclaimable must fit the unscaled envelope. Admitted reclaimable never blocks a transient; a service's own reclaimable baseline does. Bytes that only fit by trimming someone else's cache are declared reclaimable, not transient. |
+
+Refusal is an error value (`AdmissionError`: kind, service name, requested/admitted/capacity
+sizes — names and sizes only) plus one diagnostic (`TESSERA_HEAVY_ADMISSION_REFUSED`) and a
+counter — never a silent start. The composition root maps a refusal to the service's `Failed`
+start outcome through the existing runner semantics; the admission RAII token (`AdmissionToken`)
+frees the admission at stop. A duplicate name refuses (`DuplicateService`): two admissions under
+one name would double-count the resident set. The declaration optionally carries the per-field
+`HeavyBudget` caps, and `ResourceAdmission::make_tracker` builds the service's tracker from
+them, so the caps a service is admitted under and the caps it is enforced under cannot drift.
+Live figures are read from admitted trackers at checkpoints (`totals()`); under pressure only the
+live *reclaimable* figure may fall — essential accounting is verified unmoved (section 7).
+
+The capture reference consumer declares from its pool sizing
+(`CapturePressureHost::memory_declaration`): one slot essential (the in-flight frame), the
+remaining slots reclaimable (idle/queued, exactly what the trim rung releases), one slot
+transient (step staging).
+
 ### 4.1 GPU bytes are charged where the RHI charges
 
 The GPU side of the budget is not a second tally. An exported or imported texture is created

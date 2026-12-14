@@ -422,6 +422,18 @@ struct include/tessera/appfw/live_transport.hpp tessera::appfw::LiveEndpoint
 header include/tessera/appfw/live_typed.hpp
 class include/tessera/appfw/live_typed.hpp tessera::appfw::LiveTypedTopic
 
+header include/tessera/appfw/memory_admission.hpp
+class include/tessera/appfw/memory_admission.hpp tessera::appfw::AdmissionToken
+class include/tessera/appfw/memory_admission.hpp tessera::appfw::ResourceAdmission
+class include/tessera/appfw/memory_admission.hpp tessera::diagnostics::Logger
+class include/tessera/appfw/memory_admission.hpp tessera::diagnostics::MetricsRegistry
+struct include/tessera/appfw/memory_admission.hpp tessera::appfw::AdmissionError
+struct include/tessera/appfw/memory_admission.hpp tessera::appfw::AdmissionTotals
+struct include/tessera/appfw/memory_admission.hpp tessera::appfw::MemoryDeclaration
+struct include/tessera/appfw/memory_admission.hpp tessera::appfw::ResourceAdmissionConfig
+enum include/tessera/appfw/memory_admission.hpp tessera::appfw::AdmissionErrorKind
+function include/tessera/appfw/memory_admission.hpp tessera::appfw::admission_error_kind_name
+
 header include/tessera/appfw/message_format.hpp
 class include/tessera/appfw/message_format.hpp tessera::appfw::ParsedMessage
 struct include/tessera/appfw/message_format.hpp tessera::appfw::MessageArgument

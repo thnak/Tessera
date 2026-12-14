@@ -23,6 +23,13 @@
 // copies the sink's `std::function`s once); `relieve`, `total_live_bytes` and unregistration on
 // the steady path allocate nothing.
 //
+// Admission interplay (spec section 4.4): a sink's `relieve` may only ever release the service's
+// *reclaimable* portion — essential bytes are the working-set floor and are never a relieve
+// target, whatever the level. `ResourceAdmission` cross-checks this at the accounting level
+// (live essential accounting does not move under pressure; only the reclaimable figure falls).
+// `live_bytes` stays the sink's total (essential + reclaimable + transient live); the ordering
+// and the stop rule live in `relieve`'s contract below.
+//
 // Threading: the registry is UI-thread state. Registration, unregistration and `relieve` run on
 // the thread that owns the services' lifecycle; a producer thread reports through its own
 // `HeavyBudgetTracker` counters, which the sink's `live_bytes` query reads. A sink may unregister

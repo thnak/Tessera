@@ -160,6 +160,21 @@ HeavyBudgetError CapturePressureHost::last_refusal() const noexcept {
     return impl_->tracker_ptr->last_refusal();
 }
 
+MemoryDeclaration CapturePressureHost::memory_declaration() const noexcept {
+    // The pool's honest split (header): one slot essential (the in-flight frame the pipeline
+    // cannot run without), the rest reclaimable (idle slots + queued frames the trim rung
+    // releases), staging scratch transient. Sizes come from the pool itself, so the declaration
+    // cannot drift from the pool it was built over.
+    const std::uint64_t slot_bytes = static_cast<std::uint64_t>(impl_->pool->max_frame_bytes());
+    const std::uint64_t slots = static_cast<std::uint64_t>(impl_->pool->capacity());
+    MemoryDeclaration declaration;
+    declaration.essential_bytes = slot_bytes;
+    declaration.reclaimable_bytes = slot_bytes * (slots > 0 ? slots - 1 : 0);
+    declaration.transient_peak_bytes = slot_bytes;
+    declaration.budget = budget_;
+    return declaration;
+}
+
 std::uint64_t CapturePressureHost::sink_live_bytes() const noexcept {
     return impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
 }

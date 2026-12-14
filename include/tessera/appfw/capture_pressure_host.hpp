@@ -43,6 +43,7 @@
 #pragma once
 
 #include "tessera/appfw/heavy_budget.hpp"
+#include "tessera/appfw/memory_admission.hpp"
 #include "tessera/appfw/pressure_registry.hpp"
 
 #include <cstddef>
@@ -134,6 +135,17 @@ public:
     [[nodiscard]] HeavyCounters counters() const noexcept;
     // The live `cpu_arena_bytes` figure (pool slot bytes currently charged).
     [[nodiscard]] std::uint64_t live_arena_bytes() const noexcept;
+    // The three-class declaration this host's pool sizing honestly implies (heavy-memory-v1
+    // section 4.4), for the composition root to register with `ResourceAdmission`: the pool's
+    // slots are the working set — `essential` is one slot (a pipeline that cannot hold a single
+    // frame in flight is not operational), `reclaimable` is the remaining slots (idle slots and
+    // queued frames are exactly what the trim rung releases), and `transient` is the staging
+    // scratch `step_once` sizes to the largest frame (released when the step ends; never held
+    // resident). The tracker caps ride along (`cpu_arena_bytes` = pool capacity, `max_leases`
+    // = slots) so a tracker built from this declaration (`ResourceAdmission::make_tracker`)
+    // matches the budget this host was constructed with. Registration allocates nothing
+    // proportional to these figures — they are numbers in one admission slot.
+    [[nodiscard]] MemoryDeclaration memory_declaration() const noexcept;
     // The most recent refusal this host's tracker recorded (the diagnostic mirror of
     // `HeavyBudgetTracker::last_refusal`).
     [[nodiscard]] HeavyBudgetError last_refusal() const noexcept;

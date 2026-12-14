@@ -38,7 +38,11 @@ add_library(tessera_appfw_core STATIC
     # Progress/stall watchdog (heavy-memory-v1 section 7's tail): the suspected -> cancel ->
     # abandoned ladder for heavy work that stops making progress. Core for the same reason as
     # the detector, over the same PRIVATE diagnostics edge below.
-    progress_watchdog.cpp)
+    progress_watchdog.cpp
+    # Three-class memory declaration + cross-service admission (heavy-memory-v1 section 4.4):
+    # essential/reclaimable/transient admission at service open, before any byte is allocated.
+    # Core for the same reason; same PRIVATE diagnostics edge.
+    memory_admission.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -1043,6 +1047,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/capture_pressure_host_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_detector_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/memory_admission_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_allocation.cpp)
     target_include_directories(appfw_heavy_memory_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
