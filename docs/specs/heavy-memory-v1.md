@@ -1,14 +1,20 @@
 # Heavy memory v1: memory contract for developer-owned heavy services
 
-Status: **Proposed** (spec); **sections 4, 5 and 7 implemented in part** — the declared-budget
-accounting (`appfw::HeavyBudget` / `HeavyBudgetTracker`, `include/tessera/appfw/heavy_budget.hpp`),
-the section 5 counters snapshot, the pressure-sink registry (`appfw::PressureRegistry`,
-`include/tessera/appfw/pressure_registry.hpp`), and CapturePipeline wired onto both
-(`appfw::CapturePressureHost`, `include/tessera/appfw/capture_pressure_host.hpp`) exist and are
-tested by `appfw_heavy_memory` (section 9). Still paper: host wiring of the OS memory-pressure
-hint to levels, the diagnostics-log/metrics-publisher emission of section 4.3 (the refusal
-counter + `last_refusal()` are the diagnostic today), the TSX `tessera.memory_pressure` facade,
-and the vendor-bytes watchdog question of section 4.2 (deliberately no timer; see section 10).
+Status: **Proposed** (spec); **sections 4, 5 and 7 implemented** — the declared-budget accounting
+(`appfw::HeavyBudget` / `HeavyBudgetTracker`, `include/tessera/appfw/heavy_budget.hpp`), the section 5
+counters snapshot, the pressure-sink registry (`appfw::PressureRegistry`,
+`include/tessera/appfw/pressure_registry.hpp`), CapturePipeline wired onto both
+(`appfw::CapturePressureHost`, `include/tessera/appfw/capture_pressure_host.hpp`), the automatic
+pressure detector (`appfw::PressureDetector`, `include/tessera/appfw/pressure_detector.hpp`: OS
+hint -> Advisory, budget refusal -> High, repeated refusals / allocation failure -> Critical,
+cooldown- and quiet-gated, one structured diagnostic per escalation), the HAL window-path
+`MemoryPressure` event reaching it through `WindowHost`/`Application`, and the TSX
+`tessera.memory_pressure` read/verb facade exist and are tested by `appfw_heavy_memory`,
+`appfw_lifecycle` and `os_event` (section 9). Still paper: RHI-side allocation-failure wiring into
+the detector (the rendering layer cannot name appfw; see section 7), a level in the OS hint (the
+taxonomy carries none), and the vendor-bytes watchdog question of section 4.2 (deliberately no
+timer in the tracker; the watchdog is a separate component - see sections 4.2 and 7's closing
+note).
 Companion to [`memory-model-v1.md`](memory-model-v1.md) (accepted), which this spec extends for
 developer-owned heavy services (camera frames, inference tensors, simulation state, large
 buffers) and does not override. It is the memory half of
@@ -126,7 +132,12 @@ memory would be a worse lie than naming the seam.
   (section 7) is the only retry allowed, mirroring the image cache's evict-and-retry-once.
 - Every refusal increments a counter and emits a structured diagnostic (ADR-022) naming service,
   budget field, requested bytes, live bytes. The diagnostic carries sizes and names only —
-  never payload bytes (section 8).
+  never payload bytes (section 8). As built: the tracker carries the counter and `last_refusal()`
+  (field, requested, live, limit) and invokes its optional refusal hook only for
+  `BudgetExceeded`; the `PressureDetector` formats the one structured line
+  (`TESSERA_HEAVY_PRESSURE`, `LogCategory::Memory`, plus the `heavy.pressure.escalations` metric)
+  once per escalation on the UI thread, since a formatted line allocates and the tracker's
+  reserve path must not.
 - A producer that cannot allocate applies its ring's declared drop policy (section 6) rather
   than blocking or throwing across its thread boundary.
 
@@ -206,14 +217,35 @@ registry (composition-root borrowed object, bounded capacity, RAII `PressureRegi
 asking sinks largest-live-first with the level passed through. It is a complement to, not a
 replacement for, `rendering::memory::MemoryPressure` (framework caches): the rendering registry
 still owns evict-and-retry-once for allocation failures, this one owns the service ladder, and a
-host under real pressure drives both. The OS hint (`hal::OsEventType::MemoryPressure`) carries
-no level, so mapping hints to `PressureLevel` stays composition-root policy — documented, not
-automated in this slice. The capture reference consumer (`CapturePressureHost`) implements
-rungs 1–3 in accounting form: Advisory trims queued frames, High halves the arena cap
+host under real pressure drives both. The capture reference consumer (`CapturePressureHost`)
+implements rungs 1–3 in accounting form: Advisory trims queued frames, High halves the arena cap
 (shrink-on-return), Critical degrades by stopping the step; `resume()` is the explicit recovery
-(rule 5). No TSX facade in this slice: registration is composition-root C++ work (two
-`std::function`s over service internals), and a TSX `relieve` verb without a TSX registration
-path would expose half the protocol.
+(rule 5).
+
+**Detection is automatic** (`appfw::PressureDetector`, section 4.3 above): the OS hint
+(`hal::WindowEventType::MemoryPressure` on the window path, forwarded by `WindowHost` through
+the separate defaulted `LifecycleSink::on_memory_pressure` callback - state only, no frame
+request, no lifecycle semantics - to `Application`'s borrowed detector) carries no level, so the
+detector maps it to Advisory (rule 2's advisory clause); a single `BudgetExceeded` refusal is
+High (rule 2's high clause names a refusal High, so the first refusal is not Advisory); repeated
+refusals inside the window, or a refusal while already High, are Critical; an allocation-failure
+note is Critical. A cooldown bounds escalations to one relieve per level-step, and `tick()`
+de-escalates one rung at a time after a continuous quiet interval below the configured soft
+ceiling (the detector sees the registry total and refusal counts, not per-service percents - the
+refusal itself is the hard signal). Producer-thread signals stage atomics and post one coalesced
+completion; sink callbacks that touch service state never run off the UI thread. The detector is
+appfw-side only by layering: an RHI allocation failure reaches the rendering registry's
+evict-and-retry (the image cache's local rule), and wiring it into this detector needs a layer-0
+seam that does not exist yet - recorded as an open point, not papered over.
+
+**TSX facade** (`tessera.memory_pressure`, builtin manifest): registration of sinks stays
+composition-root C++ work (two `std::function`s over service internals, which TSX cannot
+express), but the detector's read half is genuinely clean as scalars - the committed `level` word
+and the registry `live_bytes` total as observables, plus the explicit `relieve(level)` verb - so
+the manifest registers those three over `PressureDetector`'s cells and `relieve_at`, and a TSX
+component can observe pressure and ask for relief without any registration path. The sink side of
+the protocol remains C++ composition-root work, which is the same boundary the registry header
+states.
 
 ## 8. Cross-thread and bridge rules for large buffers
 
@@ -252,7 +284,9 @@ them rather than inventing new ones:
 - **Budget refusal:** a pool one slot short of the request refuses with the error value, the
   metric, and the diagnostic — and the pipeline keeps running on its drop policy.
   **Landed** as value + `allocations_rejected` counter + `last_refusal()` (+ the pipeline's
-  `budget_exceeded` error code); the diagnostics-log emission is the remaining named gap.
+  `budget_exceeded` error code) + the detector's one `TESSERA_HEAVY_PRESSURE` line and
+  `heavy.pressure.escalations` metric per escalation (`pressure_detector_tests.cpp` asserts
+  exactly one record, names/sizes only).
 - **Pressure response with fake pools:** a fake pool/service registers with the pressure seam;
   raising the level walks the ladder (trim → shrink-on-return → stage degrade) and asserts each
   rung's counter; in-flight leases survive every rung untouched.
@@ -273,7 +307,8 @@ of its companions.
 |---|---|
 | No payload copy across threads | review + `copies_per_frame` counter (recorded by `HeavyBudgetTracker::note_copies`; detection at stage call sites is the stage's, not asserted in pipeline tests yet) |
 | Release by completion, never wait | review; retirement machinery exists for RHI resources (memory-model section 11) |
-| Budget refusal as value + metric + diagnostic | `appfw_heavy_memory` (value + counter + `last_refusal()`); diagnostics-log emission not yet wired |
+| Budget refusal as value + metric + diagnostic | `appfw_heavy_memory` (value + counter + `last_refusal()` + one detector diagnostic per escalation) |
+| Automatic pressure detection (hint/refusal/alloc-failure -> level) | `appfw_heavy_memory` (escalation table, cooldown, queue marshalling, de-escalation); the OS hint path end to end in `os_event` + `appfw_lifecycle` |
 | Pressure ladder never touches in-flight | `appfw_heavy_memory` (fake-pool + capture-host ladder); the `evict_idle` rule it mirrors is test-held for caches |
 | Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction; the refusal record carries sizes and names only |
 
@@ -286,3 +321,10 @@ Open questions (owner-review items, not decided here):
 - The exact `PressureLevel` thresholds against `HeapBudgets`: driver budgets are advisory and
   machine-dependent, so a level definition that is portable may have to key on the service's own
   declared budget and treat heap figures as corroboration only.
+- RHI-side allocation-failure wiring into the appfw detector: rendering cannot name appfw, so an
+  evict-and-retry failure in a framework cache escalates only the rendering registry today. A
+  layer-0 seam (a failure value a host forwards to `note_allocation_failure()`) is the honest
+  shape; until it exists the detector's allocation-failure input is the appfw layer's own notes.
+- OS-hint level granularity: the taxonomy's `MemoryPressure` carries no level, so every hint is
+  Advisory however severe the platform meant it. A future taxonomy revision with a level would
+  let the detector map moderate/severe hints to High/Critical directly.

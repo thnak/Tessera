@@ -179,6 +179,17 @@ enum class WindowEventType : std::uint8_t {
     // the owner re-reads `Window::appearance()` at the tick boundary. Windows reports it through
     // `WM_THEMECHANGED`/`WM_SETTINGCHANGE`, so both platforms have one event for it.
     ThemeChanged,
+    // The OS reports the process is under memory pressure (Windows `WM_QUERYENDSESSION`-adjacent
+    // low-memory notifications and `MemoryPressure` APIs, macOS `dispatch_source` memory-pressure,
+    // Android `onTrimMemory` forwarded to the window, Linux cgroup/page-pressure drivers). It is
+    // the `MemoryPressure` member of the normalized taxonomy (docs/specs/os-events-v1.md section 2
+    // and docs/specs/heavy-memory-v1.md section 7) and, like `ThemeChanged`, carries no value: the
+    // taxonomy has no pressure level, so the owner maps the hint to a policy level itself (the
+    // appfw `PressureDetector` maps it to `Advisory`). It is state only per ADR-023 rule 4
+    // (`os_event_requests_frame` is false for it), so the driver forwards it without requesting a
+    // frame, and consecutive hints do not coalesce (the normalized row is `coalesces=false`), so
+    // every hint the platform delivers is observable at the sink.
+    MemoryPressure,
 };
 
 // The window-system family a platform window belongs to. It is the one fact the renderer needs to
@@ -199,7 +210,7 @@ enum class WindowSystem : std::uint8_t {
 // The number of `WindowEventType` enumerators. The rules table is indexed by the enumerator value
 // and compile-time checked against this count, so an enumerator added without a row fails the
 // build.
-inline constexpr std::size_t kWindowEventTypeCount = 20;
+inline constexpr std::size_t kWindowEventTypeCount = 21;
 
 // What a window event is about, above its concrete `WindowEventType`: section 3's fixed delivery
 // order is these categories in ascending order. Keeping the category separate from the concrete

@@ -27,7 +27,14 @@ add_library(tessera_appfw_core STATIC
     # the composition root hands a `PressureRegistry` to services the way it hands a
     # `CompletionQueue`. No layer-0 dependency beyond `tessera_runtime`.
     heavy_budget.cpp
-    pressure_registry.cpp)
+    pressure_registry.cpp
+    # Automatic OOM/pressure detection (heavy-memory-v1 sections 4.3, 7): the detector that
+    # escalates levels from OS hints, budget refusals and allocation failures and asks the
+    # registry to relieve. Core, like the types it drives; its diagnostics collaborators are
+    # borrowed pointers into `tessera_diagnostics`, linked PRIVATE below (the Logger/Metrics
+    # symbols this TU emits through - the same private-link shape the secret-store suite uses
+    # for its fake sink, so a headless core consumer pulls no diagnostics code unless it asks).
+    pressure_detector.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -41,7 +48,19 @@ target_compile_features(tessera_appfw_core PUBLIC cxx_std_23)
 # `tessera_hal_caps` is the capability registry (ADR-119): a registration may declare required
 # capabilities, which `ServiceRunner::add` checks. It links no window or GPU backend.
 target_link_libraries(tessera_appfw_core
-    PUBLIC tessera_runtime tessera_hal_caps)
+    PUBLIC tessera_runtime tessera_hal_caps
+    # PRIVATE: `pressure_detector.cpp` emits through the diagnostics Logger/Metrics seams
+    # (heavy-memory-v1 section 4.3). PRIVATE so a headless core consumer that supplies neither
+    # collaborator links no diagnostics code; a composition root that wants the published line
+    # links `tessera_diagnostics` itself, as the app driver does for its offscreen reporter.
+    PRIVATE tessera_diagnostics
+    # PRIVATE for the same reason the capture/sensor modules state at their own link lines:
+    # `Observable<T>` is a header-only template over `ui::UpdateScheduler`, whose attach/detach
+    # symbols live in `tessera_scene`. The core stays free of the scene library for every
+    # consumer that does not construct a `PressureDetector`; a consumer that does (the app
+    # driver, and this TU's own tests) links `tessera_scene` itself, as the observable suite
+    # already does for the same reason.
+    PRIVATE tessera_scene)
 
 # ADR-050 layer 1 module: `tessera_appfw_storage` (AF7, issue #179). It is a separate static library
 # because ADR-050 section 1 rule 2 makes the layer split an enforced build boundary: an app that does
@@ -614,7 +633,10 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_window_registry_tests.cpp)
     target_include_directories(appfw_lifecycle_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
-    target_link_libraries(appfw_lifecycle_tests PRIVATE tessera_appfw_core)
+    # `tessera_scene` for the `UpdateScheduler` the pressure-detector seam constructs (the
+    # observable suite's reason); `tessera_diagnostics` for the detector's borrowed seams.
+    target_link_libraries(appfw_lifecycle_tests PRIVATE tessera_appfw_core tessera_scene
+                                                        tessera_diagnostics)
     target_compile_definitions(appfw_lifecycle_tests PRIVATE
         TESSERA_LIFECYCLE_SCRIPT_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lifecycle")
     add_test(NAME appfw_lifecycle COMMAND appfw_lifecycle_tests)
@@ -1015,11 +1037,13 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_budget_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_registry_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/capture_pressure_host_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_detector_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_allocation.cpp)
     target_include_directories(appfw_heavy_memory_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_heavy_memory_tests PRIVATE
-        tessera_appfw_capture tessera_appfw_core tessera_appfw_permission tessera_scene tessera_runtime)
+        tessera_appfw_capture tessera_appfw_core tessera_appfw_permission tessera_scene tessera_runtime
+        tessera_diagnostics)
     tessera_allow_allocator_override(appfw_heavy_memory_tests)
     add_test(NAME appfw_heavy_memory COMMAND appfw_heavy_memory_tests)
 

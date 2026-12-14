@@ -172,6 +172,7 @@ function include/tessera/app/window_notice.hpp tessera::app::window_notice_bindi
 header include/tessera/appfw/application.hpp
 class include/tessera/appfw/application.hpp tessera::appfw::AppLifecycleObserver
 class include/tessera/appfw/application.hpp tessera::appfw::Application
+class include/tessera/appfw/application.hpp tessera::appfw::PressureDetector
 struct include/tessera/appfw/application.hpp tessera::appfw::ApplicationConfig
 struct include/tessera/appfw/application.hpp tessera::appfw::LifecycleDispatchResult
 enum include/tessera/appfw/application.hpp tessera::appfw::TerminationOutcome
@@ -706,6 +707,15 @@ header include/tessera/appfw/plural_rules.hpp
 enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category_name
+
+header include/tessera/appfw/pressure_detector.hpp
+class include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureDetector
+class include/tessera/appfw/pressure_detector.hpp tessera::diagnostics::Logger
+class include/tessera/appfw/pressure_detector.hpp tessera::diagnostics::MetricsRegistry
+class include/tessera/appfw/pressure_detector.hpp tessera::ui::UpdateScheduler
+struct include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureDetectorConfig
+enum include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureSignal
+function include/tessera/appfw/pressure_detector.hpp tessera::appfw::pressure_signal_name
 
 header include/tessera/appfw/pressure_registry.hpp
 class include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistration

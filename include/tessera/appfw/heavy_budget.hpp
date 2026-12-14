@@ -18,10 +18,14 @@
 // declared nothing.
 //
 // Diagnostic: a refusal increments `allocations_rejected` in the snapshot and sets
-// `last_refusal()`. That pair is the structured diagnostic this slice emits (field, requested,
-// live, budget - names and sizes only, never payload, spec section 8). Wiring it into the
-// diagnostics log/metrics publisher is a later slice; the log's categories have no memory-pressure
-// entry yet and the tracker must stay allocation-free, which a formatted log line is not.
+// `last_refusal()`. That pair is the structured diagnostic the tracker itself emits (field,
+// requested, live, budget - names and sizes only, never payload, spec section 8). The structured
+// log/metrics emission of section 4.3 lives one layer up, in the `PressureDetector`
+// (`pressure_detector.hpp`): the tracker must stay allocation-free, which a formatted log line is
+// not, so a `BudgetExceeded` refusal invokes the optional borrowed refusal hook below - a plain
+// fn ptr + context the detector registers - and the detector formats the line on the UI thread
+// after the escalation lands. `InvalidAmount` never invokes the hook: it is a caller bug
+// (spec section 7: refusal = High applies to `BudgetExceeded` only).
 
 #pragma once
 
@@ -253,7 +257,32 @@ public:
     // consistent cut across fields.
     [[nodiscard]] HeavyCounters snapshot() const noexcept;
 
+    // The optional refusal hook (see the header): invoked on the refusing thread after the
+    // counters and `last_refusal()` are updated, only for a `BudgetExceeded` refusal. A plain
+    // fn ptr + context, never `std::function` on this path: `reserve` is called from producer
+    // threads and must stay allocation-free and wait-free. The hook runs synchronously on the
+    // caller's thread, so it must never touch UI state - the detector's hook only stages atomics
+    // and posts to its completion queue, the `ObservablePublisher` producer rule. Borrowed: the
+    // context must outlive the tracker (or the hook must be cleared with `set_refusal_hook`
+    // before the owner dies, the composition root's stop order). Passing a null fn clears it.
+    using RefusalHook = void (*)(void* context, const HeavyBudgetError& error) noexcept;
+    void set_refusal_hook(RefusalHook hook, void* context) noexcept {
+        refusal_hook_context_.store(context, std::memory_order_release);
+        refusal_hook_.store(hook, std::memory_order_release);
+    }
+    [[nodiscard]] RefusalHook refusal_hook() const noexcept {
+        return refusal_hook_.load(std::memory_order_acquire);
+    }
+
 private:
+    // Invokes the refusal hook for a `BudgetExceeded` refusal. Called from `reserve` after the
+    // refusal record is stored; the hook load is one acquire, so an unset hook costs one atomic
+    // load and the tracker stays allocation-free either way.
+    void notify_refusal(const HeavyBudgetError& error) noexcept {
+        if (const RefusalHook hook = refusal_hook()) {
+            hook(refusal_hook_context_.load(std::memory_order_acquire), error);
+        }
+    }
     // The declared budget, one atomic per field so `reserve` on a producer thread and
     // `set_budget` on the composition root never race on a plain struct. Seeded from the ctor's
     // budget; replaced field-by-field by `set_budget`.
@@ -309,6 +338,11 @@ private:
     mutable std::atomic<std::uint64_t> refusal_requested_{0};
     mutable std::atomic<std::uint64_t> refusal_live_{0};
     mutable std::atomic<std::uint64_t> refusal_limit_{0};
+    // The optional refusal hook (see `set_refusal_hook`). Two atomics so a producer thread and
+    // the composition root never race on a plain pair; the hook itself is stored second and
+    // released last, so a reader that sees a hook also sees its context.
+    mutable std::atomic<void*> refusal_hook_context_{nullptr};
+    mutable std::atomic<RefusalHook> refusal_hook_{nullptr};
 };
 
 } // namespace tessera::appfw

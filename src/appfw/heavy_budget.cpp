@@ -72,6 +72,10 @@ std::expected<void, HeavyBudgetError> HeavyBudgetTracker::reserve(HeavyBudgetFie
                 (static_cast<std::uint64_t>(static_cast<std::uint8_t>(error.kind)) |
                  (static_cast<std::uint64_t>(static_cast<std::uint8_t>(error.field)) << 8ULL)),
                 std::memory_order_release);
+            // The refusal hook (pressure detection, spec section 7) runs last, after every
+            // counter and the refusal record are visible, and only for this `BudgetExceeded`
+            // path: the `InvalidAmount` returns above are caller bugs and never escalate.
+            notify_refusal(error);
             return std::unexpected(error);
         }
         const std::uint64_t next = current + bytes;

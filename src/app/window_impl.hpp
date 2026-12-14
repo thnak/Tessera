@@ -479,6 +479,7 @@ struct WindowHost::Impl {
     LifecycleSink* lifecycle_sink = nullptr;
     // Forwards one event, in poll order, to the sink (which must not throw into the event fold).
     void forward_lifecycle(const hal::WindowEvent& event) const;
+    void forward_memory_pressure(const hal::WindowEvent& event) const;
     // The snapshot's half of the pause machine (`apply_metrics` calls it): folds occlusion and
     // minimization into `metrics_paused_`, updates the union, forwards the transitions the layer
     // above needs, and marks the accessibility tree. The presentation half - swapchain resize,
