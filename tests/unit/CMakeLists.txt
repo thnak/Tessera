@@ -863,6 +863,17 @@ target_link_libraries(app_capture_prepared_sheet_tests PRIVATE tessera_app tesse
 
 add_test(NAME app_capture_prepared_sheet COMMAND app_capture_prepared_sheet_tests)
 
+# The capture rig's animation advance (issue #1744): `advance_seconds` steps begin_frame in 60 Hz
+# frames, and a CSS @keyframes animation must sample at that accumulated time. Driven through a
+# real AppHost with no GPU: the runtime elapsed and the pipeline's interpolation view are the
+# deterministic witnesses, where pixels would need lavapipe.
+add_executable(app_capture_animation_tests
+    app_capture_animation_tests.cpp)
+
+target_link_libraries(app_capture_animation_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_capture_animation COMMAND app_capture_animation_tests)
+
 # Embedded theme asset registration (issue #81, ADR-048): the host loads the generated blob, injects
 # only the active theme's tokens, switches themes and rejects a corrupt blob without losing the
 # current theme. Painting goes through a deterministic CPU sink; no GPU, font or wall clock.
