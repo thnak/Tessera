@@ -412,6 +412,24 @@ target_compile_features(tessera_appfw_permission PUBLIC cxx_std_23)
 target_link_libraries(tessera_appfw_permission
     PUBLIC tessera_appfw_core tessera_runtime)
 
+# ADR-050 layer 1 module: `tessera_appfw_sensor` (docs/specs/sensors-v1.md). A separate static
+# library for the same reason as permission, shell and notification: an app that reads no sensor
+# links none of it. Policy over a `SensorBackend` seam; no platform back end ships in this slice,
+# the fake is the in-tree one. It links only layer 0 (`tessera_runtime`, for the clock the fake
+# stamps from) and layer 1's core boundary, exactly like permission: `permission.hpp` is the only
+# place a platform plugs in there, and `sensor.hpp` is the only place one plugs in here.
+add_library(tessera_appfw_sensor STATIC
+    sensor_fake.cpp
+    sensor_ring.cpp)
+
+target_include_directories(tessera_appfw_sensor PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_appfw_sensor PUBLIC cxx_std_23)
+
+target_link_libraries(tessera_appfw_sensor
+    PUBLIC tessera_appfw_core tessera_runtime)
+
 # ADR-050 layer 1 module: `tessera_appfw_notification` (issue #452, docs/specs/notifications-v1.md).
 # Policy (consent, channels, deduplication, cold/hot activation) over a `NotificationBackend` seam;
 # no platform back end ships, the fake is the in-tree one. It sits on the permission and navigation
@@ -880,6 +898,20 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_notification_tests PRIVATE
         tessera_appfw_notification tessera_scene tessera_runtime)
     add_test(NAME appfw_notification COMMAND appfw_notification_tests)
+
+    # The sensor contract suite (docs/specs/sensors-v1.md): the bounded sample ring and the
+    # scripted fake back end. Deterministic end to end - `ManualClock` for every stamp, a
+    # recording sink for delivery, no thread, no wall clock and no platform sensor. It links the
+    # module and `tessera_runtime`, which is what lets the same suite run on Windows, Linux and
+    # the Wasm lane.
+    add_executable(appfw_sensor_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_ring_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_fake_tests.cpp)
+    target_include_directories(appfw_sensor_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_sensor_tests PRIVATE tessera_appfw_sensor tessera_runtime)
+    add_test(NAME appfw_sensor COMMAND appfw_sensor_tests)
 endif()
 
 if (TESSERA_APPFW_SQLITE)
