@@ -149,4 +149,31 @@ struct PreviewAppliedOverride {
     std::string_view original;
 };
 
+// One run of an async effect (ADR-104), suspended at an `await sleep`: the top-level action
+// to resume at, the session time it wakes, and the awaited/catch locals it put in the frame
+// scope (erased when the run ends or is cancelled). Standalone like the other `Preview*`
+// records, so the session can hold tasks before its class body is complete.
+struct PreviewEffectTask {
+    std::size_t effect = 0;    // index into the root component's `effects`
+    std::size_t frame = 0;     // the component frame whose scope the run uses (0 is the root)
+    std::size_t next = 0;      // top-level action index to resume at
+    std::uint64_t wake_at = 0; // session-clock milliseconds when the sleep elapses
+    std::vector<std::string> locals;
+};
+
+// The dependency values an async effect last started with, per effect index; `nullopt` until
+// its first start. A changed dependency cancels the run in flight.
+struct PreviewEffectDeps {
+    std::optional<std::vector<eval::Value>> values;
+};
+
+// The state of a callback chain: the frame whose handler is running, and the one that called
+// it. A standalone record (like the other `Preview*` slots) so the header stays under the size
+// limit; `run_actions` threads a stack of these through `active_call_`.
+struct PreviewCallContext {
+    PreviewSession* session = nullptr;
+    std::size_t frame = 0;
+    PreviewCallContext* outer = nullptr;
+};
+
 } // namespace tessera::compiler::codegen::cli

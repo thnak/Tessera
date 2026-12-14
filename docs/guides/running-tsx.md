@@ -33,7 +33,8 @@ click "<label>"             press the first rendered node whose text or aria-lab
 call <handlerOrBindId> [args...]   run one handler body directly (parity `call` step)
 type <automationId> "text"  replace the focused field's text (commit + TextChange)
 key <Enter|Escape|Tab|...>  dispatch a key to the focused field
-advance <ms>                advance the manual clock by `ms` milliseconds
+advance <ms>                advance the session clock: resumes `useAsyncEffect` runs
+                            whose `await sleep` elapsed (see Async effects)
 settle                      run the settle loop without new input
 snapshot                    record a scene snapshot step (nodes in the JSON report)
 state                       record the current state cells as a step result
@@ -42,6 +43,17 @@ state                       record the current state cells as a step result
 `call` arguments are ints, floats, `true`/`false` or double-quoted strings. Payload
 parameters a caller did not supply (a record parameter with no argument) are reported
 `unrun`, never bound with a fabricated record — the same rule the scene path applies.
+
+## Async effects
+
+A `useAsyncEffect` body runs as a task split at its `await` actions (ADR-104): an
+awaited service call goes through the host-installed request function (in the CLI:
+none is installed, so it fails its run by name inside the effect's `try`), and
+`await sleep(ms)` suspends until an `advance` step moves the session clock past the
+delay. A changed dependency cancels the run in flight, so it never reaches its next
+setter; `max_effect_runs` bounds restarts. This is the GenUi spike's runner
+(`tools/poc/genui_spike/genui_effects.cpp`) in the preview session, so the studio
+and the CLI show the same behavior.
 
 ## JSON output
 

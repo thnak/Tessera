@@ -59,4 +59,12 @@ if (TARGET tessera_scene_preview)
     add_executable(scene_form_session_tests scene_form_session_tests.cpp)
     target_link_libraries(scene_form_session_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_form_session COMMAND scene_form_session_tests)
+
+    # Async effects in the preview session (ADR-104): `await sleep` suspends a
+    # `useAsyncEffect` run until the session clock advances; a changed dependency cancels
+    # the run in flight. Split out of scene_input_tests.cpp at the size limit line; same
+    # preview driver, same link set.
+    add_executable(scene_async_effects_tests scene_async_effects_tests.cpp)
+    target_link_libraries(scene_async_effects_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_async_effects COMMAND scene_async_effects_tests)
 endif ()
