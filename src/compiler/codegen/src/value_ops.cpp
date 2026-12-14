@@ -27,6 +27,10 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
+} // namespace
+
+// The text family of a loop local or a dotted read into one. Namespace scope (not the anonymous
+// namespace above) because `value_expr_type.cpp`'s inference reads it too.
 std::optional<TextValueType> local_text_type(const LocalBindings& locals, std::string_view id,
                                              std::span<const ir::RecordType> records) {
     if (const LocalBinding* local = find_local(locals, id)) {
@@ -59,237 +63,17 @@ std::optional<TextValueType> local_text_type(const LocalBindings& locals, std::s
     return text_value_type(type);
 }
 
-std::string_view unwrap_optional(std::string_view type) {
-    constexpr std::string_view kPrefix = "optional<";
-    if (type.size() > kPrefix.size() && type.substr(0, kPrefix.size()) == kPrefix &&
-        type.back() == '>') {
-        return type.substr(kPrefix.size(), type.size() - kPrefix.size() - 1);
-    }
-    return type;
-}
-
-// Walks `rest` (a dotted member path) from record type `type`; empty when a step is unknown.
-std::string_view walk_members(std::span<const ir::RecordType> records, std::string_view type,
-                              std::string_view rest) {
-    while (!rest.empty() && !type.empty()) {
-        const std::size_t next = rest.find('.');
-        const std::string_view name = next == std::string_view::npos ? rest : rest.substr(0, next);
-        type = record_member_type(records, unwrap_optional(type), name);
-        rest = next == std::string_view::npos ? std::string_view{} : rest.substr(next + 1);
-    }
-    return type;
-}
-
-// The declared IR type of a reference or an `a?.b` chain, optional wrappers kept (so a caller
-// can tell `optional<string>` from `string`), or an empty view when it has none.
-std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& component,
-                              std::span<const ir::RecordType> records,
-                              const LocalBindings& locals) {
-    if (expr.kind == ir::ExprKind::OptionalField) {
-        if (expr.operands.size() != 1 || !expr.operands[0]) {
-            return {};
-        }
-        const std::string_view base = expr_ir_type(*expr.operands[0], component, records, locals);
-        return base.empty() ? std::string_view{} : walk_members(records, base, expr.id);
-    }
-    // Issue #1610: a filter, slice or sort has its list's type, and `list[i]` the element's (or the
-    // member's along its path), so a filter predicate over records and `{rows[i].label}` are typed.
-    if ((expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
-         expr.kind == ir::ExprKind::ListSort || expr.kind == ir::ExprKind::ListIndex) &&
-        !expr.operands.empty() && expr.operands[0]) {
-        const std::string_view list = expr_ir_type(*expr.operands[0], component, records, locals);
-        if (expr.kind != ir::ExprKind::ListIndex) {
-            return list;
-        }
-        constexpr std::string_view kList = "list<";
-        if (list.size() <= kList.size() + 1 || list.substr(0, kList.size()) != kList) {
-            return {};
-        }
-        const std::string_view element = list.substr(kList.size(), list.size() - kList.size() - 1);
-        return expr.id.empty() ? element : walk_members(records, element, expr.id);
-    }
-    if (expr.kind != ir::ExprKind::Ref) {
-        return {};
-    }
-    const std::string_view id = expr.id;
-    if (const LocalBinding* local = find_local(locals, id)) {
-        return local->ir_type;
-    }
-    const std::size_t dot = id.find('.');
-    if (dot != std::string_view::npos) {
-        if (const LocalBinding* local = find_local(locals, id.substr(0, dot))) {
-            return walk_members(records, local->ir_type, id.substr(dot + 1));
-        }
-    }
-    if (const std::string_view type = declared_ir_type(component, id); !type.empty()) {
-        return type;
-    }
-    for (std::size_t cut = id.rfind('.'); cut != std::string_view::npos;
-         cut = cut == 0 ? std::string_view::npos : id.rfind('.', cut - 1)) {
-        if (const std::string_view base = declared_ir_type(component, id.substr(0, cut));
-            !base.empty()) {
-            return walk_members(records, base, id.substr(cut + 1));
-        }
-    }
-    return {};
-}
-
-std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Component& component,
-                                        std::span<const ir::RecordType> records,
-                                        const LocalBindings& locals) {
-    switch (expr.kind) {
-    case ir::ExprKind::Literal:
-        if (std::holds_alternative<bool>(expr.literal)) {
-            return TextValueType::Bool;
-        }
-        if (std::holds_alternative<std::int64_t>(expr.literal)) {
-            return TextValueType::Int;
-        }
-        if (std::holds_alternative<double>(expr.literal)) {
-            return TextValueType::Float;
-        }
-        if (std::holds_alternative<std::string>(expr.literal)) {
-            return TextValueType::String;
-        }
-        return std::nullopt;
-    case ir::ExprKind::Ref:
-        if (const std::optional<TextValueType> local = local_text_type(locals, expr.id, records)) {
-            return local;
-        }
-        return declared_text_type(component, records, expr.id);
-    case ir::ExprKind::Template:
-        return TextValueType::String;
-    case ir::ExprKind::Binary: {
-        static constexpr std::string_view kBoolOps[] = {
-            "==", "!=", "<", "<=", ">", ">=", "&&", "||"};
-        for (const std::string_view op : kBoolOps) {
-            if (expr.op == op) {
-                return TextValueType::Bool;
-            }
-        }
-        if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
-            return std::nullopt;
-        }
-        const std::optional<TextValueType> left =
-            infer_type(*expr.operands[0], component, records, locals);
-        const std::optional<TextValueType> right =
-            infer_type(*expr.operands[1], component, records, locals);
-        // `+` with a string on either side is concatenation and yields a string (ir-v1-expr.md
-        // section 4.1, issue #1250); the emitted C++ concatenates then. Every other operator stays
-        // numeric, with a string operand rejected.
-        if (expr.op == "+" && (left == TextValueType::String || right == TextValueType::String)) {
-            return TextValueType::String;
-        }
-        if (!left || !right || *left == TextValueType::String || *right == TextValueType::String ||
-            *left == TextValueType::Bool || *right == TextValueType::Bool) {
-            return std::nullopt;
-        }
-        if (expr.op == "/" || *left == TextValueType::Float || *right == TextValueType::Float) {
-            return TextValueType::Float;
-        }
-        return TextValueType::Int;
-    }
-    case ir::ExprKind::Unary:
-        if (expr.op == "!") {
-            return TextValueType::Bool;
-        }
-        if (expr.operands.size() != 1 || !expr.operands[0]) {
-            return std::nullopt;
-        }
-        return infer_type(*expr.operands[0], component, records, locals);
-    case ir::ExprKind::Conditional: {
-        if (expr.operands.size() != 3 || !expr.operands[1] || !expr.operands[2]) {
-            return std::nullopt;
-        }
-        const std::optional<TextValueType> then_type =
-            infer_type(*expr.operands[1], component, records, locals);
-        const std::optional<TextValueType> else_type =
-            infer_type(*expr.operands[2], component, records, locals);
-        if (!then_type || !else_type || *then_type != *else_type) {
-            return std::nullopt;
-        }
-        return then_type;
-    }
-    case ir::ExprKind::Call:
-        if (expr.id == "toInt") {
-            return TextValueType::Int;
-        }
-        if (expr.id == "toFloat" || expr.id == "floor" || expr.id == "ceil" || expr.id == "round") {
-            return TextValueType::Float;
-        }
-        if (expr.id == "length") {
-            // `length` is `int` in both forms (ir-v1-expr.md section 4.2): code points of a string,
-            // elements of a list. Typing it as a string made `{`${length(x)}`` a text position that
-            // then printed through the string overload, and made `length(x) === 0` reject.
-            return TextValueType::Int;
-        }
-        if (expr.id == "formatNumber") {
-            return TextValueType::String;
-        }
-        if (expr.operands.empty() || !expr.operands[0]) {
-            return std::nullopt;
-        }
-        return infer_type(*expr.operands[0], component, records, locals);
-    case ir::ExprKind::Array:
-        // A list literal has no printable text form (a list is not interpolated in v1).
-        return std::nullopt;
-    case ir::ExprKind::Record:
-        // A record value has no printable text form either (section 4.3: a value position only).
-        return std::nullopt;
-    case ir::ExprKind::OptionalField:
-        // ADR-066 item 1 (#1139): printable as the field's type; an absent base prints as the
-        // type's zero value (emit_value_ops wraps it in `value_or`).
-        return text_value_type(unwrap_optional(expr_ir_type(expr, component, records, locals)));
-    case ir::ExprKind::Coalesce:
-        // `a ?? b` is the fallback's type: the value side is an optional of it.
-        if (expr.operands.size() != 2 || !expr.operands[1]) {
-            return std::nullopt;
-        }
-        return infer_type(*expr.operands[1], component, records, locals);
-    case ir::ExprKind::ListFilter:
-    case ir::ExprKind::ListSlice:
-    case ir::ExprKind::ListConcat:
-    case ir::ExprKind::ListSort:
-        // ADR-066 item 3: a list operation yields a list, which is not interpolated in v1.
-        return std::nullopt;
-    case ir::ExprKind::ListIndex: {
-        // Issue #1610: the element's (or member's) declared type; else the fallback's, which is the
-        // zero value of the result type or the `?? d` the source wrote.
-        if (const std::string_view type = expr_ir_type(expr, component, records, locals);
-            !type.empty()) {
-            return text_value_type(type);
-        }
-        if (expr.operands.size() != 3 || !expr.operands[2]) {
-            return std::nullopt;
-        }
-        return infer_type(*expr.operands[2], component, records, locals);
-    }
-    case ir::ExprKind::RecordUpdate:
-        // A record update yields a record, which has no printable text form either.
-        return std::nullopt;
-    case ir::ExprKind::Message:
-        // A catalog message is a string (issue #1046).
-        return TextValueType::String;
-    }
-    return std::nullopt;
-}
-
-} // namespace
 std::string list_element_ir_type(const ir::Expr& list, const ir::Component& component,
                                  std::span<const ir::RecordType> records,
                                  const LocalBindings& locals) {
-    const std::string_view type = expr_ir_type(list, component, records, locals);
+    // Issue #1533: a mapped list's element type is built, so it comes from the owning walk; a
+    // plain list's is a substring of its declared type, which the view walk already names.
+    const std::string type = expr_ir_type_owned(list, component, records, locals);
     constexpr std::string_view kList = "list<";
     if (type.size() <= kList.size() + 1 || type.substr(0, kList.size()) != kList) {
         return {};
     }
-    return std::string(type.substr(kList.size(), type.size() - kList.size() - 1));
-}
-
-std::optional<TextValueType> infer_text_type(const ir::Expr& expr, const ir::Component& component,
-                                             std::span<const ir::RecordType> records,
-                                             const LocalBindings& locals) {
-    return infer_type(expr, component, records, locals);
+    return type.substr(kList.size(), type.size() - kList.size() - 1);
 }
 
 bool printable_text_expression(const ir::Expr& expr, const ir::Component& component,

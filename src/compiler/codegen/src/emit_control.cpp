@@ -60,7 +60,8 @@ bool emit_control_action(const ir::Action& action, const ir::Component& componen
                 "` must not shadow generated code names (`node_*`, `tessera_*`, ...); rename it";
         return false;
     }
-    const std::optional<std::string> source_type = loop_source_type(component, *action.value);
+    const std::optional<std::string> source_type =
+        loop_source_type(component, *action.value, records);
     const std::optional<std::string> element =
         source_type ? list_element_type(*source_type) : std::nullopt;
     if (!element) {

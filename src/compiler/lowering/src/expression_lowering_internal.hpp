@@ -40,6 +40,11 @@ struct LoweringState {
 // (method_lowering.cpp, split out of call_lowering.cpp at the size limit).
 [[nodiscard]] ir::ExprPtr lower_filter(LoweringState& state, const jsx::Expr& call,
                                        const jsx::Expr& receiver);
+// Issue #1533: the value forms of `.map` and `.reduce` (method_lowering.cpp).
+[[nodiscard]] ir::ExprPtr lower_map(LoweringState& state, const jsx::Expr& call,
+                                    const jsx::Expr& receiver);
+[[nodiscard]] ir::ExprPtr lower_reduce(LoweringState& state, const jsx::Expr& call,
+                                       const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_list_slice(LoweringState& state, const jsx::Expr& call,
                                            const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_list_slice_from(LoweringState& state, const jsx::Expr& call,

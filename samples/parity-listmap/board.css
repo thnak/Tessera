@@ -1,0 +1,11 @@
+.board {
+  flex-direction: column;
+}
+
+.readout {
+  color: #1a1a1a;
+}
+
+.primary {
+  color: #0057b8;
+}

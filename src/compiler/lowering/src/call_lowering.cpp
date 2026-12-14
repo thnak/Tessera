@@ -170,6 +170,15 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         if (callee.text == "filter") {
             return lower_filter(state, expr, receiver);
         }
+        // Issue #1533: the value forms of `.map` and `.reduce`. A render-position `.map` (a JSX
+        // element body) never reaches call lowering, and `lower_map` rejects an element body by
+        // name when one does. `.reduce` has no render form.
+        if (callee.text == "map") {
+            return lower_map(state, expr, receiver);
+        }
+        if (callee.text == "reduce") {
+            return lower_reduce(state, expr, receiver);
+        }
         if (callee.text == "slice") {
             // The receiver's kind decides the IR kind (ADR-066 item 3): a string receiver is the
             // `slice` call (`lower_string_method`), everything else keeps the list form byte for
@@ -230,9 +239,9 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         }
         fail(state, kUnsupported,
              "`." + callee.text +
-                 "` is not a pure method; V1 accepts `filter`, `slice`, `trim`, `toUpperCase`, "
-                 "`toLowerCase`, `startsWith`, `endsWith`, `includes` and `toFixed` (ir-v1.md "
-                 "section 4.2)",
+                 "` is not a pure method; V1 accepts `filter`, `map`, `reduce`, `slice`, `trim`, "
+                 "`toUpperCase`, `toLowerCase`, `startsWith`, `endsWith`, `includes` and `toFixed` "
+                 "(ir-v1.md section 4.2)",
              callee.span);
         return nullptr;
     }
