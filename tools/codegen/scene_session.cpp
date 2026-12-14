@@ -142,7 +142,11 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
     rebuild();
 }
 
-PreviewSession::~PreviewSession() = default;
+PreviewSession::~PreviewSession() {
+    // Unmount cancels every run in flight (ADR-104): a suspended run never reaches its next
+    // setter, and its locals leave the frame scope with the session.
+    cancel_effects();
+}
 
 void PreviewSession::rebuild() {
     // Keyboard focus survives a rebuild (issue #388): activating a button changes state, the tree
@@ -263,6 +267,10 @@ void PreviewSession::rebuild() {
         }
     }
     sync_text_fields(); // after focus is restored: the caret shows only in the focused field
+    // Async effects start from the built tree (ADR-104): the mount run, and any run whose
+    // dependency a handler just changed, go until their first `await`. Guarded inside
+    // `start_effects()` against re-entry from a drive that rebuilt.
+    start_effects();
 }
 
 void PreviewSession::run_handler(const std::string& handler_id,

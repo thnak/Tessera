@@ -335,6 +335,9 @@ set(_tessera_scene_preview_sources
     # The session's behavior wiring (ADR-064 item 7, spike #658), split out when it pushed
     # `scene_session.cpp` past the source-size limit.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_behavior.cpp
+    # Async effects in the preview (ADR-104): `useAsyncEffect` runs split at their `await`
+    # actions, resumed by `PreviewSession::advance()`. Split out for size.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_effects.cpp
     # The pending-UI preview (issue #657): a deterministic resource double per `useResource`, driven
     # by the page or a test, behind the boundary the build walk shows.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_pending.cpp

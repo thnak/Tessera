@@ -32,6 +32,7 @@ class PreviewSession;
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -67,27 +68,24 @@ namespace text = tessera::ui::text;
 // between frames. The scene borrows the IR's strings, so the module and component must outlive it.
 class PreviewSession {
 public:
+    // The host's synchronous answer to one awaited service call, by `svc::` target and manifest
+    // method (see Options::service_request).
+    using ServiceRequestFn = std::function<std::expected<eval::Value, std::string>(
+        std::string_view target, std::string_view method, const std::vector<eval::Value>& args)>;
+
     struct Options {
         float width = 320.0f;
         float height = 240.0f;
         float dpi_scale = 1.0f;
-        // The simulated foldable posture (issue #408). One evaluation lays its tree out once at
-        // this posture; `set_posture()` re-lays it out in place for a later change, so a posture
-        // switch costs no re-evaluation and keeps the state the session has accumulated.
+        // The simulated foldable posture (#408); `set_posture()` re-lays out in place.
         tessera::hal::FoldPosture posture = tessera::hal::FoldPosture::None;
-        // The simulated skin's safe area (issue #171's skins slice): the insets and cutout
-        // rectangles a device would report. Layout inputs: a skin change re-lays the tree out.
+        // The simulated skin's safe area (#171); layout inputs, re-laid out on a skin change.
         tessera::hal::WindowInsets insets;
         tessera::hal::CutoutInfo cutouts;
-        // The media-independent sheet and the media context it is resolved against (issue #436).
-        // A session that owns the prepared form can re-resolve `@media` IN PLACE when its viewport
-        // changes (`set_viewport`), instead of being re-evaluated from source. Empty `prepared`
-        // keeps the caller's already-compiled `sheet` for the session's whole life.
+        // The media-independent sheet form (#436); empty keeps the caller's compiled `sheet`.
         std::optional<PreparedPreviewSheets> prepared;
         tessera::ui::style::MediaContext media;
-        // State carried from the previous evaluation of an edited source. `live_component_ids` is
-        // every component id the new evaluation has, so a cell whose component disappeared is
-        // reported as dropped instead of being offered to a component that took its place.
+        // State carried from the previous evaluation; `live_component_ids` names every live id.
         const CarriedState* carried = nullptr;
         const std::vector<std::string>* live_component_ids = nullptr;
         // The text measurement seam for every layout this session runs, including the one a
@@ -108,6 +106,13 @@ public:
         // once, so every `evaluator_.run` path (scene events, size observations, form callbacks)
         // is capped alike; the step counter resets per dispatch, as the spike's host does.
         eval::Evaluator::Budget budget;
+        // The host's answer to an awaited service call, or null for no channel (an awaited
+        // call then fails its run by name). The fire-and-forget `callService` sink is separate
+        // and untouched. Synchronous by design: a real host answers on its completion queue.
+        ServiceRequestFn service_request;
+        // Starts of async effects per session (ADR-104 spike parity): a loop that keeps
+        // changing its own dependency stops here instead of running forever.
+        std::size_t max_effect_runs = 64;
     };
 
     PreviewSession(const ir::IrModule& module, const ir::Component& component,
@@ -124,10 +129,26 @@ public:
     // last call (#1318), payload record bound; rebuilds when state changed. True when it rebuilt.
     bool run_animation_handlers();
 
-    // The gesture a scripted `click <automationId>` step is: find the node by automation id under
-    // the live tree, then press and release at its centre, so hit testing and click synthesis
-    // decide the target exactly as they do for a real pointer — the same approach as
-    // `EngineAutomationHost::click` in the native harness.
+    // Async effects (ADR-104): a build starts the root component's `useAsyncEffect`s whose
+    // deps changed; each run goes until its first `await sleep` (a step boundary) or an
+    // awaited service call through `Options::service_request`, and `advance()` resumes the
+    // runs whose delay elapsed. `await sleep` inside a `try` is refused by name, and writes
+    // before a suspension point stay applied when a run later fails (only locals roll back:
+    // no snapshot survives a resume). See `scene_session_effects.cpp`.
+    void advance(std::uint64_t ms);
+    // Unmount: every run in flight is cancelled and never reaches its next setter.
+    void cancel_effects();
+    [[nodiscard]] std::size_t pending_tasks() const noexcept {
+        return effect_tasks_.size();
+    }
+    [[nodiscard]] std::size_t effect_runs() const noexcept {
+        return effect_runs_;
+    }
+    [[nodiscard]] const std::vector<std::string>& effect_failures() const noexcept {
+        return effect_failures_;
+    }
+
+    // Scripted click: find by automation id, then press/release at its centre through the router.
     [[nodiscard]] PreviewClickResult click(std::uint64_t automation_id);
 
     // The focused `TextInput`/`TextArea` (issue #601). Text and editing keys reach it through
@@ -152,24 +173,11 @@ public:
     // This session's state, for handing to the next evaluation after an edit.
     [[nodiscard]] CarriedState capture() const;
 
-    // Changes the simulated fold posture and re-lays THIS tree out in place (issue #408). Nothing
-    // is re-evaluated: the scope, the hover/active state and the focus the router holds all
-    // survive, which is what makes a posture switch in the studio feel like turning a device rather
-    // than running a program.
-    //
-    // **One layout pass, before anything is painted.** The pass below writes every `SafeArea`
-    // node's padding and every box from the new metrics before it returns, so a caller that only
-    // paints after the call can never observe the previous posture's padding. The dirty domains the
-    // pass sets are what tells a render-on-demand caller that a frame is owed.
-    //
-    // Returns false when the posture was already the requested one (and therefore nothing was laid
-    // out again) or when this session built no tree; true when a layout pass ran.
+    // Re-lays THIS tree out at a new fold posture (#408), in place: nothing is re-evaluated,
+    // so scope, focus and hover survive. False when already there or when no tree was built.
     bool set_posture(tessera::hal::FoldPosture posture);
 
-    // Resizes the RUNNING tree in place (issue #436): the viewport and DPI scale are layout inputs
-    // like the posture, so a resize re-lays the tree out and re-resolves `@media` (only when the
-    // move can change an answer, ADR-048; counted by `cascade_generation()`) without evaluating the
-    // source again: hover, focus, state and capture survive. False when nothing moved.
+    // Resizes the RUNNING tree in place (#436): relayout + `@media` re-resolve, no re-evaluation.
     bool set_viewport(float width, float height, float dpi_scale);
 
     // One pass for both layout inputs; the two setters above are its narrow spellings.
@@ -184,9 +192,7 @@ public:
     // removes.
     bool set_theme(std::optional<ui::style::PreparedStyleSheet> theme);
 
-    // Brings the live tree in line with the override layer (designer-protocol-v1 sections 9.2-9.4):
-    // overrides are taken off, the layer's entries put on, and the tree laid out again - a restyle,
-    // never a re-evaluation. A frame is owed afterwards. False when the session built no tree.
+    // Syncs the live tree with the override layer (designer-protocol-v1 9.2-9.4): restyle only.
     bool resync_overrides();
 
     // How many times the cascade has been resolved: 1 at construction, +1 per re-resolve (#436).
@@ -287,12 +293,8 @@ public:
     bool call_handler(const std::string& handler_id,
                       const std::vector<eval::Value>& arguments = {});
 
-    // The behavior instances this session drives (ADR-064 item 7; behavior-hooks-v1.md section 10).
-    // One per IR `behaviors` entry, in declaration order, attached after the tree is built and
-    // detached before it is replaced. Empty for a component that calls no behavior hook, which is
-    // every component today unless the experimental front end produced one.
-    // The preview does not run the developer's C++, so it must run the engine behavior itself, from
-    // the same IR entry and registry as the generated base.
+    // The behavior instances (ADR-064 item 7): one per IR `behaviors` entry, run by the session
+    // itself from the same registry as the generated base — the preview never runs developer C++.
     [[nodiscard]] std::size_t behavior_count() const noexcept {
         return behaviors_.size();
     }
@@ -330,50 +332,36 @@ public:
     [[nodiscard]] PendingReport pending_report() const;
 
 private:
-    // The installed-binding records (`PreviewHandlerSlot`, `PreviewSizeSlot`,
-    // `PreviewTextEdit`) are defined in `scene_session_slots.hpp`; the `CallContext` of a call in
-    // flight stays a private incomplete type, defined in `scene_session_events.cpp`.
-    struct CallContext;
+    // Text fields and library-Form bindings (#601/#1140), defined in `scene_session_text.cpp`,
+    // `scene_session_form.cpp` and `scene_session_form_run.cpp`.
     void attach_text_fields(const SceneBuildResult& built);
     void detach_text_fields();
-    // Issue #1140 item 4: the library-Form bindings (`scene_form.hpp`). `attach_forms` seeds a
-    // controller per new form from its `initial` seeds and Field rules, binds its
-    // `form::submit`/`form::reset` buttons to scene click slots, and syncs the typed widget
-    // values into the surviving controllers; `run_form_action` is the post-dispatch submit/
-    // reset (`submit_form_N`/`reset_form_N` in generated code); `apply_form_fields` is the
-    // controller -> Field `prop::value`/`prop::error`/`prop::errors` refresh.
     void attach_forms(const SceneBuildResult& built);
     bool run_form_action(const std::string& action, std::size_t form_index, std::size_t frame);
     void apply_form_fields(std::size_t form_index);
-    // Folds each form-bound widget's edit buffer into its controller (`set_value`) and refreshes
-    // the Field cells; called after `attach_text_fields()` on every rebuild.
     void sync_form_fields();
     bool run_form_callback(const std::string& handler_id, std::size_t frame);
     [[nodiscard]] std::vector<SceneFormBinding>* form_bindings() noexcept {
         return &form_bindings_;
     }
-    // The bound scene events of a field: the six text/key events feed its runtime; `TextChange`
-    // runs the `onChange` body.
     static void on_text_event(void* context, const ui::Event& event);
     static void on_form_submit_action(void* context); // #1140 item 2
     static void on_text_change(void* context, const ui::Event& event);
-    // Attaches one observation per `onSizeChange` node of the tree just built, after layout, so the
-    // first delivery carries the size the tree actually has. Replaced by every `rebuild()`.
+    // One observation per `onSizeChange` node of the tree just built; replaced by every rebuild.
     void attach_size_observations(const SceneBuildResult& built);
-    // Detaches every observation before the tree it targets is destroyed.
+    // Detached before the observed tree dies.
     void detach_size_observations();
-    // The `LayoutObservation` callback: runs the slot's IR body with a `SizeChangeEvent` record.
+    // Runs the slot's IR body with a `SizeChangeEvent` record.
     static void on_size_change(void* context, const ui::layout::SizeChange& size);
-    // The settle loop's relayout hook: a round whose callback changed state re-evaluates the tree.
+    // The settle loop's relayout hook (a state-changing round re-evaluates).
     static void settle_relayout(void* context);
 
     void rebuild();
-    // The override layer's entries put onto the tree `rebuild()` just built; takes nothing off.
+    // Puts the override layer's entries onto the tree `rebuild()` just built.
     void apply_overrides();
-    // Takes every applied override off the live tree, restoring the inline value it replaced.
+    // Takes every applied override off, restoring the replaced inline value.
     void restore_overrides();
-    // Lays `root_` out against `layout_metrics_` and the current `sheet_`. One pass, no
-    // re-evaluation: everything a size or posture change needs, and nothing else.
+    // One layout pass against `layout_metrics_`/`sheet_`; no re-evaluation.
     [[nodiscard]] bool relayout();
     void bind_handler(std::uint64_t automation_id, const std::string& event,
                       const std::string& handler_id, std::size_t frame,
@@ -383,6 +371,11 @@ private:
     // `scope` replaces the frame's scope for this run (a handler whose parameter is bound).
     [[nodiscard]] bool run_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                                    eval::Scope* scope = nullptr);
+    // The same run over one action of a larger list (an async effect's block, ADR-104): the
+    // effect runner walks a handler body action by action so it can suspend at an `await`,
+    // and each ordinary action runs exactly as `run_actions` runs it.
+    [[nodiscard]] bool run_actions_slice(std::size_t frame,
+                                         std::span<const ir::Action> actions);
     static void on_prop_call(void* context, const std::string& target, bool has_payload);
     // Attaches every IR behavior to its target nodes; a missing target attaches nothing.
     void attach_behaviors(const SceneBuildResult& built);
@@ -408,6 +401,17 @@ private:
     [[nodiscard]] bool
     run_captured_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                          const std::vector<std::pair<std::string, eval::Value>>& c);
+    // Async-effect execution (ADR-104), defined in `scene_session_effects.cpp`: start the
+    // root component's async effects whose deps changed, drive one suspended run until it
+    // suspends or ends, and run one action block (the top level, or a try/catch/finally body).
+    enum class EffectFlow { Done, Suspended, Failed };
+    void start_effects();
+    void drive_effect(std::size_t task_index);
+    [[nodiscard]] EffectFlow run_effect_block(const std::vector<ir::Action>& actions,
+                                              std::size_t from, PreviewEffectTask& task,
+                                              std::string& error, bool top);
+    [[nodiscard]] EffectFlow run_effect_try(const ir::Action& action, PreviewEffectTask& task,
+                                            std::string& error);
     void append_cell(ui::StateSnapshot& out, const std::string& id, const std::string& type) const;
 
     const ir::IrModule& module_;
@@ -437,7 +441,7 @@ private:
     std::vector<SceneInstanceFrame> frames_;
     // The metadata strings the last build evaluated, which the tree borrows.
     std::deque<std::string> metadata_strings_;
-    CallContext* active_call_ = nullptr;
+    PreviewCallContext* active_call_ = nullptr;
     StateCarryReport carry_report_;
     std::unique_ptr<ui::Node> root_;
     ui::InputRouter router_;
@@ -479,6 +483,15 @@ private:
     // True while `settle_.run()` is on the stack. A settle round's relayout calls `rebuild()`,
     // which must not re-enter the loop: the outer call continues with the next round.
     bool in_settle_ = false;
+    // Async-effect state (ADR-104): the suspended runs, the per-effect dependency snapshots,
+    // the starts spent so far, the failures kept for the host, the session clock in
+    // milliseconds (moved only by `advance()`), and the re-entry guard for a drive on the stack.
+    std::vector<PreviewEffectTask> effect_tasks_;
+    std::vector<PreviewEffectDeps> effect_deps_;
+    std::size_t effect_runs_ = 0;
+    std::vector<std::string> effect_failures_;
+    std::uint64_t effect_now_ms_ = 0;
+    bool in_effect_drive_ = false;
 };
 
 } // namespace tessera::compiler::codegen::cli
