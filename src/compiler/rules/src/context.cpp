@@ -47,7 +47,10 @@ std::optional<std::string> declared_type_argument(const Expr& call) {
 
 // The IR type of the context value: the written name for a primitive, or a record name the module
 // declares as an object type. An alias to an object keeps the alias's own name, which is what a
-// record-typed prop or state cell does too (ADR-051: a record's identity is its name).
+// record-typed prop or state cell does too (ADR-051: a record's identity is its name). An imported
+// record alias (issue #1187 item 1) resolves to the declaring record's canonical name, which is
+// the name the project's record table keys the type by, so a cross-file `createContext<R>(...)`
+// over an `as`-aliased import lowers against the one record.
 std::optional<std::string> context_ir_type(const jsx::Module& module, const std::string& written,
                                            DiagnosticSink& sink, jsx::Span span) {
     static constexpr std::string_view kPrimitives[] = {"bool",  "int",    "float",   "string",
@@ -63,9 +66,19 @@ std::optional<std::string> context_ir_type(const jsx::Module& module, const std:
             return written;
         }
     }
+    for (const jsx::ImportedOutletType& imported : module.imported_outlet_types) {
+        // Accept both spellings: the written local name (`Row as R` read as `R`) and the canonical
+        // name the shim synthesized the context under (`createContext<Row>`), which is also the
+        // record name the lowering keys by.
+        if (imported.local == written || imported.canonical == written) {
+            return imported.canonical;
+        }
+    }
     sink.report(kForm, jsx::Severity::Error,
                 "`" + written + "` is not a type declared in this module", span,
-                "declare `type " + written + " = { ... };` beside the context", std::nullopt);
+                "declare `type " + written +
+                    " = { ... };` beside the context, or import it from the file that declares it",
+                std::nullopt);
     return std::nullopt;
 }
 

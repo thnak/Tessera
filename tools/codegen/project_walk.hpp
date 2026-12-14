@@ -449,6 +449,7 @@ private:
             const Declaring* declaring = declaring_of(*target);
             if (declaring->parsed.root != nullptr && declaring->map != nullptr) {
                 jsx::import_stores(*unit.parsed.root, *declaring->parsed.root, item.source);
+                jsx::import_outlet_types(*unit.parsed.root, *declaring->parsed.root, item.source);
             }
         }
     }

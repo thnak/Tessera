@@ -294,7 +294,7 @@ void test_rejected_outlet_context_forms() {
                             "export function Screen() {\n  const row = useOutletContext<Row>();\n"
                             "  return <Text>x</Text>;\n}\n"),
                 "TESSERA_SHIM_FORM");
-    expect_code("a context type not declared in the file",
+    expect_code("a context type neither declared nor imported",
                 std::string("import { useOutletContext } from \"react-router-dom\";\n"
                             "export function Screen() {\n  const row = useOutletContext<Row>();\n"
                             "  return <Text>x</Text>;\n}\n"),

@@ -27,9 +27,11 @@ namespace tessera::compiler::jsx::shim {
 
 // `<Outlet context={ctx} />` of `layout` -> the provider wrapped around `{children}`. `ctx` must
 // name a `const ctx: T = ...;` of the layout body, which is where T comes from (a JSX attribute
-// has no type). Returns false after reporting; on success `T` joins `types`.
-bool wrap_outlet_context(JsxNode& outlet, const ModuleItem& layout, DiagnosticSink& sink,
-                         std::set<std::string>& types);
+// has no type). Returns false after reporting; on success the canonical `T` joins `types` — an
+// imported alias canonicalizes to the declaring record's name (issue #1187 item 1), so the
+// provider and a cross-file reader name one context.
+bool wrap_outlet_context(JsxNode& outlet, const Module& module, const ModuleItem& layout,
+                         DiagnosticSink& sink, std::set<std::string>& types);
 
 // `const x = useOutletContext<T>();` in a component body -> `useContext` of the T context.
 void rewrite_outlet_reads(Module& module, DiagnosticSink& sink, const std::string& use_local,

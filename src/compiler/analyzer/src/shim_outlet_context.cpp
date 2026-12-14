@@ -58,18 +58,45 @@ const TypeNode* record_alias(const Module& module, const std::string& name) {
     return nullptr;
 }
 
+// The imported record alias `name` resolves to (issue #1187 item 1), or nullptr. The lookup
+// accepts both spellings a caller can hold: the written local name (`R` in `useOutletContext<R>()`)
+// and the canonical declaring name the synthesized context set carries (`Row`, after
+// `canonical_outlet_name` mapped the read). The binding's canonical name is the declaring record's,
+// which is also the name the project's record table keys the type by.
+const ImportedOutletType* imported_record(const Module& module, const std::string& name) {
+    for (const ImportedOutletType& candidate : module.imported_outlet_types) {
+        if (candidate.local == name || candidate.canonical == name) {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
 // The zero value of `type`: a scalar's, or a record of its scalar members' zeros. Reports and
-// returns nullptr for anything else, because an unknown default would be a made-up value.
+// returns nullptr for anything else, because an unknown default would be a made-up value. A record
+// declared in another file (issue #1187 item 1) supplies its cloned shape the same way, so the
+// zero the reader synthesizes is the declaring record's, member for member.
 ExprPtr default_for(const Module& module, const std::string& type, DiagnosticSink& sink,
                     const Span& span) {
     if (ExprPtr scalar = zero_of(type, span)) {
         return scalar;
     }
     const TypeNode* record = record_alias(module, type);
+    std::string record_name = type;
     if (record == nullptr) {
-        sink.error(
-            kForm, "`useOutletContext<" + type + ">` needs `" + type + "` declared in this module",
-            span, "declare `type " + type + " = { ... };` in the file that reads the context");
+        if (const ImportedOutletType* imported = imported_record(module, type);
+            imported != nullptr && imported->body) {
+            record = imported->body.get();
+            record_name = imported->canonical;
+        }
+    }
+    if (record == nullptr) {
+        sink.error(kForm,
+                   "`useOutletContext<" + type + ">` needs `" + type +
+                       "` declared in this module or imported from a file that declares it",
+                   span,
+                   "declare `type " + type +
+                       " = { ... };` here, or import it from the file that declares it");
         return nullptr;
     }
     auto object = std::make_unique<Expr>();
@@ -84,7 +111,8 @@ ExprPtr default_for(const Module& module, const std::string& type, DiagnosticSin
         ExprPtr zero = member_type != nullptr ? zero_of(member_type->text, span) : nullptr;
         if (zero == nullptr) {
             sink.error(kForm,
-                       "`" + type + "." + member.name + "` has no default for the outlet context",
+                       "`" + record_name + "." + member.name +
+                           "` has no default for the outlet context",
                        span,
                        "an outlet context record holds bool, int, float, string, color and length "
                        "members, or optional members of any type");
@@ -110,14 +138,26 @@ const Statement* find_local(const ModuleItem& layout, const std::string& name) {
     return nullptr;
 }
 
+// The name a written type maps to in the synthesized context and the IR: an imported alias
+// canonicalizes to the declaring record's name (issue #1187 item 1), so `Row as R` reads the same
+// `OutletContext_Row` the layout provides and the environment's `type` is the record the project's
+// table keys. A local (or undeclared) name is its own canonical form.
+std::string canonical_outlet_name(const Module& module, const std::string& written) {
+    if (const ImportedOutletType* imported = imported_record(module, written);
+        imported != nullptr) {
+        return imported->canonical;
+    }
+    return written;
+}
+
 } // namespace
 
 std::string outlet_context_name(const std::string& type) {
     return "OutletContext_" + type;
 }
 
-bool wrap_outlet_context(JsxNode& outlet, const ModuleItem& layout, DiagnosticSink& sink,
-                         std::set<std::string>& types) {
+bool wrap_outlet_context(JsxNode& outlet, const Module& module, const ModuleItem& layout,
+                         DiagnosticSink& sink, std::set<std::string>& types) {
     JsxAttribute& attribute = outlet.attributes.front();
     const Span at = attribute.span;
     if (outlet.attributes.size() != 1 || attribute.name != "context" ||
@@ -155,8 +195,9 @@ bool wrap_outlet_context(JsxNode& outlet, const ModuleItem& layout, DiagnosticSi
     slot->span = outlet.span;
     slot->expr = make_identifier("children", outlet.tag_span);
 
-    const std::string name = outlet_context_name(type->text);
-    types.insert(type->text);
+    const std::string canonical = canonical_outlet_name(module, type->text);
+    const std::string name = outlet_context_name(canonical);
+    types.insert(canonical);
     outlet.tag = name + ".Provider";
     outlet.attributes.clear();
     outlet.attributes.push_back(std::move(*value));
@@ -204,9 +245,10 @@ void rewrite_outlet_reads(Module& module, DiagnosticSink& sink, const std::strin
                            "write `const ctx = useOutletContext<Row>();` and read ctx.field");
                 continue;
             }
-            types.insert(type->text);
+            const std::string canonical = canonical_outlet_name(module, type->text);
+            types.insert(canonical);
             call.operands[0]->text = "useContext";
-            call.operands.push_back(make_identifier(outlet_context_name(type->text), call.span));
+            call.operands.push_back(make_identifier(outlet_context_name(canonical), call.span));
             call.type_args.clear();
         }
     }
