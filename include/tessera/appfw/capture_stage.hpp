@@ -44,8 +44,8 @@ public:
     // them to the pool after `process` returns. `gain` is the pipeline's current command value
     // (the `set_gain` command) - a stage that does not use it ignores it. No allocation on the
     // steady-state path: a stage's buffers are sized at construction/open, not per frame.
-    [[nodiscard]] virtual std::expected<void, CaptureError> process(FrameLeaseView in, FrameLeaseView out,
-                                                      float gain) = 0;
+    [[nodiscard]] virtual std::expected<void, CaptureError>
+    process(FrameLeaseView in, FrameLeaseView out, float gain) = 0;
 };
 
 // The reference CPU stage: echoes the input into the output, scaled by `gain` (clamped to
@@ -63,7 +63,7 @@ public:
     }
 
     [[nodiscard]] std::expected<void, CaptureError> process(FrameLeaseView in, FrameLeaseView out,
-                                              float gain) override;
+                                                            float gain) override;
 
 private:
     static float clamp_gain(float gain) noexcept;
