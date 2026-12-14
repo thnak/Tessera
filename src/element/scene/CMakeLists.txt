@@ -25,4 +25,13 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(custom_element_scene_tests PRIVATE
         tessera_element_scene tessera_element tessera_runtime)
     add_test(NAME custom_element_scene COMMAND custom_element_scene_tests)
+
+    # Independence/snapshot half (split at the source-size limit): concurrent nodes, the
+    # per-node snapshot surface, and initial-props delivery on register.
+    add_executable(custom_element_scene_error_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_scene_error_tests.cpp)
+    target_include_directories(custom_element_scene_error_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(custom_element_scene_error_tests PRIVATE
+        tessera_element_scene tessera_element tessera_runtime)
+    add_test(NAME custom_element_scene_error COMMAND custom_element_scene_error_tests)
 endif()
