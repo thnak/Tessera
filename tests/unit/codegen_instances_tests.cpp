@@ -71,18 +71,6 @@ std::string file_text(const std::vector<codegen::GeneratedFile>& files, std::str
     return {};
 }
 
-ir::Node* find_list_instance(ir::Node& node) {
-    if (node.kind == ir::NodeKind::Component && node.loop) {
-        return &node;
-    }
-    for (ir::Node& child : node.children) {
-        if (ir::Node* found = find_list_instance(child)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 void test_fixture_is_valid() {
     std::string codes;
     for (const ir::IrDiagnostic& diagnostic :
@@ -180,7 +168,11 @@ void test_generated_shape() {
 }
 
 ir::Node* find_conditional_instance(ir::Node& node) {
-    if (node.kind == ir::NodeKind::Component && node.condition && !node.loop) {
+    // A conditional instance directly in slot content (Shell's `Row`, #1162) is built by its
+    // slot host, not by the lazy path these tests exercise; the tests below target Page's
+    // conditional instance, which has no slot children of its own.
+    if (node.kind == ir::NodeKind::Component && node.condition && !node.loop &&
+        node.children.empty() && node.id != "node::3") {
         return &node;
     }
     for (ir::Node& child : node.children) {
@@ -263,6 +255,8 @@ void test_lazy_commitment() {
           "mount=eager on a lazy instance is the author's explicit choice, not an error");
 }
 
+// The per-reason lazy diagnostic matrix (ADR-121, #1563) lives in codegen_lazy_tests.cpp;
+// this file stays under the source-size gate.
 void test_goldens(bool update) {
     const auto result = generate(instances_fixture::make_instances_module());
     check(result.has_value(), "the instance golden sample generates");

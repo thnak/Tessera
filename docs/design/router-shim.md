@@ -82,6 +82,20 @@ emulating a browser history:
    children and composition already exist, and the rewrite is local to the shim pass. The cost is that
    an `Outlet` and its layout are tied by the component declaring the slot, not by a route context
    (`useOutletContext` is decision 11).
+
+   *Bare slot branches (#1162, closed).* Each matching child is a bare conditional directly in
+   the layout element's children — the slot content itself; there is no wrapper `View` (the
+   pre-#1181 shim emitted one because codegen deferred a conditional in slot content). Codegen
+   now keeps a conditional or list slot child in the caller's branch slot / `apply_list_<n>()`
+   and attaches it inside the callee's Slot parent at the callee's Slot index
+   ([`compiler-node-state.md`, section 3](compiler-node-state.md#3-keyed-list-of-instances)):
+   `&&`, ternary (`cond ?` / `!cond ?`), a conditional component instance and a bare list all
+   work directly in a static or per-item instance's slot, for the `children` slot and for named
+   slots, with dynamic siblings of the callee's Slot tracked live (#1180). The shapes that stay
+   rejected by name are the ones with no slot position to attach at: a conditional or looped
+   `Slot` node itself, a multi-root callee with a `Slot` root (ADR-133 M4), a conditional list
+   template (`cond && items.map(...)`), and a lazy slot-host branch
+   ([`pending-ui-v1.md`](../specs/pending-ui-v1.md) section 7).
 10. **`useParams` is a keyed observable, not a record.** The route's params differ per row, so no
     fixed member or hand-written record type can carry them. The services manifest gains one
     additive field, `observables[].keyed`: the accessor takes a string key and TSX reads

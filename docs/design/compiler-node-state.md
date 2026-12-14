@@ -55,8 +55,11 @@ the keep-alive branch of section 2.
   A callee that uses services is eligible (the late mount hands it the owner's kept context). Anything
   else stays eager; nothing is rejected, except a `lazy` component (ADR-121), whose ineligibility is the named error
   `TESSERA_LAZY_INELIGIBLE` with the reason, because `lazy` is a commitment to build late. The decision is
-  `mark_lazy_branches` (`emit_lazy_branches.cpp`); the reasons are slot children, a list item, slot content, a behavior,
-  a form role, size observation and a context or environment read. `mount="eager"` opts out explicitly.
+  `mark_lazy_branches` (`emit_lazy_branches.cpp`); the reasons are slot children, repeated by a list,
+  inside a list item, inside slot content, a behavior, a form role, size observation, a context or
+  environment read, and a bare element branch (a conditional child that is not a `Component` node,
+  e.g. a route whose `element` is a bare `<View>`; the mark reaches it through the node itself).
+  `mount="eager"` opts out explicitly, for a bare branch as for an instance.
 - `build_branch_<n>()` first pushes the instance's props (every value evaluated, no dirty gate: the
   owner's cells may have been consumed while the branch was unbuilt), builds the instance, then joins
   the owner's lifecycle the way a late list item does: it mounts when `mounted_` is set and attaches to
@@ -102,6 +105,16 @@ A **list directly in slot content** (`<Panel>{names.map(...)}</Panel>`, #1179) i
 list node builds nothing in the caller's slot vector, and the slot host's walk calls the list's
 `apply_list_<n>(parent, position)` with the callee's `slot_parent()` and a position that starts at
 `slot_index()` and advances by `list_<n>_count_`.
+
+A **conditional component instance directly in slot content** (`<Frame>{open && <Row />}</Frame>`,
+#1162) is the same branch slot with the instance as the branch: the instance is built and mounted
+once in the caller, its host node is stored in the caller's `branch_<n>_owned_` instead of the slot
+vector, and the slot walk attaches and detaches that host inside `slot_parent()` at the Slot index.
+A ternary pair in slot content is two such branches (`cond` and `!cond`); a named slot's conditional
+and list content walk the same way under the callee's per-slot position accessors. Still rejected by
+name, because they have no slot position to attach at: a conditional or looped `Slot` node itself, a
+multi-root callee whose root is a `Slot` (ADR-133 M4), a conditional list template
+(`cond && items.map(...)`), and a lazy slot-host branch (`pending-ui-v1.md` section 7).
 
 A **retained list directly in a per-item instance's slot** (`<Frame>{tags.map(...)}</Frame>` inside
 an outer `.map`, #1191) is the per-item form of the same shape. The outer `Item_<n>` record owns

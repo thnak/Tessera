@@ -304,10 +304,16 @@ const [isPending, startTransition] = useTransition();
   assigns, so the settled value is what the UI showed before the change. The evaluator runs the same
   rule in `PendingSession::deferred`.
 
-## 7. `lazy` as identity
+## 7. `lazy` is lazy init, never code loading (ADR-121)
 
-- `const Heavy = lazy(() => import("./Heavy"))` resolves the import at compile time and renders
-  `Heavy` immediately (ADR-067 item 6). A native app is one binary and fetches no code.
+- `const Heavy = lazy(() => import("./Heavy"))` resolves the import at compile time (ADR-067 item 6).
+  A native app is one binary and fetches no code, so `lazy` never splits or loads code: it is a
+  commitment to **lazy initialization** — building the instance on its first show (`mount="lazy"`,
+  ADR-087 slice 6) when it is used as a route element or a conditional branch. An instance that
+  cannot be built late is the named codegen error `TESSERA_LAZY_INELIGIBLE` with the reason (see
+  [`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.4), never a silent eager
+  build. A `lazy` use outside a route element or conditional branch (a static instance, a `Suspense`
+  child) carries the mark but defers nothing today; it renders at once and is not an error.
 - The call form is exactly that: one parameterless arrow with one `import("<specifier>")`, bound by a
   module-level `const` whose name is the component's own (uppercase) name. The front end treats it as
   `import { Heavy } from "./Heavy"` (the same project-file resolution, cycle rules and diagnostics as a
@@ -319,8 +325,9 @@ const [isPending, startTransition] = useTransition();
   split (ADR-046) may later back it without a source change.
 - As the `element` of a `Route` or the instance of a conditional branch, a `lazy` component is built on its first
   show (`mount="lazy"`, ADR-087 slice 6) as a commitment: an instance that cannot be built late (slot children,
-  behavior, form role, context read, size observation) is the codegen error `TESSERA_LAZY_INELIGIBLE`, which names the
-  instance, the component and the reason, not a silent eager build. `mount="eager"` on the instance is the author's
+  a list, a behavior, a form role, size observation, a context or environment read, slot content, or a bare
+  element branch) is the codegen error `TESSERA_LAZY_INELIGIBLE`, which names the
+  instance, the component (when it has one) and the reason, not a silent eager build. `mount="eager"` on the instance is the author's
   explicit opt-out. The lowering marks every instance of a `lazy` binding (`ir::Node::lazy`, IR JSON `"lazy": true`,
   written only when set); a plain `import` carries no commitment.
   A layout route with an `Outlet` slot stays eager and only its leaf routes are lazy (ADR-121 decision 5). Limit of the

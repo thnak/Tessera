@@ -105,15 +105,19 @@ parent's pattern joined with its relative `path` (or its absolute `path`, which 
 parent's), an `index` route is its parent's own pattern, and a pathless layout shares its parent's
 pattern. A route with children is a layout: it lowers to `(p === "/a" || p === "/a/:id") && <Layout>
 {children}</Layout>`, shown for its own pattern (when it has a `path`) and every pattern beneath it, and
-each matching child is a bare conditional directly in the layout element's children (#1181; the layout's Slot may have conditional or list siblings, #1180). `<Outlet />` in the layout component lowers to its
+each matching child is a bare conditional directly in the layout element's children (#1181; the layout's Slot may have conditional or list siblings, #1180; no wrapper element is emitted — the general bare-conditional slot form is closed by #1162, and a conditional component instance or a bare list in slot content is the same branch-slot shape). `<Outlet />` in the layout component lowers to its
 `{children}` slot ([`jsx-subset-v1.md`](jsx-subset-v1.md) section on `Children`), so the layout is an
 ordinary component with `children: Children`; a pattern no row names shows nothing in the slot.
 
-**`lazy` route elements (ADR-121).** `lazy` is lazy initialization, not code loading: a route whose `element` is a
-`lazy` component is built on its first show (`mount="lazy"`), and one that cannot be built late is a named
-diagnostic (`TESSERA_LAZY_INELIGIBLE`) with the reason instead of a silent eager build. A layout with an `Outlet` slot stays eager;
+**`lazy` route elements (ADR-121).** `lazy` is lazy initialization, never code loading: a route whose `element` is a
+`lazy` component is built on its first show (`mount="lazy"`) as a commitment, and one that cannot be built late is a named
+error (`TESSERA_LAZY_INELIGIBLE`, [`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.4) with the
+reason instead of a silent eager build. The rewrite lowers a route to `tesseraRoutePattern === "/p" && <X />`, so a
+route element is an ordinary conditional branch and the same eligibility decides it; the route pattern itself needs
+no lazy-specific code. A route whose `element` is a bare element (`<View>`, not a component) is a bare element
+branch: `lazy` on it cannot defer anything and reports the same error. A layout with an `Outlet` slot stays eager;
 only its leaf routes are lazy. Today the layout's own slot-content routes are not built late yet (see
-[pending-ui-v1.md](pending-ui-v1.md) section 7), so `lazy` on those reports the diagnostic.
+[pending-ui-v1.md](pending-ui-v1.md) section 7), so `lazy` on those reports the error.
 
 A `className` on a non-spliced `Routes` (the component root, or an element in an expression) is kept on the wrapper `View` the rewrite emits, so the class reaches the DOM/class naming pass like any `View`'s (issue #1237). A spliced `Routes` (a direct child of an element) lowers to a `Fragment` with no box and refuses a `className` (section 3).
 
@@ -218,7 +222,7 @@ controller features; the service navigates on the stack they produce.
 - `tests/unit/appfw_router_service_tests.cpp` also covers the location observables (frame-boundary publish, one notification per frame, optional and encoded params, a cold deep link).
 - `tests/unit/shim_router_tests.cpp` also covers `Routes`/`Route` (one pattern-observable read, each rejected form) and the `NavLink` active state (one pathname read shared by several links, each rejected form), and
   `tests/unit/appfw_router_service_tests.cpp` the `pattern()` observable. It also covers `useLocation` (observable reads of the built-in service, rename, coexistence with `useNavigate`, each rejected form) and `Link`/`NavLink`: the `href` and Tab stop on the lowered node, an alias, and each rejected attribute.
-- `tests/unit/shim_router_nested_tests.cpp`: `useParams` (keyed reads, rename, each rejected form, a keyed accessor read without its key), nested/index/pathless routes and `Outlet`, each rejected nested form; `tests/unit/appfw_router_service_tests.cpp` also covers `param(key)`.
+- `tests/unit/shim_router_nested_tests.cpp`: `useParams` (keyed reads, rename, each rejected form, a keyed accessor read without its key), nested/index/pathless routes and `Outlet` (each matching branch a bare conditional directly in the layout's slot, issue #1162), each rejected nested form; `tests/unit/appfw_router_service_tests.cpp` also covers `param(key)`.
 - `tests/unit/codegen_router_shim_runtime_tests.cpp`: Routes, nested/index `Route`, `Outlet`, `NavLink`, `useLocation` and `useParams` compiled to C++ and driven over a real `NavRouterService` (`codegen_router_shim_emit` is the build-time front-end tool); the outlet context is also read below one and two intermediates (`Wrapper`, `DeepWrapper`/`DetailLabel`, issue #1187 item 2).
 - `tests/unit/appfw_navigation_guard_tests.cpp`: the blocker (held push, replace, pop_to and back, proceed, reset, latest wins, unguarded requests, release drops the held request, the `blocked` snapshot at the frame boundary), the service surface, the unload guard's terminate vote, and the query (parsed from a pushed path, `set_query` in place and bounded, duplicate policy); `tests/unit/shim_router_guards_tests.cpp`: `useBlocker`, `useSearchParams` and `Navigate` lowering and every rejected form; `codegen_router_shim_runtime_tests` also drives a Guard screen and a Redirect from TSX over a real controller, and (ADR-116) two keyed blockers releasing one at a time (`Dual`) and a typed and a defaulted query (`Filters`, `Paged`) clicked and read back over it.
 - `tests/unit/jsx_diagnostics_cases.hpp`: a fixture per `TESSERA_SHIM_*` code and the golden.
