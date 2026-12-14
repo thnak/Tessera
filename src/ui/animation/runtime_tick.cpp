@@ -7,6 +7,7 @@
 // runtime_events.cpp took for the event half).
 
 #include "composition_apply.hpp"
+#include "runtime_scroll.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 
@@ -176,9 +177,13 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     finished_entries_.clear();
     finished_callbacks_.clear();
     if (!std::isfinite(dt) || dt < 0.0) {
+        // A scrubbed entry keeps the loop awake only while its progress is moving (see the wake
+        // rule in the advance loop); with no usable step there is nothing to derive from, so a
+        // bound entry wakes exactly when its epoch differs from the one it last sampled at.
         result.keep_awake =
-            std::any_of(entries_.begin(), entries_.end(),
-                        [this](const AnimationEntry& entry) { return !frozen(entry); });
+            std::any_of(entries_.begin(), entries_.end(), [this](const AnimationEntry& entry) {
+                return entry.timeline != nullptr ? scroll_progress_moved(entry) : !frozen(entry);
+            });
         return;
     }
 
@@ -190,6 +195,20 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     finished_slots.clear();
     for (std::size_t slot = 0; slot < entries_.size(); ++slot) {
         AnimationEntry& entry = entries_[slot];
+        if (entry.timeline != nullptr) {
+            // Scroll-driven (issue #1721, docs/design/animation-runtime.md section 18): the
+            // elapsed time derives from the timeline's progress, never from `dt`, and the entry
+            // never finishes by clock — it stays active while bound so scrubbing backwards
+            // re-samples earlier values instead of trapping in `fills_`. A paused entry is frozen:
+            // play-state wins, so progress changes are ignored until resume, when the next tick
+            // jumps straight to the current progress. Scrubbed entries emit no progress events:
+            // elapsed is not monotone, so Start/Iteration/End have no meaning for them.
+            if (frozen(entry)) {
+                continue;
+            }
+            derive_scroll_elapsed(entry);
+            continue;
+        }
         if (frozen(entry)) {
             continue;
         }
@@ -275,8 +294,23 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     }
     result.samples.resize(emitted);
 
-    result.keep_awake = std::any_of(entries_.begin(), entries_.end(),
-                                    [this](const AnimationEntry& entry) { return !frozen(entry); });
+    // Wake rule (issue #1721): a scroll-driven entry keeps the loop awake only on ticks where its
+    // progress actually moved — a settled offset must let the pacer idle (the P19 wake
+    // discipline). Time-driven entries keep the original rule.
+    result.keep_awake =
+        std::any_of(entries_.begin(), entries_.end(), [this](const AnimationEntry& entry) {
+            return entry.timeline != nullptr ? scroll_progress_moved(entry) : !frozen(entry);
+        });
+}
+
+bool AnimationRuntime::scroll_progress_moved(const AnimationEntry& entry) const {
+    // Play-state wins: a paused (or suspend-frozen) scrub entry neither derives nor wakes, even
+    // though its stored epoch is now behind the timeline's. An unfrozen entry moved exactly when
+    // this tick's derive crossed an epoch boundary (see `derive_scroll_elapsed`).
+    if (frozen(entry)) {
+        return false;
+    }
+    return entry.timeline != nullptr && entry.timeline_epoch != entry.timeline_epoch_before;
 }
 
 } // namespace tessera::ui::animation

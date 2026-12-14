@@ -25,6 +25,7 @@ non-negative `dt`.
 | `ui/animation/keyframes.hpp` | Sample a `KeyframeBlock` at a given elapsed time, including direction, iterations, delay, and fill. |
 | `ui/animation/easing.hpp` | Linear, preset, cubic-bezier, and steps evaluation. |
 | `ui/animation/runtime.hpp` | Active entries, retained fills, pause/resume/stop/restart, completion callbacks, samples, wake state, dirty domains, reduced-motion timing. |
+| `ui/animation/scroll_timeline.hpp` | Scene-free scroll source: axis metrics in, clamped progress and a change epoch out (section 18). |
 | `ui/animation/animation_start.hpp` | Resolve keyframes by name and start parsed `AnimationSpec` values. |
 | `ui/animation/animation_style.hpp` | Parse computed style, start/ensure/sync style animations, apply play state. |
 | `ui/animation/transition_runtime.hpp` | Start matched transitions, diff computed styles, supersede target/property entries. |
@@ -33,6 +34,7 @@ non-negative `dt`.
 | `ui/animation/style_overlay.hpp` | Apply samples and tick results onto per-target `ComputedStyle`. |
 | `ui/animation/property_dirty.hpp` | Map declarations to style/layout/paint/render dirty domains. |
 | `ui/animation/loop_bridge.hpp` | Tick the runtime and request `RuntimeLoop` frames only when work remains. |
+| `src/ui/animation/runtime_scroll.cpp` | The scroll-timeline mapping: progress to elapsed, per tick (section 18). |
 
 ## 3. Data model
 
@@ -417,7 +419,8 @@ The tick result already contains the union of dirty domains from the post-callba
   `offset-path` and non-sRGB colour interpolation (section 17).
 - `animation-composition` across iterations and for lists other than `transform`, numbers, lengths
   and colours (section 17).
-- Scroll-driven animations.
+- Scroll-driven animations beyond the section 18 runtime seam: CSS `animation-timeline` parsing,
+  `view()` phases, and frame-pipeline wiring (issue #1721).
 - View transitions and shared elements.
 - Declarative `useAnimatedValue` code generation.
 - Runtime policy changes that retroactively clamp already-running animations.
@@ -514,3 +517,61 @@ for the whole run when either end is visible. Tests: `transition_behavior`.
 - Interpolation in `oklch`, `oklab`, `lab`, `lch` and `color-mix(in <space>)` between keyframes:
   depends on the colour work of #1309; `interpolate_color` stays sRGB.
 - Animating custom properties (#1307) and `will-change` (parse-only decision, #967, #1014).
+
+## 18. Scroll-driven entries (issue #1721, slice 1)
+
+The runtime's time source is no longer only the clock. An entry bound to a `ScrollTimeline`
+(`AnimationInput::timeline`, borrowed — the caller keeps it alive while the entry lives, the same
+pointer model as `property_registrations`) derives its elapsed time from the timeline's progress
+on every tick; `dt` never advances it. This section is the engine seam only: CSS
+`animation-timeline` parsing, `view()` phases, and frame-pipeline wiring are later slices.
+
+`ScrollTimeline` is scene-free: an axis (`X`/`Y`, default `Y`) plus per-axis offset/viewport/
+content floats. `progress()` is `offset / max(0, content - viewport)` clamped to `[0, 1]`; an
+extent that leaves nothing scrollable (or a poisoned, non-finite extent) yields `0`, and
+non-finite fields sanitize to `0` per field, mirroring the runtime's `sane_dt` discipline.
+Progress is a pure function of the stored floats (same inputs, bit-identical output, no clock
+reads), and `epoch()` increments only when the computed progress actually changes — the wake
+signal a scrub needs (no scene walk).
+
+**The mapping rule** (one multiplication, in `runtime_scroll.cpp`): progress spans the whole
+effect, delay included.
+
+- Finite iterations: `elapsed = progress * (delay + duration * iterations)`. Progress `0` is the
+  effect's start (the delay window, filled backwards when the fill mode asks); progress `1` is
+  its end. A negative delay shrinks the span — progress `0.5` with delay `-0.5` and duration `1`
+  is elapsed `0.25`, i.e. active time `0.75` — and while the raw total is not yet positive the
+  progress is pinned at elapsed `0`.
+- Infinite iterations: `elapsed = delay + progress * duration`. A finite `[0, 1]` progress
+  cannot span infinitely many iterations, so it scrubs the first iteration only.
+- A poisoned timing (non-finite delay/duration, NaN or negative iterations) collapses to elapsed
+  `0`; the result is clamped to `[0, ∞)` and never NaN.
+
+The derived elapsed feeds the unchanged `sample_keyframes_into`, so delay, direction (including
+alternate flips across iterations), fill and easing behave exactly as for a clock-driven entry.
+At progress `1` with a finite total the sample path's end branch applies (fill-forwards holds
+the final value; no fill emits nothing), and the entry stays active — see below.
+
+**Tick semantics for a bound entry:**
+
+- Never finishes by clock and never moves to `fills_` while bound: scrubbing backwards must
+  re-sample earlier values, which fill retention would break. At progress `1` it samples the end
+  state each tick while still bound. Unbinding is `stop()` (existing semantics, cancel reported).
+- No progress events: scrubbed entries emit no Start/Iteration/End (elapsed is not monotone, so
+  they are meaningless) — a pinned subset caveat. `report_progress` is never called for them, so
+  `started`/`iterations_reported` stay untouched.
+- Paused entries are frozen: progress changes are ignored (the cached sample re-emits, no wake);
+  on resume the next tick jumps straight to the current progress. Play-state wins, as in CSS.
+- Wake: `keep_awake` is true only on ticks where the derived progress actually moved (the epoch
+  crossed). A scroll storm wakes; a settled offset lets the pacer idle (the P19 wake discipline).
+  Time-driven entries keep the original rule.
+- `restart()` keeps the binding: it stamps the current epoch and the next tick re-derives the
+  elapsed time from the current progress.
+- Cache: a scrub entry re-samples every unfrozen tick (correct, and allocation-free per the P3
+  retained discipline — `sample_keyframes_into` reuses buffers in place). The settled-progress
+  cache-reuse optimization is deliberately skipped in this slice: correctness first, and the
+  `emit_sample` reuse condition interacts with composition (`Add`/`Accumulate` counts); a later
+  slice may add it behind `composition == Replace && epoch unchanged`.
+
+Tests: `scroll_timeline` (progress math, scrub/back-scrub vs `sample_keyframes` directly,
+wake, paused, delay/iteration mapping, the 0-allocation retained pin).

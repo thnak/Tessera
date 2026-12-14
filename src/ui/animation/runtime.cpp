@@ -31,6 +31,19 @@ bool is_opacity_only(const style::KeyframeBlock& keyframes) {
     return found;
 }
 
+// A restart of a scroll-driven entry keeps its timeline binding: the next tick re-derives the
+// elapsed time from the current progress (the `elapsed = 0` every restart path writes is
+// overwritten by that derive), so this only re-stamps the epoch the entry last sampled at —
+// otherwise the first post-restart tick would report a wake for a progress that did not move
+// after the restart (docs/design/animation-runtime.md section 18).
+void reset_scroll_epoch(AnimationEntry& entry) {
+    if (entry.timeline != nullptr) {
+        entry.timeline_epoch = entry.timeline->epoch();
+        entry.timeline_epoch_before = entry.timeline->epoch();
+        entry.timeline_progress = entry.timeline->progress();
+    }
+}
+
 void apply_reduced_motion(AnimationInput& input) {
     input.timing.delay = 0.0;
     input.timing.iterations = 1.0;
@@ -57,6 +70,11 @@ AnimationId AnimationRuntime::start(AnimationInput input) {
     entry.target = input.target;
     entry.keyframes = std::move(input.keyframes);
     entry.timing = input.timing;
+    entry.timeline = input.timeline;
+    if (entry.timeline != nullptr) {
+        entry.timeline_epoch = entry.timeline->epoch();
+        entry.timeline_progress = entry.timeline->progress();
+    }
     entry.on_complete = std::move(input.on_complete);
     entry.property = std::move(input.property);
     entry.paused = input.paused;
@@ -234,6 +252,7 @@ bool AnimationRuntime::restart_target_name(std::uint64_t target, style::Symbol n
             entry.elapsed = 0.0;
             entry.paused = false;
             reset_progress(entry);
+            reset_scroll_epoch(entry);
             clear_cache(entry);
             found = true;
         }
@@ -247,6 +266,7 @@ bool AnimationRuntime::restart_target_name(std::uint64_t target, style::Symbol n
         entry.elapsed = 0.0;
         entry.paused = false;
         reset_progress(entry);
+        reset_scroll_epoch(entry);
         clear_cache(entry);
         revived.push_back(std::move(entry));
         return true;
@@ -269,6 +289,7 @@ bool AnimationRuntime::restart(AnimationId id) {
         active->elapsed = 0.0;
         active->paused = false;
         reset_progress(*active);
+        reset_scroll_epoch(*active);
         clear_cache(*active);
         return true;
     }
@@ -281,6 +302,7 @@ bool AnimationRuntime::restart(AnimationId id) {
     settled->elapsed = 0.0;
     settled->paused = false;
     reset_progress(*settled);
+    reset_scroll_epoch(*settled);
     clear_cache(*settled);
     entries_.push_back(std::move(*settled));
     fills_.erase(settled);
