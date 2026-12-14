@@ -162,7 +162,7 @@ private:
     // action runner stops at the jump and reports the signal; an `If` passes it through, a
     // `ForEach` consumes break/continue (and charges the iteration it ran), and the handler
     // call absorbs a return. A malformed jump that reaches the top unabsorbed is an error.
-    enum class Flow { None, Break, Continue, Return };
+    enum class Flow : std::uint8_t { None, Break, Continue, Return };
 
     // Runs one action list; on a jump the list ends and `flow` says which.
     [[nodiscard]] std::expected<void, EvalError> run_flow(std::span<const ir::Action> actions,
