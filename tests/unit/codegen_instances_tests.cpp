@@ -71,18 +71,6 @@ std::string file_text(const std::vector<codegen::GeneratedFile>& files, std::str
     return {};
 }
 
-ir::Node* find_list_instance(ir::Node& node) {
-    if (node.kind == ir::NodeKind::Component && node.loop) {
-        return &node;
-    }
-    for (ir::Node& child : node.children) {
-        if (ir::Node* found = find_list_instance(child)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 void test_fixture_is_valid() {
     std::string codes;
     for (const ir::IrDiagnostic& diagnostic :
