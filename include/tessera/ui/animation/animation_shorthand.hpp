@@ -5,6 +5,7 @@
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/scroll_timeline.hpp"
+#include "tessera/ui/animation/view_timeline.hpp"
 
 #include <cstdint>
 #include <string>
@@ -18,6 +19,11 @@ enum class PlayState : std::uint8_t {
     Paused,
 };
 
+// Which timeline family an `animation-timeline` binding names (issue #1721 slices 2-3): `none`
+// is unbound (clock-driven), `scroll()` reads the pipeline's root-scroller pair, `view()` reads
+// the subject's own per-node timeline (cover range; `animation-range` is a later slice).
+enum class TimelineKind : std::uint8_t { None, Scroll, View };
+
 struct AnimationSpec {
     std::string name = "none";
     float duration = 0.0f;
@@ -28,11 +34,15 @@ struct AnimationSpec {
     PlayState play_state = PlayState::Running;
     Composition composition = Composition::Replace;
     Easing easing = Easing{EasingKind::CubicBezier, 0.25f, 0.1f, 0.25f, 1.0f};
-    // The `animation-timeline` binding of issue #1721 slice 2: `scroll(<axis>)` names the axis of
-    // the frame pipeline's root-scroller timeline this spec scrubs against (docs/design/
-    // animation-runtime.md section 18). Unbound (`false`) is `none`, the clock-driven default.
-    // The shorthand never sets it (the `animation` shorthand resets the timeline to `none`).
+    // The `animation-timeline` binding of issue #1721 slices 2-3 (docs/design/
+    // animation-runtime.md section 18): `kind` names the family (`None` is the clock-driven
+    // default), `axis` the axis for both bound families — for `scroll()` the axis numbers into
+    // the pipeline's root-scroller pair, for `view()` it selects which subject/scrollport
+    // extent the per-node producer reads. `timeline_bound` stays the derived unbound test the
+    // slice-2 consumers use (`kind != None`). The shorthand never sets any of it (the
+    // `animation` shorthand resets the timeline to `none`).
     ScrollAxis timeline_axis = ScrollAxis::Y;
+    TimelineKind timeline_kind = TimelineKind::None;
     bool timeline_bound = false;
 };
 
@@ -48,12 +58,15 @@ AnimationParseResult parse_animation_longhands(
     std::string_view delays, std::string_view iteration_counts, std::string_view directions,
     std::string_view fill_modes, std::string_view play_states, std::string_view timelines = "");
 
-// Parses one `animation-timeline` list item of the slice-2 subset (issue #1721): `none`, `scroll()`
-// (the block axis), `scroll(x)` or `scroll(y)`. The scroll axis is written to the out parameters
-// only on success. `block`/`inline` and every other timeline form (`view()`, a named timeline)
-// are unsupported in this subset and fail, which invalidates the whole animation list exactly like
-// any other bad longhand value. The frame-pipeline binding rule lives in docs/design/
-// animation-runtime.md section 18.
-bool parse_animation_timeline(std::string_view text, ScrollAxis& axis, bool& bound);
+// Parses one `animation-timeline` list item of the slices 2-3 subset (issue #1721): `none`,
+// `scroll()` (the block axis), `scroll(x)` / `scroll(y)`, `view()` (the block axis), `view(x)` /
+// `view(y)`, and the logical spellings `view(block)` == Y / `view(inline)` == X (the engine is
+// writing-mode-free, so block/inline map to the physical axes; `scroll(block|inline)` stays
+// rejected — its grammar is unchanged by this slice). The out parameters are written only on
+// success. Every other timeline form (a named timeline, `timeline-scope`, malformed arguments)
+// fails, which invalidates the whole animation list exactly like any other bad longhand value.
+// The frame-pipeline binding rule lives in docs/design/animation-runtime.md section 18.
+bool parse_animation_timeline(std::string_view text, ScrollAxis& axis, bool& bound,
+                              TimelineKind& kind);
 
 } // namespace tessera::ui::animation

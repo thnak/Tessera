@@ -2464,6 +2464,20 @@ target_link_libraries(scroll_css_tests PRIVATE tessera_frame tessera_runtime)
 
 add_test(NAME scroll_css COMMAND scroll_css_tests)
 
+add_executable(view_timeline_tests
+    view_timeline_tests.cpp)
+
+target_link_libraries(view_timeline_tests PRIVATE tessera_animation)
+
+add_test(NAME view_timeline COMMAND view_timeline_tests)
+
+add_executable(view_css_tests
+    view_css_tests.cpp)
+
+target_link_libraries(view_css_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME view_css COMMAND view_css_tests)
+
 add_executable(animation_pause_tests
     animation_pause_tests.cpp)
 

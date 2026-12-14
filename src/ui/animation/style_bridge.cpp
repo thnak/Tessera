@@ -49,7 +49,8 @@ bool has_duration(const std::vector<TransitionSpec>& transitions) {
 void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBridgeFn compute,
                             void* context, const std::vector<style::KeyframeBlock>& keyframes,
                             const AnimationCallback& on_complete, std::uint64_t generation,
-                            StyleBridgeResult& result, ScrollTimelinePair timelines) {
+                            StyleBridgeResult& result, TimelineBinding timelines,
+                            ViewTimelineFn resolve_view, void* view_context) {
     if (!node.rendered()) {
         // A node outside the rendered tree is not animated: leaving or entering it re-establishes
         // the baseline rather than animating the change, which is what CSS does for `display: none`
@@ -120,8 +121,15 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         // declares. `animation-name` has an empty registry initial value, so a node without a
         // declaration parses to an empty desired list and this is a no-op in the common case.
         if (!keyframes.empty()) {
-            const StyleAnimationSync sync = sync_style_animations(
-                runtime, node.id(), current, keyframes, on_complete, timelines);
+            TimelineBinding binding = timelines;
+            if (binding.view.x == nullptr && binding.view.y == nullptr && resolve_view != nullptr) {
+                // The per-node owner answers this node's axis pair (creating it on first ask, so
+                // the borrowed `ScrollTimeline*` an entry keeps is stable); with no resolver the
+                // pair stays null and `view()` specs stay clock-driven.
+                binding.view = resolve_view(view_context, node.id());
+            }
+            const StyleAnimationSync sync =
+                sync_style_animations(runtime, node.id(), current, keyframes, on_complete, binding);
             result.animations_started += sync.started;
             result.animations_stopped += sync.stopped;
             result.ids.insert(result.ids.end(), sync.ids.begin(), sync.ids.end());
@@ -137,7 +145,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
 
     for (const auto& child : node.live_children()) {
         sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result,
-                  timelines);
+                  timelines, resolve_view, view_context);
     }
 }
 
@@ -145,8 +153,8 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
                                            std::span<const Node* const> roots,
                                            StyleBridgeFn compute, void* context,
                                            const std::vector<style::KeyframeBlock>& keyframes,
-                                           AnimationCallback on_complete,
-                                           ScrollTimelinePair timelines) {
+                                           AnimationCallback on_complete, TimelineBinding timelines,
+                                           ViewTimelineFn resolve_view, void* view_context) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -163,7 +171,7 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
         }
         if (reachable) {
             sync_node(runtime, *root, compute, context, keyframes, on_complete, generation, result,
-                      timelines);
+                      timelines, resolve_view, view_context);
         }
     }
     return result;
@@ -172,7 +180,8 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
 StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
                                     StyleBridgeFn compute, void* context,
                                     const std::vector<style::KeyframeBlock>& keyframes,
-                                    AnimationCallback on_complete, ScrollTimelinePair timelines) {
+                                    AnimationCallback on_complete, TimelineBinding timelines,
+                                    ViewTimelineFn resolve_view, void* view_context) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -183,7 +192,7 @@ StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
     const std::uint64_t generation = ++generation_;
     idle_memo_.begin();
     sync_node(runtime, root, compute, context, keyframes, on_complete, generation, result,
-              timelines);
+              timelines, resolve_view, view_context);
     idle_memo_.sweep();
     for (auto it = previous_.begin(); it != previous_.end();) {
         if (it->second.generation != generation) {

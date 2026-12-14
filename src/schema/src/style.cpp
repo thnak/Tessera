@@ -270,8 +270,8 @@ constexpr StyleProperty kStyleProperties[] = {
     {"animation-fill-mode", StyleKind::Keyword, ""},
     {"animation-play-state", StyleKind::Keyword, ""},
     {"animation-timeline", StyleKind::List,
-     "comma-separated none or scroll() / scroll(x) / scroll(y); the grammar lives in "
-     "src/ui/animation"},
+     "comma-separated none or scroll() / scroll(x) / scroll(y) or view() / view(x) / view(y) / "
+     "view(block) / view(inline); the grammar lives in src/ui/animation"},
     {"animation", StyleKind::Keyword, "shorthand; the grammar lives in src/ui/animation"},
     {"transition-behavior", StyleKind::List, "comma-separated normal or allow-discrete"},
     {"transition-property", StyleKind::List, "comma-separated property names"},

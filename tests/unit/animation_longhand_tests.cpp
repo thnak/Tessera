@@ -15,6 +15,7 @@ using tessera::ui::animation::FillMode;
 using tessera::ui::animation::parse_animation_longhands;
 using tessera::ui::animation::PlayState;
 using tessera::ui::animation::ScrollAxis;
+using tessera::ui::animation::TimelineKind;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -192,19 +193,35 @@ int main() {
                 "absent timeline stays unbound")) {
         return 16;
     }
+    // Issue #1721 slice 3: `view()` binds the subject's own cover timeline; the logical
+    // spellings map block->Y / inline->X (writing-mode-free engine), list cycles like scroll().
+    const auto views = parse("a, b, c, d", "", "", "", "", "", "", "",
+                             "view(), view(x), view(block), view(inline)");
+    if (!expect(views.ok && views.animations.size() == 4, "view list count") ||
+        !expect(views.animations[0].timeline_kind == TimelineKind::View &&
+                    views.animations[0].timeline_axis == ScrollAxis::Y,
+                "view() binds Y view") ||
+        !expect(views.animations[1].timeline_kind == TimelineKind::View &&
+                    views.animations[1].timeline_axis == ScrollAxis::X,
+                "view(x) binds X view") ||
+        !expect(views.animations[2].timeline_axis == ScrollAxis::Y, "view(block) is Y") ||
+        !expect(views.animations[3].timeline_axis == ScrollAxis::X, "view(inline) is X")) {
+        return 17;
+    }
     // Unsupported forms reject the whole declaration, like every other bad longhand value:
-    // `view()`, a named timeline, the logical axes, and an unknown axis or function.
-    if (!expect(invalid("a", "", "", "", "", "", "", "", "view()"), "view() rejected") ||
-        !expect(invalid("a", "", "", "", "", "", "", "", "--hero"), "named timeline rejected") ||
+    // a named timeline, `scroll(block|inline)` (grammar unchanged), and malformed arguments.
+    if (!expect(invalid("a", "", "", "", "", "", "", "", "--hero"), "named timeline rejected") ||
+        !expect(invalid("a", "", "", "", "", "", "", "", "view(z)"), "bad view axis rejected") ||
+        !expect(invalid("a", "", "", "", "", "", "", "", "view"), "bare view rejected") ||
         !expect(invalid("a", "", "", "", "", "", "", "", "scroll(block)"),
                 "scroll(block) rejected") ||
         !expect(invalid("a", "", "", "", "", "", "", "", "scroll(inline)"),
                 "scroll(inline) rejected") ||
         !expect(invalid("a", "", "", "", "", "", "", "", "scroll(z)"), "bad axis rejected") ||
         !expect(invalid("a", "", "", "", "", "", "", "", "scroll"), "bare scroll rejected") ||
-        !expect(invalid("a, b", "", "", "", "", "", "", "", "scroll(), view()"),
+        !expect(invalid("a, b", "", "", "", "", "", "", "", "scroll(y), --hero"),
                 "one bad timeline rejects the list")) {
-        return 17;
+        return 18;
     }
 
     tessera::testing::out() << "animation_longhand: ok\n";

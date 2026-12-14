@@ -13,6 +13,7 @@ add_library(tessera_frame STATIC
     # The root-scroller timeline producer and the spring tick half (issue #1721 slice 2), split
     # for the same reason.
     frame_scroll_timeline.cpp
+    frame_view_timeline.cpp
     frame_pipeline_springs.cpp
     frame_style_sync.cpp
     interpolation.cpp

@@ -95,7 +95,7 @@ std::vector<AnimationId> start_style_animations(AnimationRuntime& runtime, std::
                                                 const style::ComputedStyle& style,
                                                 const std::vector<style::KeyframeBlock>& keyframes,
                                                 AnimationCallback on_complete,
-                                                ScrollTimelinePair timelines) {
+                                                TimelineBinding timelines) {
     const AnimationParseResult parsed = parse_style_animations(style);
     if (!parsed.ok) {
         return {};
@@ -108,7 +108,7 @@ std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std:
                                                  const style::ComputedStyle& style,
                                                  const std::vector<style::KeyframeBlock>& keyframes,
                                                  AnimationCallback on_complete,
-                                                 ScrollTimelinePair timelines) {
+                                                 TimelineBinding timelines) {
     const AnimationParseResult parsed = parse_style_animations(style);
     if (!parsed.ok) {
         return {};
@@ -133,8 +133,14 @@ std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std:
                     break;
                 }
             }
-            const ScrollTimeline* expected_timeline =
-                spec.timeline_bound ? timeline_for_axis(timelines, spec.timeline_axis) : nullptr;
+            const ScrollTimeline* expected_timeline = nullptr;
+            if (spec.timeline_kind == TimelineKind::Scroll) {
+                expected_timeline = timeline_for_axis(timelines.scroll, spec.timeline_axis);
+            } else if (spec.timeline_kind == TimelineKind::View) {
+                if (const ViewTimeline* view = view_for_axis(timelines.view, spec.timeline_axis)) {
+                    expected_timeline = view->timeline();
+                }
+            }
             const bool timeline_matches =
                 running != nullptr && running->timeline == expected_timeline;
             if (running != nullptr && !timeline_matches) {
@@ -206,8 +212,7 @@ std::size_t apply_style_play_state(AnimationRuntime& runtime, std::uint64_t targ
 StyleAnimationSync sync_style_animations(AnimationRuntime& runtime, std::uint64_t target,
                                          const style::ComputedStyle& style,
                                          const std::vector<style::KeyframeBlock>& keyframes,
-                                         AnimationCallback on_complete,
-                                         ScrollTimelinePair timelines) {
+                                         AnimationCallback on_complete, TimelineBinding timelines) {
     StyleAnimationSync result;
     const AnimationParseResult parsed = parse_style_animations(style);
     if (!parsed.ok) {

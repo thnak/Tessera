@@ -518,76 +518,82 @@ for the whole run when either end is visible. Tests: `transition_behavior`.
   depends on the colour work of #1309; `interpolate_color` stays sRGB.
 - Animating custom properties (#1307) and `will-change` (parse-only decision, #967, #1014).
 
-## 18. Scroll-driven entries (issue #1721, slices 1-2)
+## 18. Scroll-driven entries (issue #1721, slices 1-3)
 
 The runtime's time source is no longer only the clock. An entry bound to a `ScrollTimeline`
-(`AnimationInput::timeline`, borrowed — the caller keeps it alive while the entry lives, the same
-pointer model as `property_registrations`) derives its elapsed time from the timeline's progress
-on every tick; `dt` never advances it. Slice 2 wires CSS `animation-timeline: scroll()` to it
-(`view()`, named timelines and per-ancestor scrollers are later slices).
+(`AnimationInput::timeline`, borrowed like `property_registrations`) derives its elapsed time from
+the timeline's progress on every tick; `dt` never advances it. Slice 2 wires `scroll()`; slice 3
+adds `view()` (per-subject cover) on the same machinery. Named timelines, `timeline-scope` and
+`animation-range` remain later slices.
 
-`ScrollTimeline` is scene-free: an axis (`X`/`Y`, default `Y`) plus per-axis offset/viewport/
-content floats. `progress()` is `offset / max(0, content - viewport)` clamped to `[0, 1]`; an
-extent that leaves nothing scrollable (or a poisoned, non-finite extent) yields `0`, and
-non-finite fields sanitize to `0` per field, mirroring the runtime's `sane_dt` discipline.
-Progress is a pure function of the stored floats (same inputs, bit-identical output, no clock
-reads), and `epoch()` increments only when the computed progress actually changes — the wake
-signal a scrub needs (no scene walk).
+`ScrollTimeline` is scene-free: an axis plus per-axis offset/viewport/content floats.
+`progress()` is `offset / max(0, content - viewport)` clamped to `[0, 1]` (unscrollable or
+poisoned extents yield `0`; non-finite fields sanitize to `0`). Pure stored floats — bit-identical
+progress for identical inputs — and `epoch()` increments only on an actual progress change.
 
 **The mapping rule** (one multiplication, in `runtime_scroll.cpp`): progress spans the whole
 effect, delay included.
 
-- Finite iterations: `elapsed = progress * (delay + duration * iterations)`. Progress `0` is the
-  effect's start (the delay window, filled backwards when the fill mode asks); progress `1` is
-  its end. A negative delay shrinks the span — progress `0.5` with delay `-0.5` and duration `1`
-  is elapsed `0.25`, i.e. active time `0.75` — and while the raw total is not yet positive the
-  progress is pinned at elapsed `0`.
-- Infinite iterations: `elapsed = delay + progress * duration`. A finite `[0, 1]` progress
-  cannot span infinitely many iterations, so it scrubs the first iteration only.
-- A poisoned timing (non-finite delay/duration, NaN or negative iterations) collapses to elapsed
-  `0`; the result is clamped to `[0, ∞)` and never NaN.
+- Finite: `elapsed = progress * (delay + duration * iterations)` (0 = delay window, 1 = end;
+  a negative delay shrinks the span; a non-positive total pins at `0`).
+- Infinite: `elapsed = delay + progress * duration` (scrubs the first iteration only).
+- Poisoned timing collapses to elapsed `0`; clamped to `[0, ∞)`, never NaN.
 
-The derived elapsed feeds the unchanged `sample_keyframes_into`, so delay, direction (including
-alternate flips across iterations), fill and easing behave exactly as for a clock-driven entry.
-At progress `1` with a finite total the sample path's end branch applies (fill-forwards holds
-the final value; no fill emits nothing), and the entry stays active — see below.
+The derived elapsed feeds the unchanged `sample_keyframes_into`, so delay, direction, fill and
+easing behave exactly as for a clock-driven entry.
 
 **Tick semantics for a bound entry:**
 
-- Never finishes by clock and never moves to `fills_` while bound: scrubbing backwards must
-  re-sample earlier values, which fill retention would break. At progress `1` it samples the end
-  state each tick while still bound. Unbinding is `stop()` (existing semantics, cancel reported).
-- No progress events: scrubbed entries emit no Start/Iteration/End (elapsed is not monotone, so
-  they are meaningless) — a pinned subset caveat. `report_progress` is never called for them, so
-  `started`/`iterations_reported` stay untouched.
+- Never finishes by clock while bound (scrubbing back must re-sample); progress `1` samples the
+  end state each tick. Unbinding is `stop()`.
+- No progress events: scrubbed entries emit no Start/Iteration/End (elapsed is not monotone).
 - Paused entries are frozen: progress changes are ignored (the cached sample re-emits, no wake);
   on resume the next tick jumps straight to the current progress. Play-state wins, as in CSS.
-- Wake: `keep_awake` is true only on ticks where the derived progress actually moved (the epoch
-  crossed). A scroll storm wakes; a settled offset lets the pacer idle (the P19 wake discipline).
-  Time-driven entries keep the original rule.
-- `restart()` keeps the binding: it stamps the current epoch and the next tick re-derives the
-  elapsed time from the current progress.
-- Cache: a scrub entry re-samples every unfrozen tick (correct, and allocation-free per the P3
-  retained discipline — `sample_keyframes_into` reuses buffers in place). The settled-progress
-  cache-reuse optimization is deliberately skipped in this slice: correctness first, and the
-  `emit_sample` reuse condition interacts with composition (`Add`/`Accumulate` counts); a later
-  slice may add it behind `composition == Replace && epoch unchanged`.
+- Wake: `keep_awake` only on ticks where the derived progress actually moved (epoch crossed);
+  a settled offset lets the pacer idle (P19). `restart()` keeps the binding (re-stamps epoch).
+- Cache: a scrub entry re-samples every unfrozen tick (allocation-free per the P3 retained
+  discipline). The settled-progress cache-reuse optimization is deliberately skipped:
+  correctness first; `emit_sample` reuse interacts with composition counts.
 
 **Slice-2 wiring.** `parse_animation_longhands` accepts `none | scroll() | scroll(x) | scroll(y)`
-(list cycles over the names); `view()`, named timelines and `scroll(block|inline)` reject the whole
-animation list, like any bad longhand. The `animation` shorthand never carries a timeline (it resets
-to `none`). `AnimationSpec::{timeline_axis,timeline_bound}` carries the binding; `start_animation`
-resolves it through the borrowed `ScrollTimelinePair` (`timeline_for_axis`), so `scroll(x)` and
-`scroll(y)` scrub in one frame. The `FramePipeline` owns one timeline per axis
-(`frame_scroll_timeline.hpp`), synced from the shallowest registered scroll container under the
-scene root before every tick (floats only, no scene walk); with no container the timelines keep
-their metrics (progress `0` fresh). A restyle whose timeline no longer matches a running entry
-stops and restarts that entry. A settled scrub sample is `held` (like a settled fill), so the
-pipeline does not re-dirty its node or call `request_frame` for it. They outlive entries because
-they live in the pipeline while the runtime lives in the host whose `Impl` declares `animations`
-before `pipeline` (destruction is reverse-order), and entry borrowing follows that contract.
+(list cycles over the names); named timelines and `scroll(block|inline)` reject the whole list,
+like any bad longhand. The `animation` shorthand never carries a timeline (it resets to `none`).
+`AnimationSpec::{timeline_axis,timeline_bound}` carries the binding; `start_animation` resolves it
+through the borrowed `ScrollTimelinePair` (`timeline_for_axis`), so `scroll(x)` and `scroll(y)`
+scrub in one frame. The `FramePipeline` owns one timeline per axis (`frame_scroll_timeline.hpp`),
+synced from the shallowest registered scroll container under the scene root before every tick
+(floats only, no scene walk); with no container the timelines keep their metrics (progress `0`
+fresh). A restyle whose timeline no longer matches a running entry stops and restarts that entry.
+A settled scrub sample is `held` (like a settled fill), so the pipeline does not re-dirty its node
+or call `request_frame` for it. They outlive entries because they live in the pipeline while the
+runtime lives in the host whose `Impl` declares `animations` before `pipeline` (destruction is
+reverse-order), and entry borrowing follows that contract.
 
-Tests: `scroll_timeline` (progress math, scrub/back-scrub vs `sample_keyframes` directly,
-delay/iteration mapping), `scroll_timeline_wake` (wake, paused, the unusable-`dt` wake,
-0-allocation retained pin), `animation_longhand` (timeline lists) and `scroll_css` (both axes,
-pipeline scrub/settle/rebind).
+**Slice-3 wiring (`view()`).** Grammar adds `view() | view(x) | view(y) | view(block) |
+view(inline)`; the engine is writing-mode-free, so block/inline map to the physical Y/X axes
+(`scroll(block|inline)` grammar is unchanged and still rejected). `AnimationSpec::timeline_kind`
+(`None|Scroll|View`) rides beside `timeline_axis` (both kept for the slice-2 consumers);
+`TimelineBinding{scroll, view}` is the borrowed bundle every start/ensure/sync resolves through.
+`ViewTimeline` wraps one `ScrollTimeline` and feeds it synthetic cover metrics: with offset
+`s + v - a` (scrollport start + extent - subject start), viewport `v`, content `2v + t`, the
+wrapped rule yields cover progress `(e - a)/(v + t)` clamped to `[0, 1]` — 0 when the subject's
+start first meets the scrollport's end (A), 1 when its end leaves the scrollport's start (D).
+The pure phase algebra (`view_phase_progress`, CSS Scroll-Driven Animations 1) defines
+entry = A..B, contain = B..C, exit = C..D, entry-crossing = A..C, exit-crossing = B..D
+(B = subject end at scrollport end, C = subject start at scrollport start); an oversized subject
+collapses contain to a step at its B/C crossing, never NaN. Production binds Cover only:
+`animation-range` (needed to select entry/exit/contain ranges) stays a later slice.
+
+The `FramePipeline` owns one heap-stable ViewTimeline pair per animated node
+(`frame_view_timeline.hpp`, `unique_ptr`s so vector growth never moves a pair an entry borrows).
+The style bridge asks through a dedicated resolver (context = the pipeline); `sync_view_timelines`
+runs before the tick beside the root sync: it resolves the stored ids through the retained tree
+lookup, walks each subject's parent chain to its nearest scrollable ancestor (O(depth); none =>
+the root box as viewport in world coordinates), accumulates bounds in that ancestor's content
+space, and writes both axes. Reparenting is picked up next frame with no restyle. A node that no
+longer resolves is stopped (`stop_target`) BEFORE its pair is pruned; a parked (`!rendered()`)
+node freezes (progress and epoch untouched, samples held). Settled samples, wake and held
+discipline are identical to slice 2 (same epoch rule; pinned 0-allocation retained tick).
+
+Tests: `scroll_timeline`, `scroll_timeline_wake`, `animation_longhand`, `scroll_css`
+(slices 1-2), `view_timeline` (phase algebra) and `view_css` (pipeline scrub, rebind, removal).

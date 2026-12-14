@@ -5611,7 +5611,7 @@
     {
       "kind": "list",
       "name": "animation-timeline",
-      "note": "comma-separated none or scroll() / scroll(x) / scroll(y); the grammar lives in src/ui/animation"
+      "note": "comma-separated none or scroll() / scroll(x) / scroll(y) or view() / view(x) / view(y) / view(block) / view(inline); the grammar lives in src/ui/animation"
     },
     {
       "kind": "keyword",

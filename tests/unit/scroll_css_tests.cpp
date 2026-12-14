@@ -162,17 +162,28 @@ bool style_parse_tests() {
                 "timeline without a name starts nothing") &&
          ok;
 
-    // An unsupported timeline form invalidates the whole list at parse: nothing starts.
+    // Issue #1721 slice 3: `view()` parses and binds; with no view pair supplied the entry is
+    // clock-driven (the scene-free contract), while a named timeline still rejects the list.
     const ComputedStyle view_style = styled({{"animation-name", "scrub"},
                                              {"animation-duration", "1s"},
                                              {"animation-timing-function", "linear"},
                                              {"animation-timeline", "view()"}});
-    AnimationRuntime rejected;
-    ok = expect(start_style_animations(rejected, 4, view_style, blocks).empty() && rejected.empty(),
-                "unsupported timeline starts nothing") &&
+    AnimationRuntime viewed;
+    ok = expect(start_style_animations(viewed, 4, view_style, blocks).size() == 1 &&
+                    viewed.entries()[0].timeline == nullptr,
+                "view() without a pair stays clock-driven") &&
          ok;
-    ok = expect(sync_style_animations(rejected, 4, view_style, blocks).ok == false,
-                "unsupported timeline sync reports not-ok") &&
+    const ComputedStyle named_style = styled({{"animation-name", "scrub"},
+                                              {"animation-duration", "1s"},
+                                              {"animation-timing-function", "linear"},
+                                              {"animation-timeline", "--hero"}});
+    AnimationRuntime rejected;
+    ok =
+        expect(start_style_animations(rejected, 4, named_style, blocks).empty() && rejected.empty(),
+               "named timeline starts nothing") &&
+        ok;
+    ok = expect(sync_style_animations(rejected, 4, named_style, blocks).ok == false,
+                "named timeline sync reports not-ok") &&
          ok;
     return ok;
 }

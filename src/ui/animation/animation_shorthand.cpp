@@ -121,34 +121,48 @@ bool collect_list(std::string_view text, std::vector<std::string>& values) {
     return true;
 }
 
-// One `animation-timeline` item (issue #1721 slice 2 subset): `none`, `scroll()`, `scroll(x)` or
-// `scroll(y)`, case-insensitive, whitespace tolerated around the argument. `block`/`inline` are the
-// logical spellings of the same axes, but the engine is horizontal-writing-mode only and the axis
-// must also pick the physical metrics the pipeline syncs, so they stay unsupported and fail like
-// any other unknown timeline form (`view()`, a named timeline): the caller invalidates the whole
-// animation list, mirroring every other bad longhand value.
-bool parse_timeline_item(std::string_view text, ScrollAxis& axis, bool& bound) {
+// One `animation-timeline` item (issue #1721 slices 2-3): `none`, `scroll()`/`scroll(x)`/
+// `scroll(y)`, `view()`/`view(x)`/`view(y)` and the logical `view(block)`/`view(inline)`,
+// case-insensitive, whitespace tolerated around the argument. `scroll(block|inline)` keeps
+// rejecting (slice 2 grammar, unchanged here); for `view()` the engine is writing-mode-free, so
+// block/inline map to the physical Y/X axes the producer reads — documented in
+// docs/design/animation-runtime.md section 18. Every other form (a named timeline, malformed
+// arguments) fails: the caller invalidates the whole animation list, mirroring every other bad
+// longhand value.
+bool parse_timeline_item(std::string_view text, ScrollAxis& axis, bool& bound, TimelineKind& kind) {
     const std::string value = lower(trim(text));
     if (value == "none") {
         bound = false;
+        kind = TimelineKind::None;
         return true;
     }
-    constexpr std::string_view kPrefix = "scroll(";
-    if (!value.starts_with(kPrefix) || !value.ends_with(")")) {
+    TimelineKind family = TimelineKind::None;
+    std::string_view prefix;
+    if (value.starts_with("scroll(")) {
+        family = TimelineKind::Scroll;
+        prefix = "scroll(";
+    } else if (value.starts_with("view(")) {
+        family = TimelineKind::View;
+        prefix = "view(";
+    } else {
+        return false;
+    }
+    if (!value.ends_with(")")) {
         return false;
     }
     const std::string inner = lower(
-        trim(std::string_view(value).substr(kPrefix.size(), value.size() - kPrefix.size() - 1)));
+        trim(std::string_view(value).substr(prefix.size(), value.size() - prefix.size() - 1)));
     if (inner.empty()) {
         axis = ScrollAxis::Y;
-    } else if (inner == "x") {
+    } else if (inner == "x" || (family == TimelineKind::View && inner == "inline")) {
         axis = ScrollAxis::X;
-    } else if (inner == "y") {
+    } else if (inner == "y" || (family == TimelineKind::View && inner == "block")) {
         axis = ScrollAxis::Y;
     } else {
         return false;
     }
     bound = true;
+    kind = family;
     return true;
 }
 
@@ -297,8 +311,9 @@ AnimationParseResult parse_animation_list(std::string_view text) {
     return result;
 }
 
-bool parse_animation_timeline(std::string_view text, ScrollAxis& axis, bool& bound) {
-    return parse_timeline_item(text, axis, bound);
+bool parse_animation_timeline(std::string_view text, ScrollAxis& axis, bool& bound,
+                              TimelineKind& kind) {
+    return parse_timeline_item(text, axis, bound, kind);
 }
 
 AnimationParseResult parse_animation_longhands(
@@ -415,7 +430,7 @@ AnimationParseResult parse_animation_longhands(
         if (!timeline_values.empty()) {
             // The timeline list cycles over the names like every other longhand list (issue #1721).
             if (!parse_timeline_item(timeline_values[i % timeline_values.size()],
-                                     spec.timeline_axis, spec.timeline_bound)) {
+                                     spec.timeline_axis, spec.timeline_bound, spec.timeline_kind)) {
                 return fail();
             }
         }

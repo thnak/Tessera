@@ -26,7 +26,7 @@ const style::KeyframeBlock* find_keyframes(const std::vector<style::KeyframeBloc
 AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
                             const AnimationSpec& spec, const style::KeyframeBlock& keyframes,
                             AnimationCallback on_complete, const style::ComputedStyle* underlying,
-                            ScrollTimelinePair timelines) {
+                            TimelineBinding timelines) {
     if (spec.name.empty() || spec.name == "none" || keyframes.steps.empty() ||
         !std::isfinite(spec.duration) || spec.duration < 0.0f || !std::isfinite(spec.delay) ||
         std::isnan(spec.iterations) || spec.iterations <= 0.0) {
@@ -51,10 +51,16 @@ AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
     input.timing = timing;
     input.on_complete = std::move(on_complete);
     input.paused = spec.play_state == PlayState::Paused;
-    // The timeline binding (issue #1721 slice 2): a spec bound by `scroll(<axis>)` borrows the
-    // pair member for its axis; an unbound spec (or an empty pair) stays clock-driven.
-    input.timeline =
-        spec.timeline_bound ? timeline_for_axis(timelines, spec.timeline_axis) : nullptr;
+    // The timeline binding (issue #1721 slices 2-3): a `scroll(<axis>)` spec borrows the pair
+    // member for its axis, a `view(<axis>)` spec borrows the node's view timeline (its wrapped
+    // `ScrollTimeline`); an unbound spec (or an empty member) stays clock-driven.
+    if (spec.timeline_kind == TimelineKind::Scroll) {
+        input.timeline = timeline_for_axis(timelines.scroll, spec.timeline_axis);
+    } else if (spec.timeline_kind == TimelineKind::View) {
+        if (const ViewTimeline* view = view_for_axis(timelines.view, spec.timeline_axis)) {
+            input.timeline = view->timeline();
+        }
+    }
     if (spec.composition != Composition::Replace && underlying != nullptr) {
         // The underlying values at start: what an `add` or `accumulate` effect composes onto when
         // no earlier animation of the same property is running. The computed style is the
@@ -81,7 +87,7 @@ std::vector<AnimationId> start_animations(AnimationRuntime& runtime, std::uint64
                                           const std::vector<style::KeyframeBlock>& keyframes,
                                           AnimationCallback on_complete,
                                           const style::ComputedStyle* underlying,
-                                          ScrollTimelinePair timelines) {
+                                          TimelineBinding timelines) {
     std::vector<AnimationId> ids;
     for (const AnimationSpec& spec : specs) {
         const style::KeyframeBlock* block = find_keyframes(keyframes, spec.name);

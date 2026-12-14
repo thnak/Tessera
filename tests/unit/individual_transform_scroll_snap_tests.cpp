@@ -154,9 +154,10 @@ bool supports() {
                       supported(registry, "(scroll-snap-align: center)"),
                   "@supports follows the scroll-snap grammar") &&
            expect(!supported(registry, "(perspective: 100px)") &&
-                      !supported(registry, "(animation-timeline: view())") &&
-                      supported(registry, "(animation-timeline: scroll())"),
-                  "3D stays unsupported; scroll() timelines are supported (subset)");
+                      supported(registry, "(animation-timeline: view())") &&
+                      supported(registry, "(animation-timeline: scroll())") &&
+                      !supported(registry, "(animation-timeline: --hero)"),
+                  "3D stays unsupported; scroll()/view() timelines are supported (subset)");
 }
 
 } // namespace

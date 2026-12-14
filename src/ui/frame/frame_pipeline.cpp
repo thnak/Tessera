@@ -139,6 +139,10 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     // metrics sync lands before the tick (issue #1721 slice 2): the offset the user just moved
     // to is this frame's sample, never last frame's.
     sync_scroll_timelines(root);
+    // View-driven entries derive theirs from per-node subjects (issue #1721 slice 3): sync each
+    // stored pair from current geometry in the same breath, so a moved scroller (or a reparented
+    // subject) samples this frame, never last frame's.
+    sync_view_timelines(root);
     // Retained scratch (Campaign Phase 2, P3): the CSS runtime ticks into the pipeline's own
     // result buffer and the springs merge into it, so a steady frame allocates nothing for its
     // animation samples. `result.animation` borrows that buffer (see frame_types.hpp); the
