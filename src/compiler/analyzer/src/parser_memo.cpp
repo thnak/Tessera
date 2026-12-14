@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// `useMemo`/`useCallback` desugaring (ADR-066 item 1; block-body memo ADR-111 item 2). Split out of
-// `parser_component.cpp` when it reached the 500-line hard limit; the subject is the desugar, not
-// the component body around it.
+// `useMemo`/`useCallback` desugaring (ADR-066 item 1; block-body memo ADR-111 item 2, extended by
+// issue #1533 slice D with pure `if`/`else` control flow). Split out of `parser_component.cpp` when
+// it reached the 500-line hard limit; the subject is the desugar, not the component body around it.
 
 #include "hook_expansion_internal.hpp"
 #include "parser_internal.hpp"
@@ -12,6 +12,7 @@
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::jsx {
 namespace {
@@ -21,10 +22,13 @@ namespace {
 constexpr std::size_t kMaxFoldedNodes = 2048;
 
 // Counts nodes and records the arrow parameters of `expr`. Returns false on a node kind the fold
-// does not copy (JSX carries its own heights and bindings, so a memo that builds markup stays an
-// error rather than being half-inlined).
+// does not copy faithfully: JSX carries its own heights and bindings (so a memo that builds markup
+// stays an error rather than being half-inlined), and the shared clone drops an object spread base
+// and computed keys, so a value carrying either would be rewritten silently. Computed keys are
+// surveyed so their inner arrow parameters are recorded even though the refusal keeps them out.
 bool survey(const Expr& expr, std::size_t& nodes, std::set<std::string>& arrow_params) {
-    if (expr.kind == ExprKind::Jsx || ++nodes > kMaxFoldedNodes) {
+    if (expr.kind == ExprKind::Jsx || ++nodes > kMaxFoldedNodes || !expr.computed_keys.empty() ||
+        (expr.kind == ExprKind::Object && expr.spread_base != nullptr)) {
         return false;
     }
     for (const std::string& param : expr.params) {
@@ -40,6 +44,11 @@ bool survey(const Expr& expr, std::size_t& nodes, std::set<std::string>& arrow_p
             return false;
         }
     }
+    for (const ExprPtr& key : expr.computed_keys) {
+        if (key && !survey(*key, nodes, arrow_params)) {
+            return false;
+        }
+    }
     return expr.spread_base == nullptr || survey(*expr.spread_base, nodes, arrow_params);
 }
 
@@ -47,13 +56,19 @@ bool survey(const Expr& expr, std::size_t& nodes, std::set<std::string>& arrow_p
 // of the initializer, not of the read: a diagnostic or an editor reference on the folded expression
 // then points at text that spells the name it shows (the shared hook-expansion substitution
 // restamps the use site, which suits generated code but not a span the index checks against the
-// source).
+// source). An inner arrow that binds `name` shadows it for its whole body, so the substitution
+// stops there; the top-level shadow refusal in `fold_block_memo` covers the common case, and this
+// stop keeps a nested arrow from being rewritten under a parameter it binds.
 void inline_local(ExprPtr& slot, const std::string& name, const Expr& initializer) {
     if (!slot) {
         return;
     }
     if (slot->kind == ExprKind::Identifier && slot->text == name) {
         slot = internal::clone_expr(initializer);
+        return;
+    }
+    if (slot->kind == ExprKind::Arrow &&
+        std::find(slot->params.begin(), slot->params.end(), name) != slot->params.end()) {
         return;
     }
     for (ExprPtr& operand : slot->operands) {
@@ -85,84 +100,212 @@ std::uint32_t refresh_height(Expr& expr) {
     return expr.height;
 }
 
-// A guard clause: `if (c) { return a; }` with no `else`, the one control-flow form a memo body may
-// hold (ADR-111 item 2). It folds into a conditional over the rest of the body.
-bool is_guard_return(const Expr* statement) {
-    if (statement == nullptr || statement->kind != ExprKind::If ||
-        statement->operands.size() != 2 || !statement->operands[0] || !statement->operands[1]) {
+// Whether a freshly substituted value stays inside the caps. The node count is re-surveyed after
+// every substitution, not only at the end, so a doubling chain is refused at the link that crosses
+// the cap instead of after its (exponential) full expansion has been allocated.
+bool within_caps(const Expr& expr, std::size_t max_depth) {
+    if (refresh_height(const_cast<Expr&>(expr)) > max_depth) {
         return false;
     }
-    const Expr& block = *statement->operands[1];
-    return block.kind == ExprKind::Block && block.operands.size() == 1 && block.operands[0] &&
-           block.operands[0]->kind == ExprKind::Return && block.operands[0]->operands.size() == 1 &&
-           block.operands[0]->operands[0] != nullptr;
+    std::size_t nodes = 0;
+    std::set<std::string> ignored;
+    return survey(expr, nodes, ignored);
 }
 
-// `() => { const a = <E1>; const b = <E2>; return <R>; }` as the one expression `<R>` with `b` then
-// `a` inlined. Substituting in reverse order lets a later local read an earlier one. The fold
-// refuses (null) when it could change meaning or size: a statement other than `const` before the
-// final `return`, a repeated local, a local that an inner arrow parameter shadows (the shared
-// substitution does not model that shadowing), markup, or a result over the node and depth caps.
+// One `const` local of a memo block: its name and the value it stands for, with every local in
+// scope at its declaration already substituted into it.
+struct FoldLocal {
+    std::string name;
+    ExprPtr value;
+};
+
+using StatementList = std::vector<const Expr*>;
+
+// The expression a statement list folds to, or null when it is not a pure return list. `env`
+// holds the locals already in scope, oldest first; a guard or branch folds against a copy of the
+// environment visible at the `if`, so a local declared inside one branch is visible only there.
+// A name may not repeat: the substitution model has one value per name, so a second declaration
+// would make every later read ambiguous. Statements after a `return`, or after a both-returning
+// `if`/`else`, are unreachable and refused rather than skipped, because folding them away silently
+// would hide a dead setter call the author believes runs.
+ExprPtr fold_block(const StatementList& statements, std::vector<FoldLocal>& env,
+                   std::set<std::string>& arrow_params, std::size_t max_depth);
+
+// Folds one branch body. A `Block` wraps `if` branches (the parser normalizes a bare statement into
+// a one-statement block); an `else if` chain nests the `If` itself as the else operand, which is
+// a one-statement list. Either way the branch folds over a copy of the visible environment.
+ExprPtr fold_branch(const Expr& branch, const std::vector<FoldLocal>& prefix,
+                    std::set<std::string>& arrow_params, std::size_t max_depth) {
+    std::vector<FoldLocal> env;
+    env.reserve(prefix.size());
+    for (const FoldLocal& local : prefix) {
+        env.push_back(FoldLocal{local.name, internal::clone_expr(*local.value)});
+    }
+    if (branch.kind == ExprKind::If) {
+        return fold_block(StatementList{&branch}, env, arrow_params, max_depth);
+    }
+    if (branch.kind != ExprKind::Block) {
+        return nullptr;
+    }
+    StatementList statements;
+    statements.reserve(branch.operands.size());
+    for (const ExprPtr& statement : branch.operands) {
+        statements.push_back(statement.get());
+    }
+    return fold_block(statements, env, arrow_params, max_depth);
+}
+
+ExprPtr fold_block(const StatementList& statements, std::vector<FoldLocal>& env,
+                   std::set<std::string>& arrow_params, std::size_t max_depth) {
+    for (std::size_t i = 0; i < statements.size(); ++i) {
+        const Expr* statement = statements[i];
+        if (statement == nullptr) {
+            return nullptr;
+        }
+        if (statement->kind == ExprKind::Const) {
+            // `const [a, b] = ...` (array pattern) and a missing value have no one-value form.
+            if (!statement->array_pattern.empty() || statement->operands.size() != 1 ||
+                !statement->operands[0]) {
+                return nullptr;
+            }
+            std::size_t nodes = 0;
+            if (!survey(*statement->operands[0], nodes, arrow_params)) {
+                return nullptr;
+            }
+            for (const FoldLocal& local : env) {
+                if (local.name == statement->text) {
+                    return nullptr;
+                }
+            }
+            ExprPtr value = internal::clone_expr(*statement->operands[0]);
+            // Substitute the locals in scope now, newest first, so a read of an earlier local
+            // resolves to that local's value rather than to a name the fold is about to drop.
+            for (std::size_t j = env.size(); j-- > 0;) {
+                inline_local(value, env[j].name, *env[j].value);
+            }
+            if (!within_caps(*value, max_depth)) {
+                return nullptr;
+            }
+            env.push_back(FoldLocal{statement->text, std::move(value)});
+            continue;
+        }
+        if (statement->kind == ExprKind::Return) {
+            if (i + 1 != statements.size() || statement->operands.size() != 1 ||
+                !statement->operands[0]) {
+                return nullptr;
+            }
+            std::size_t nodes = 0;
+            if (!survey(*statement->operands[0], nodes, arrow_params)) {
+                return nullptr;
+            }
+            ExprPtr value = internal::clone_expr(*statement->operands[0]);
+            for (std::size_t j = env.size(); j-- > 0;) {
+                inline_local(value, env[j].name, *env[j].value);
+            }
+            return within_caps(*value, max_depth) ? std::move(value) : nullptr;
+        }
+        if (statement->kind == ExprKind::If) {
+            if (statement->operands.size() < 2 || statement->operands.size() > 3 ||
+                !statement->operands[0] || !statement->operands[1] ||
+                (statement->operands.size() == 3 && !statement->operands[2])) {
+                return nullptr;
+            }
+            std::size_t nodes = 0;
+            if (!survey(*statement->operands[0], nodes, arrow_params)) {
+                return nullptr;
+            }
+            ExprPtr condition = internal::clone_expr(*statement->operands[0]);
+            for (std::size_t j = env.size(); j-- > 0;) {
+                inline_local(condition, env[j].name, *env[j].value);
+            }
+            if (!within_caps(*condition, max_depth)) {
+                return nullptr;
+            }
+            if (statement->operands.size() == 2) {
+                // A guard: `if (c) { ... return a; }` with no `else` is `c ? a : <rest>`. The
+                // then-branch must return on this path, and the rest of the block must still
+                // produce the value the guard did not.
+                if (i + 1 == statements.size()) {
+                    return nullptr;
+                }
+                ExprPtr taken = fold_branch(*statement->operands[1], env, arrow_params, max_depth);
+                if (!taken) {
+                    return nullptr;
+                }
+                StatementList rest(statements.begin() + static_cast<std::ptrdiff_t>(i + 1),
+                                   statements.end());
+                ExprPtr tail = fold_block(rest, env, arrow_params, max_depth);
+                if (!tail) {
+                    return nullptr;
+                }
+                auto choice = std::make_unique<Expr>();
+                choice->kind = ExprKind::Conditional;
+                choice->span = statement->span;
+                choice->operands.push_back(std::move(condition));
+                choice->operands.push_back(std::move(taken));
+                choice->operands.push_back(std::move(tail));
+                return within_caps(*choice, max_depth) ? std::move(choice) : nullptr;
+            }
+            // `if`/`else` where both branches return: `c ? <then> : <else>`. Each branch folds
+            // against the environment visible at the `if`; a branch that falls through refuses,
+            // because the value the tail needs has no expression form.
+            ExprPtr taken = fold_branch(*statement->operands[1], env, arrow_params, max_depth);
+            if (!taken) {
+                return nullptr;
+            }
+            ExprPtr other = fold_branch(*statement->operands[2], env, arrow_params, max_depth);
+            if (!other) {
+                return nullptr;
+            }
+            auto choice = std::make_unique<Expr>();
+            choice->kind = ExprKind::Conditional;
+            choice->span = statement->span;
+            choice->operands.push_back(std::move(condition));
+            choice->operands.push_back(std::move(taken));
+            choice->operands.push_back(std::move(other));
+            if (!within_caps(*choice, max_depth)) {
+                return nullptr;
+            }
+            // Statements after a both-returning `if`/`else` are unreachable; the fold refuses
+            // them rather than dropping them, exactly as after a `return`.
+            return i + 1 == statements.size() ? std::move(choice) : nullptr;
+        }
+        // Any other statement — an expression statement (a setter or service call), a loop, `try`,
+        // a `switch`, a bare inner block — keeps the refusal. `let`/`var` never reaches here: the
+        // parser rejects them where a value is expected.
+        return nullptr;
+    }
+    // The block ended without a `return` the tail can use.
+    return nullptr;
+}
+
+// `() => { ... }` as the one expression the body computes, or null when the body is outside the
+// pure shapes issue #1533 slice D accepts: `const` locals, a final `return <expr>;`, and `if`
+// guards or `if`/`else` whose branches each end in a return (an `else if` chain recurses through
+// the nested `If`). Two refusals guard the substitution itself: a repeated local name, and a local
+// an inner arrow parameter shadows. The caps are re-checked on the folded result as a whole, so a
+// value built branch by branch is still bounded by node count and depth.
 ExprPtr fold_block_memo(const Expr& arrow, std::size_t max_depth) {
     if (!arrow.params.empty() || arrow.operands.empty()) {
         return nullptr;
     }
-    const std::size_t last = arrow.operands.size() - 1;
-    const Expr* ret = arrow.operands[last].get();
-    if (ret == nullptr || ret->kind != ExprKind::Return || ret->operands.size() != 1 ||
-        !ret->operands[0]) {
-        return nullptr;
+    StatementList statements;
+    statements.reserve(arrow.operands.size());
+    for (const ExprPtr& statement : arrow.operands) {
+        statements.push_back(statement.get());
     }
-    std::size_t nodes = 0;
+    std::vector<FoldLocal> env;
     std::set<std::string> arrow_params;
-    std::set<std::string> names;
-    for (std::size_t i = 0; i < last; ++i) {
-        const Expr* local = arrow.operands[i].get();
-        if (is_guard_return(local)) {
-            if (!survey(*local->operands[0], nodes, arrow_params) ||
-                !survey(*local->operands[1]->operands[0]->operands[0], nodes, arrow_params)) {
-                return nullptr;
-            }
-            continue;
-        }
-        if (local == nullptr || local->kind != ExprKind::Const || local->operands.size() != 1 ||
-            !local->operands[0] || !names.insert(local->text).second ||
-            !survey(*local->operands[0], nodes, arrow_params)) {
+    ExprPtr value = fold_block(statements, env, arrow_params, max_depth);
+    if (!value) {
+        return nullptr;
+    }
+    for (const FoldLocal& local : env) {
+        if (arrow_params.count(local.name) != 0) {
             return nullptr;
         }
     }
-    if (!survey(*ret->operands[0], nodes, arrow_params)) {
-        return nullptr;
-    }
-    for (const std::string& name : names) {
-        if (arrow_params.count(name) != 0) {
-            return nullptr;
-        }
-    }
-    ExprPtr value = internal::clone_expr(*ret->operands[0]);
-    for (std::size_t i = last; i-- > 0;) {
-        const Expr& local = *arrow.operands[i];
-        if (is_guard_return(&local)) {
-            // `if (c) return a;` before the tail is `c ? a : <tail>`.
-            auto choice = std::make_unique<Expr>();
-            choice->kind = ExprKind::Conditional;
-            choice->span = local.span;
-            choice->operands.push_back(internal::clone_expr(*local.operands[0]));
-            choice->operands.push_back(
-                internal::clone_expr(*local.operands[1]->operands[0]->operands[0]));
-            choice->operands.push_back(std::move(value));
-            value = std::move(choice);
-            continue;
-        }
-        inline_local(value, local.text, *local.operands[0]);
-    }
-    if (refresh_height(*value) > max_depth) {
-        return nullptr;
-    }
-    // Growth by repeated inlining is bounded by re-counting the result.
-    std::size_t result_nodes = 0;
-    std::set<std::string> ignored;
-    return survey(*value, result_nodes, ignored) ? std::move(value) : nullptr;
+    return within_caps(*value, max_depth) ? std::move(value) : nullptr;
 }
 
 } // namespace
@@ -211,9 +354,10 @@ void Parser::desugar_memo_or_callback(Statement& statement) {
         return;
     }
     // A memo with an expression body inlines that expression. A block body is a value only in the
-    // safe shape of ADR-111 (`const` locals then one `return`), which is folded into one expression
-    // so every later pass still sees an ordinary `const v = <PureExpr>;`; any other block is left
-    // alone. A callback keeps whatever body it has, because the arrow IS the handler.
+    // pure shapes of ADR-111 item 2 as extended by slice D (`const` locals, a final `return`, and
+    // guards or both-returning `if`/`else`), which is folded into one expression so every later
+    // pass still sees an ordinary `const v = <PureExpr>;`; any other block is left alone. A
+    // callback keeps whatever body it has, because the arrow IS the handler.
     ExprPtr folded;
     if (memo) {
         if (wrapped->arrow_block_body) {

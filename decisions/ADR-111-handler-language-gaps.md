@@ -132,6 +132,17 @@ type is a new spelling later and not a change to this one), `V` any IR type exce
   over a map, numeric or enum key types, maps of maps, a map as a list-template source, and sharing the key index with
   `Set`.
 
+## Follow-up note (2026-12-14, issue #1533 slice D)
+
+Item 2's fold is extended, without changing its decision text above: an `if` guard (braced or a bare
+`return a;`, several in a row) folds to a conditional over the rest of the body, and an `if`/`else` whose
+branches each end in `return <PureExpr>;` (an `else if` chain recurses) folds to one conditional. Locals
+declared before the `if` are visible in both branches; a branch local is scoped to its branch. Everything the
+item already refused stays refused by the same code — loops included: loop-carried accumulation still needs
+a `forEach`-backed lowering (follow-up 2 below), not a fold. The normative statement is the subset spec
+section 7 Memo row and react-compat section 4.2; the suites are `lowering_block_memo`, `ir_eval_block_memo`,
+`block_memo_parity` and `scene_block_memo`.
+
 ## Follow-up (not built)
 
 1. Map iteration (`Object.entries`, `for...of` over a map), evaluator support, and `Set` sharing the key index.

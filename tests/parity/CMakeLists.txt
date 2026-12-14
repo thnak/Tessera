@@ -101,6 +101,34 @@ target_compile_definitions(handler_control_parity_tests PRIVATE
     TESSERA_PARITY_HANDLER_CONTROL_SAMPLE_DIR="${_parity_handler_control_sample_dir}")
 add_test(NAME handler_control_parity COMMAND handler_control_parity_tests)
 
+# Issue #1533 slice D: block-body `useMemo` fold (`if`/`else` branches). The generated base is
+# written into the build dir from Score.tsx (ADR-040); the developer class (its `bump` is the
+# C++ twin of the preview body over the folded conditional) is committed in the sample dir.
+set(_parity_block_memo_dir ${CMAKE_CURRENT_BINARY_DIR}/generated-block-memo)
+set(_parity_block_memo_sample_dir ${PROJECT_SOURCE_DIR}/samples/parity-block-memo)
+add_custom_command(
+    OUTPUT ${_parity_block_memo_dir}/Score.g.hpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_parity_block_memo_dir}
+    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+            --out ${_parity_block_memo_dir} --namespace parity_block_memo ${_parity_block_memo_sample_dir}/Score.tsx
+    DEPENDS tessera_codegen_cli ${_parity_block_memo_sample_dir}/Score.tsx
+            ${_parity_block_memo_sample_dir}/tessera.json ${_parity_block_memo_sample_dir}/score.css
+    COMMENT "Generating the block-memo parity sample base"
+    VERBATIM)
+
+add_library(tessera_parity_block_memo STATIC ${_parity_block_memo_sample_dir}/Score.cpp
+    ${_parity_block_memo_dir}/Score.g.hpp)
+target_include_directories(tessera_parity_block_memo PUBLIC ${_parity_block_memo_sample_dir}
+    ${_parity_block_memo_dir})
+target_link_libraries(tessera_parity_block_memo PUBLIC tessera_scene tessera_text_edit)
+
+add_executable(block_memo_parity_tests block_memo_parity_tests.cpp)
+target_link_libraries(block_memo_parity_tests PRIVATE
+    tessera_parity_runner tessera_parity_block_memo tessera_lowering tessera_ir_ids)
+target_compile_definitions(block_memo_parity_tests PRIVATE
+    TESSERA_PARITY_BLOCK_MEMO_SAMPLE_DIR="${_parity_block_memo_sample_dir}")
+add_test(NAME block_memo_parity COMMAND block_memo_parity_tests)
+
 # Browser input into the evaluator and state kept across edits (issue #168, P4). The test links the
 # preview driver the browser module exports rather than re-listing its sources, so the session under
 # test is the one the module runs; it is host-only for the same reason everything here is (the driver
@@ -136,4 +164,10 @@ if (TARGET tessera_scene_preview)
     add_executable(scene_handler_control_tests scene_handler_control_tests.cpp)
     target_link_libraries(scene_handler_control_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_handler_control COMMAND scene_handler_control_tests)
+
+    # Issue #1533 slice D: a branching block-body `useMemo` folded to one conditional, copied
+    # into state by a click handler in the preview session.
+    add_executable(scene_block_memo_tests scene_block_memo_tests.cpp)
+    target_link_libraries(scene_block_memo_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_block_memo COMMAND scene_block_memo_tests)
 endif ()
