@@ -11,6 +11,7 @@
 #include "tessera/appfw/permission_fake.hpp"
 #include "tessera/appfw/permission_service.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -40,7 +41,9 @@ inline void note_case(std::string_view name) {
 }
 
 // The whole deterministic stack for one case: a manual clock, a completion queue, the fake back end
-// and the service over them.
+// and the service over them. The update scheduler is in the fixture too, borrowed by the service
+// (and flushed by hand in the observable cases): it must outlive the service, exactly as the
+// completion queue does, so it is declared before it.
 struct Fixture {
     explicit Fixture(std::uint64_t declared = appfw::all_permissions_mask(),
                      std::size_t max_records = 16)
@@ -48,7 +51,8 @@ struct Fixture {
         appfw::PermissionConfig config;
         config.declared = declared;
         config.max_records = max_records;
-        service = std::make_unique<appfw::PermissionService>(config, backend, completions);
+        service =
+            std::make_unique<appfw::PermissionService>(config, backend, completions, scheduler);
     }
 
     // Pumps until the completion queue is empty, delivering due prompts first. Bounded, so a bug in
@@ -87,6 +91,7 @@ struct Fixture {
 
     runtime::ManualClock clock;
     runtime::CompletionQueue completions;
+    tessera::ui::UpdateScheduler scheduler;
     appfw::FakePermissionBackend backend;
     std::unique_ptr<appfw::PermissionService> service;
 };
