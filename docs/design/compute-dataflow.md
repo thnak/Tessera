@@ -48,7 +48,7 @@ only when their inputs change.
 | `SurfaceRenderer` (offscreen composite through the RHI, no fence wait) | **exists, not hosted** | `rendering/gpu/surface_renderer.hpp` |
 | RHI compute (1.16) and buffer-to-texture copy (1.17) | **exists** | `rhi/device.hpp`, [ADR-072](../../decisions/ADR-072-rhi-copy-buffer-to-texture.md) |
 | Camera and microphone behaviour contract and fake-device test list | **exists as spec** | [media-capture-v1.md](../specs/media-capture-v1.md) |
-| Long-running thread primitive, frame ring, latest-value mailbox, cross-thread observable publisher | **proposed** | section 4 |
+| Long-running thread primitive, frame ring, latest-value mailbox, cross-thread observable publisher | **exists (S1)** | `appfw/service_thread.hpp`, `appfw/spsc_ring.hpp`, `appfw/latest_mailbox.hpp`, `appfw/observable_publisher.hpp` (section 4) |
 | TSX `NativeSurface` intrinsic, surface host, redraw scheduling | **proposed (AF6 remainder)** | [native-render-surfaces.md](native-render-surfaces.md) |
 | External memory import/export in the RHI | **proposed** | section 5.3 |
 | Frame handle types (`ImageData`, `ImageHandle`, `ImageStore`, `FrameSource`) and `<Image>`/`<video>` sources | **proposed** | section 5.4 |
