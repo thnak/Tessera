@@ -187,6 +187,9 @@ private:
     // ADR-111: `[...a, x]` and the `forEach` handler loop (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_concat(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    // ADR-066 item 3: `list.filter(item => <bool>)` (evaluator_list.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_list_filter(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     // Issue #1625: `list.sort(...)`, pure and stable (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_sort(const ir::Expr& expr, const Scope& scope, std::size_t depth);

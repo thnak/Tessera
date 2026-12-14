@@ -5,6 +5,7 @@
 add_library(tessera_codegen STATIC
     src/binding_reads.cpp
     src/binding_reads_expr.cpp
+    src/binding_reads_list.cpp
     src/codegen.cpp
     src/emit_base.cpp
     src/emit_base_accessors.cpp
@@ -121,6 +122,7 @@ add_library(tessera_codegen STATIC
     src/interpolation.cpp
     src/interpolation_format.cpp
     src/value_ops.cpp
+    src/value_expr_type.cpp
     src/text_type_declared.cpp)
 
 target_include_directories(tessera_codegen

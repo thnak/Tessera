@@ -96,11 +96,10 @@ void test_board_map_and_reduce() {
     for (const ui::StateCell& cell : snapshot) {
         if (cell.name == "state::ids" && cell.is_list && cell.items.size() == 3) {
             saw_ids = true;
-            check(std::holds_alternative<int>(cell.items[0]) &&
-                      std::get<int>(cell.items[0]) == 3 &&
-                  std::holds_alternative<int>(cell.items[1]) &&
+            check(std::holds_alternative<int>(cell.items[0]) && std::get<int>(cell.items[0]) == 3 &&
+                      std::holds_alternative<int>(cell.items[1]) &&
                       std::get<int>(cell.items[1]) == 1 &&
-                  std::holds_alternative<int>(cell.items[2]) &&
+                      std::holds_alternative<int>(cell.items[2]) &&
                       std::get<int>(cell.items[2]) == 2,
                   "snapshot ids are the mapped row ids");
         }

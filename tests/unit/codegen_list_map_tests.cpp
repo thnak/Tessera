@@ -82,8 +82,9 @@ void test_shape(const std::map<std::string, std::string>& files) {
         return found == files.end() ? std::string() : found->second;
     };
     const std::string board = text("Board.g.hpp");
-    check(contains(board, "tessera::ui::map_list(state_rows_, [&](const auto& r) { return r.id; })"),
-          "a value map over records reads the item's member");
+    check(
+        contains(board, "tessera::ui::map_list(state_rows_, [&](const auto& r) { return r.id; })"),
+        "a value map over records reads the item's member");
     check(contains(board, "tessera::ui::reduce_list(state_rows_, 0, [&](auto acc, const auto& r) "
                           "{ return (acc + r.id); })"),
           "a reduce folds with the accumulator by value");
@@ -93,7 +94,8 @@ void test_shape(const std::map<std::string, std::string>& files) {
     check(contains(board, "tessera::ui::map_list(state_ids_, [&](const auto& id) { return id; })"),
           "a map over the derived ids state");
     const std::string echo = text("Echo.g.hpp");
-    check(contains(echo, "tessera::ui::filter_list(prop_rows_, [&](const auto& r) { return (r > 1); })"),
+    check(contains(echo,
+                   "tessera::ui::filter_list(prop_rows_, [&](const auto& r) { return (r > 1); })"),
           "the chained filter keeps its emission");
     check(contains(echo, "tessera::ui::map_list("), "the chained map emits map_list");
     check(contains(echo, "tessera::ui::reduce_list("), "the chained reduce emits reduce_list");

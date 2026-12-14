@@ -81,8 +81,9 @@ ir::ExprPtr lower_map(LoweringState& state, const jsx::Expr& call, const jsx::Ex
         fail(state, kUnsupported,
              "the `map` arrow is a single expression with one parameter (item) or two (item, "
              "index), not a block",
-             arrow.span, "write `list.map(item => item.id)` or"
-                         " `list.map((item, index) => index)`");
+             arrow.span,
+             "write `list.map(item => item.id)` or"
+             " `list.map((item, index) => index)`");
         return nullptr;
     }
     if (is_jsx_element_body(arrow)) {
@@ -138,8 +139,7 @@ ir::ExprPtr lower_reduce(LoweringState& state, const jsx::Expr& call, const jsx:
         fail(state, kUnsupported,
              "the `reduce` arrow is a single expression with two parameters (accumulator, item), "
              "not a block",
-             arrow.span,
-             "write `list.reduce((sum, x) => sum + x, 0)`");
+             arrow.span, "write `list.reduce((sum, x) => sum + x, 0)`");
         return nullptr;
     }
     if (arrow.params[0] == arrow.params[1]) {
@@ -166,8 +166,7 @@ ir::ExprPtr lower_reduce(LoweringState& state, const jsx::Expr& call, const jsx:
     if (!value) {
         return nullptr;
     }
-    return ir::make_list_reduce(std::move(list), acc, item, std::move(initial),
-                                std::move(value));
+    return ir::make_list_reduce(std::move(list), acc, item, std::move(initial), std::move(value));
 }
 
 // The bounds of a `slice` call: one or two int expressions, in source order, over an

@@ -137,18 +137,18 @@ bool map_forms() {
 
 bool reduce_forms() {
     bool ok = true;
-    ok = is_int(ir::make_list_reduce(list_of(lit(1), lit(2), lit(3)), "sum", "x",
-                                      lit(0), bin("+", ref("sum"), ref("x"))),
+    ok = is_int(ir::make_list_reduce(list_of(lit(1), lit(2), lit(3)), "sum", "x", lit(0),
+                                     bin("+", ref("sum"), ref("x"))),
                 6, "reduce sums with the initial value") &&
          ok;
     // An empty list reduces to its initial value (the initial argument is required).
-    ok = is_int(ir::make_list_reduce(list_of(), "sum", "x", lit(42),
-                                      bin("+", ref("sum"), ref("x"))),
-                42, "reduce of an empty list is the initial value") &&
-         ok;
+    ok =
+        is_int(ir::make_list_reduce(list_of(), "sum", "x", lit(42), bin("+", ref("sum"), ref("x"))),
+               42, "reduce of an empty list is the initial value") &&
+        ok;
     // A string join fold: the accumulator's type need not be the element's.
     ok = is_text(ir::make_list_reduce(list_of(text("a"), text("b")), "acc", "x", text(""),
-                                       bin("+", bin("+", ref("acc"), ref("x")), text(","))),
+                                      bin("+", bin("+", ref("acc"), ref("x")), text(","))),
                  "a,b,", "reduce folds strings") &&
          ok;
     ok = fails(ir::make_list_reduce(lit(1), "a", "x", lit(0), ref("a")), "TESSERA_IR_EVAL_TYPE",
@@ -163,7 +163,7 @@ bool reduce_forms() {
 bool chained_forms() {
     // filter -> map -> reduce: keep even numbers, double them, sum.
     ir::ExprPtr filtered = ir::make_list_filter(list_of(lit(1), lit(2), lit(3), lit(4)), "x",
-                                                  bin("==", bin("%", ref("x"), lit(2)), lit(0)));
+                                                bin("==", bin("%", ref("x"), lit(2)), lit(0)));
     ir::ExprPtr mapped =
         ir::make_list_map(std::move(filtered), "x", "", bin("*", ref("x"), lit(2)));
     ir::ExprPtr sum = ir::make_list_reduce(std::move(mapped), "total", "x", lit(0),
@@ -179,8 +179,8 @@ bool budget_refuses_the_whole_value() {
     eval::Evaluator ev;
     ev.set_budget({.max_steps = 2});
     ev.reset_steps();
-    ir::ExprPtr mapped = ir::make_list_map(list_of(lit(1), lit(2), lit(3)), "x", "",
-                                           bin("+", ref("x"), lit(1)));
+    ir::ExprPtr mapped =
+        ir::make_list_map(list_of(lit(1), lit(2), lit(3)), "x", "", bin("+", ref("x"), lit(1)));
     const auto value = ev.evaluate(*mapped, {});
     ok = expect(!value && value.error().code == "TESSERA_IR_EVAL_BUDGET",
                 "a spent budget refuses a mid-map fold") &&
@@ -193,8 +193,8 @@ bool budget_refuses_the_whole_value() {
     ir::Action set;
     set.kind = ir::ActionKind::Set;
     set.target = "state::items";
-    set.value = ir::make_list_map(list_of(lit(1), lit(2), lit(3)), "x", "",
-                                  bin("+", ref("x"), lit(1)));
+    set.value =
+        ir::make_list_map(list_of(lit(1), lit(2), lit(3)), "x", "", bin("+", ref("x"), lit(1)));
     eval::Scope scope;
     scope["state::items"] = eval::Value::of_list({eval::Value::of_int(9)});
     const auto ran = handler.run(std::span<const ir::Action>(&set, 1), scope);

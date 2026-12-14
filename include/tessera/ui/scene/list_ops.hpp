@@ -106,8 +106,7 @@ template<typename T, typename Read, typename F>
 // once per element, in order. The result's element type is the lambda's return type, deduced by
 // CTAD; a `const char*` literal return becomes `std::string` elements through the deduction, as
 // the evaluator's string elements are `std::string` values.
-template<typename T, typename F>
-[[nodiscard]] auto map_list(const std::vector<T>& list, F&& f) {
+template<typename T, typename F> [[nodiscard]] auto map_list(const std::vector<T>& list, F&& f) {
     using U = std::decay_t<decltype(f(std::declval<const T&>()))>;
     std::vector<U> out;
     out.reserve(list.size());

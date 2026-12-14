@@ -20,9 +20,9 @@ bool is_rejected_array_method(std::string_view name) {
     // receiver (ADR-111). The rest stay rejected, because each either mutates its receiver or has
     // no total result type in v1.
     static constexpr std::string_view kMethods[] = {
-        "reduceRight", "forEach", "splice", "reverse", "concat", "find", "findIndex", "some",
-        "every",       "flat",    "flatMap", "push",   "pop",    "shift", "unshift", "indexOf",
-        "join",        "fill",    "at",
+        "reduceRight", "forEach", "splice", "reverse", "concat", "find", "findIndex",
+        "some",        "every",   "flat",   "flatMap", "push",   "pop",  "shift",
+        "unshift",     "indexOf", "join",   "fill",    "at",
     };
     for (const auto method : kMethods) {
         if (name == method) {

@@ -5415,7 +5415,10 @@ function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_at_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_detail::append_part
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_items
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_member_or
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::map_list
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::map_list_indexed
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::parse_number_or
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::reduce_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_bounds
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::sort_by

@@ -7,8 +7,8 @@
 #include "value_ops.hpp"
 
 #include <algorithm>
-#include <span>
 #include <array>
+#include <span>
 #include <utility>
 
 namespace tessera::compiler::codegen::internal::plan_detail {

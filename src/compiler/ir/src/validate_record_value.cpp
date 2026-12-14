@@ -20,7 +20,6 @@ namespace {
 
 using record_detail::find_declared_type;
 using record_detail::innermost_type;
-using record_detail::is_identifier_type;
 using record_detail::is_primitive_type;
 using record_detail::is_record_name;
 using record_detail::unwrap;
@@ -115,9 +114,7 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::ListConcat:
     case ExprKind::ListSort:
     case ExprKind::ListIndex:
-    // Issue #1533: a mapped list is a list field value; a reduce is a scalar fold, supported
-    // like the other pure expressions of the member type.
-    case ExprKind::ListMap:
+    case ExprKind::ListMap: // issue #1533: a mapped list / reduce fold is a pure field value
     case ExprKind::ListReduce:
     case ExprKind::Message:
         return true;

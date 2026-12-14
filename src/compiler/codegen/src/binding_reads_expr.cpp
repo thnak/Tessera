@@ -435,60 +435,10 @@ void ReadCollector::add(const ir::Expr* expr) {
         }
         return;
     }
-    case ir::ExprKind::ListMap: {
-        // Issue #1533: `list.map(item => <value>)` reads the list and whatever the element
-        // expression reads. The item (and index) bindings are locals, not cells, for the same
-        // reason as a filter's item (issue #830).
-        if (expr->operands.size() != 2) {
-            all_ = true;
-            return;
-        }
-        add(expr->operands[0].get());
-        const bool had_item = !expr->id.empty();
-        if (had_item) {
-            locals_.push_back(expr->id);
-        }
-        const bool had_index = !expr->id2.empty();
-        if (had_index) {
-            locals_.push_back(expr->id2);
-        }
-        add(expr->operands[1].get());
-        if (had_index) {
-            locals_.pop_back();
-        }
-        if (had_item) {
-            locals_.pop_back();
-        }
+    case ir::ExprKind::ListMap:
+    case ir::ExprKind::ListReduce: // issue #1533 (binding_reads_list.cpp)
+        add_list_map_reduce(*expr);
         return;
-    }
-    case ir::ExprKind::ListReduce: {
-        // Issue #1533: `list.reduce((acc, item) => <value>, init)` reads the list, the initial
-        // value and whatever the fold reads. The accumulator and item bindings are locals, like
-        // a map's item; the initial value is read in the outer scope, as the evaluator evaluates
-        // it there.
-        if (expr->operands.size() != 3) {
-            all_ = true;
-            return;
-        }
-        add(expr->operands[0].get());
-        add(expr->operands[1].get());
-        const bool had_acc = !expr->id.empty();
-        if (had_acc) {
-            locals_.push_back(expr->id);
-        }
-        const bool had_item = !expr->id2.empty();
-        if (had_item) {
-            locals_.push_back(expr->id2);
-        }
-        add(expr->operands[2].get());
-        if (had_item) {
-            locals_.pop_back();
-        }
-        if (had_acc) {
-            locals_.pop_back();
-        }
-        return;
-    }
     case ir::ExprKind::RecordUpdate:
         add_ref_id(expr->id);
         for (const ir::RecordField& field : expr->fields) {

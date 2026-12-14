@@ -279,8 +279,8 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
             context.report("TESSERA_IR_MALFORMED", "a list map needs an item name", where);
         }
         if (!expr->id2.empty() && expr->id2 == expr->id) {
-            context.report("TESSERA_IR_MALFORMED",
-                           "a list map's item and index are distinct names", where);
+            context.report("TESSERA_IR_MALFORMED", "a list map's item and index are distinct names",
+                           where);
         }
         if (expr->operands.size() != 2) {
             context.report("TESSERA_IR_MALFORMED", "a list map needs 2 operand(s)", where);
@@ -294,8 +294,7 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
             if (!expr->id2.empty()) {
                 inner.push_back(expr->id2);
             }
-            require_expr(context, scope, inner, expr->operands[1].get(), where,
-                         "a map element");
+            require_expr(context, scope, inner, expr->operands[1].get(), where, "a map element");
         }
         break;
     }

@@ -121,12 +121,7 @@ Only this form is accepted:
   key is made unique by its position so both render.
 - Nesting of dynamic lists is limited to depth 2 ([`ir-v1.md`](ir-v1.md) section 5). A derived
   source nested inside a loop may read the outer loop item.
-- Other array methods (`forEach`, `reverse`, `concat`, ...) are rejected
-  (`TESSERA_JSX_SUBSET_ARRAY_METHOD`). The value forms of `.map` and `.reduce` (issue #1533) are
-  pure single-expression arrows in a value position — `list.map(item => <value>)`,
-  `list.map((item, index) => <value>)` and `list.reduce((acc, item) => <value>, init)` — with the
-  same purity rules as a `filter` predicate; the initial value is required, and a three-parameter
-  `reduce` arrow (with an index) is rejected by name.
+- Other array methods (`forEach`, `reverse`, `concat`, ...) are rejected (`TESSERA_JSX_SUBSET_ARRAY_METHOD`). The `.map`/`.reduce` value forms (issue #1533) are pure single-expression arrows in a value position (`list.map(item => <value>)`, `list.map((item, index) => <value>)`, `list.reduce((acc, item) => <value>, init)`), with a filter predicate's purity; the initial value is required and a three-parameter `reduce` arrow is rejected by name.
 - Sorting (ADR-132): `sort()`, `sortBy(r => key)`, `sort((a, b) => less)` are stable and pure; `sortBy(k).thenBy(k2)` refines, and `compare(a, b)` is the order as -1/0/1.
 - Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)),
   not `.map`; their item template still requires a plain list reference.

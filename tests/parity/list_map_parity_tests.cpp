@@ -55,7 +55,8 @@ std::string read_file(const std::string& path) {
 
 // The sample's IR, lowered the way the codegen CLI does it.
 std::expected<ir::IrModule, std::string> lower_sample() {
-    const std::string text = read_file(std::string(TESSERA_PARITY_LISTMAP_SAMPLE_DIR) + "/Board.tsx");
+    const std::string text =
+        read_file(std::string(TESSERA_PARITY_LISTMAP_SAMPLE_DIR) + "/Board.tsx");
     if (text.empty()) {
         return std::unexpected("cannot read samples/parity-listmap/Board.tsx");
     }
@@ -185,11 +186,11 @@ int main() {
     // Two clicks on the Sum button (`bind::sum`): ids [3,1,2] and total 6 after both, because
     // the handler recomputes from `rows`, which never changes.
     const ir::Node* sum_button = node_with_click(component->root, "bind::sum");
-    if (!expect(sum_button != nullptr && !sum_button->ui_id.empty(),
-                "the Sum button has a uiId")) {
+    if (!expect(sum_button != nullptr && !sum_button->ui_id.empty(), "the Sum button has a uiId")) {
         return 1;
     }
-    const std::string text = "click " + sum_button->ui_id + "\n" + "click " + sum_button->ui_id + "\n";
+    const std::string text =
+        "click " + sum_button->ui_id + "\n" + "click " + sum_button->ui_id + "\n";
     const auto script = parity::parse_script(text);
     if (!expect(script.has_value(), "the script parses")) {
         return 1;

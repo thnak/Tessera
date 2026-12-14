@@ -166,46 +166,8 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         }
         return eval(*expr.operands[1], scope, depth + 1);
     }
-    case ir::ExprKind::ListFilter: {
-        // ADR-066 item 3: `list.filter(item => <bool>)`. The predicate runs once per element with
-        // the item name bound in a nested scope, so it cannot see or write the outer one.
-        if (!has_operands(expr, 2)) {
-            return malformed("a list filter needs a list and a predicate");
-        }
-        auto list = eval(*expr.operands[0], scope, depth + 1);
-        if (!list) {
-            return list;
-        }
-        const List* items = list->as_list();
-        if (items == nullptr) {
-            return fail("TESSERA_IR_EVAL_TYPE",
-                        "`filter` needs a list, got " + std::string(type_name(*list)));
-        }
-        List kept;
-        for (const Value& item : *items) {
-            // One element evaluation is one budget step (issue #1533): a predicate or element
-            // expression over a large list is the unbounded run the budget exists to stop, and
-            // the partial `kept` is discarded with the error, never stored.
-            if (auto charged = charge_step(); !charged) {
-                return std::unexpected(std::move(charged.error()));
-            }
-            Scope inner = scope;
-            inner[expr.id] = item;
-            auto held = eval(*expr.operands[1], inner, depth + 1);
-            if (!held) {
-                return held;
-            }
-            const bool* flag = held->as_bool();
-            if (flag == nullptr) {
-                return fail("TESSERA_IR_EVAL_TYPE", "a `filter` predicate must be a bool, got " +
-                                                        std::string(type_name(*held)));
-            }
-            if (*flag) {
-                kept.push_back(item);
-            }
-        }
-        return Value::of_list(std::move(kept));
-    }
+    case ir::ExprKind::ListFilter: // ADR-066 item 3 (evaluator_list.cpp)
+        return eval_list_filter(expr, scope, depth);
     case ir::ExprKind::ListSlice: {
         // ADR-066 item 3: `list.slice(start[, end])`. The bounds are clamped to the list, as in
         // JavaScript: a negative or oversized bound is not an error.

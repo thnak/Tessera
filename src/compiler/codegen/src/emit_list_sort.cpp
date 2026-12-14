@@ -4,8 +4,8 @@
 // limit. The helpers in `tessera/ui/scene/list_ops.hpp` copy the list before sorting, so the source
 // is never mutated, and the comparator's bindings are real C++ locals like a filter's item.
 // Issue #1610 (ADR-134): `list[i]` also lives here, over `list_at`/`list_at_or`/`list_member_or`.
-// Issue #1533: the value forms of `.map` and `.reduce` (`map_list`/`map_list_indexed`/`reduce_list`)
-// live here too, over the same header.
+// Issue #1533: the value forms of `.map` and `.reduce`
+// (`map_list`/`map_list_indexed`/`reduce_list`) live here too, over the same header.
 
 #include "codegen_internal.hpp"
 #include "value_ops.hpp"
@@ -196,16 +196,15 @@ ExprEmission emit_list_reduce(const ir::Expr& expr, const ir::Component& compone
         element = "string";
     }
     const std::string acc_type = expr_ir_type_string(*expr.operands[1], component, records, locals);
-    inner.push_back(
-        LocalBinding{expr.id, expr.id, acc_type.empty() ? "string" : acc_type});
+    inner.push_back(LocalBinding{expr.id, expr.id, acc_type.empty() ? "string" : acc_type});
     inner.push_back(LocalBinding{expr.id2, expr.id2, element});
     ExprEmission value = emit_expr(*expr.operands[2], component, inner, records);
     if (!value.error.empty()) {
         return value;
     }
     return ExprEmission{"tessera::ui::reduce_list(" + list.text + ", " + initial.text +
-                            ", [&](auto " + expr.id + ", const auto& " + expr.id2 +
-                            ") { return " + value.text + "; })",
+                            ", [&](auto " + expr.id + ", const auto& " + expr.id2 + ") { return " +
+                            value.text + "; })",
                         {}};
 }
 
