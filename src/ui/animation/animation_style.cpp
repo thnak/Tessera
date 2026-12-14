@@ -10,6 +10,7 @@
 namespace tessera::ui::animation {
 namespace {
 
+AnimationParseResult parse_animations_uncached(const style::ComputedStyle& style);
 TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& style);
 
 std::string value(const style::ComputedStyle& style, const char* property) {
@@ -20,14 +21,27 @@ std::string value(const style::ComputedStyle& style, const char* property) {
 } // namespace
 
 AnimationParseResult parse_style_animations(const style::ComputedStyle& style) {
+    // One parse per shared style (the Transitions precedent): a tree of thousands of nodes shares
+    // a handful of styles, and the style bridge asks on every style stage. `build` must depend on
+    // the style's effective content only, which this parse does.
+    return style.derived<AnimationParseResult>(
+        style::ComputedStyle::DerivedSlot::Animations,
+        [](const style::ComputedStyle& source) { return parse_animations_uncached(source); });
+}
+
+namespace {
+AnimationParseResult parse_animations_uncached(const style::ComputedStyle& style) {
     AnimationParseResult result;
     if (const auto names = style.find("animation-name"); names != nullptr) {
         result = parse_animation_longhands(
             *names, value(style, "animation-duration"), value(style, "animation-timing-function"),
             value(style, "animation-delay"), value(style, "animation-iteration-count"),
             value(style, "animation-direction"), value(style, "animation-fill-mode"),
-            value(style, "animation-play-state"));
+            value(style, "animation-play-state"), value(style, "animation-timeline"));
     } else if (const auto shorthand = style.find("animation"); shorthand != nullptr) {
+        // The shorthand never carries a timeline (issue #1721 subset): CSS resets
+        // `animation-timeline` to `none` when the shorthand applies, and every spec the shorthand
+        // parser builds is unbound, so a longhand timeline beside a shorthand is ignored.
         result = parse_animation_list(*shorthand);
     } else {
         return {};
@@ -40,6 +54,7 @@ AnimationParseResult parse_style_animations(const style::ComputedStyle& style) {
     }
     return result;
 }
+} // namespace
 
 TransitionParseResult parse_style_transitions(const style::ComputedStyle& style) {
     // The parse is pure in the style, and a tree of thousands of nodes shares a handful of styles,
@@ -79,19 +94,21 @@ TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& sty
 std::vector<AnimationId> start_style_animations(AnimationRuntime& runtime, std::uint64_t target,
                                                 const style::ComputedStyle& style,
                                                 const std::vector<style::KeyframeBlock>& keyframes,
-                                                AnimationCallback on_complete) {
+                                                AnimationCallback on_complete,
+                                                ScrollTimelinePair timelines) {
     const AnimationParseResult parsed = parse_style_animations(style);
     if (!parsed.ok) {
         return {};
     }
     return start_animations(runtime, target, parsed.animations, keyframes, std::move(on_complete),
-                            &style);
+                            &style, timelines);
 }
 
 std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std::uint64_t target,
                                                  const style::ComputedStyle& style,
                                                  const std::vector<style::KeyframeBlock>& keyframes,
-                                                 AnimationCallback on_complete) {
+                                                 AnimationCallback on_complete,
+                                                 ScrollTimelinePair timelines) {
     const AnimationParseResult parsed = parse_style_animations(style);
     if (!parsed.ok) {
         return {};
@@ -103,27 +120,46 @@ std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std:
         }
         const AnimationNameState state = runtime.target_name_state(target, spec.name);
         if (state.active > 0) {
-            if (spec.play_state == PlayState::Paused) {
-                (void)runtime.pause_target_name(target, spec.name);
-            } else {
-                (void)runtime.resume_target_name(target, spec.name);
-            }
+            // The timeline rebind rule (issue #1721 slice 2): a running entry whose timeline
+            // binding no longer matches the spec (bound vs unbound, a different axis, or a
+            // different timeline object) is stopped and started fresh, so the new run samples
+            // from the new source on the next tick instead of silently keeping the old one. The
+            // stop lands before the start below, and `sync_style_animations` counts it through the
+            // active-count delta it already reports.
+            const AnimationEntry* running = nullptr;
             for (const AnimationEntry& entry : runtime.entries()) {
                 if (entry.target == target && entry.keyframes.name == spec.name) {
-                    ids.push_back(entry.id);
+                    running = &entry;
                     break;
                 }
             }
-            continue;
+            const ScrollTimeline* expected_timeline =
+                spec.timeline_bound ? timeline_for_axis(timelines, spec.timeline_axis) : nullptr;
+            const bool timeline_matches =
+                running != nullptr && running->timeline == expected_timeline;
+            if (running != nullptr && !timeline_matches) {
+                (void)runtime.stop(running->id);
+            } else {
+                if (spec.play_state == PlayState::Paused) {
+                    (void)runtime.pause_target_name(target, spec.name);
+                } else {
+                    (void)runtime.resume_target_name(target, spec.name);
+                }
+                if (running != nullptr) {
+                    ids.push_back(running->id);
+                }
+                continue;
+            }
         }
-        if (state.settled > 0) {
+        if (state.active == 0 && state.settled > 0) {
             continue;
         }
         const style::KeyframeBlock* block = find_keyframes(keyframes, spec.name);
         if (block == nullptr) {
             continue;
         }
-        const AnimationId id = start_animation(runtime, target, spec, *block, on_complete, &style);
+        const AnimationId id =
+            start_animation(runtime, target, spec, *block, on_complete, &style, timelines);
         if (id != 0) {
             ids.push_back(id);
         }
@@ -170,7 +206,8 @@ std::size_t apply_style_play_state(AnimationRuntime& runtime, std::uint64_t targ
 StyleAnimationSync sync_style_animations(AnimationRuntime& runtime, std::uint64_t target,
                                          const style::ComputedStyle& style,
                                          const std::vector<style::KeyframeBlock>& keyframes,
-                                         AnimationCallback on_complete) {
+                                         AnimationCallback on_complete,
+                                         ScrollTimelinePair timelines) {
     StyleAnimationSync result;
     const AnimationParseResult parsed = parse_style_animations(style);
     if (!parsed.ok) {
@@ -215,7 +252,7 @@ StyleAnimationSync sync_style_animations(AnimationRuntime& runtime, std::uint64_
     }
 
     const std::size_t before = runtime.active();
-    result.ids = ensure_style_animations(runtime, target, style, keyframes, on_complete);
+    result.ids = ensure_style_animations(runtime, target, style, keyframes, on_complete, timelines);
     result.started = runtime.active() - before;
     return result;
 }

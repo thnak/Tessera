@@ -237,7 +237,7 @@ longhand transition-timing-function transitions
 longhand transition-delay transitions
 external transition transitions
 
-# Animations: the eight longhands, plus the shorthand src/ui/animation/animation_shorthand.cpp
+# Animations: the nine longhands, plus the shorthand src/ui/animation/animation_shorthand.cpp
 # parses. The longhands carry no initial value, so `animation-name` is absent until declared and
 # parse_style_animations falls back to the shorthand exactly as it does today.
 longhand animation-composition animations
@@ -249,6 +249,7 @@ longhand animation-iteration-count animations
 longhand animation-direction animations
 longhand animation-fill-mode animations
 longhand animation-play-state animations
+longhand animation-timeline animations
 external animation animations
 
 # Interaction: the three inherited input properties.

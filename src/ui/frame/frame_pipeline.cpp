@@ -135,6 +135,10 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     }
 
     FrameTick result;
+    // Scroll-driven entries derive their elapsed time from the root-scroller timelines, so the
+    // metrics sync lands before the tick (issue #1721 slice 2): the offset the user just moved
+    // to is this frame's sample, never last frame's.
+    sync_scroll_timelines(root);
     // Retained scratch (Campaign Phase 2, P3): the CSS runtime ticks into the pipeline's own
     // result buffer and the springs merge into it, so a steady frame allocates nothing for its
     // animation samples. `result.animation` borrows that buffer (see frame_types.hpp); the
@@ -218,43 +222,6 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
         loop_->request_frame();
     }
     return result;
-}
-
-void FramePipeline::tick_springs(Node& root, double dt, animation::AnimationTickResult& into) {
-    springs_.set_reduced_motion(animations_->reduced_motion());
-    if (springs_.empty()) {
-        return;
-    }
-    // Retained scratch, like `node_lookup_buffer_`: a fresh `targets()` vector per tick paid an
-    // allocation and an O(n^2) dedup from empty every tick; the scratch keeps its capacity and
-    // `targets_into` clears it before refilling (swap-not-assign discipline).
-    const std::vector<std::uint64_t>& targets = springs_.targets_into(spring_targets_scratch_);
-    detail::NodeLookup lookup(node_lookup_buffer_);
-    detail::resolve_ids(root, lookup, targets, [](std::uint64_t target) { return target; });
-    for (const std::uint64_t target : targets) {
-        if (lookup.find(target) == nullptr) {
-            springs_.stop_target(target);
-        }
-    }
-    springs_.tick_into(current_springs_, dt);
-    // Merge by slot move: each spring sample transfers its strings into `into`'s next retained
-    // slot (the moved-from spring slots keep their declarations capacity for the next tick).
-    for (animation::AnimationSample& sample : current_springs_.samples) {
-        if (into.samples.size() == into.samples.capacity()) {
-            into.samples.push_back(std::move(sample));
-        } else {
-            into.samples.resize(into.samples.size() + 1);
-            into.samples.back() = std::move(sample);
-        }
-    }
-    current_springs_.samples.clear();
-    into.finished.insert(into.finished.end(), current_springs_.finished.begin(),
-                         current_springs_.finished.end());
-    into.dirty = into.dirty | current_springs_.dirty;
-    into.keep_awake = into.keep_awake || current_springs_.keep_awake;
-    if (current_springs_.keep_awake || !current_springs_.finished.empty()) {
-        loop_->request_frame();
-    }
 }
 
 InterpolationPaintView FramePipeline::interpolation_view() const {

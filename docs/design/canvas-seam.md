@@ -205,8 +205,8 @@ the seam names a foreign API: mode (a) speaks only `PaintSink`.
   goldens and one live foreign surface): the seam is proven by unit tests and the codegen
   runtime test (a generated `<Canvas>` box painted through the hook); the fixture page itself
   is the follow-up landing, with the app-side Rive link.
-- **`animation-timeline`** (scroll-driven animation, P19) is a separate engine feature and is
-  not faked here with custom-property plumbing.
+- **`animation-timeline: scroll()`** (P19, subset) shipped against the root scroller (see
+  animation-runtime.md section 18); `view()` timelines are later.
 - No per-surface *layout* sizing callbacks: style sizes the box. (Pointer forwarding shipped
   with issue #1704; see section 5. `on_bounds_changed` is paint-time size *feedback* for
   mode (b), not a layout input — the box is already styled when it fires.)

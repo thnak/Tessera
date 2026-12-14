@@ -89,6 +89,15 @@ public:
         return epoch_ != last_epoch;
     }
 
+    // The timeline of a per-axis pair reading `axis`'s metrics (see `ScrollTimelinePair`): a
+    // `scroll(x)`/`scroll(y)` spec binds the member whose axis matches, so both axes scrub in
+    // one frame through one borrowed pair. A null member yields null (clock-driven).
+    [[nodiscard]] static const ScrollTimeline* for_axis(const ScrollTimeline* x_timeline,
+                                                        const ScrollTimeline* y_timeline,
+                                                        ScrollAxis axis) noexcept {
+        return axis == ScrollAxis::X ? x_timeline : y_timeline;
+    }
+
 private:
     static float sanitize(float value) noexcept;
     double compute_progress() const noexcept;
@@ -104,5 +113,19 @@ private:
     double progress_ = 0.0;
     std::uint64_t epoch_ = 0;
 };
+
+// The borrowed per-axis timeline pair a `scroll()`-bound spec resolves through (issue #1721
+// slice 2): `for_axis(timelines, axis)` is the pointer `AnimationInput::timeline` wants for that
+// spec, so a scene mixing `scroll(x)` and `scroll(y)` scrubs both axes in one frame. The pair
+// itself is borrowed (two pointers); the frame pipeline owns the two timelines it names.
+struct ScrollTimelinePair {
+    const ScrollTimeline* x = nullptr;
+    const ScrollTimeline* y = nullptr;
+};
+
+[[nodiscard]] inline const ScrollTimeline* timeline_for_axis(const ScrollTimelinePair& pair,
+                                                             ScrollAxis axis) noexcept {
+    return ScrollTimeline::for_axis(pair.x, pair.y, axis);
+}
 
 } // namespace tessera::ui::animation

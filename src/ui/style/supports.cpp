@@ -225,6 +225,28 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "cursor") {
         return is_supported_cursor_value(normalized);
     }
+    // `animation-timeline` (issue #1721 subset): exactly the forms the longhand parser accepts,
+    // so `@supports (animation-timeline: view())` stays false until view timelines ship.
+    if (property == "animation-timeline") {
+        const auto one = [](std::string_view item) {
+            item = tessera::detail::trim(item);
+            return item == "none" || item == "scroll()" || item == "scroll(x)" ||
+                   item == "scroll(y)";
+        };
+        std::size_t at = 0;
+        while (at <= normalized.size()) {
+            const std::size_t comma = normalized.find(',', at);
+            if (!one(normalized.substr(at, comma == std::string_view::npos ? std::string_view::npos
+                                                                           : comma - at))) {
+                return false;
+            }
+            if (comma == std::string_view::npos) {
+                break;
+            }
+            at = comma + 1;
+        }
+        return true;
+    }
     return true;
 }
 

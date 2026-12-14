@@ -318,6 +318,7 @@ public:
         Transitions,
         BoxShadows,
         TextShadows,
+        Animations,
         Count
     };
     template<class T, class Build>

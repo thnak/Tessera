@@ -49,7 +49,7 @@ bool has_duration(const std::vector<TransitionSpec>& transitions) {
 void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBridgeFn compute,
                             void* context, const std::vector<style::KeyframeBlock>& keyframes,
                             const AnimationCallback& on_complete, std::uint64_t generation,
-                            StyleBridgeResult& result) {
+                            StyleBridgeResult& result, ScrollTimelinePair timelines) {
     if (!node.rendered()) {
         // A node outside the rendered tree is not animated: leaving or entering it re-establishes
         // the baseline rather than animating the change, which is what CSS does for `display: none`
@@ -120,8 +120,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         // declares. `animation-name` has an empty registry initial value, so a node without a
         // declaration parses to an empty desired list and this is a no-op in the common case.
         if (!keyframes.empty()) {
-            const StyleAnimationSync sync =
-                sync_style_animations(runtime, node.id(), current, keyframes);
+            const StyleAnimationSync sync = sync_style_animations(
+                runtime, node.id(), current, keyframes, on_complete, timelines);
             result.animations_started += sync.started;
             result.animations_stopped += sync.stopped;
             result.ids.insert(result.ids.end(), sync.ids.begin(), sync.ids.end());
@@ -136,7 +136,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
     }
 
     for (const auto& child : node.live_children()) {
-        sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result);
+        sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result,
+                  timelines);
     }
 }
 
@@ -144,7 +145,8 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
                                            std::span<const Node* const> roots,
                                            StyleBridgeFn compute, void* context,
                                            const std::vector<style::KeyframeBlock>& keyframes,
-                                           AnimationCallback on_complete) {
+                                           AnimationCallback on_complete,
+                                           ScrollTimelinePair timelines) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -160,7 +162,8 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
             }
         }
         if (reachable) {
-            sync_node(runtime, *root, compute, context, keyframes, on_complete, generation, result);
+            sync_node(runtime, *root, compute, context, keyframes, on_complete, generation, result,
+                      timelines);
         }
     }
     return result;
@@ -169,7 +172,7 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
 StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
                                     StyleBridgeFn compute, void* context,
                                     const std::vector<style::KeyframeBlock>& keyframes,
-                                    AnimationCallback on_complete) {
+                                    AnimationCallback on_complete, ScrollTimelinePair timelines) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -179,7 +182,8 @@ StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
     // instead of being diffed against a stale style when it comes back.
     const std::uint64_t generation = ++generation_;
     idle_memo_.begin();
-    sync_node(runtime, root, compute, context, keyframes, on_complete, generation, result);
+    sync_node(runtime, root, compute, context, keyframes, on_complete, generation, result,
+              timelines);
     idle_memo_.sweep();
     for (auto it = previous_.begin(); it != previous_.end();) {
         if (it->second.generation != generation) {

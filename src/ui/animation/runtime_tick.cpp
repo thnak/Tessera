@@ -278,8 +278,17 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     std::size_t emitted = 0;
     for (AnimationEntry& entry : entries_) {
         const bool was_frozen = frozen(entry);
+        // A settled scrub re-emits the same sample every tick (the pipeline still needs it for
+        // the style overlay), but its value cannot have changed since the tick that derived it,
+        // so it is `held` exactly like a settled fill: the pipeline must not re-dirty the node
+        // or keep the loop awake for an offset that did not move (issue #1721 slice 2). The
+        // first tick after a move (or after start/restart, whose epoch stamp predates the
+        // derive) is not held, so the moved value still repaints once.
+        const bool settled_scrub =
+            entry.timeline != nullptr && !was_frozen && !scroll_progress_moved(entry);
         emit_sample(result, emitted, entry, property_registrations_, was_frozen, false);
         AnimationSample& sample = result.samples[emitted - 1];
+        sample.held = sample.held || settled_scrub;
         if (!was_frozen || !sample.held) {
             result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
         }

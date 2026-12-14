@@ -5609,6 +5609,11 @@
       "name": "animation-play-state"
     },
     {
+      "kind": "list",
+      "name": "animation-timeline",
+      "note": "comma-separated none or scroll() / scroll(x) / scroll(y); the grammar lives in src/ui/animation"
+    },
+    {
       "kind": "keyword",
       "name": "animation",
       "note": "shorthand; the grammar lives in src/ui/animation"
