@@ -77,7 +77,8 @@ void test_block_memo_folds() {
 
 void test_block_memo_refusals() {
     const char* const unsafe[] = {
-        "{ for (const r of rows) { return r; } return query; }",        // a loop (slice D keeps it refused)
+        "{ for (const r of rows) { return r; } return query; }",        // a loop (slice D keeps it
+                                                                        // refused)
         "{ const a = query; const a = rows; return a; }",               // a repeated local
         "{ const r = query; return rows.filter((r) => r === \"x\"); }", // a shadowing parameter
         "{ const a = query; }",                                         // no return
