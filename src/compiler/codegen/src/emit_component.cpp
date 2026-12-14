@@ -20,6 +20,7 @@
 #include "emit_events.hpp"
 #include "emit_flow_figure.hpp"
 #include "emit_forms.hpp"
+#include "emit_handler_body.hpp"
 #include "emit_handler_captures.hpp"
 #include "emit_image.hpp"
 #include "emit_image_load.hpp"
@@ -355,66 +356,10 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     for (const ir::Handler& handler : component.handlers) {
-        if (is_async_effect_handler(component, handler.id)) {
-            std::string async_error;
-            if (!emit_async_handler(writer, component, handler, module.types, has_update,
-                                    async_error)) {
-                return fail(error, async_error);
-            }
-            continue;
+        if (!emit_handler_method(writer, component, handler, handler_captures, module.types,
+                                 has_update, error)) {
+            return false;
         }
-        const std::optional<PayloadParams> params = handler_params(handler, handler_captures);
-        if (!params) {
-            return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
-        }
-        const std::string name = method_name(handler.id);
-        writer.open("void " + component.name + "::" + name + "(" + params->decl + ")");
-        for (const std::string& param_name : params->names) {
-            writer.line("(void)" + param_name + ";");
-        }
-        if (is_async_event_handler(component, handler)) {
-            // ADR-124: the event starts the run; the steps are the `_run` coroutine.
-            emit_async_handler_starter(writer, component, handler);
-            writer.close("");
-            writer.line("");
-            std::string async_error;
-            if (!emit_async_handler(writer, component, handler, module.types, has_update,
-                                    async_error)) {
-                return fail(error, async_error);
-            }
-            continue;
-        }
-        std::string action_error;
-        const std::optional<std::string> body = emit_actions(
-            handler.actions, component, handler_action_params(handler, handler_captures),
-            module.types, action_error);
-        if (!body) {
-            return fail(error, action_error);
-        }
-
-        std::string_view rest = *body;
-        while (!rest.empty()) {
-            const std::size_t newline = rest.find('\n');
-            const std::string_view line = rest.substr(0, newline);
-            if (!line.empty()) {
-                writer.line(line);
-            }
-            if (newline == std::string_view::npos) {
-                break;
-            }
-            rest = rest.substr(newline + 1);
-        }
-        if (has_update) {
-            // An effect body or cleanup is already inside `update_effects()`; only an ordinary
-            // event/callback handler flushes the effects it woke.
-            const bool effect_owned =
-                std::ranges::any_of(component.effects, [&](const ir::Effect& effect) {
-                    return effect.handler == handler.id || effect.cleanup == handler.id;
-                });
-            emit_handler_trailer(writer, component, !effect_owned);
-        }
-        writer.close("");
-        writer.line("");
     }
     // ADR-040: the developer class owns every binding body, so no stub is emitted here.
     (void)bindings;

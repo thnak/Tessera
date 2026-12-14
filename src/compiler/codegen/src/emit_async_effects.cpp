@@ -188,6 +188,17 @@ public:
           error_(error) {}
 
     bool steps(std::span<const ir::Action> actions, std::vector<ir::Param> scope) {
+        // Issue #1533: a loop jump or an early return in an async body would strand the step
+        // split (a `break` has no loop here, a `return` would skip the slot finish), so the
+        // rejection is named here as a backstop to the validator and the lowering.
+        for (const ir::Action& action : actions) {
+            if (action.kind == ir::ActionKind::Break || action.kind == ir::ActionKind::Continue ||
+                action.kind == ir::ActionKind::Return) {
+                error_ = "a `break`/`continue`/`return` action cannot cross an async step "
+                         "boundary (issue #1533)";
+                return false;
+            }
+        }
         std::size_t begin = 0;
         for (std::size_t index = 0; index < actions.size(); ++index) {
             const ir::Action& action = actions[index];
