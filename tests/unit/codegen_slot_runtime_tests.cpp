@@ -241,7 +241,8 @@ void test_conditional_instance_in_slot() {
         }
         return out;
     };
-    check(frame_texts() == "frame|tail", "a hidden conditional instance is absent: " + frame_texts());
+    check(frame_texts() == "frame|tail",
+          "a hidden conditional instance is absent: " + frame_texts());
 
     shell.set_open(true);
     shell.update();

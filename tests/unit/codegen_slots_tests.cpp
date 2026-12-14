@@ -135,16 +135,14 @@ void test_page(const std::string& text) {
 // the callee's Slot index.
 void test_bare_conditional_slot_content() {
     Project project;
-    project.add(parse_file("ui/Frame.tsx",
-                           "import { Children, useState } from \"tessera\";\n"
-                           "export type FrameProps = { children: Children };\n"
-                           "export function Frame({ children }: FrameProps) {\n"
-                           "  return <View><Text>frame</Text>{children}</View>;\n"
-                           "}\n"));
-    project.add(parse_file("ui/Child.tsx",
-                           "export function Child() {\n"
-                           "  return <Text>child</Text>;\n"
-                           "}\n"));
+    project.add(parse_file("ui/Frame.tsx", "import { Children, useState } from \"tessera\";\n"
+                                           "export type FrameProps = { children: Children };\n"
+                                           "export function Frame({ children }: FrameProps) {\n"
+                                           "  return <View><Text>frame</Text>{children}</View>;\n"
+                                           "}\n"));
+    project.add(parse_file("ui/Child.tsx", "export function Child() {\n"
+                                           "  return <Text>child</Text>;\n"
+                                           "}\n"));
     project.add(parse_file("ui/App.tsx",
                            "import { useState } from \"tessera\";\n"
                            "import { Frame } from \"./Frame\";\n"
@@ -173,9 +171,8 @@ void test_bare_conditional_slot_content() {
     check(ids::assign_identity(module, "bare-slot-test").has_value(), "identity assigns");
     check(ir::validate(module).empty(), "the bare-slot module validates");
     const auto generated = codegen::generate(module, {}, std::nullopt);
-    check(generated.has_value(),
-          "bare conditional slot content generates: " +
-              (generated ? std::string() : generated.error().front()));
+    check(generated.has_value(), "bare conditional slot content generates: " +
+                                     (generated ? std::string() : generated.error().front()));
     if (!generated) {
         return;
     }
