@@ -15,7 +15,8 @@
 // suppressed (success no-ops / `Ignored`); detach and test commands still run.
 // `on_test_command` is compiled in for slice 1; release gating is the generated-registry slice's
 // concern (spec section 11.5). Event dispatch records into a per-call `CustomEventDispatch` the
-// host owns; `dispatch()` exposes the last call's record (real scene wiring is slice 3).
+// host owns; `dispatch()` exposes the last call's record. The scene bridge (slice 3) reads that
+// record after each dispatch to wire capture/focus and deliver schema-validated custom events.
 
 #pragma once
 

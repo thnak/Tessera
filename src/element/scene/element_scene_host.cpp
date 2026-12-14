@@ -60,9 +60,15 @@ rendering::rhi::Extent2D pixel_extent(rendering::rhi::Extent2D logical, float sc
 } // namespace
 
 ElementSceneHost::~ElementSceneHost() {
-    // The safe emergency route (see the header contract): detach every element - each
-    // `ElementHost` destructor runs `on_detach` once - without touching any node, so a host
-    // destroyed before its tree leaves the nodes plain, never dangling.
+    // The safe emergency route (see the header contract): remove every installed input binding
+    // (the thunk's context names this host, so no binding may outlive it - the CanvasHost rule),
+    // then detach every element - each `ElementHost` destructor runs `on_detach` once. The nodes
+    // themselves stay alive and plain; no entry dereferences a node past this point. Deferred
+    // detach requests and retired tokens die with the members (no thunk is in flight here:
+    // destroying the host inside a sink is a caller bug, documented in the header).
+    for (Entry& entry : entries_) {
+        remove_input_forwarding(entry);
+    }
     entries_.clear();
 }
 
@@ -77,6 +83,10 @@ ElementSceneHost::register_element(ui::Node& node, const ElementRegistry& regist
         }
         // §9: a different id never reuses the instance. Detach the old one exactly once; a
         // detach error is reported but the re-attach still proceeds (the old entry is gone).
+        // The old instance's input bindings leave with it (context-checked) before the erase,
+        // so a thunk can never reach the dead instance through the node.
+        remove_input_forwarding(*existing);
+        retire_token(*existing);
         ElementHost* const old_host = existing->host.get();
         auto detached = old_host->detach();
         const std::size_t at = static_cast<std::size_t>(existing - entries_.data());
@@ -93,8 +103,13 @@ ElementSceneHost::register_element(ui::Node& node, const ElementRegistry& regist
     Entry entry;
     entry.node = &node;
     entry.host = std::move(host);
+    entry.input_forwarder = std::make_unique<InputForwarder>(InputForwarder{this, &node});
     entries_.push_back(std::move(entry));
     node.set_element_kind(ui::ElementKind::CustomElement);
+    // The manifest's `focusable` drives scene focus participation (pointer focus, Tab order),
+    // so keyboard/text delivery and `request_focus` can reach the node at all (spec §8).
+    node.set_focusable(manifest.focusable);
+    install_input_forwarding(entries_.back());
     damage(node);
     return update(node, props, frame);
 }
@@ -108,6 +123,9 @@ ElementSceneHost::update(ui::Node& node, const PropertyBag& props, const FrameIn
     auto result = entry->host->update(props, logical_extent(node), frame.scale, node.rendered(),
                                       focused(node), frame);
     if (result) {
+        // The input frame source (spec §8): forwarded events carry the frame of the last
+        // successful update on this entry. The bridge owns no clock.
+        entry->frame = frame;
         damage(node);
     }
     return result;
@@ -138,10 +156,70 @@ std::expected<void, ui::boundary::Error> ElementSceneHost::detach(ui::Node& node
     if (found == entries_.end()) {
         return {}; // idempotent: nothing hosted, nothing to detach
     }
+    if (thunk_depth_ > 0) {
+        // Mid-thunk detach (a sink detaching its own node): erasing the entry would free the
+        // `Entry` under the live thunk frame that resolved it. Queue the (node, host) identity
+        // for completion when the outermost thunk returns; the caller observes the detach as
+        // completed by then (spec §8). A queued identity is a detach no-op on a second call.
+        const DeferredDetach pending{&node, found->host.get()};
+        const auto already =
+            std::ranges::find_if(deferred_detaches_, [&pending](const DeferredDetach& queued) {
+                return queued.node == pending.node && queued.host == pending.host;
+            });
+        if (already == deferred_detaches_.end()) {
+            deferred_detaches_.push_back(pending);
+        }
+        return {};
+    }
+    return detach_entry(found);
+}
+
+std::expected<void, ui::boundary::Error>
+ElementSceneHost::detach_entry(std::vector<Entry>::iterator found) {
+    // Our bindings and any queued requests leave with the entry (the erase drops the queue);
+    // user bindings on the same node are never the context-checked removals' targets. The
+    // entry's token is retired with the entry: outside a thunk no binding loop can hold it,
+    // and mid-thunk detaches never reach here (they defer above).
+    remove_input_forwarding(*found);
     auto result = found->host->detach();
-    damage(node);
+    damage(*found->node);
     entries_.erase(found);
     return result;
+}
+
+void ElementSceneHost::complete_deferred_detaches() {
+    complete_detaches_for(nullptr);
+}
+
+void ElementSceneHost::complete_pending_detaches() {
+    complete_deferred_detaches();
+}
+
+void ElementSceneHost::complete_detaches_for(const ui::Node* except) noexcept {
+    // Each queued identity re-resolves against the live entries (a re-registered node carries
+    // a new host pointer and is left alone); `except` (the node whose binding loop is live)
+    // keeps its queue for the embedding loop's `complete_pending_detaches` call.
+    std::vector<DeferredDetach> pending = std::move(deferred_detaches_);
+    deferred_detaches_.clear();
+    for (const DeferredDetach& queued : pending) {
+        if (queued.node == except) {
+            deferred_detaches_.push_back(queued);
+            continue;
+        }
+        const auto found =
+            std::find_if(entries_.begin(), entries_.end(), [&queued](const Entry& candidate) {
+                return candidate.node == queued.node && candidate.host.get() == queued.host;
+            });
+        if (found != entries_.end()) {
+            try {
+                (void)detach_entry(found);
+            } catch (...) {
+                // `noexcept` completion (thunk entry): a throwing element body must never
+                // unwind through a binding loop; the entry is removed by `detach_entry`'s
+                // own ordering regardless (bindings off before the call, erase after).
+            }
+        }
+    }
 }
 
 std::expected<void, ui::boundary::Error> ElementSceneHost::park(ui::Node& node) {
@@ -205,6 +283,59 @@ const ElementSceneHost::Entry* ElementSceneHost::find(const ui::Node& node) cons
         }
     }
     return nullptr;
+}
+
+std::size_t ElementSceneHost::input_installed(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    if (entry == nullptr) {
+        return 0;
+    }
+    std::size_t installed = 0;
+    for (std::size_t bit = 0; bit < 32; ++bit) {
+        if ((entry->input_bound & (std::uint32_t{1} << bit)) != 0u) {
+            ++installed;
+        }
+    }
+    return installed;
+}
+
+std::uint64_t ElementSceneHost::dropped_events(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    return entry != nullptr ? entry->dropped_events : 0;
+}
+
+bool ElementSceneHost::last_default_prevented(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    return entry != nullptr && entry->last_default_prevented;
+}
+
+std::size_t ElementSceneHost::pending_captures(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    return entry != nullptr ? entry->pending_captures.size() + entry->pending_releases.size() : 0;
+}
+
+bool ElementSceneHost::pending_focus_requested(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    return entry != nullptr && entry->pending_focus;
+}
+
+FrameInfo ElementSceneHost::frame_info(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    return entry != nullptr ? entry->frame : FrameInfo{};
+}
+
+void ElementSceneHost::retire_token(Entry& entry) {
+    // Moves the entry's token into the retirement list instead of freeing it with the entry:
+    // an in-flight binding loop (an id-change re-attach inside a sink) still holds the raw
+    // context pointer. `retire_forwarder_tokens` frees it once no loop can name it. A null
+    // token (never installed) retires nothing.
+    if (entry.input_forwarder != nullptr) {
+        retired_forwarders_.push_back(std::move(entry.input_forwarder));
+    }
+}
+
+ElementSceneHost::ThunkDepth::~ThunkDepth() {
+    --host.thunk_depth_;
 }
 
 void ElementSceneHost::damage(ui::Node& node) noexcept {
