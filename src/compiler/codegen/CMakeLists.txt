@@ -2002,7 +2002,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_frame_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_frame_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_frame_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -2044,7 +2044,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_stylesheet_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_stylesheet_module_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_stylesheet_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_stylesheet_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_stylesheet_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_stylesheet_tests PRIVATE
@@ -2099,7 +2099,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_failure_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_failure_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_failure_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_failure_tests PRIVATE
@@ -2131,7 +2131,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_dynamic_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_dynamic_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_dynamic_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_dynamic_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_dynamic_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_dynamic_tests PRIVATE
@@ -2153,7 +2153,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_component_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_component_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_component_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_component_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_component_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_compile_definitions(scene_component_tests PRIVATE
@@ -2177,7 +2177,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_role_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_role_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_role_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_role_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_role_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_compile_definitions(scene_role_tests PRIVATE
@@ -2200,7 +2200,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_slots_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_slots_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_slots_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_slots_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_slots_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_slots_tests PRIVATE
         tessera_behavior
@@ -2220,7 +2220,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_multi_root_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_multi_root_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_multi_root_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_multi_root_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_multi_root_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_multi_root_tests PRIVATE
         tessera_behavior
@@ -2241,7 +2241,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(library_field_parts_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/library_field_parts_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(library_field_parts_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(library_field_parts_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(library_field_parts_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_compile_definitions(library_field_parts_tests PRIVATE
         TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
@@ -2269,7 +2269,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_catalog_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_catalog_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_catalog_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(scene_catalog_tests PRIVATE
@@ -2295,7 +2295,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_store_import_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_store_import_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_store_import_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(scene_store_import_tests PRIVATE
@@ -2320,7 +2320,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_behavior_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_behavior_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_behavior_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_behavior_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_behavior_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_behavior_tests PRIVATE
@@ -2343,7 +2343,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_pending_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_pending_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_pending_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_pending_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_pending_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(scene_pending_tests PRIVATE
@@ -2368,7 +2368,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_overlay_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_overlay_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_overlay_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_overlay_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_overlay_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(scene_overlay_tests PRIVATE
@@ -2395,7 +2395,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_fold_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_fold_tests.cpp
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_fold_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_fold_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_fold_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_fold_tests PRIVATE
@@ -2472,7 +2472,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_capture_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_capture_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_capture_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_capture_tests PRIVATE
@@ -2553,7 +2553,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_viewport_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_viewport_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_viewport_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -2588,7 +2588,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
-    target_link_libraries(reduced_motion_parity_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(reduced_motion_parity_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(reduced_motion_parity_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -2648,7 +2648,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_fold_media_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_fold_media_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_fold_media_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -2684,7 +2684,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_environment_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_environment_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_environment_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -2727,7 +2727,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
-    target_link_libraries(scene_skin_geometry_tests PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(scene_skin_geometry_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(scene_skin_geometry_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_skin_geometry_tests PRIVATE
