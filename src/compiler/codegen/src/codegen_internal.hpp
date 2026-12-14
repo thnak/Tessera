@@ -105,11 +105,22 @@ struct ExprEmission {
                                      const LocalBindings& locals = {},
                                      std::span<const ir::RecordType> records = {});
 
+// The conditional/optional/coalesce tail of `emit_expr`, split out at the size budget
+// (`emit_expr_tail.cpp`). `emit_expr` dispatches here for those kinds only.
+[[nodiscard]] ExprEmission emit_expr_tail(const ir::Expr& expr, const ir::Component& component,
+                                          const LocalBindings& locals,
+                                          std::span<const ir::RecordType> records);
+
 // True when `expr` is a string in generated C++, for the `+` concatenation rule (issue #1250): a
 // string literal, a template or catalog message, or a reference whose declared text family is
 // `String`. Defined in `emit_expr_operand.cpp`.
 [[nodiscard]] bool string_operand(const ir::Expr& expr, const ir::Component& component,
                                   const LocalBindings& locals);
+
+// True when the component holds a mixed string `+` whose number operand formats through the
+// per-file `format_value` helpers (issue #1745), so `needs_format` must emit them. Defined in
+// `emit_mixed_concat.cpp`.
+[[nodiscard]] bool component_mixed_concat(const ir::Component& component);
 
 // The id (`obs::<name>`) of the component's locale-epoch observable (the `epoch_changed` member of
 // `tessera::appfw::LocaleService`, bound by the i18n shim), or empty. A catalog message depends on

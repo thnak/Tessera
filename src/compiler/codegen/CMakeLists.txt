@@ -34,6 +34,8 @@ add_library(tessera_codegen STATIC
     src/emit_expr.cpp
     src/emit_initializer.cpp
     src/emit_expr_operand.cpp
+    src/emit_mixed_concat.cpp
+    src/emit_expr_tail.cpp
     src/emit_expr_actions.cpp
     src/emit_control.cpp
     src/emit_list_concat.cpp

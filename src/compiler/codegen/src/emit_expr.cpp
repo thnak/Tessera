@@ -27,6 +27,23 @@ ExprEmission fail(std::string message) {
     return ExprEmission{"", std::move(message)};
 }
 
+// One operand of a string `+` as a std::string (issue #1745): a text operand keeps its emission
+// except a bare string literal, which is a `const char*` and must become a std::string before it
+// meets an int or another literal; a non-text operand formats through the per-file `format_value`
+// helpers the template substitutions use, so a concatenation and a template agree byte for byte.
+std::string as_concat_operand(const ir::Expr& expr, const ExprEmission& emitted, bool text,
+                              const ir::Component& component, const LocalBindings& locals) {
+    if (text) {
+        if (expr.kind == ir::ExprKind::Literal) {
+            return "std::string(" + emitted.text + ")";
+        }
+        return emitted.text;
+    }
+    (void)component;
+    (void)locals;
+    return "format_value(" + emitted.text + ")";
+}
+
 } // namespace
 
 const LocalBinding* find_local(const LocalBindings& locals, std::string_view id) {
@@ -151,18 +168,20 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                                 {}};
         }
         if (expr.op == "+") {
-            // `+` on two strings concatenates (ir-v1-expr.md section 4.1, issue #1250). The two
-            // operands may be typed differently (`a + " " + b` nests a string and a literal), so a
-            // string on either side makes the whole expression text.
+            // `+` with a string on either side concatenates (ir-v1-expr.md section 4.1, issues
+            // #1250 and #1745): the JS rule, so the two operands may be typed differently and a
+            // chain like `"translateX(" + toInt(x) + "%)"` nests text and number operands. Every
+            // operand is made a std::string before the `+` (see `as_concat_operand`): a bare
+            // `const char*` literal can meet neither an int nor another literal in generated C++.
             const bool left_text = string_operand(*expr.operands[0], component, locals);
             const bool right_text = string_operand(*expr.operands[1], component, locals);
             if (left_text || right_text) {
-                // A literal on the left is a `const char*`; it must become a string before a
-                // conditional of literals on the right (`"tsr-a " + (c ? "x" : "y")`) can be added.
-                const bool left_literal = expr.operands[0]->kind == ir::ExprKind::Literal &&
-                                          expr.operands[1]->kind == ir::ExprKind::Conditional;
-                const std::string lhs = left_literal ? "std::string(" + left.text + ")" : left.text;
-                return ExprEmission{"(" + lhs + " + " + right.text + ")", {}};
+                return ExprEmission{
+                    "(" + as_concat_operand(*expr.operands[0], left, left_text, component, locals) +
+                        " + " +
+                        as_concat_operand(*expr.operands[1], right, right_text, component, locals) +
+                        ")",
+                    {}};
             }
         }
         return ExprEmission{"(" + left.text + " " + expr.op + " " + right.text + ")", {}};
@@ -177,63 +196,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         }
         return ExprEmission{"(" + expr.op + value.text + ")", {}};
     }
-    case ir::ExprKind::Conditional: {
-        if (expr.operands.size() != 3 || !expr.operands[0] || !expr.operands[1] ||
-            !expr.operands[2]) {
-            return fail("a conditional needs three operands");
-        }
-        ExprEmission test = emit_expr(*expr.operands[0], component, locals, records);
-        ExprEmission then_value = emit_expr(*expr.operands[1], component, locals, records);
-        ExprEmission else_value = emit_expr(*expr.operands[2], component, locals, records);
-        if (!test.error.empty()) {
-            return test;
-        }
-        if (!then_value.error.empty()) {
-            return then_value;
-        }
-        if (!else_value.error.empty()) {
-            return else_value;
-        }
-        return ExprEmission{
-            "(" + test.text + " ? " + then_value.text + " : " + else_value.text + ")", {}};
-    }
-    case ir::ExprKind::OptionalField: {
-        // ADR-066 item 1: `a?.b` over an `optional<T>`. The generated C++ is the same shape the
-        // evaluator implements: an absent base yields an empty optional, a present one yields the
-        // field. `std::optional` has no member access, so the presence test is written out.
-        if (expr.operands.size() != 1 || !expr.operands[0]) {
-            return fail("an optional field access needs one operand");
-        }
-        ExprEmission base = emit_expr(*expr.operands[0], component, locals, records);
-        if (!base.error.empty()) {
-            return base;
-        }
-        // The result is `std::optional<field>` whether the member is itself optional or not:
-        // CTAD wraps a plain member and leaves an optional one as it is.
-        const std::string field = base.text + "->" + expr.id;
-        const std::string text = "(" + base.text + ".has_value() ? std::optional(" + field +
-                                 ") : decltype(std::optional(" + field + "))())";
-        return ExprEmission{text, {}};
-    }
-    case ir::ExprKind::Coalesce: {
-        // ADR-066 item 1: `a ?? b`. `value_or` is the direct spelling, but it evaluates the
-        // fallback eagerly; the conditional keeps the short-circuit the evaluator has, so a
-        // fallback with a side effect (a call) behaves the same in both.
-        if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
-            return fail("a coalesce needs two operands");
-        }
-        ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
-        if (!value.error.empty()) {
-            return value;
-        }
-        ExprEmission fallback = emit_expr(*expr.operands[1], component, locals, records);
-        if (!fallback.error.empty()) {
-            return fallback;
-        }
-        const std::string text =
-            "(" + value.text + ".has_value() ? *" + value.text + " : " + fallback.text + ")";
-        return ExprEmission{text, {}};
-    }
+    default:
+        return emit_expr_tail(expr, component, locals, records);
     case ir::ExprKind::ListFilter: {
         // ADR-066 item 3: `list.filter(item => <bool>)`. The generated C++ is a lambda over the
         // list, so the predicate's item name is a real local and the result is a new vector.
