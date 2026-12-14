@@ -2515,7 +2515,7 @@ if (TESSERA_BUILD_TESTS)
             target_sources(${_canvas_test}_tests PRIVATE
                 ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_support.cpp)
         endif ()
-        target_link_libraries(${_canvas_test}_tests PRIVATE tessera_message_format tessera_harness)
+        target_link_libraries(${_canvas_test}_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
         target_include_directories(${_canvas_test}_tests
             PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
         target_link_libraries(${_canvas_test}_tests PRIVATE
