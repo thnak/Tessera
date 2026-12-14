@@ -255,6 +255,8 @@ void test_lazy_commitment() {
           "mount=eager on a lazy instance is the author's explicit choice, not an error");
 }
 
+// The per-reason lazy diagnostic matrix (ADR-121, #1563) lives in codegen_lazy_tests.cpp;
+// this file stays under the source-size gate.
 void test_goldens(bool update) {
     const auto result = generate(instances_fixture::make_instances_module());
     check(result.has_value(), "the instance golden sample generates");

@@ -109,11 +109,15 @@ each matching child is a bare conditional directly in the layout element's child
 `{children}` slot ([`jsx-subset-v1.md`](jsx-subset-v1.md) section on `Children`), so the layout is an
 ordinary component with `children: Children`; a pattern no row names shows nothing in the slot.
 
-**`lazy` route elements (ADR-121).** `lazy` is lazy initialization, not code loading: a route whose `element` is a
-`lazy` component is built on its first show (`mount="lazy"`), and one that cannot be built late is a named
-diagnostic (`TESSERA_LAZY_INELIGIBLE`) with the reason instead of a silent eager build. A layout with an `Outlet` slot stays eager;
+**`lazy` route elements (ADR-121).** `lazy` is lazy initialization, never code loading: a route whose `element` is a
+`lazy` component is built on its first show (`mount="lazy"`) as a commitment, and one that cannot be built late is a named
+error (`TESSERA_LAZY_INELIGIBLE`, [`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.4) with the
+reason instead of a silent eager build. The rewrite lowers a route to `tesseraRoutePattern === "/p" && <X />`, so a
+route element is an ordinary conditional branch and the same eligibility decides it; the route pattern itself needs
+no lazy-specific code. A route whose `element` is a bare element (`<View>`, not a component) is a bare element
+branch: `lazy` on it cannot defer anything and reports the same error. A layout with an `Outlet` slot stays eager;
 only its leaf routes are lazy. Today the layout's own slot-content routes are not built late yet (see
-[pending-ui-v1.md](pending-ui-v1.md) section 7), so `lazy` on those reports the diagnostic.
+[pending-ui-v1.md](pending-ui-v1.md) section 7), so `lazy` on those reports the error.
 
 A `className` on a non-spliced `Routes` (the component root, or an element in an expression) is kept on the wrapper `View` the rewrite emits, so the class reaches the DOM/class naming pass like any `View`'s (issue #1237). A spliced `Routes` (a direct child of an element) lowers to a `Fragment` with no box and refuses a `className` (section 3).
 

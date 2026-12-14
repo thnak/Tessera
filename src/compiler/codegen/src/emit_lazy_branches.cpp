@@ -55,8 +55,19 @@ bool mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
     for (DynamicGroup& group : plan.groups) {
         const bool kOwnedElsewhere = group.in_template() || group.slot_host;
         for (DynamicChild& child : group.children) {
-            if (child.kind != DynamicChildKind::Conditional || child.node == nullptr ||
-                child.node->kind != ir::NodeKind::Component) {
+            if (child.kind != DynamicChildKind::Conditional || child.node == nullptr) {
+                continue;
+            }
+            // A `lazy` mark on a bare element branch (ADR-087 slice 6: node-pointer updates in
+            // the owner's passes would each need a guard, so the branch stays eager) is the same
+            // broken commitment as an ineligible instance: report it, never build it silently.
+            // `mount="eager"` on the branch is the author's explicit opt-out, as for instances.
+            if (child.node->kind != ir::NodeKind::Component) {
+                if (child.node->lazy && child.node->mount != "eager") {
+                    error = lazy_error(*child.node, "it is a bare element branch, which the "
+                                                    "owner builds with its own tree");
+                    return false;
+                }
                 continue;
             }
             const ir::Node& node = *child.node;
