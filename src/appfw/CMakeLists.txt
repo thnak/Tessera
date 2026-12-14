@@ -34,7 +34,11 @@ add_library(tessera_appfw_core STATIC
     # borrowed pointers into `tessera_diagnostics`, linked PRIVATE below (the Logger/Metrics
     # symbols this TU emits through - the same private-link shape the secret-store suite uses
     # for its fake sink, so a headless core consumer pulls no diagnostics code unless it asks).
-    pressure_detector.cpp)
+    pressure_detector.cpp
+    # Progress/stall watchdog (heavy-memory-v1 section 7's tail): the suspected -> cancel ->
+    # abandoned ladder for heavy work that stops making progress. Core for the same reason as
+    # the detector, over the same PRIVATE diagnostics edge below.
+    progress_watchdog.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -1038,6 +1042,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_registry_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/capture_pressure_host_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_detector_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_allocation.cpp)
     target_include_directories(appfw_heavy_memory_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)

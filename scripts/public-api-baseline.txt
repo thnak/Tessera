@@ -727,6 +727,22 @@ enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistr
 function include/tessera/appfw/pressure_registry.hpp tessera::appfw::pressure_level_name
 function include/tessera/appfw/pressure_registry.hpp tessera::appfw::pressure_registration_error_name
 
+header include/tessera/appfw/progress_watchdog.hpp
+class include/tessera/appfw/progress_watchdog.hpp tessera::appfw::ProgressRegistration
+class include/tessera/appfw/progress_watchdog.hpp tessera::appfw::ProgressWatchdog
+class include/tessera/appfw/progress_watchdog.hpp tessera::diagnostics::Logger
+class include/tessera/appfw/progress_watchdog.hpp tessera::diagnostics::MetricsRegistry
+class include/tessera/appfw/progress_watchdog.hpp tessera::runtime::CompletionQueue
+class include/tessera/appfw/progress_watchdog.hpp tessera::runtime::TimerQueue
+struct include/tessera/appfw/progress_watchdog.hpp tessera::appfw::ProgressRegistrationConfig
+struct include/tessera/appfw/progress_watchdog.hpp tessera::appfw::ProgressWatchdogConfig
+enum include/tessera/appfw/progress_watchdog.hpp tessera::appfw::ProgressExpectation
+enum include/tessera/appfw/progress_watchdog.hpp tessera::appfw::StallState
+enum include/tessera/appfw/progress_watchdog.hpp tessera::appfw::WatchdogRegistrationError
+function include/tessera/appfw/progress_watchdog.hpp tessera::appfw::progress_expectation_name
+function include/tessera/appfw/progress_watchdog.hpp tessera::appfw::stall_state_name
+function include/tessera/appfw/progress_watchdog.hpp tessera::appfw::watchdog_registration_error_name
+
 header include/tessera/appfw/query_client.hpp
 class include/tessera/appfw/query_client.hpp tessera::appfw::QueryClient
 class include/tessera/appfw/query_client.hpp tessera::appfw::detail::QueryCore

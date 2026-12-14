@@ -100,23 +100,23 @@ void CapturePipelineService::capture_still(
         }
     }
     if (busy) {
-        impl_->completions->post(runtime::CompletionPriority::Visible,
-                                 [done = std::move(on_done)]() mutable {
+        impl_->completions->post(runtime::CompletionPriority::Visible, [done = std::move(
+                                                                            on_done)]() mutable {
             done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "still capture in flight"}));
         });
         return;
     }
     if (kind != CaptureStateKind::Ready && kind != CaptureStateKind::Recording) {
-        impl_->completions->post(runtime::CompletionPriority::Visible,
-                                 [done = std::move(on_done), kind]() mutable {
-            if (detail::capture_permission_blocked(kind)) {
-                done(std::unexpected(
-                    CaptureError{CaptureErrorKind::PermissionDenied, "permission not granted"}));
-            } else {
-                done(std::unexpected(
-                    CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
-            }
-        });
+        impl_->completions->post(
+            runtime::CompletionPriority::Visible, [done = std::move(on_done), kind]() mutable {
+                if (detail::capture_permission_blocked(kind)) {
+                    done(std::unexpected(CaptureError{CaptureErrorKind::PermissionDenied,
+                                                      "permission not granted"}));
+                } else {
+                    done(std::unexpected(
+                        CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
+                }
+            });
         return;
     }
     impl_->backend->capture_still([this](std::expected<StillResult, CaptureError> result) {
@@ -147,23 +147,23 @@ void CapturePipelineService::start_recording(
         }
     }
     if (already) {
-        impl_->completions->post(runtime::CompletionPriority::Visible,
-                                 [done = std::move(on_done)]() mutable {
-            done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "already recording"}));
-        });
+        impl_->completions->post(
+            runtime::CompletionPriority::Visible, [done = std::move(on_done)]() mutable {
+                done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "already recording"}));
+            });
         return;
     }
     if (kind != CaptureStateKind::Ready) {
-        impl_->completions->post(runtime::CompletionPriority::Visible,
-                                 [done = std::move(on_done), kind]() mutable {
-            if (detail::capture_permission_blocked(kind)) {
-                done(std::unexpected(
-                    CaptureError{CaptureErrorKind::PermissionDenied, "permission not granted"}));
-            } else {
-                done(std::unexpected(
-                    CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
-            }
-        });
+        impl_->completions->post(
+            runtime::CompletionPriority::Visible, [done = std::move(on_done), kind]() mutable {
+                if (detail::capture_permission_blocked(kind)) {
+                    done(std::unexpected(CaptureError{CaptureErrorKind::PermissionDenied,
+                                                      "permission not granted"}));
+                } else {
+                    done(std::unexpected(
+                        CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
+                }
+            });
         return;
     }
     // The back end posts its completion; the pipeline forwards it with the stop reason. Never
@@ -265,6 +265,11 @@ std::uint64_t CapturePipelineService::commands_refused() const noexcept {
     return impl_->commands_refused_count;
 }
 
+void CapturePipelineService::set_progress_registration(
+    ProgressRegistration* registration) noexcept {
+    impl_->progress_registration = registration;
+}
+
 std::size_t CapturePipelineService::step_once() {
     CapturePipelineService::Impl& impl = *impl_;
     // Commands between frames (design 4.6): apply everything queued, then poll one frame.
@@ -351,6 +356,14 @@ std::size_t CapturePipelineService::step_once() {
         impl.processing_charge_bytes = 0;
     }
     impl.publish_metrics_if_due();
+    // Progress stamp (heavy-memory-v1 section 7's tail): every frame this step processed is
+    // progress the watchdog's ladder measures silence against. Two relaxed atomic adds on the
+    // compute thread; a step that processed nothing stamps nothing, which is exactly the
+    // silence a wedged stage produces (the loop's idle-pause covers "nothing to do" - see
+    // `thread_loop`).
+    if (impl.progress_registration != nullptr && processed > 0) {
+        impl.progress_registration->note_progress(static_cast<std::uint64_t>(processed));
+    }
     return processed;
 }
 

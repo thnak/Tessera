@@ -245,6 +245,10 @@ struct CapturePipelineService::Impl {
     // lease return releases - including the drop paths, which is why the charging lives next to
     // the lease in these TUs rather than in the pool.
     HeavyBudgetTracker* budget_tracker = nullptr;
+    // Borrowed progress registration (heavy-memory-v1 section 7's tail): stamped by `step_once`
+    // for every frame processed, paused by the loop while it parks. Null (the default) is
+    // pre-watchdog behaviour.
+    ProgressRegistration* progress_registration = nullptr;
     CapturePipelineConfig config;
 
     Observable<CaptureState>* state_obs = nullptr;

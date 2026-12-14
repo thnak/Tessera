@@ -27,10 +27,19 @@ void CapturePipelineService::Impl::thread_loop() {
         {
             std::unique_lock lock(work_mutex);
             // Park until work arrives or stop is requested. The timeout is a hang guard only.
+            // While parked the loop is legitimately idle (waiting for the next frame), so the
+            // progress registration (heavy-memory-v1 section 7's tail) is paused: a blocked
+            // capture thread must never read as a stalled one. Resumption re-bases its clock.
+            if (progress_registration != nullptr) {
+                progress_registration->set_expecting_progress(false);
+            }
             work_cv.wait_for(lock, std::chrono::milliseconds(2), [this] {
                 return thread_stop_requested.load(std::memory_order_acquire) || !commands.empty() ||
                        ring_count > 0;
             });
+            if (progress_registration != nullptr) {
+                progress_registration->set_expecting_progress(true);
+            }
         }
         if (thread_stop_requested.load(std::memory_order_acquire)) {
             break;

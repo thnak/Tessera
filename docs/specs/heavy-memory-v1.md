@@ -124,6 +124,13 @@ frees, and the budget check treats a stage that stops reporting as a stage that 
 This is deliberately the honest version of the rule: pretending the framework measured CUDA
 memory would be a worse lie than naming the seam.
 
+A stage that stops reporting *at all* is a stall, and stalls are detected — just not by the
+tracker. `HeavyBudgetTracker` deliberately owns no timer (its reserve path is allocation-free
+and wait-free, and a timer in it would tax every producer); the watchdog is the separate
+`appfw::ProgressWatchdog` component of section 7's closing note, which samples progress stamps
+the stage makes at the same points it reports bytes. The tracker stays timer-free; the watchdog
+is where the silence becomes visible.
+
 ### 4.3 Refusal is a value, a metric, and a diagnostic
 
 - Exceeding any budget returns an error value (`std::expected`, memory-model section 7) to the
@@ -247,6 +254,44 @@ component can observe pressure and ask for relief without any registration path.
 the protocol remains C++ composition-root work, which is the same boundary the registry header
 states.
 
+### Hang/stall detection and cooperative cancellation
+
+Pressure relief and stall cancellation are different acts by different types: the detector above
+*asks* services to trim (the framework never kills a service for pressure alone, rule 3 rung 4),
+while a stall — work that has stopped making progress — is *cancelled* cooperatively and then
+quarantined. `appfw::ProgressWatchdog` (`include/tessera/appfw/progress_watchdog.hpp`) owns the
+second ladder, per registration, driven by one atomic progress stamp any thread can bump
+(`note_progress()` / `note_progress(units)`; producers never read a clock):
+
+1. silence past the registration's `stall_threshold_seconds` -> **Suspected**: one diagnostic
+   (`TESSERA_HEAVY_STALL`, names/ages/sizes only) and a counter;
+2. still silent after `grace_seconds` -> **cooperative cancel**: the registration's cancel action
+   plus its linked `CancellationSource` cancelled with `CancelReason::Watchdog` (a distinct
+   enumerator appended to `runtime::CancelReason`: `Timeout` is a caller-set deadline, and the
+   reason a post-mortem reads first should say the work stalled, not that a deadline expired);
+3. still unfinished after `stop_grace_seconds` -> **Abandoned**: diagnostic + counter, and the
+   registration stays accounted — quarantine, meaning the service is reported abandoned while
+   its core/leases/scope slot stay alive until actual exit (the `ServiceThread`/scope rule).
+
+Progress at any rung resets the episode; the cancel fires once per episode. A registration may
+pause its expectation (`IdlePaused` — a capture thread legitimately blocked on its ring must not
+false-positive) or finish via a predicate; resumption re-bases the clock, so a resumed producer
+gets a full threshold. Driving is explicit `pump(now)` (deterministic tests) or one shared
+periodic timer that only posts to the completion queue, the `live_service` silence-watchdog
+shape. The watchdog never force-kills: a native thread inside a vendor call cannot be safely
+unwound in-process, so Abandoned quarantines (late completions dropped by generation; pool slots
+reusable only after actual exit or epoch teardown). If the UI thread itself blocks, no
+same-thread timer fires — the detectable signal there is a loop-tick heartbeat stamp age, read by
+a separate host; production policy is DiagnoseOnly/CancelHeavyWork, never auto-abort.
+
+Reference consumer: `CapturePipelineService` stamps `note_progress(processed)` per step and
+idle-pauses while its compute loop parks; the watchdog's cooperative cancel reaches it through
+its existing `request_thread_stop()` stop path (the interim `std::thread` has no `StopToken`
+yet). Sink relieve callbacks stay under their existing contract — bounded and non-blocking: a
+hanging sink stalls the UI tick that runs it, and the watchdog reports it at the next tick, it
+cannot preempt it. Section 4.2's watchdog wording is the tracker-side half of this paragraph:
+the tracker owns no timer; this component is the timer.
+
 ## 8. Cross-thread and bridge rules for large buffers
 
 Restated from memory-model section 6 and [ADR-024](../../decisions/ADR-024-native-first-boundaries.md)
@@ -309,6 +354,7 @@ of its companions.
 | Release by completion, never wait | review; retirement machinery exists for RHI resources (memory-model section 11) |
 | Budget refusal as value + metric + diagnostic | `appfw_heavy_memory` (value + counter + `last_refusal()` + one detector diagnostic per escalation) |
 | Automatic pressure detection (hint/refusal/alloc-failure -> level) | `appfw_heavy_memory` (escalation table, cooldown, queue marshalling, de-escalation); the OS hint path end to end in `os_event` + `appfw_lifecycle` |
+| Stall watchdog (suspect -> cooperative cancel -> quarantine) | `appfw_heavy_memory` (`progress_watchdog_tests` ladder, idle honesty, stuck-`ServiceThread` quarantine + scope-slot accounting); capture consumer in `appfw_capture` |
 | Pressure ladder never touches in-flight | `appfw_heavy_memory` (fake-pool + capture-host ladder); the `evict_idle` rule it mirrors is test-held for caches |
 | Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction; the refusal record carries sizes and names only |
 
@@ -328,3 +374,7 @@ Open questions (owner-review items, not decided here):
 - OS-hint level granularity: the taxonomy's `MemoryPressure` carries no level, so every hint is
   Advisory however severe the platform meant it. A future taxonomy revision with a level would
   let the detector map moderate/severe hints to High/Critical directly.
+- UI-thread stall observability: the watchdog cannot fire from inside a blocked UI thread. The
+  loop-tick heartbeat stamp (a separate host comparing stamp age) is the designed signal; wiring
+  it into the window driver is a follow-up, as is any question of process-level response beyond
+  DiagnoseOnly/CancelHeavyWork.

@@ -200,6 +200,18 @@ returns errors, hangs past its deadline, and corrupts its outputs, proving the s
 to the next stage instead of wedging. Crash-injection (a child-process test harness that kills
 the test binary's stage thread) is a test-only tool, explicitly not a product feature.
 
+**Hang/cancel ladder (landed).** `appfw::ProgressWatchdog` (heavy-memory-v1 section 7's tail)
+watches each heavy registration's atomic progress stamps and walks one ladder per stall episode:
+silence past the threshold **suspects** (diagnostic + counter), silence past the grace
+**cooperatively cancels** (the registration's cancel action plus its linked source with the new
+`CancelReason::Watchdog`), and silence past the stop grace **abandons** — quarantine, not a kill:
+the registration, its core and its scope slot stay accounted until the work actually exits, and
+late completions are dropped by generation. The boundary is loud because it matters: a native
+thread wedged inside a vendor call cannot be safely unwound in-process, so no framework code will
+ever force-terminate it, and pressure degrading (which never kills a service) stays a separate
+act by a separate type. The capture pipeline is the reference consumer (progress per processed
+frame, idle-pause while parked, cancel through its stop path).
+
 **Opening slice.** With S2's service skeleton: `StageFailed` → reselect CPU stage, rings
 drained, leases returned, last frame retained — asserted under the fake device's scripted
 losses.

@@ -16,6 +16,7 @@ void run_heavy_budget_cases();
 void run_pressure_registry_cases();
 void run_capture_pressure_host_cases();
 void run_pressure_detector_cases();
+void run_progress_watchdog_cases();
 void run_heavy_memory_allocation_cases();
 } // namespace heavy_memory_test
 
@@ -39,6 +40,9 @@ int main() {
 
     note("detector: escalation table, cooldown, queue marshalling, de-escalation, diagnostic");
     heavy_memory_test::run_pressure_detector_cases();
+
+    note("watchdog: stall ladder, idle honesty, quarantine accounting, polling");
+    heavy_memory_test::run_progress_watchdog_cases();
 
     note("allocation: tracker/registry/step allocate nothing in steady state");
     heavy_memory_test::run_heavy_memory_allocation_cases();

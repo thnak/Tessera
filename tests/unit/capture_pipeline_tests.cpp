@@ -7,6 +7,7 @@
 // only - never a sleep.
 
 #include "capture_test_support.hpp"
+#include "tessera/appfw/progress_watchdog.hpp"
 #include "tessera/appfw/service_runner.hpp"
 
 #include <atomic>
@@ -141,8 +142,8 @@ void stage_failure_maps_to_state() {
         [[nodiscard]] appfw::StageKind kind() const noexcept override {
             return appfw::StageKind::User;
         }
-        [[nodiscard]] std::expected<void, appfw::CaptureError> process(appfw::FrameLeaseView,
-                                                         appfw::FrameLeaseView, float) override {
+        [[nodiscard]] std::expected<void, appfw::CaptureError>
+        process(appfw::FrameLeaseView, appfw::FrameLeaseView, float) override {
             return std::unexpected(
                 appfw::CaptureError{appfw::CaptureErrorKind::StageFailed, "context lost"});
         }
@@ -252,6 +253,49 @@ void threaded_path_processes_frames() {
     expect(fixture.pool().outstanding() == 0, "the threaded drain leaves no lease");
 }
 
+void stop_pipeline_action(void* context) noexcept {
+    static_cast<appfw::CapturePipelineService*>(context)->request_thread_stop();
+}
+
+void pipeline_steps_stamp_watchdog_progress() {
+    note_case("watchdog: pipeline steps stamp progress; a silent step loop suspects");
+    Fixture fixture;
+    appfw::ProgressWatchdog watchdog(fixture.clock);
+    auto reg = watchdog.register_progress(appfw::ProgressRegistrationConfig{
+        .name = "capture-pipeline",
+        .stall_threshold_seconds = 5.0,
+        .grace_seconds = 5.0,
+        .stop_grace_seconds = 10.0,
+        .cancel_action = &stop_pipeline_action,
+        .cancel_context = &fixture.svc(),
+    });
+    expect(reg.has_value(), "the pipeline registration registers");
+    if (!reg) {
+        return;
+    }
+    fixture.svc().set_progress_registration(&*reg);
+
+    fixture.open_ready("cam-front");
+    fixture.step(2);
+    expect(reg->units_total() >= 2, "processed frames stamped as watchdog progress");
+    expect(reg->state() == appfw::StallState::Healthy, "stepping reads healthy");
+
+    // Baseline tick at the last stamp, then silence past the threshold suspects.
+    watchdog.pump(fixture.clock.now_seconds());
+    fixture.clock.advance(6.0);
+    watchdog.pump(fixture.clock.now_seconds());
+    expect(reg->state() == appfw::StallState::Suspected, "a silent step loop suspects a stall");
+
+    // Stepping again stamps fresh progress and clears the suspect.
+    fixture.step(1);
+    watchdog.pump(fixture.clock.now_seconds());
+    expect(reg->state() == appfw::StallState::Healthy, "resumed steps clear the suspect");
+
+    fixture.svc().set_progress_registration(nullptr);
+    reg->unregister();
+    fixture.close_and_drain();
+}
+
 } // namespace
 
 namespace capture_test {
@@ -266,6 +310,7 @@ int run_capture_pipeline_tests() {
     stage_failure_maps_to_state();
     service_start_stop_via_runner();
     threaded_path_processes_frames();
+    pipeline_steps_stamp_watchdog_progress();
     return capture_test::failures;
 }
 
