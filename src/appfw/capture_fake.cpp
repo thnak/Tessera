@@ -3,6 +3,9 @@
 #include "tessera/appfw/capture_fake.hpp"
 
 #include <algorithm>
+#include <bit>
+#include <cstddef>
+#include <cstring>
 #include <utility>
 
 namespace tessera::appfw {
@@ -14,17 +17,47 @@ void fill_pattern(std::span<std::uint8_t> out, int width, int height, std::uint6
     // Deterministic gradient/checker keyed by (x, y, sequence): the same inputs always produce
     // the same bytes, which is what a byte-exact contract assertion and a golden need. No RNG,
     // no wall clock, no file. Only RGBA8 is patterned; other formats get a flat ramp.
-    const auto seq = static_cast<std::uint32_t>(sequence & 0xFFU);
-    const auto ticks = static_cast<std::uint32_t>(capture_t * 1000.0) & 0xFFU;
-    std::size_t index = 0;
-    for (int y = 0; y < height && index < out.size(); ++y) {
-        for (int x = 0; x < width && index + 3 < out.size(); ++x) {
-            out[index] = static_cast<std::uint8_t>((x + static_cast<int>(seq)) & 0xFF);
-            out[index + 1] = static_cast<std::uint8_t>((y + static_cast<int>(ticks)) & 0xFF);
-            out[index + 2] = static_cast<std::uint8_t>((((x >> 3) ^ (y >> 3)) & 1) ? 0xFF : 0x00);
-            out[index + 3] = 0xFF;
-            index += 4;
+    if (width <= 0 || height <= 0 || out.empty()) {
+        return;
+    }
+    // `seq`/`ticks` enter as wrapping uint8 offsets: red increments from `seq` and green is the
+    // row offset, so the inner loop needs no per-pixel cast or add of the int coordinates.
+    const auto seq = static_cast<std::uint8_t>(sequence & 0xFFU);
+    const auto ticks =
+        static_cast<std::uint8_t>(static_cast<std::uint32_t>(capture_t * 1000.0) & 0xFFU);
+    // The pixel budget is the whole frame clamped to what `out` can hold a full RGBA8 pixel of,
+    // which is exactly the old loop's stop rule: a trailing partial pixel (out.size() % 4 != 0)
+    // and every byte past the frame stay untouched.
+    const std::size_t row_pixels = static_cast<std::size_t>(width);
+    const std::size_t frame_pixels = row_pixels * static_cast<std::size_t>(height);
+    std::size_t remaining = frame_pixels < out.size() / 4 ? frame_pixels : out.size() / 4;
+    std::uint8_t* row = out.data();
+    for (int y = 0; y < height && remaining > 0; ++y) {
+        const auto green = static_cast<std::uint8_t>(y + ticks);
+        const int checker_y = (y >> 3) & 1;
+        const std::size_t pixels_here = remaining < row_pixels ? remaining : row_pixels;
+        std::uint8_t red = seq;
+        for (std::size_t x = 0; x < pixels_here; ++x) {
+            const auto blue = static_cast<std::uint8_t>(
+                (((x >> 3) ^ static_cast<std::size_t>(checker_y)) & 1U) != 0 ? 0xFF : 0x00);
+            // One 32-bit store per pixel instead of four byte stores. Little-endian puts red in
+            // the low byte, i.e. first in memory; on a big-endian target the packed word would
+            // reverse the channel order, so those write the bytes individually.
+            if constexpr (std::endian::native == std::endian::little) {
+                const std::uint32_t pixel = static_cast<std::uint32_t>(red) |
+                                            (static_cast<std::uint32_t>(green) << 8) |
+                                            (static_cast<std::uint32_t>(blue) << 16) | 0xFF000000U;
+                std::memcpy(row, &pixel, sizeof(pixel));
+            } else {
+                row[0] = red;
+                row[1] = green;
+                row[2] = blue;
+                row[3] = 0xFF;
+            }
+            ++red;
+            row += 4;
         }
+        remaining -= pixels_here;
     }
 }
 
