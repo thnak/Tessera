@@ -22,7 +22,10 @@
 namespace tessera::app {
 
 WindowDevice::WindowDevice(const WindowDeviceOptions& options)
-    : pacer_(runtime::FramePacerConfig{0.0, 0.0, false}) {
+    : pacer_(runtime::FramePacerConfig{0.0, 0.0, false}),
+      // The group's activity table (app/activity_guard.hpp): built once from the options'
+      // borrowed diagnostics collaborators, in declaration order with the other group state.
+      activity_registry_(ActivityRegistry::kDefaultCapacity, options.logger, options.metrics) {
     // Issue #1611: the one wall-clock read of the timer path, so `useNow` reads Unix ms.
     timer_host_.set_epoch_offset_ms(appfw::system_epoch_offset_ms(clock_));
     // A fresh scope cannot refuse its first service or its freeze; if it ever does, the app still
@@ -188,8 +191,14 @@ double WindowDevice::next_wait_seconds() {
     }
     // An uncapped pacer has no future deadline and a loop with no timer has none either, so a
     // settled app would otherwise park forever. The clamp is the same one `idle_policy.hpp` applies
-    // to a single window, and it is what bounds how late a wake can be noticed.
-    return wait < kMaxIdleWaitSeconds ? wait : kMaxIdleWaitSeconds;
+    // to a single window, and it is what bounds how late a wake can be noticed. While an
+    // `ActivityGuard` is held the clamp drops to the activity poll instead
+    // (app/activity_guard.hpp): "do not suspend while this runs" is honoured by re-checking at the
+    // poll cadence, never by lengthening the park past a nearer deadline, so the join is still the
+    // minimum.
+    const double clamp =
+        activity_registry_.has_active() ? kActivityPollSeconds : kMaxIdleWaitSeconds;
+    return wait < clamp ? wait : clamp;
 }
 
 WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {

@@ -132,8 +132,9 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             // Drop the paused wall time so the first frame after resume gets a normal dt instead
             // of the whole pause duration.
             last_tick_seconds_ = hal::steady_now_seconds();
-            idle(idle_wait_with_timer_seconds(pacer->ready(last_tick_seconds_),
-                                              loop->next_timer_wait_seconds()));
+            idle(idle_wait_with_activity_seconds(pacer->ready(last_tick_seconds_),
+                                                 loop->next_timer_wait_seconds(),
+                                                 group->activity_registry().has_active()));
             continue;
         }
 
@@ -173,8 +174,9 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             ++stats.idle_waits;
             trim_idle_offscreen(hal::steady_now_seconds());
             trim_idle_heap(hal::steady_now_seconds());
-            idle(idle_wait_with_timer_seconds(pacer->ready(hal::steady_now_seconds()),
-                                              loop->next_timer_wait_seconds()));
+            idle(idle_wait_with_activity_seconds(pacer->ready(hal::steady_now_seconds()),
+                                                 loop->next_timer_wait_seconds(),
+                                                 group->activity_registry().has_active()));
             continue;
         }
 
@@ -202,8 +204,9 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             host->end_frame();
             loop->clear_render_dirty();
             ++stats.idle_waits;
-            idle(idle_wait_with_timer_seconds(pacer->ready(hal::steady_now_seconds()),
-                                              loop->next_timer_wait_seconds()));
+            idle(idle_wait_with_activity_seconds(pacer->ready(hal::steady_now_seconds()),
+                                                 loop->next_timer_wait_seconds(),
+                                                 group->activity_registry().has_active()));
             continue;
         }
 
@@ -236,7 +239,13 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             break;
         }
         // Park until the next present is due (a zero budget only pumps the event queue when the
-        // pacer is uncapped, so a continuous loop never spins on a timer).
+        // pacer is uncapped, so a continuous loop never spins on a timer). This park is
+        // deliberately NOT activity-shortened: it is the present cadence of a frame that just
+        // presented, bounded by the pacer deadline the held work itself is pacing against. The
+        // activity guard shortens the *idle* parks above (settled scene, paused window, no-damage
+        // wake), where a suspend would strand held work with nothing pending; after a present the
+        // loop re-checks at the next deadline anyway, at most one frame interval away
+        // (idle_policy.hpp).
         idle(pacer_wait_seconds(pacer->ready(hal::steady_now_seconds())));
     }
 

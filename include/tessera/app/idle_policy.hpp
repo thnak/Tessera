@@ -22,6 +22,15 @@ inline constexpr double kMaxIdleWaitSeconds = 0.25;
 // retry is short and bounded; it is a retry yield, not the idle policy.
 inline constexpr double kFrameRetryWaitSeconds = 0.002;
 
+// Park ceiling while an `ActivityGuard` is held (app/activity_guard.hpp): capture/compute/export
+// work that asked not to be suspended ("do not suspend while this runs") re-checks at this
+// cadence instead of parking for the full idle clamp, so a suspend that lands on the long park
+// cannot strand it. 10 ms: one wake per poll keeps an active-but-settled app cheap (no spin)
+// while cutting any suspended park short within one poll slice. This header stays pure
+// arithmetic - the count itself lives in ActivityRegistry (atomics, a mutex, a bounded table),
+// and only this pre-read boolean and cadence cross into the join below.
+inline constexpr double kActivityPollSeconds = 0.01;
+
 // Seconds until the pacer's next present deadline, clamped to [0, max_wait]. Returns 0 when the
 // pacer says a frame is due now (including uncapped pacing) or schedules no positive wait, so a
 // caller can never sleep past a deadline. A non-finite or non-positive `max_wait` degrades to 0.
@@ -66,6 +75,29 @@ idle_wait_with_timer_seconds(const runtime::PaceDecision& decision, double timer
         return 0.0;
     }
     return timer_wait_seconds < cap ? timer_wait_seconds : cap;
+}
+
+// The single-window driver's park budget under held activity: `idle_wait_with_timer_seconds`
+// with the clamp shortened to the activity poll while someone holds an `ActivityGuard` (the
+// pre-read `has_active` of `app::ActivityRegistry`, app/activity_guard.hpp), so a settled park is
+// cut to the poll instead of the full clamp and the held work is re-checked promptly - neither a
+// frame nor a present is requested, the suspend is only deferred. With nothing held this is
+// exactly `idle_wait_with_timer_seconds`: the clamp, the nearer deadline and the due-timer zero
+// all survive, so the activity join can never lengthen a park past an already-nearer deadline
+// (a due timer still asks for no park), and a non-positive or non-finite `activity_poll` degrades
+// the active case to no park at all rather than an unbounded one - the same degenerate-budget
+// rule the clamp above follows.
+[[nodiscard]] constexpr double
+idle_wait_with_activity_seconds(const runtime::PaceDecision& decision, double timer_wait_seconds,
+                                bool has_active, double max_wait = kMaxIdleWaitSeconds,
+                                double activity_poll = kActivityPollSeconds) noexcept {
+    if (!has_active) {
+        return idle_wait_with_timer_seconds(decision, timer_wait_seconds, max_wait);
+    }
+    const double poll = activity_poll > 0.0 ? activity_poll : 0.0;
+    const double cap = max_wait > 0.0 ? max_wait : 0.0;
+    const double park_cap = poll < cap ? poll : cap;
+    return idle_wait_with_timer_seconds(decision, timer_wait_seconds, park_cap);
 }
 
 // True when a produced host frame must be painted and presented. A frame the runtime requested but

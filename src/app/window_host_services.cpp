@@ -12,6 +12,14 @@ const appfw::ServiceContext& WindowHost::services() const {
     return impl_->group->services();
 }
 
+ActivityRegistry& WindowHost::activity_registry() {
+    return impl_->group->activity_registry();
+}
+
+const ActivityRegistry& WindowHost::activity_registry() const {
+    return impl_->group->activity_registry();
+}
+
 std::string WindowHost::title() const {
     return impl_->options.title;
 }

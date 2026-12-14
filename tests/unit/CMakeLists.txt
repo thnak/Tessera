@@ -1027,6 +1027,16 @@ target_link_libraries(app_idle_tests PRIVATE tessera_app tessera_runtime)
 
 add_test(NAME app_idle COMMAND app_idle_tests)
 
+# The activity guard beside IdlePolicy (appfw-vs-gpui section 9 item 4): refcounted
+# "do not suspend while this runs" holds, the pure park join, snapshot/diagnostics output, and
+# a bounded contention smoke. Deterministic counts only - no wall clock.
+add_executable(app_activity_tests
+    app_activity_tests.cpp)
+
+target_link_libraries(app_activity_tests PRIVATE tessera_app tessera_runtime tessera_diagnostics)
+
+add_test(NAME app_activity COMMAND app_activity_tests)
+
 # Bounded device-loss recovery policy: a transient loss recovers once, a persistent loss stops after
 # the explicit attempt budget instead of retrying forever.
 add_executable(app_recovery_policy_tests

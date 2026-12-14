@@ -402,6 +402,16 @@ public:
     // The built-in services of this window's device group (`WindowDevice::services()`, #1611):
     // mount a root with it, or make it the parent of the app's own scope.
     [[nodiscard]] const appfw::ServiceContext& services() const;
+    // The device group's activity registry (app/activity_guard.hpp, appfw-vs-gpui section 9
+    // item 4): acquire an `ActivityGuard` for capture/compute/export spans ("do not suspend
+    // while this runs"). While any guard is held the driver's idle park drops to the activity
+    // poll (`kActivityPollSeconds`) instead of the full clamp, in both `WindowHost::run()` and
+    // the group's `next_wait_seconds()`. Thread-safe: a producing thread may hold the guard
+    // while the UI thread parks. The registry is the group's member, so a guard must not
+    // outlive the group (releasing one afterwards still settles safely, it just no longer
+    // shortens any park).
+    [[nodiscard]] ActivityRegistry& activity_registry();
+    [[nodiscard]] const ActivityRegistry& activity_registry() const;
     // The RHI device this window presents through: the window's device group's device (issue #1703,
     // the window-mode twin of `CaptureOptions::lend_device`). An app that hosts caller-owned
     // textures in a node (the gallery `ChartsHost` shape) creates them on this device, so the

@@ -14,6 +14,15 @@
 # Declaration-level only: no signatures, no class members, no default values, no prop
 # types. See the module docstring of scripts/public_api_surface.py for the exact limits.
 
+header include/tessera/app/activity_guard.hpp
+class include/tessera/app/activity_guard.hpp tessera::app::ActivityGuard
+class include/tessera/app/activity_guard.hpp tessera::app::ActivityRegistry
+class include/tessera/app/activity_guard.hpp tessera::diagnostics::Logger
+class include/tessera/app/activity_guard.hpp tessera::diagnostics::MetricsRegistry
+struct include/tessera/app/activity_guard.hpp tessera::app::ActivityReasonCount
+struct include/tessera/app/activity_guard.hpp tessera::app::ActivitySnapshot
+struct include/tessera/app/activity_guard.hpp tessera::app::detail::ActivityCore
+
 header include/tessera/app/behavior_binding.hpp
 class include/tessera/app/behavior_binding.hpp tessera::app::HostBehaviorBinding
 class include/tessera/app/behavior_binding.hpp tessera::app::HostTitleSink
@@ -62,11 +71,13 @@ struct include/tessera/app/host_config.hpp tessera::app::HostConfig
 header include/tessera/app/idle_policy.hpp
 class include/tessera/app/idle_policy.hpp tessera::app::LiveRecreateBudget
 function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_seconds
+function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_with_activity_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_with_timer_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::pacer_wait_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::present_needs_repaint
 function include/tessera/app/idle_policy.hpp tessera::app::should_present
 function include/tessera/app/idle_policy.hpp tessera::app::viewport_has_area
+constant include/tessera/app/idle_policy.hpp tessera::app::kActivityPollSeconds
 constant include/tessera/app/idle_policy.hpp tessera::app::kFrameRetryWaitSeconds
 constant include/tessera/app/idle_policy.hpp tessera::app::kLiveRecreateBurst
 constant include/tessera/app/idle_policy.hpp tessera::app::kLiveRecreatePerSecond
@@ -153,6 +164,8 @@ class include/tessera/app/window_device.hpp tessera::app::detail::ImageStack
 class include/tessera/app/window_device.hpp tessera::app::detail::TextStack
 class include/tessera/app/window_device.hpp tessera::app::detail::VectorStack
 class include/tessera/app/window_device.hpp tessera::appfw::NetImageHost
+class include/tessera/app/window_device.hpp tessera::diagnostics::Logger
+class include/tessera/app/window_device.hpp tessera::diagnostics::MetricsRegistry
 class include/tessera/app/window_device.hpp tessera::ui::paint::RemoteImageSource
 struct include/tessera/app/window_device.hpp tessera::app::WindowDeviceOptions
 struct include/tessera/app/window_device.hpp tessera::app::WindowOptions
