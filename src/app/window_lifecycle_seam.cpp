@@ -37,6 +37,17 @@ void WindowHost::Impl::forward_lifecycle(const hal::WindowEvent& event) const {
     lifecycle_sink->on_window_lifecycle(event);
 }
 
+// Forwards the OS memory-pressure hint to the installed sink. Same ordering rule as
+// `forward_lifecycle` (poll order, UI thread, after the fold owns no state for it), but through
+// the pressure callback: a pressure hint is state only, moves no app state and requests no frame,
+// exactly as `os_event_requests_frame` says for the type.
+void WindowHost::Impl::forward_memory_pressure(const hal::WindowEvent& event) const {
+    if (lifecycle_sink == nullptr) {
+        return;
+    }
+    lifecycle_sink->on_memory_pressure(event);
+}
+
 // The metrics half of the pause machine. Occlusion has no Win32/X11 event yet, so the snapshot's
 // `occluded`/`minimized` flags are the channel a platform - and the deterministic test seam -
 // reports the lifecycle through; they own the metrics side of the pause state

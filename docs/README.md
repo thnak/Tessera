@@ -106,7 +106,7 @@ This page is the map and reading order for the framework.
 - [`specs/chart-node-v1.md`](specs/chart-node-v1.md) — chart nodes: retained segment geometry,
   damage rects, the hybrid immediate hook, frame-budget metrics (#183), streaming dashboard sample (#184)
 - [`specs/memory-model-v1.md`](specs/memory-model-v1.md) — ownership, allocators, frame/GPU
-  lifetime, caches, bridge memory, budgets
+  lifetime, caches, bridge memory, budgets; heavy-service extension: [`specs/heavy-memory-v1.md`](specs/heavy-memory-v1.md) (proposed) — pool leases, declared budgets, pressure ladder for camera/inference/simulation buffers
 - [`specs/buffer-config-v1.md`](specs/buffer-config-v1.md) — buffer defaults, user tunables,
   ranges/scopes, memory budget, apply/restart rules
 - [`specs/resource-lifecycle-v1.md`](specs/resource-lifecycle-v1.md) — lazy/preload/lease/
@@ -181,7 +181,7 @@ This page is the map and reading order for the framework.
 - [`specs/state-restoration-v1.md`](specs/state-restoration-v1.md) — versioned route/window/scroll/focus/draft restoration
 - [`specs/platform-shell-v1.md`](specs/platform-shell-v1.md) — clipboard, drag/drop, context
   menus, file dialogs, menu bar/tray; [`specs/permissions-v1.md`](specs/permissions-v1.md) — the
-  permission state model and declaration; [`specs/notifications-v1.md`](specs/notifications-v1.md) — local notifications, consent, activation; [`specs/dom-substitutes-v1.md`](specs/dom-substitutes-v1.md) — typed substitutes for DOM/browser APIs and the `TESSERA_JSX_SUBSET_DOM` hints (ADR-110)
+  permission state model and declaration; [`specs/notifications-v1.md`](specs/notifications-v1.md) — local notifications, consent, activation; [`specs/sensors-v1.md`](specs/sensors-v1.md) — the sensor seam: closed kind set, copy-in samples, rate negotiation, the bounded ring, power/lifecycle; [`specs/dom-substitutes-v1.md`](specs/dom-substitutes-v1.md) — typed substitutes for DOM/browser APIs and the `TESSERA_JSX_SUBSET_DOM` hints (ADR-110)
 - [`specs/i18n-v1.md`](specs/i18n-v1.md) — locale negotiation, ICU catalogs, formatting, RTL, pseudo-localization
 - [`specs/accessibility-v1.md`](specs/accessibility-v1.md) — semantics/roles/actions/focus/
   announcements/platform bridges/tests
@@ -340,7 +340,7 @@ This page is the map and reading order for the framework.
   (bounded children, deadline-bounded `close()`, cancellation while a child is suspended) and the
   layer-0 timer wake source (`TimerQueue` ordering, coalescing, and the pacer/timer park join), plus the OS job contract and headless host
   (ADR-050 section 5, AF2)
-- [`design/app-framework-open-questions.md`](design/app-framework-open-questions.md) — proposed answers to ADR-050's open questions and the spec contradictions they fix; see also the [gap survey](design/appfw-gap-survey.md), [compute dataflow](design/compute-dataflow.md), [frame handles](design/frame-handles.md)
+- [`design/app-framework-open-questions.md`](design/app-framework-open-questions.md) — proposed answers to ADR-050's open questions and the spec contradictions they fix; see also the [gap survey](design/appfw-gap-survey.md), [compute dataflow](design/compute-dataflow.md) (+ its [implementation-status note](design/compute-dataflow-status.md)), [frame handles](design/frame-handles.md), [heavy workloads](design/heavy-workloads.md) (the eight-gap map: simulation/replay, job graph, GPU interop, heavy memory, determinism, isolation, add-on ABI, stage profiling), [appfw vs GPUI](design/appfw-vs-gpui.md) (reference study, not normative)
 - [`design/reference-equantic-ui.md`](design/reference-equantic-ui.md) — reference study of
   eQuantic.UI (C# web + native GPU engine): architecture, maturity, lessons, playground slice plan
 - [`design/security.md`](design/security.md) — threat model, compiler/runtime/designer,

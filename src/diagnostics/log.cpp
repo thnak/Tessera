@@ -62,6 +62,8 @@ std::string_view category_name(LogCategory category) {
         return "audio";
     case LogCategory::Security:
         return "security";
+    case LogCategory::Memory:
+        return "memory";
     }
     return "app";
 }
