@@ -34,24 +34,31 @@ void test_map_missing_key() {
 void test_map_bad_shapes() {
     for (const char* source :
          {"rows.map(f)", "rows.map()", "rows.map((r) => <A key={r}/>, 1)",
-          "rows.map(() => <A key={1}/>)", "rows.map((a, b, c) => <A key={a}/>)",
-          "rows.map((r) => { return <A key={r}/>; })", "rows.map((r) => { <A key={r}/> })",
-          "rows.map((r) => r.name)", "rows.map((r) => <>text</>)",
-          "rows.map((r) => (r ? <A key={r}/> : null))"}) {
+          "rows.map(() => <A key={1}/>)", "rows.map((a, b, c) => <A key={a}/>)"}) {
         check_eq(codes_of_expr(source), "TESSERA_JSX_SUBSET_CALL;", source);
     }
+    // Issue #1533: non-element single-expression bodies are the `listMap` value form here;
+    // block bodies and fragments are rejected at lowering instead of in this pass.
+    check_eq(codes_of_expr("rows.map((r) => r.name)"), "", "a value-body `.map` is accepted");
+    check_eq(codes_of_expr("rows.map((r) => { return <A key={r}/>; })"), "",
+             "a block-body `.map` passes the rules pass (lowering rejects it)");
+    check_eq(codes_of_expr("rows.map((r) => { <A key={r}/> })"), "",
+             "a block-body `.map` passes the rules pass (lowering rejects it)");
+    check_eq(codes_of_expr("rows.map((r) => <>text</>)"), "",
+             "a fragment-body `.map` passes the rules pass (lowering rejects it)");
+    check_eq(codes_of_expr("rows.map((r) => (r ? <A key={r}/> : null))"), "",
+             "a conditional-body `.map` passes the rules pass (lowering rejects it)");
 }
 
 void test_array_methods() {
     // ADR-066 item 3 removed `filter` and `slice` from the rejected set: both are pure and total,
     // so they lower to the `listFilter` and `listSlice` IR kinds. The rest stay rejected.
-    for (const char* method :
-         {"reduce", "forEach", "find", "push", "join", "indexOf", "flatMap", "at"}) {
+    for (const char* method : {"forEach", "find", "push", "join", "indexOf", "flatMap", "at"}) {
         const auto result = parse_expression(std::string("rows.") + method + "(x)");
         check_eq(codes(result), "TESSERA_JSX_SUBSET_ARRAY_METHOD;", method);
     }
     // Issue #1625: `sort` is a pure list expression now, like `filter` and `slice`.
-    for (const char* method : {"filter", "slice", "sort"}) {
+    for (const char* method : {"filter", "slice", "sort", "reduce"}) {
         const auto result = parse_expression(std::string("rows.") + method + "(x)");
         check_eq(codes(result), "", method);
     }
