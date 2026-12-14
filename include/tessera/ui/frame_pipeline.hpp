@@ -134,7 +134,8 @@ public:
 
     // Scoped variant (issue #735, slice B): visits only `roots` (+ glass ancestors). The caller
     // must prove every node outside `roots` kept style AND box (the layout-unchanged gate).
-    // Until a whole walk has run and both process epochs hold, it walks the whole tree.
+    // Bridge/interaction walks scope only after a whole walk with both process epochs holding;
+    // `shape_proven` stands in for the structure epoch.
     paint::SceneStyleSyncResult sync_style_scoped(Node& root, paint::StyleProvider& styles,
                                                   std::span<const Node* const> roots,
                                                   const FrameTick& tick, bool force = false,
@@ -237,8 +238,8 @@ public:
         return frame_due_;
     }
 
-    // Paint-only view of the last two ticks' samples at the last alpha; empty when there is
-    // nothing to blend. paint_frame() applies it automatically.
+    // Paint-only view of the last two ticks' samples at the last alpha; empty when
+    // interpolation is off or nothing older exists to blend from. paint_frame() applies it.
     [[nodiscard]] InterpolationPaintView interpolation_view() const;
 
     // Installs the per-window update scheduler (issue #5). Its wake hook is bound to the loop's
@@ -250,7 +251,8 @@ public:
         return scheduler_;
     }
 
-    // Pipeline-owned spring runtime; ticked with the CSS runtime each tick (see above).
+    // Pipeline-owned spring runtime: ticked with the CSS runtime, merged into
+    // `FrameTick::animation`, follows reduced motion.
     [[nodiscard]] animation::SpringRuntime& springs() {
         return springs_;
     }
@@ -282,7 +284,7 @@ public:
         return reduce_effects_;
     }
     // Direct content hook of hosted nodes (charts, #1112); borrowed, null clears. It paints
-    // after every add_node_paint_hook() hook.
+    // after every add_node_paint_hook() hook; the owner marks the node paint-dirty.
     void set_node_paint_hook(const paint::NodePaintHook* hook) {
         node_hook_mux_.set_direct(hook);
     }
