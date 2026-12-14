@@ -141,7 +141,7 @@ void stage_failure_maps_to_state() {
         [[nodiscard]] appfw::StageKind kind() const noexcept override {
             return appfw::StageKind::User;
         }
-        std::expected<void, appfw::CaptureError> process(appfw::FrameLeaseView,
+        [[nodiscard]] std::expected<void, appfw::CaptureError> process(appfw::FrameLeaseView,
                                                          appfw::FrameLeaseView, float) override {
             return std::unexpected(
                 appfw::CaptureError{appfw::CaptureErrorKind::StageFailed, "context lost"});

@@ -56,7 +56,7 @@ class CapturePipelineService;
 class FramePool;
 
 namespace detail {
-class CapturePressureHostImpl;
+struct CapturePressureHostImpl;
 } // namespace detail
 
 // The S2 reference consumer of Stage 1's budget accounting and pressure registry. Constructed by

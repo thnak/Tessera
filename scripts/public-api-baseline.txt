@@ -212,6 +212,68 @@ struct include/tessera/appfw/background_job_host.hpp tessera::appfw::HeadlessJob
 enum include/tessera/appfw/background_job_host.hpp tessera::appfw::JobHostPhase
 function include/tessera/appfw/background_job_host.hpp tessera::appfw::to_string
 
+header include/tessera/appfw/capture_backend.hpp
+class include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureBackend
+class include/tessera/appfw/capture_backend.hpp tessera::appfw::FramePool
+struct include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureEvent
+struct include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureOpenConfig
+struct include/tessera/appfw/capture_backend.hpp tessera::appfw::RecordingResult
+struct include/tessera/appfw/capture_backend.hpp tessera::appfw::StillResult
+enum include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureEventKind
+alias include/tessera/appfw/capture_backend.hpp tessera::appfw::FrameSink
+
+header include/tessera/appfw/capture_fake.hpp
+class include/tessera/appfw/capture_fake.hpp tessera::appfw::FakeCaptureDevice
+struct include/tessera/appfw/capture_fake.hpp tessera::appfw::FakeCaptureCall
+struct include/tessera/appfw/capture_fake.hpp tessera::appfw::FakeCaptureConfig
+enum include/tessera/appfw/capture_fake.hpp tessera::appfw::FakeCaptureCallKind
+
+header include/tessera/appfw/capture_pipeline.hpp
+class include/tessera/appfw/capture_pipeline.hpp tessera::appfw::CaptureBackend
+class include/tessera/appfw/capture_pipeline.hpp tessera::appfw::CapturePipeline
+class include/tessera/appfw/capture_pipeline.hpp tessera::appfw::CapturePipelineService
+class include/tessera/appfw/capture_pipeline.hpp tessera::appfw::CaptureStage
+class include/tessera/appfw/capture_pipeline.hpp tessera::appfw::FramePool
+class include/tessera/appfw/capture_pipeline.hpp tessera::appfw::PermissionService
+struct include/tessera/appfw/capture_pipeline.hpp tessera::appfw::CaptureCommandOutcome
+struct include/tessera/appfw/capture_pipeline.hpp tessera::appfw::CapturePipelineConfig
+constant include/tessera/appfw/capture_pipeline.hpp tessera::appfw::kCaptureCommandQueueDepth
+
+header include/tessera/appfw/capture_pool.hpp
+class include/tessera/appfw/capture_pool.hpp tessera::appfw::FrameLease
+class include/tessera/appfw/capture_pool.hpp tessera::appfw::FramePool
+struct include/tessera/appfw/capture_pool.hpp tessera::appfw::FrameLeaseView
+struct include/tessera/appfw/capture_pool.hpp tessera::appfw::detail::FramePoolCore
+
+header include/tessera/appfw/capture_pressure_host.hpp
+class include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::CapturePipelineService
+class include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::CapturePressureHost
+class include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::FramePool
+struct include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::detail::CapturePressureHostImpl
+
+header include/tessera/appfw/capture_stage.hpp
+class include/tessera/appfw/capture_stage.hpp tessera::appfw::CaptureStage
+class include/tessera/appfw/capture_stage.hpp tessera::appfw::CpuStage
+
+header include/tessera/appfw/capture_types.hpp
+struct include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureError
+struct include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureMetrics
+struct include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureState
+struct include/tessera/appfw/capture_types.hpp tessera::appfw::DeviceInfo
+struct include/tessera/appfw/capture_types.hpp tessera::appfw::FrameMeta
+enum include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureErrorKind
+enum include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureStateKind
+enum include/tessera/appfw/capture_types.hpp tessera::appfw::Facing
+enum include/tessera/appfw/capture_types.hpp tessera::appfw::StageKind
+function include/tessera/appfw/capture_types.hpp tessera::appfw::capture_error_name
+function include/tessera/appfw/capture_types.hpp tessera::appfw::capture_state_name
+function include/tessera/appfw/capture_types.hpp tessera::appfw::facing_name
+function include/tessera/appfw/capture_types.hpp tessera::appfw::stage_kind_name
+constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFormatGray8
+constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFormatRgb8
+constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFormatRgba8
+constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFrameMirrored
+
 header include/tessera/appfw/cookie_jar.hpp
 class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieHttpService
 class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJar
@@ -227,6 +289,18 @@ alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileErrorCode
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileReadResult
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileResult
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileSystem
+
+header include/tessera/appfw/heavy_budget.hpp
+class include/tessera/appfw/heavy_budget.hpp tessera::appfw::HeavyBudgetTracker
+struct include/tessera/appfw/heavy_budget.hpp tessera::appfw::HeavyBudget
+struct include/tessera/appfw/heavy_budget.hpp tessera::appfw::HeavyBudgetError
+struct include/tessera/appfw/heavy_budget.hpp tessera::appfw::HeavyCounters
+enum include/tessera/appfw/heavy_budget.hpp tessera::appfw::HeavyBudgetErrorKind
+enum include/tessera/appfw/heavy_budget.hpp tessera::appfw::HeavyBudgetField
+function include/tessera/appfw/heavy_budget.hpp tessera::appfw::heavy_budget_error_kind_name
+function include/tessera/appfw/heavy_budget.hpp tessera::appfw::heavy_budget_field_name
+function include/tessera/appfw/heavy_budget.hpp tessera::appfw::validate
+constant include/tessera/appfw/heavy_budget.hpp tessera::appfw::kHeavyBudgetFieldCount
 
 header include/tessera/appfw/http_interceptors.hpp
 class include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptedHttpService
@@ -272,6 +346,9 @@ struct include/tessera/appfw/i18n_service.hpp tessera::appfw::LocaleSnapshot
 header include/tessera/appfw/i18n_text.hpp
 class include/tessera/appfw/i18n_text.hpp tessera::appfw::LocalizedText
 struct include/tessera/appfw/i18n_text.hpp tessera::appfw::RelayoutResult
+
+header include/tessera/appfw/latest_mailbox.hpp
+class include/tessera/appfw/latest_mailbox.hpp tessera::appfw::LatestMailbox
 
 header include/tessera/appfw/lifecycle.hpp
 struct include/tessera/appfw/lifecycle.hpp tessera::appfw::LifecycleEvent
@@ -574,6 +651,10 @@ function include/tessera/appfw/notification_service.hpp tessera::appfw::route_no
 header include/tessera/appfw/observable.hpp
 class include/tessera/appfw/observable.hpp tessera::appfw::Observable
 
+header include/tessera/appfw/observable_publisher.hpp
+class include/tessera/appfw/observable_publisher.hpp tessera::appfw::ObservablePublisher
+struct include/tessera/appfw/observable_publisher.hpp tessera::appfw::PublishConfig
+
 header include/tessera/appfw/overlay_service.hpp
 class include/tessera/appfw/overlay_service.hpp tessera::appfw::HostOverlayService
 class include/tessera/appfw/overlay_service.hpp tessera::appfw::OverlayService
@@ -625,6 +706,16 @@ header include/tessera/appfw/plural_rules.hpp
 enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category_name
+
+header include/tessera/appfw/pressure_registry.hpp
+class include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistration
+class include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistry
+struct include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRelief
+struct include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureSink
+enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureLevel
+enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistrationError
+function include/tessera/appfw/pressure_registry.hpp tessera::appfw::pressure_level_name
+function include/tessera/appfw/pressure_registry.hpp tessera::appfw::pressure_registration_error_name
 
 header include/tessera/appfw/query_client.hpp
 class include/tessera/appfw/query_client.hpp tessera::appfw::QueryClient
@@ -681,6 +772,47 @@ struct include/tessera/appfw/secret_store_secretservice.hpp tessera::appfw::Secr
 header include/tessera/appfw/secret_store_wincred.hpp
 class include/tessera/appfw/secret_store_wincred.hpp tessera::appfw::WinCredSecretBackend
 
+header include/tessera/appfw/sensor.hpp
+class include/tessera/appfw/sensor.hpp tessera::appfw::SensorBackend
+class include/tessera/appfw/sensor.hpp tessera::appfw::SensorSink
+struct include/tessera/appfw/sensor.hpp tessera::appfw::GeoPosition
+struct include/tessera/appfw/sensor.hpp tessera::appfw::SensorBackendCapabilities
+struct include/tessera/appfw/sensor.hpp tessera::appfw::SensorCapability
+struct include/tessera/appfw/sensor.hpp tessera::appfw::SensorError
+struct include/tessera/appfw/sensor.hpp tessera::appfw::SensorSample
+enum include/tessera/appfw/sensor.hpp tessera::appfw::SensorErrorKind
+enum include/tessera/appfw/sensor.hpp tessera::appfw::SensorKind
+function include/tessera/appfw/sensor.hpp tessera::appfw::all_sensors_mask
+function include/tessera/appfw/sensor.hpp tessera::appfw::sensor_error_kind_name
+function include/tessera/appfw/sensor.hpp tessera::appfw::sensor_from_name
+function include/tessera/appfw/sensor.hpp tessera::appfw::sensor_is_geolocation
+function include/tessera/appfw/sensor.hpp tessera::appfw::sensor_mask
+function include/tessera/appfw/sensor.hpp tessera::appfw::sensor_name
+function include/tessera/appfw/sensor.hpp tessera::appfw::sensor_rate_valid
+constant include/tessera/appfw/sensor.hpp tessera::appfw::kSensorCount
+
+header include/tessera/appfw/sensor_fake.hpp
+class include/tessera/appfw/sensor_fake.hpp tessera::appfw::FakeSensorBackend
+struct include/tessera/appfw/sensor_fake.hpp tessera::appfw::FakeSensorCall
+
+header include/tessera/appfw/sensor_hub.hpp
+class include/tessera/appfw/sensor_hub.hpp tessera::appfw::PermissionService
+class include/tessera/appfw/sensor_hub.hpp tessera::appfw::SensorBackendHub
+class include/tessera/appfw/sensor_hub.hpp tessera::appfw::SensorHub
+class include/tessera/appfw/sensor_hub.hpp tessera::appfw::detail::SensorHubImpl
+class include/tessera/appfw/sensor_hub.hpp tessera::ui::UpdateScheduler
+struct include/tessera/appfw/sensor_hub.hpp tessera::appfw::SensorHubConfig
+
+header include/tessera/appfw/sensor_hub_detail.hpp
+class include/tessera/appfw/sensor_hub_detail.hpp tessera::appfw::PermissionService
+class include/tessera/appfw/sensor_hub_detail.hpp tessera::appfw::detail::SensorHubImpl
+struct include/tessera/appfw/sensor_hub_detail.hpp tessera::appfw::detail::SensorStreamSlot
+function include/tessera/appfw/sensor_hub_detail.hpp tessera::appfw::detail::sensor_hub_error_token
+constant include/tessera/appfw/sensor_hub_detail.hpp tessera::appfw::detail::kSensorHubRingCapacity
+
+header include/tessera/appfw/sensor_ring.hpp
+class include/tessera/appfw/sensor_ring.hpp tessera::appfw::SensorSampleRing
+
 header include/tessera/appfw/service.hpp
 class include/tessera/appfw/service.hpp tessera::appfw::Service
 struct include/tessera/appfw/service.hpp tessera::appfw::ServiceRegistration
@@ -726,6 +858,15 @@ struct include/tessera/appfw/service_runner.hpp tessera::appfw::ServiceRunnerSta
 struct include/tessera/appfw/service_runner.hpp tessera::appfw::detail::RunnerState
 enum include/tessera/appfw/service_runner.hpp tessera::appfw::ServicePhase
 function include/tessera/appfw/service_runner.hpp tessera::appfw::service_phase_name
+
+header include/tessera/appfw/service_thread.hpp
+class include/tessera/appfw/service_thread.hpp tessera::appfw::ServiceThread
+class include/tessera/appfw/service_thread.hpp tessera::appfw::detail::ServiceThreadCore
+class include/tessera/appfw/service_thread.hpp tessera::appfw::detail::StopToken
+struct include/tessera/appfw/service_thread.hpp tessera::appfw::ThreadConfig
+struct include/tessera/appfw/service_thread.hpp tessera::appfw::ThreadFault
+enum include/tessera/appfw/service_thread.hpp tessera::appfw::FaultKind
+enum include/tessera/appfw/service_thread.hpp tessera::appfw::JoinOutcome
 
 header include/tessera/appfw/shell.hpp
 class include/tessera/appfw/shell.hpp tessera::appfw::ShellService
@@ -802,6 +943,12 @@ function include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::parse_signa
 function include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::signalr_connect_url
 function include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::signalr_negotiate_url
 constant include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::kMaxSignalRRedirects
+
+header include/tessera/appfw/spsc_ring.hpp
+class include/tessera/appfw/spsc_ring.hpp tessera::appfw::SpscRing
+struct include/tessera/appfw/spsc_ring.hpp tessera::appfw::RingCounters
+enum include/tessera/appfw/spsc_ring.hpp tessera::appfw::RingDropPolicy
+enum include/tessera/appfw/spsc_ring.hpp tessera::appfw::RingPushResult
 
 header include/tessera/appfw/sql.hpp
 class include/tessera/appfw/sql.hpp tessera::appfw::sql::Database

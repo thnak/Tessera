@@ -100,15 +100,15 @@ void CapturePipelineService::capture_still(
         }
     }
     if (busy) {
-        auto done = std::move(on_done);
-        impl_->completions->post(runtime::CompletionPriority::Visible, [done]() mutable {
+        impl_->completions->post(runtime::CompletionPriority::Visible,
+                                 [done = std::move(on_done)]() mutable {
             done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "still capture in flight"}));
         });
         return;
     }
     if (kind != CaptureStateKind::Ready && kind != CaptureStateKind::Recording) {
-        auto done = std::move(on_done);
-        impl_->completions->post(runtime::CompletionPriority::Visible, [done, kind]() mutable {
+        impl_->completions->post(runtime::CompletionPriority::Visible,
+                                 [done = std::move(on_done), kind]() mutable {
             if (detail::capture_permission_blocked(kind)) {
                 done(std::unexpected(
                     CaptureError{CaptureErrorKind::PermissionDenied, "permission not granted"}));
@@ -124,7 +124,7 @@ void CapturePipelineService::capture_still(
         {
             std::lock_guard pending_lock(impl_->pending_mutex);
             impl_->still_in_flight = false;
-            done = std::move(impl_->pending_still.value_or(nullptr));
+            done = impl_->pending_still.value_or(nullptr);
             impl_->pending_still.reset();
         }
         if (done) {
@@ -147,15 +147,15 @@ void CapturePipelineService::start_recording(
         }
     }
     if (already) {
-        auto done = std::move(on_done);
-        impl_->completions->post(runtime::CompletionPriority::Visible, [done]() mutable {
+        impl_->completions->post(runtime::CompletionPriority::Visible,
+                                 [done = std::move(on_done)]() mutable {
             done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "already recording"}));
         });
         return;
     }
     if (kind != CaptureStateKind::Ready) {
-        auto done = std::move(on_done);
-        impl_->completions->post(runtime::CompletionPriority::Visible, [done, kind]() mutable {
+        impl_->completions->post(runtime::CompletionPriority::Visible,
+                                 [done = std::move(on_done), kind]() mutable {
             if (detail::capture_permission_blocked(kind)) {
                 done(std::unexpected(
                     CaptureError{CaptureErrorKind::PermissionDenied, "permission not granted"}));
@@ -175,7 +175,7 @@ void CapturePipelineService::start_recording(
             std::string reason;
             {
                 std::lock_guard pending_lock(impl_->pending_mutex);
-                done = std::move(impl_->pending_recording.value_or(nullptr));
+                done = impl_->pending_recording.value_or(nullptr);
                 impl_->pending_recording.reset();
                 impl_->recording = false;
                 reason = impl_->pending_recording_reason;

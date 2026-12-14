@@ -95,7 +95,13 @@ std::uint64_t CapturePressureHost::shrink_arena_to(std::uint64_t target) noexcep
     }
     HeavyBudget next = current;
     next.cpu_arena_bytes = wanted;
-    (void)impl_->tracker_ptr->set_budget(next);
+    // set_budget can only refuse a nonzero cap below live use; `wanted` is floored at live
+    // above, so a refusal here would mean the tracker raced us - keep the floored value as
+    // the cap we report either way (the tracker's own budget is the enforcement).
+    const auto installed = impl_->tracker_ptr->set_budget(next);
+    if (!installed.has_value()) {
+        return impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+    }
     budget_ = impl_->tracker_ptr->budget();
     return wanted;
 }

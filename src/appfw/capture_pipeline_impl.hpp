@@ -176,7 +176,7 @@ struct CapturePipelineService::Impl {
         std::function<void(std::expected<StillResult, CaptureError>)> done;
         {
             std::lock_guard lock(pending_mutex);
-            done = std::move(pending_still.value_or(nullptr));
+            done = pending_still.value_or(nullptr);
             pending_still.reset();
             still_in_flight = false;
         }

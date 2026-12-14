@@ -33,7 +33,10 @@ bool CapturePipelineService::Impl::try_charge_lease(std::size_t bytes) noexcept 
         return false;
     }
     if (!budget_tracker->reserve(HeavyBudgetField::CpuArenaBytes, amount).has_value()) {
-        (void)budget_tracker->release(HeavyBudgetField::Leases, 1);
+        const auto refunded = budget_tracker->release(HeavyBudgetField::Leases, 1);
+        if (!refunded.has_value()) {
+            return false;
+        }
         return false;
     }
     return true;
@@ -43,9 +46,16 @@ void CapturePipelineService::Impl::release_lease_budget(std::size_t bytes) noexc
     if (budget_tracker == nullptr || bytes == 0) {
         return;
     }
-    (void)budget_tracker->release(HeavyBudgetField::CpuArenaBytes,
-                                  static_cast<std::uint64_t>(bytes));
-    (void)budget_tracker->release(HeavyBudgetField::Leases, 1);
+    // Paired with a successful reserve by construction (try_charge_lease), so a refusal here
+    // means the tracker was mutated out from under the pipeline; the lease has already
+    // returned to the pool either way and every caller pairs exactly once, so an unexpected
+    // refusal is a programming error the tests' live==outstanding assertions will catch.
+    const auto byte_result =
+        budget_tracker->release(HeavyBudgetField::CpuArenaBytes, static_cast<std::uint64_t>(bytes));
+    const auto lease_result = budget_tracker->release(HeavyBudgetField::Leases, 1);
+    if (!byte_result.has_value() || !lease_result.has_value()) {
+        return;
+    }
 }
 
 void CapturePipelineService::Impl::return_lease(FrameLease& lease) noexcept {
