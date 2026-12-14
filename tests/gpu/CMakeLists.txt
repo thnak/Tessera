@@ -1506,6 +1506,13 @@ if (TARGET tessera_app_window)
     add_test(NAME app_window_services COMMAND app_window_services_tests)
     set_tests_properties(app_window_services PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
 
+    # appfw-vs-gpui section 9 item 4: a held ActivityGuard shortens the group park to the activity
+    # poll (WindowDevice::next_wait_seconds), and releasing it restores the idle clamp. Null backend.
+    add_executable(app_window_activity_tests app_window_activity_tests.cpp)
+    target_link_libraries(app_window_activity_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_activity COMMAND app_window_activity_tests)
+    set_tests_properties(app_window_activity PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
+
     add_executable(app_window_multi_tests
         app_window_multi_tests.cpp)
     target_compile_definitions(app_window_multi_tests PRIVATE

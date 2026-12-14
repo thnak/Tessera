@@ -272,6 +272,11 @@ void WindowHost::construct_impl(
     device_options.surface = rhi::SurfacePlatform::Auto;
     device_options.font_path = options.font_path;
     device_options.extra_font_paths = options.extra_font_paths;
+    // The private group's activity registry (app/activity_guard.hpp) publishes through the same
+    // borrowed diagnostics collaborators the offscreen reporter uses, so a single-window app
+    // that supplied a logger/metrics pair sees the `app.activity.*` series there too.
+    device_options.logger = options.logger;
+    device_options.metrics = options.metrics;
     device_options.app_name = options.title;
     std::unique_ptr<WindowDevice> owned_group;
     WindowDevice* group = shared_group;

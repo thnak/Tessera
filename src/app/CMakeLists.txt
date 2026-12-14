@@ -106,6 +106,11 @@ add_library(tessera_app STATIC
     frame_time_probe.hpp
     # Present-interval percentiles for the benchmark report (docs/design/benchmark-vs-qt.md).
     frame_times.cpp
+    # The activity guard beside IdlePolicy (docs/design/appfw-vs-gpui.md section 9 item 4): the
+    # refcounted "do not suspend while this runs" table the window driver parks against. In this
+    # always-built library (not the Vulkan-gated driver) beside the other policy-without-lifecycle
+    # state, over the RHI-free diagnostics edge `tessera_layout` already publishes.
+    activity_guard.cpp
     # The benchmark JSON line (`--bench-out`), in the schema of tools/bench/qt.
     bench_report.cpp
     scaled_targets.cpp

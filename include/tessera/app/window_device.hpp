@@ -26,6 +26,7 @@
 
 #pragma once
 
+#include "tessera/app/activity_guard.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/wake_source.hpp"
@@ -47,6 +48,11 @@
 #include <span>
 #include <string>
 #include <vector>
+
+namespace tessera::diagnostics {
+class Logger;
+class MetricsRegistry;
+} // namespace tessera::diagnostics
 
 namespace tessera::app {
 
@@ -111,6 +117,12 @@ struct WindowDeviceOptions {
     // cache only for the first network image: an app without one starts no thread and opens no
     // socket. False leaves the source to the app (a test's `ScopedRemoteImageSource`).
     bool network_images = true;
+    // Diagnostics collaborators for the group's activity registry (app/activity_guard.hpp):
+    // borrowed, both may be null. The driver passes each window's `WindowOptions` logger/metrics
+    // for a private group; a group handed in by the caller keeps its own (null by default, so a
+    // caller that wants the `app.activity.*` series attaches them here before constructing).
+    diagnostics::Logger* logger = nullptr;
+    diagnostics::MetricsRegistry* metrics = nullptr;
     // Names the app's directory under the platform cache base (`platform_cache_root`). The
     // single-window `WindowHost` passes its title.
     std::string app_name;
@@ -170,6 +182,20 @@ public:
     }
     [[nodiscard]] runtime::DeviceRecoveryController* recovery() noexcept {
         return recovery_.get();
+    }
+
+    // The group's activity registry (app/activity_guard.hpp, appfw-vs-gpui section 9 item 4):
+    // the one table every window in the group parks against. A capture/compute/export path
+    // acquires an `ActivityGuard` for its span ("do not suspend while this runs"); while any
+    // guard is held, `next_wait_seconds()` and the per-window park in `window_run.cpp` shorten
+    // to the activity poll (`kActivityPollSeconds`) instead of the full idle clamp, so the
+    // suspend is deferred and the held work is re-checked promptly. Borrowed reference: the
+    // registry is the group's own member and dies with it, detaching live guards on the way.
+    [[nodiscard]] ActivityRegistry& activity_registry() noexcept {
+        return activity_registry_;
+    }
+    [[nodiscard]] const ActivityRegistry& activity_registry() const noexcept {
+        return activity_registry_;
     }
 
     // The built-in services of the group (ADR-104 follow-up 3, issue #1611): today the
@@ -374,6 +400,12 @@ private:
     runtime::FramePacer pacer_;
     std::unique_ptr<runtime::DeviceRecoveryController> recovery_;
     runtime::SteadyClock clock_;
+    // The group's activity table (app/activity_guard.hpp): declared before the loop it
+    // shortens the park of, and built by the constructor from `WindowDeviceOptions`' borrowed
+    // diagnostics collaborators. Declaration order only fixes destruction order here: guards a
+    // caller still holds detach through the shared core when this dies, and never outlive it
+    // unsafely.
+    ActivityRegistry activity_registry_;
     // Issue #1611: borrows `clock_` and `timers_`, so it is declared after both; `services_`
     // holds a pointer to it, so it is declared after it.
     appfw::TimerHost timer_host_{clock_, timers_};

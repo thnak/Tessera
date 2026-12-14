@@ -243,9 +243,20 @@ In dependency order; each is a separate slice with its own tests (section 5 is t
    sink/lease/tracker interaction order at the boundary: a probe stage asks the registry from
    inside `process()` (both in-flight charges live, trim never drops them), pool and tracker
    agree between every step, and the tracker drains only with the last lease return at close.
-4. **Activity guard beside `IdlePolicy`.** An RAII `ActivityGuard` ("do not suspend while this
-   runs") for capture/compute/export paths, with the refcounted wake reasons visible in
+4. **Activity guard beside `IdlePolicy`. — DONE** An RAII `ActivityGuard` ("do not suspend while
+   this runs") for capture/compute/export paths, with the refcounted wake reasons visible in
    diagnostics. GPUI's `prevent_idle_sleep` is the shape; the policy itself stays app-layer.
+   `app::ActivityRegistry`/`ActivityGuard` (app/activity_guard.hpp, in `tessera_app` beside the
+   driver that reads the count - see the header for why not `appfw` and not the pure-arithmetic
+   `idle_policy.hpp`) is a bounded thread-safe refcount table: a held guard shortens the driver's
+   idle parks to the 10 ms activity poll (`kActivityPollSeconds`, joined in both
+   `WindowHost::run()`'s settled/paused/no-damage parks and `WindowDevice::next_wait_seconds()`
+   via the pure `idle_wait_with_activity_seconds`) instead of the 250 ms clamp, without
+   requesting a frame. `snapshot()` folds live (reason, holders) pairs for diagnostics; the
+   borrowed logger/metrics pair gets one bounded line and the `app.activity.active` /
+   `app.activity.refused` series. Proven by `app_activity_tests` (refcount/move/refusal/
+   post-mortem, park join, snapshot, diagnostics, contention) and `app_window_activity_tests`
+   (the group park drops to the poll while held).
 5. **Embedded multi-Application driving (only if a consumer appears).** Study GPUI's
    `run_embedded`/`ApplicationHandle` and per-App arena isolation before designing; nothing in
    Tessera needs it today.
