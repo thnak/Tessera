@@ -213,9 +213,48 @@ Power rules (the module's, stated here so the hub in slice 2 implements one poli
   surfaced as the permission state, not as a sensor error, and the hub does not start the back
   end. (Motion kinds may need a platform motion-permission on some OSes; those map to the same
   gate when a back end declares one — section 11.)
+- **No mode fabricates:** a kind that has delivered nothing has no latest value, and the
+  observable's initial state says so.
 
-No mode fabricates: a kind that has delivered nothing has no latest value, and the observable's
-initial state says so.
+**The hub as built (slice 2).** `SensorHub` (`sensor_hub.hpp`; default `SensorBackendHub`) makes
+two recorded decisions inside those rules:
+
+- **Explicit holds share the need.** A component that wants `latest` without a stream callback
+  calls `start(kind, rate_hz)` to take an explicit hold; `stop(kind)` releases one hold. A live
+  stream subscription is a second kind of need, and the back end runs while *any* need stands —
+  so `stop()` does not cancel a stream another consumer holds. Need is counted, never inferred
+  from subscriptions the hub cannot see, and the start happens on the first need (an explicit
+  hold included) at the last requested rate, or the config default (50 Hz motion, 1 Hz
+  geolocation) when none was given.
+- **The permission gate is composition-explicit.** When a `PermissionService` is injected, the
+  hub refreshes it and starts `Geolocation` only on `Granted` (a refusal lands in the hub's
+  `state`/`error` cells and no back-end call is made). A null permission service is the
+  explicit "this platform needs no location permission" composition (the desktop rows of
+  [`permissions-v1.md`](permissions-v1.md) section 3); the hub never silently assumes a grant it
+  was configured to check.
+
+`latest` is an `Observable<SensorSample>` per kind plus a retained newest sample per kind
+(`latest_value(kind)`), so a drained ring still has a latest to publish and a pause keeps it.
+`stream` is `subscribe_stream(kind, callback, context)` returning an RAII `StreamSubscription`:
+one callback per drain carrying the batch in arrival order with producer sequences intact (a gap
+is the ring's drops, also published as `dropped(kind)`/`accepted(kind)` cells). Unsubscribing
+from inside a callback is safe and takes effect for the rest of the batch. All UI work runs in
+the drain — the completion the sink posts (one coalesced wake per burst, carried by a
+`shared_ptr` so a queued wake cannot dangle past hub destruction), or an explicit `pump()` in
+tests and headless runs. `on_error` surfaces the same way, in the `error()` cell and the kind's
+`state` (`"running" | "idle" | "paused" | "error" | "unsupported" | "permission-denied"`), never
+thrown across threads. `request_fix()` seeds the latest cells from the back end's `last_known`
+and starts the back end just long enough to deliver one live fix (unless a real subscriber
+keeps it running).
+
+**TSX surface.** `Observable<SensorSample>` cannot bind in TSX, so the builtin manifest
+(`builtin_sensor_service()`, id `tessera.sensors`, name `SensorHub`) registers scalar cells only:
+`latitude`/`longitude`/`altitude`/`accuracy`/`heading`/`speed` as `float` (an absent optional
+field reads as `NaN`), `has_fix` (`bool`), `error` (`string`), `dropped_total` (`int`, summed
+over kinds) and the keyed `state(kind)` string, with `start(kind, rate_hz)`, `stop(kind)` and
+`request_fix()` as methods (kind names are the `sensor_name` spellings). Motion streams — the
+gyroscope included — stay C++-only in this slice: a chart-shaped stream needs a list observable
+typed per sample, which the manifest cannot yet express.
 
 ## 9. Capability honesty
 

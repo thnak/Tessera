@@ -12,9 +12,10 @@
 #include <string_view>
 
 namespace sensor_test {
-// Defined in `sensor_ring_tests.cpp` and `sensor_fake_tests.cpp`.
+// Defined in `sensor_ring_tests.cpp`, `sensor_fake_tests.cpp` and `sensor_hub_tests.cpp`.
 void run_sensor_ring_cases();
 void run_sensor_fake_cases();
+void run_sensor_hub_cases();
 } // namespace sensor_test
 
 namespace {
@@ -31,6 +32,9 @@ int main() {
 
     note("fake: capabilities, negotiation, scripted delivery, last known");
     sensor_test::run_sensor_fake_cases();
+
+    note("hub: latest/stream modes, refcounting, lifecycle, permission gate, builtin manifest");
+    sensor_test::run_sensor_hub_cases();
 
     if (sensor_test::failures != 0) {
         tessera::testing::err() << "sensor: " << sensor_test::failures << " failure(s)\n";

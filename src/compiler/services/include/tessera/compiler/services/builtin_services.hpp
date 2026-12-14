@@ -123,6 +123,39 @@ namespace tessera::compiler::services {
     return service;
 }
 
+// `tessera::appfw::SensorHub` (include/tessera/appfw/sensor_hub.hpp, docs/specs/sensors-v1.md
+// section 8): device motion and position as a TSX service. `Observable<SensorSample>` cannot bind
+// in TSX, so the manifest registers the scalar cells only: the geolocation fields as `float`
+// (an absent optional field — altitude, heading, speed — reads as `NaN`), `has_fix`, the refusal
+// `error`, the summed `dropped_total`, and the per-kind lifecycle word as the keyed `state`.
+// Motion streams (the gyroscope included) stay C++-only in this slice: TSX gets the start/stop
+// verbs and the fix cells, a chart-shaped stream needs a list observable the manifest cannot yet
+// type per sample. Kind names are the `sensor_name` spellings ("gyroscope", "geolocation", ...).
+[[nodiscard]] inline const ManifestService& builtin_sensor_service() {
+    static const ManifestService service = [] {
+        ManifestService sensors;
+        sensors.id = "tessera.sensors";
+        sensors.name = "SensorHub";
+        sensors.cpp_type = "tessera::appfw::SensorHub";
+        sensors.header = "tessera/appfw/sensor_hub.hpp";
+        sensors.methods.push_back({"start", {{"kind", "string"}, {"rate_hz", "float"}}, "void"});
+        sensors.methods.push_back({"stop", {{"kind", "string"}}, "void"});
+        sensors.methods.push_back({"request_fix", {}, "void"});
+        sensors.observables.push_back({"latitude", "float"});
+        sensors.observables.push_back({"longitude", "float"});
+        sensors.observables.push_back({"altitude", "float"});
+        sensors.observables.push_back({"accuracy", "float"});
+        sensors.observables.push_back({"heading", "float"});
+        sensors.observables.push_back({"speed", "float"});
+        sensors.observables.push_back({"has_fix", "bool"});
+        sensors.observables.push_back({"error", "string"});
+        sensors.observables.push_back({"dropped_total", "int"});
+        sensors.observables.push_back({"state", "string", true});
+        return sensors;
+    }();
+    return service;
+}
+
 // The built-in service named `name`, or null.
 [[nodiscard]] inline const ManifestService* find_builtin_service(std::string_view name) noexcept {
     const ManifestService& router = builtin_router_service();
@@ -132,6 +165,10 @@ namespace tessera::compiler::services {
     const ManifestService& live = builtin_live_service();
     if (name == live.name) {
         return &live;
+    }
+    const ManifestService& sensors = builtin_sensor_service();
+    if (name == sensors.name) {
+        return &sensors;
     }
     const ManifestService& locale = builtin_locale_service();
     return name == locale.name ? &locale : nullptr;

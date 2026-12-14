@@ -52,6 +52,7 @@ AF8+ modules:
 | notifications | Partial | `notification_service.hpp`, `notification_fake.hpp` | platform back ends, push |
 | OS-scheduled background jobs | Partial | `background_job.hpp` (`JobScheduler` seam, `JobContext`), `background_job_host.hpp` (`HeadlessJobHost`), `background_job_fake.hpp` | WorkManager/BGTaskScheduler adapters (Big Step F) |
 | media capture | Design only | [media-capture-v1.md](../specs/media-capture-v1.md), [media-components-v1.md](../specs/media-components-v1.md) | everything: no capture back end, no fake device, no `CameraPreview` node |
+| sensors / geolocation | Partial | `sensor.hpp` (seam), `sensor_ring.hpp`, `sensor_fake.hpp`, `sensor_hub.hpp` (`SensorHub`/`SensorBackendHub`: latest + stream modes, refcounted power, `Suspended` pause, geolocation permission gate, TSX scalar builtin); tests `sensor_*` in `appfw_sensor`; spec [sensors-v1.md](../specs/sensors-v1.md) | no platform back end (the fake is the only one that ships); motion streams are C++-only in TSX (scalar fix cells only) |
 | updates | not surveyed | | |
 
 ## 3. The nine open questions

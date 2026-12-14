@@ -420,6 +420,8 @@ target_link_libraries(tessera_appfw_permission
 # place a platform plugs in there, and `sensor.hpp` is the only place one plugs in here.
 add_library(tessera_appfw_sensor STATIC
     sensor_fake.cpp
+    sensor_hub.cpp
+    sensor_hub_face.cpp
     sensor_ring.cpp)
 
 target_include_directories(tessera_appfw_sensor PUBLIC
@@ -427,8 +429,11 @@ target_include_directories(tessera_appfw_sensor PUBLIC
 
 target_compile_features(tessera_appfw_sensor PUBLIC cxx_std_23)
 
+# The hub (slice 2) gates geolocation through the permission module's service, so the sensor
+# library links it PUBLIC (a caller names `PermissionService*` in the hub ctor and must link what
+# it names). A composition with no location permission passes null and never consults it.
 target_link_libraries(tessera_appfw_sensor
-    PUBLIC tessera_appfw_core tessera_runtime)
+    PUBLIC tessera_appfw_core tessera_runtime tessera_appfw_permission)
 
 # ADR-050 layer 1 module: `tessera_appfw_notification` (issue #452, docs/specs/notifications-v1.md).
 # Policy (consent, channels, deduplication, cold/hot activation) over a `NotificationBackend` seam;
@@ -907,10 +912,16 @@ if (TESSERA_BUILD_TESTS)
     add_executable(appfw_sensor_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/sensor_main.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/sensor_ring_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_fake_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_fake_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_hub_tests.cpp)
     target_include_directories(appfw_sensor_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
-    target_link_libraries(appfw_sensor_tests PRIVATE tessera_appfw_sensor tessera_runtime)
+    # `tessera_services_types` (header-only) for the builtin-manifest case in sensor_hub_tests.cpp:
+    # `builtin_services.hpp` ships with the compiler's services types, which the fake-driven hub
+    # suite asserts against without linking the compiler. `tessera_scene` for the `UpdateScheduler`
+    # symbols `Observable` attaches/detaches (the navigation module's note applies here too).
+    target_link_libraries(appfw_sensor_tests PRIVATE tessera_appfw_sensor tessera_runtime
+                                                     tessera_scene tessera_services_types)
     add_test(NAME appfw_sensor COMMAND appfw_sensor_tests)
 endif()
 
