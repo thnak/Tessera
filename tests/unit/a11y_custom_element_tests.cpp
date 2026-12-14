@@ -334,7 +334,8 @@ bool parked_disabled_detached_answers() {
 
     expect(fix.bridge.park(element_node).has_value(), "park ok");
     A11ySnapshot parked_snapshot;
-    (void)build(*root, styles, parked_snapshot, fix.options());
+    const auto parked_stats = build(*root, styles, parked_snapshot, fix.options());
+    expect(parked_stats.emitted == 2, "parked build emitted");
     const ui::a11y::A11yNode* parked = find_node(parked_snapshot, element_node.id());
     if (!expect(parked != nullptr && parked->role == Role::Slider &&
                     name_of(*parked) == "Parked name",
@@ -344,9 +345,11 @@ bool parked_disabled_detached_answers() {
     expect(fix.bridge.unpark(element_node).has_value(), "unpark ok");
 
     created->command_throws = true;
-    (void)fix.bridge.test_command(element_node, "explode", {});
+    const auto exploded = fix.bridge.test_command(element_node, "explode", {});
+    expect(!exploded.has_value(), "throwing command refused");
     A11ySnapshot disabled_snapshot;
-    (void)build(*root, styles, disabled_snapshot, fix.options());
+    const auto disabled_stats = build(*root, styles, disabled_snapshot, fix.options());
+    expect(disabled_stats.emitted == 2, "disabled build emitted");
     const ui::a11y::A11yNode* disabled = find_node(disabled_snapshot, element_node.id());
     if (!expect(disabled != nullptr && disabled->role == Role::Image &&
                     name_of(*disabled) == "Seed gauge",
@@ -356,7 +359,8 @@ bool parked_disabled_detached_answers() {
 
     expect(fix.bridge.detach(element_node).has_value(), "detach ok");
     A11ySnapshot plain_snapshot;
-    (void)build(*root, styles, plain_snapshot, fix.options());
+    const auto plain_stats = build(*root, styles, plain_snapshot, fix.options());
+    expect(plain_stats.emitted == 2, "detached build emitted");
     const ui::a11y::A11yNode* plain = find_node(plain_snapshot, element_node.id());
     return expect(plain != nullptr && plain->role != Role::Image,
                   "detached entry derives plainly (no element role)");

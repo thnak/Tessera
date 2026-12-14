@@ -167,7 +167,7 @@ void test_host_refine_and_clear() {
     SemanticsElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
-        (void)host.detach();
+        expect(host.detach().has_value(), "cleanup detach ok");
         return;
     }
     created->refine = true;
@@ -187,7 +187,7 @@ void test_host_throwing_hook_disables_and_disabled_seeds() {
     SemanticsElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
-        (void)host.detach();
+        expect(host.detach().has_value(), "cleanup detach ok");
         return;
     }
     created->throw_semantics = true;
@@ -216,7 +216,7 @@ void test_host_parked_runs_hook() {
     SemanticsElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
-        (void)host.detach();
+        expect(host.detach().has_value(), "cleanup detach ok");
         return;
     }
     created->refine = true;
@@ -237,7 +237,7 @@ void test_bridge_found_plain_and_detached() {
     SemanticsElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
-        (void)fix.bridge.detach(node);
+        expect(fix.bridge.detach(node).has_value(), "cleanup detach ok");
         return;
     }
     created->refine = true;
@@ -264,7 +264,7 @@ void test_bridge_throwing_hook_reads_false_and_disables() {
     SemanticsElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
-        (void)fix.bridge.detach(node);
+        expect(fix.bridge.detach(node).has_value(), "cleanup detach ok");
         return;
     }
     created->throw_semantics = true;
@@ -289,7 +289,7 @@ void test_bridge_parked_and_disabled_still_answer() {
     SemanticsElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
-        (void)fix.bridge.detach(node);
+        expect(fix.bridge.detach(node).has_value(), "cleanup detach ok");
         return;
     }
     created->refine = true;
@@ -317,7 +317,7 @@ void test_bridge_test_command_routing() {
     SemanticsElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
-        (void)fix.bridge.detach(node);
+        expect(fix.bridge.detach(node).has_value(), "cleanup detach ok");
         return;
     }
     std::vector<std::string> log;
@@ -362,14 +362,15 @@ void test_trace_spans_and_counters() {
     element::ElementHost* host = fix.bridge.element_host(node);
     expect(host != nullptr, "host found");
     if (host == nullptr) {
-        (void)fix.bridge.detach(node);
+        expect(fix.bridge.detach(node).has_value(), "cleanup detach ok");
         return;
     }
     host->set_trace_recorder(&recorder);
     const tessera::ui::perf::CounterSnapshot before = tessera::ui::perf::snapshot();
     // Drive one of each: update via the bridge, event directly, detach last (the span must
     // survive its own element).
-    (void)fix.bridge.update(node, gauge_props(0.5), fix.frame());
+    const auto traced_update = fix.bridge.update(node, gauge_props(0.5), fix.frame());
+    expect(traced_update.has_value(), "traced update ok");
     const auto event_result = host->dispatch_event(element::ElementEvent{});
     expect(event_result.has_value(), "event span call ok");
     const auto detached = host->detach();
