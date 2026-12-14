@@ -721,6 +721,7 @@ else ()
     target_include_directories(tessera_scene_preview_wasm
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_preview_wasm PRIVATE
+        tessera_appfw_core
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
