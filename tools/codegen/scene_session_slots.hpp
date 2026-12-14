@@ -2,12 +2,17 @@
 
 #pragma once
 
-// The preview session's per-binding records, shared by the two translation units that implement the
-// session's event path: `scene_session_events.cpp` (the scene-event bindings) and
-// `scene_session_size_change.cpp` (`onSizeChange`). Not installed; only tools/codegen includes it.
+// The preview session's per-binding records, shared by the translation units that implement the
+// session's event path (`scene_session_events.cpp`, `scene_session_size_change.cpp`,
+// `scene_session_text.cpp`, `scene_session_form.cpp`). Not installed; only tools/codegen includes
+// it.
 //
-// Both are `unique_ptr`-owned by the session because `Node::bind_event` and `LayoutObservation`
-// hold a `void*` context for the binding's whole life, so the record must never move.
+// The binding records are `unique_ptr`-owned by the session because `Node::bind_event` and
+// `LayoutObservation` hold a `void*` context for the binding's whole life, so the record must
+// never move. They are standalone `Preview*` records, not nested in `PreviewSession`: a nested
+// type cannot be defined for a class that is only forward-declared, and `PreviewSession` is
+// forward-declared here so this header can be included before the class body (the split that
+// keeps `scene_session.hpp` under the source-size limit).
 
 #include "scene_build.hpp"
 #include "scene_form.hpp"
@@ -42,7 +47,7 @@ bool resolve_body(const ir::IrModule& module, const ir::Component& component,
 
 // One installed scene binding. `bind_event` takes a function pointer plus a `void*`, so the IR
 // handler identity has to live in the context; this record is that context.
-struct PreviewSession::HandlerSlot {
+struct PreviewHandlerSlot {
     std::string handler_id;
     std::size_t frame = 0; // the component frame the handler belongs to (0 is the root)
     const std::vector<ir::Param>* params = nullptr;
@@ -68,7 +73,7 @@ struct PreviewSession::HandlerSlot {
 // One installed `onSizeChange` observation (ADR-041 item 3, issue #694). The preview runs the IR
 // body the generated base's thunk would call, with a `SizeChangeEvent` record bound to the
 // handler's parameter.
-struct PreviewSession::SizeSlot {
+struct PreviewSizeSlot {
     PreviewSession* session = nullptr;
     std::string handler_id;
     const std::vector<ir::Param>* params = nullptr;
@@ -83,8 +88,8 @@ struct PreviewSession::SizeSlot {
 // the `onChange` body. It outlives a rebuild (keyed by automation id) so the caret, the selection,
 // the undo history and an IME composition survive the rebuild an `onChange` triggers. The context
 // pointers handed to `Node::bind_event` are this record's address, so it never moves.
-struct PreviewSession::TextField {
-    TextField(PreviewSession* owner, std::uint64_t id)
+struct PreviewTextEdit {
+    PreviewTextEdit(PreviewSession* owner, std::uint64_t id)
         : session(owner),
           automation_id(id),
           runtime(editor) {}
@@ -98,7 +103,6 @@ struct PreviewSession::TextField {
     const std::vector<ir::Action>* actions = nullptr;
     bool can_run = false;
 };
-
 
 // Issue #1140 item 4: one live library-Form controller (matched by the Form instance node id), so
 // typed values and `errors_visible_` persist across the rebuild a submit's `onSubmit` triggers,

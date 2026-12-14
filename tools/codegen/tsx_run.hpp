@@ -128,8 +128,7 @@ struct TsxProfile;
 // The same run over one source file (`options.file`, `options.stylesheet`):
 // a project of one, through the same `run_tsx`.
 [[nodiscard]] TsxRun run_tsx_source(std::string_view text, const ScenePreviewOptions& options,
-                                    std::string_view component,
-                                    const std::vector<TsxStep>& steps,
+                                    std::string_view component, const std::vector<TsxStep>& steps,
                                     const TsxRunOptions& run_options,
                                     TsxProfile* profile = nullptr);
 

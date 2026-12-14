@@ -560,16 +560,19 @@ if (NOT EMSCRIPTEN)
     # The runner's contract, driven through the built binary (the
     # `scene_failure` subprocess pattern): scripted clicks move state, `--json` is parsed and
     # asserted on cells, the profile sums, sandbox/budget refuse by name.
-    add_executable(tsx_cli_tests
-        ${PROJECT_SOURCE_DIR}/tests/unit/tsx_cli_tests.cpp)
-    target_include_directories(tsx_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
-    target_link_libraries(tsx_cli_tests PRIVATE tessera_harness)
-    target_compile_definitions(tsx_cli_tests PRIVATE
-        TESSERA_TSX_SAMPLE_DIR="${PROJECT_SOURCE_DIR}/samples/parity-demo")
-    add_dependencies(tsx_cli_tests tessera_tsx_cli)
-    add_test(NAME tsx_cli
-        COMMAND tsx_cli_tests $<TARGET_FILE:tessera_tsx_cli>
-                ${CMAKE_CURRENT_BINARY_DIR}/tsx_cli_tests-work)
+    foreach(_tsx_suite tsx_cli tsx_cli_limits)
+        add_executable(${_tsx_suite}_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/${_tsx_suite}_tests.cpp)
+        target_include_directories(${_tsx_suite}_tests PRIVATE
+            ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
+        target_link_libraries(${_tsx_suite}_tests PRIVATE tessera_harness)
+        target_compile_definitions(${_tsx_suite}_tests PRIVATE
+            TESSERA_TSX_SAMPLE_DIR="${PROJECT_SOURCE_DIR}/samples/parity-demo")
+        add_dependencies(${_tsx_suite}_tests tessera_tsx_cli)
+        add_test(NAME ${_tsx_suite}
+            COMMAND ${_tsx_suite}_tests $<TARGET_FILE:tessera_tsx_cli>
+                    ${CMAKE_CURRENT_BINARY_DIR}/${_tsx_suite}_tests-work)
+    endforeach()
 
     # The GPU half (issue #167, P3 of docs/design/reference-equantic-ui.md section 7.4): the same
     # prepared scene, painted through an RHI device. Kept in its own sources list and its own

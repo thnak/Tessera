@@ -287,8 +287,7 @@ int main(int argc, char** argv) {
     // in it too). Single-file only: a project's records name their file
     // in the project diagnostics document the sibling prints instead.
     if (!project_mode && run.exit_code != 0 && run.diagnostics.empty() && !source.empty()) {
-        std::vector<cli::DiagnosticRecord> records =
-            cli::collect_source_diagnostics(source, input);
+        std::vector<cli::DiagnosticRecord> records = cli::collect_source_diagnostics(source, input);
         if (!records.empty()) {
             run.diagnostics = std::move(records);
         }

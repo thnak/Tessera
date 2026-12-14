@@ -6,6 +6,8 @@
 #include "scene_layout.hpp"
 #include "scene_override.hpp"
 #include "scene_pending.hpp"
+// Forward-declared so `scene_session_slots.hpp` can define the nested slot records
+// before the class body below (the split that keeps this header under the size limit).
 class PreviewSession;
 
 #include "scene_session_input.hpp"
@@ -328,14 +330,10 @@ public:
     [[nodiscard]] PendingReport pending_report() const;
 
 private:
-    // One installed scene binding: which IR handler a scene node's event must run. Kept in a
-    // `unique_ptr` so the `void*` context handed to `Node::bind_event` keeps a stable address.
-    struct HandlerSlot;
+    // The installed-binding records (`PreviewHandlerSlot`, `PreviewSizeSlot`,
+    // `PreviewTextEdit`) are defined in `scene_session_slots.hpp`; the `CallContext` of a call in
+    // flight stays a private incomplete type, defined in `scene_session_events.cpp`.
     struct CallContext;
-    // One `onSizeChange` observation (ADR-041 #694): the IR body runs with a `SizeChangeEvent`
-    // record bound. A `unique_ptr`: `LayoutObservation` keeps the context pointer.
-    struct SizeSlot;
-    struct TextField;
     void attach_text_fields(const SceneBuildResult& built);
     void detach_text_fields();
     // Issue #1140 item 4: the library-Form bindings (`scene_form.hpp`). `attach_forms` seeds a
@@ -446,12 +444,12 @@ private:
     eval::Evaluator evaluator_;
     SceneMetrics layout_metrics_; // the simulated window the tree was laid out against (#408)
     hal::WindowMetrics metrics_;
-    std::vector<std::unique_ptr<HandlerSlot>> slots_;
+    std::vector<std::unique_ptr<PreviewHandlerSlot>> slots_;
     // One entry per `onSizeChange` node of the live tree (issue #694), in build order. Replaced by
     // every `rebuild()`, and detached before the tree it observes dies.
-    std::vector<std::unique_ptr<SizeSlot>> size_slots_;
+    std::vector<std::unique_ptr<PreviewSizeSlot>> size_slots_;
     // One per text field; survives `rebuild()` (matched by automation id).
-    std::vector<std::unique_ptr<TextField>> text_fields_;
+    std::vector<std::unique_ptr<PreviewTextEdit>> text_fields_;
     // Issue #1140 item 4: the live library-Form bindings of the current build, in build order,
     // with the controller each button's `form::` action runs. A controller survives a rebuild
     std::vector<std::unique_ptr<PreviewFormState>> form_states_;

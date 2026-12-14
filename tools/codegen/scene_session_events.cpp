@@ -213,7 +213,7 @@ void PreviewSession::on_prop_call(void* context, const std::string& target, bool
 void PreviewSession::bind_handler(
     std::uint64_t automation_id, const std::string& event, const std::string& handler_id,
     std::size_t frame, const std::vector<std::pair<std::string, eval::Value>>& captures) {
-    auto slot = std::make_unique<HandlerSlot>();
+    auto slot = std::make_unique<PreviewHandlerSlot>();
     slot->handler_id = handler_id;
     slot->frame = frame;
     // Issue #1199: the loop names the handler reads, with the item/index the node was built for.
@@ -235,7 +235,7 @@ void PreviewSession::bind_handler(
         slot->can_run = true;
     }
 
-    HandlerSlot* const raw = slot.get();
+    PreviewHandlerSlot* const raw = slot.get();
     slots_.push_back(std::move(slot));
 
     const ui::EventType* const animation = animation_type(event);
@@ -249,7 +249,7 @@ void PreviewSession::bind_handler(
 }
 
 void PreviewSession::on_scene_event(void* context, const ui::Event& event) {
-    auto* const slot = static_cast<HandlerSlot*>(context);
+    auto* const slot = static_cast<PreviewHandlerSlot*>(context);
     if (slot != nullptr && ui::is_animation_event(event.type)) {
         // Delivered by the motion driver's frame pipeline, not by a dispatch: queue it for
         // `run_animation_handlers()`, which runs the body once the pipeline's tick has finished.

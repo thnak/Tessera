@@ -357,7 +357,7 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
     // handler: the callback marks the slot reached and the post-dispatch pass runs the
     // action. An unmodeled form's buttons keep a named reason and stay unrun.
     for (const SceneFormButton& button : built.form_buttons) {
-        auto slot = std::make_unique<HandlerSlot>();
+        auto slot = std::make_unique<PreviewHandlerSlot>();
         slot->handler_id = button.action;
         slot->frame = button.frame;
         slot->form_action = button.action;
@@ -372,7 +372,7 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
         } else {
             slot->can_run = true;
         }
-        HandlerSlot* const raw = slot.get();
+        PreviewHandlerSlot* const raw = slot.get();
         slots_.push_back(std::move(slot));
         if (ui::Node* node = node_by_automation_id(button.automation_id)) {
             static ui::EventType click = ui::EventType::Click;

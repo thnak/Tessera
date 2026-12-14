@@ -7,11 +7,10 @@
 // `diagnostics_json.cpp` writes, so a cell or a span reads identically in
 // every document this repo produces.
 
-#include "tsx_report.hpp"
-
 #include "scene_interaction.hpp"
 #include "tessera/compiler/eval/number_text.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
+#include "tsx_report.hpp"
 
 #include <cstddef>
 #include <string>

@@ -7,14 +7,13 @@
 // disagree with `tessera_scene_preview` about what a source means; it only
 // times the stages `--profile` names and applies each step.
 
-#include "tsx_run.hpp"
-
 #include "scene_evaluate.hpp"
 #include "scene_layout.hpp"
 #include "scene_stylesheet.hpp"
-#include "tsx_profile.hpp"
-#include "tsx_steps.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tsx_profile.hpp"
+#include "tsx_run.hpp"
+#include "tsx_steps.hpp"
 
 #include <array>
 #include <cstddef>
@@ -49,8 +48,7 @@ struct StageTimer {
     void stamp(const char* stage) {
         const std::uint64_t now = tsx_now_ns(clock);
         if (profile != nullptr) {
-            profile->stages.push_back(
-                TsxStageTime{stage, elapsed_us(stage_begin, now)});
+            profile->stages.push_back(TsxStageTime{stage, elapsed_us(stage_begin, now)});
         }
         stage_begin = now;
     }
@@ -89,8 +87,8 @@ std::optional<DiagnosticRecord> source_bytes_refusal(const ProjectInput& project
     }
     DiagnosticRecord record;
     record.code = "GENUI_LIMIT_SOURCE_BYTES";
-    record.message = std::to_string(total) + " bytes exceed the " + std::to_string(limit) +
-                     " byte limit";
+    record.message =
+        std::to_string(total) + " bytes exceed the " + std::to_string(limit) + " byte limit";
     return record;
 }
 
@@ -132,8 +130,7 @@ TsxRun run_tsx(const ProjectInput& project, const ScenePreviewOptions& options,
     timer.start();
 
     if (run_options.sandbox.has_value()) {
-        if (auto refused =
-                source_bytes_refusal(project, run_options.sandbox->max_source_bytes)) {
+        if (auto refused = source_bytes_refusal(project, run_options.sandbox->max_source_bytes)) {
             run.diagnostics.push_back(std::move(*refused));
             timer.finish();
             return run;
@@ -197,8 +194,7 @@ TsxRun run_tsx(const ProjectInput& project, const ScenePreviewOptions& options,
     run.built = true;
     run.nodes = list_rendered(session.root());
     run.scene_nodes = run.nodes.size();
-    if (run_options.sandbox.has_value() &&
-        run.scene_nodes > run_options.sandbox->max_scene_nodes) {
+    if (run_options.sandbox.has_value() && run.scene_nodes > run_options.sandbox->max_scene_nodes) {
         DiagnosticRecord record;
         record.code = "GENUI_LIMIT_NODES";
         record.message = std::to_string(run.scene_nodes) + " nodes exceed the " +
