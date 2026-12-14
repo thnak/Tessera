@@ -93,6 +93,8 @@ const char* type_name(EventType type) {
         return "long-press";
     case EventType::ContextMenu:
         return "context-menu";
+    case EventType::PointerCancel:
+        return "cancel";
     }
     return "unknown";
 }
