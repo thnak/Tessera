@@ -3038,6 +3038,20 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME codegen_instances COMMAND codegen_instances_tests)
 
+    # ADR-121 (#1563): the per-reason `TESSERA_LAZY_INELIGIBLE` matrix, split from
+    # codegen_instances_tests at the file-size limit.
+    add_executable(codegen_lazy_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_lazy_tests.cpp)
+
+    target_link_libraries(codegen_lazy_tests PRIVATE
+        tessera_codegen
+        tessera_ir)
+
+    target_include_directories(codegen_lazy_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+
+    add_test(NAME codegen_lazy COMMAND codegen_lazy_tests)
+
     # Issue #1191: a list in a per-item instance's slot is retained per outer item.
     add_executable(codegen_peritem_slot_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_peritem_slot_tests.cpp)

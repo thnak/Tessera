@@ -139,6 +139,23 @@ its own, older code (`TESSERA_WINDOWING_INELIGIBLE`); that warning is not behind
 
 New passes add a row here in the change that adds the pass.
 
+### 3.4 Lazy-init codes (ADR-121, issue #1563)
+
+`lazy` means lazy initialization, never code loading: a `lazy` component used as a route element or
+a conditional branch is a commitment to build it on its first show (`mount="lazy"`, ADR-087 slice
+6). When the instance cannot be built late, codegen refuses it instead of building it eagerly
+without a word. Without `lazy` the ADR-087 rule is unchanged: eligible instances are late, the
+rest are eager, silently.
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `TESSERA_LAZY_INELIGIBLE` | error | a `lazy`-marked conditional branch cannot be built on its first show; the message names the instance (`node::N`), its component when it has one, and the reason (slot children, repeated by a list, inside a list item, inside slot content, a behavior, a form role, size observation, a context or environment read, or a bare element branch), then the remedies: remove `lazy`, write `mount="eager"`, or make the instance eligible |
+
+A `lazy` use outside a route element or conditional branch (a static instance, a `Suspense` child)
+defers nothing today and is not reported: only a conditional branch can be built late, so only
+there is the commitment broken. `mount="eager"` on the branch is the author's explicit opt-out and
+is never reported.
+
 ## 4. Bounded text
 A document never grows with the input through its messages. The guarantee is the front end's, not a
 second limit applied here: `jsx::DiagnosticSink` truncates every `message`, `suggestion` and related
