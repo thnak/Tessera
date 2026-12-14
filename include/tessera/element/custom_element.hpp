@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: MIT
+//
+// The native custom-element base (spec section 5): one instance per JSX node, constructed by the
+// compile-time registry (slice 6) and driven by `ElementHost`. The vtable is the CPU slice of the
+// spec plus the shapes the later slices consume, frozen now so generated subclasses compile
+// against a stable ABI: `on_render` joins only when the render context has a device to record into
+// (appended at the end, never inserted). Lifecycle errors are returned as `Error`, never thrown -
+// the host converts any throw at these boundaries into an `Error` and disables the element
+// (section 12). `on_semantics` shares the manifest defaults (section 10).
+
+#pragma once
+
+#include "tessera/element/context.hpp"
+#include "tessera/element/event.hpp"
+#include "tessera/element/frame_info.hpp"
+#include "tessera/element/property_bag.hpp"
+#include "tessera/element/snapshot.hpp"
+#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/boundary/error.hpp"
+
+#include <cstdint>
+#include <expected>
+#include <string_view>
+
+namespace tessera::element {
+
+class ElementHost;
+
+// Accessibility refinement handed to `on_semantics` (spec section 10). Seeded from the manifest
+// defaults; the element may override. The scene semantics tree consumes it in a later slice.
+struct SemanticsBuilder {
+    std::string role;
+    std::string name;
+    std::string description;
+};
+
+// The scene-update payload (spec section 5.1): schema-validated props (defaults materialized),
+// logical size and scale, visibility/focus, and the frame facts.
+struct CustomElementUpdate {
+    const PropertyBag* props = nullptr;
+    rendering::rhi::Extent2D logical_size;
+    float scale = 1.0f;
+    bool visible = true;
+    bool focused = false;
+    FrameInfo frame;
+};
+
+class CustomElement {
+public:
+    CustomElement() = default;
+    virtual ~CustomElement() = default;
+
+    CustomElement(const CustomElement&) = delete;
+    CustomElement& operator=(const CustomElement&) = delete;
+
+    // Create/reuse resources; no drawing. May fail with an `Error`.
+    [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
+    on_attach(CustomElementContext& context) = 0;
+
+    // Props/state/layout changed; UI thread; no GPU map/read/block.
+    [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
+    on_update(const CustomElementUpdate& update) = 0;
+
+    // Pixel target changed (logical size x scale).
+    [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
+    on_resize(rendering::rhi::Extent2D pixel_size) = 0;
+
+    // Normalized input in element-local coordinates (slice 3 routes it). May emit custom
+    // events/capture/focus through `dispatch`.
+    virtual EventResult on_event(const ElementEvent& event, CustomEventDispatch& dispatch) = 0;
+
+    // Release resources. Runs exactly once per attach (host-enforced); must not throw (the host
+    // swallows a throw into an `Error` and detaches anyway).
+    virtual void on_detach() = 0;
+
+    // Accessibility (section 10): defaults to the manifest role/name/description.
+    virtual void on_semantics(SemanticsBuilder& builder);
+
+    // Plain-data state for structural assertions (section 11.5). No GPU statistics in slice 1.
+    virtual CustomElementSnapshot snapshot() const;
+
+    // Debug/headless-only command hook (section 11.5); returns false for unknown commands. The
+    // host method is compiled in slice 1; release gating is the generated-registry slice's job.
+    virtual bool on_test_command(std::string_view name, const TestArgs& args);
+
+    // Element-local picking refinement for 3D/sub-targets (section 8); 0 = the element itself.
+    virtual std::uint32_t hit_test_part(float local_x, float local_y) const;
+
+protected:
+    friend class ElementHost;
+
+    // The mounted manifest, set by the host before `on_attach`. Valid for the attach lifetime.
+    [[nodiscard]] const ElementManifest* manifest() const {
+        return manifest_;
+    }
+    void set_manifest(const ElementManifest* manifest) {
+        manifest_ = manifest;
+    }
+
+private:
+    const ElementManifest* manifest_ = nullptr;
+};
+
+} // namespace tessera::element
