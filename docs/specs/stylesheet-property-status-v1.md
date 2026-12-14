@@ -507,6 +507,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `animation-direction` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-fill-mode` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-play-state` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-timeline` | no | - | Not animatable in CSS either: it selects the animation's time source | - |
 | `animation` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-property` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-duration` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
