@@ -435,6 +435,10 @@ void ReadCollector::add(const ir::Expr* expr) {
         }
         return;
     }
+    case ir::ExprKind::ListMap:
+    case ir::ExprKind::ListReduce: // issue #1533 (binding_reads_list.cpp)
+        add_list_map_reduce(*expr);
+        return;
     case ir::ExprKind::RecordUpdate:
         add_ref_id(expr->id);
         for (const ir::RecordField& field : expr->fields) {

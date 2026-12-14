@@ -246,7 +246,14 @@ ControlKind classify_control(const jsx::Expr& expr) {
         return ControlKind::Conditional;
     }
     if (expr.kind == jsx::ExprKind::Call && !expr.operands.empty() && expr.operands[0] &&
-        expr.operands[0]->kind == jsx::ExprKind::Member && expr.operands[0]->text == "map") {
+        expr.operands[0]->kind == jsx::ExprKind::Member && expr.operands[0]->text == "map" &&
+        expr.operands.size() == 2 && expr.operands[1] &&
+        expr.operands[1]->kind == jsx::ExprKind::Arrow && !expr.operands[1]->arrow_block_body &&
+        expr.operands[1]->operands.size() == 1 && expr.operands[1]->operands[0] &&
+        is_element(*expr.operands[1]->operands[0])) {
+        // Issue #1533: a `.map` whose callback returns a JSX element is the render loop; a pure
+        // value body is the `listMap` value form and classifies as no control node, so it lowers
+        // as an ordinary expression wherever a value is expected.
         return ControlKind::Loop;
     }
     return ControlKind::None;

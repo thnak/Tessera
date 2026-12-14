@@ -4,6 +4,8 @@
 // limit. The helpers in `tessera/ui/scene/list_ops.hpp` copy the list before sorting, so the source
 // is never mutated, and the comparator's bindings are real C++ locals like a filter's item.
 // Issue #1610 (ADR-134): `list[i]` also lives here, over `list_at`/`list_at_or`/`list_member_or`.
+// Issue #1533: the value forms of `.map` and `.reduce`
+// (`map_list`/`map_list_indexed`/`reduce_list`) live here too, over the same header.
 
 #include "codegen_internal.hpp"
 #include "value_ops.hpp"
@@ -130,6 +132,80 @@ ExprEmission emit_list_sort(const ir::Expr& expr, const ir::Component& component
                             {}};
     }
     return fail("a list sort mode is `default`, `key` or `less`");
+}
+
+ExprEmission emit_list_map(const ir::Expr& expr, const ir::Component& component,
+                           const LocalBindings& locals, std::span<const ir::RecordType> records) {
+    // Issue #1533: `list.map(item => <value>)` in a value position. The element expression's
+    // bindings are real C++ locals like a filter's item; the index, when the arrow names one, is
+    // the element's `int32_t` position, exactly the evaluator's index value.
+    if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1] || expr.id.empty() ||
+        expr.id2 == expr.id) {
+        return fail("a list map needs a list, an item name and an element expression");
+    }
+    ExprEmission list = emit_expr(*expr.operands[0], component, locals, records);
+    if (!list.error.empty()) {
+        return list;
+    }
+    LocalBindings inner = locals;
+    std::string element = list_element_ir_type(*expr.operands[0], component, records, locals);
+    if (element.empty()) {
+        element = "string";
+    }
+    inner.push_back(LocalBinding{expr.id, expr.id, element});
+    if (!expr.id2.empty()) {
+        inner.push_back(LocalBinding{expr.id2, expr.id2, "int"});
+    }
+    ExprEmission value = emit_expr(*expr.operands[1], component, inner, records);
+    if (!value.error.empty()) {
+        return value;
+    }
+    if (expr.id2.empty()) {
+        return ExprEmission{"tessera::ui::map_list(" + list.text + ", [&](const auto& " + expr.id +
+                                ") { return " + value.text + "; })",
+                            {}};
+    }
+    return ExprEmission{"tessera::ui::map_list_indexed(" + list.text + ", [&](const auto& " +
+                            expr.id + ", std::int32_t " + expr.id2 + ") { return " + value.text +
+                            "; })",
+                        {}};
+}
+
+ExprEmission emit_list_reduce(const ir::Expr& expr, const ir::Component& component,
+                              const LocalBindings& locals,
+                              std::span<const ir::RecordType> records) {
+    // Issue #1533: `list.reduce((acc, item) => <value>, init)`. The accumulator is a real C++
+    // local of the fold lambda parameter, passed by value so it mutates across iterations; the
+    // initial value expression is bound in the outer scope, as the evaluator evaluates it there.
+    if (expr.operands.size() != 3 || !expr.operands[0] || !expr.operands[1] || !expr.operands[2] ||
+        expr.id.empty() || expr.id2.empty() || expr.id2 == expr.id) {
+        return fail("a list reduce needs a list, an accumulator name, an item name, an initial "
+                    "value and a fold expression");
+    }
+    ExprEmission list = emit_expr(*expr.operands[0], component, locals, records);
+    if (!list.error.empty()) {
+        return list;
+    }
+    ExprEmission initial = emit_expr(*expr.operands[1], component, locals, records);
+    if (!initial.error.empty()) {
+        return initial;
+    }
+    LocalBindings inner = locals;
+    std::string element = list_element_ir_type(*expr.operands[0], component, records, locals);
+    if (element.empty()) {
+        element = "string";
+    }
+    const std::string acc_type = expr_ir_type_string(*expr.operands[1], component, records, locals);
+    inner.push_back(LocalBinding{expr.id, expr.id, acc_type.empty() ? "string" : acc_type});
+    inner.push_back(LocalBinding{expr.id2, expr.id2, element});
+    ExprEmission value = emit_expr(*expr.operands[2], component, inner, records);
+    if (!value.error.empty()) {
+        return value;
+    }
+    return ExprEmission{"tessera::ui::reduce_list(" + list.text + ", " + initial.text +
+                            ", [&](auto " + expr.id + ", const auto& " + expr.id2 + ") { return " +
+                            value.text + "; })",
+                        {}};
 }
 
 } // namespace tessera::compiler::codegen::internal

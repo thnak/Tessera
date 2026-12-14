@@ -139,6 +139,29 @@ void test_loop_shape() {
     }
 }
 
+// Issue #1533: the render `.map` keeps its loop shape when the value form exists beside it. A
+// JSX element body is the render loop (source ref, key required); only a pure value body is the
+// `listMap` value form, which `lowering_list_ops_tests` pins.
+void test_render_map_stays_a_loop() {
+    const auto fixture = parse(component(
+        "", "<View>{props.rows.map((r) => (<Text key={r}>{r}</Text>))}</View>", "props: P"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "the render map lowers: " + describe_errors(*fixture, result));
+    if (!result) {
+        return;
+    }
+    const ir::Node* template_node = only_child(result->component.root);
+    if (template_node == nullptr) {
+        return;
+    }
+    check(template_node->loop.has_value(), "a render map is a loop node");
+    if (template_node->loop.has_value()) {
+        check(template_node->loop->source != nullptr &&
+                  template_node->loop->source->kind == ir::ExprKind::Ref,
+              "the loop source is the list ref, not a value map");
+    }
+}
+
 void test_loop_index() {
     const auto fixture = parse(
         component("",
@@ -382,6 +405,7 @@ int main() {
     test_ternary_both_branches();
     test_ternary_nothing_branches();
     test_loop_shape();
+    test_render_map_stays_a_loop();
     test_loop_index();
     test_derived_list_source();
     test_nested_loops_depth_two();

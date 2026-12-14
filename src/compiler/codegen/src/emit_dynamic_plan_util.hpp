@@ -35,6 +35,14 @@ bool fail(std::string& error, std::string message);
 [[nodiscard]] std::optional<std::string> loop_source_type(const ir::Component& component,
                                                           const ir::Expr& source);
 
+// As above, with the module's record table: a `.map(...)` source (issue #1533) changes the element
+// type, so its type is the element expression's, which the shared type walk resolves against the
+// records. Callers without a table keep the inner list's type, which is wrong for a map, so a
+// mapped source with no table reports the inner list and the caller rejects it downstream.
+[[nodiscard]] std::optional<std::string> loop_source_type(const ir::Component& component,
+                                                          const ir::Expr& source,
+                                                          std::span<const ir::RecordType> records);
+
 // `list<T>` -> `T`.
 [[nodiscard]] std::optional<std::string> list_element_type(std::string_view type);
 

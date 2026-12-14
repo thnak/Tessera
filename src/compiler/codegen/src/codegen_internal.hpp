@@ -155,6 +155,19 @@ struct ExprEmission {
                                           const LocalBindings& locals,
                                           std::span<const ir::RecordType> records);
 
+// Emits `list.map(item => <value>)` in a value position (issue #1533) over
+// `tessera::ui::map_list` (or `map_list_indexed` when the arrow names an index). Defined in
+// emit_list_sort.cpp.
+[[nodiscard]] ExprEmission emit_list_map(const ir::Expr& expr, const ir::Component& component,
+                                         const LocalBindings& locals,
+                                         std::span<const ir::RecordType> records);
+
+// Emits `list.reduce((acc, item) => <value>, init)` (issue #1533) over
+// `tessera::ui::reduce_list`. Defined in emit_list_sort.cpp.
+[[nodiscard]] ExprEmission emit_list_reduce(const ir::Expr& expr, const ir::Component& component,
+                                            const LocalBindings& locals,
+                                            std::span<const ir::RecordType> records);
+
 // Emits an IR template: folded text when no part substitutes, else one immediately invoked lambda
 // that appends each part with the formatting of the text bindings (#1222). Defined in
 // emit_message.cpp.

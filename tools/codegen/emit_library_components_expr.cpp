@@ -231,9 +231,12 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
     case ir::ExprKind::ListConcat:
     case ir::ExprKind::ListSort:
     case ir::ExprKind::ListIndex:
+    case ir::ExprKind::ListMap:
+    case ir::ExprKind::ListReduce:
     case ir::ExprKind::RecordUpdate:
         // ADR-066 item 3: the same reasoning. A library component that used one would need this
-        // emitter extended first.
+        // emitter extended first. Issue #1533's value map/reduce join the list here, for the same
+        // reason as a filter: the generated library IR source has no spelling for them yet.
         error = "a list or record-update expression has no generated IR-source form yet "
                 "(ADR-066 item 3)";
         return false;
