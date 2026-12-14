@@ -96,6 +96,13 @@ D3d12RenderTarget::D3d12RenderTarget(D3d12Device& device, const rhi::RenderTarge
     if (desc.extent.width == 0 || desc.extent.height == 0) {
         throw std::invalid_argument("create_render_target: extent must be non-zero");
     }
+    // The draw-3D seam (RHI 1.28, ADR-099) is a later slice here: a depth request refuses instead
+    // of returning a color-only target the caller believes has depth.
+    if (desc.depth_attachment) {
+        throw std::runtime_error(
+            "create_render_target: depth attachments are not implemented yet "
+            "(draw3d_capabilities().depth_attachment is false)");
+    }
     if (!rhi::is_supported_sample_count(desc.sample_count)) {
         throw std::invalid_argument("create_render_target: sample count must be 1 or 4");
     }
@@ -195,6 +202,14 @@ D3d12Pipeline::D3d12Pipeline(D3d12Device& device, const rhi::PipelineDesc& desc)
         // twice. The caller composites blended layers as `normal` (counted).
         throw std::runtime_error("create_pipeline: a second sampled image is not supported "
                                  "(supports_second_sampled_target is false)");
+    }
+    // The draw-3D seam (RHI 1.28, ADR-099) is a later slice here: depth/cull/topology state is
+    // refused instead of being dropped, so no caller draws a mesh it believes is culled.
+    if (desc.depth.test || desc.depth.write || desc.cull != static_cast<rhi::CullMode>(0) ||
+        desc.topology != rhi::PrimitiveTopology::TriangleList) {
+        throw std::runtime_error(
+            "create_pipeline: draw 3D is not implemented on this device yet "
+            "(draw3d_capabilities() is all false)");
     }
     if (desc.blend == rhi::BlendMode::DualSource) {
         throw std::runtime_error("create_pipeline: dual-source blending is not supported "

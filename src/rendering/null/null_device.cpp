@@ -41,6 +41,13 @@ public:
         if (!rhi::is_supported_sample_count(desc_.sample_count)) {
             throw std::invalid_argument("NullRenderTarget: unsupported sample count");
         }
+        if (!rhi::is_valid_depth_clear(desc_.depth_clear)) {
+            throw std::invalid_argument("NullRenderTarget: depth_clear must be in [0, 1]");
+        }
+        if (desc_.format == rhi::TextureFormat::Depth32Float) {
+            throw std::invalid_argument(
+                "NullRenderTarget: Depth32Float is a depth attachment, never a color format");
+        }
     }
 
     [[nodiscard]] rhi::Extent2D extent() const override {
@@ -57,6 +64,9 @@ public:
     }
     [[nodiscard]] rhi::AddressMode address() const override {
         return desc_.address;
+    }
+    [[nodiscard]] bool has_depth() const override {
+        return desc_.depth_attachment;
     }
 
     // Content tracking, as in the Vulkan backend: a target holds known pixels only once a render
@@ -87,8 +97,9 @@ void mark_target_content(const rhi::RenderTarget& target) {
 
 class NullDevice final : public rhi::Device {
 public:
-    explicit NullDevice(bool compute = false)
-        : compute_(compute) {}
+    explicit NullDevice(bool compute = false, bool draw3d = false)
+        : compute_(compute),
+          draw3d_(draw3d) {}
 
     [[nodiscard]] rhi::Backend backend() const override {
         return rhi::Backend::Null;
@@ -175,19 +186,41 @@ public:
         if (!rhi::is_supported_sample_count(desc.sample_count)) {
             throw std::invalid_argument("null create_pipeline: unsupported sample count");
         }
-        // The whole descriptor is kept, not just the sample count: the blend mode is the state RHI
-        // 1.5's dual-source contract is about, and a structural test has no pixels to inspect
-        // (issue #471). Nothing is rejected here because nothing is blended.
+        // Depth state is a capability ask (RHI 1.28, rule 1): a device without depth attachment
+        // refuses instead of building a pipeline whose depth state can never be honoured. The
+        // whole descriptor is kept (NullPipeline) so a structural test reads the recorded state.
+        if (!draw3d_ && (desc.depth.test || desc.depth.write)) {
+            throw std::runtime_error(
+                "null create_pipeline: this backend has no depth attachment "
+                "(draw3d_capabilities().depth_attachment is false)");
+        }
         return std::make_unique<NullPipeline>(desc);
     }
 
     std::unique_ptr<rhi::RenderTarget>
     create_render_target(const rhi::RenderTargetDesc& desc) override {
+        // Rule 1 capability refusals, in the order a real backend checks them; the range check
+        // itself (rule 5) is in NullRenderTarget, before device support, like valid_texture_levels.
+        if (desc.depth_attachment && !draw3d_) {
+            throw std::runtime_error(
+                "null create_render_target: this backend has no depth attachment "
+                "(draw3d_capabilities().depth_attachment is false)");
+        }
         return std::make_unique<NullRenderTarget>(desc);
     }
 
     std::unique_ptr<rhi::CommandList> create_command_list() override {
-        return std::make_unique<NullCommandList>(compute_);
+        return std::make_unique<NullCommandList>(compute_, draw3d_);
+    }
+
+    // Draw 3D is opt-in (create_null_3d_device): the default null device keeps answering all-false
+    // so every existing null-device test is unchanged, and a 3D request is a capability refusal
+    // (std::runtime_error), never a silent success. A 3D device answers the fixed all-true set.
+    [[nodiscard]] rhi::Draw3dCapabilities draw3d_capabilities() const override {
+        if (!draw3d_) {
+            return {};
+        }
+        return rhi::Draw3dCapabilities{true, true, true, true};
     }
 
     // Compute is opt-in (create_null_compute_device): the default null device keeps answering false
@@ -247,6 +280,7 @@ public:
 
 private:
     bool compute_ = false;
+    bool draw3d_ = false;
 };
 
 } // namespace
@@ -264,6 +298,14 @@ void NullCommandList::begin_render_pass(const rhi::RenderTarget& target,
     stats_.command_order.push_back(NullCommandKind::BeginRenderPass);
     stats_.last_render_pass_sample_count = target.sample_count();
     pass_sample_count_ = target.sample_count();
+    // Rule 5: depth is transient. LoadOp::Load has nothing to load (never sampled, never stored),
+    // and a depth pass must clear. Recorded beside the target's has_depth for the structural test.
+    pass_has_depth_ = target.has_depth();
+    stats_.last_pass_has_depth = pass_has_depth_;
+    if (pass_has_depth_ && desc.load_op == rhi::LoadOp::Load) {
+        throw std::invalid_argument(
+            "null begin_render_pass: LoadOp::Load is not valid for a depth attachment");
+    }
     current_target_ = &target;
     in_pass_ = true;
     scissor_ = rhi::Scissor{0, 0, desc.extent.width, desc.extent.height};
@@ -294,6 +336,7 @@ void NullCommandList::bind_pipeline(const rhi::Pipeline& pipeline) {
 
 void NullCommandList::bind_vertex_buffer(const rhi::Buffer&) {
     ++stats_.vertex_buffer_binds;
+    vertex_buffer_bound_ = true;
 }
 
 void NullCommandList::bind_texture(std::uint32_t, const rhi::Texture&) {
@@ -473,6 +516,10 @@ std::unique_ptr<rhi::Device> create_null_device(const rhi::DeviceDesc&) {
 
 std::unique_ptr<rhi::Device> create_null_compute_device(const rhi::DeviceDesc&) {
     return std::make_unique<NullDevice>(true);
+}
+
+std::unique_ptr<rhi::Device> create_null_3d_device(const rhi::DeviceDesc&) {
+    return std::make_unique<NullDevice>(false, true);
 }
 
 } // namespace tessera::rendering::null

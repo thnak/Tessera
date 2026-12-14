@@ -38,6 +38,14 @@ WebGpuPipeline::WebGpuPipeline(std::shared_ptr<WebGpuContext> context,
         throw std::invalid_argument(
             "WebGpuPipeline: a second sampled image is not supported by WebGPU");
     }
+    // The draw-3D seam (RHI 1.28, ADR-099) lands on WebGPU last (slice 7): depth/cull/topology
+    // state is refused instead of being dropped, so no caller draws a mesh it believes is culled.
+    if (desc.depth.test || desc.depth.write || desc.cull != static_cast<rhi::CullMode>(0) ||
+        desc.topology != rhi::PrimitiveTopology::TriangleList) {
+        throw std::runtime_error(
+            "WebGpuPipeline: draw 3D is not implemented on WebGPU yet "
+            "(draw3d_capabilities() is all false)");
+    }
     // The vertex and fragment stages share one WGSL module named by the manifest shader id; the
     // SPIR-V words are Vulkan's and are ignored here (ADR-049).
     const WgslProgram* program = context_->shaders.find(desc.shader_id);

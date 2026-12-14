@@ -54,6 +54,9 @@ DXGI_FORMAT dxgi_format(rhi::TextureFormat format) {
         return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     case rhi::TextureFormat::B8G8R8A8Srgb:
         return DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
+    case rhi::TextureFormat::Depth32Float:
+        // RHI 1.28: a later slice here; UNKNOWN keeps the refusal loud (creation checks fail).
+        return DXGI_FORMAT_UNKNOWN;
     }
     return DXGI_FORMAT_UNKNOWN;
 }

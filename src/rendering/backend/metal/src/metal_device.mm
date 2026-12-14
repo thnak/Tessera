@@ -358,6 +358,13 @@ std::unique_ptr<rhi::RenderTarget> MetalDevice::create_render_target(
     if (desc.extent.width == 0 || desc.extent.height == 0) {
         throw std::invalid_argument("metal: create_render_target needs a non-zero extent");
     }
+    // The draw-3D seam (RHI 1.28, ADR-099) is a later slice here: a depth request refuses instead
+    // of returning a color-only target the caller believes has depth.
+    if (desc.depth_attachment) {
+        throw std::runtime_error(
+            "metal: create_render_target: depth attachments are not implemented yet "
+            "(draw3d_capabilities().depth_attachment is false)");
+    }
     if (!rhi::is_supported_sample_count(desc.sample_count)) {
         throw std::invalid_argument("metal: unsupported sample count");
     }

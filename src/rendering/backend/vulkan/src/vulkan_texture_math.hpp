@@ -27,6 +27,10 @@ inline std::size_t bytes_per_pixel(rhi::TextureFormat format) {
         return 4;
     case rhi::TextureFormat::B8G8R8A8Srgb:
         return 4;
+    case rhi::TextureFormat::Depth32Float:
+        // RHI 1.28: a depth texel is 4 bytes, but no color path accepts the format; the 0 below
+        // is unreachable for a created resource (every creation site refuses it first).
+        return 4;
     }
     return 0;
 }

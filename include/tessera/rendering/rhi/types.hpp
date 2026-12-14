@@ -168,23 +168,23 @@ inline bool Mat3::try_inverse(Mat3& out) const {
 // `D3D12` is the native Direct3D 12 backend (Windows), appended in RHI 1.26.
 enum class Backend : std::uint8_t { Null, Vulkan, WebGpu, Metal, D3D12 };
 
-// Color-renderable 8-bit formats. The `*Srgb` variants have the same byte layout as their UNORM
-// siblings but store/return sRGB-encoded values: attachment writes are encoded from linear light
-// and texture samples are decoded to linear. Offscreen golden/deterministic targets stay UNORM
-// unless a caller asks for sRGB, and so does presentation: the paint pipeline's output is already
-// sRGB-encoded, so an sRGB presentation surface would encode it twice (issue #791). The sRGB
-// formats are for a path that really holds linear light or authored sRGB bytes needing a decode on
-// sample.
+// Color-renderable 8-bit formats. The `*Srgb` variants have the same layout as their UNORM siblings
+// but store sRGB-encoded values: writes are encoded from linear, samples decoded to linear.
+// Offscreen targets stay UNORM unless asked, and so does presentation: the paint pipeline's output
+// is already sRGB-encoded, so an sRGB surface would encode it twice (issue #791). `Depth32Float`
+// (RHI 1.28, ADR-099 section 4.1) is appended last: a 32-bit depth texel, never color-renderable,
+// valid only as a render target's owned depth attachment (never a created `Texture`). A backend
+// that does not implement 3D yet rejects it instead of mapping it to a color format.
 enum class TextureFormat : std::uint8_t {
     R8G8B8A8Unorm,
     R8Unorm,
     B8G8R8A8Unorm,
     R8G8B8A8Srgb,
     B8G8R8A8Srgb,
+    Depth32Float,
 };
 
-// True for the sRGB-encoded variants (same layout as their UNORM sibling, different transfer
-// function).
+// True for the sRGB variants (same layout, different transfer function).
 [[nodiscard]] constexpr bool is_srgb(TextureFormat format) {
     return format == TextureFormat::R8G8B8A8Srgb || format == TextureFormat::B8G8R8A8Srgb;
 }
@@ -195,19 +195,10 @@ enum class TextureFormat : std::uint8_t {
 // It is appended last so no existing enumerator changes value.
 enum class BufferUsage : std::uint8_t { Vertex, Index, Uniform, Staging, Readback, Storage };
 
-// The memory category a resource is charged to (RHI 1.14, issue #703). memory-model-v1 section 4
-// asks for explicit per-category GPU budgets, and a budget needs a category to attach to: the
-// allocator's totals say how much the device holds, not what it is holding it *for*, so a texture
-// regression and a vertex-buffer regression look identical in `DeviceMemoryStats::image_bytes`.
-//
-// The split is by *purpose*, not by resource kind, because that is what a budget can act on: a
-// glyph atlas page and a decoded image are both textures, but only one of them is bounded by the
-// atlas page limit. `Other` is the honest default for a resource whose purpose the RHI cannot know
-// (a caller that creates a texture directly), so an untagged resource is visible rather than
-// silently attributed to a category it may not belong to.
-//
-// Appended as a new enum rather than folded into `BufferUsage`: a texture has no `BufferUsage`, and
-// the categories span both resource kinds.
+// The budget a resource is charged to (RHI 1.14, #703): by *purpose*, because that is what a budget
+// can act on (a glyph page is bounded by the atlas limit, an image is not). `Other` is the honest
+// default for a resource whose purpose the RHI cannot know, so it stays visible. A separate enum
+// rather than folded into `BufferUsage`: a texture has no `BufferUsage`, and categories span kinds.
 enum class MemoryCategory : std::uint8_t {
     Vertex,
     Index,
@@ -220,11 +211,13 @@ enum class MemoryCategory : std::uint8_t {
     GlyphAtlas,
     PathCache,
     Other,
+    // RHI 1.28 (ADR-099): a 3D model's GPU resources. After `Other`, so indices keep their meaning.
+    Model3D,
 };
 
 // Number of `MemoryCategory` values, for a fixed-size per-category array. Kept beside the enum so
 // adding a category without widening the arrays is a compile error rather than a silent truncation.
-inline constexpr std::size_t kMemoryCategoryCount = 11;
+inline constexpr std::size_t kMemoryCategoryCount = 12;
 
 // Per-category live bytes and the high-water mark since the device was created (RHI 1.14, issue
 // #703). `peak_bytes` is what makes a transient spike visible: a staging buffer that exists for one
@@ -239,31 +232,38 @@ enum class Filter : std::uint8_t { Nearest, Linear };
 
 enum class AddressMode : std::uint8_t { ClampToEdge, Repeat };
 
-// How a pipeline's fragment output is combined with the destination.
-//
-// `DualSource` is per-channel coverage (RHI 1.5, issue #471): the fragment shader writes colour to
-// output 0 and coverage to output 1, and the blend is `src0 * src1 + dst * (1 - src1)` per channel.
-// It exists for LCD subpixel text, where the three coverage channels differ per pixel and a single
-// alpha cannot express them. It is a capability, not floor: a device without dual-source blending
-// reports false from `Device::supports_dual_source_blend()` and a pipeline request for it must fail
-// at creation, because the documented fallback is grayscale coverage (one alpha), not a silently
-// different blend. `None` and `Alpha` are unchanged.
-//
-// `DestinationIn` keeps the destination scaled by the fragment's alpha (RHI 1.19, issue #617): all
-// four channels become `dst * src.a` and the fragment's colour is ignored. It is the mask step of
-// an isolated layer: the layer target holds premultiplied colour, so scaling every channel by a
-// mask's alpha is exactly `mask-mode: alpha` compositing. Every backend can express it with fixed
-// blend factors, so it needs no capability query.
-//
-// `SourceOut` and `Xor` are the other two Porter-Duff operators a mask needs (RHI 1.21, issue #617,
-// `mask-composite`), with the fragment as the source and the target as the destination:
-// `SourceOut` is `src * (1 - dst.a)` (the destination is dropped) and `Xor` is
-// `src * (1 - dst.a) + dst * (1 - src.a)`, each on all four channels. Fixed blend factors again.
+// How a pipeline's fragment output is combined with the destination. `DualSource` (RHI 1.5, #471)
+// is per-channel coverage for LCD text - a capability (`supports_dual_source_blend()`), with
+// grayscale coverage as the fallback. `DestinationIn` (1.19, #617) keeps `dst * src.a` on all four
+// channels (the mask step); `SourceOut`/`Xor` (1.21, #617) are the other mask Porter-Duff
+// operators. Fixed blend factors on every backend, so no capability query for the last three.
 enum class BlendMode : std::uint8_t { None, Alpha, DualSource, DestinationIn, SourceOut, Xor };
 
 enum class LoadOp : std::uint8_t { Clear, Load, DontCare };
 
 enum class StoreOp : std::uint8_t { Store, DontCare };
+
+// --- Draw 3D (RHI 1.28, ADR-099 section 4): what a mesh draw needs beyond the 2D seam. Every
+// enumerator is appended last with a `std::uint8_t` base (#734) and every field below defaults to
+// the pre-1.28 behaviour, so an existing pipeline or target is byte-identical.
+
+enum class IndexType : std::uint8_t { UInt16, UInt32 };
+
+enum class CompareOp : std::uint8_t { Less, LessEqual, Greater, GreaterEqual, Always };
+
+enum class CullMode : std::uint8_t { None, Back, Front };
+
+enum class FrontFace : std::uint8_t { CounterClockwise, Clockwise };
+
+enum class PrimitiveTopology : std::uint8_t { TriangleList, LineList };
+
+// Depth test/write state of a pipeline (`PipelineDesc::depth`). The default (no test, no write)
+// is the exact state every pipeline before 1.28 drew with.
+struct DepthState {
+    bool test = false;
+    bool write = false;
+    CompareOp compare = CompareOp::Less;
+};
 
 // Vertex attribute formats. `UInt` is a single unsigned integer (RHI 1.7, issue #480 part 2): the
 // per-vertex texture-array index the batched 2D shader reads to pick its sampled image.
@@ -300,18 +300,13 @@ struct DeviceDesc {
     SurfacePlatform surface = SurfacePlatform::Auto;
 };
 
-// A buffer request. `size` must be non-zero: Vulkan cannot create a zero-size buffer at all
-// (`vkCreateBuffer` reports VK_ERROR_INITIALIZATION_FAILED), so a zero-size request is a caller bug
-// every backend rejects with std::invalid_argument instead of each failing differently. A caller
-// that has nothing to upload skips the creation rather than asking for an empty buffer.
+// A buffer request. `size` must be non-zero (Vulkan cannot create a zero-size buffer), so every
+// backend rejects it with std::invalid_argument rather than failing differently.
 struct BufferDesc {
     std::size_t size = 0;
     BufferUsage usage = BufferUsage::Vertex;
-    // RHI 1.16 (issue #683): a `Storage` buffer that shaders write as well as read, kept in device
-    // memory. It is not host-mappable (`Buffer::write`/`read` throw std::runtime_error): fill it
-    // from a compute pass and read it back with `CommandList::copy_buffer` into a `Readback`
-    // buffer. Ignored for every other usage. A device without compute ignores it too, and the
-    // buffer is then the plain read-only storage buffer.
+    // RHI 1.16 (#683): a `Storage` buffer shaders write as well as read, kept in device memory and
+    // not host-mappable. Ignored for other usages, and on a device without compute.
     bool gpu_read_write = false;
 };
 
@@ -365,17 +360,11 @@ struct TextureDesc {
     // resources; the 2D pipeline samples 1-sample textures only and pixels cannot be uploaded for
     // sample_count > 1. Backends report support through Device::supports_sample_count.
     std::uint32_t sample_count = 1;
-    // Mip levels (RHI 1.6, issue #491): 1 (default) is a single level. A value above 1 asks the
-    // device to build the chain from the uploaded base level (`pixels`, required) with a box-style
-    // downsample, and the sampler then selects a level from the draw's minification. At most
-    // `full_mip_levels(extent)`, only for sample_count == 1, and only when
-    // `Device::supports_texture_mipmaps(format)` is true; otherwise `create_texture` throws. A
-    // mipmapped texture is immutable: `Texture::write` throws, because the chain would go stale.
+    // Mip levels (RHI 1.6, #491): above 1 builds the chain from the uploaded base level (`pixels`,
+    // required), only at sample_count 1 and when `supports_texture_mipmaps(format)`; a mipmapped
+    // texture is immutable (`Texture::write` throws). See `valid_texture_levels` below.
     std::uint32_t levels = 1;
-    // Which budget this texture is charged to (RHI 1.14, issue #703). The default is `Other`, so a
-    // caller that does not care is counted and visible rather than misattributed. A cache that owns
-    // a bounded pool (the glyph atlas, the path cache) sets its own category so its budget row can
-    // be checked against the device's own accounting instead of a second, drifting tally.
+    // Budget this texture is charged to (RHI 1.14, #703); `Other` keeps an untagged texture visible.
     MemoryCategory category = MemoryCategory::Other;
 };
 
@@ -419,7 +408,23 @@ struct RenderTargetDesc {
     // describe sampling only; `begin_render_pass` ignores them.
     Filter filter = Filter::Linear;
     AddressMode address = AddressMode::ClampToEdge;
+    // RHI 1.28 (ADR-099 section 4.3): own a depth attachment of the target's extent and sample
+    // count, created and destroyed with it (never a separately bound texture). False keeps the
+    // color-only target every caller has today. Requires Draw3dCapabilities::depth_attachment;
+    // at sample_count 4 also depth_with_msaa4 (rule 1, below `is_valid_depth_clear`).
+    bool depth_attachment = false;
+    // The depth value `LoadOp::Clear` clears to when depth_attachment is set: [0, 1], else the
+    // request is invalid. Depth is transient (`StoreOp::DontCare`, never sampled in V1), and
+    // `Load` is not valid for it: a pass that reads depth must clear it.
+    float depth_clear = 1.0f;
 };
+
+// Whether a target's depth fields are well formed (RHI 1.28, rule 5): the clear value in [0, 1]
+// (NaN fails, as every comparison is false). Backends throw std::invalid_argument when this is
+// false, before they look at device support.
+[[nodiscard]] constexpr bool is_valid_depth_clear(float depth_clear) noexcept {
+    return depth_clear >= 0.0f && depth_clear <= 1.0f;
+}
 
 struct VertexAttribute {
     std::uint32_t location = 0;
@@ -449,30 +454,35 @@ struct PipelineDesc {
     // Empty means "use the SPIR-V words above"; Vulkan and null ignore it. The view must point at
     // storage that outlives pipeline creation (a string literal or a constant in practice).
     std::string_view shader_id;
-    // True when the shader indexes a sampled-image array bound by `CommandList::bind_texture_array`
-    // (RHI 1.7, issue #480 part 2), so the pipeline layout must declare that array. A backend
-    // without the capability (`Device::texture_array_capacity() == 0`) throws instead of building a
-    // pipeline whose descriptor set can never be bound. False keeps the one-set-per-texture layout.
+    // Layout declarations, each gated by its capability: a backend without it throws instead of
+    // building a pipeline whose descriptor set can never be bound. `texture_array` (RHI 1.7):
+    // a sampled-image array; `storage_buffer` (1.12, ADR-068): a read-only storage buffer;
+    // `second_sampled` (1.27): a second sampled image at slot 1 of set `kSecondSampledSet`, the
+    // caller then composites as `normal` there. False keeps the layout every pipeline had.
     bool texture_array = false;
-    // True when the shader reads a read-only storage buffer bound by
-    // `CommandList::bind_storage_buffer` (RHI 1.12, ADR-068), so the pipeline layout must declare
-    // that binding. A backend without the capability (`Device::supports_storage_buffers()` false)
-    // throws instead of building a pipeline whose descriptor set can never be bound. False keeps
-    // the push-constant-only layout every existing pipeline uses.
     bool storage_buffer = false;
-    // True when the shader reads a second sampled image through a second descriptor set bound by
-    // `CommandList::bind_sampled_target` at slot 1 (RHI 1.27, the `mix-blend-mode` composite): so
-    // the pipeline layout must declare that set, at binding 0 of set `kSecondSampledSet`. A
-    // backend without the capability (`Device::supports_second_sampled_target()` false) throws
-    // instead of building a pipeline whose second image can never be bound; the caller then
-    // composites as `normal`. False keeps the one-set layout every existing pipeline uses.
     bool second_sampled = false;
+    // Depth/cull/winding state (RHI 1.28, ADR-099 section 4.1): appended so every pipeline built
+    // before carries the defaults - no depth test or write, no culling, counter-clockwise front,
+    // triangles. A pipeline with `depth.test` or `depth.write` may only draw into a pass whose
+    // target has depth (rule 2); the others are ignored until a backend implements them.
+    DepthState depth;
+    CullMode cull = CullMode::None;
+    FrontFace front_face = FrontFace::CounterClockwise;
+    PrimitiveTopology topology = PrimitiveTopology::TriangleList;
 };
 
-// The descriptor set a pipeline's second sampled image lives in (RHI 1.27): set 0 is the primary
-// sampled image every pipeline already declares, set 1 the storage buffer ADR-068 claimed, and
-// set 2 the second sampled image, so a pipeline declaring both the storage buffer and the second
-// sampled image keeps one layout with three sets.
+// What a device can do for mesh draws (RHI 1.28, ADR-099 section 4.2), answered only by
+// `Device::draw3d_capabilities()` - never inferred from the backend name, the `ComputeCapabilities`
+// rule. All-false is a complete 2D device (the viewer shows its placeholder, section 8 there).
+struct Draw3dCapabilities {
+    bool depth_attachment = false;  // RenderTargetDesc::depth_attachment works
+    bool indexed_draw = false;      // bind_index_buffer / draw_indexed work
+    bool depth_with_msaa4 = false;  // depth_attachment at sample_count 4
+    bool uint32_indices = false;    // IndexType::UInt32
+};
+
+// The set of the second sampled image (RHI 1.27): 0 primary, 1 storage buffer (ADR-068), 2 second.
 inline constexpr std::uint32_t kSecondSampledSet = 2;
 
 // Supported MSAA sample counts for the 1-sample-first RHI. Values outside this set are rejected at
