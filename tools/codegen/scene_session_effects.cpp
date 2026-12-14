@@ -85,8 +85,7 @@ void PreviewSession::start_effects() {
 
 void PreviewSession::drive_effect(std::size_t task_index) {
     PreviewEffectTask& task = effect_tasks_[task_index];
-    const ir::Handler* handler =
-        find_handler(component_, component_.effects[task.effect].handler);
+    const ir::Handler* handler = find_handler(component_, component_.effects[task.effect].handler);
     std::string error;
     EffectFlow flow = EffectFlow::Done;
     const bool was_driving = in_effect_drive_;
@@ -160,9 +159,10 @@ void PreviewSession::advance(std::uint64_t ms) {
     }
 }
 
-PreviewSession::EffectFlow PreviewSession::run_effect_block(
-    const std::vector<ir::Action>& actions, std::size_t from, PreviewEffectTask& task,
-    std::string& error, bool top) {
+PreviewSession::EffectFlow PreviewSession::run_effect_block(const std::vector<ir::Action>& actions,
+                                                            std::size_t from,
+                                                            PreviewEffectTask& task,
+                                                            std::string& error, bool top) {
     eval::Scope& frame_scope = *frames_[task.frame].scope;
     for (std::size_t i = from; i < actions.size(); ++i) {
         const ir::Action& action = actions[i];
@@ -241,7 +241,8 @@ PreviewSession::EffectFlow PreviewSession::run_effect_try(const ir::Action& acti
             task.locals.push_back(action.result);
         }
         std::string again;
-        failed = run_effect_block(action.catch_actions, 0, task, again, false) == EffectFlow::Failed;
+        failed =
+            run_effect_block(action.catch_actions, 0, task, again, false) == EffectFlow::Failed;
         caught = std::move(again);
     }
     std::string last;

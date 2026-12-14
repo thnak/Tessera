@@ -10,11 +10,11 @@
 #include "scene_evaluate.hpp"
 #include "scene_preview.hpp"
 #include "scene_project.hpp"
+#include "scene_session.hpp"
+#include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
-#include "scene_session.hpp"
-#include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -86,7 +86,6 @@ cli::ScenePreviewOptions preview_options() {
     return made;
 }
 
-
 std::string analyze_error(std::string_view text) {
     namespace jsx = tessera::compiler::jsx;
     namespace rules = tessera::compiler::rules;
@@ -144,10 +143,12 @@ void test_sleep_suspends_until_advance() {
         return;
     }
     expect(text_cell(session.state(), "state::status") == "saving nobody",
-           "the mount run reaches its first await, got " + text_cell(session.state(), "state::status"));
+           "the mount run reaches its first await, got " +
+               text_cell(session.state(), "state::status"));
     expect(session.pending_tasks() == 1, "one run is suspended at the sleep");
     session.advance(60);
-    expect(text_cell(session.state(), "state::status") == "saving nobody" && session.pending_tasks() == 1,
+    expect(text_cell(session.state(), "state::status") == "saving nobody" &&
+               session.pending_tasks() == 1,
            "60 ms in, the delay has not elapsed");
     session.advance(40);
     expect(text_cell(session.state(), "state::status") == "done",
@@ -183,10 +184,10 @@ void test_dep_change_cancels_the_suspended_run() {
            "the second run has not woken yet");
     session.advance(1);
     expect(text_cell(session.state(), "state::status") == "done",
-           "the second run finishes (the cancelled run never wrote), got " + text_cell(session.state(), "state::status"));
+           "the second run finishes (the cancelled run never wrote), got " +
+               text_cell(session.state(), "state::status"));
     expect(session.pending_tasks() == 0, "no run is left");
 }
-
 
 constexpr const char* kLookup = R"(
 import { useState, useAsyncEffect, useService } from "tessera";
@@ -257,9 +258,8 @@ void test_awaited_call_binds_result_and_catch_gets_error() {
     input.services_manifest = kManifest;
     auto evaluated = cli::evaluate_project(input, preview_options().salt, "Lookup");
     if (!evaluated) {
-        expect(false,
-               "the lookup source evaluates: " + evaluated.error().detail + " | " +
-                   analyze_error(kLookup));
+        expect(false, "the lookup source evaluates: " + evaluated.error().detail + " | " +
+                          analyze_error(kLookup));
         return;
     }
     const ui::style::CompiledStyleSheet sheet = preview_sheet();
@@ -366,9 +366,8 @@ export function Flip(): Node {
     auto evaluated =
         cli::evaluate_source(kFlip, preview_options().file, preview_options().salt, "Flip");
     if (!evaluated) {
-        expect(false,
-               "the flip source evaluates: " + evaluated.error().detail + " | " +
-                   analyze_error(kFlip));
+        expect(false, "the flip source evaluates: " + evaluated.error().detail + " | " +
+                          analyze_error(kFlip));
         return;
     }
     const std::uint64_t button = first_button_id(*evaluated);
@@ -393,7 +392,6 @@ export function Flip(): Node {
     expect(spent, "the run limit is spent and named");
     expect(session.effect_runs() > 3, "every flip spent a start");
 }
-
 
 } // namespace
 

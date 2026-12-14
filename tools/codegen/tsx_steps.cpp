@@ -15,9 +15,9 @@
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tsx_steps.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cstddef>
-#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>

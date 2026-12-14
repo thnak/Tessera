@@ -271,28 +271,25 @@ void profile_smoke(const fs::path& cli, const fs::path& dir) {
           "profile: the total approximates the sum of the stages");
 }
 
-
 // `advance` moves the session clock: a sleeping `useAsyncEffect` run resumes only once
 // its delay elapsed (ADR-104), and the step reports the state after it.
 void advance_resumes_sleeping_effect(const fs::path& cli, const fs::path& dir) {
     const fs::path source = dir / "Slow.tsx";
-    write_file(source,
-               "import { useState, useAsyncEffect } from \"tessera\";\n"
-               "export function Slow(): Node {\n"
-               "  const [who, setWho] = useState<string>(\"nobody\");\n"
-               "  const [status, setStatus] = useState<string>(\"idle\");\n"
-               "  useAsyncEffect(async () => {\n"
-               "    setStatus(`saving ${who}`);\n"
-               "    await sleep(100);\n"
-               "    setStatus(\"done\");\n"
-               "  }, [who]);\n"
-               "  return (<View><Text>{status}</Text></View>);\n"
-               "}\n");
+    write_file(source, "import { useState, useAsyncEffect } from \"tessera\";\n"
+                       "export function Slow(): Node {\n"
+                       "  const [who, setWho] = useState<string>(\"nobody\");\n"
+                       "  const [status, setStatus] = useState<string>(\"idle\");\n"
+                       "  useAsyncEffect(async () => {\n"
+                       "    setStatus(`saving ${who}`);\n"
+                       "    await sleep(100);\n"
+                       "    setStatus(\"done\");\n"
+                       "  }, [who]);\n"
+                       "  return (<View><Text>{status}</Text></View>);\n"
+                       "}\n");
     const fs::path script = dir / "steps.txt";
     write_file(script, "state\nadvance 60\nstate\nadvance 40\nstate\n");
-    const std::optional<harness::JsonValue> doc =
-        run_json(cli, "\"" + source.string() + "\" --script \"" + script.string() + "\"", 0,
-                 dir, "advance");
+    const std::optional<harness::JsonValue> doc = run_json(
+        cli, "\"" + source.string() + "\" --script \"" + script.string() + "\"", 0, dir, "advance");
     check(doc.has_value(), "advance: a document came back");
     if (!doc) {
         return;

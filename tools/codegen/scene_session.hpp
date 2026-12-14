@@ -374,8 +374,7 @@ private:
     // The same run over one action of a larger list (an async effect's block, ADR-104): the
     // effect runner walks a handler body action by action so it can suspend at an `await`,
     // and each ordinary action runs exactly as `run_actions` runs it.
-    [[nodiscard]] bool run_actions_slice(std::size_t frame,
-                                         std::span<const ir::Action> actions);
+    [[nodiscard]] bool run_actions_slice(std::size_t frame, std::span<const ir::Action> actions);
     static void on_prop_call(void* context, const std::string& target, bool has_payload);
     // Attaches every IR behavior to its target nodes; a missing target attaches nothing.
     void attach_behaviors(const SceneBuildResult& built);
