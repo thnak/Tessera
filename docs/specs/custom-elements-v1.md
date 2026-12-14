@@ -5,8 +5,10 @@ vertical slice, design-time preview). Slice 1 of the runtime (issue #1432) is bu
 (`tessera_element` - `CustomElement` base, runtime `ElementManifest`, typed `PropertyBag`,
 `ElementRegistry`, `ElementHost` lifecycle driver, `testing::FakeContext`) covers sections 3, 5,
 8 (shapes), 9 (host half), 11.1 and 12. Slice 2 is built: the scene bridge (`tessera_element_scene`) gives one
-`ElementHost` a node home (section 9 as built below). Still unimplemented: section 6/7 rendering,
-section 8 scene input wiring, section 10 semantics-tree wiring, the generated registry and typings
+`ElementHost` a node home (section 9 as built below). Slice 3 is built: scene input routing into
+the element with local coordinates, `hit_test_part`, capture/focus wiring, and typed custom-event
+delivery to a host sink (section 8 as built below). Still unimplemented: section 6/7 rendering,
+section 10 semantics-tree wiring, the generated registry and typings
 of section 2 (slice 6), and the ADR-093 `native=` declaration (issue #1393). Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
 [`ir-v1.md`](ir-v1.md) (compiler intermediate representation),
@@ -348,6 +350,88 @@ Rules:
   dispatched to generated JSX bindings; payloads are copied, not owned by the element.
 - No global event bus; no direct access to JSX state; no blocking in `on_event`.
 - Input scripts in headless tests use `uiId` (+ optional `partId`) and the same path.
+
+Slice 3 as built (scene input routing): `element::ElementSceneHost` installs one scene binding
+per forwarded event type the manifest declares input for, mirroring `ui::canvas::CanvasHost` (the
+binding context is a heap token per entry, identity-stable across entry-vector growth; detach -
+explicit, id-change re-attach, and host destruction - removes exactly the installed contexts,
+context-checked, never a user binding). The binding table fills the node's shared
+`kMaxEventBindings` (8) cap exactly, in install-priority order, so cap pressure starves the tail
+first and the pointer stream - the primary contract - survives:
+
+| Priority | Scene event | Manifest `input` |
+|---|---|---|
+| 1 | `PointerDown` | `pointer` |
+| 2 | `PointerMove` | `pointer` |
+| 3 | `PointerUp` | `pointer` |
+| 4 | `PointerCancel` | `pointer` |
+| 5 | `Wheel` | `wheel` |
+| 6 | `KeyDown` | `key` |
+| 7 | `Text` | `text` |
+| 8 | `KeyUp` | `key` |
+
+Named slice-3 limitations, not silent gaps: **composition/EditText install no rows** (they share
+the `text` kind's focus gate and normalized rebuild, so a later slice adds them without new
+machinery; today an element declaring `text` receives committed `Text` only); **gamepad installs
+nothing** (the normalized input vocabulary has no gamepad event yet - a `gamepad` declaration is
+accepted and inert); and a richly-declared manifest on a node whose table already carries user
+bindings degrades per-row (`input_installed(node)` reports how much landed; registration still
+succeeds, exactly like canvas paint).
+
+The thunk receives the binding's node-space copy (pointer coordinates already element-local via
+`run_bindings_in_node_space` - verified against the canvas precedent; wheel bindings receive
+scene coordinates, so the bridge maps them itself, inverse world transform with a world-bounds
+fallback when singular) and builds `ElementEvent{event = normalized input rebuilt from the scene
+event (borrowed text copied into the bounded buffer), local_x/y, part_id =
+host.hit_test_part(local_x, local_y), frame}`. A `hit_test_part` error (disabled element) is an
+Ignored delivery: nothing forwards, nothing stops. **Frame source:** the entry remembers the
+`FrameInfo` of its last successful `update` (register counts) and forwarded events carry it - the
+bridge owns no clock, so an event between updates sees the last update's facts (deterministic;
+`frame_info(node)` reads it back). Keyboard/text/IME are focus-gated in the thunk as well as by
+the router (`:focus` bit): an unfocused element node receives no key/text even on a direct scene
+dispatch. A parked element receives nothing although its bindings stay installed (the
+`ElementHost` park suppression); a disabled or throwing element likewise delivers nothing and
+changes no propagation.
+
+`HandledAndStop` (including the recorder's `stop_propagation()` fold at the host) sets the event
+copy's mutable `stopped` (ADR-100), which `run_bindings_in_node_space` carries back for
+pointer-position types; for wheel - the one bubbling forwarded type - it ends the bubble
+observably. `Handled`/`Ignored` change nothing (nothing is marked handled for bindings, matching
+user bindings). **`prevent_default` outcome:** the recorder's flag is written back onto the event
+copy's mutable `prevent_default` (the codegen adapter pattern of #1327), so the router's default
+actions - Tab traversal, wheel scroll - see it through the real `InputRouter::dispatch`; the
+bridge also records it per entry (`last_default_prevented(node)`) for direct scene dispatches.
+Note the scene plumbing carries `stopped` back itself; the bridge's own write covers
+`prevent_default`, which the copy plumbing does not carry today.
+
+Recorder requests wire to the borrowed `InputRouter` (installed via `set_input_router`, borrowed
+like the router's host services - clear it, or destroy the bridge, before the router dies):
+`capture_pointer` -> `set_pointer_capture`, `release_pointer` -> `release_pointer_capture`,
+`request_focus` -> `FocusManager::request_focus` (registration also stamps the node's focusable
+flag from the manifest, so pointer focus and Tab order can reach it). Requests apply
+synchronously in the thunk, after `on_event` returns and before propagation continues, so the
+*next* event already routes under the new capture. Without a router - or when the router's
+bounded capture map (8 pointers) refuses a new entry - requests queue on the entry
+(`pending_captures(node)` / `pending_focus_requested(node)`, bounded, deduplicated) and flush at
+the next forwarded event once a router exists and the map has room; detach drops the queue.
+Requests from a parked/disabled element never happen (`on_event` never ran).
+
+Typed custom events out: after `dispatch_event` returns, the bridge validates each emission
+against `manifest.events` - unknown name, wrong field count, or wrong `PropertyValue` kind
+(including array-vs-scalar mismatches, following `PropertyBag`'s kind rules; array fields accept
+zero or more element values and exact consumption is computed back-to-front, so a mid-schema
+array matches whenever any split does) - and **drops the invalid emission whole, counting it**
+(`dropped_events(node)`); a drop is not an exception and never disables the element (the host
+already turned the emission into a successful dispatch). Valid events deliver synchronously in
+emission order, after `on_event` and after capture/focus requests applied, before propagation
+continues, to the host-installed sink (`set_custom_event_sink`:
+`void(ElementSceneHost&, Node&, const EmittedEvent&)` - the shape slice 6's generated JSX bindings
+will call). With no sink installed, every emission (valid or not) counts as dropped. A sink that
+detaches its own node mid-delivery is safe: delivery stops (the remainder are neither delivered
+nor counted - the entry is going away), and the detach completes at
+`complete_pending_detaches()`, called after dispatch outside any binding loop; completing it
+inside the live loop would invalidate the binding table that loop walks, so the deferral is
+structural, not a courtesy. Destroying the host inside a sink remains a caller bug.
 
 ## 9. Reuse and lifecycle
 

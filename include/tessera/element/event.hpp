@@ -46,9 +46,10 @@ struct EmittedEvent {
     std::vector<PropertyValue> fields;
 };
 
-// The dispatch sink handed to `on_event`. Slice 1 records; slice 3 wires capture/focus to scene
-// runtime state. `emit` validates nothing (the recorder is a plain log); the host schema-checks
-// emitted payloads against the manifest before delivery to JSX bindings (slice 3).
+// The dispatch sink handed to `on_event`. Slice 1 records; the scene bridge (slice 3) schema-checks
+// emitted payloads against the manifest before delivery to JSX bindings, and wires
+// capture/focus/stop/prevent_default to scene runtime state. `emit` validates nothing (the
+// recorder is a plain log).
 class CustomEventDispatch {
 public:
     CustomEventDispatch() = default;

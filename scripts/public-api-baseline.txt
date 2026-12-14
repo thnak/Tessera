@@ -1428,6 +1428,8 @@ alias include/tessera/element/registry.hpp tessera::element::ElementFactory
 
 header include/tessera/element/scene/element_scene_host.hpp
 class include/tessera/element/scene/element_scene_host.hpp tessera::element::ElementSceneHost
+class include/tessera/element/scene/element_scene_host.hpp tessera::ui::InputRouter
+struct include/tessera/element/scene/element_scene_host.hpp tessera::ui::Event
 
 header include/tessera/element/snapshot.hpp
 struct include/tessera/element/snapshot.hpp tessera::element::CustomElementSnapshot
