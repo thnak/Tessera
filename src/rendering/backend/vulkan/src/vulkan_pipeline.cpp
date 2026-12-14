@@ -23,9 +23,8 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     // caller can never believe it drew a depth-tested mesh on a 2D pipeline. Slice 3 lands it.
     if (desc.depth.test || desc.depth.write || desc.cull != static_cast<rhi::CullMode>(0) ||
         desc.topology != rhi::PrimitiveTopology::TriangleList) {
-        throw std::runtime_error(
-            "create_pipeline: draw 3D is not implemented on Vulkan yet "
-            "(draw3d_capabilities() is all false)");
+        throw std::runtime_error("create_pipeline: draw 3D is not implemented on Vulkan yet "
+                                 "(draw3d_capabilities() is all false)");
     }
     // Dual-source blend factors are only legal with the dualSrcBlend feature, so a device without
     // it would either fail validation or produce an undefined blend. Report the request instead of

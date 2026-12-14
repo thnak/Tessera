@@ -15,9 +15,8 @@ namespace tessera::rendering::null {
 namespace {
 
 [[noreturn]] void no_draw3d(const char* what) {
-    throw std::runtime_error(std::string(what) +
-                             ": this backend has no draw 3D "
-                             "(draw3d_capabilities() is all false)");
+    throw std::runtime_error(std::string(what) + ": this backend has no draw 3D "
+                                                 "(draw3d_capabilities() is all false)");
 }
 
 // The smallest index a bound index buffer holds, read from its bytes at bind time: the null
@@ -49,12 +48,10 @@ void NullCommandList::bind_index_buffer(const rhi::Buffer& buffer, rhi::IndexTyp
     }
     const auto* concrete = dynamic_cast<const NullBuffer*>(&buffer);
     if (concrete == nullptr) {
-        throw std::invalid_argument(
-            "bind_index_buffer: the buffer belongs to another backend");
+        throw std::invalid_argument("bind_index_buffer: the buffer belongs to another backend");
     }
     if (concrete->usage() != rhi::BufferUsage::Index) {
-        throw std::invalid_argument(
-            "bind_index_buffer: the buffer must have BufferUsage::Index");
+        throw std::invalid_argument("bind_index_buffer: the buffer must have BufferUsage::Index");
     }
     const std::size_t stride = rhi::index_type_bytes(type);
     if (concrete->size() % stride != 0) {
@@ -84,8 +81,7 @@ void NullCommandList::draw_indexed(std::uint32_t index_count, std::uint32_t firs
         throw std::logic_error("draw_indexed: no pipeline is bound");
     }
     if (!rhi::indexed_draw_fits(index_count, first_index, index_elements_)) {
-        throw std::invalid_argument(
-            "draw_indexed: index_count past the bound index buffer");
+        throw std::invalid_argument("draw_indexed: index_count past the bound index buffer");
     }
     if (!rhi::valid_vertex_offset(vertex_offset, index_min_)) {
         throw std::invalid_argument("draw_indexed: vertex_offset addresses below vertex 0");
@@ -101,11 +97,9 @@ void NullCommandList::draw_indexed(std::uint32_t index_count, std::uint32_t firs
     }
     ++stats_.indexed_draws;
     stats_.command_order.push_back(NullCommandKind::DrawIndexed);
-    stats_.indexed_draw_records.push_back(NullIndexedDrawRecord{index_count, first_index,
-                                                                vertex_offset,
-                                                                current_pipeline_->topology(),
-                                                                current_pipeline_->depth_state(),
-                                                                pass_has_depth_});
+    stats_.indexed_draw_records.push_back(NullIndexedDrawRecord{
+        index_count, first_index, vertex_offset, current_pipeline_->topology(),
+        current_pipeline_->depth_state(), pass_has_depth_});
 }
 
 } // namespace tessera::rendering::null

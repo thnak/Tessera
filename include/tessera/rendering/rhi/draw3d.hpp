@@ -24,8 +24,7 @@ namespace tessera::rendering::rhi {
 
 // Whether a draw fits the bound index buffer (RHI 1.28, rule 3): `first_index + index_count`
 // within the element count, in 64-bit so neither term can wrap.
-[[nodiscard]] constexpr bool indexed_draw_fits(std::uint32_t index_count,
-                                               std::uint32_t first_index,
+[[nodiscard]] constexpr bool indexed_draw_fits(std::uint32_t index_count, std::uint32_t first_index,
                                                std::size_t buffer_elements) noexcept {
     return static_cast<std::uint64_t>(first_index) + index_count <= buffer_elements;
 }

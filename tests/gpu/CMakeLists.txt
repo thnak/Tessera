@@ -5,6 +5,13 @@ add_executable(rhi_null_tests
 target_link_libraries(rhi_null_tests PRIVATE tessera_rhi_null)
 add_test(NAME rhi_null COMMAND rhi_null_tests)
 
+# RHI 1.28 draw 3D (ADR-099 section 4.3) on the null backend: the capability set, the recorded
+# indexed command stream, and one rejection pin per rule 1-5.
+add_executable(draw3d_null_tests
+    rhi/draw3d_null_tests.cpp)
+target_link_libraries(draw3d_null_tests PRIVATE tessera_rhi_null)
+add_test(NAME draw3d_null COMMAND draw3d_null_tests)
+
 # RHI 1.17 `copy_buffer_to_texture` (ADR-072) on the null backend: the validation matrix, the record and
 # the command order. The pixels are read back by buffer_texture_copy_tests on a real device.
 add_executable(buffer_texture_copy_null_tests

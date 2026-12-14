@@ -2240,10 +2240,13 @@ struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullCommandStats
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullDispatchRecord
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullDrawRecord
+struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullIndexBufferBind
+struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullIndexedDrawRecord
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullSampledTargetBind
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullStorageBufferBind
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullTargetRegionCopy
 enum include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullCommandKind
+function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_3d_device
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_compute_device
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_device
 
@@ -2387,6 +2390,12 @@ header include/tessera/rendering/rhi/device_status.hpp
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceRecoveryError
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceStatus
 
+header include/tessera/rendering/rhi/draw3d.hpp
+function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::depth_state_fits_pass
+function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::index_type_bytes
+function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::indexed_draw_fits
+function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::valid_vertex_offset
+
 header include/tessera/rendering/rhi/heap_budget.hpp
 struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudget
 struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudgets
@@ -2420,7 +2429,9 @@ struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::BufferDe
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Color
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::ComputeCapabilities
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::ComputePipelineDesc
+struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::DepthState
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::DeviceDesc
+struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Draw3dCapabilities
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Extent2D
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Mat3
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::MemoryCategoryStats
@@ -2437,9 +2448,14 @@ enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::AddressMod
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Backend
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::BlendMode
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::BufferUsage
+enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::CompareOp
+enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::CullMode
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Filter
+enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::FrontFace
+enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::IndexType
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::LoadOp
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::MemoryCategory
+enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::PrimitiveTopology
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::StoreOp
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::SurfacePlatform
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::TextureFormat
@@ -2448,6 +2464,7 @@ function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::full_m
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::intersect
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::is_srgb
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::is_supported_sample_count
+function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::is_valid_depth_clear
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::rgba8
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::valid_texture_levels
 constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kMaxComputeStorageBuffers

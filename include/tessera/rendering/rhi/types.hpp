@@ -364,7 +364,8 @@ struct TextureDesc {
     // required), only at sample_count 1 and when `supports_texture_mipmaps(format)`; a mipmapped
     // texture is immutable (`Texture::write` throws). See `valid_texture_levels` below.
     std::uint32_t levels = 1;
-    // Budget this texture is charged to (RHI 1.14, #703); `Other` keeps an untagged texture visible.
+    // Budget this texture is charged to (RHI 1.14, #703); `Other` keeps an untagged texture
+    // visible.
     MemoryCategory category = MemoryCategory::Other;
 };
 
@@ -476,10 +477,10 @@ struct PipelineDesc {
 // `Device::draw3d_capabilities()` - never inferred from the backend name, the `ComputeCapabilities`
 // rule. All-false is a complete 2D device (the viewer shows its placeholder, section 8 there).
 struct Draw3dCapabilities {
-    bool depth_attachment = false;  // RenderTargetDesc::depth_attachment works
-    bool indexed_draw = false;      // bind_index_buffer / draw_indexed work
-    bool depth_with_msaa4 = false;  // depth_attachment at sample_count 4
-    bool uint32_indices = false;    // IndexType::UInt32
+    bool depth_attachment = false; // RenderTargetDesc::depth_attachment works
+    bool indexed_draw = false;     // bind_index_buffer / draw_indexed work
+    bool depth_with_msaa4 = false; // depth_attachment at sample_count 4
+    bool uint32_indices = false;   // IndexType::UInt32
 };
 
 // The set of the second sampled image (RHI 1.27): 0 primary, 1 storage buffer (ADR-068), 2 second.
