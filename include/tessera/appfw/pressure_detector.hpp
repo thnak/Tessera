@@ -42,12 +42,39 @@
 //   live bytes at/above the soft ceiling          (no escalation; see de-escalation - the
 //                                                  ceiling gates stepping down, not up)
 //
+// Detector state machine (spec section 7; the hysteresis rule). The committed state is one of
+// Normal / Advisory / High / Critical (`level()`'s nullopt is Normal). Transitions, all counted
+// with one diagnostic each (names/sizes/level only):
+//
+//   state        signal applied in tick()                    next state
+//   -----------  ------------------------------------------  -------------------------------
+//   Normal       OS hint                                     -> Advisory
+//   Normal       single refusal                              -> High
+//   any          repeated refusals / alloc failure           -> Critical (cooldown-respecting)
+//   Advisory     refusal                                     -> High
+//   High         repeated refusals                           -> Critical
+//   any elevated quiet + headroom rule met (below)          -> one rung down (per interval)
+//
+// The detector never invents a level above what a signal said, and never steps down on a signal:
+// de-escalation only lowers, only on the quiet rule.
+//
+// HYSTERESIS RECOVERY (the no-bounce rule): return toward Normal ONLY when BOTH hold for a
+// continuous `deescalation_quiet_seconds` on the injected clock: (a) pressure signals absent —
+// no OS hint, no refusal, no allocation failure staged or applied in the interval — AND (b)
+// framework headroom suffices — total live bytes (essential + reclaimable live across the
+// registry) at or below `normal_ceiling_live_bytes` (0 = no byte gate, quiet alone decides).
+// A successful allocation immediately after a relieve does NOT bounce the state back: the quiet
+// interval still has to run. De-escalation steps down ONE rung per full quiet interval (the
+// conservative reading: a Critical that collapses straight to Normal on one quiet tick would
+// re-escalate just as fast on the next frame burst); each step re-arms the quiet clock. Every
+// transition increments `transitions()` and writes the pressure diagnostic.
+//
 // A refusal storm produces one `relieve` per level-step, not one per refusal: after an
 // escalation, further escalations wait `cooldown_seconds` on the injected clock (and a refusal
-// inside the cooldown still counts toward the critical window). De-escalation is the mirror:
-// `tick()` steps the level down one rung at a time once the registry's total live bytes are
-// below the soft ceiling for a continuous `deescalation_quiet_seconds`. The detector never
-// invents a level above what a signal said: de-escalation only lowers, escalation only raises.
+// inside the cooldown still counts toward the critical window). Escalations ask the registry
+// with the ask-everyone wrapper today; the bounded `relieve(level, needed_bytes)` form is the
+// admission manager's stop-at-sufficient path (spec section 7) for a host that computes an
+// episode need — the detector passes no need figure because its signals carry none.
 //
 // Thresholds, honestly: the detector sees one aggregate - `PressureRegistry::total_live_bytes()`
 // - and refusal counts. It does not see per-service budgets (a service's percent-of-budget is
@@ -128,13 +155,17 @@ struct PressureDetectorConfig {
     // plus the ones the cooldown suppressed, counted at apply time) that escalate High ->
     // Critical. 3 refusals is "the service keeps hitting its cap after we asked it to trim".
     std::uint32_t refusals_to_critical = 3;
-    // Continuous seconds below the soft ceiling (and refusal-free) before `tick()` steps the
-    // level down one rung. 15 s is long enough that a bursty producer does not oscillate the
-    // ladder, short enough that a recovered service is not degraded for a minute.
+    // Continuous seconds with signals absent (no hint/refusal/alloc-failure) AND headroom
+    // sufficient before `tick()` steps the level down one rung (the hysteresis rule in the
+    // header). 15 s is long enough that a bursty producer does not oscillate the ladder, short
+    // enough that a recovered service is not degraded for a minute.
     double deescalation_quiet_seconds = 15.0;
-    // Absolute total-live-bytes ceiling from `PressureRegistry::total_live_bytes()` at or
-    // above which de-escalation is blocked. 0 disables the byte gate (quiet + refusal-free is
-    // then the whole rule). This is corroboration, not a trigger: no signal escalates on it.
+    // The headroom gate of the hysteresis rule: de-escalation is blocked while total live bytes
+    // (`PressureRegistry::total_live_bytes()`, i.e. live essential + live reclaimable + live
+    // transient summed over sinks) exceed this ceiling. 0 disables the byte gate (quiet alone
+    // decides). Corroboration, not a trigger: no signal escalates on it. (`soft_ceiling_*` was
+    // this field's slice-1 name; `normal_ceiling_*` is the hysteresis reading of the same gate.)
+    std::uint64_t normal_ceiling_live_bytes = 0;
     std::uint64_t soft_ceiling_live_bytes = 0;
     // Where the coalesced escalation completion is posted. Visible, matching the service-stop
     // cadence the publisher pattern uses.
@@ -248,6 +279,15 @@ public:
     [[nodiscard]] std::uint64_t diagnostics_emitted() const noexcept {
         return diagnostics_emitted_.load(std::memory_order_relaxed);
     }
+    // Every committed transition (escalation or de-escalation step), counted. The hysteresis
+    // evidence a test reads: a flap that bounced would show transitions the quiet rule forbids.
+    [[nodiscard]] std::uint64_t transitions() const noexcept {
+        return transitions_.load(std::memory_order_relaxed);
+    }
+    // De-escalation steps applied (the down-half of `transitions()`).
+    [[nodiscard]] std::uint64_t deescalations() const noexcept {
+        return deescalations_.load(std::memory_order_relaxed);
+    }
     // The TSX cells (the `tessera.memory_pressure` builtin manifest registers these two members
     // as the scalar `level`/`live_bytes` observables): `level` is
     // "none"|"advisory"|"high"|"critical", `live_bytes` is the registry total at the last
@@ -285,8 +325,9 @@ private:
     // UI thread: one escalation step (relieve + counters + diagnostic + cell). Returns true
     // when a relieve was issued.
     bool escalate_to(PressureLevel target, PressureSignal signal, double now_seconds);
-    // UI thread: step down one rung when the quiet rule is met; publishes the cells.
-    void evaluate_deescalation(double now_seconds);
+    // UI thread: step down one rung when the hysteresis rule (quiet + headroom) is met;
+    // publishes the cells. `any_signal` is this tick's staged-signal presence.
+    void evaluate_deescalation(double now_seconds, bool any_signal);
     void publish_cells(std::uint64_t total_live_bytes);
     void emit_diagnostic(PressureSignal signal, PressureLevel level, std::uint64_t released,
                          std::uint64_t total_live, double now_seconds);
@@ -319,6 +360,8 @@ private:
     std::atomic<std::uint64_t> refusals_observed_{0};
     std::atomic<std::uint64_t> completions_posted_{0};
     std::atomic<std::uint64_t> diagnostics_emitted_{0};
+    std::atomic<std::uint64_t> transitions_{0};
+    std::atomic<std::uint64_t> deescalations_{0};
 
     // Observed trackers, bounded like every other appfw table. UI-thread state (observe /
     // unobserve run on the composition root); the hook itself carries no list access.

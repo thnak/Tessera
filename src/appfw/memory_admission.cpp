@@ -57,7 +57,7 @@ std::expected<AdmissionToken, AdmissionError>
 ResourceAdmission::admit(std::string_view service_name, const MemoryDeclaration& declaration,
                          HeavyBudgetTracker* tracker) {
     AdmissionError error;
-    if (service_name.empty() || declaration.empty()) {
+    if (service_name.empty() || declaration.empty() || !declaration.priority_consistent()) {
         error = AdmissionError{AdmissionErrorKind::InvalidDeclaration, service_name, 0, 0, 0};
         note_refusal(error);
         return std::unexpected(error);

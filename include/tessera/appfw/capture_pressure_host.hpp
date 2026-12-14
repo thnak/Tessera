@@ -155,7 +155,7 @@ private:
 
     // The sink callbacks, declared here so the `.cpp` keeps the impl pimpl's layout private.
     [[nodiscard]] std::uint64_t sink_live_bytes() const noexcept;
-    [[nodiscard]] std::uint64_t sink_relieve(PressureLevel level) noexcept;
+    [[nodiscard]] std::uint64_t sink_relieve(ReclaimRung rung) noexcept;
 
     HeavyBudget budget_;
     std::unique_ptr<detail::CapturePressureHostImpl> impl_;

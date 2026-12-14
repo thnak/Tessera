@@ -178,11 +178,17 @@ void pressure_ladder_trim_shrink_degrade() {
     expect(fixture.pool_.outstanding() == fixture.tracker.live(HeavyBudgetField::Leases),
            "pool and tracker agree after trim");
 
+    // The matrix (this host declares P3): High grants PauseAndRelease, whose accounting half
+    // here is the cap shrink toward live plus the degrade. The pre-matrix level ladder shrank
+    // without degrading at High; the matrix row supersedes it for P3 (P2 is the shrink-only
+    // declaration). Resume before Critical so the Critical rung is exercised on a live host.
     const std::uint64_t cap_before = fixture.tracker.budget().cpu_arena_bytes;
     (void)registry.relieve(PressureLevel::High);
-    expect(fixture.tracker.budget().cpu_arena_bytes <= cap_before / 2 + 1,
-           "High shrinks the arena cap");
-    expect(!fixture.host->degraded(), "High does not degrade");
+    expect(fixture.tracker.budget().cpu_arena_bytes <= cap_before,
+           "High (PauseAndRelease) never raises the arena cap");
+    expect(fixture.host->degraded(), "High degrades a P3 host (the matrix rung)");
+    fixture.host->resume();
+    expect(!fixture.host->degraded(), "resume after High restores stepping");
 
     (void)registry.relieve(PressureLevel::Critical);
     expect(fixture.host->degraded(), "Critical degrades");

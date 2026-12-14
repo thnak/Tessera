@@ -344,6 +344,51 @@ hanging sink stalls the UI tick that runs it, and the watchdog reports it at the
 cannot preempt it. Section 4.2's watchdog wording is the tracker-side half of this paragraph:
 the tracker owns no timer; this component is the timer.
 
+### Reclaim priority (P0–P4), stop-at-sufficient, and hysteresis recovery
+
+How hard the pressure is (`PressureLevel`) and what may be touched (`ReclaimPriority`) are
+**orthogonal axes**; neither collapses into the other, and a third axis (stall state, above) is
+unrelated to both. Priority is a service-level declaration at sink registration
+(`PressureSink::priority`, mirrored on the admission declaration), never a sink-improvised
+choice: the registry reads level × priority through one total matrix
+(`reclaim_rung_for` in `pressure_registry.hpp`) and grants the sink a *rung*, not the raw level:
+
+| Priority | Advisory | High | Critical |
+|---|---|---|---|
+| P0 never reclaim | — | — | — |
+| P1 caches only | CacheTrim | CacheTrim | CacheTrim |
+| P2 reduce buffers | CacheTrim | BufferShrink | BufferShrink |
+| P3 pause + release large | CacheTrim | PauseAndRelease | PauseAndRelease |
+| P4 unload iff restartable | CacheTrim | PauseAndRelease, then Unload (2nd pass) | Unload (1st pass) |
+
+P0 sinks are never invoked at any level (their bytes count in totals/headroom, never as a
+source). P4 requires the explicit `restartable` opt-in — P4 without it is invalid at
+registration and admission; a non-restartable service declares P3 as its ceiling. The one
+asymmetry (P4/High unloading only on a second pass) is deliberate: unload is the most
+destructive rung, so at High it is earned by an exhausted first pass; at Critical the device
+cannot continue allocating, so waiting would only prolong the failure. Within a pass the order
+is priority ascending (least destructive first), then **largest reclaimable** first (the
+`live_reclaimable_bytes` query, not total live — the pre-priority largest-live rule refined).
+**Stop-at-sufficient:** `relieve(level, needed_bytes)` stops asking once released >= needed
+(the admission manager/detector computes the episode's need); later sinks are simply not asked,
+and `PressureRelief::{sinks_asked, sinks_total, stopped_early}` say so honestly. The
+ask-everyone `relieve(level)` wrapper (need = ∞) keeps the old behaviour for callers that have
+no need figure. Essential bytes are never reclaimable at any priority; admission verifies live
+essential accounting is unmoved after a relieve. A P3 `PauseAndRelease` is **not** cancellation:
+the workload pauses and drops its progress expectation (watchdog idle mode), so a pressure
+pause never reads as a stall; a P4 `Unload` stops the service through the owner's stop path
+(`required=false`, restartable only).
+
+**Hysteresis recovery** (`PressureDetector`): the committed state machine
+Normal → Advisory → High → Critical (by the escalation table above) steps down **one rung per
+full quiet interval**, and only when both hold continuously for `deescalation_quiet_seconds`:
+(a) pressure signals absent (no hint, refusal, or alloc failure), and (b) headroom sufficient
+(total live <= `normal_ceiling_live_bytes`). One rung per interval, not all the way to Normal,
+so a recovering service does not collapse the ladder in one tick and re-escalate on the next
+burst. A relieved-and-allocating flap therefore stays elevated until the interval runs; a
+headroom-short resident set stays elevated however long the quiet runs. Every transition is
+counted (`transitions()`/`deescalations()`) with one diagnostic.
+
 ## 8. Cross-thread and bridge rules for large buffers
 
 Restated from memory-model section 6 and [ADR-024](../../decisions/ADR-024-native-first-boundaries.md)

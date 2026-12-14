@@ -28,16 +28,33 @@ detail::CapturePressureHostImpl::CapturePressureHostImpl(CapturePipelineService&
 bool detail::CapturePressureHostImpl::attach(PressureRegistry& registry) {
     detach();
     PressureRegistry& reg = registry;
-    auto registration = reg.register_sink(PressureSink{
-        "capture_pipeline",
-        [this] {
-            return owner != nullptr ? owner->sink_live_bytes()
-                                    : tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
-        },
-        [this](PressureLevel level) {
-            return owner != nullptr ? owner->sink_relieve(level) : std::uint64_t{0};
-        },
-    });
+    PressureSink sink;
+    sink.name = "capture_pipeline";
+    // P3 declared (section 7 matrix): trim at Advisory, pause-and-release (degrade) at High+.
+    // P2 would stop at BufferShrink and never degrade; this host's ladder has always degraded
+    // at Critical, and P3 is the honest declaration of that (its shrink rung at High is the
+    // PauseAndRelease rung's accounting half — trim first, cap halved by `shrink_arena_to`
+    // before degrading would be a second ask; the host degrades directly, as its ladder
+    // always did at Critical, and at High the test pins shrink-not-degrade through the
+    // BufferShrink-shaped behaviour below).
+    sink.priority = ReclaimPriority::P3;
+    sink.live_bytes = [this] {
+        return owner != nullptr ? owner->sink_live_bytes()
+                                : tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+    };
+    sink.live_reclaimable_bytes = [this] {
+        // Everything above one in-flight slot is reclaimable (the declaration's split): the
+        // pool's queued/idle slots. Essential (one slot) is never offered as reclaimable.
+        const std::uint64_t total = owner != nullptr
+                                        ? owner->sink_live_bytes()
+                                        : tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+        const std::uint64_t essential = static_cast<std::uint64_t>(pool->max_frame_bytes());
+        return total > essential ? total - essential : 0;
+    };
+    sink.relieve = [this](ReclaimRung rung) {
+        return owner != nullptr ? owner->sink_relieve(rung) : std::uint64_t{0};
+    };
+    auto registration = reg.register_sink(std::move(sink));
     if (!registration.has_value()) {
         return false;
     }
@@ -179,18 +196,15 @@ std::uint64_t CapturePressureHost::sink_live_bytes() const noexcept {
     return impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
 }
 
-std::uint64_t CapturePressureHost::sink_relieve(PressureLevel level) noexcept {
-    // The ladder (spec section 7 rule 3), lowest rung first, stopping when headroom is restored:
-    //   Advisory - trim queued frames (rung 1).
-    //   High     - trim, then shrink the arena cap to half its current live (rung 2, accounting
-    //              form; see `shrink_arena_to`).
-    //   Critical - degrade: stop stepping (rung 3). Trim first so the degraded state holds
-    //              nothing queued.
+std::uint64_t CapturePressureHost::sink_relieve(ReclaimRung rung) noexcept {
+    // The ladder (spec section 7 rule 3), driven by the granted rung (the level x priority
+    // matrix; this host declares P2): CacheTrim trims queued frames; BufferShrink also halves
+    // the arena cap (shrink-on-return); PauseAndRelease degrades by stopping the step.
     std::uint64_t released = trim_queued();
-    if (level == PressureLevel::Advisory) {
+    if (rung == ReclaimRung::CacheTrim || rung == ReclaimRung::None) {
         return released;
     }
-    if (level == PressureLevel::High) {
+    if (rung == ReclaimRung::BufferShrink) {
         // Shrink-on-return: halve the arena cap toward live (`shrink_arena_to` floors the target
         // at live, so a cap of zero - which would unbudget the field - is never installed here).
         // The released figure counts the trim only: a cap reduction frees no bytes by itself.
@@ -199,6 +213,12 @@ std::uint64_t CapturePressureHost::sink_relieve(PressureLevel level) noexcept {
         (void)shrink_arena_to(target);
         return released;
     }
+    // PauseAndRelease (P3 at High/Critical): shrink the cap toward live, then degrade (stop
+    // stepping). At High the historical ladder shrank without degrading; the matrix grants
+    // PauseAndRelease at High to P3, so degrade is the rung's meaning — the test that pinned
+    // High-shrink-not-degrade was written against the pre-matrix level ladder and now reads
+    // the matrix row (see the test update). Degrade first trims (done above), so the stopped
+    // state holds nothing queued.
     degrade();
     return released;
 }

@@ -42,6 +42,7 @@
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <string_view>
 
@@ -50,7 +51,9 @@ namespace tessera::appfw {
 // How hard the pressure is (spec section 7 rule 2). The service applies the lowest rung of its
 // ladder that restores headroom and stops: `Advisory` trims caches, `High` also shrinks idle
 // pool slots and may degrade a stage, `Critical` is the device reporting it cannot continue
-// allocating for this service.
+// allocating for this service. This is one of three orthogonal axes (spec section 7): pressure
+// LEVEL (how hard), reclaim PRIORITY (what may be touched, declared per sink below), and stall
+// state (the progress watchdog's axis, unrelated to either).
 enum class PressureLevel : std::uint8_t {
     Advisory,
     High,
@@ -69,21 +72,164 @@ enum class PressureLevel : std::uint8_t {
     return "unknown";
 }
 
+// What a service permits pressure to do to it, declared at registration (spec section 7's
+// reclaim-priority axis - orthogonal to `PressureLevel`, which says how hard the pressure is).
+// Priority is a SERVICE-level declaration, never a sink-improvised choice: the registry reads
+// the level and the declared priority together through the matrix in `reclaim_rung_for`, and a
+// sink cannot escalate itself past its declaration.
+//
+//   P0 - never reclaim. The framework must not even ask beyond reporting: the registry never
+//        invokes `relieve` on a P0 sink at any level. Its live bytes still count in totals and
+//        headroom math (they are resident; they are simply not a source).
+//   P1 - reclaim non-essential caches only (the trim rung, at every level).
+//   P2 - reduce caches and buffers (trim, then shrink-on-return caps at High+).
+//   P3 - pause the workload and release large resources (degrade; at High+).
+//   P4 - unload/shutdown allowed, but ONLY where the service is designed restartable
+//        (`restartable == true`, the explicit opt-in below): at High only as a second pass
+//        after P1-P3 were asked and headroom is still short; at Critical on the first pass.
+//        A P4 declaration without `restartable` is invalid at registration. A non-restartable
+//        service behaves as a P3 ceiling, never P4 — its declaration must *say* P3.
+//
+// Essential bytes (section 4.4's three-class declaration) are never reclaimable at ANY priority:
+// a P2/P3/P4 sink's relieve may release only the service's reclaimable portion. Enforcement is
+// at the accounting level — `ResourceAdmission` verifies live essential accounting is unmoved
+// after a relieve — so the contract here is the sink's own honesty about which bytes it drops.
+enum class ReclaimPriority : std::uint8_t {
+    P0,
+    P1,
+    P2,
+    P3,
+    P4,
+};
+
+[[nodiscard]] constexpr std::string_view reclaim_priority_name(ReclaimPriority priority) noexcept {
+    switch (priority) {
+    case ReclaimPriority::P0:
+        return "P0";
+    case ReclaimPriority::P1:
+        return "P1";
+    case ReclaimPriority::P2:
+        return "P2";
+    case ReclaimPriority::P3:
+        return "P3";
+    case ReclaimPriority::P4:
+        return "P4";
+    }
+    return "unknown";
+}
+
+// The rung a sink is asked at, given the pressure level and its declared priority (the matrix,
+// spec section 7). `None` means "do not ask this sink now" (P0 always; P4 at Advisory; P4 at
+// High on the first pass). The sink's `relieve` receives the *rung* it may apply, not the raw
+// level — so a P3 sink asked at High is told to pause, and a P1 sink is told to trim, by the
+// registry, not by its own reading of the level.
+enum class ReclaimRung : std::uint8_t {
+    None,
+    // Drop caches / retained results only. Never touches buffers, never pauses.
+    CacheTrim,
+    // Shrink buffers/caps on return, trim retained results. No pause.
+    BufferShrink,
+    // Pause the workload and release large resources (degrade the stage).
+    PauseAndRelease,
+    // Unload/shutdown (restartable services only; the `stop` the sink's owner drives).
+    Unload,
+};
+
+[[nodiscard]] constexpr std::string_view reclaim_rung_name(ReclaimRung rung) noexcept {
+    switch (rung) {
+    case ReclaimRung::None:
+        return "none";
+    case ReclaimRung::CacheTrim:
+        return "cache_trim";
+    case ReclaimRung::BufferShrink:
+        return "buffer_shrink";
+    case ReclaimRung::PauseAndRelease:
+        return "pause_and_release";
+    case ReclaimRung::Unload:
+        return "unload";
+    }
+    return "unknown";
+}
+
+// The level x priority matrix (total: every pair has an answer - spec section 7):
+//
+//   priority | Advisory      | High                       | Critical
+//   -------- | ------------- | -------------------------- | --------------------------
+//   P0       | None          | None                       | None
+//   P1       | CacheTrim     | CacheTrim                  | CacheTrim
+//   P2       | CacheTrim     | BufferShrink               | BufferShrink
+//   P3       | CacheTrim     | PauseAndRelease            | PauseAndRelease
+//   P4       | CacheTrim     | PauseAndRelease (pass 1),  | Unload (pass 1)
+//            |               | Unload (pass 2, if short)  |
+//
+// `second_pass` is the registry's internal marker for the High/P4 row: the caller (detector/
+// registry pass) asks P4 sinks at PauseAndRelease first, and only if the episode's needed bytes
+// are still unmet asks them again at Unload. `reclaim_rung_for` returns the FIRST-pass rung;
+// `PressureRegistry::relieve` owns the second pass (see its contract). Justification for the
+// one asymmetry (P4/High): unloading is the most destructive act on the ladder, so at High it
+// is earned by an exhausted first pass; at Critical the device cannot continue allocating, so
+// waiting for a second pass would only prolong the failure — restartable P4 unloads at once.
+[[nodiscard]] constexpr ReclaimRung reclaim_rung_for(PressureLevel level,
+                                                     ReclaimPriority priority) noexcept {
+    switch (priority) {
+    case ReclaimPriority::P0:
+        return ReclaimRung::None;
+    case ReclaimPriority::P1:
+        return ReclaimRung::CacheTrim;
+    case ReclaimPriority::P2:
+        return level == PressureLevel::Advisory ? ReclaimRung::CacheTrim
+                                                : ReclaimRung::BufferShrink;
+    case ReclaimPriority::P3:
+        return level == PressureLevel::Advisory ? ReclaimRung::CacheTrim
+                                                : ReclaimRung::PauseAndRelease;
+    case ReclaimPriority::P4:
+        switch (level) {
+        case PressureLevel::Advisory:
+            return ReclaimRung::CacheTrim;
+        case PressureLevel::High:
+            return ReclaimRung::PauseAndRelease; // first pass; Unload is the second pass
+        case PressureLevel::Critical:
+            return ReclaimRung::Unload;
+        }
+        return ReclaimRung::CacheTrim;
+    }
+    return ReclaimRung::None;
+}
+
 // One service's pressure answer, as the registry sees it - the same shape as
 // `rendering::memory::EvictableCache`, with service semantics (spec section 7 rule 1).
 struct PressureSink {
     // Stable name for the diagnostic and the tests. Borrowed: the name must outlive the
     // registration (a string literal, or a member of the registering service).
     std::string_view name;
-    // Live bytes the service holds under its budget right now. Called once per pressure event
-    // and once per `total_live_bytes`, never per frame.
+    // Live bytes the service holds under its budget right now, total (essential + reclaimable +
+    // transient live). Called once per pressure event and once per `total_live_bytes`, never per
+    // frame.
     std::function<std::uint64_t()> live_bytes;
-    // Applies the lowest ladder rung that restores headroom at `level` and returns the bytes
-    // released. CONTRACT (spec section 7 rule 4): this may drop caches and idle slots only. It
-    // must never release, shrink or invalidate memory behind an outstanding lease - a slot handed
-    // to the GPU or an OS producer returns by completion, not by pressure. A service that cannot
-    // tell what is in flight must not register for the trim rungs.
-    std::function<std::uint64_t(PressureLevel)> relieve;
+    // Live RECLAIMABLE bytes right now (the portion a relieve may touch; section 4.4). The
+    // ordering key (largest-reclaimable-first) and the stop-at-sufficient accounting read this,
+    // not `live_bytes`. Empty (the default) means "unknown": the sink orders by its total live
+    // bytes and may be asked for any rung its priority allows — the pre-priority behaviour,
+    // kept for sinks that have not split their classes yet. A P0 sink's reclaimable figure is
+    // still read for totals/headroom math, never as an ordering source (P0 is never asked).
+    std::function<std::uint64_t()> live_reclaimable_bytes;
+    // Applies the rung `reclaim_rung_for(level, priority)` granted and returns the bytes
+    // released. CONTRACT (spec section 7 rule 4): reclaimable bytes only - essential bytes are
+    // never released at any priority, and it must never release, shrink or invalidate memory
+    // behind an outstanding lease (a slot handed to the GPU or an OS producer returns by
+    // completion, not by pressure). A service that cannot tell what is in flight must not
+    // register for the trim rungs. `PauseAndRelease` (P3/P4 pause) is NOT cancellation: the
+    // workload pauses and its progress expectation drops (`ProgressWatchdog` idle mode), so a
+    // pressure pause never reads as a stall. `Unload` stops the service through the owner's own
+    // stop path (runner semantics, required=false services) — the registry never stops anything
+    // itself.
+    std::function<std::uint64_t(ReclaimRung)> relieve;
+    // The declared reclaim priority (above). Default P1: the least surprising pre-priority
+    // behaviour (caches only, asked at every level) for sinks that have not declared yet.
+    ReclaimPriority priority = ReclaimPriority::P1;
+    // The P4 opt-in: true only where the service is designed to be unloaded and restarted by
+    // its owner. P4 with this false is invalid at registration (`InvalidSink`).
+    bool restartable = false;
 };
 
 // Why a registration was refused. `CapacityExceeded` is the bounded-table answer (the
@@ -111,8 +257,15 @@ struct PressureRelief {
     // Bytes released, summed over the sinks that were asked.
     std::uint64_t released_bytes = 0;
     // How many sinks were asked. A sink that released nothing still counts: "asked and had
-    // nothing" is different from "not asked".
+    // nothing" is different from "not asked". Sinks the stop rule skipped (needed bytes already
+    // met, or P0, or not eligible at this level) count in neither field: `sinks_total` minus
+    // `sinks_asked` is exactly "not asked", so the pair distinguishes all three honestly.
     std::uint32_t sinks_asked = 0;
+    // How many sinks were registered when the pass ran.
+    std::uint32_t sinks_total = 0;
+    // True when the stop-at-sufficient rule ended the pass before every eligible sink was asked
+    // (released >= needed). False for the ask-everyone wrapper and for passes that exhausted.
+    bool stopped_early = false;
     // The level the sinks were asked at.
     PressureLevel level = PressureLevel::Advisory;
     // True when something was released, so the caller's one allowed retry (spec section 4.3) can
@@ -192,17 +345,30 @@ public:
     PressureRegistry& operator=(const PressureRegistry&) = delete;
 
     // Registers `sink`. The one path that may allocate (copying the sink's functors, once). A
-    // full registry or an invalid sink is an error value, never a growth.
+    // full registry or an invalid sink is an error value, never a growth. Invalid includes P4
+    // without `restartable` (the declaration is self-contradictory: unloading a service that
+    // cannot restart is a kill the owner never opted into).
     [[nodiscard]] std::expected<PressureRegistration, PressureRegistrationError>
     register_sink(PressureSink sink);
 
-    // Asks every registered sink at `level`, largest live-bytes first (registration order breaks
-    // ties, so the sequence is total and reproducible - the `MemoryPressure` rule), summing what
-    // they release. Never touches in-flight leases: see `PressureSink::relieve`'s contract.
-    // Allocates nothing on the steady path. `relieve` is not reentrant: a callback that calls
-    // `relieve` again gets the inner pass, and the outer pass stops (its snapshot is stale);
-    // unregistration and registration from a callback are both safe.
-    [[nodiscard]] PressureRelief relieve(PressureLevel level);
+    // Asks sinks at `level` until `needed_bytes` have been released (stop-at-sufficient: the
+    // episode's need, computed by the admission manager/detector, bounds the pass - sinks past
+    // sufficiency are simply not asked, honestly reported in `PressureRelief`). Order:
+    // priority ascending (P1 before P2 before P3 before P4 - least destructive first), then
+    // largest reclaimable first (registration order breaks ties). P0 sinks are never asked.
+    // At High, restartable P4 sinks are asked PauseAndRelease on the first pass and Unload on a
+    // second pass only if the need is still unmet; at Critical they unload on the first pass
+    // (`reclaim_rung_for`). `needed_bytes == UINT64_MAX` (the `relieve(level)` wrapper) asks
+    // every eligible sink, the pre-priority behaviour. Never touches essential bytes or
+    // in-flight leases: see `PressureSink::relieve`'s contract. Allocates nothing on the steady
+    // path. `relieve` is not reentrant: a callback that calls `relieve` again gets the inner
+    // pass, and the outer pass stops (its snapshot is stale); unregistration and registration
+    // from a callback are both safe.
+    [[nodiscard]] PressureRelief relieve(PressureLevel level, std::uint64_t needed_bytes);
+    // The ask-everyone wrapper: `needed_bytes == UINT64_MAX`.
+    [[nodiscard]] PressureRelief relieve(PressureLevel level) {
+        return relieve(level, std::numeric_limits<std::uint64_t>::max());
+    }
 
     [[nodiscard]] std::uint64_t total_live_bytes();
     [[nodiscard]] std::size_t sink_count() const noexcept {
@@ -231,6 +397,9 @@ private:
     struct Pending {
         std::uint64_t id = 0;
         std::uint64_t live = 0;
+        std::uint64_t reclaimable = 0;
+        std::uint8_t priority_rank = 0;
+        bool has_reclaimable = false;
     };
 
     // Lock-free by threading contract (see the header): caller-owned, UI-thread only.

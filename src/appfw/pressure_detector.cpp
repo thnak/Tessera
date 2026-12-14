@@ -225,7 +225,10 @@ void PressureDetector::tick() {
         refusals_in_window_ = 0;
     }
 
-    evaluate_deescalation(now);
+    // Hysteresis bookkeeping: any staged signal this tick (applied or cooldown-suppressed)
+    // breaks the quiet interval; the de-escalation rule re-arms from the next quiet tick.
+    const bool any_signal = hints > 0 || refusals > 0 || failures > 0;
+    evaluate_deescalation(now, any_signal);
 }
 
 bool PressureDetector::escalate_to(PressureLevel target, PressureSignal signal,
@@ -244,6 +247,7 @@ bool PressureDetector::escalate_to(PressureLevel target, PressureSignal signal,
                            std::memory_order_relaxed);
     last_escalation_seconds_ = now_seconds;
     quiet_tracking_ = false;
+    transitions_.fetch_add(1, std::memory_order_relaxed);
     escalations_.fetch_add(1, std::memory_order_relaxed);
     if (metrics_ != nullptr) {
         metrics_->increment(escalations_metric_, 1);
@@ -253,11 +257,16 @@ bool PressureDetector::escalate_to(PressureLevel target, PressureSignal signal,
     return true;
 }
 
-void PressureDetector::evaluate_deescalation(double now_seconds) {
+void PressureDetector::evaluate_deescalation(double now_seconds, bool any_signal) {
     const std::uint64_t total_live = registry_->total_live_bytes();
-    const bool below_ceiling =
-        config_.soft_ceiling_live_bytes == 0 || total_live < config_.soft_ceiling_live_bytes;
-    const bool quiet_now = has_committed_ && below_ceiling && refusals_in_window_ == 0;
+    // Hysteresis (header): (a) signals absent this tick and no refusal in the window, AND
+    // (b) headroom suffices — live total at or below the normal ceiling (either spelling of
+    // the gate; the later non-zero one wins so a host migrating names keeps its wall).
+    const std::uint64_t ceiling = config_.normal_ceiling_live_bytes != 0
+                                      ? config_.normal_ceiling_live_bytes
+                                      : config_.soft_ceiling_live_bytes;
+    const bool headroom_ok = ceiling == 0 || total_live <= ceiling;
+    const bool quiet_now = has_committed_ && !any_signal && refusals_in_window_ == 0 && headroom_ok;
     if (quiet_now) {
         if (!quiet_tracking_) {
             quiet_tracking_ = true;
@@ -269,14 +278,20 @@ void PressureDetector::evaluate_deescalation(double now_seconds) {
     if (has_committed_ && quiet_tracking_ &&
         (now_seconds - quiet_since_seconds_) >= config_.deescalation_quiet_seconds) {
         const std::uint8_t rank = level_rank(committed_value_);
+        transitions_.fetch_add(1, std::memory_order_relaxed);
+        deescalations_.fetch_add(1, std::memory_order_relaxed);
         if (rank == 0) {
-            // Advisory -> none: standing down past the lowest rung clears the committed level.
+            // Advisory -> Normal: standing down past the lowest rung clears the committed
+            // level. The TSX cell reads "none" again.
             has_committed_ = false;
             committed_level_.store(kNoLevel, std::memory_order_relaxed);
             quiet_tracking_ = false;
+            emit_diagnostic(PressureSignal::OsHint, PressureLevel::Advisory, 0, total_live,
+                            now_seconds);
         } else {
             committed_value_ = level_of_rank(static_cast<std::uint8_t>(rank - 1));
             committed_level_.store(static_cast<std::uint32_t>(rank), std::memory_order_relaxed);
+            emit_diagnostic(PressureSignal::OsHint, committed_value_, 0, total_live, now_seconds);
             // One rung per quiet interval: re-arm the quiet clock so the next step down waits
             // a full interval again instead of collapsing the ladder in one tick.
             quiet_since_seconds_ = now_seconds;

@@ -29,7 +29,11 @@ using appfw::ResourceAdmissionConfig;
 
 [[nodiscard]] MemoryDeclaration decl(std::uint64_t essential, std::uint64_t reclaimable,
                                      std::uint64_t transient_peak) noexcept {
-    return MemoryDeclaration{essential, reclaimable, transient_peak, {}};
+    MemoryDeclaration declaration;
+    declaration.essential_bytes = essential;
+    declaration.reclaimable_bytes = reclaimable;
+    declaration.transient_peak_bytes = transient_peak;
+    return declaration;
 }
 
 void algebra_and_empty() {
@@ -159,8 +163,11 @@ void tracker_live_figures_and_relieve_accounting() {
     note_case("admission: live figures read from the tracker; relieve never touches essential");
     ResourceAdmission manager(
         ResourceAdmissionConfig{.essential_capacity_bytes = 1024, .envelope_capacity_bytes = 4096});
-    const MemoryDeclaration declaration{
-        128, 256, 128, appfw::HeavyBudget{.cpu_arena_bytes = 384, .max_leases = 8}};
+    MemoryDeclaration declaration;
+    declaration.essential_bytes = 128;
+    declaration.reclaimable_bytes = 256;
+    declaration.transient_peak_bytes = 128;
+    declaration.budget = appfw::HeavyBudget{.cpu_arena_bytes = 384, .max_leases = 8};
     auto tracker = ResourceAdmission::make_tracker(declaration);
     expect(tracker != nullptr, "the tracker builds from the declaration");
     expect(tracker->budget().cpu_arena_bytes == 384, "the caps ride the declaration");

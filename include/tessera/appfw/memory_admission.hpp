@@ -77,13 +77,17 @@
 // the UI/composition thread. `essential` has no tracker field because essential bytes are not
 // reserved against — they are admitted, then held.
 //
-// Pressure interplay: the detector escalates levels and the registry asks sinks largest-first;
-// a sink's `relieve` may only ever release its reclaimable portion (the `PressureSink` contract,
-// extended in `pressure_registry.hpp`). Enforcement here is at the accounting level: the manager
-// reads each admitted service's live reclaimable figure (its tracker snapshot) and cross-checks
-// that a relieve actually reduced it; essential accounting is never a relieve target and never
-// moves under pressure. `total_live_bytes` in the registry stays the sink's total (essential +
-// reclaimable + transient live); the class split is what admission and relieve verify against.
+// Pressure interplay: the detector escalates levels and the registry asks sinks by declared
+// reclaim priority then largest reclaimable (the level x priority matrix in
+// `pressure_registry.hpp`, spec section 7); a sink's `relieve` may only ever release its
+// reclaimable portion. Enforcement here is at the accounting level: the manager reads each
+// admitted service's live figures (its tracker snapshot) and essential accounting is verified
+// unmoved after a relieve; essential is never a relieve target at any priority.
+// `total_live_bytes` in the registry stays the sink's total (essential + reclaimable + transient
+// live); the class split is what admission and relieve verify against. Priority admission
+// meaning: P0 essential counts against the essential wall with no overcommit (true of essential
+// at every priority); P1/P2 reclaimable rides the baseline overcommit; P3/P4 transient rides
+// the envelope wall exactly as the table above states.
 //
 // Threading: the manager is composition-root/UI-thread state (admission at open, unregistration
 // at stop). Live-class reads are tracker atomics, safe from any thread; the totals the manager
@@ -92,6 +96,7 @@
 #pragma once
 
 #include "tessera/appfw/heavy_budget.hpp"
+#include "tessera/appfw/pressure_registry.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -112,6 +117,15 @@ struct MemoryDeclaration {
     std::uint64_t essential_bytes = 0;
     std::uint64_t reclaimable_bytes = 0;
     std::uint64_t transient_peak_bytes = 0;
+    // The reclaim-priority declaration (spec section 7's orthogonal axis; the enum lives in
+    // `pressure_registry.hpp`): P0 services' essential counts against the essential wall with
+    // no overcommit path at all (there is no such path for essential in any case); P1/P2
+    // reclaimable rides the overcommit; P3/P4 transient rides the envelope. Default P1 (caches
+    // only) for declarations that predate the axis. `restartable` is the P4 opt-in: P4 without
+    // it is invalid (`InvalidDeclaration` at admission, `InvalidSink` at sink registration) —
+    // a non-restartable service declares P3 as its ceiling, never P4.
+    ReclaimPriority priority = ReclaimPriority::P1;
+    bool restartable = false;
     // The per-field caps this service's tracker enforces. Empty (all-zero) is legal here —
     // admission is about the three classes; a tracker with no caps is the service's declared
     // "accounted but unbounded" choice (`HeavyBudget::unbounded`). When set, build the tracker
@@ -133,9 +147,25 @@ struct MemoryDeclaration {
     [[nodiscard]] bool empty() const noexcept {
         return essential_bytes == 0 && reclaimable_bytes == 0 && transient_peak_bytes == 0;
     }
+    // The priority declaration is self-consistent (P4 only with the restartable opt-in).
+    [[nodiscard]] bool priority_consistent() const noexcept {
+        return priority != ReclaimPriority::P4 || restartable;
+    }
 
-    [[nodiscard]] friend bool operator==(const MemoryDeclaration&,
-                                         const MemoryDeclaration&) = default;
+    // Hand-written because `HeavyBudget` carries no equality (its fields are spelled out here
+    // rather than threading an operator through the tracker header for this one use).
+    [[nodiscard]] friend bool operator==(const MemoryDeclaration& lhs,
+                                         const MemoryDeclaration& rhs) noexcept {
+        return lhs.essential_bytes == rhs.essential_bytes &&
+               lhs.reclaimable_bytes == rhs.reclaimable_bytes &&
+               lhs.transient_peak_bytes == rhs.transient_peak_bytes &&
+               lhs.priority == rhs.priority && lhs.restartable == rhs.restartable &&
+               lhs.budget.cpu_pinned_bytes == rhs.budget.cpu_pinned_bytes &&
+               lhs.budget.cpu_arena_bytes == rhs.budget.cpu_arena_bytes &&
+               lhs.budget.gpu_bytes == rhs.budget.gpu_bytes &&
+               lhs.budget.vendor_bytes == rhs.budget.vendor_bytes &&
+               lhs.budget.max_leases == rhs.budget.max_leases;
+    }
 };
 
 // Why an admission was refused. `EssentialCapacity` / `EnvelopeCapacity` are the two strict

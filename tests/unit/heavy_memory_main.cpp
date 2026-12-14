@@ -18,6 +18,7 @@ void run_capture_pressure_host_cases();
 void run_pressure_detector_cases();
 void run_progress_watchdog_cases();
 void run_memory_admission_cases();
+void run_pressure_priority_cases();
 void run_heavy_memory_allocation_cases();
 } // namespace heavy_memory_test
 
@@ -47,6 +48,9 @@ int main() {
 
     note("admission: three-class declaration, walls, RAII, live accounting, diagnostic");
     heavy_memory_test::run_memory_admission_cases();
+
+    note("priority: level x priority matrix, P0/P4 gating, stop-at-sufficient, hysteresis");
+    heavy_memory_test::run_pressure_priority_cases();
 
     note("allocation: tracker/registry/step allocate nothing in steady state");
     heavy_memory_test::run_heavy_memory_allocation_cases();

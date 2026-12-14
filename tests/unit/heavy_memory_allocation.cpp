@@ -125,7 +125,7 @@ void registry_relieve_allocates_nothing() {
     appfw::PressureSink sink;
     sink.name = "steady";
     sink.live_bytes = [&live] { return live; };
-    sink.relieve = [&live](PressureLevel) {
+    sink.relieve = [&live](appfw::ReclaimRung) {
         const std::uint64_t freed = live;
         live = 0;
         return freed;

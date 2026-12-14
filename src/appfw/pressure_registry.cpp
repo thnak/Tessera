@@ -36,10 +36,12 @@ PressureRegistry::~PressureRegistry() {
 
 std::expected<PressureRegistration, PressureRegistrationError>
 PressureRegistry::register_sink(PressureSink sink) {
-    if (sink.name.empty() || !sink.live_bytes || !sink.relieve || count_ == capacity_) {
+    const bool priority_consistent = sink.priority != ReclaimPriority::P4 || sink.restartable;
+    if (sink.name.empty() || !sink.live_bytes || !sink.relieve || !priority_consistent ||
+        count_ == capacity_) {
         ++refused_;
         return std::unexpected(count_ == capacity_ && !sink.name.empty() && sink.live_bytes &&
-                                       sink.relieve
+                                       sink.relieve && priority_consistent
                                    ? PressureRegistrationError::CapacityExceeded
                                    : PressureRegistrationError::InvalidSink);
     }
@@ -94,87 +96,146 @@ void PressureRegistry::compact() noexcept {
     // Drop the functors of slots unregistered mid-pass, in place. No compaction move: moving a
     // `std::function` whose target exceeds the small-buffer allocates, and this runs on the
     // relieve steady path. Holes stay as unused slots for `register_sink` to reuse; iteration
-    // order is by slot index, and `relieve`'s snapshot reads live-bytes per sink before sorting,
-    // so hole reuse can only affect tie order between equal-live sinks (documented there).
+    // order is by slot index, and `relieve`'s snapshot reads live bytes per sink before sorting,
+    // so hole reuse can only affect tie order between equal-priority sinks (documented there).
     for (std::size_t index = 0; index < capacity_; ++index) {
         Slot& slot = slots_[index];
         if (slot.used && slot.id == 0) {
             slot.used = false;
             slot.sink.live_bytes = nullptr;
+            slot.sink.live_reclaimable_bytes = nullptr;
             slot.sink.relieve = nullptr;
             slot.sink.name = {};
         }
     }
 }
 
-PressureRelief PressureRegistry::relieve(PressureLevel level) {
+PressureRelief PressureRegistry::relieve(PressureLevel level, std::uint64_t needed_bytes) {
     PressureRelief relief;
     relief.level = level;
-    if (count_ == 0) {
+    relief.sinks_total = static_cast<std::uint32_t>(count_);
+    if (count_ == 0 || needed_bytes == 0) {
         return relief;
     }
 
-    // Snapshot the order before any sink runs: largest live-bytes first, registration order
-    // breaking ties (a stable sort over slots in index order, which is registration order modulo
-    // reuse of freed slots - a reused slot's sink is the newest, and its live bytes still order
-    // it). `live_bytes` is read once per sink here, so a sink that grows during the pass does
-    // not reorder the pass it is in.
+    // Snapshot the order before any sink runs: declared priority ascending (P1 before P2
+    // before P3 before P4 — least destructive first; P0 is never in the ask order), then
+    // largest reclaimable first (a sink without a reclaimable query orders by its total live
+    // bytes, the pre-priority rule), registration order breaking remaining ties. The sort is
+    // stable over slots in index order (registration order modulo reuse of freed slots), so
+    // the sequence is total and reproducible. Figures are read once per sink here, so a sink
+    // that grows during the pass does not reorder the pass it is in.
     std::size_t pending_count = 0;
     for (std::size_t index = 0; index < capacity_; ++index) {
         const Slot& slot = slots_[index];
-        if (slot.used && slot.id != 0) {
-            pending_[pending_count] = Pending{slot.id, slot.sink.live_bytes()};
-            ++pending_count;
+        if (!slot.used || slot.id == 0 || slot.sink.priority == ReclaimPriority::P0) {
+            continue;
         }
+        Pending pending;
+        pending.id = slot.id;
+        pending.live = slot.sink.live_bytes();
+        pending.has_reclaimable = static_cast<bool>(slot.sink.live_reclaimable_bytes);
+        pending.reclaimable =
+            pending.has_reclaimable ? slot.sink.live_reclaimable_bytes() : pending.live;
+        pending.priority_rank = static_cast<std::uint8_t>(slot.sink.priority);
+        pending_[pending_count++] = pending;
     }
-    // Stable insertion sort, largest first: `pending_` is bounded by construction capacity
-    // (tens of sinks), so O(n^2) with zero allocation beats `std::stable_sort`, whose merge
-    // buffer allocates on this steady path. Stability keeps registration order among equal
-    // live figures, exactly as the sort did.
+    const auto order_key = [](const Pending& entry) { return entry.reclaimable; };
+    // Stable insertion sort, priority then largest-reclaimable: `pending_` is bounded by
+    // construction capacity (tens of sinks), so O(n^2) with zero allocation beats
+    // `std::stable_sort`, whose merge buffer allocates on this steady path.
     for (std::size_t i = 1; i < pending_count; ++i) {
         const Pending key = pending_[i];
         std::size_t j = i;
-        while (j > 0 && pending_[j - 1].live < key.live) {
+        while (j > 0) {
+            const Pending& ahead = pending_[j - 1];
+            const bool key_first =
+                key.priority_rank < ahead.priority_rank ||
+                (key.priority_rank == ahead.priority_rank && order_key(key) > order_key(ahead));
+            if (!key_first) {
+                break;
+            }
             pending_[j] = pending_[j - 1];
             --j;
         }
         pending_[j] = key;
     }
 
+    // One ask of one sink at `rung`, or 0 when the sink is gone. Counted by the caller.
+    const auto ask_one = [this](std::uint64_t id, ReclaimRung rung) -> std::uint64_t {
+        for (std::size_t index = 0; index < capacity_; ++index) {
+            Slot& slot = slots_[index];
+            if (slot.used && slot.id == id) {
+                // Call through the stored functor without copying it (see the header): the
+                // deferred-nulling rule keeps it alive across its own call.
+                return slot.sink.relieve(rung);
+            }
+        }
+        return 0;
+    };
+
     const std::size_t my_depth = ++relieve_depth_;
+    std::size_t asked_this_pass = 0;
+    bool stopped_early = false;
+    const auto pass_stale = [&] { return relieve_depth_ != my_depth; };
+
+    // First pass: each eligible sink at its matrix rung. Stop-at-sufficient: once the released
+    // total reaches `needed_bytes`, later sinks are not asked (honestly, in `sinks_asked`).
     for (std::size_t order_index = 0; order_index < pending_count; ++order_index) {
-        // A nested `relieve` from an earlier callback recomputed `pending_` under this pass and
-        // bumped the depth past us: our snapshot is stale, and the nested pass already asked
-        // every live sink. Stop rather than walk a snapshot that no longer matches the table.
-        if (relieve_depth_ != my_depth) {
+        if (pass_stale()) {
+            break;
+        }
+        if (relief.released_bytes >= needed_bytes) {
+            stopped_early = true;
             break;
         }
         const Pending pending = pending_[order_index];
-        // A sink unregistered earlier in this pass (by another sink's callback, or its own
-        // registration's destructor) must not be called: its id is nulled, so this check is the
-        // whole of the "not called again" rule.
         if (!is_registered(pending.id)) {
             continue;
         }
-        // Call through the stored functor without copying it: copying a `std::function` whose
-        // target exceeds the small-buffer can allocate, and `relieve` must not allocate on the
-        // steady path. The deferred-nulling rule above is what makes this safe: a callback that
-        // unregisters itself nulls its id but does not destroy the stored functor until
-        // `compact()` runs after the pass, so the functor outlives its own call.
-        bool found = false;
+        // The rung is recomputed from the live slot (registration order/priority cannot change
+        // under a pass; the snapshot's rank is only the ordering key).
+        ReclaimRung rung = ReclaimRung::None;
         for (std::size_t index = 0; index < capacity_; ++index) {
-            Slot& slot = slots_[index];
-            if (slot.used && slot.id == pending.id) {
-                relief.released_bytes += slot.sink.relieve(level);
-                found = true;
+            if (slots_[index].used && slots_[index].id == pending.id) {
+                rung = reclaim_rung_for(level, slots_[index].sink.priority);
                 break;
             }
         }
-        if (!found) {
+        if (rung == ReclaimRung::None) {
             continue;
         }
+        relief.released_bytes += ask_one(pending.id, rung);
         ++relief.sinks_asked;
+        ++asked_this_pass;
     }
+
+    // Second pass (High only): restartable P4 sinks unload only if the first pass still falls
+    // short of the need. At Critical they already unloaded on the first pass (the matrix).
+    if (!pass_stale() && level == PressureLevel::High && relief.released_bytes < needed_bytes) {
+        for (std::size_t order_index = 0; order_index < pending_count; ++order_index) {
+            if (pass_stale()) {
+                break;
+            }
+            if (relief.released_bytes >= needed_bytes) {
+                stopped_early = true;
+                break;
+            }
+            const Pending pending = pending_[order_index];
+            if (pending.priority_rank != static_cast<std::uint8_t>(ReclaimPriority::P4)) {
+                continue;
+            }
+            if (!is_registered(pending.id)) {
+                continue;
+            }
+            relief.released_bytes += ask_one(pending.id, ReclaimRung::Unload);
+            ++relief.sinks_asked;
+            ++asked_this_pass;
+        }
+    }
+    (void)asked_this_pass;
+    relief.stopped_early =
+        stopped_early && needed_bytes != std::numeric_limits<std::uint64_t>::max();
     // Restore the depth this pass found (a nested pass that ran and finished already restored
     // it to `my_depth`). Only the outermost pass compacts: an inner pass's compaction would
     // shift slots under the outer pass's still-live snapshot read.
