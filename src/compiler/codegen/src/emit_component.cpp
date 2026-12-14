@@ -114,7 +114,6 @@ bool handlers_substitute(const ir::Component& component) {
 }
 
 } // namespace
-
 bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  const std::vector<const ir::Binding*>& bindings,
                  const std::vector<DynamicText>& dynamic_text,
@@ -123,7 +122,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  const FormPlan& forms, const std::vector<ComponentInstance>& instances,
                  GeneratedFile& file, std::string& error) {
     const bool has_interpolation = !dynamic_text.empty() || !dynamic_metadata.empty();
-    const bool needs_format = has_interpolation || handlers_substitute(component);
+    const bool needs_format =
+        has_interpolation || handlers_substitute(component) || component_mixed_concat(component);
     bool has_props = needs_apply_props(component, instances, module);
     bool has_callbacks = false;
     for (const ComponentInstance& instance : instances) {

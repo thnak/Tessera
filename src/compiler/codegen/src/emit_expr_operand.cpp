@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// Operand typing for expression emission (issue #1250). `+` concatenates when either operand is a
-// string, and the emitter needs to know that without re-deriving the declared types; one predicate
-// lives here so `emit_expr.cpp` keeps its line budget for the emitters themselves.
+// Operand typing for expression emission (issues #1250 and #1745). `+` concatenates when either
+// operand is a string, and the emitter needs to know that without re-deriving the declared types;
+// one predicate lives here so `emit_expr.cpp` keeps its line budget for the emitters themselves.
 
 #include "value_ops.hpp"
 
@@ -13,9 +13,12 @@
 
 namespace tessera::compiler::codegen::internal {
 
-// True when `expr` is a string in generated C++, for the `+` concatenation case (issue #1250): a
-// string literal, a template or catalog message (both already `std::string`), or a reference whose
-// declared text family is `String`. Anything else may be a number, and `+` there is arithmetic.
+// True when `expr` is a string in generated C++, for the `+` concatenation case (issues #1250 and
+// #1745): a string literal, a template or catalog message (both already `std::string`), a
+// reference whose declared text family is `String`, or a nested `+` with a text side (the
+// left-associative chain `"[" + toInt(x) + "]"` — the inner Binary's type is decided by its own
+// operands, so the outer one must see it as text). Anything else may be a number, and `+` there
+// is arithmetic.
 bool string_operand(const ir::Expr& expr, const ir::Component& component,
                     const LocalBindings& locals) {
     if (expr.kind == ir::ExprKind::Literal) {
@@ -23,6 +26,18 @@ bool string_operand(const ir::Expr& expr, const ir::Component& component,
     }
     if (expr.kind == ir::ExprKind::Template || expr.kind == ir::ExprKind::Message) {
         return true;
+    }
+    if (expr.kind == ir::ExprKind::Binary && expr.op == "+" && expr.operands.size() == 2 &&
+        expr.operands[0] && expr.operands[1]) {
+        return string_operand(*expr.operands[0], component, locals) ||
+               string_operand(*expr.operands[1], component, locals);
+    }
+    if (expr.kind == ir::ExprKind::Conditional && expr.operands.size() == 3 && expr.operands[1] &&
+        expr.operands[2]) {
+        // A conditional of two string branches is a string: `"tsr-a " + (c ? "x" : "y")` formats
+        // the literal side only because this predicate sees the whole right operand as text.
+        return string_operand(*expr.operands[1], component, locals) &&
+               string_operand(*expr.operands[2], component, locals);
     }
     if (expr.kind != ir::ExprKind::Ref) {
         return false;

@@ -112,20 +112,27 @@ std::expected<Value, EvalError> apply_binary(std::string_view op, const Value& l
     if (op == "==" || op == "!=") {
         return equality(op, left, right);
     }
-    // `+` on two strings concatenates (ir-v1-expr.md section 4.1, issue #1250). It is the one
-    // non-numeric binary case, and it is the string form only: a string with a number is not
-    // coerced, because the template literal is the coercion spelled out (`${n}` formats).
+    // `+` with a string on either side concatenates (ir-v1-expr.md section 4.1, issues #1250 and
+    // #1745): the JS rule. The other side formats exactly like a template substitution, so
+    // `"translateX(" + toInt(x) + "%)"` and `count + "a"` evaluate here and generate the same
+    // bytes in C++ (format_value). A side with no text form (bool, list, record) still errors.
     if (op == "+") {
         const std::string* left_text = left.as_string();
         const std::string* right_text = right.as_string();
-        if (left_text != nullptr && right_text != nullptr) {
-            return Value::of_string(*left_text + *right_text);
-        }
         if (left_text != nullptr || right_text != nullptr) {
-            return fail("TESSERA_IR_EVAL_TYPE",
-                        "`+` concatenates two strings, but got " + std::string(type_name(left)) +
-                            " and " + std::string(type_name(right)) +
-                            "; write a template literal to format a number");
+            auto left_piece = template_text(left);
+            if (!left_piece) {
+                return fail(left_piece.error().code,
+                            "`+` cannot concatenate " + std::string(type_name(left)) + " and " +
+                                std::string(type_name(right)) + ": " + left_piece.error().message);
+            }
+            auto right_piece = template_text(right);
+            if (!right_piece) {
+                return fail(right_piece.error().code,
+                            "`+` cannot concatenate " + std::string(type_name(left)) + " and " +
+                                std::string(type_name(right)) + ": " + right_piece.error().message);
+            }
+            return Value::of_string(*left_piece + *right_piece);
         }
     }
     if (!left.is_number() || !right.is_number()) {
