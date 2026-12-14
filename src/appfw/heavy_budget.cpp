@@ -88,6 +88,10 @@ std::expected<void, HeavyBudgetError> HeavyBudgetTracker::reserve(HeavyBudgetFie
                    !peak_[index].compare_exchange_weak(seen_peak, next, std::memory_order_acq_rel,
                                                        std::memory_order_acquire)) {
             }
+            // Retention observability (see the header): report after live and peak both moved, so
+            // a hook reading `snapshot()` sees the reserve complete. `next` is this thread's own
+            // installed figure, exact even under contention.
+            notify_retention(RetentionEvent{RetentionKind::Reserved, field, bytes, next});
             return {};
         }
     }
@@ -109,6 +113,8 @@ std::expected<void, HeavyBudgetError> HeavyBudgetTracker::release(HeavyBudgetFie
         }
         if (live_[index].compare_exchange_weak(current, current - bytes, std::memory_order_acq_rel,
                                                std::memory_order_acquire)) {
+            notify_retention(
+                RetentionEvent{RetentionKind::Released, field, bytes, current - bytes});
             return {};
         }
     }

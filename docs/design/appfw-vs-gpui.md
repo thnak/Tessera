@@ -222,18 +222,27 @@ instead of restating it.
 
 In dependency order; each is a separate slice with its own tests (section 5 is the rationale):
 
-1. **Retention observability for heavy services.** A registered, allocation-free-on-steady-path
-   callback on the owning seam (pool lease return, tracker reserve/release) that names the
-   retaining handle/lease and its bytes. Turns "live bytes did not fall" into "this lease is
-   still held". No formatted log line on the hot path; names, ids and sizes only.
-2. **Service-scope leak assertion helper.** A snapshot/compare test utility in the spirit of
-   GPUI's `assert_no_new_leaks()`: after `TaskScope::close()` and the reverse stop, assert no
-   lease, sink registration, watchdog registration or budget reservation survives. Reuses the
-   existing RAII counters (`PressureRegistry::sink_count`, tracker `snapshot()`,
-   `pool.outstanding()`).
-3. **Teardown-order pinning test.** One acceptance test that walks reserve → relieve → stop and
-   asserts the sink/lease/tracker interaction order at the boundary (sinks asked while leases
-   are live, trackers drained only after the last lease returns).
+1. **Retention observability for heavy services. — DONE** (gpui-followups slice 1). A registered,
+   allocation-free-on-steady-path callback on the owning seam (pool lease return, tracker
+   reserve/release) that names the retaining handle/lease and its bytes.
+   `HeavyBudgetTracker::set_retention_hook` reports every successful movement (field, amount,
+   live-after); `FramePool` stamps each lease with a pool-unique monotonic id
+   (`FrameLease::lease_id()`) and reports acquire/return pairing on it. Turns "live bytes did not
+   fall" into "this lease is still held". No formatted log line on the hot path; names, ids and
+   sizes only.
+2. **Service-scope leak assertion helper. — DONE** (gpui-followups slice 2). A snapshot/compare
+   test utility (`tests/unit/heavy_leak_support.hpp`) in the spirit of GPUI's
+   `assert_no_new_leaks()`: after `TaskScope::close()` and the reverse stop, assert no lease,
+   sink registration, watchdog registration or budget reservation survives. Reuses the existing
+   RAII counters (`PressureRegistry::sink_count`, tracker `snapshot()`, `pool.outstanding()`,
+   `ProgressWatchdog::registration_count()`); proven live by `heavy_leak_tests.cpp` (clean stop
+   returns to baseline; held lease / surviving registrations / unreleased reservation each trip
+   the named seam).
+3. **Teardown-order pinning test. — DONE** (gpui-followups slice 3). One acceptance test
+   (`heavy_teardown_tests.cpp`) that walks reserve → relieve → stop and asserts the
+   sink/lease/tracker interaction order at the boundary: a probe stage asks the registry from
+   inside `process()` (both in-flight charges live, trim never drops them), pool and tracker
+   agree between every step, and the tracker drains only with the last lease return at close.
 4. **Activity guard beside `IdlePolicy`.** An RAII `ActivityGuard` ("do not suspend while this
    runs") for capture/compute/export paths, with the refcounted wake reasons visible in
    diagnostics. GPUI's `prevent_idle_sleep` is the shape; the policy itself stays app-layer.

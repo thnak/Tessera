@@ -27,6 +27,14 @@
 // after the escalation lands. `InvalidAmount` never invokes the hook: it is a caller bug
 // (spec section 7: refusal = High applies to `BudgetExceeded` only).
 //
+// Retention observability (docs/design/appfw-vs-gpui.md section 9 item 1): aggregate live bytes
+// cannot say *which* reservation still holds them, so an optional retention hook reports every
+// successful reserve/release as a value (field, amount, live-after - names and sizes only, never
+// payload, spec section 8). Same seam shape as the refusal hook: a plain fn ptr + context, invoked
+// synchronously on the reserving/releasing thread after the counters move, allocation-free and
+// lock-free on the steady path. A diagnostic that needs "this lease is still held" registers it; a
+// production build that registers nothing pays one atomic load per reserve/release.
+//
 // Layering with admission (`memory_admission.hpp`, spec section 4.4): this tracker is
 // per-service enforcement. Cross-service *admission* — may the service join the resident set at
 // all, under its essential/reclaimable/transient declaration — is `ResourceAdmission`'s job, and
@@ -281,6 +289,53 @@ public:
         return refusal_hook_.load(std::memory_order_acquire);
     }
 
+    // One successful reserve/release movement, as the retention hook sees it. `amount` is the
+    // reservation that just moved; `live_after` is the field's live figure immediately after the
+    // movement (this thread's own CAS result, so exact even under contention); `kind` says which
+    // direction. Names and sizes only - never payload (spec section 8).
+    enum class RetentionKind : std::uint8_t {
+        Reserved,
+        Released,
+    };
+    struct RetentionEvent {
+        RetentionKind kind = RetentionKind::Reserved;
+        HeavyBudgetField field = HeavyBudgetField::CpuArenaBytes;
+        std::uint64_t amount = 0;
+        std::uint64_t live_after = 0;
+
+        [[nodiscard]] friend bool operator==(const RetentionEvent&,
+                                             const RetentionEvent&) = default;
+    };
+
+    [[nodiscard]] static constexpr std::string_view
+    retention_kind_name(RetentionKind kind) noexcept {
+        switch (kind) {
+        case RetentionKind::Reserved:
+            return "reserved";
+        case RetentionKind::Released:
+            return "released";
+        }
+        return "unknown";
+    }
+
+    // The optional retention hook (see the header): invoked on the reserving/releasing thread
+    // after a successful `reserve`/`release` moves the counters, never on a refusal or an
+    // `InvalidAmount`. A plain fn ptr + context, never `std::function` on this path: the hook runs
+    // synchronously on the caller's (possibly producer) thread, so it must never block, touch UI
+    // state, or format a log line - it stages ids/sizes for a UI-thread consumer, the
+    // `ObservablePublisher` producer rule. Borrowed: the context must outlive the tracker (or the
+    // hook must be cleared with `set_retention_hook` before the owner dies, the composition
+    // root's stop order). Passing a null fn clears it. With no hook registered the steady path
+    // stays allocation-free (one atomic load per movement).
+    using RetentionHook = void (*)(void* context, const RetentionEvent& event) noexcept;
+    void set_retention_hook(RetentionHook hook, void* context) noexcept {
+        retention_hook_context_.store(context, std::memory_order_release);
+        retention_hook_.store(hook, std::memory_order_release);
+    }
+    [[nodiscard]] RetentionHook retention_hook() const noexcept {
+        return retention_hook_.load(std::memory_order_acquire);
+    }
+
 private:
     // Invokes the refusal hook for a `BudgetExceeded` refusal. Called from `reserve` after the
     // refusal record is stored; the hook load is one acquire, so an unset hook costs one atomic
@@ -288,6 +343,15 @@ private:
     void notify_refusal(const HeavyBudgetError& error) noexcept {
         if (const RefusalHook hook = refusal_hook()) {
             hook(refusal_hook_context_.load(std::memory_order_acquire), error);
+        }
+    }
+    // Invokes the retention hook for one successful movement. Called from `reserve`/`release`
+    // after the CAS installed the new live figure (and after the peak update on the reserve path,
+    // so a hook that reads `snapshot()` sees the movement complete); the hook load is one acquire,
+    // so an unset hook still costs no allocation.
+    void notify_retention(const RetentionEvent& event) noexcept {
+        if (const RetentionHook hook = retention_hook()) {
+            hook(retention_hook_context_.load(std::memory_order_acquire), event);
         }
     }
     // The declared budget, one atomic per field so `reserve` on a producer thread and
@@ -350,6 +414,10 @@ private:
     // released last, so a reader that sees a hook also sees its context.
     mutable std::atomic<void*> refusal_hook_context_{nullptr};
     mutable std::atomic<RefusalHook> refusal_hook_{nullptr};
+    // The optional retention hook (see `set_retention_hook`): the same two-atomics shape as the
+    // refusal hook, stored context-first so a reader that sees a hook also sees its context.
+    mutable std::atomic<void*> retention_hook_context_{nullptr};
+    mutable std::atomic<RetentionHook> retention_hook_{nullptr};
 };
 
 } // namespace tessera::appfw
