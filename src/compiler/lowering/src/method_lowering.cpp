@@ -52,6 +52,124 @@ ir::ExprPtr lower_filter(LoweringState& state, const jsx::Expr& call, const jsx:
     return ir::make_list_filter(std::move(list), item, std::move(predicate));
 }
 
+// Whether an arrow body is a JSX element (the render-loop `.map` body). Issue #1533: a `.map`
+// whose body is an element is the render path, never the value form; any other single expression
+// is a value body. The parser's `check_call_rules` makes the same cut for the render loop's key
+// rule, so the two agree on where the cut falls.
+bool is_jsx_element_body(const jsx::Expr& arrow) {
+    return !arrow.arrow_block_body && arrow.operands.size() == 1 && arrow.operands[0] &&
+           arrow.operands[0]->kind == jsx::ExprKind::Jsx && arrow.operands[0]->jsx != nullptr &&
+           arrow.operands[0]->jsx->kind == jsx::JsxKind::Element;
+}
+
+// `list.map(item => <value>)` in a value position (issue #1533). One or two parameters (item,
+// optional index) and a single-expression pure body, exactly like a filter predicate. A JSX
+// element body is the render loop and reaches here only by mistake: the call dispatcher routes a
+// value-position map here, and an element body is rejected by name rather than lowered as a loop.
+ir::ExprPtr lower_map(LoweringState& state, const jsx::Expr& call, const jsx::Expr& receiver) {
+    if (call.operands.size() != 2 || !call.operands[1] ||
+        call.operands[1]->kind != jsx::ExprKind::Arrow) {
+        fail(state, kUnsupported,
+             "`map` takes exactly one arrow: `list.map(item => <value>)` in a value position, or "
+             "`list.map(item => (<Row key={item.id} />))` in render position",
+             call.span);
+        return nullptr;
+    }
+    const jsx::Expr& arrow = *call.operands[1];
+    if (arrow.params.empty() || arrow.params.size() > 2 || arrow.arrow_block_body ||
+        arrow.operands.size() != 1 || !arrow.operands[0]) {
+        fail(state, kUnsupported,
+             "the `map` arrow is a single expression with one parameter (item) or two (item, "
+             "index), not a block",
+             arrow.span, "write `list.map(item => item.id)` or"
+                         " `list.map((item, index) => index)`");
+        return nullptr;
+    }
+    if (is_jsx_element_body(arrow)) {
+        fail(state, kUnsupported,
+             "a `.map` that returns a JSX element is a render loop, not a value; write it in "
+             "render position",
+             arrow.span);
+        return nullptr;
+    }
+    if (arrow.params.size() == 2 && arrow.params[0] == arrow.params[1]) {
+        fail(state, kUnsupported, "the `map` item and index are distinct names", arrow.span);
+        return nullptr;
+    }
+    ir::ExprPtr list = lower_expr(state, receiver);
+    if (!list) {
+        return nullptr;
+    }
+    // The element expression sees the item (and index) names, so they are bound for its lowering
+    // and shadow any outer name of the same spelling, exactly as a filter predicate's item.
+    const std::string item = arrow.params.front();
+    const std::string index = arrow.params.size() == 2 ? arrow.params[1] : std::string();
+    state.scope.push_back(item);
+    if (!index.empty()) {
+        state.scope.push_back(index);
+    }
+    ir::ExprPtr value = lower_expr(state, *arrow.operands[0]);
+    if (!index.empty()) {
+        state.scope.pop_back();
+    }
+    state.scope.pop_back();
+    if (!value) {
+        return nullptr;
+    }
+    return ir::make_list_map(std::move(list), item, index, std::move(value));
+}
+
+// `list.reduce((acc, item) => <value>, init)` (issue #1533). Two parameters (accumulator, item)
+// and a single-expression pure body, plus the required initial value. The IR carries two binding
+// fields, so a third (index) parameter is rejected by name; the initial argument is required (no
+// JS no-init overload), so an empty list yields it.
+ir::ExprPtr lower_reduce(LoweringState& state, const jsx::Expr& call, const jsx::Expr& receiver) {
+    if (call.operands.size() != 3 || !call.operands[1] || !call.operands[2] ||
+        call.operands[1]->kind != jsx::ExprKind::Arrow) {
+        fail(state, kUnsupported,
+             "`reduce` takes an arrow and an initial value: "
+             "`list.reduce((acc, item) => <value>, init)`",
+             call.span);
+        return nullptr;
+    }
+    const jsx::Expr& arrow = *call.operands[1];
+    if (arrow.params.size() != 2 || arrow.arrow_block_body || arrow.operands.size() != 1 ||
+        !arrow.operands[0]) {
+        fail(state, kUnsupported,
+             "the `reduce` arrow is a single expression with two parameters (accumulator, item), "
+             "not a block",
+             arrow.span,
+             "write `list.reduce((sum, x) => sum + x, 0)`");
+        return nullptr;
+    }
+    if (arrow.params[0] == arrow.params[1]) {
+        fail(state, kUnsupported, "the `reduce` accumulator and item are distinct names",
+             arrow.span);
+        return nullptr;
+    }
+    ir::ExprPtr list = lower_expr(state, receiver);
+    if (!list) {
+        return nullptr;
+    }
+    ir::ExprPtr initial = lower_expr(state, *call.operands[2]);
+    if (!initial) {
+        return nullptr;
+    }
+    // The fold expression sees the accumulator and item names, bound for its lowering only.
+    const std::string acc = arrow.params.front();
+    const std::string item = arrow.params[1];
+    state.scope.push_back(acc);
+    state.scope.push_back(item);
+    ir::ExprPtr value = lower_expr(state, *arrow.operands[0]);
+    state.scope.pop_back();
+    state.scope.pop_back();
+    if (!value) {
+        return nullptr;
+    }
+    return ir::make_list_reduce(std::move(list), acc, item, std::move(initial),
+                                std::move(value));
+}
+
 // The bounds of a `slice` call: one or two int expressions, in source order, over an
 // already-lowered receiver. Both forms share it (the list form and the string form clamp
 // identically); a missing operand is malformed, a free bound is not an error. Null when a bound

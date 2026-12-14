@@ -99,6 +99,28 @@ std::string static_type(const ExpressionLoweringContext& context, const ir::Expr
     case ir::ExprKind::ListConcat:
         return expr.operands.empty() || !expr.operands[0] ? std::string()
                                                           : static_type(context, *expr.operands[0]);
+    case ir::ExprKind::ListMap: {
+        // Issue #1533: a mapped list's type is a list of its element expression's type. The
+        // element expression is typed with the item (and index) bound, which `static_type` alone
+        // cannot name for a local, so an unknown item type stays unknown here.
+        if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
+            return {};
+        }
+        const std::string element = static_type(context, *expr.operands[1]);
+        return element.empty() ? std::string() : "list<" + element + ">";
+    }
+    case ir::ExprKind::ListReduce:
+        // Issue #1533: a fold's type is its fold expression's type (the accumulator's); the
+        // initial value carries it when the fold's shape does not name one.
+        if (expr.operands.size() == 3 && expr.operands[2]) {
+            const std::string folded = static_type(context, *expr.operands[2]);
+            if (!folded.empty()) {
+                return folded;
+            }
+        }
+        return expr.operands.size() > 1 && expr.operands[1]
+                   ? static_type(context, *expr.operands[1])
+                   : std::string();
     case ir::ExprKind::ListIndex: {
         const std::string list = expr.operands.empty() || !expr.operands[0]
                                      ? std::string()
@@ -228,7 +250,7 @@ ir::ExprPtr lower_index_read(LoweringState& state, const jsx::Expr& expr,
     const bool list_operation =
         list->kind == ir::ExprKind::ListFilter || list->kind == ir::ExprKind::ListSlice ||
         list->kind == ir::ExprKind::ListSort || list->kind == ir::ExprKind::ListConcat ||
-        list->kind == ir::ExprKind::Array;
+        list->kind == ir::ExprKind::ListMap || list->kind == ir::ExprKind::Array;
     const bool is_list = unwrap(list_type, "list<").has_value();
     const bool is_map = unwrap(list_type, "map<string,").has_value();
     // ADR-111 item 4: `record[key]` over a map, and over an untyped receiver with no member path or

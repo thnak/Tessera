@@ -115,6 +115,10 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::ListConcat:
     case ExprKind::ListSort:
     case ExprKind::ListIndex:
+    // Issue #1533: a mapped list is a list field value; a reduce is a scalar fold, supported
+    // like the other pure expressions of the member type.
+    case ExprKind::ListMap:
+    case ExprKind::ListReduce:
     case ExprKind::Message:
         return true;
     case ExprKind::RecordUpdate:

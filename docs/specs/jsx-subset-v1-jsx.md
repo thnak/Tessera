@@ -121,8 +121,12 @@ Only this form is accepted:
   key is made unique by its position so both render.
 - Nesting of dynamic lists is limited to depth 2 ([`ir-v1.md`](ir-v1.md) section 5). A derived
   source nested inside a loop may read the outer loop item.
-- Other array methods (`reduce`, `forEach`, `reverse`, `concat`, ...) are rejected
-  (`TESSERA_JSX_SUBSET_ARRAY_METHOD`).
+- Other array methods (`forEach`, `reverse`, `concat`, ...) are rejected
+  (`TESSERA_JSX_SUBSET_ARRAY_METHOD`). The value forms of `.map` and `.reduce` (issue #1533) are
+  pure single-expression arrows in a value position — `list.map(item => <value>)`,
+  `list.map((item, index) => <value>)` and `list.reduce((acc, item) => <value>, init)` — with the
+  same purity rules as a `filter` predicate; the initial value is required, and a three-parameter
+  `reduce` arrow (with an index) is rejected by name.
 - Sorting (ADR-132): `sort()`, `sortBy(r => key)`, `sort((a, b) => less)` are stable and pure; `sortBy(k).thenBy(k2)` refines, and `compare(a, b)` is the order as -1/0/1.
 - Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)),
   not `.map`; their item template still requires a plain list reference.
@@ -239,7 +243,7 @@ and no silent skipping.
 | Missing or extra effect dependency | `TESSERA_REACT_EFFECT_DEPS` | Match dependencies exactly |
 | Missing key on a list element | `TESSERA_REACT_LIST_KEY` | Add `key` |
 | Types in `.jsx`; `enum`, `interface ... extends`, a generic `interface`, `never`, `object`, etc. | `TESSERA_JSX_SUBSET_TYPES` | Use the types of section 5 |
-| Array methods other than `.map`, `.filter`, `.slice` and `.sort` (`reduce`, `forEach`, `reverse`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Compute the list into a local, or do it in developer C++ |
+| Array methods other than `.map`, `.filter`, `.reduce`, `.slice` and `.sort` (`forEach`, `reverse`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Compute the list into a local, or do it in developer C++ |
 | Bare `number` type | `TESSERA_JSX_TYPE_NUMBER` | Write `int` or `float` (section 5); the help text names the likely one from the member or variable name (`count` gives `int`, `price` gives `float`; ADR-111 item 5) |
 | `any` or `unknown` as a type | `TESSERA_JSX_TYPE_ANY` | Write the concrete type, or declare a record (ADR-058 typing rule 3) |
 | `Record<K, V>`, `Map<K, V>`, `ReadonlyMap` with a key other than `string`, or without type arguments; bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record<string, V>`, `Map<string, V>` and `ReadonlyMap<string, V>` are accepted as the keyed collection `map<string,V>` (ADR-111 item 4, ir-v1.md section 2): read `m[k]` or `m.get(k)`, test `m.has(k)`, `Object.keys(m)`, write by copy `{ ...m, [k]: v }` or `new Map(m).set(k, v)` / `.delete(k)`, empty `{}` or `new Map()`; a mutating `.set` on a map held in state, `.size`, `Object.entries`, `for...of` over a map, a numeric or other key type and a map of maps are not accepted. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |

@@ -81,7 +81,13 @@ std::string_view walk_members(std::span<const ir::RecordType> records, std::stri
 }
 
 // The declared IR type of a reference or an `a?.b` chain, optional wrappers kept (so a caller
-// can tell `optional<string>` from `string`), or an empty view when it has none.
+// can tell `optional<string>` from `string`), or empty when it has none. Issue #1533: a mapped
+// list's type is built (`list<elem>`), so it is returned by value; a plain ref's view of a
+// declared type converts to the same string.
+std::string expr_ir_type_owned(const ir::Expr& expr, const ir::Component& component,
+                               std::span<const ir::RecordType> records,
+                               const LocalBindings& locals);
+
 std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& component,
                               std::span<const ir::RecordType> records,
                               const LocalBindings& locals) {
@@ -94,6 +100,8 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
     }
     // Issue #1610: a filter, slice or sort has its list's type, and `list[i]` the element's (or the
     // member's along its path), so a filter predicate over records and `{rows[i].label}` are typed.
+    // Issue #1533: a map/reduce is handled by the owning walk below; this view walk keeps the
+    // filter/slice/sort/index cases, whose types are substrings of a declared type.
     if ((expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
          expr.kind == ir::ExprKind::ListSort || expr.kind == ir::ExprKind::ListIndex) &&
         !expr.operands.empty() && expr.operands[0]) {
@@ -107,6 +115,21 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
         }
         const std::string_view element = list.substr(kList.size(), list.size() - kList.size() - 1);
         return expr.id.empty() ? element : walk_members(records, element, expr.id);
+    }
+    if (expr.kind == ir::ExprKind::Literal) {
+        if (std::holds_alternative<bool>(expr.literal)) {
+            return "bool";
+        }
+        if (std::holds_alternative<std::int64_t>(expr.literal)) {
+            return "int";
+        }
+        if (std::holds_alternative<double>(expr.literal)) {
+            return "float";
+        }
+        if (std::holds_alternative<std::string>(expr.literal)) {
+            return "string";
+        }
+        return {};
     }
     if (expr.kind != ir::ExprKind::Ref) {
         return {};
@@ -132,6 +155,69 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
         }
     }
     return {};
+}
+
+// The owning form of `expr_ir_type`: a mapped list's type (`list<elem>`) is built, so only an
+// owning result can carry it. Issue #1533: a map's element type is its element expression's, and
+// a reduce's is its fold expression's (the accumulator's), so `rows.map(r => r.id).reduce(...)`
+// and a reduce whose accumulator reads a member stay typed through the chain. Every other kind
+// delegates to the view walk, with one exception: a mapped element or fold expression that is a
+// binary/unary/conditional/call has no declared type of its own, so its text family (the same
+// inference `infer_type` uses for a text position) names the element type — `i + r.id` is an int
+// element, and a reduce over it folds ints, not strings.
+std::string expr_ir_type_owned(const ir::Expr& expr, const ir::Component& component,
+                               std::span<const ir::RecordType> records,
+                               const LocalBindings& locals);
+
+std::string inferred_text_type_name(const ir::Expr& expr, const ir::Component& component,
+                                    std::span<const ir::RecordType> records,
+                                    const LocalBindings& locals);
+
+std::string expr_ir_type_owned(const ir::Expr& expr, const ir::Component& component,
+                               std::span<const ir::RecordType> records,
+                               const LocalBindings& locals) {
+    if (expr.kind != ir::ExprKind::ListMap && expr.kind != ir::ExprKind::ListReduce) {
+        std::string declared = std::string(expr_ir_type(expr, component, records, locals));
+        if (declared.empty()) {
+            declared = inferred_text_type_name(expr, component, records, locals);
+        }
+        return declared;
+    }
+    const std::size_t value_index = expr.kind == ir::ExprKind::ListMap ? 1 : 2;
+    if (expr.operands.size() <= value_index || !expr.operands[value_index]) {
+        return {};
+    }
+    LocalBindings inner = locals;
+    const std::string list_type = expr_ir_type_owned(*expr.operands[0], component, records, locals);
+    constexpr std::string_view kList = "list<";
+    std::string element_type = "string";
+    if (list_type.size() > kList.size() + 1 && list_type.substr(0, kList.size()) == kList) {
+        element_type = list_type.substr(kList.size(), list_type.size() - kList.size() - 1);
+    }
+    if (expr.kind == ir::ExprKind::ListReduce) {
+        std::string acc_type;
+        if (expr.operands.size() > 1 && expr.operands[1]) {
+            acc_type = expr_ir_type_owned(*expr.operands[1], component, records, locals);
+        }
+        inner.push_back(LocalBinding{expr.id, expr.id, acc_type.empty() ? "string" : acc_type});
+        inner.push_back(LocalBinding{expr.id2, expr.id2, element_type});
+    } else {
+        inner.push_back(LocalBinding{expr.id, expr.id, element_type});
+        if (!expr.id2.empty()) {
+            inner.push_back(LocalBinding{expr.id2, expr.id2, "int"});
+        }
+    }
+    const std::string value =
+        expr_ir_type_owned(*expr.operands[value_index], component, records, inner);
+    if (expr.kind == ir::ExprKind::ListReduce) {
+        if (!value.empty()) {
+            return value;
+        }
+        return expr.operands.size() > 1 && expr.operands[1]
+                   ? expr_ir_type_owned(*expr.operands[1], component, records, locals)
+                   : std::string();
+    }
+    return value.empty() ? std::string() : "list<" + value + ">";
 }
 
 std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Component& component,
@@ -250,8 +336,22 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
     case ir::ExprKind::ListSlice:
     case ir::ExprKind::ListConcat:
     case ir::ExprKind::ListSort:
-        // ADR-066 item 3: a list operation yields a list, which is not interpolated in v1.
+    case ir::ExprKind::ListMap:
+        // ADR-066 item 3 / issue #1533: a list operation yields a list, which is not interpolated
+        // in v1.
         return std::nullopt;
+    case ir::ExprKind::ListReduce: {
+        // Issue #1533: a fold yields its accumulator's type, so `{rows.reduce((a, r) => a + r.n,
+        // 0)}` is a printable text position exactly as the evaluator's int fold is.
+        if (const std::string type = expr_ir_type_owned(expr, component, records, locals);
+            !type.empty()) {
+            return text_value_type(type);
+        }
+        if (expr.operands.size() != 3 || !expr.operands[1]) {
+            return std::nullopt;
+        }
+        return infer_type(*expr.operands[1], component, records, locals);
+    }
     case ir::ExprKind::ListIndex: {
         // Issue #1610: the element's (or member's) declared type; else the fallback's, which is the
         // zero value of the result type or the `?? d` the source wrote.
@@ -274,16 +374,46 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
     return std::nullopt;
 }
 
+// The IR type name of an inferred text family's value, or empty: the mapped-element fallback in
+// `expr_ir_type_owned` (issue #1533). Defined after `infer_type`, which it reads.
+std::string inferred_text_type_name(const ir::Expr& expr, const ir::Component& component,
+                                    std::span<const ir::RecordType> records,
+                                    const LocalBindings& locals) {
+    const std::optional<TextValueType> family = infer_type(expr, component, records, locals);
+    if (!family) {
+        return {};
+    }
+    switch (*family) {
+    case TextValueType::Bool:
+        return "bool";
+    case TextValueType::Int:
+        return "int";
+    case TextValueType::Float:
+        return "float";
+    case TextValueType::String:
+        return "string";
+    }
+    return {};
+}
+
 } // namespace
 std::string list_element_ir_type(const ir::Expr& list, const ir::Component& component,
                                  std::span<const ir::RecordType> records,
                                  const LocalBindings& locals) {
-    const std::string_view type = expr_ir_type(list, component, records, locals);
+    // Issue #1533: a mapped list's element type is built, so it comes from the owning walk; a
+    // plain list's is a substring of its declared type, which the view walk already names.
+    const std::string type = expr_ir_type_owned(list, component, records, locals);
     constexpr std::string_view kList = "list<";
     if (type.size() <= kList.size() + 1 || type.substr(0, kList.size()) != kList) {
         return {};
     }
-    return std::string(type.substr(kList.size(), type.size() - kList.size() - 1));
+    return type.substr(kList.size(), type.size() - kList.size() - 1);
+}
+
+std::string expr_ir_type_string(const ir::Expr& expr, const ir::Component& component,
+                                std::span<const ir::RecordType> records,
+                                const LocalBindings& locals) {
+    return expr_ir_type_owned(expr, component, records, locals);
 }
 
 std::optional<TextValueType> infer_text_type(const ir::Expr& expr, const ir::Component& component,

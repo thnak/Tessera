@@ -4,8 +4,10 @@
 // 11).
 
 #include "emit_dynamic_plan_util.hpp"
+#include "value_ops.hpp"
 
 #include <algorithm>
+#include <span>
 #include <array>
 #include <utility>
 
@@ -80,6 +82,20 @@ std::optional<std::string> loop_source_type(const ir::Component& component,
         return loop_source_type(component, *source.operands[0]);
     }
     return std::nullopt;
+}
+
+std::optional<std::string> loop_source_type(const ir::Component& component, const ir::Expr& source,
+                                            std::span<const ir::RecordType> records) {
+    if (source.kind == ir::ExprKind::ListMap && source.operands.size() == 2 && source.operands[0] &&
+        source.operands[1]) {
+        // Issue #1533: a mapped loop source's element type is the map expression's type, not its
+        // inner list's, so it comes from the shared type walk (`value_ops`), not the recursion.
+        const std::string mapped = expr_ir_type_string(source, component, records, {});
+        if (!mapped.empty()) {
+            return mapped;
+        }
+    }
+    return loop_source_type(component, source);
 }
 
 bool mentions_loop_local(const ir::Expr& expr, std::string_view item, std::string_view index) {

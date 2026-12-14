@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "app": {
+    "name": "parity-listmap",
+    "entry": "Board.tsx",
+    "namespace": "parity_listmap"
+  }
+}

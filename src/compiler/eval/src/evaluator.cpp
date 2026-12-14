@@ -183,6 +183,12 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         }
         List kept;
         for (const Value& item : *items) {
+            // One element evaluation is one budget step (issue #1533): a predicate or element
+            // expression over a large list is the unbounded run the budget exists to stop, and
+            // the partial `kept` is discarded with the error, never stored.
+            if (auto charged = charge_step(); !charged) {
+                return std::unexpected(std::move(charged.error()));
+            }
             Scope inner = scope;
             inner[expr.id] = item;
             auto held = eval(*expr.operands[1], inner, depth + 1);
@@ -247,6 +253,10 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
     }
     case ir::ExprKind::ListSort:
         return eval_list_sort(expr, scope, depth);
+    case ir::ExprKind::ListMap: // issue #1533: the value form (evaluator_list.cpp)
+        return eval_list_map(expr, scope, depth);
+    case ir::ExprKind::ListReduce: // issue #1533: the fold (evaluator_list.cpp)
+        return eval_list_reduce(expr, scope, depth);
     case ir::ExprKind::ListIndex: // issue #1610: in range, else the fallback (evaluator_list.cpp)
         return eval_list_index(expr, scope, depth);
     case ir::ExprKind::ListConcat:

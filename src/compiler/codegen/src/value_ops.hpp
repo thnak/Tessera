@@ -46,6 +46,15 @@ declared_text_type(const ir::Component& component, std::span<const ir::RecordTyp
                                                std::span<const ir::RecordType> records,
                                                const LocalBindings& locals = {});
 
+// The declared IR type of an expression as far as codegen can tell without a type pass (a ref, a
+// list operation's list, an index read's element, a mapped element expression, a literal), or
+// empty when unknown. Issue #1533: a reduce's accumulator is typed with it, so `acc` reads a
+// record member the same way a filter item does.
+[[nodiscard]] std::string expr_ir_type_string(const ir::Expr& expr,
+                                              const ir::Component& component,
+                                              std::span<const ir::RecordType> records,
+                                              const LocalBindings& locals = {});
+
 // True when `expr` has a printable text form (interpolation or scalar formatting).
 [[nodiscard]] bool printable_text_expression(const ir::Expr& expr, const ir::Component& component,
                                              std::span<const ir::RecordType> records,

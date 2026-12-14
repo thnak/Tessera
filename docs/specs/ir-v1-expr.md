@@ -28,6 +28,8 @@ V1 expressions are pure and statically analyzable:
 | `listSort` | `{ "kind": "listSort", "mode": "key", "item": "row", "list": Expr, "value": Expr }` | `list.sort()` (`mode` `default`, no `value`), `list.sortBy(item => <key>)` (`mode` `key`) or `list.sort((a, b) => <bool>)` (`mode` `less`, `item` and `other` are the two bindings, ADR-132); the result is a stably sorted list of the same element type and the source is never mutated. `value` is the key or the strict-less predicate |
 | `listIndex` | `{ "kind": "listIndex", "list": Expr, "index": Expr, "field": "label", "fallback": Expr }` | `list[i]` (ADR-134): the element at the `int` index, then the optional dotted member path `field`; an index outside the list reads `fallback`, the zero value of the result type unless the source wrote `list[i] ?? d`. Total, never an error |
 | `listConcat` | `{ "kind": "listConcat", "parts": [Expr] }` | `[...a, x, ...b]` (ADR-111 item 3): every part is a list, an element is a one-element `array`; the result is the concatenation in source order |
+| `listMap` | `{ "kind": "listMap", "item": "row", "index": "i", "list": Expr, "value": Expr }` | `list.map(item => <value>)` in a value position (issue #1533); `index` is written only when the arrow names one, and the result is a list whose element type is `value`'s type. A JSX-returning `.map` is the render loop, not this kind |
+| `listReduce` | `{ "kind": "listReduce", "acc": "sum", "item": "row", "list": Expr, "initial": Expr, "value": Expr }` | `list.reduce((acc, item) => <value>, init)` (issue #1533): a left fold whose result is `value`'s type; an empty list yields `initial`. The initial argument is required (no JS no-init overload), and there is no index binding (the IR carries two binding fields, so a three-parameter arrow is rejected at lowering) |
 | `message` | `{ "kind": "message", "id": "orders.count", "args": [{ "name": "count", "value": Expr }] }` | catalog message read (issue #1046, [`message-format.md`](../design/message-format.md)); the result is a string that depends on the locale epoch. `id` is non-empty, argument names are distinct one-word names, values are expressions. Additive and optional, `irVersion` stays `1`. The pure evaluator formats it through an installed resolver and otherwise yields the visible id; codegen emits a `LocaleService::message` read when the component binds the locale service and its epoch observable (the i18n shim does) |
 | `recordUpdate` | `{ "kind": "recordUpdate", "type": "Size", "base": "state::size", "fields": [{ "name": "w", "value": Expr }] }` | `{ ...record, field: value }` (ADR-066 item 3, ADR-051); an omitted member keeps the base's value |
 
@@ -43,7 +45,8 @@ evaluator and the generated C++ implement the same rule: the evaluator's `null` 
 `std::optional` are the absent value. In a text position `coalesce` is typed as its fallback and
 `optionalField` as the (unwrapped) field; a bare `optionalField` prints the zero value when absent.
 
-**`listFilter`, `listSlice`, `listSort`, `listIndex` and `recordUpdate` (additive).** All of them are optional in
+**`listFilter`, `listSlice`, `listSort`, `listIndex`, `listMap`, `listReduce` and `recordUpdate`
+(additive).** All of them are optional in
 the format, so a module that writes none is byte-identical to the IR before them and
 `irVersion` stays `1`. `listFilter` binds `item` in the predicate's own scope, so the predicate cannot
 see or write the enclosing one; the predicate is one expression, not a body. `listSlice` clamps both
@@ -54,7 +57,14 @@ an out-of-range index is not an error and needs no type table: the evaluator eva
 (only then), and generated C++ reads a zero fallback through `list_at`, a reference to the element
 or to one static zero per element type. The fallback is a record-value position (a record element's
 zero value is a record); a declared list must be a value list and `field` must name its members
-(section 9). `recordUpdate`
+(section 9). `listMap` and `listReduce` (issue #1533) are the value forms of the array methods that
+already exist in render position: `listMap` binds `item` (and `index`, an `int`, when the arrow
+names one) in its element expression's scope, and its result element type is that expression's
+type; `listReduce` binds `acc` and `item` in the fold expression's scope, evaluates `initial` in
+the outer scope, and yields the fold's type, or `initial` for an empty list. Both are pure
+single-expression arrows, exactly like a filter predicate; one element evaluation is one
+evaluator budget step, so a budget spent mid-fold refuses the whole value and no setter stores it.
+`recordUpdate`
 names its base by ref id and writes only the members it changes, so the result keeps the record's
 member order and an omitted member keeps the base's value. The evaluator and the generated C++
 (`tessera/ui/scene/list_ops.hpp`) share one definition of each rule.
@@ -217,12 +227,12 @@ The `loop` is a field of the node it repeats; the key is that node's `key`:
 { "kind": "View", "id": "node::10", "key": { "kind": "ref", "id": "item.id" }, "loop": { "kind": "loop", "item": "item", "index": "index", "source": { "kind": "ref", "id": "state::rows" } }, "children": [] }
 ```
 
-- `source` is a list `ref`, or a `listFilter`/`listSlice`/`listSort` whose own list is
+- `source` is a list `ref`, or a `listFilter`/`listSlice`/`listSort`/`listMap` whose own list is
   (recursively) an allowed source. A `listFilter`/`listSlice`/`listSort` keeps the element type of
-  its list, so a derived source's element type is the element type of its innermost `ref`.
-  Anything else — a literal, a call, a conditional, a `binary`, a `recordUpdate` — is
-  `TESSERA_IR_UNSUPPORTED`. A virtual collection's item template (section 3.5) additionally stays
-  `ref`-only.
+  its list, so its element type is the element type of its innermost `ref`; a `listMap`'s element
+  type is its element expression's type (issue #1533). Anything else — a literal, a call, a
+  conditional, a `binary`, a `recordUpdate`, a `listReduce` — is `TESSERA_IR_UNSUPPORTED`. A
+  virtual collection's item template (section 3.5) additionally stays `ref`-only.
 - The node's `key` is required for dynamic lists; a missing key is a hard error.
 - The node that carries `loop` and its subtree are the template; `item`/`index` are local refs.
   They are distinct valid local names (no dots), and the source is an existing list reference or a
@@ -417,7 +427,7 @@ text, not a re-parsed model.
 | Construct | Writer | Validator |
 |---|---|---|
 | `condition` | expression object | boolean-valued shape (`TESSERA_IR_CONDITION`) |
-| loop `item`/`index`/`source`/`key` | `loop` object; `index` when present | distinct local names, source is a ref or a `filter`/`slice`/`sort` of one, key required, depth 2 |
+| loop `item`/`index`/`source`/`key` | `loop` object; `index` when present | distinct local names, source is a ref or a `filter`/`slice`/`sort`/`map` of one, key required, depth 2 |
 | `Component` reference | `component`, props, events, slot `children` | target resolves, no `style`, children only when the target declares the `children` prop, no reference cycle (`TESSERA_IR_CYCLE`) |
 | `Slot` | `kind` only (a bare position marker) | at most one per component, only with the `children` prop, no payload, not the root, not in a loop template or slot content (`TESSERA_IR_SLOT`) |
 | `VirtualList`/`VirtualGrid` `itemTemplate` | the template node with its `loop` and `key` | one static template, its loop source is a list ref, its key is required, no `children`/own `loop`, no condition (`TESSERA_IR_VIRTUAL`, `TESSERA_IR_LIST_KEY`) |

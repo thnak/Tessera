@@ -45,6 +45,34 @@ target_compile_definitions(preview_parity_tests PRIVATE
     TESSERA_PARITY_SAMPLE_DIR="${_parity_sample_dir}")
 add_test(NAME preview_parity COMMAND preview_parity_tests)
 
+# Issue #1533: the value `.map`/`.reduce` preview parity. The generated base is written into the
+# build dir from Board.tsx (ADR-040); the developer class (its `sum` is the C++ twin of the
+# preview body over `tessera::ui::map_list`/`reduce_list`) is committed in the sample dir.
+set(_parity_listmap_dir ${CMAKE_CURRENT_BINARY_DIR}/generated-listmap)
+set(_parity_listmap_sample_dir ${PROJECT_SOURCE_DIR}/samples/parity-listmap)
+add_custom_command(
+    OUTPUT ${_parity_listmap_dir}/Board.g.hpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_parity_listmap_dir}
+    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+            --out ${_parity_listmap_dir} --namespace parity_listmap ${_parity_listmap_sample_dir}/Board.tsx
+    DEPENDS tessera_codegen_cli ${_parity_listmap_sample_dir}/Board.tsx
+            ${_parity_listmap_sample_dir}/tessera.json ${_parity_listmap_sample_dir}/board.css
+    COMMENT "Generating the value map/reduce parity sample base"
+    VERBATIM)
+
+add_library(tessera_parity_listmap STATIC ${_parity_listmap_sample_dir}/Board.cpp
+    ${_parity_listmap_dir}/Board.g.hpp)
+target_include_directories(tessera_parity_listmap PUBLIC ${_parity_listmap_sample_dir}
+    ${_parity_listmap_dir})
+target_link_libraries(tessera_parity_listmap PUBLIC tessera_scene tessera_text_edit)
+
+add_executable(list_map_parity_tests list_map_parity_tests.cpp)
+target_link_libraries(list_map_parity_tests PRIVATE
+    tessera_parity_runner tessera_parity_listmap tessera_lowering tessera_ir_ids)
+target_compile_definitions(list_map_parity_tests PRIVATE
+    TESSERA_PARITY_LISTMAP_SAMPLE_DIR="${_parity_listmap_sample_dir}")
+add_test(NAME list_map_parity COMMAND list_map_parity_tests)
+
 # Browser input into the evaluator and state kept across edits (issue #168, P4). The test links the
 # preview driver the browser module exports rather than re-listing its sources, so the session under
 # test is the one the module runs; it is host-only for the same reason everything here is (the driver

@@ -4747,6 +4747,11 @@ target_link_libraries(ir_eval_list_sort_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval_list_sort COMMAND ir_eval_list_sort_tests)
 
+# Issue #1533: the evaluator's value `list.map`/`list.reduce` (empty forms, chaining, budget).
+add_executable(ir_eval_list_map_reduce_tests ir_eval_list_map_reduce_tests.cpp)
+target_link_libraries(ir_eval_list_map_reduce_tests PRIVATE tessera_ir_eval)
+add_test(NAME ir_eval_list_map_reduce COMMAND ir_eval_list_map_reduce_tests)
+
 # ADR-051 slice 5: record values in the evaluator. Split out of ir_eval_tests.cpp when that file
 # crossed the 500-line hard limit.
 add_executable(ir_eval_record_tests

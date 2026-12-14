@@ -102,6 +102,46 @@ template<typename T, typename Read, typename F>
     return read(list[static_cast<std::size_t>(index)]);
 }
 
+// `list.map(item => <value>)` in a value position (issue #1533): the element expression evaluated
+// once per element, in order. The result's element type is the lambda's return type, deduced by
+// CTAD; a `const char*` literal return becomes `std::string` elements through the deduction, as
+// the evaluator's string elements are `std::string` values.
+template<typename T, typename F>
+[[nodiscard]] auto map_list(const std::vector<T>& list, F&& f) {
+    using U = std::decay_t<decltype(f(std::declval<const T&>()))>;
+    std::vector<U> out;
+    out.reserve(list.size());
+    for (const T& item : list) {
+        out.push_back(f(item));
+    }
+    return out;
+}
+
+// `list.map((item, index) => <value>)` (issue #1533): the index form. The index is the element's
+// position as an `int32_t`, the evaluator's index value.
+template<typename T, typename F>
+[[nodiscard]] auto map_list_indexed(const std::vector<T>& list, F&& f) {
+    using U = std::decay_t<decltype(f(std::declval<const T&>(), std::declval<std::int32_t>()))>;
+    std::vector<U> out;
+    out.reserve(list.size());
+    for (std::size_t index = 0; index < list.size(); ++index) {
+        out.push_back(f(list[index], static_cast<std::int32_t>(index)));
+    }
+    return out;
+}
+
+// `list.reduce((acc, item) => <value>, init)` (issue #1533): a left fold. The accumulator starts
+// at `init` (the initial argument is required, so an empty list yields it) and each element
+// replaces it with the fold's value. The accumulator type is deduced from the initial value; the
+// fold must return it (an `int` fold over a `double` initial converts as a C++ assignment would).
+template<typename T, typename A, typename F>
+[[nodiscard]] A reduce_list(const std::vector<T>& list, A acc, F&& fold) {
+    for (const T& item : list) {
+        acc = fold(acc, item);
+    }
+    return acc;
+}
+
 // `compare(a, b)` (issue #1625): -1, 0 or 1 with the total order `list.sort` uses. Numbers compare
 // by value with NaN last, strings byte-wise (locale-independent), bools false < true. A pair that
 // is not two scalars of one kind does not compile, like any other ill-typed call.

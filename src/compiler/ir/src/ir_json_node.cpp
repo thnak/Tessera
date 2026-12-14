@@ -164,6 +164,27 @@ JsonValue expr_to_json(const Expr* expr) {
             json.set("value", expr_to_json(operand(*expr, 1)));
         }
         break;
+    case ExprKind::ListMap:
+        // Issue #1533: `list.map(item => <value>)`. `item` is the name the element expression
+        // binds; `index` is written only when the arrow names one.
+        json.set("kind", JsonValue::string("listMap"));
+        json.set("item", JsonValue::string(expr->id));
+        if (!expr->id2.empty()) {
+            json.set("index", JsonValue::string(expr->id2));
+        }
+        json.set("list", expr_to_json(operand(*expr, 0)));
+        json.set("value", expr_to_json(operand(*expr, 1)));
+        break;
+    case ExprKind::ListReduce:
+        // Issue #1533: `list.reduce((acc, item) => <value>, init)`. `acc` and `item` are the
+        // names the fold expression binds; `initial` is the initial value, `value` the fold.
+        json.set("kind", JsonValue::string("listReduce"));
+        json.set("acc", JsonValue::string(expr->id));
+        json.set("item", JsonValue::string(expr->id2));
+        json.set("list", expr_to_json(operand(*expr, 0)));
+        json.set("initial", expr_to_json(operand(*expr, 1)));
+        json.set("value", expr_to_json(operand(*expr, 2)));
+        break;
     case ExprKind::ListIndex:
         // Issue #1610 (ADR-134): `list[i]`. `field` is the optional member path read from the
         // element, `fallback` the value of an index outside the list.

@@ -13,14 +13,16 @@ namespace {
 bool is_rejected_array_method(std::string_view name) {
     // ADR-066 item 3 removed `filter` and `slice` from this list: both are pure and total, so they
     // lower to the `listFilter` and `listSlice` IR kinds. Issue #1625 removed `sort`, which lowers
-    // to `listSort` and returns a new list instead of mutating its receiver. The rest stay
-    // rejected, because each either mutates its receiver or has no total result type in v1.
-    // `includes` left it too: it is the total string form `s.includes(part)` (ADR-100), and the
-    // list form is the same call with the list as receiver (ADR-111).
+    // to `listSort` and returns a new list instead of mutating its receiver. Issue #1533 removed
+    // `reduce`, which lowers to `listReduce` with a required initial value (the value form of
+    // `.map` stays in the render-loop check below). `includes` left it too: it is the total string
+    // form `s.includes(part)` (ADR-100), and the list form is the same call with the list as
+    // receiver (ADR-111). The rest stay rejected, because each either mutates its receiver or has
+    // no total result type in v1.
     static constexpr std::string_view kMethods[] = {
-        "reduce",    "reduceRight", "forEach", "splice", "reverse", "concat", "find",
-        "findIndex", "some",        "every",   "flat",   "flatMap", "push",   "pop",
-        "shift",     "unshift",     "indexOf", "join",   "fill",    "at",
+        "reduceRight", "forEach", "splice", "reverse", "concat", "find", "findIndex", "some",
+        "every",       "flat",    "flatMap", "push",   "pop",    "shift", "unshift", "indexOf",
+        "join",        "fill",    "at",
     };
     for (const auto method : kMethods) {
         if (name == method) {
@@ -112,7 +114,7 @@ void Parser::check_call_rules(const Expr& call) {
     if (is_rejected_array_method(method)) {
         report("TESSERA_JSX_SUBSET_ARRAY_METHOD",
                "array method `." + method +
-                   "` is not supported; `.map`, `.filter`, `.slice` and "
+                   "` is not supported; `.map`, `.filter`, `.reduce`, `.slice` and "
                    "`.sort` are",
                call.span, "compute the list into a local, or do it in developer C++");
         return;
@@ -120,25 +122,34 @@ void Parser::check_call_rules(const Expr& call) {
     if (method != "map") {
         return;
     }
+    // Issue #1533: `.map` has two forms. A JSX element body is the render loop (subset 10.5) and
+    // keeps the key rule below; a pure value-expression body is the `listMap` value form and is
+    // accepted here, with its arity and purity checked at lowering (the same single-expression
+    // arrow rule a filter predicate follows). Anything else (a block body, a non-arrow callback)
+    // is the render-loop shape error.
     const auto shape_error = [&](const std::string& why) {
         report("TESSERA_JSX_SUBSET_CALL", "`.map` " + why, call.span,
-               "write `list.map((item, index) => (<Row key={item.id} />))`");
+               "write `list.map((item, index) => (<Row key={item.id} />))` in render position, "
+               "or `list.map(item => <value>)` in a value position");
     };
     const bool one_callback =
-        call.operands.size() == 2 && call.operands[1]->kind == ExprKind::Arrow;
+        call.operands.size() == 2 && call.operands[1] && call.operands[1]->kind == ExprKind::Arrow;
     if (!one_callback) {
         shape_error("takes exactly one arrow function");
         return;
     }
     const Expr& arrow = *call.operands[1];
-    if (arrow.params.empty() || arrow.params.size() > 2) {
-        shape_error("callback takes one or two parameters (item, optional index)");
-        return;
-    }
-    const bool element_body = !arrow.arrow_block_body && arrow.operands[0]->kind == ExprKind::Jsx &&
+    const bool element_body = !arrow.arrow_block_body && arrow.operands.size() == 1 &&
+                              arrow.operands[0] && arrow.operands[0]->kind == ExprKind::Jsx &&
+                              arrow.operands[0]->jsx != nullptr &&
                               arrow.operands[0]->jsx->kind == JsxKind::Element;
     if (!element_body) {
-        shape_error("callback body must be a single JSX element, not a block or another value");
+        // The value form: a single-expression pure arrow. Its parameter count (one or two) and
+        // its body's purity are lowering's named diagnostics, as for a filter predicate.
+        return;
+    }
+    if (arrow.params.empty() || arrow.params.size() > 2) {
+        shape_error("callback takes one or two parameters (item, optional index)");
         return;
     }
     if (!has_key_attribute(*arrow.operands[0]->jsx)) {

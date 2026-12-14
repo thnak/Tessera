@@ -32,9 +32,22 @@ std::string scalar_problem(const ValidationContext& context, const ComponentScop
     case ExprKind::ListSlice:
     case ExprKind::ListConcat:
     case ExprKind::ListSort:
+    case ExprKind::ListMap:
     case ExprKind::Record:
     case ExprKind::RecordUpdate:
         return "a key part is a scalar, not a list or a record";
+    case ExprKind::ListReduce:
+        // Issue #1533: a fold is a scalar when its initial value and fold are; checking the
+        // operands here keeps a list-valued fold out of a key, as for `list[i]` above.
+        for (std::size_t i = 1; i < expr.operands.size(); ++i) {
+            if (expr.operands[i]) {
+                if (std::string problem = scalar_problem(context, scope, *expr.operands[i]);
+                    !problem.empty()) {
+                    return problem;
+                }
+            }
+        }
+        return {};
     case ExprKind::ListIndex:
         // Issue #1610: an element read is a scalar when its fallback is (a record element's
         // fallback is a record value); the index is the only other part to check.

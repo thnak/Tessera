@@ -192,7 +192,8 @@ bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop
     // differ only for a derived source (issue #830): the former recurses to the ref that declares
     // the element type, the latter cannot resolve a `listFilter`'s synthesized id. Both agree for
     // a plain ref, so the recursive form covers every source the validator accepts.
-    const std::optional<std::string> source_type = loop_source_type(component, *loop.source);
+    const std::optional<std::string> source_type =
+        loop_source_type(component, *loop.source, records);
     if (!source_type) {
         const bool observable = source_ref->id.rfind("obs::", 0) == 0;
         return fail(error, "the list source `" + source_ref->id +

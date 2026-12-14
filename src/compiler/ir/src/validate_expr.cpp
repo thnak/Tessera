@@ -270,6 +270,70 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
             require_expr(context, scope, locals, part.get(), where, "a concat part");
         }
         break;
+    case ExprKind::ListMap: {
+        // Issue #1533: `list.map(item => <value>)` in a value position. Like a filter's item, the
+        // bindings are an expression scope: the list is validated with the outer locals and the
+        // element expression with `id` (and `id2`, the index, when named) bound. The two names
+        // must differ, or the index would shadow the item.
+        if (expr->id.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a list map needs an item name", where);
+        }
+        if (!expr->id2.empty() && expr->id2 == expr->id) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "a list map's item and index are distinct names", where);
+        }
+        if (expr->operands.size() != 2) {
+            context.report("TESSERA_IR_MALFORMED", "a list map needs 2 operand(s)", where);
+        }
+        if (!expr->operands.empty() && expr->operands[0]) {
+            require_expr(context, scope, locals, expr->operands[0].get(), where, "an operand");
+        }
+        if (expr->operands.size() == 2 && !expr->id.empty() && expr->operands[1]) {
+            LocalNames inner = locals;
+            inner.push_back(expr->id);
+            if (!expr->id2.empty()) {
+                inner.push_back(expr->id2);
+            }
+            require_expr(context, scope, inner, expr->operands[1].get(), where,
+                         "a map element");
+        }
+        break;
+    }
+    case ExprKind::ListReduce: {
+        // Issue #1533: `list.reduce((acc, item) => <value>, init)`. The list and the initial
+        // value are validated with the outer locals; the fold expression with `id` (the
+        // accumulator) and `id2` (the item) bound, which must be distinct names. There is no
+        // index binding: the IR carries two binding fields, so a three-parameter arrow is
+        // rejected at lowering.
+        if (expr->id.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a list reduce needs an accumulator name",
+                           where);
+        }
+        if (expr->id2.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a list reduce needs an item name", where);
+        }
+        if (!expr->id.empty() && !expr->id2.empty() && expr->id2 == expr->id) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "a list reduce's accumulator and item are distinct names", where);
+        }
+        if (expr->operands.size() != 3) {
+            context.report("TESSERA_IR_MALFORMED", "a list reduce needs 3 operand(s)", where);
+        }
+        for (std::size_t i = 0; i < expr->operands.size() && i < 2; ++i) {
+            if (expr->operands[i]) {
+                require_expr(context, scope, locals, expr->operands[i].get(), where,
+                             i == 0 ? "an operand" : "a reduce initial value");
+            }
+        }
+        if (expr->operands.size() == 3 && !expr->id.empty() && !expr->id2.empty() &&
+            expr->operands[2]) {
+            LocalNames inner = locals;
+            inner.push_back(expr->id);
+            inner.push_back(expr->id2);
+            require_expr(context, scope, inner, expr->operands[2].get(), where, "a reduce fold");
+        }
+        break;
+    }
     case ExprKind::ListSort: {
         // Issue #1625: `list.sort(...)`. `op` is the mode: `default` takes only the list, `key`
         // binds one name for the key expression, and `less` binds two for the predicate. Like a

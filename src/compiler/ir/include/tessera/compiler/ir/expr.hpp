@@ -14,8 +14,10 @@ namespace tessera::compiler::ir {
 //
 // `OptionalField` and `Coalesce` are the two additive kinds of ADR-066 item 1 (`a?.b` and `a ?? b`
 // over an `optional<T>`). `ListFilter`, `ListSlice` and `RecordUpdate` are the three of ADR-066
-// item 3. All five are optional in the format: a module that writes none of them is byte-identical
-// to the IR before them, so `irVersion` stays 1 (ir-v1-expr.md section 12).
+// item 3. `ListMap` and `ListReduce` (issue #1533) are the value forms of the array methods that
+// already exist in render position. All of them are optional in the format: a module that writes
+// none of them is byte-identical to the IR before them, so `irVersion` stays 1 (ir-v1-expr.md
+// section 12).
 enum class ExprKind : std::uint8_t {
     Literal,
     Ref,
@@ -62,6 +64,17 @@ enum class ExprKind : std::uint8_t {
     // element (or the member) when the index is in range and the fallback otherwise, so the read
     // is total.
     ListIndex,
+    // `list.map(item => <value>)` in a value position (issue #1533): `operands[0]` is the list,
+    // `id` binds the item, `id2` binds the index (empty when the arrow takes only the item) and
+    // `operands[1]` is the pure element expression. The result is a list whose element type is the
+    // element expression's type. A JSX-returning `.map` is the render loop, not this kind.
+    ListMap,
+    // `list.reduce((acc, item) => <value>, init)` (issue #1533): `operands[0]` is the list,
+    // `operands[1]` the initial value and `operands[2]` the pure fold expression. `id` binds the
+    // accumulator and `id2` the item: the IR carries two binding fields, so a third (index)
+    // parameter is rejected at lowering. The result is the fold expression's type; an empty list
+    // yields the initial value. The initial argument is required (no JS no-init overload).
+    ListReduce,
 };
 
 struct Null {};
@@ -91,8 +104,10 @@ struct RecordField {
 struct Expr {
     ExprKind kind = ExprKind::Literal;
     LiteralValue literal; // Literal
-    std::string id;  // Ref: reference id; Call: callee; ListSort: first binding; ListIndex: path
-    std::string id2; // ListSort: second comparator binding (`"less"` only)
+    std::string id;  // Ref: reference id; Call: callee; ListSort/ListMap: first binding; ListIndex:
+                     // path; ListReduce: the accumulator binding
+    std::string id2; // ListSort: second comparator binding (`"less"` only); ListMap: the index
+                     // binding; ListReduce: the item binding
     std::string op;  // Binary, Unary; ListSort: mode
     std::vector<ExprPtr> operands;   // Binary, Unary, Conditional, Call
     std::vector<TemplatePart> parts; // Template
@@ -142,6 +157,16 @@ ExprPtr make_list_sort(ExprPtr list, std::string mode, std::string item, std::st
 // list and an optional dotted member path read from the element.
 ExprPtr make_list_index(ExprPtr list, ExprPtr index, ExprPtr fallback, std::string path = {});
 
+// `list.map(item => <value>)` in a value position (issue #1533): the list, the item and index
+// binding names (the index binding empty when the arrow takes only the item) and the pure element
+// expression. The result's element type is the element expression's type.
+ExprPtr make_list_map(ExprPtr list, std::string item, std::string index, ExprPtr value);
+
+// `list.reduce((acc, item) => <value>, init)` (issue #1533): the list, the accumulator and item
+// binding names, the initial value and the pure fold expression, in source order.
+ExprPtr make_list_reduce(ExprPtr list, std::string acc, std::string item, ExprPtr initial,
+                         ExprPtr value);
+
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);
 
@@ -149,15 +174,15 @@ TemplatePart text_part(std::string text);
 TemplatePart expr_part(ExprPtr expr);
 
 // docs/specs/ir-v1-expr.md section 5: the source a `loop` may repeat over. It is a list `Ref`, or a
-// `listFilter`/`listSlice`/`listSort` whose own list is (recursively) an allowed source; the
-// element type of a derived list is the element type of its innermost list, so the rule is one
-// recursion. Anything else (a literal, a call, a record update, a `binary`) is not a source. The
-// IR validator and codegen share this one predicate so an accepted module and a runnable module
-// cannot disagree.
+// `listFilter`/`listSlice`/`listSort`/`listMap` whose own list is (recursively) an allowed source;
+// `listFilter`/`listSlice`/`listSort` keep the innermost list's element type. Anything else (a
+// literal, a call, a record update, a `binary`, a `listReduce`) is not a source. The IR validator
+// and codegen share this one predicate so an accepted module and a runnable module cannot disagree.
 [[nodiscard]] bool is_list_source(const Expr& expr);
 
 // The innermost `Ref` of an allowed list source: the ref itself, or the ref under any number of
-// `listFilter`/`listSlice`/`listSort` wrappers. Null when `expr` is not an allowed list source.
+// `listFilter`/`listSlice`/`listSort`/`listMap` wrappers. Null when `expr` is not an allowed list
+// source.
 [[nodiscard]] const Expr* list_source_ref(const Expr& expr);
 
 } // namespace tessera::compiler::ir

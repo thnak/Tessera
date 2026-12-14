@@ -220,6 +220,100 @@ void test_then_by_nests_stable_sorts() {
     check(text.find("\"item\":\"b\"") != std::string::npos, "the secondary binding: " + text);
 }
 
+// Issue #1533: the value forms. A pure-expression `.map` body lowers to `listMap` (next to the
+// render form, which stays a dynamic list loop), and `.reduce` to `listReduce`.
+void test_map_lowers_to_list_map() {
+    const auto fixture = parse(component_with_list_handler("    setItems(rows.map(r => r));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("listMap") != std::string::npos ||
+              text.find("\"kind\":\"listMap\"") != std::string::npos,
+          "the value is a list map: " + text);
+    check(text.find("\"loop\"") == std::string::npos,
+          "a value map is not a render loop: " + text);
+}
+
+void test_map_with_index_lowers_to_list_map() {
+    const auto fixture =
+        parse("function A({ rows }: { rows: int[] }) {\n"
+              "  const [items, setItems] = useState<int[]>([]);\n"
+              "  const act = () => { setItems(rows.map((r, i) => i)); };\n"
+              "  return <View onClick={act} />;\n"
+              "}");
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"kind\":\"listMap\"") != std::string::npos &&
+              text.find("\"index\":\"i\"") != std::string::npos,
+          "the index binding rides the map: " + text);
+}
+
+void test_reduce_lowers_to_list_reduce() {
+    const auto fixture = parse(
+        "function A({ rows }: { rows: int[] }) {\n"
+        "  const [total, setTotal] = useState<int>(0);\n"
+        "  const act = () => { setTotal(rows.reduce((sum, x) => sum + x, 0)); };\n"
+        "  return <View onClick={act} />;\n"
+        "}");
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"kind\":\"listReduce\"") != std::string::npos,
+          "the value is a list reduce: " + text);
+    check(text.find("\"acc\":\"sum\"") != std::string::npos &&
+              text.find("\"item\":\"x\"") != std::string::npos,
+          "the accumulator and item bindings ride the reduce: " + text);
+}
+
+void test_reduce_without_initial_is_rejected() {
+    // The one-argument form (JS's no-init overload) is rejected at lowering: the subset requires
+    // the initial value, so an empty list reduces to it rather than throwing.
+    const auto fixture = parse_raw(
+        "function A({ rows }: { rows: string[] }) {\n"
+        "  const [items, setItems] = useState<string[]>([]);\n"
+        "  const act = () => { setItems(rows.reduce(r => r)); };\n"
+        "  return <View onClick={act} />;\n"
+        "}");
+    const auto lowered = lower(*fixture);
+    check(!lowered.has_value(), "a one-argument reduce is rejected");
+}
+
+void test_reduce_with_index_is_rejected() {
+    // The subset is two bindings (acc, item); a third (index) parameter is rejected by name in
+    // lowering, because the IR carries two binding fields.
+    const auto fixture = parse_raw(
+        "function A({ rows }: { rows: int[] }) {\n"
+        "  const [total, setTotal] = useState<int>(0);\n"
+        "  const act = () => { setTotal(rows.reduce((sum, x, i) => sum + x, 0)); };\n"
+        "  return <View onClick={act} />;\n"
+        "}");
+    const auto lowered = lower(*fixture);
+    check(!lowered.has_value(), "a three-parameter reduce is rejected");
+}
+
+void test_map_with_setter_body_is_rejected() {
+    // Purity is inherited from expression lowering: a setter call is not a pure value expression,
+    // so the map body fails by name on `lower_expr`, exactly as a filter predicate's would.
+    const auto fixture = parse_raw(
+        "function A({ rows }: { rows: string[] }) {\n"
+        "  const [items, setItems] = useState<string[]>([]);\n"
+        "  const act = () => { setItems(rows.map(r => setItems([r]))); };\n"
+        "  return <View onClick={act} />;\n"
+        "}");
+    const auto lowered = lower(*fixture);
+    check(!lowered.has_value(), "an impure (setter) map body is rejected");
+}
+
 void test_unknown_method_is_rejected() {
     // `reverse` mutates its receiver, so it has no pure IR form.
     const auto parsed =
@@ -246,6 +340,12 @@ int main() {
     test_sort_comparator_must_be_an_expression();
     test_compare_lowers_to_a_call();
     test_then_by_nests_stable_sorts();
+    test_map_lowers_to_list_map();
+    test_map_with_index_lowers_to_list_map();
+    test_reduce_lowers_to_list_reduce();
+    test_reduce_without_initial_is_rejected();
+    test_reduce_with_index_is_rejected();
+    test_map_with_setter_body_is_rejected();
     test_unknown_method_is_rejected();
     return finish("lowering list ops tests");
 }
