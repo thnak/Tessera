@@ -126,8 +126,9 @@ RHI versioning and capabilities (ADR-049):
   `front_face`, `topology`), `RenderTargetDesc::depth_attachment`/`depth_clear`, `RenderTarget::has_depth()`,
   `MemoryCategory::Model3D` (appended after `Other`), the defaulted `bind_index_buffer`/`draw_indexed`
   commands and `Device::draw3d_capabilities()` (all-false default). Every field defaults to the pre-1.28
-  behaviour; the null backend records and validates it through the opt-in `create_null_3d_device`, and
-  Vulkan/WebGPU/Metal/D3D12 refuse depth requests at creation until their 3D slices land.
+  behaviour; the null backend records and validates it through the opt-in `create_null_3d_device`. Vulkan
+  implements it (ADR-099 slice 3, [`viewer3d.md`](../viewer3d.md) section 16); WebGPU/Metal/D3D12 refuse
+  depth requests at creation until their 3D slices land.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU
