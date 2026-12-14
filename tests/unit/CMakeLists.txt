@@ -4799,6 +4799,12 @@ add_executable(ir_eval_handler_control_tests ir_eval_handler_control_tests.cpp)
 target_link_libraries(ir_eval_handler_control_tests PRIVATE tessera_ir_eval)
 add_test(NAME ir_eval_handler_control COMMAND ir_eval_handler_control_tests)
 
+# Issue #1533 slice D: the folded block-memo conditional in the evaluator (branch selection,
+# guard chains, budget steps of a folded memo read).
+add_executable(ir_eval_block_memo_tests ir_eval_block_memo_tests.cpp)
+target_link_libraries(ir_eval_block_memo_tests PRIVATE tessera_ir_eval)
+add_test(NAME ir_eval_block_memo COMMAND ir_eval_block_memo_tests)
+
 # ADR-051 slice 5: record values in the evaluator. Split out of ir_eval_tests.cpp when that file
 # crossed the 500-line hard limit.
 add_executable(ir_eval_record_tests
