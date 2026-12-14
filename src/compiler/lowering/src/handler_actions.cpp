@@ -199,8 +199,12 @@ std::optional<ir::Action> lower_callback_call(HookState& state, const jsx::Expr&
 //     new kind.
 //   * `const x = <PureExpr>;` is a local, inlined at each use exactly as a component-level `const`
 //     is (decision 8), so it produces no action at all.
-//   * an early `return;` ends the list it appears in. A `return` with a value is only meaningful in
-//     a preview body, which `lower_preview` handles separately.
+//   * an early `return;` (issue #1533) is a `Return` action: it ends the handler wherever it
+//     stands, including inside a loop body, which the old list truncation could not express. A
+//     `return` with a value is only meaningful in a preview body, which `lower_preview` handles
+//     separately.
+//   * a `break;`/`continue;` (issue #1533) is the matching jump action, valid only in a loop
+//     body; `lower_jump_action` (handler_loop.cpp) owns the placement rules.
 std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arrow,
                                          std::size_t count) {
     std::vector<ir::Action> actions;
@@ -220,13 +224,26 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
     // chain is not async, so the flag is off while its body is lowered.
     const bool outer_async = state.in_async_effect;
     state.in_async_effect = arrow.is_async;
+    // Issue #1533: the same fact spelled for the jump lowering, and the loop depth resets at
+    // every arrow (a nested arrow's jumps bind its own loops, never the enclosing handler's).
+    const bool outer_async_handler = state.in_async_handler;
+    state.in_async_handler = arrow.is_async;
+    const std::size_t outer_loops = state.loop_depth;
+    state.loop_depth = 0;
     struct RestoreAsync {
         HookState& state;
         bool value;
+        bool handler_value;
+        std::size_t loops;
         ~RestoreAsync() {
             state.in_async_effect = value;
+            state.in_async_handler = handler_value;
+            state.loop_depth = loops;
         }
-    } restore_async{.state = state, .value = outer_async};
+    } restore_async{.state = state,
+                    .value = outer_async,
+                    .handler_value = outer_async_handler,
+                    .loops = outer_loops};
     for (std::size_t i = 0; i < count; ++i) {
         const jsx::Expr* statement_ptr = arrow.operands[i].get();
         if (statement_ptr == nullptr) {
@@ -280,17 +297,24 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                                       : std::nullopt);
             continue;
         }
-        // An early `return;` ends the list. A value is only allowed in a preview body, which
-        // `lower_preview` handles; here it would have nowhere to go.
+        // Issue #1533: an early `return;` is a `Return` action wherever it stands; statements
+        // after it in this list are unreachable, exactly as in TSX and in the generated C++.
         if (statement_ptr->kind == jsx::ExprKind::Return) {
-            if (!statement_ptr->operands.empty()) {
-                fail_hook(
-                    state, "TESSERA_IR_UNSUPPORTED",
-                    "`return <value>` is only allowed as the last statement of a preview body",
-                    statement_ptr->span, "write `return;` to leave the handler early");
+            std::optional<ir::Action> early = lower_return_action(state, *statement_ptr);
+            if (state.error || !early) {
                 return actions;
             }
-            break;
+            actions.push_back(std::move(*early));
+            continue;
+        }
+        // Issue #1533: `break;`/`continue;` in a loop body.
+        if (statement_ptr->kind == jsx::ExprKind::BreakContinue) {
+            std::optional<ir::Action> jump = lower_jump_action(state, *statement_ptr);
+            if (state.error || !jump) {
+                return actions;
+            }
+            actions.push_back(std::move(*jump));
+            continue;
         }
         // ADR-124: `svc.m(a).then(...).catch(...)` as one `Try` over awaited steps.
         if (is_chain_call(*statement_ptr)) {

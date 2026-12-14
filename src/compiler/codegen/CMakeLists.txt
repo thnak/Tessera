@@ -12,6 +12,7 @@ add_library(tessera_codegen STATIC
     src/emit_locator_ids.cpp
     src/scaffold.cpp
     src/emit_component.cpp
+    src/emit_handler_body.cpp
     src/emit_collect_instances.cpp
     src/emit_composition.cpp
     src/emit_slots.cpp

@@ -13,6 +13,8 @@ namespace tessera::compiler::rules {
 namespace {
 
 using arrow_detail::check_async_handler;
+using arrow_detail::count_async_slot;
+using arrow_detail::holds_jump_or_return;
 using arrow_detail::is_await_sleep;
 using arrow_detail::is_awaited_service_call;
 using arrow_detail::is_clock_call;
@@ -133,6 +135,8 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
 // Spec 9.2, extended by ADR-066 item 2: a handler body may also hold `if`/`else`, `const` and an
 // early `return;`, as lowering accepts; another body is still `TESSERA_REACT_BIND_MISSING`. Issue
 // #1705 adds the ternary statement of `is_setter_call`, so both passes name the same statements.
+// Issue #1533 adds the loop jumps: a `break`/`continue` statement is a handler statement (the
+// parser bound it to a loop), and a bare `return` is one wherever it stands, loop body included.
 bool is_handler_statement(const Context& ctx, const Expr& statement);
 
 // The statements of one `if`/`else` branch, which are handler statements too. An `else if` nests an
@@ -174,9 +178,13 @@ bool is_handler_statement(const Context& ctx, const Expr& statement) {
                statement.array_pattern.empty();
     }
     if (statement.kind == ExprKind::Return) {
-        // An early `return;` ends the body. A value is a preview-body return, which
+        // An early `return;` ends the handler. A value is a preview-body return, which
         // `check_preview_body` handles separately.
         return statement.operands.empty();
+    }
+    if (statement.kind == ExprKind::BreakContinue) {
+        // Issue #1533: the parser bound the jump to its loop; the classification only accepts it.
+        return true;
     }
     return is_setter_call(ctx, statement);
 }
@@ -188,88 +196,6 @@ bool is_setter_only(const Context& ctx, const Expr& arrow) {
                                                       return statement &&
                                                              is_handler_statement(ctx, *statement);
                                                   });
-}
-
-// Spec 9.3: the body of a native handler is its preview body: setter calls and animated `.set(...)`
-// calls, then optionally a final `return <PureExpr>;`. Neither finding stops code generation, so
-// both are warnings; lowering gives such a handler no preview.
-void check_preview_body(Context& ctx, const jsx::Statement& statement) {
-    const Expr& arrow = *statement.init;
-    const std::string name = statement.names.empty() ? std::string() : statement.names[0];
-    if (arrow.operands.empty()) {
-        ctx.warning("TESSERA_REACT_NO_PREVIEW_BODY",
-                    "native handler `" + name +
-                        "` has an empty body, so the designer does nothing for its event",
-                    statement.span,
-                    "write the preview body: setter calls, and optionally a final `return`");
-        return;
-    }
-    std::size_t count = arrow.operands.size();
-    if (arrow.operands.back()->kind == ExprKind::Return) {
-        --count;
-    }
-    const bool in_rules =
-        std::all_of(arrow.operands.begin(), arrow.operands.begin() + static_cast<long>(count),
-                    [&](const jsx::ExprPtr& body) { return is_handler_statement(ctx, *body); });
-    if (!in_rules) {
-        ctx.warning("TESSERA_REACT_PREVIEW_BODY",
-                    "the body of native handler `" + name +
-                        "` is not a preview body, so the designer does nothing for its event",
-                    statement.span,
-                    "keep only setter calls and a final `return <expression>;`; the C++ in "
-                    "the protected region is the real behavior");
-    }
-}
-
-// ADR-124: each async handler or chain owns one slot of its component; the bound is 8.
-void count_async_slot(Context& ctx, const Expr& arrow) {
-    if (!uses_async(arrow)) {
-        return;
-    }
-    if (++ctx.out.async_slots == kMaxAsyncSlots + 1) {
-        ctx.error("TESSERA_JSX_ASYNC_DEPTH",
-                  "a component has more than " + std::to_string(kMaxAsyncSlots) +
-                      " async handlers or chains",
-                  arrow.span, "move the logic into a `bind::` method");
-    }
-}
-
-void classify_declared_arrow(Context& ctx, const jsx::Statement& statement) {
-    const Expr& arrow = *statement.init;
-    if (arrow.is_async && !statement.bind_id.empty()) {
-        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
-                  "an async handler is an inline body: a native `bind::` region cannot hold an "
-                  "`await`",
-                  statement.span, "remove the `bind::` annotation");
-    }
-    if (!statement.bind_id.empty()) {
-        add_arrow(ctx, arrow, ArrowRole::NativeHandler, statement.bind_id);
-        check_preview_body(ctx, statement);
-    } else if (arrow.is_async || uses_async(arrow) ? is_handler_body(ctx, arrow)
-                                                   : is_setter_only(ctx, arrow)) {
-        add_arrow(ctx, arrow, ArrowRole::InlineHandler);
-        count_async_slot(ctx, arrow);
-        check_async_handler(ctx, arrow);
-    } else if (arrow.is_async) {
-        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
-                  "this async handler body is not made of setter calls, `await`, `try` and "
-                  "chains of async service calls",
-                  statement.span,
-                  "an `await` in a `catch` or `finally` body, a loop or a promise helper is not "
-                  "supported");
-        add_arrow(ctx, arrow, ArrowRole::Other);
-    } else {
-        const std::string name = statement.names.empty() ? std::string() : statement.names[0];
-        ctx.error(
-            "TESSERA_REACT_BIND_MISSING",
-            "handler `" + name +
-                "` has no `// Note: bind::<id>` annotation and its body is not made of setter "
-                "calls, service calls and conditional calls only",
-            statement.span,
-            "add `// Note: bind::<id>` on the line before it, or reduce the body to setter "
-            "calls and conditional calls");
-        add_arrow(ctx, arrow, ArrowRole::Other);
-    }
 }
 
 // The return of an effect body: only `return () => ...;` as the last statement is a cleanup.
@@ -362,7 +288,24 @@ bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
 void check_async_effect(Context& ctx, const EffectInfo& effect) {
     constexpr std::string_view kShape =
         "an async effect body is setter, dispatch, service and timer calls and `await sleep(ms)`";
-    if (!effect.bind_id.empty()) {
+    // Issue #1533: a jump or a bare early return in an async effect is named here (the step
+    // splitter owns the body); it is not the cleanup form, so `TESSERA_REACT_EFFECT_RETURN`
+    // would misname it. A valued return keeps that code below, as does the cleanup arrow the
+    // checker already claimed (the final statement is a return by design there).
+    const bool jumps =
+        effect.body != nullptr &&
+        std::any_of(effect.body->operands.begin(), effect.body->operands.end(),
+                    [&effect](const jsx::ExprPtr& s) {
+                        return s && holds_jump_or_return(*s) &&
+                               !(effect.cleanup != nullptr && s->kind == ExprKind::Return &&
+                                 !s->operands.empty());
+                    });
+    if (jumps) {
+        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
+                  "an async effect body holds a `break`, `continue` or early `return;`: a step "
+                  "boundary owns the body, so a jump cannot be placed",
+                  effect.body->span, "guard the statements after the jump with `if` instead");
+    } else if (!effect.bind_id.empty()) {
         ctx.error("TESSERA_JSX_SUBSET_ASYNC", "an async effect has no `bind::` region",
                   effect.body->span, std::string(kShape));
     } else if (effect.cleanup != nullptr) {

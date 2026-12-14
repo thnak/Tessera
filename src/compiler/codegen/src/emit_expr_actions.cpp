@@ -194,6 +194,10 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         body += "prevent_default_requested_ = true;\n";
         return true;
     }
+    // Issue #1533: the loop jumps and the early return (emit_control.cpp).
+    if (emit_jump_action(action, body)) {
+        return true;
+    }
     // ADR-066 item 4: a `dispatch({ type: "x" })` runs the handler the reducer's dispatch table
     // maps that literal to. Which handler it is decided at generation time, so there is no run-time
     // lookup and no payload: the generated call is the case's own method.
@@ -458,6 +462,18 @@ std::optional<std::string> emit_actions(std::span<const ir::Action> actions,
         std::string one;
         if (!emit_one_action(action, component, params, records, one, error)) {
             return std::nullopt;
+        }
+        // Issue #1533: a guarded jump is the jump under its `if`, never a skipped fall-through.
+        if ((action.kind == ir::ActionKind::Break || action.kind == ir::ActionKind::Continue) &&
+            action.guard) {
+            const ExprEmission jump_guard =
+                emit_expr(*action.guard, component, payload_field_locals(params));
+            if (!jump_guard.error.empty()) {
+                error = jump_guard.error;
+                return std::nullopt;
+            }
+            body += "if (" + jump_guard.text + ") {\n" + one + "}\n";
+            continue;
         }
         if (!action.guard) {
             body += one;

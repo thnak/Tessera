@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// Control-flow actions as C++ statements: `If` (ADR-066 item 2) and `ForEach` (ADR-111 item 1).
+// Control-flow actions as C++ statements: `If` (ADR-066 item 2), `ForEach` (ADR-111 item 1) and
+// the loop jumps / early return (issue #1533). Split from `emit_expr_actions.cpp` at the
+// file-size limit, so the jumps live with the loop that consumes them.
 // Split from `emit_expr_actions.cpp`, which reached the file-size limit.
 
 #include "codegen_internal.hpp"
@@ -14,6 +16,26 @@ namespace tessera::compiler::codegen::internal {
 using plan_detail::list_element_type;
 using plan_detail::loop_source_type;
 using plan_detail::reserved_loop_local;
+
+bool emit_jump_action(const ir::Action& action, std::string& body) {
+    // Issue #1533: a loop jump is the real C++ jump of the generated `for`; the validator has
+    // already placed it inside that loop (never in a try, never in an async body). An early
+    // return jumps to the handler trailer label the sync emitter writes after the body, so the
+    // effect flush and the schedule below it still run exactly once.
+    if (action.kind == ir::ActionKind::Break) {
+        body += "break;\n";
+        return true;
+    }
+    if (action.kind == ir::ActionKind::Continue) {
+        body += "continue;\n";
+        return true;
+    }
+    if (action.kind == ir::ActionKind::Return) {
+        body += "goto tessera_return;\n";
+        return true;
+    }
+    return false;
+}
 
 bool emit_control_action(const ir::Action& action, const ir::Component& component,
                          std::span<const ir::Param> params, std::span<const ir::RecordType> records,

@@ -59,6 +59,10 @@ enum class ExprKind : std::uint8_t {
     // ADR-111 item 3: `...list` inside an array literal; `operands` = [the spread list]. Only the
     // array literal parser produces it, and only lowering of the array consumes it.
     Spread,
+    // Issue #1533: a `break;`/`continue;` in a handler loop body. `text` is the keyword, so one
+    // kind carries both jumps; lowering maps it to the `break`/`continue` IR actions. Only the
+    // unlabeled form parses, and only inside a `for...of` body (the parser's loop depth).
+    BreakContinue,
 };
 
 struct ParamBinding {

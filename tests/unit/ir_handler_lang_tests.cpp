@@ -110,6 +110,80 @@ void test_validation() {
         kMalformed);
 }
 
+// Issue #1533: jump placement is the validator's, with `TESSERA_IR_MALFORMED` throughout.
+void test_jump_validation() {
+    const auto simple = [](ir::ActionKind kind) {
+        ir::Action action;
+        action.kind = kind;
+        return action;
+    };
+    expect(
+        "a break inside a loop body",
+        [&simple](auto& m) {
+            ir::Action loop = for_each("it", ref("state::rows"));
+            loop.then_actions.clear();
+            loop.then_actions.push_back(simple(ir::ActionKind::Break));
+            add_loop(m, std::move(loop));
+        },
+        "");
+    expect(
+        "a break outside any loop",
+        [&simple](auto& m) {
+            ir::Handler handler;
+            handler.id = "handler::83";
+            handler.source = list(m).source;
+            handler.actions.push_back(simple(ir::ActionKind::Break));
+            list(m).handlers.push_back(std::move(handler));
+        },
+        kMalformed);
+    expect(
+        "a return at the top level of a sync handler",
+        [&simple](auto& m) {
+            ir::Handler handler;
+            handler.id = "handler::84";
+            handler.source = list(m).source;
+            handler.actions.push_back(simple(ir::ActionKind::Return));
+            list(m).handlers.push_back(std::move(handler));
+        },
+        "");
+    expect(
+        "a guarded return",
+        [&simple](auto& m) {
+            ir::Handler handler;
+            handler.id = "handler::85";
+            handler.source = list(m).source;
+            ir::Action early = simple(ir::ActionKind::Return);
+            early.guard = ir::make_literal(true);
+            handler.actions.push_back(std::move(early));
+            list(m).handlers.push_back(std::move(handler));
+        },
+        kMalformed);
+    expect(
+        "a break inside a try",
+        [&simple](auto& m) {
+            ir::Action loop = for_each("it", ref("state::rows"));
+            ir::Action attempt;
+            attempt.kind = ir::ActionKind::Try;
+            attempt.has_catch = true;
+            attempt.then_actions.push_back(simple(ir::ActionKind::Break));
+            loop.then_actions.clear();
+            loop.then_actions.push_back(std::move(attempt));
+            add_loop(m, std::move(loop));
+        },
+        std::string(kMalformed) + kUnsupported);
+    expect(
+        "a return in an async handler",
+        [&simple](auto& m) {
+            ir::Handler handler;
+            handler.id = "handler::86";
+            handler.async = true;
+            handler.source = list(m).source;
+            handler.actions.push_back(simple(ir::ActionKind::Return));
+            list(m).handlers.push_back(std::move(handler));
+        },
+        std::string(kMalformed) + kMalformed);
+}
+
 void test_json() {
     ir::IrModule module = make_valid_module();
     add_loop(module, for_each("it", ref("state::rows")));
@@ -196,6 +270,7 @@ void test_evaluator() {
 
 int main() {
     test_validation();
+    test_jump_validation();
     test_json();
     test_evaluator();
     return finish("ir handler lang tests");

@@ -63,6 +63,12 @@ struct HookState {
     // ADR-104 decision 2: true while the body of an async effect is lowered, the only place an
     // `await` is a statement.
     bool in_async_effect = false;
+    // Issue #1533: `for...of` bodies being lowered in the current handler. A `break`/`continue`
+    // is valid only at depth > 0 (the parser enforces the same rule); the depth also tells the
+    // jump lowering whether a `try` boundary or an async body stands between the jump and its
+    // loop, which are named rejections there.
+    std::size_t loop_depth = 0;
+    bool in_async_handler = false;
     // Issue #1610: the states lowered so far, so an index read in a hook knows a state list's
     // element type. Null outside `lower_hooks`.
     const std::vector<ir::State>* states_view = nullptr;

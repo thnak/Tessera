@@ -123,4 +123,25 @@ static bool is_try_body_statement(const Context& ctx, const Expr& statement, boo
     return is_try_statement(ctx, statement) || handler_statement(ctx, statement);
 }
 
+bool holds_jump_or_return(const Expr& statement) {
+    if (statement.kind == ExprKind::BreakContinue || statement.kind == ExprKind::Return) {
+        return true;
+    }
+    return std::any_of(
+        statement.operands.begin(), statement.operands.end(),
+        [](const jsx::ExprPtr& child) { return child && holds_jump_or_return(*child); });
+}
+
+void count_async_slot(Context& ctx, const Expr& arrow) {
+    if (!uses_async(arrow)) {
+        return;
+    }
+    if (++ctx.out.async_slots == kMaxAsyncSlots + 1) {
+        ctx.error("TESSERA_JSX_ASYNC_DEPTH",
+                  "a component has more than " + std::to_string(kMaxAsyncSlots) +
+                      " async handlers or chains",
+                  arrow.span, "move the logic into a `bind::` method");
+    }
+}
+
 } // namespace tessera::compiler::rules::arrow_detail

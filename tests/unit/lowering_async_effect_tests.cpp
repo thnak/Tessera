@@ -132,6 +132,13 @@ void test_the_body_is_constrained() {
     expect_rejected(
         "  useAsyncEffect(async () => { setStage(1); return () => setStage(0); }, []);\n",
         "TESSERA_REACT_EFFECT_RETURN", "an async effect with a cleanup");
+    // Issue #1533: a jump or a bare early return in an async effect is named by the async code,
+    // not by the effect-return one (it is not a cleanup form).
+    expect_rejected("  useAsyncEffect(async () => { return; }, []);\n", "TESSERA_JSX_SUBSET_ASYNC",
+                    "a bare early return in an async effect");
+    expect_rejected(
+        "  useAsyncEffect(async () => { for (const x of [stage]) { break; } }, [stage]);\n",
+        "TESSERA_JSX_SUBSET_ASYNC", "a break in an async effect loop");
     expect_rejected("  useAsyncEffect(() => { setStage(1); }, []);\n", "TESSERA_REACT_HOOK_ARG",
                     "useAsyncEffect with a callback that is not async");
     // The annotation pairs with a `useEffect` call by name, so it cannot bind `useAsyncEffect`: a

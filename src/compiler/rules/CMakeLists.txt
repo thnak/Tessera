@@ -5,6 +5,7 @@
 add_library(tessera_react_rules STATIC
     src/analyze.cpp
     src/arrows.cpp
+    src/arrows_declared.cpp
     src/async_handler.cpp
     src/async_join.cpp
     src/arrows_effects.cpp

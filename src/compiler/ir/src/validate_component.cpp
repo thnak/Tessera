@@ -269,6 +269,15 @@ void ComponentChecker::check_handlers() {
             locals.push_back(param.name);
             validate_type(context, param.type, handler.source);
         }
+        // Issue #1533: a jump context starts at loop depth zero per handler; an async effect's
+        // handler forbids jumps outright (any jump inside it is malformed), as does a marked
+        // async handler. The try flag is threaded by `validate_actions` itself.
+        context.jump_loop_depth = 0;
+        context.jump_in_try = false;
+        context.jump_async =
+            handler.async || std::ranges::any_of(component.effects, [&](const Effect& effect) {
+                return effect.async && effect.handler == handler.id;
+            });
         validate_actions(context, scope, locals, handler.actions, handler.source);
     }
 }

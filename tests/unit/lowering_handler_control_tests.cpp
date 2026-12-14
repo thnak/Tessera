@@ -41,8 +41,9 @@ std::string expected(std::string_view actions) {
 }
 
 void test_if_with_early_return() {
-    // The corpus fixture's shape: an `if` whose branch is a bare `return;`. The branch is empty
-    // because the return ends it, and the statement after the `if` still runs.
+    // The corpus fixture's shape: an `if` whose branch is a bare `return;`. Issue #1533: the
+    // return is a `Return` action in the branch, and the statement after the `if` still lowers
+    // (it is unreachable when the branch is taken, exactly as TSX and the generated C++).
     const auto fixture = parse(component_with_handler("    if (disabled) {\n"
                                                       "      return;\n"
                                                       "    }\n"
@@ -53,7 +54,7 @@ void test_if_with_early_return() {
         return;
     }
     check_eq(describe(*lowered),
-             expected("  if {\"kind\":\"ref\",\"id\":\"prop::disabled\"} then []\n"
+             expected("  if {\"kind\":\"ref\",\"id\":\"prop::disabled\"} then [return; ]\n"
                       "  set state::busy = "
                       "{\"kind\":\"unary\",\"op\":\"!\",\"value\":{\"kind\":\"ref\","
                       "\"id\":\"state::busy\"}}\n"),

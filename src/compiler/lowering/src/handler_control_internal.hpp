@@ -161,6 +161,17 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
 [[nodiscard]] std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
                                                    const jsx::Expr& arrow, ComponentNames& names);
 
+// Issue #1533: a `break`/`continue` statement as the matching jump action, checked against the
+// loop depth and the async/try context `HookState` carries. Defined in `handler_loop.cpp`; shared
+// by the body walk and the branch walk, replacing the early-`return` truncation both had.
+[[nodiscard]] std::optional<ir::Action> lower_jump_action(HookState& state,
+                                                          const jsx::Expr& statement);
+
+// Issue #1533: a bare `return;` as the `Return` action. Null with no error when the statement is
+// not a bare return, so the caller keeps its other forms; a valued return reports here.
+[[nodiscard]] std::optional<ir::Action> lower_return_action(HookState& state,
+                                                            const jsx::Expr& statement);
+
 // The first `count` statements of `arrow` as actions, defined in `handler_actions.cpp`. The preview
 // body walk (in `handler_control.cpp`) reuses it, so a preview body and a handler body accept the
 // same statements.

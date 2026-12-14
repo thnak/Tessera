@@ -132,6 +132,68 @@ void unrun_is_not_a_failure(const fs::path& cli, const fs::path& dir) {
           "unrun click: the run still exits 0 with an unrun handler");
 }
 
+// Issue #1533 slice C through the tessera_tsx runner: a click handler with `break`/`continue`
+// and an early `return;` runs in the preview session and the scripted document reports the
+// final cells. Two clicks: each skips 2 and breaks at 4 (seen +2,total +4), and the guard
+// `total === 0` returns early only on the first click's read, so the label ends "done".
+void handler_control_clicks(const fs::path& cli, const fs::path& dir) {
+    const fs::path source = dir / "Control.tsx";
+    write_file(source, "export function Control(): Node {\n"
+                       "  const [items, setItems] = useState<int[]>([1, 2, 3, 4, 5]);\n"
+                       "  const [total, setTotal] = useState<int>(0);\n"
+                       "  const [seen, setSeen] = useState<int>(0);\n"
+                       "  const [label, setLabel] = useState<string>(\"idle\");\n"
+                       "  return (\n"
+                       "    <View>\n"
+                       "      <Text>{label}</Text>\n"
+                       "      <Button onClick={() => {\n"
+                       "        setLabel(\"running\");\n"
+                       "        for (const x of items) {\n"
+                       "          if (x === 2) { continue; }\n"
+                       "          if (x === 4) { break; }\n"
+                       "          setSeen(seen + 1);\n"
+                       "          setTotal(total + x);\n"
+                       "        }\n"
+                       "        if (total === 0) { return; }\n"
+                       "        setLabel(\"done\");\n"
+                       "      }}>Run</Button>\n"
+                       "    </View>\n"
+                       "  );\n"
+                       "}\n");
+    const std::optional<harness::JsonValue> scene =
+        run_json(cli, "\"" + source.string() + "\"", 0, dir, "control build");
+    check(scene.has_value(), "control build: a document came back");
+    if (!scene) {
+        return;
+    }
+    const std::uint64_t run = node_id(*scene, "Run");
+    check(run != 0, "control build: the Run button carries an automation id");
+    if (run == 0) {
+        return;
+    }
+    write_file(dir / "control.txt",
+               "click " + std::to_string(run) + "\nclick " + std::to_string(run) + "\n");
+    const std::optional<harness::JsonValue> doc = run_json(
+        cli, "\"" + source.string() + "\" --script \"" + (dir / "control.txt").string() + "\"", 0,
+        dir, "control clicks");
+    check(doc.has_value(), "control clicks: a document came back");
+    if (!doc) {
+        return;
+    }
+    const harness::JsonValue* second = step_at(*doc, 1);
+    check(second != nullptr, "control clicks: two steps ran");
+    if (second == nullptr) {
+        return;
+    }
+    const harness::JsonValue* state = field(*second, "state");
+    check(state != nullptr && cell_int(*state, "state::total", 8) &&
+              cell_int(*state, "state::seen", 4) && cell_string(*state, "state::label", "done"),
+          "control clicks: break/continue/early-return left total 8, seen 4, label done");
+    const harness::JsonValue* final_state = field(*doc, "state");
+    check(final_state != nullptr && cell_int(*final_state, "state::total", 8),
+          "control clicks: the final state is the last step's");
+}
+
 // The forms submit flow (the parity suite's Signup shape): an untouched
 // submit focuses the first invalid field, `type` folds into its
 // controller, and `key Enter` submits — running `onSubmit`. A label click
@@ -365,6 +427,7 @@ int main(int argc, char** argv) {
     fs::create_directories(work);
     clicks_change_state(cli, work / "clicks");
     unrun_is_not_a_failure(cli, work / "unrun");
+    handler_control_clicks(cli, work / "handler-control");
     type_and_enter(cli, work / "type");
     profile_smoke(cli, work / "profile");
     advance_resumes_sleeping_effect(cli, work / "advance");

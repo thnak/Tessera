@@ -14,7 +14,8 @@ constexpr std::string_view kLoopShape =
 
 // `for (const x of <list>) <block>`. The loop variable is one `const` name: no destructuring, no
 // `let`, no index, no `in`, and no classic three-part head, because the IR loop walks a list and
-// has no counter or accumulator. `break`/`continue` are statements the body list cannot hold.
+// has no counter or accumulator. The body parses at loop depth one, so `break`/`continue` bind
+// this loop (issue #1533); a nested loop shadows that binding.
 ExprPtr Parser::parse_for_of_statement() {
     const std::uint32_t begin = cur_.span.offset;
     advance(LexMode::Code); // past `for`
@@ -49,6 +50,7 @@ ExprPtr Parser::parse_for_of_statement() {
     if (!source || !expect_punct(")", LexMode::Code)) {
         return nullptr;
     }
+    const LoopScope loop_scope(*this);
     ExprPtr body = parse_branch_block();
     if (!body) {
         return nullptr;

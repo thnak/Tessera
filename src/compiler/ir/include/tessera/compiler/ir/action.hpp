@@ -113,7 +113,23 @@ enum class ActionKind : std::uint8_t {
     // node of the popup content; before the entry mounts the host keeps the request pending and
     // its per-frame `apply_focus` resolves it after layout. Unlike `Focus` the target is a popup,
     // not a ref, so no node needs to exist yet when the handler runs.
-    OverlayFocusFirst
+    OverlayFocusFirst,
+    // Issue #1533: `break;` / `continue;` in a handler `for...of` body. No target, no value; a
+    // `guard` is permitted (the guarded form lowers to the jump with the guard, never to a
+    // statement the jump merely skips). Valid only in a `ForEach` body, at any `If` depth inside
+    // it, never inside a `Try` (a jump crossing a `try` boundary would strand the finally),
+    // never in an async handler or effect; `TESSERA_IR_MALFORMED` otherwise. The evaluator
+    // propagates the jump as a control signal `run_for_each` consumes; generated C++ is the real
+    // `break;`/`continue;` of the generated `for`. Appended last: enumerators are never renumbered.
+    Break,
+    Continue,
+    // Issue #1533: a bare `return;` in a handler body. No target, no value, no guard. Valid at
+    // the top level of a sync handler or in an `If`/`ForEach` body inside one, never in a `Try`
+    // and never in an async handler or effect (`TESSERA_IR_MALFORMED` otherwise); a `return` with
+    // a value stays the preview body's final return and never reaches this kind. Generated C++
+    // jumps to the handler trailer label so the post-body work (effect flush, schedule) still
+    // runs exactly once, which an early C++ `return;` would skip.
+    Return
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

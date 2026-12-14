@@ -192,6 +192,7 @@ it is an IR record of its own, referenced from `events`:
   scope; a missing item, a source that is not a list source, or a `target` is `TESSERA_IR_MALFORMED`. The
   source is read once before the body runs. Generated C++ is `for (const auto& x : <source>)`, typed from the
   source's declared `list<T>`.
+- `break` / `continue` / `return` (additive, issue #1533, `irVersion` stays `1`) are the loop jumps and the bare early return: no `target`, no `value`; `break`/`continue` may carry a `guard`, a `return` none. A jump is valid only in a `forEach` body (any `if` depth inside it), a `return` in a sync handler or an `if`/`forEach` body inside one; a jump inside a `try` or in an async handler/effect, a jump outside a loop, or a guarded `return` is `TESSERA_IR_MALFORMED`. The evaluator propagates the jump as a control signal the enclosing `forEach` consumes (one budget step per iteration); generated C++ is the real `break;`/`continue;`, and a `return` is a `goto` to the handler trailer label so the post-body work still runs once. A valued `return` never reaches this kind (it stays the preview body's).
 - `stopPropagation` (additive, ADR-100) is `e.stopPropagation()` in a scene-event handler, where `e` is
   the handler's first parameter. It carries no `target` and no `value` (`TESSERA_IR_MALFORMED` if it
   does) and may carry a `guard`; under an `if` it is the same action in a branch list. It ends the

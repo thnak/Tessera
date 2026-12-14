@@ -65,12 +65,57 @@ void validate_clock_timer(ValidationContext& context, const ComponentScope& scop
 
 } // namespace
 
+namespace {
+
+// Issue #1533: a loop jump or an early return. Placement is the whole rule: a `break`/`continue`
+// needs an enclosing `ForEach` (the validator's `jump_loop_depth`, threaded at 0 per handler),
+// no jump may sit inside a `Try` (it would strand the finally, and the async emitter cannot
+// split a step at a jump), and no jump may sit in an async handler or effect (the step splitter
+// owns those bodies). A `return` additionally carries no guard.
+void validate_jump(ValidationContext& context, const Action& action, const SourceSpan& where) {
+    const char* word = action.kind == ActionKind::Break      ? "`break`"
+                       : action.kind == ActionKind::Continue ? "`continue`"
+                                                             : "`return`";
+    if (!action.target.empty() || action.value) {
+        context.report("TESSERA_IR_MALFORMED",
+                       std::string(word) + " action carries no target and no value", where);
+    }
+    if (action.kind == ActionKind::Return && action.guard) {
+        context.report("TESSERA_IR_MALFORMED", "a `return` action carries no guard", where);
+    }
+    if (action.kind != ActionKind::Return && context.jump_loop_depth == 0) {
+        context.report("TESSERA_IR_MALFORMED",
+                       std::string(word) + " is only valid inside a `forEach` body", where);
+    }
+    if (context.jump_in_try) {
+        context.report("TESSERA_IR_MALFORMED",
+                       std::string(word) +
+                           " is not supported inside a `try`: it would cross the try boundary",
+                       where);
+    }
+    if (context.jump_async) {
+        context.report("TESSERA_IR_MALFORMED",
+                       std::string(word) +
+                           " is not supported in an async handler or effect: a step boundary "
+                           "owns the body",
+                       where);
+    }
+}
+
+} // namespace
+
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,
                       const SourceSpan& where) {
     // Locals bound by an awaited call (`const r = await ...`) are visible to the actions after it.
     LocalNames visible = locals;
     for (const auto& action : actions) {
+        // Issue #1533: loop jumps and the early return, placed by `validate_jump` above.
+        if (action.kind == ActionKind::Break || action.kind == ActionKind::Continue ||
+            action.kind == ActionKind::Return) {
+            validate_jump(context, action, where);
+            continue;
+        }
         if (action.guard) {
             require_expr(context, scope, visible, action.guard.get(), where, "an action guard");
         }
@@ -111,7 +156,11 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             LocalNames inner = locals;
             inner.push_back(action.item);
+            // Issue #1533: the body is one loop deeper for jump placement.
+            const std::size_t outer_depth = context.jump_loop_depth;
+            ++context.jump_loop_depth;
             validate_actions(context, scope, inner, action.then_actions, where);
+            context.jump_loop_depth = outer_depth;
             continue;
         }
         // ADR-066 item 4: a `dispatch({ type: "x" })` names a reducer state and one of the `type`
@@ -215,6 +264,9 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             if (!action.has_catch && action.finally_actions.empty()) {
                 context.report("TESSERA_IR_MALFORMED", "a `try` needs a catch or a finally", where);
             }
+            // Issue #1533: no jump crosses a `try` boundary, in any of its three bodies.
+            const bool outer_try = context.jump_in_try;
+            context.jump_in_try = true;
             validate_actions(context, scope, visible, action.then_actions, where);
             LocalNames in_catch = visible;
             if (!action.result.empty()) {
@@ -222,6 +274,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             validate_actions(context, scope, in_catch, action.catch_actions, where);
             validate_actions(context, scope, visible, action.finally_actions, where);
+            context.jump_in_try = outer_try;
             continue;
         }
         // ADR-104: timers. The ids are call sites (`timer::<n>`), not declared cells, so there is

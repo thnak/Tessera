@@ -347,7 +347,9 @@ std::expected<Value, EvalError> Evaluator::eval_list_index(const ir::Expr& expr,
     return value;
 }
 
-std::expected<void, EvalError> Evaluator::run_for_each(const ir::Action& action, Scope& scope) {
+std::expected<void, EvalError> Evaluator::run_for_each(const ir::Action& action, Scope& scope,
+                                                       Flow& flow) {
+    flow = Flow::None;
     if (!action.value || action.item.empty()) {
         return bad("TESSERA_IR_EVAL_MALFORMED", "a `forEach` action needs a source and an item");
     }
@@ -375,8 +377,19 @@ std::expected<void, EvalError> Evaluator::run_for_each(const ir::Action& action,
             break;
         }
         scope[action.item] = item;
-        result = run(action.then_actions, scope);
+        // Issue #1533: the body runs through `run_flow`, so a jump ends the iteration. Break
+        // leaves the loop, continue advances, return leaves both (reported in `flow`); the
+        // iteration that ran was charged above, exactly as a body without a jump is.
+        Flow body_flow = Flow::None;
+        result = run_flow(action.then_actions, scope, body_flow);
         if (!result) {
+            break;
+        }
+        if (body_flow == Flow::Break) {
+            break;
+        }
+        if (body_flow == Flow::Return) {
+            flow = Flow::Return;
             break;
         }
     }

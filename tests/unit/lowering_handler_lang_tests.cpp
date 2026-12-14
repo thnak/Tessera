@@ -59,10 +59,11 @@ void test_loop_item_is_scoped_to_the_body() {
 }
 
 void test_loop_forms_that_stay_rejected_name_the_supported_form() {
+    // Issue #1533: an in-loop `break` is accepted now (its own test below); the classic head, a
+    // destructured item and `for...in` stay rejected by name.
     const char* const bodies[] = {"    for (let i = 0; i < 3; i++) { setN(i); }\n",
                                   "    for (const [a, b] of items) { setN(1); }\n",
-                                  "    for (const k in items) { setN(1); }\n",
-                                  "    for (const it of items) { break; }\n"};
+                                  "    for (const k in items) { setN(1); }\n"};
     for (const char* body : bodies) {
         const std::string source = component_with(body);
         const jsx::ModuleParseResult result = jsx::parse_module(source);
@@ -70,6 +71,25 @@ void test_loop_forms_that_stay_rejected_name_the_supported_form() {
                   has_code(result, "TESSERA_JSX_SUBSET_MUTATION"),
               std::string("a diagnostic for: ") + body);
     }
+}
+
+void test_loop_jumps_lower_to_jump_actions() {
+    // Issue #1533: `break`/`continue` in a loop body lower to the jump actions, guarded by an
+    // `if` exactly as TSX reads.
+    const auto fixture = parse(component_with("    for (const it of items) {\n"
+                                              "      if (it === \"b\") { break; }\n"
+                                              "      if (it === \"a\") { continue; }\n"
+                                              "      setN(n + 1);\n"
+                                              "    }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the loop jumps lower: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("forEach it of") != std::string::npos, "the loop is named: " + text);
+    check(text.find("then [break; ]") != std::string::npos, "the guarded break: " + text);
+    check(text.find("then [continue; ]") != std::string::npos, "the guarded continue: " + text);
 }
 
 void test_array_spread_lowers_to_list_concat() {
@@ -121,6 +141,7 @@ int main() {
     test_for_of_lowers_to_for_each();
     test_loop_item_is_scoped_to_the_body();
     test_loop_forms_that_stay_rejected_name_the_supported_form();
+    test_loop_jumps_lower_to_jump_actions();
     test_array_spread_lowers_to_list_concat();
     test_set_state_is_a_unique_list();
     test_set_mutators_name_the_supported_form();

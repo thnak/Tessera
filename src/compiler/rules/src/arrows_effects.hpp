@@ -20,6 +20,11 @@ namespace tessera::compiler::rules::arrow_detail {
 [[nodiscard]] bool is_await_sleep(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_awaited_service_call(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_try_statement(const Context& ctx, const jsx::Expr& statement);
+// Issue #1533: whether a statement holds a `break`/`continue`/bare `return` anywhere inside it
+// (an `if` branch or a loop body included), for the async naming checks in arrows.cpp.
+[[nodiscard]] bool holds_jump_or_return(const jsx::Expr& statement);
+// ADR-124: each async handler or chain owns one slot of its component; the bound is 8.
+void count_async_slot(Context& ctx, const jsx::Expr& arrow);
 
 // ADR-124 (async_handler.cpp). The bounds are constants of the model: 8 steps in one chain or
 // async handler, 8 async call sites (slots) in one component.

@@ -93,6 +93,7 @@ void add_symbol(Context& ctx, std::string name, SymbolKind kind, jsx::Span span,
 void check_hooks(Context& ctx);          // hooks.cpp: symbols and forms, then the placement checks
 void check_hook_placement(Context& ctx); // hook_placement.cpp: nesting and declaration order
 void classify_arrows(Context& ctx);      // arrows.cpp: roles, BIND_MISSING, effect returns
+void classify_declared_arrow(Context& ctx, const jsx::Statement& statement); // arrows_declared.cpp
 // network.cpp: ADR-124 decision 13 (issue #1571 slice 0). A `fetch(...)` nothing chains or awaits
 // is `TESSERA_JSX_ASYNC_UNCONSUMED`.
 void check_network_consumed(Context& ctx);

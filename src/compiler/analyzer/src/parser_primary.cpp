@@ -133,9 +133,11 @@ ExprPtr Parser::parse_rejected_keyword() {
         suggestion = "a handler may loop with `for (const x of list) { ... }`; render a list with "
                      "`.map` and derive one with `filter`/`slice`";
     } else if (word == "break" || word == "continue") {
+        // Issue #1533: as a statement this keyword is parsed by `parse_jump_statement`; reaching
+        // it here means it sits where a value is expected.
         code = "TESSERA_JSX_SUBSET_STATEMENT";
-        suggestion = "a handler loop body is a list of statements with no jump; guard the "
-                     "statements with `if` instead (ADR-111 item 1)";
+        suggestion = "`break`/`continue` are statements of a handler loop body: "
+                     "`for (const item of list) { ... }`";
     } else if (word != "type" && word != "as" && word != "from") {
         code = "TESSERA_JSX_SUBSET_STATEMENT";
         suggestion = "use `?:`, `&&` and `.map` inside JSX";
@@ -169,6 +171,17 @@ ExprPtr Parser::parse_return_statement() {
 ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
     const bool is_async = std::exchange(next_arrow_async_, false);
     const AwaitScope await_scope(await_allowed_, is_async);
+    // Issue #1533: a jump binds the innermost loop of its own arrow, so a nested arrow inside a
+    // loop body starts at loop depth zero.
+    const std::size_t outer_loops = loop_depth_;
+    loop_depth_ = 0;
+    struct RestoreLoops {
+        std::size_t& ref;
+        std::size_t value;
+        ~RestoreLoops() {
+            ref = value;
+        }
+    } restore_loops{loop_depth_, outer_loops};
     advance(LexMode::Code); // past `=>`
     std::vector<ExprPtr> body;
     bool block = false;
@@ -224,12 +237,49 @@ bool Parser::parse_statement_list(std::vector<ExprPtr>& statements) {
     return true;
 }
 
+// `break;` / `continue;` in a handler loop body (issue #1533). Only the unlabeled form and only
+// inside a `for...of` body: a label would name an outer loop the guarded form cannot reach, and
+// a jump at depth zero has no loop to bind. Both stay `TESSERA_JSX_SUBSET_STATEMENT` by name.
+ExprPtr Parser::parse_jump_statement() {
+    const std::uint32_t begin = cur_.span.offset;
+    const std::string word(cur_.text);
+    const Span where = cur_.span;
+    advance(LexMode::Code); // past `break`/`continue`
+    if (cur_.kind == TokenKind::Identifier) {
+        fail("TESSERA_JSX_SUBSET_STATEMENT",
+             "a labeled `" + word +
+                 "` is not supported: it would name a loop other than the "
+                 "innermost one",
+             where, "drop the label, or guard the statements with `if`");
+        return nullptr;
+    }
+    if (!at_punct(";") && !at_punct("}")) {
+        fail_unexpected("`;` after `" + word + "`");
+        return nullptr;
+    }
+    if (loop_depth_ == 0) {
+        fail("TESSERA_JSX_SUBSET_STATEMENT",
+             "`" + word +
+                 "` is only supported inside a handler loop: `for (const item of list) { ... }`",
+             where,
+             "guard the statements with `if` instead, or put the `" + word +
+                 "` inside the loop body");
+        return nullptr;
+    }
+    ExprPtr expr = make_expr(ExprKind::BreakContinue, begin);
+    expr->text = word;
+    return finish_node(*expr) ? std::move(expr) : nullptr;
+}
+
 // One statement of a block body (ADR-066 item 2): `return`, `if`/`else`, `const`, or an expression.
 // The forms are parsed here rather than rejected, because a handler body may now use them; which
 // bodies may is the analyzer's decision (an effect body and a preview body have their own rules).
 ExprPtr Parser::parse_block_statement() {
     if (cur_.is_keyword("return")) {
         return parse_return_statement();
+    }
+    if (cur_.is_keyword("break") || cur_.is_keyword("continue")) {
+        return parse_jump_statement();
     }
     if (cur_.is_keyword("if")) {
         return parse_if_statement();

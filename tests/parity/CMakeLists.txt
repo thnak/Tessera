@@ -73,6 +73,34 @@ target_compile_definitions(list_map_parity_tests PRIVATE
     TESSERA_PARITY_LISTMAP_SAMPLE_DIR="${_parity_listmap_sample_dir}")
 add_test(NAME list_map_parity COMMAND list_map_parity_tests)
 
+# Issue #1533 slice C: handler loop control (`break`/`continue`/early `return`). The generated
+# base is written into the build dir from Control.tsx (ADR-040); the developer class (its `run`
+# is the C++ twin of the preview body with real C++ jumps) is committed in the sample dir.
+set(_parity_handler_control_dir ${CMAKE_CURRENT_BINARY_DIR}/generated-handler-control)
+set(_parity_handler_control_sample_dir ${PROJECT_SOURCE_DIR}/samples/parity-handler-control)
+add_custom_command(
+    OUTPUT ${_parity_handler_control_dir}/Control.g.hpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_parity_handler_control_dir}
+    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+            --out ${_parity_handler_control_dir} --namespace parity_handler_control ${_parity_handler_control_sample_dir}/Control.tsx
+    DEPENDS tessera_codegen_cli ${_parity_handler_control_sample_dir}/Control.tsx
+            ${_parity_handler_control_sample_dir}/tessera.json ${_parity_handler_control_sample_dir}/control.css
+    COMMENT "Generating the handler loop-control parity sample base"
+    VERBATIM)
+
+add_library(tessera_parity_handler_control STATIC ${_parity_handler_control_sample_dir}/Control.cpp
+    ${_parity_handler_control_dir}/Control.g.hpp)
+target_include_directories(tessera_parity_handler_control PUBLIC ${_parity_handler_control_sample_dir}
+    ${_parity_handler_control_dir})
+target_link_libraries(tessera_parity_handler_control PUBLIC tessera_scene tessera_text_edit)
+
+add_executable(handler_control_parity_tests handler_control_parity_tests.cpp)
+target_link_libraries(handler_control_parity_tests PRIVATE
+    tessera_parity_runner tessera_parity_handler_control tessera_lowering tessera_ir_ids)
+target_compile_definitions(handler_control_parity_tests PRIVATE
+    TESSERA_PARITY_HANDLER_CONTROL_SAMPLE_DIR="${_parity_handler_control_sample_dir}")
+add_test(NAME handler_control_parity COMMAND handler_control_parity_tests)
+
 # Browser input into the evaluator and state kept across edits (issue #168, P4). The test links the
 # preview driver the browser module exports rather than re-listing its sources, so the session under
 # test is the one the module runs; it is host-only for the same reason everything here is (the driver
@@ -102,4 +130,10 @@ if (TARGET tessera_scene_preview)
     add_executable(scene_effect_timers_tests scene_effect_timers_tests.cpp)
     target_link_libraries(scene_effect_timers_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_effect_timers COMMAND scene_effect_timers_tests)
+
+    # Issue #1533 slice C: a handler with `break`/`continue`/early `return;` in the preview
+    # session, through the same driver, asserted against the parity runner.
+    add_executable(scene_handler_control_tests scene_handler_control_tests.cpp)
+    target_link_libraries(scene_handler_control_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_handler_control COMMAND scene_handler_control_tests)
 endif ()
