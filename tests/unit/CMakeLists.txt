@@ -2478,6 +2478,13 @@ target_link_libraries(view_css_tests PRIVATE tessera_frame tessera_runtime)
 
 add_test(NAME view_css COMMAND view_css_tests)
 
+add_executable(view_css_lifecycle_tests
+    view_css_lifecycle_tests.cpp)
+
+target_link_libraries(view_css_lifecycle_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME view_css_lifecycle COMMAND view_css_lifecycle_tests)
+
 add_executable(animation_pause_tests
     animation_pause_tests.cpp)
 
