@@ -9,13 +9,6 @@
 
 namespace tessera::rendering::vulkan {
 
-namespace {
-// The synchronous submit is documented as offscreen/readback only, but even that path must not wait
-// forever on a wedged device (ADR-021).
-constexpr std::uint64_t kSyncSubmitWaitMs = 60'000;
-constexpr std::uint64_t kNanosecondsPerMillisecond = 1'000'000;
-} // namespace
-
 VulkanCommandList::~VulkanCommandList() {
     // A list dropped while the GPU still runs it must not free its pool; the device keeps it in
     // flight and recycles it once the fence signals. After a loss the device drops or destroys the
@@ -52,6 +45,14 @@ void VulkanCommandList::begin_render_pass(const rhi::RenderTarget& target,
         throw std::invalid_argument(
             "begin_render_pass: descriptor sample count " + std::to_string(desc.sample_count) +
             " does not match target sample count " + std::to_string(sample_count));
+    }
+    // Rule 5 (ADR-099 4.3): depth is transient - LoadOp::Load has nothing to load, so a depth
+    // pass rejects it the way the null backend does. The target's own has_depth decides, not the
+    // descriptor's: a caller cannot ask this list to load depth it never created.
+    const bool target_has_depth = vulkan_target->has_depth();
+    if (target_has_depth && desc.load_op == rhi::LoadOp::Load) {
+        throw std::invalid_argument("begin_render_pass: LoadOp::Load is not valid for a depth "
+                                    "attachment");
     }
 
     // A command list records one command buffer; the first pass (or a copy that got there first)
@@ -135,6 +136,44 @@ void VulkanCommandList::begin_render_pass(const rhi::RenderTarget& target,
             VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
             VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
     }
+    // The owned depth image (RHI 1.28, slice 3): into attachment-optimal for the pass. It never
+    // resolves (only color does) and it is discarded at the end, so there is no readable state to
+    // track - each pass re-enters from UNDEFINED with a clear (or dont-care) load. The barrier
+    // waits at ALL_COMMANDS with the depth access on the src side so the sync validator sees a
+    // previous pass's depth write ordered before this pass's transition (a TOP_OF_PIPE src would
+    // report WRITE_AFTER_WRITE on the second pass into one target), and syncs to
+    // EARLY_FRAGMENT_TESTS, where the load clear executes.
+    VkRenderingAttachmentInfo depth_attachment{};
+    if (target_has_depth) {
+        const VkAccessFlags depth_stage_access =
+            static_cast<VkAccessFlags>(VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                                       VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+        VkImageMemoryBarrier depth_barrier{};
+        depth_barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        depth_barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        depth_barrier.newLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+        depth_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        depth_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        depth_barrier.image = vulkan_target->depth_image();
+        depth_barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+        depth_barrier.subresourceRange.levelCount = 1;
+        depth_barrier.subresourceRange.layerCount = 1;
+        depth_barrier.srcAccessMask = depth_stage_access;
+        depth_barrier.dstAccessMask = depth_stage_access;
+        vkCmdPipelineBarrier(buffer_, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                             VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT, 0, 0, nullptr, 0, nullptr,
+                             1, &depth_barrier);
+        depth_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        depth_attachment.imageView = vulkan_target->depth_view();
+        depth_attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+        depth_attachment.loadOp =
+            desc.load_op == rhi::LoadOp::Clear ? VK_ATTACHMENT_LOAD_OP_CLEAR
+                                               : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        // Depth is never read back in V1, so it is discarded like the multisample color image.
+        depth_attachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        depth_attachment.clearValue.depthStencil.depth = desc.depth_clear;
+        depth_attachment.clearValue.depthStencil.stencil = 0;
+    }
     // 1x: the image being rendered is the readable one. 4x: the multisample image is discarded
     // after the resolve, so the tracked layout is the resolve image's.
     vulkan_target->mark_image_layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
@@ -168,6 +207,7 @@ void VulkanCommandList::begin_render_pass(const rhi::RenderTarget& target,
     rendering_info.layerCount = 1;
     rendering_info.colorAttachmentCount = 1;
     rendering_info.pColorAttachments = &attachment;
+    rendering_info.pDepthAttachment = target_has_depth ? &depth_attachment : nullptr;
 
     vkCmdBeginRendering(buffer_, &rendering_info);
     render_pass_active_ = true;
@@ -229,6 +269,7 @@ void VulkanCommandList::bind_pipeline(const rhi::Pipeline& pipeline) {
     current_pipeline_sample_count_ = vulkan_pipeline.sample_count();
     vkCmdBindPipeline(buffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkan_pipeline.handle());
     current_layout_ = vulkan_pipeline.layout();
+    current_pipeline_ = &vulkan_pipeline;
 }
 
 void VulkanCommandList::bind_vertex_buffer(const rhi::Buffer& buffer) {
@@ -236,6 +277,7 @@ void VulkanCommandList::bind_vertex_buffer(const rhi::Buffer& buffer) {
     const VkBuffer handle = vulkan_cast<const VulkanBuffer>(buffer).handle();
     const VkDeviceSize offset = 0;
     vkCmdBindVertexBuffers(buffer_, 0, 1, &handle, &offset);
+    vertex_buffer_bound_ = true;
 }
 
 void VulkanCommandList::bind_texture(std::uint32_t slot, const rhi::Texture& texture) {
@@ -291,6 +333,17 @@ void VulkanCommandList::push_constants(const void* data, std::size_t size) {
 void VulkanCommandList::draw(std::uint32_t vertex_count, std::uint32_t first_vertex) {
     if (!usable()) {
         return;
+    }
+    // A depth pipeline drawn non-indexed into a depthless pass is the same rule-2 violation an
+    // indexed draw is (ADR-099 4.3), rejected here so both draw paths fail the same way. The
+    // LineList even-count half of rule 4 belongs to indexed draws only (the null backend's draw()
+    // records without it); the indexed path enforces it in vulkan_draw3d.cpp.
+    if (current_pipeline_ != nullptr) {
+        const bool pass_has_depth = current_target_ != nullptr && current_target_->has_depth();
+        if (!rhi::depth_state_fits_pass(current_pipeline_->depth_state(), pass_has_depth)) {
+            throw std::invalid_argument(
+                "draw: the bound pipeline tests or writes depth but the pass target has none");
+        }
     }
     vkCmdDraw(buffer_, vertex_count, 1, first_vertex, 0);
 }
@@ -404,196 +457,6 @@ void VulkanCommandList::blit_target(const rhi::RenderTarget& source,
     vulkan_destination->mark_image_layout(destination_presentable
                                               ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
                                               : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-}
-
-void VulkanCommandList::submit_async() {
-    if (!recording_ || submitted_) {
-        return;
-    }
-    if (!usable()) {
-        submitted_ = true;
-        return;
-    }
-    if (render_pass_active_) {
-        throw std::runtime_error("submit: render pass is still active");
-    }
-    // Close the frame's GPU interval before ending the buffer. ALL_COMMANDS makes the end value
-    // wait for every recorded command (a TOP_OF_PIPE/BOTTOM_OF_PIPE pair can be observed before
-    // the work on some implementations), and the begin value was recorded at the first command.
-    if (timestamp_pair_ != kNoTimestampPair && owner_.timestamp_query_pool() != VK_NULL_HANDLE) {
-        record_timestamp_begin();
-        vkCmdWriteTimestamp(buffer_, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                            owner_.timestamp_query_pool(), timestamp_pair_ * 2 + 1);
-        timestamp_recorded_ = true;
-    }
-    if (owner_.consume_injected_fault(InjectedDeviceFault::DeviceLostOnSubmit)) {
-        owner_.mark_device_lost();
-        submitted_ = true;
-        return;
-    }
-
-    const VkResult end_result = vkEndCommandBuffer(buffer_);
-    if (end_result == VK_ERROR_DEVICE_LOST) {
-        owner_.mark_device_lost();
-        submitted_ = true;
-        return;
-    }
-    check_vk(end_result, "vkEndCommandBuffer");
-
-    VkSubmitInfo submit_info{};
-    submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submit_info.commandBufferCount = 1;
-    submit_info.pCommandBuffers = &buffer_;
-
-    // Rendering to a swapchain image participates in the swapchain's frame pacing: the submission
-    // waits on the slot's binary acquire semaphore (image acquisition never blocks the CPU) and
-    // signals the timeline value that makes the slot reusable by a counter query
-    // (docs/design/gpu/frames.md section 5.1). Offscreen targets publish no binding and keep the
-    // blocking fence path.
-    const bool presentable = current_target_ != nullptr && current_target_->presentable();
-    std::array<VkSemaphore, 2> wait_semaphores{};
-    std::array<VkPipelineStageFlags, 2> wait_stages{};
-    std::array<std::uint64_t, 2> wait_values{};
-    std::array<VkSemaphore, 2> signal_semaphores{};
-    std::array<std::uint64_t, 2> signal_values{};
-    std::uint32_t wait_count = 0;
-    std::uint32_t signal_count = 0;
-
-    bool timeline_signaled = false;
-    if (presentable && current_target_->frame_sync_pending()) {
-        const FrameSyncBinding& binding = current_target_->frame_sync();
-        if (binding.acquire != VK_NULL_HANDLE) {
-            // The acquisition is waited for before the (first) write to the image: the color
-            // attachment output of a render pass, or the transfer stage of a resample blit. No
-            // earlier stage touches the image.
-            wait_stages[wait_count] =
-                present_written_by_transfer_
-                    ? static_cast<VkPipelineStageFlags>(VK_PIPELINE_STAGE_TRANSFER_BIT)
-                    : static_cast<VkPipelineStageFlags>(
-                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
-            wait_semaphores[wait_count++] = binding.acquire;
-        }
-        if (binding.timeline != VK_NULL_HANDLE) {
-            signal_semaphores[signal_count] = binding.timeline;
-            signal_values[signal_count] = binding.value;
-            ++signal_count;
-            timeline_signaled = true;
-        }
-    }
-    // A second render to the same image before present must not signal its binary semaphore again.
-    const VkSemaphore render_finished = presentable && !current_target_->render_pending()
-                                            ? current_target_->render_finished_semaphore()
-                                            : VK_NULL_HANDLE;
-    if (render_finished != VK_NULL_HANDLE) {
-        signal_semaphores[signal_count++] = render_finished;
-    }
-
-    VkTimelineSemaphoreSubmitInfo timeline_info{};
-    if (timeline_signaled) {
-        timeline_info.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
-        // Binary semaphores in the same submission ignore their value entry, so the zeroed waits
-        // are the documented encoding for them.
-        timeline_info.waitSemaphoreValueCount = wait_count;
-        timeline_info.pWaitSemaphoreValues = wait_count > 0 ? wait_values.data() : nullptr;
-        timeline_info.signalSemaphoreValueCount = signal_count;
-        timeline_info.pSignalSemaphoreValues = signal_values.data();
-        submit_info.pNext = &timeline_info;
-    }
-    if (wait_count > 0) {
-        submit_info.waitSemaphoreCount = wait_count;
-        submit_info.pWaitSemaphores = wait_semaphores.data();
-        submit_info.pWaitDstStageMask = wait_stages.data();
-    }
-    if (signal_count > 0) {
-        submit_info.signalSemaphoreCount = signal_count;
-        submit_info.pSignalSemaphores = signal_semaphores.data();
-    }
-
-    const VkResult submit_result = vkQueueSubmit(queue_, 1, &submit_info, resources_.fence);
-    if (submit_result == VK_ERROR_DEVICE_LOST) {
-        // D7: loss is state, not an exception. The caller polls Device::status() and recovers.
-        owner_.mark_device_lost();
-        submitted_ = true;
-        return;
-    }
-    check_vk(submit_result, "vkQueueSubmit");
-    if (render_finished != VK_NULL_HANDLE) {
-        current_target_->set_render_pending(true);
-    }
-    if (timeline_signaled) {
-        // The value is now on the queue; the swapchain frees the slot when the counter reaches it.
-        current_target_->mark_frame_submitted();
-    }
-
-    submitted_ = true;
-}
-
-// Blocking by contract: offscreen rendering, readback and golden tests rely on the result being
-// complete on return. The UI frame path uses submit_async() instead. The wait is bounded (ADR-021):
-// a device loss returns immediately as Lost state, a wedged fence reports incomplete instead of
-// waiting forever.
-void VulkanCommandList::submit() {
-    submit_async();
-    if (!submitted_ || complete_) {
-        return;
-    }
-    if (!usable()) {
-        return;
-    }
-    const std::uint64_t timeout_ns = kSyncSubmitWaitMs * kNanosecondsPerMillisecond;
-    const VkResult result = vkWaitForFences(device_, 1, &resources_.fence, VK_TRUE, timeout_ns);
-    if (result == VK_ERROR_DEVICE_LOST) {
-        owner_.mark_device_lost();
-        return;
-    }
-    if (result == VK_SUCCESS) {
-        complete_ = true;
-    }
-}
-
-bool VulkanCommandList::is_complete() const {
-    if (!submitted_ || !usable()) {
-        return false;
-    }
-    if (complete_) {
-        return true;
-    }
-    if (owner_.consume_injected_fault(InjectedDeviceFault::DeviceLostOnFenceWait)) {
-        owner_.mark_device_lost();
-        return false;
-    }
-    // Anything but "still running" means the submission no longer uses the buffer; on a lost
-    // device it never will, and reporting incomplete forever would hang pollers.
-    const VkResult status = vkGetFenceStatus(device_, resources_.fence);
-    if (status == VK_ERROR_DEVICE_LOST) {
-        owner_.mark_device_lost();
-        return false;
-    }
-    complete_ = status != VK_NOT_READY;
-    return complete_;
-}
-
-bool VulkanCommandList::wait(std::uint64_t timeout_ms) {
-    if (!submitted_ || !usable()) {
-        return false;
-    }
-    if (complete_) {
-        return true;
-    }
-    if (owner_.consume_injected_fault(InjectedDeviceFault::DeviceLostOnFenceWait)) {
-        owner_.mark_device_lost();
-        return false;
-    }
-    const std::uint64_t timeout_ns = timeout_ms > UINT64_MAX / kNanosecondsPerMillisecond
-                                         ? UINT64_MAX
-                                         : timeout_ms * kNanosecondsPerMillisecond;
-    const VkResult result = vkWaitForFences(device_, 1, &resources_.fence, VK_TRUE, timeout_ns);
-    if (result == VK_ERROR_DEVICE_LOST) {
-        owner_.mark_device_lost();
-        return false;
-    }
-    complete_ = result == VK_SUCCESS;
-    return complete_;
 }
 
 bool VulkanCommandList::begin_gpu_timestamps(std::uint32_t slot) {

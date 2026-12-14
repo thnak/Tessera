@@ -25,14 +25,18 @@ class VulkanPipeline final : public rhi::Pipeline {
 public:
     VulkanPipeline(VulkanDevice* owner, std::uint32_t epoch, VkDevice device, VkPipeline pipeline,
                    VkPipelineLayout layout, std::uint32_t sample_count,
-                   bool declares_storage_buffer = false)
+                   bool declares_storage_buffer = false,
+                   rhi::DepthState depth_state = rhi::DepthState{},
+                   rhi::PrimitiveTopology topology = rhi::PrimitiveTopology::TriangleList)
         : owner_(owner),
           epoch_(epoch),
           device_(device),
           pipeline_(pipeline),
           layout_(layout),
           sample_count_(sample_count),
-          declares_storage_buffer_(declares_storage_buffer) {}
+          declares_storage_buffer_(declares_storage_buffer),
+          depth_state_(depth_state),
+          topology_(topology) {}
 
     ~VulkanPipeline() override;
 
@@ -53,6 +57,15 @@ public:
     [[nodiscard]] bool declares_storage_buffer() const override {
         return declares_storage_buffer_;
     }
+    // Draw-3D state the command list validates a draw against (RHI 1.28, slice 3): the depth
+    // test/write pair decides whether the pass target must own depth, and the topology decides
+    // whether an indexed count must be even.
+    [[nodiscard]] rhi::DepthState depth_state() const {
+        return depth_state_;
+    }
+    [[nodiscard]] rhi::PrimitiveTopology topology() const {
+        return topology_;
+    }
 
 private:
     VulkanDevice* owner_ = nullptr;
@@ -62,6 +75,8 @@ private:
     VkPipelineLayout layout_ = VK_NULL_HANDLE;
     std::uint32_t sample_count_ = 1;
     bool declares_storage_buffer_ = false;
+    rhi::DepthState depth_state_{};
+    rhi::PrimitiveTopology topology_ = rhi::PrimitiveTopology::TriangleList;
 };
 
 class VulkanDevice final : public rhi::Device {
@@ -108,6 +123,12 @@ public:
     // generation could not create it and pipelines asking for it refuse creation.
     [[nodiscard]] bool supports_second_sampled_target() const override {
         return second_sampled_layout_ != VK_NULL_HANDLE;
+    }
+    // RHI 1.28 (ADR-099 slice 3): probed once at device creation (vulkan_draw3d.cpp) from the
+    // physical device's format features and image-format sample counts, so a recovered device
+    // reports the new device's answer. All-false on a device that cannot make a depth image.
+    [[nodiscard]] rhi::Draw3dCapabilities draw3d_capabilities() const override {
+        return draw3d_caps_;
     }
     // The RHI timestamp probe: the selected queue family's timestampValidBits, that family's
     // graphics capability, and the device's timestampPeriod (docs/design/performance.md 6.1).
@@ -344,6 +365,9 @@ private:
     // RHI 1.18 (vulkan_compute.cpp): fills `compute_caps_` once `storage_buffer_capacity_` is
     // known.
     void probe_compute_capabilities(const VkPhysicalDeviceLimits& limits);
+    // RHI 1.28 (vulkan_draw3d.cpp): fills `draw3d_caps_` from the physical device's format
+    // features and sample counts.
+    void probe_draw3d_capabilities();
     void create_allocator();
     void create_descriptor_layout();
     // The array layout (RHI 1.7, issue #480 part 2): one COMBINED_IMAGE_SAMPLER binding holding
@@ -480,6 +504,9 @@ private:
     std::uint32_t storage_buffer_capacity_ = 0;
     // RHI 1.18: the compute limits this generation reported; all zero when compute is unsupported.
     rhi::ComputeCapabilities compute_caps_{};
+    // RHI 1.28 (slice 3): what this generation can do for mesh draws, probed in
+    // probe_draw3d_capabilities(). Cleared with the rest of the device generation.
+    rhi::Draw3dCapabilities draw3d_caps_{};
 
     void account(std::int64_t& counter, std::int64_t delta, std::uint32_t epoch) {
         if (epoch == epoch_) {

@@ -776,6 +776,44 @@ if (TARGET tessera_rhi_vulkan)
         endif()
     endif()
 
+    # Draw 3D on Vulkan (RHI 1.28, ADR-099 slice 3): the capability derivation and the slice-2
+    # contract (rules 1-5) enforced by a real backend, plus the depth accounting. Skips without a
+    # Vulkan device.
+    add_executable(draw3d_vulkan_tests
+        vulkan/draw3d_vulkan_tests.cpp)
+    target_include_directories(draw3d_vulkan_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/vulkan)
+    target_link_libraries(draw3d_vulkan_tests PRIVATE tessera_rhi_vulkan)
+    add_test(NAME draw3d_vulkan COMMAND draw3d_vulkan_tests)
+    set_tests_properties(draw3d_vulkan PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+    # Lavapipe goldens for draw 3D (tests/golden/gpu/draw3d/*.png): the per-face cube, the depth
+    # order pair and the MSAA 4x cube. The ctest entry is registered on the lavapipe lane only
+    # (UNIX, a lavapipe manifest present); the test itself skips on a hardware device and writes
+    # only with --update-goldens on a software one.
+    add_executable(draw3d_golden_tests
+        vulkan/draw3d_golden_tests.cpp)
+    target_include_directories(draw3d_golden_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/vulkan)
+    target_compile_definitions(draw3d_golden_tests PRIVATE
+        TESSERA_DRAW3D_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/draw3d")
+    target_link_libraries(draw3d_golden_tests PRIVATE
+        tessera_harness_image tessera_rhi_vulkan)
+    if (UNIX)
+        find_file(TESSERA_DRAW3D_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_DRAW3D_LAVAPIPE_ICD)
+            add_test(NAME draw3d_golden COMMAND draw3d_golden_tests)
+            set_tests_properties(draw3d_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_DRAW3D_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
+    endif()
+
     # PathTextureCache with the GPU rasterizer attached: routing, flush_gpu, fallback, eviction of a
     # queued raster. Skips without Vulkan, compute or ThorVG.
     add_executable(path_texture_cache_gpu_tests

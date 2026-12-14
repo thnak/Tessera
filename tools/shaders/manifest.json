@@ -177,6 +177,32 @@
       ]
     },
     {
+      "name": "draw3d_probe",
+      "kind": "element",
+      "stages": ["vertex", "fragment"],
+      "entry": { "vertex": "main", "fragment": "main" },
+      "sources": {
+        "vulkan": ["draw3d_probe.vert", "draw3d_probe.frag"]
+      },
+      "vertexLayout": [
+        { "location": 0, "format": "float3", "semantic": "position" },
+        { "location": 1, "format": "float4", "semantic": "color" }
+      ],
+      "bindings": [],
+      "pushConstants": {
+        "size": 64,
+        "fields": [
+          { "name": "view_projection_col0", "type": "float4", "offset": 0 },
+          { "name": "view_projection_col1", "type": "float4", "offset": 16 },
+          { "name": "view_projection_col2", "type": "float4", "offset": 32 },
+          { "name": "view_projection_col3", "type": "float4", "offset": 48 }
+        ]
+      },
+      "tests": [
+        { "name": "draw3d_probe_depth_smoke" }
+      ]
+    },
+    {
       "name": "path_raster",
       "kind": "element",
       "stages": ["compute"],

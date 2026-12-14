@@ -440,6 +440,10 @@ void VulkanDevice::create_device() {
     probe_timestamp_capability(properties);
 
     probe_compute_capabilities(properties.limits);
+
+    // Draw 3D (RHI 1.28, slice 3): the depth format features and joint 4x support, probed once per
+    // generation like the compute limits above (vulkan_draw3d.cpp).
+    probe_draw3d_capabilities();
 }
 
 void VulkanDevice::create_descriptor_layout() {

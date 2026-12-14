@@ -18,13 +18,14 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
         throw std::invalid_argument(
             "create_pipeline: a vertex attribute layout needs a non-zero stride");
     }
-    // The draw-3D seam (RHI 1.28, ADR-099) has no Vulkan implementation yet: depth test/write,
-    // culling and non-triangle topology are refused instead of being silently dropped, so a
-    // caller can never believe it drew a depth-tested mesh on a 2D pipeline. Slice 3 lands it.
-    if (desc.depth.test || desc.depth.write || desc.cull != static_cast<rhi::CullMode>(0) ||
-        desc.topology != rhi::PrimitiveTopology::TriangleList) {
-        throw std::runtime_error("create_pipeline: draw 3D is not implemented on Vulkan yet "
-                                 "(draw3d_capabilities() is all false)");
+    // Draw 3D (RHI 1.28, ADR-099 slice 3): a depth pipeline needs the device's depth capability,
+    // refused by name instead of building a pipeline whose depth state would never be honoured.
+    // Culling and the LineList topology are core Vulkan rasterizer state and need no capability;
+    // the command list enforces the even-count and depth-fits-pass rules at draw time (rule 2).
+    if ((desc.depth.test || desc.depth.write) && !draw3d_capabilities().depth_attachment) {
+        throw std::runtime_error(
+            "create_pipeline: this device has no depth attachment "
+            "(draw3d_capabilities().depth_attachment is false)");
     }
     // Dual-source blend factors are only legal with the dualSrcBlend feature, so a device without
     // it would either fail validation or produce an undefined blend. Report the request instead of
@@ -152,7 +153,7 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
 
     VkPipelineInputAssemblyStateCreateInfo input_assembly{};
     input_assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-    input_assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    input_assembly.topology = to_vk_topology(desc.topology);
 
     VkPipelineViewportStateCreateInfo viewport_state{};
     viewport_state.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
@@ -162,9 +163,21 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     VkPipelineRasterizationStateCreateInfo rasterization{};
     rasterization.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
     rasterization.polygonMode = VK_POLYGON_MODE_FILL;
-    rasterization.cullMode = VK_CULL_MODE_NONE;
-    rasterization.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    // The viewer's projection flips Y (y_down, camera.hpp), so the front-face winding is declared
+    // in the Y-down framebuffer's sense and the backend does not invert it (ADR-099 4.4).
+    rasterization.cullMode = to_vk_cull_mode(desc.cull);
+    rasterization.frontFace = to_vk_front_face(desc.front_face);
     rasterization.lineWidth = 1.0f;
+
+    // Depth state (RHI 1.28, slice 3). A pipeline without depth test/write keeps the exact
+    // pre-1.28 state (test and write disabled).
+    VkPipelineDepthStencilStateCreateInfo depth_stencil{};
+    depth_stencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+    depth_stencil.depthTestEnable = desc.depth.test ? VK_TRUE : VK_FALSE;
+    depth_stencil.depthWriteEnable = desc.depth.write ? VK_TRUE : VK_FALSE;
+    depth_stencil.depthCompareOp = to_vk_compare_op(desc.depth.compare);
+    depth_stencil.depthBoundsTestEnable = VK_FALSE;
+    depth_stencil.stencilTestEnable = VK_FALSE;
 
     VkPipelineMultisampleStateCreateInfo multisample{};
     multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
@@ -231,10 +244,17 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     dynamic_state.pDynamicStates = dynamic_states;
 
     const VkFormat color_format = to_vk_format(desc.color_format);
+    // A pipeline that tests or writes depth declares the D32 depth attachment format here
+    // (dynamic rendering); one without depth keeps the exact pre-1.28 rendering info. Drawing
+    // this pipeline into a depthless pass is refused by the command list (rule 2), never by the
+    // driver.
+    const VkFormat depth_format = to_vk_format(rhi::TextureFormat::Depth32Float);
     VkPipelineRenderingCreateInfo rendering_info{};
     rendering_info.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     rendering_info.colorAttachmentCount = 1;
     rendering_info.pColorAttachmentFormats = &color_format;
+    rendering_info.depthAttachmentFormat =
+        (desc.depth.test || desc.depth.write) ? depth_format : VK_FORMAT_UNDEFINED;
 
     VkGraphicsPipelineCreateInfo pipeline_info{};
     pipeline_info.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -245,6 +265,7 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     pipeline_info.pInputAssemblyState = &input_assembly;
     pipeline_info.pViewportState = &viewport_state;
     pipeline_info.pRasterizationState = &rasterization;
+    pipeline_info.pDepthStencilState = &depth_stencil;
     pipeline_info.pMultisampleState = &multisample;
     pipeline_info.pColorBlendState = &color_blend;
     pipeline_info.pDynamicState = &dynamic_state;
@@ -261,7 +282,8 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     // above still release them.
     resource_created();
     auto result = std::make_unique<VulkanPipeline>(this, epoch_, device_, pipeline, pipeline_layout,
-                                                   sample_count, desc.storage_buffer);
+                                                   sample_count, desc.storage_buffer, desc.depth,
+                                                   desc.topology);
     pipeline_guard.dismiss();
     layout_guard.dismiss();
     return result;

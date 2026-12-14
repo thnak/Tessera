@@ -182,11 +182,27 @@ std::unique_ptr<rhi::Buffer> VulkanDevice::create_buffer(const rhi::BufferDesc& 
 std::unique_ptr<rhi::RenderTarget>
 VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
     require_ready("create_render_target");
-    // The draw-3D seam (RHI 1.28, ADR-099): no depth attachment exists yet, so the request
-    // refuses instead of returning a color-only target the caller believes has depth. Slice 3.
-    if (desc.depth_attachment) {
-        throw std::runtime_error("create_render_target: depth attachments are not implemented yet "
-                                 "(draw3d_capabilities().depth_attachment is false)");
+    // Rule 5 range half and the color-format half, before device support (ADR-099 4.3): a bad
+    // depth_clear or Depth32Float as the color format is a caller bug on every backend, exactly
+    // as the null backend refuses it (NullRenderTarget).
+    if (!rhi::is_valid_depth_clear(desc.depth_clear)) {
+        throw std::invalid_argument("create_render_target: depth_clear must be in [0, 1]");
+    }
+    if (desc.format == rhi::TextureFormat::Depth32Float) {
+        throw std::invalid_argument(
+            "create_render_target: Depth32Float is a depth attachment, never a color format");
+    }
+    const rhi::Draw3dCapabilities caps = draw3d_capabilities();
+    if (desc.depth_attachment && !caps.depth_attachment) {
+        throw std::runtime_error(
+            "create_render_target: depth attachments are not supported on this device "
+            "(draw3d_capabilities().depth_attachment is false)");
+    }
+    if (desc.depth_attachment && desc.sample_count == rhi::kSampleCount4 &&
+        !caps.depth_with_msaa4) {
+        throw std::runtime_error(
+            "create_render_target: 4x MSAA with depth is not supported on this device "
+            "(draw3d_capabilities().depth_with_msaa4 is false)");
     }
     const std::uint32_t sample_count =
         checked_sample_count(desc.sample_count, "create_render_target");
@@ -209,12 +225,13 @@ VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
         VkImage image = VK_NULL_HANDLE;
         VmaAllocation allocation = nullptr;
     };
-    const auto create_image = [&](VkSampleCountFlagBits samples,
-                                  VkImageUsageFlags usage) -> ImageAllocation {
+    const VkFormat depth_format = to_vk_format(rhi::TextureFormat::Depth32Float);
+    const auto create_image = [&](VkSampleCountFlagBits samples, VkImageUsageFlags usage,
+                                  VkFormat image_format) -> ImageAllocation {
         VkImageCreateInfo image_info{};
         image_info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
         image_info.imageType = VK_IMAGE_TYPE_2D;
-        image_info.format = format;
+        image_info.format = image_format;
         image_info.extent = {desc.extent.width, desc.extent.height, 1};
         image_info.mipLevels = 1;
         image_info.arrayLayers = 1;
@@ -237,10 +254,18 @@ VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
     // owns the multisample render image that is discarded after the resolve.
     ImageAllocation render_image;
     ImageAllocation resolve_image;
+    ImageAllocation depth_image;
     VkImageView view = VK_NULL_HANDLE;
     VkImageView resolve_view = VK_NULL_HANDLE;
+    VkImageView depth_view = VK_NULL_HANDLE;
     // Any step below can throw (VMA out of memory, view creation); release exactly what exists.
     const auto release_all = [&] {
+        if (depth_view != VK_NULL_HANDLE) {
+            vkDestroyImageView(device_, depth_view, nullptr);
+        }
+        if (depth_image.image != VK_NULL_HANDLE) {
+            vmaDestroyImage(allocator_, depth_image.image, depth_image.allocation);
+        }
         if (resolve_view != VK_NULL_HANDLE) {
             vkDestroyImageView(device_, resolve_view, nullptr);
         }
@@ -255,13 +280,14 @@ VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
         }
     };
 
-    const auto create_view = [&](VkImage target_image) -> VkImageView {
+    const auto create_view = [&](VkImage target_image, VkFormat view_format,
+                                 VkImageAspectFlags aspect_mask) -> VkImageView {
         VkImageViewCreateInfo view_info{};
         view_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
         view_info.image = target_image;
         view_info.viewType = VK_IMAGE_VIEW_TYPE_2D;
-        view_info.format = format;
-        view_info.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        view_info.format = view_format;
+        view_info.subresourceRange.aspectMask = aspect_mask;
         view_info.subresourceRange.levelCount = 1;
         view_info.subresourceRange.layerCount = 1;
         VkImageView created = VK_NULL_HANDLE;
@@ -271,40 +297,57 @@ VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
 
     try {
         if (sample_count > 1) {
-            render_image =
-                create_image(to_vk_sample_count(sample_count), VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
+            render_image = create_image(to_vk_sample_count(sample_count),
+                                        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, format);
             // The resolve image is what readback, region copies and a sampled bind observe (RHI
             // 1.3), so it needs SAMPLED alongside the color/transfer usage it already had.
-            resolve_image =
-                create_image(VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-                                                        VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                                                        VK_IMAGE_USAGE_SAMPLED_BIT);
+            resolve_image = create_image(VK_SAMPLE_COUNT_1_BIT,
+                                         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+                                             VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+                                             VK_IMAGE_USAGE_SAMPLED_BIT,
+                                         format);
         } else {
             // TRANSFER_SRC: readback/resample source. TRANSFER_DST: destination of
             // CommandList::copy_target_region, the isolated-layer seam (issue #242), which leaves
             // the target readable in TRANSFER_SRC again. SAMPLED: the RHI 1.3 sampled view
             // (CommandList::bind_sampled_target) the glass composite reads a pooled target through.
-            render_image = create_image(VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-                                                                   VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                                                                   VK_IMAGE_USAGE_TRANSFER_DST_BIT |
-                                                                   VK_IMAGE_USAGE_SAMPLED_BIT);
+            render_image = create_image(VK_SAMPLE_COUNT_1_BIT,
+                                        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+                                            VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+                                            VK_IMAGE_USAGE_TRANSFER_DST_BIT |
+                                            VK_IMAGE_USAGE_SAMPLED_BIT,
+                                        format);
         }
-        view = create_view(render_image.image);
+        if (desc.depth_attachment) {
+            // The owned depth image (RHI 1.28): D32_SFLOAT at the target's sample count, beside
+            // the color images. It is attachment-only - never sampled in V1 - so no SAMPLED usage
+            // is claimed (the capability probe does not ask for it either). Depth never resolves:
+            // at 4x the color resolve is the only store, and depth is discarded (see the pass).
+            depth_image = create_image(to_vk_sample_count(sample_count),
+                                       VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, depth_format);
+        }
+        view = create_view(render_image.image, format, VK_IMAGE_ASPECT_COLOR_BIT);
         if (resolve_image.image != VK_NULL_HANDLE) {
-            resolve_view = create_view(resolve_image.image);
+            resolve_view = create_view(resolve_image.image, format, VK_IMAGE_ASPECT_COLOR_BIT);
+        }
+        if (depth_image.image != VK_NULL_HANDLE) {
+            depth_view =
+                create_view(depth_image.image, depth_format, VK_IMAGE_ASPECT_DEPTH_BIT);
         }
 
         // The target owns images/views from here.
         resource_created();
         const std::int64_t target_bytes =
-            render_target_bytes(desc.extent, desc.format, sample_count);
+            render_target_bytes(desc.extent, desc.format, sample_count) +
+            (desc.depth_attachment ? depth_target_bytes(desc.extent, sample_count) : 0);
         account_image(target_bytes, epoch_);
         account_category(rhi::MemoryCategory::RenderTarget, target_bytes, epoch_);
         try {
             return std::make_unique<VulkanRenderTarget>(
                 this, epoch_, device_, allocator_, render_image.image, view,
                 render_image.allocation, desc.extent, desc.format, true, false, resolve_image.image,
-                resolve_view, resolve_image.allocation, sample_count, desc.filter, desc.address);
+                resolve_view, resolve_image.allocation, sample_count, desc.filter, desc.address,
+                depth_image.image, depth_view, depth_image.allocation, desc.depth_attachment);
         } catch (...) {
             account_image(-target_bytes, epoch_);
             account_category(rhi::MemoryCategory::RenderTarget, -target_bytes, epoch_);
