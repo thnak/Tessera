@@ -11,6 +11,7 @@
 #include "tessera/appfw/capture_pipeline.hpp"
 #include "tessera/appfw/capture_pool.hpp"
 #include "tessera/appfw/capture_stage.hpp"
+#include "tessera/appfw/heavy_budget.hpp"
 #include "tessera/appfw/permission_service.hpp"
 
 #include <algorithm>
@@ -55,13 +56,15 @@ struct CapturePipelineService::Impl {
          PermissionService* permissions_in, CapturePipelineConfig config_in,
          Observable<CaptureState>& state_obs_in, Observable<CaptureMetrics>& metrics_obs_in,
          Observable<std::vector<DeviceInfo>>& devices_obs_in,
-         Observable<CaptureCommandOutcome>& error_obs_in, Observable<double>& level_obs_in)
+         Observable<CaptureCommandOutcome>& error_obs_in, Observable<double>& level_obs_in,
+         HeavyBudgetTracker* budget_tracker_in = nullptr)
         : backend(std::move(backend_in)),
           stage(std::move(stage_in)),
           pool(&pool_in),
           completions(&completions_in),
           clock(&clock_in),
           permissions(permissions_in),
+          budget_tracker(budget_tracker_in),
           config(std::move(config_in)),
           state_obs(&state_obs_in),
           metrics_obs(&metrics_obs_in),
@@ -161,7 +164,9 @@ struct CapturePipelineService::Impl {
     void drain_ring() {
         std::lock_guard lock(ring_mutex);
         for (FrameLease& lease : ring) {
-            lease.release();
+            // `return_lease`, not `release()`: the budget charge must return with the slot on
+            // every drain path (close, device loss) or the tracker leaks the charge.
+            return_lease(lease);
         }
         ring_head = 0;
         ring_count = 0;
@@ -198,6 +203,17 @@ struct CapturePipelineService::Impl {
         return lease;
     }
 
+    // --- budget charging (heavy-memory-v1 sections 4-5; Stage 2) --------------------------------
+    // `try_charge_lease` runs before the pool is asked; `release_lease_budget` runs exactly once
+    // per charged lease (every return path in the step/thread TUs goes through it - see the
+    // step TU's header comment). With no tracker attached both are the documented no-ops.
+
+    [[nodiscard]] bool try_charge_lease(std::size_t bytes) noexcept;
+    void release_lease_budget(std::size_t bytes) noexcept;
+    // Releases one ring/pool lease's budget charge (and the lease itself). The one return path
+    // shared by the drop-oldest eviction, the ring-full eviction and `drop_queued_frames`.
+    void return_lease(FrameLease& lease) noexcept;
+
     // --- metrics publisher (design 6.2, interim hand-rolled coalescing) -------------------------
 
     void publish_metrics_if_due();
@@ -223,6 +239,12 @@ struct CapturePipelineService::Impl {
     runtime::CompletionQueue* completions = nullptr;
     runtime::Clock* clock = nullptr;
     PermissionService* permissions = nullptr;
+    // Borrowed; owned by the composition root's `CapturePressureHost` (or the app). Null is the
+    // pre-Stage-2 behaviour: the pool's slot bound is the only limit. When set, every pool-lease
+    // acquisition reserves (`max_leases` + `cpu_arena_bytes`) before the pool is asked, and every
+    // lease return releases - including the drop paths, which is why the charging lives next to
+    // the lease in these TUs rather than in the pool.
+    HeavyBudgetTracker* budget_tracker = nullptr;
     CapturePipelineConfig config;
 
     Observable<CaptureState>* state_obs = nullptr;
@@ -258,6 +280,10 @@ struct CapturePipelineService::Impl {
     std::optional<std::function<void(std::expected<RecordingResult, CaptureError>)>>
         pending_recording;
     std::string pending_recording_reason;
+    // Bytes charged against the budget tracker for the lease currently under processing (`pop`ed
+    // from the ring in the step). 0 when no tracker is attached or the lease was uncharged. Set
+    // at pop, consumed at the output-lease return; the ring leases carry their own charges.
+    std::size_t processing_charge_bytes = 0;
     bool recording = false;
     bool still_in_flight = false;
 

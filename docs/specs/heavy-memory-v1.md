@@ -1,16 +1,23 @@
 # Heavy memory v1: memory contract for developer-owned heavy services
 
-Status: **Proposed** — companion to [`memory-model-v1.md`](memory-model-v1.md) (accepted), which
-this spec extends for developer-owned heavy services (camera frames, inference tensors,
-simulation state, large buffers) and does not override. It is the memory half of
+Status: **Proposed** (spec); **sections 4, 5 and 7 implemented in part** — the declared-budget
+accounting (`appfw::HeavyBudget` / `HeavyBudgetTracker`, `include/tessera/appfw/heavy_budget.hpp`),
+the section 5 counters snapshot, the pressure-sink registry (`appfw::PressureRegistry`,
+`include/tessera/appfw/pressure_registry.hpp`), and CapturePipeline wired onto both
+(`appfw::CapturePressureHost`, `include/tessera/appfw/capture_pressure_host.hpp`) exist and are
+tested by `appfw_heavy_memory` (section 9). Still paper: host wiring of the OS memory-pressure
+hint to levels, the diagnostics-log/metrics-publisher emission of section 4.3 (the refusal
+counter + `last_refusal()` are the diagnostic today), the TSX `tessera.memory_pressure` facade,
+and the vendor-bytes watchdog question of section 4.2 (deliberately no timer; see section 10).
+Companion to [`memory-model-v1.md`](memory-model-v1.md) (accepted), which this spec extends for
+developer-owned heavy services (camera frames, inference tensors, simulation state, large
+buffers) and does not override. It is the memory half of
 [`compute-dataflow.md`](../design/compute-dataflow.md) (sections 4.3 and 4.5) and of
 [ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (proposed-pending);
 the GPU interop it budgets is
 [ADR-137](../../decisions/ADR-137-gpu-external-memory-interop.md) (proposed). Where this spec and
 memory-model-v1 say different things, memory-model-v1 wins for framework code and this spec
-governs service-owned large buffers; conflicts are called out where they arise. Implementation
-state is claimed only where a file is named; today these rules bind the proposed primitives of
-compute-dataflow sections 4.2-4.5, which do not exist yet.
+governs service-owned large buffers; conflicts are called out where they arise.
 
 ## 1. Goals and non-goals
 
@@ -81,6 +88,16 @@ HeavyBudget {
   ring_depths           // per-ring depth, derived per section 3 rule 3
 }
 ```
+
+As built (`include/tessera/appfw/heavy_budget.hpp`): `HeavyBudget` carries the five byte/lease
+caps above; `ring_depths` is not a field, because the reference consumer derives its ring depth
+from its own config and a field nothing fills would be a number nobody checks. **0 in any field
+means "not budgeted"**, explicitly: reserving against an unbudgeted field always succeeds but is
+still counted, so the live figure exists for diagnostics either way. An all-zero budget is the
+one invalid declaration (`validate` refuses it as `UndeclaredBudget`). `HeavyBudgetTracker`
+enforces it with lock-free `reserve`/`release` (error values, never a block, never an
+allocation), `set_budget` for the shrink rung (a cap below live is refused as a value), and the
+section 5 counters in `snapshot()`.
 
 ### 4.1 GPU bytes are charged where the RHI charges
 
@@ -184,6 +201,20 @@ state — so they join the protocol at a different rung rather than being evicte
    producer lease, release GPU memory, keep at most the placeholder. Returning to Visible does
    not silently regrow pools — growth is a budgeted open-time act, repeated explicitly.
 
+As built (`include/tessera/appfw/pressure_registry.hpp`): `PressureRegistry` is the appfw-side
+registry (composition-root borrowed object, bounded capacity, RAII `PressureRegistration`),
+asking sinks largest-live-first with the level passed through. It is a complement to, not a
+replacement for, `rendering::memory::MemoryPressure` (framework caches): the rendering registry
+still owns evict-and-retry-once for allocation failures, this one owns the service ladder, and a
+host under real pressure drives both. The OS hint (`hal::OsEventType::MemoryPressure`) carries
+no level, so mapping hints to `PressureLevel` stays composition-root policy — documented, not
+automated in this slice. The capture reference consumer (`CapturePressureHost`) implements
+rungs 1–3 in accounting form: Advisory trims queued frames, High halves the arena cap
+(shrink-on-return), Critical degrades by stopping the step; `resume()` is the explicit recovery
+(rule 5). No TSX facade in this slice: registration is composition-root C++ work (two
+`std::function`s over service internals), and a TSX `relieve` verb without a TSX registration
+path would expose half the protocol.
+
 ## 8. Cross-thread and bridge rules for large buffers
 
 Restated from memory-model section 6 and [ADR-024](../../decisions/ADR-024-native-first-boundaries.md)
@@ -209,32 +240,42 @@ them rather than inventing new ones:
 - **Allocation-counter steady state:** after warm-up, a running pipeline allocates zero on every
   producer/compute path, proven with the observable test's allocation counter shape
   (`appfw_observable_*`, memory-model section 10) — extended to the fake device pipeline.
+  **Landed** for the tracker, the registry's `relieve`, and the budgeted capture step
+  (`tests/unit/heavy_memory_allocation.cpp`).
 - **Lease accounting:** `outstanding_leases` returns to zero on clean stop, on device loss at a
   scripted frame, and on `Abandoned` (a stuck thread marks the service abandoned; its leases'
   pool core stays alive and late returns are dropped, never double-returned — compute-dataflow
   4.2 rule 2). A leak is a counter that refuses to reach zero.
+  **Landed** for clean stop and the drop/close paths (`capture_pressure_host_tests.cpp`,
+  `heavy_budget_tests.cpp`); device-loss-at-a-scripted-frame and `Abandoned` for a *budgeted*
+  pipeline ride the capture contract suite's existing cases and are not re-asserted here.
 - **Budget refusal:** a pool one slot short of the request refuses with the error value, the
   metric, and the diagnostic — and the pipeline keeps running on its drop policy.
+  **Landed** as value + `allocations_rejected` counter + `last_refusal()` (+ the pipeline's
+  `budget_exceeded` error code); the diagnostics-log emission is the remaining named gap.
 - **Pressure response with fake pools:** a fake pool/service registers with the pressure seam;
   raising the level walks the ladder (trim → shrink-on-return → stage degrade) and asserts each
   rung's counter; in-flight leases survive every rung untouched.
+  **Landed** (`pressure_registry_tests.cpp` fake pool + `capture_pressure_host_tests.cpp` ladder).
 - **ASan/TSan:** the ring/pool code runs under the sanitizer lanes (memory-model section 10);
   the SPSC steady state is lock-free by construction and TSan is how that stays true.
+  The tracker is atomic-only (no locks, no shared mutable state beyond the refusal diagnostic);
+  sanitizer-lane coverage follows the existing lanes, not a new gate in this slice.
 
 ## 10. Enforcement status and open questions
 
 Held by review until the primitives land: lease move-only typing, by-construction depth checks,
 and the no-copy ring element are type- and test-enforced in the slots themselves; budget refusal
-is review-held until the counter tests of section 9 exist. This table is the honesty record
-memory-model section 11 requires of its companions.
+is now test-held (section 9). This table is the honesty record memory-model section 11 requires
+of its companions.
 
 | Rule | Held by |
 |---|---|
-| No payload copy across threads | review + `copies_per_frame` counter (to be asserted in pipeline tests) |
+| No payload copy across threads | review + `copies_per_frame` counter (recorded by `HeavyBudgetTracker::note_copies`; detection at stage call sites is the stage's, not asserted in pipeline tests yet) |
 | Release by completion, never wait | review; retirement machinery exists for RHI resources (memory-model section 11) |
-| Budget refusal as value + metric + diagnostic | review until section 9 tests land |
-| Pressure ladder never touches in-flight | review; the `evict_idle` rule it mirrors is test-held for caches |
-| Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction |
+| Budget refusal as value + metric + diagnostic | `appfw_heavy_memory` (value + counter + `last_refusal()`); diagnostics-log emission not yet wired |
+| Pressure ladder never touches in-flight | `appfw_heavy_memory` (fake-pool + capture-host ladder); the `evict_idle` rule it mirrors is test-held for caches |
+| Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction; the refusal record carries sizes and names only |
 
 Open questions (owner-review items, not decided here):
 

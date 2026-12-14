@@ -17,7 +17,8 @@ namespace tessera::appfw {
 CapturePipelineService::CapturePipelineService(
     std::unique_ptr<CaptureBackend> backend, std::unique_ptr<CaptureStage> stage, FramePool& pool,
     ui::UpdateScheduler& scheduler, runtime::CompletionQueue& completions, runtime::Clock& clock,
-    PermissionService* permissions, CapturePipelineConfig config)
+    PermissionService* permissions, CapturePipelineConfig config,
+    HeavyBudgetTracker* budget_tracker)
     : config_(config),
       state_(scheduler, CaptureState{CaptureStateKind::Idle, {}, {}}),
       metrics_(scheduler, CaptureMetrics{}),
@@ -26,7 +27,7 @@ CapturePipelineService::CapturePipelineService(
       level_(scheduler, 0.0),
       impl_(std::make_unique<CapturePipelineService::Impl>(
           std::move(backend), std::move(stage), pool, completions, clock, permissions, config,
-          state_, metrics_, devices_, error_, level_)) {}
+          state_, metrics_, devices_, error_, level_, budget_tracker)) {}
 
 CapturePipelineService::~CapturePipelineService() {
     if (impl_ != nullptr) {
@@ -222,6 +223,26 @@ std::size_t CapturePipelineService::pool_outstanding() const noexcept {
     return impl_->pool != nullptr ? impl_->pool->outstanding() : 0;
 }
 
+std::uint64_t CapturePipelineService::drop_queued_frames() noexcept {
+    // The pressure host's trim rung (heavy-memory-v1 section 7 rule 3): the ring only. The
+    // frame currently being processed was `pop`ed off the ring by `step_once`, so it is not
+    // here to be touched - which is the whole of the in-flight rule for this pipeline.
+    std::uint64_t freed = 0;
+    std::lock_guard lock(impl_->ring_mutex);
+    for (std::size_t index = 0; index < impl_->ring_capacity; ++index) {
+        FrameLease& lease = impl_->ring[index];
+        if (!lease.valid()) {
+            continue;
+        }
+        freed += static_cast<std::uint64_t>(lease.pixels().size());
+        impl_->return_lease(lease);
+        ++impl_->dropped_count;
+    }
+    impl_->ring_count = 0;
+    impl_->ring_head = 0;
+    return freed;
+}
+
 bool CapturePipelineService::last_frame_mirrored() const noexcept {
     return impl_->last_mirrored.load(std::memory_order_acquire);
 }
@@ -270,8 +291,30 @@ std::size_t CapturePipelineService::step_once() {
         impl.on_backend_event(*event);
     }
     while (auto lease = impl.pop_frame()) {
+        // The popped ring lease's charge transfers to `processing_charge_bytes` (it left the ring
+        // without returning to the pool yet) and is released at the iteration's end, exactly
+        // once, on every path out. The output lease is charged below before the pool is asked
+        // and returns its charge with itself; it is not re-charged as the input lease's
+        // continuation, which would double-charge the same slot and leak the charge on the
+        // pool-refusal path (zero outstanding leases at clean stop is the asserting invariant).
+        impl.processing_charge_bytes = lease->pixels().size();
+        // Charge the output lease before the pool is asked, exactly as on_frame charges a ring
+        // lease: a refusal here leaves nothing to refund for the output (never charged), and the
+        // popped lease's own charge returns below.
+        if (!impl.try_charge_lease(lease->pixels().size())) {
+            impl.set_error(std::string{capture_error_name(CaptureErrorKind::BudgetExceeded)});
+            impl.release_lease_budget(impl.processing_charge_bytes);
+            impl.processing_charge_bytes = 0;
+            ++impl.dropped_count;
+            continue;
+        }
         auto acquired_out = impl.pool->acquire(lease->pixels().size(), lease->meta());
         if (!acquired_out.has_value()) {
+            // The pool refused after a successful output charge: refund that charge, then the
+            // popped lease's charge. Both balance; neither is released twice.
+            impl.release_lease_budget(lease->pixels().size());
+            impl.release_lease_budget(impl.processing_charge_bytes);
+            impl.processing_charge_bytes = 0;
             ++impl.dropped_count;
             continue;
         }
@@ -290,12 +333,22 @@ std::size_t CapturePipelineService::step_once() {
             impl.set_state(CaptureStateKind::StageFailed, result.error().detail,
                            impl.backend_open_config.device_id);
             impl.set_error(std::string{capture_error_name(result.error().kind)});
+            // The output lease returns with its charge; the popped lease's charge returns on
+            // its scope end just below. The tracker is balanced even on the failure exit.
+            impl.return_lease(out_lease);
+            impl.release_lease_budget(impl.processing_charge_bytes);
+            impl.processing_charge_bytes = 0;
             break;
         }
         ++impl.frames_out_count;
         ++processed;
         // The output lease returns to the pool here (its scope ends). The surface path (S3)
-        // holds it until the submission completes; the counters are this slice's evidence.
+        // holds it until the submission completes; the counters are this slice's evidence. Its
+        // budget charge returns with it, and the popped input's charge on its own scope end just
+        // below - one release per charge, exactly once per frame.
+        impl.return_lease(out_lease);
+        impl.release_lease_budget(impl.processing_charge_bytes);
+        impl.processing_charge_bytes = 0;
     }
     impl.publish_metrics_if_due();
     return processed;

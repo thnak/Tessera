@@ -35,6 +35,7 @@
 
 #include "tessera/appfw/capture_backend.hpp"
 #include "tessera/appfw/capture_types.hpp"
+#include "tessera/appfw/heavy_budget.hpp"
 #include "tessera/appfw/lifecycle.hpp"
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/permission.hpp"
@@ -172,7 +173,8 @@ public:
                            std::unique_ptr<CaptureStage> stage, FramePool& pool,
                            ui::UpdateScheduler& scheduler, runtime::CompletionQueue& completions,
                            runtime::Clock& clock, PermissionService* permissions,
-                           CapturePipelineConfig config = {});
+                           CapturePipelineConfig config = {},
+                           HeavyBudgetTracker* budget_tracker = nullptr);
     ~CapturePipelineService() override;
 
     CapturePipelineService(const CapturePipelineService&) = delete;
@@ -244,6 +246,11 @@ public:
     [[nodiscard]] const CapturePipelineConfig& config() const noexcept {
         return config_;
     }
+    // Drops every queued frame (the ring only - never the frame being processed): used by the
+    // pressure host's trim rung (heavy-memory-v1 section 7). Returns the bytes freed. Idempotent;
+    // the leases return to the pool (and to the budget tracker, if one is attached).
+    [[nodiscard]] std::uint64_t drop_queued_frames() noexcept;
+
     // Diagnostics counters (design 4.3): pushed/popped/dropped between rings.
     [[nodiscard]] std::uint64_t ring_pushed() const noexcept;
     [[nodiscard]] std::uint64_t ring_dropped() const noexcept;

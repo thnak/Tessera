@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: MIT
+//
+// `CapturePressureHost` (docs/specs/heavy-memory-v1.md section 7; the S2 reference consumer).
+// See the header for the ownership contract and the ladder.
+//
+// The host is deliberately thin over the pipeline service: it owns the tracker the pipeline
+// charges and the registration, and its `relieve` answers call only the pipeline's public
+// surface (`drop_queued_frames`, `step_once` gating). The pipeline's own thread loop is not
+// driven through the host; a host-driven pipeline is stepped by hand (tests, headless runs),
+// and the degrade rung stops that stepping.
+
+#include "capture_pressure_host_impl.hpp"
+#include "tessera/appfw/capture_pipeline.hpp"
+#include "tessera/appfw/capture_pool.hpp"
+
+#include <stdexcept>
+#include <utility>
+
+namespace tessera::appfw {
+
+detail::CapturePressureHostImpl::CapturePressureHostImpl(CapturePipelineService& pipeline_in,
+                                                         FramePool& pool_in, HeavyBudget budget_in)
+    : pipeline(&pipeline_in),
+      pool(&pool_in),
+      owned_tracker(budget_in),
+      tracker_ptr(&owned_tracker) {}
+
+bool detail::CapturePressureHostImpl::attach(PressureRegistry& registry) {
+    detach();
+    PressureRegistry& reg = registry;
+    auto registration = reg.register_sink(PressureSink{
+        "capture_pipeline",
+        [this] {
+            return owner != nullptr ? owner->sink_live_bytes()
+                                    : tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+        },
+        [this](PressureLevel level) {
+            return owner != nullptr ? owner->sink_relieve(level) : std::uint64_t{0};
+        },
+    });
+    if (!registration.has_value()) {
+        return false;
+    }
+    pressure_registration = std::move(*registration);
+    attached_registry = &reg;
+    return true;
+}
+
+void detail::CapturePressureHostImpl::detach() noexcept {
+    pressure_registration.unregister();
+    attached_registry = nullptr;
+}
+
+CapturePressureHost::CapturePressureHost(CapturePipelineService& pipeline, FramePool& pool,
+                                         HeavyBudget budget)
+    : budget_(budget),
+      impl_(std::make_unique<detail::CapturePressureHostImpl>(pipeline, pool, budget)) {
+    // A pressure host with no budget to enforce is a silent no-op - the spec's "undeclared"
+    // case. This is a caller-bug precondition (like `CompletionQueue`'s zero capacity), so it
+    // throws at the boundary; the steady paths (reserve/release/relieve) stay error-as-value.
+    if (!validate(budget).has_value()) {
+        throw std::invalid_argument("capture pressure host budget must declare at least one field");
+    }
+    impl_->owner = this;
+    // The pipeline charges this host's tracker through the pointer its ctor took. That pointer
+    // must be `&tracker()` of the host built *before* the pipeline - the construction-order note
+    // in the header. This ctor does not (and cannot) re-point an already-built pipeline.
+}
+
+CapturePressureHost::~CapturePressureHost() = default;
+
+bool CapturePressureHost::attach(PressureRegistry& registry) {
+    return impl_->attach(registry);
+}
+
+void CapturePressureHost::detach() noexcept {
+    impl_->detach();
+}
+
+std::uint64_t CapturePressureHost::trim_queued() noexcept {
+    return impl_->pipeline != nullptr ? impl_->pipeline->drop_queued_frames() : 0;
+}
+
+std::uint64_t CapturePressureHost::shrink_arena_to(std::uint64_t target) noexcept {
+    // "Shrink on return" (spec section 7 rule 3 rung 2) in accounting form: the tracker cap
+    // comes down to `target`, but never below what is currently live - a shrink that evicted an
+    // outstanding lease would break rule 4, and a cap below live would make every later release
+    // look like an over-release. The pool drains toward the cap as leases return; the cap itself
+    // is the enforcement.
+    const HeavyBudget current = impl_->tracker_ptr->budget();
+    const std::uint64_t live_now = impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+    const std::uint64_t wanted = target < live_now ? live_now : target;
+    if (current.cpu_arena_bytes == wanted) {
+        return wanted;
+    }
+    HeavyBudget next = current;
+    next.cpu_arena_bytes = wanted;
+    (void)impl_->tracker_ptr->set_budget(next);
+    budget_ = impl_->tracker_ptr->budget();
+    return wanted;
+}
+
+void CapturePressureHost::degrade() noexcept {
+    impl_->degraded = true;
+}
+
+void CapturePressureHost::resume() noexcept {
+    impl_->degraded = false;
+}
+
+bool CapturePressureHost::degraded() const noexcept {
+    return impl_->degraded;
+}
+
+std::size_t CapturePressureHost::step_once() {
+    if (impl_->degraded || impl_->pipeline == nullptr) {
+        return 0;
+    }
+    return impl_->pipeline->step_once();
+}
+
+HeavyBudgetTracker& CapturePressureHost::tracker() noexcept {
+    return *impl_->tracker_ptr;
+}
+
+const HeavyBudgetTracker& CapturePressureHost::tracker() const noexcept {
+    return *impl_->tracker_ptr;
+}
+
+bool CapturePressureHost::adopt_tracker(HeavyBudgetTracker& adopted) noexcept {
+    // Reject adoption once either tracker has charged anything: the pipeline's charges would
+    // then be split across two trackers and every counter read afterwards would lie. Adoption
+    // is a pre-first-step act (see the header).
+    if (impl_->tracker_ptr->snapshot().allocations_rejected != 0 ||
+        impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes) != 0 ||
+        adopted.live(HeavyBudgetField::CpuArenaBytes) != 0 ||
+        adopted.live(HeavyBudgetField::Leases) != 0) {
+        return false;
+    }
+    impl_->tracker_ptr = &adopted;
+    budget_ = adopted.budget();
+    return true;
+}
+
+HeavyCounters CapturePressureHost::counters() const noexcept {
+    return impl_->tracker_ptr->snapshot();
+}
+
+std::uint64_t CapturePressureHost::live_arena_bytes() const noexcept {
+    return impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+}
+
+HeavyBudgetError CapturePressureHost::last_refusal() const noexcept {
+    return impl_->tracker_ptr->last_refusal();
+}
+
+std::uint64_t CapturePressureHost::sink_live_bytes() const noexcept {
+    return impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+}
+
+std::uint64_t CapturePressureHost::sink_relieve(PressureLevel level) noexcept {
+    // The ladder (spec section 7 rule 3), lowest rung first, stopping when headroom is restored:
+    //   Advisory - trim queued frames (rung 1).
+    //   High     - trim, then shrink the arena cap to half its current live (rung 2, accounting
+    //              form; see `shrink_arena_to`).
+    //   Critical - degrade: stop stepping (rung 3). Trim first so the degraded state holds
+    //              nothing queued.
+    std::uint64_t released = trim_queued();
+    if (level == PressureLevel::Advisory) {
+        return released;
+    }
+    if (level == PressureLevel::High) {
+        // Shrink-on-return: halve the arena cap toward live (`shrink_arena_to` floors the target
+        // at live, so a cap of zero - which would unbudget the field - is never installed here).
+        // The released figure counts the trim only: a cap reduction frees no bytes by itself.
+        const std::uint64_t current_cap = impl_->tracker_ptr->budget().cpu_arena_bytes;
+        const std::uint64_t target = current_cap > 1 ? current_cap / 2 : current_cap;
+        (void)shrink_arena_to(target);
+        return released;
+    }
+    degrade();
+    return released;
+}
+
+} // namespace tessera::appfw

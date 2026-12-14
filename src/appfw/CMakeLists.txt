@@ -21,7 +21,13 @@ add_library(tessera_appfw_core STATIC
     task_scope.cpp
     timer_host.cpp
     window_registry.cpp
-    service_thread.cpp)
+    service_thread.cpp
+    # Heavy-service budgets and the pressure registry (docs/specs/heavy-memory-v1.md sections
+    # 4, 5, 7). Core, not a module: every heavy service is built on the core service contract, and
+    # the composition root hands a `PressureRegistry` to services the way it hands a
+    # `CompletionQueue`. No layer-0 dependency beyond `tessera_runtime`.
+    heavy_budget.cpp
+    pressure_registry.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -472,6 +478,7 @@ add_library(tessera_appfw_capture STATIC
     capture_pipeline_step.cpp
     capture_pipeline_thread.cpp
     capture_pool.cpp
+    capture_pressure_host.cpp
     capture_stage.cpp)
 
 target_include_directories(tessera_appfw_capture PUBLIC
@@ -996,6 +1003,25 @@ if (TESSERA_BUILD_TESTS)
         tessera_appfw_capture tessera_appfw_permission tessera_scene tessera_runtime)
     tessera_allow_allocator_override(appfw_capture_tests)
     add_test(NAME appfw_capture COMMAND appfw_capture_tests)
+
+    # Heavy-memory suite (docs/specs/heavy-memory-v1.md sections 4, 5, 7, 9): budget
+    # reserve/release/refuse-as-value, counters exactness, peak, zero-budget semantics, pressure
+    # registry ordering/RAII/capacity, the fake-pool lease contract, and the capture pressure
+    # host ladder. Two TUs, one counter and one exit code (`heavy_memory_test_support.hpp`), so a
+    # failure in either half fails the one binary. The allocation steady-state proof replaces
+    # global operator new in its own TU (the capture suite's reason).
+    add_executable(appfw_heavy_memory_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_budget_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_registry_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_pressure_host_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_allocation.cpp)
+    target_include_directories(appfw_heavy_memory_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_heavy_memory_tests PRIVATE
+        tessera_appfw_capture tessera_appfw_core tessera_appfw_permission tessera_scene tessera_runtime)
+    tessera_allow_allocator_override(appfw_heavy_memory_tests)
+    add_test(NAME appfw_heavy_memory COMMAND appfw_heavy_memory_tests)
 
     # S1 compute primitives (compute-dataflow section 4.3/4.2/6.2, ADR-102 decision 2): the SPSC
     # ring, the latest-value mailbox, the service thread and the cross-thread observable
