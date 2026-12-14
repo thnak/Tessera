@@ -5117,6 +5117,7 @@ constant include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::kSt
 
 header include/tessera/ui/paint/path_draw.hpp
 struct include/tessera/ui/paint/path_draw.hpp tessera::ui::paint::PathDraw
+alias include/tessera/ui/paint/path_draw.hpp tessera::ui::paint::rhi
 
 header include/tessera/ui/paint/remote_image.hpp
 class include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageHandle

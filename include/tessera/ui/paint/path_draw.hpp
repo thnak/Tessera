@@ -11,6 +11,8 @@
 
 namespace tessera::ui::paint {
 
+namespace rhi = tessera::rendering::rhi;
+
 // One resolved path draw for a foreign (mode-(a)) painter (issue #1723): a borrowed span of
 // vector segments in absolute paint coordinates, plus the solid fill and/or stroke to paint it
 // with. The segments borrow for the duration of PaintSink::draw_path; a sink that records the

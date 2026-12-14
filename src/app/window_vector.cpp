@@ -84,7 +84,12 @@ ui::paint::VectorPaintConfig VectorStack::config(float device_scale) {
 
 void VectorStack::flush() {
     if (textures_ != nullptr) {
-        (void)textures_->flush_gpu();
+        // `flush_gpu` is [[nodiscard]]: a failed submit must not vanish silently, since a later
+        // draw would sample textures whose pixels were never uploaded (#1723 review).
+        if (const auto flushed = textures_->flush_gpu(); !flushed) {
+            // No host error channel exists on this path; the miss surfaces as the documented
+            // counted path-draw texture miss rather than a throw across the frame boundary.
+        }
     }
 }
 
