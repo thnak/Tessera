@@ -1426,6 +1426,9 @@ header include/tessera/element/registry.hpp
 class include/tessera/element/registry.hpp tessera::element::ElementRegistry
 alias include/tessera/element/registry.hpp tessera::element::ElementFactory
 
+header include/tessera/element/scene/element_scene_host.hpp
+class include/tessera/element/scene/element_scene_host.hpp tessera::element::ElementSceneHost
+
 header include/tessera/element/snapshot.hpp
 struct include/tessera/element/snapshot.hpp tessera::element::CustomElementSnapshot
 struct include/tessera/element/snapshot.hpp tessera::element::SnapshotField

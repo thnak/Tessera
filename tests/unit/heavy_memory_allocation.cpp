@@ -11,7 +11,10 @@
 //   * `PressureRegistry::relieve` allocates nothing on the steady path (the order scratch was
 //     sized at construction; registration is the one allocating operation, before the window);
 //   * the budgeted capture step (`step_once` with a tracker attached) allocates nothing in
-//     steady state - the Stage 2 charging adds no allocation to the frame path.
+//     steady state - the Stage 2 charging adds no allocation to the frame path;
+//   * the retention hooks (gpui-followups slice 1) allocate nothing with a hook registered -
+//     the hook stages a value into a fixed recorder, and the tracker/pool move no memory to
+//     report the movement.
 
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic ignored "-Wmismatched-new-delete"
@@ -210,10 +213,72 @@ void budgeted_step_allocates_nothing() {
 
 } // namespace
 
+void retention_hook_paths_allocate_nothing() {
+    note_case("allocation: retention hooks allocate nothing with a hook registered");
+    HeavyBudget budget;
+    budget.cpu_arena_bytes = 100000;
+    budget.max_leases = 100;
+    appfw::HeavyBudgetTracker tracker(budget);
+    // A fixed recorder that only stages the event value - the consumer shape the header
+    // prescribes (never format on the producer thread).
+    struct Recorder {
+        std::uint64_t last_amount = 0;
+        std::uint64_t movements = 0;
+    };
+    Recorder recorder;
+    tracker.set_retention_hook(
+        [](void* context, const appfw::HeavyBudgetTracker::RetentionEvent& event) noexcept {
+            auto* self = static_cast<Recorder*>(context);
+            self->last_amount = event.amount;
+            ++self->movements;
+        },
+        &recorder);
+    appfw::FramePool pool(2, 256);
+    std::uint64_t pool_movements = 0;
+    pool.set_retention_hook(
+        [](void* context, const appfw::FramePool::RetentionEvent&) noexcept {
+            ++(*static_cast<std::uint64_t*>(context));
+        },
+        &pool_movements);
+    appfw::FrameMeta meta{};
+    meta.sequence = 1;
+    // Warm one full movement on each seam outside the window.
+    expect(tracker.reserve(HeavyBudgetField::CpuArenaBytes, 32).has_value(), "warm reserve");
+    expect(tracker.release(HeavyBudgetField::CpuArenaBytes, 32).has_value(), "warm release");
+    auto warmed = pool.acquire(64, meta);
+    expect(warmed.has_value(), "warm acquire");
+    if (warmed.has_value()) {
+        appfw::FrameLease warm_lease = std::move(*warmed);
+        warm_lease.release();
+    }
+
+    const HeapWindow before = heap_window();
+    for (int index = 0; index < 32; ++index) {
+        const auto first = tracker.reserve(HeavyBudgetField::CpuArenaBytes, 128);
+        expect(first.has_value(), "reserve under hook succeeds");
+        const auto second = tracker.release(HeavyBudgetField::CpuArenaBytes, 128);
+        expect(second.has_value(), "release under hook succeeds");
+        auto acquired = pool.acquire(64, meta);
+        expect(acquired.has_value(), "acquire under hook succeeds");
+        if (acquired.has_value()) {
+            appfw::FrameLease lease = std::move(*acquired);
+            lease.release();
+        }
+    }
+    const HeapWindow after = heap_window();
+    expect(after.allocations == before.allocations && after.bytes == before.bytes,
+           "retention reporting allocates nothing on the steady path");
+    expect(recorder.movements >= 64, "tracker hook fired for every measured movement");
+    expect(pool_movements >= 64, "pool hook fired for every measured movement");
+    tracker.set_retention_hook(nullptr, nullptr);
+    pool.set_retention_hook(nullptr, nullptr);
+}
+
 void run_heavy_memory_allocation_cases() {
     tracker_paths_allocate_nothing();
     registry_relieve_allocates_nothing();
     budgeted_step_allocates_nothing();
+    retention_hook_paths_allocate_nothing();
 }
 
 } // namespace heavy_memory_test
