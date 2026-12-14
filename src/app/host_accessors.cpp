@@ -103,6 +103,10 @@ ui::animation::AnimationRuntime& AppHost::animations() {
     return impl_->animations;
 }
 
+ui::frame::InterpolationPaintView AppHost::interpolation_view() const {
+    return impl_->pipeline->interpolation_view();
+}
+
 ui::animation::SpringRuntime& AppHost::springs() {
     return impl_->pipeline->springs();
 }
