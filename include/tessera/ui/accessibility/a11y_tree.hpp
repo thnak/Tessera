@@ -335,6 +335,30 @@ public:
 // before this existed.
 using CollectionPositionSource = std::function<std::optional<CollectionPosition>(NodeId)>;
 
+// One hosted element's accessibility refinement, as the bridge hands it to the builder (issue
+// #1432 slice 4, docs/specs/custom-elements-v1.md section 10). This is the ONLY shape that crosses
+// from the element world into the a11y layer: four borrowed string views, no element types, no
+// link. Precedence in the builder (see `fill_node`): an explicit author role wins over `role`,
+// which wins over the schema-implied role; the author name/description win over `name`/
+// `description`; `value` fills only where the node derives no value of its own.
+struct NodeSemantics {
+    std::string_view role;
+    std::string_view name;
+    std::string_view value;
+    std::string_view description;
+};
+
+// Answers "what does the hosted element at this node announce", for the builder. Same callback
+// shape as `CollectionPositionSource`, and the same contract: returning `std::nullopt` means "no
+// element here", so an absent source produces exactly the snapshot it did before. The views are
+// BORROWED DURING THE BUILD: the source may point them at storage that only stays valid for the
+// duration of the `build_a11y_tree` call (the bridge's per-entry scratch), and the builder copies
+// them into its fixed `kMaxTextBytes` arrays via `store_text` before that call returns - a caller
+// must not retain the views past it, and must not let the source's storage die or change while
+// the builder holds them inside the call. A truncating view is truncated and counted exactly like
+// author text.
+using NodeSemanticsSource = std::function<std::optional<NodeSemantics>(NodeId)>;
+
 struct BuildOptions {
     // The FocusManager's current focus (`0` = none). Only this node can carry State::Focused, and
     // it is the caller's source of truth: the builder never derives focus from pseudo-state bits.
@@ -344,6 +368,10 @@ struct BuildOptions {
     // Where a node sits in a collection. Empty means no node is a collection item, which is what a
     // caller without a virtualized list wants.
     CollectionPositionSource collection_position;
+    // What a hosted custom element announces at a node (section 10, slice 4). Empty means every
+    // node derives plainly, which is what a tree with no custom elements wants. See
+    // `NodeSemantics` for the precedence and the borrow-during-build contract.
+    NodeSemanticsSource semantics;
 };
 
 // Counters for one build. "skipped_*" count skipped subtrees/nodes exactly as documented in

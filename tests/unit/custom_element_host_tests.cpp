@@ -54,7 +54,7 @@ element::ElementManifest sample_manifest() {
     manifest.events = {{"select", {{"id", element::PropType::Int, false}}}};
     manifest.input = {element::InputKind::Pointer, element::InputKind::Key};
     manifest.focusable = true;
-    manifest.semantics = {"image", "Gauge", "A gauge"};
+    manifest.semantics = {"image", "Gauge", "", "A gauge"};
     manifest.shaders = {"gauge"};
     manifest.pipeline_shader = "gauge";
     manifest.pipeline_topology = "triangle_list";

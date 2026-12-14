@@ -56,6 +56,15 @@
 // route into `update` (register counts as an update). Forwarded events carry that frame - the
 // bridge owns no clock, so an event arriving between updates sees the last update's facts.
 // `frame_info(node)` reads it back.
+//
+// Semantics + test-command queries (slice 4): `semantics_for` answers the one hosted element's
+// `ElementHost::semantics` (seeded manifest defaults; the `on_semantics` hook may throw, which
+// disables the element - the bridge reports `false` because there is nothing honest left to
+// query with). `test_command` routes the headless `custom` action's command - the protocol itself
+// lives in appfw (spec section 11.5), this is the query it calls. `a11y_semantics_source` is the
+// `std::function` the a11y builder wants; the bridge keeps the a11y layer free of the element
+// dependency in both directions (the builder's source only ever sees `NodeSemantics` views that
+// outlive the call, see `a11y_tree.hpp`).
 
 #pragma once
 
@@ -67,6 +76,7 @@
 #include "tessera/element/registry.hpp"
 #include "tessera/element/snapshot.hpp"
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/boundary/error.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
@@ -134,6 +144,38 @@ public:
     // stay installed.
     [[nodiscard]] std::expected<void, ui::boundary::Error> park(ui::Node& node);
     [[nodiscard]] std::expected<void, ui::boundary::Error> unpark(ui::Node& node);
+
+    // --- Slice 4: semantics + test-command queries ------------------------------------
+    //
+    // The element's accessibility refinement for `node` (spec section 10): the SAME four
+    // strings `ElementHost::semantics` produces (manifest-seeded, hook-refined; parked runs the
+    // hook, disabled answers the seeds). `false` when the node hosts nothing (plain node, or
+    // the entry was detached - the node is being torn down) AND when the hook threw: a throw
+    // disabled the element, so the host's answer this build is unreliable - the honest answer
+    // to `false` is "plain node", and the next build over the now-disabled element answers the
+    // seeds. The a11y source below maps `false` to `nullopt`; there is no error code to carry
+    // because `false` IS the miss. `builder` is untouched on `false`. Non-const because the
+    // hook can disable its element (a real state change), exactly like `update`.
+    [[nodiscard]] bool semantics_for(ui::Node& node, SemanticsBuilder& builder);
+
+    // The headless `custom` action's routing half (spec section 11.5; the protocol lives in
+    // appfw): no entry -> `TESSERA_ELEMENT_SCENE_NO_ELEMENT`; a parked element still runs the
+    // command (slice-1 host contract: detach and test commands run while parked); a disabled
+    // element answers `_DISABLED`; the element's bool (handled?) propagates. Release gating
+    // (`on_test_command` compiled out of release) is slice 6's job, not the bridge's.
+    [[nodiscard]] std::expected<bool, ui::boundary::Error>
+    test_command(ui::Node& node, std::string_view name, const TestArgs& args);
+
+    // The a11y builder's semantics source for this bridge (spec section 10): resolves a `NodeId`
+    // to its hosted node (linear scan over the entry table; the a11y build is bounded by
+    // `kMaxNodes` and queries per emitted node, so the scan stays cheap), then `semantics_for`.
+    // The returned views borrow storage OWNED BY THIS HOST (a per-entry scratch the source
+    // refreshes on every query - see `Entry::semantics_scratch_`), which is valid for the
+    // duration of the `build_a11y_tree` call (the borrow-during-build contract in
+    // `a11y_tree.hpp`) but NOT across calls: a caller that retains the views past the build
+    // reads whatever the NEXT query over that entry wrote. That is the documented trade for a
+    // `std::function` source that returns by value; `semantics_for` is the owning query.
+    [[nodiscard]] ui::a11y::NodeSemanticsSource a11y_semantics_source();
 
     [[nodiscard]] ElementHost* element_host(ui::Node& node) noexcept;
     [[nodiscard]] const ElementHost* element_host(const ui::Node& node) const noexcept;
@@ -234,6 +276,10 @@ private:
         std::uint32_t input_bound = 0;
         std::uint64_t dropped_events = 0;
         bool last_default_prevented = false;
+        // Scratch the a11y source fills per query; the returned `NodeSemantics` views borrow
+        // these strings (see `a11y_semantics_source`). One per entry, so a build never
+        // invalidates views it is still copying for an earlier node.
+        mutable SemanticsBuilder semantics_scratch;
         std::vector<std::uint32_t> pending_captures;
         std::vector<std::uint32_t> pending_releases;
         bool pending_focus = false;

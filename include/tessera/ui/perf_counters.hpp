@@ -98,6 +98,14 @@ enum class Counter : std::uint8_t {
     TextMeasureEvict,
     SinkShapeHit,
     SinkShapeMiss,
+    // Custom-element lifecycle calls the host drove (docs/specs/custom-elements-v1.md section
+    // 11.5): attach, update, event and detach are bumped by `ElementHost`; `Render` is reserved
+    // for the render slice, which alone can stamp `element.render` (there is no `on_render` yet).
+    ElementAttach,
+    ElementUpdate,
+    ElementEvent,
+    ElementRender,
+    ElementDetach,
     Count,
 };
 
@@ -139,6 +147,11 @@ inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
     "text_measure_evict",
     "sink_shape_hit",
     "sink_shape_miss",
+    "element_attach",
+    "element_update",
+    "element_event",
+    "element_render",
+    "element_detach",
 };
 
 using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;

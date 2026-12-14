@@ -1382,6 +1382,7 @@ struct include/tessera/element/custom_element.hpp tessera::element::CustomElemen
 struct include/tessera/element/custom_element.hpp tessera::element::SemanticsBuilder
 
 header include/tessera/element/element_host.hpp
+class include/tessera/element/element_host.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/element/element_host.hpp tessera::element::ElementHost
 
 header include/tessera/element/event.hpp
@@ -2974,6 +2975,7 @@ struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11ySna
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::BuildOptions
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::BuildStats
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::CollectionPosition
+struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::NodeSemantics
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::TablePosition
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Action
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Live
@@ -2981,6 +2983,7 @@ enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Role
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::State
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11yIndex
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::CollectionPositionSource
+alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::NodeSemanticsSource
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::build_a11y_tree
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::description_of

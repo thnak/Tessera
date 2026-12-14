@@ -77,9 +77,13 @@ enum class RenderMode : std::uint8_t {
 };
 
 // Static accessibility defaults (spec section 10); `on_semantics` refines these at runtime.
+// `value` is the element-reported value text the a11y tree fills only where the node has no value
+// of its own (spec section 10, slice 4); it defaults empty like the others and never seeds from a
+// prop - the element (or this manifest default) states it.
 struct SemanticsDefaults {
     std::string role;
     std::string name;
+    std::string value;
     std::string description;
 };
 
