@@ -4,9 +4,10 @@ Status: proposed (Big Steps B2, C, and D, defined in [`AGENTS.md`](../../AGENTS.
 vertical slice, design-time preview). Slice 1 of the runtime (issue #1432) is built: the CPU core
 (`tessera_element` - `CustomElement` base, runtime `ElementManifest`, typed `PropertyBag`,
 `ElementRegistry`, `ElementHost` lifecycle driver, `testing::FakeContext`) covers sections 3, 5,
-8 (shapes), 9 (host half), 11.1 and 12. Still unimplemented: section 6/7 rendering, section 8
-scene input wiring, section 10 semantics-tree wiring, the generated registry and typings of
-section 2 (slice 6), and the ADR-093 `native=` declaration (issue #1393). Decision:
+8 (shapes), 9 (host half), 11.1 and 12. Slice 2 is built: the scene bridge (`tessera_element_scene`) gives one
+`ElementHost` a node home (section 9 as built below). Still unimplemented: section 6/7 rendering,
+section 8 scene input wiring, section 10 semantics-tree wiring, the generated registry and typings
+of section 2 (slice 6), and the ADR-093 `native=` declaration (issue #1393). Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
 [`ir-v1.md`](ir-v1.md) (compiler intermediate representation),
 [`shader-manifest-v1.md`](shader-manifest-v1.md) (shader interface manifest),
@@ -361,6 +362,23 @@ Rules:
 - Lifecycle is child-first on unmount; GPU resources retire after frames in flight.
 - An element must be usable in different screens/routes without global initialization order
   assumptions.
+
+Slice 2 as built (scene ownership): `element::ElementSceneHost` (`tessera_element_scene`, beside
+`tessera_element` so the CPU core stays scene-free) owns one entry per hosted node, keyed by node
+identity like `ui::canvas::CanvasHost`; the node stores nothing (no `NodeParts` slot). Registration
+stamps the node's kind to the builtin `CustomElement` - the manifest id (`Gauge`, `acme.Gauge`) is
+not a kind name and lives in the entry/snapshot, not in the bounded kind table. `update` forwards
+the border-box logical size, the frame scale, `rendered()` visibility and the `:focus` bit;
+`resize` forwards logical x scale only when the pixel extent changed (zero is legal). Every route
+(register, update, resize, detach) marks the node paint+render dirty through one choke point.
+Keyed identity: the same manifest id on a node is an `update`; a different id detaches the old
+instance exactly once and attaches a new one, never reusing it. **Detach contract:** the scene has
+no node-death hook (the structure journal carries node ids, which may repeat across scenes), so
+the mounting code must `detach(node)` before the node is destroyed or removed from the tree -
+`detach` then runs `on_detach` exactly once and is idempotent. Destroying the host first is the
+safe whole-scene teardown route (every element detaches without touching a node). Parked elements
+suppress update/resize; a disabled element answers with the host's named codes - the bridge never
+throws. Rendering (`on_render`), input routing (§8) and semantics wiring (§10) are later slices.
 
 ## 10. Accessibility
 
