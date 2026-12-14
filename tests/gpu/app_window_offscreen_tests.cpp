@@ -40,6 +40,19 @@ bool expect(bool condition, const char* message) {
     return condition;
 }
 
+// The value of the metric registered under `wanted`, or the sentinel when absent. The window
+// driver now registers its activity gauges into the same borrowed registry before the offscreen
+// pool registers its refusal counter, so the slot index is no longer a contract - the name is.
+[[nodiscard]] std::uint64_t metric_value(const diag::MetricsRegistry& metrics,
+                                         std::string_view wanted) noexcept {
+    for (const diag::MetricSample& sample : metrics.snapshot()) {
+        if (sample.name == wanted) {
+            return sample.value;
+        }
+    }
+    return diag::MetricsRegistry::kInvalidMetric;
+}
+
 struct Outcome {
     bool available = false;
     tessera::app::WindowFrameStats stats;
@@ -160,7 +173,7 @@ int main() {
                     "six masked boxes need two live targets, not twelve") ||
             !expect(roomy.stats.offscreen_refused == 0 && sink.records().empty(),
                     "nothing was refused, nothing was logged") ||
-            !expect(metrics.value(0) == 0 && metrics.name(0) == "gpu.offscreen.refused",
+            !expect(metric_value(metrics, "gpu.offscreen.refused") == 0,
                     "the refusal counter exists and reads zero")) {
             return 1;
         }
@@ -175,7 +188,9 @@ int main() {
                     "the starved scene still presents") ||
             !expect(starved.stats.offscreen_refused >= static_cast<std::uint64_t>(kBoxes),
                     "every mask the one-target pool could not take is counted") ||
-            !expect(metrics.value(0) == starved.stats.offscreen_refused, "and so is the metric") ||
+            !expect(metric_value(metrics, "gpu.offscreen.refused") ==
+                        starved.stats.offscreen_refused,
+                    "and so is the metric") ||
             !expect(sink.records().size() == 1, "exactly one warning for the whole run") ||
             !expect(sink.records().front().message.find("TESSERA_GPU_OFFSCREEN_EXHAUSTED") == 0 &&
                         sink.records().front().category == diag::LogCategory::Gpu,
