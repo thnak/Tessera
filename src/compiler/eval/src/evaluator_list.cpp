@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// List concatenation, list sort and the handler loop (ADR-111 items 1 and 3, issue #1625), split
-// from evaluator.cpp, which is at the 500-line hard limit.
+// List concatenation, filter, sort, map/reduce, index and the handler loop (ADR-111 items 1 and
+// 3, issue #1625, issue #1533), split from evaluator.cpp, which is at the 500-line hard limit.
 
 #include "operators.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
@@ -152,6 +152,10 @@ std::expected<Value, EvalError> Evaluator::eval_list_sort(const ir::Expr& expr, 
         decorated.reserve(values.size());
         int rank = 0;
         for (Value& item : values) {
+            // One key evaluation is one budget step, as for a filter predicate (issue #1533).
+            if (auto charged = charge_step(); !charged) {
+                return std::unexpected(std::move(charged.error()));
+            }
             Scope inner = scope;
             inner[expr.id] = item;
             auto key = eval(*expr.operands[1], inner, depth + 1);
@@ -212,6 +216,87 @@ std::expected<Value, EvalError> Evaluator::eval_list_sort(const ir::Expr& expr, 
         return Value::of_list(std::move(values));
     }
     return bad("TESSERA_IR_EVAL_MALFORMED", "a list sort mode is `default`, `key` or `less`");
+}
+
+std::expected<Value, EvalError> Evaluator::eval_list_map(const ir::Expr& expr, const Scope& scope,
+                                                         std::size_t depth) {
+    // Issue #1533: `list.map(item => <value>)` in a value position. The element expression runs
+    // once per element with the item (and the index, when the arrow names one) bound in a nested
+    // scope, so it cannot see or write the outer one. One element evaluation is one budget step,
+    // exactly as for a filter predicate; an error discards the partial list.
+    if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1] || expr.id.empty() ||
+        expr.id2 == expr.id) {
+        return bad("TESSERA_IR_EVAL_MALFORMED",
+                   "a list map needs a list, an item name and an element expression");
+    }
+    auto list = eval(*expr.operands[0], scope, depth + 1);
+    if (!list) {
+        return list;
+    }
+    const List* items = list->as_list();
+    if (items == nullptr) {
+        return bad("TESSERA_IR_EVAL_TYPE",
+                   "`map` needs a list, got " + std::string(type_name(*list)));
+    }
+    List mapped;
+    mapped.reserve(items->size());
+    for (std::size_t index = 0; index < items->size(); ++index) {
+        if (auto charged = charge_step(); !charged) {
+            return std::unexpected(std::move(charged.error()));
+        }
+        Scope inner = scope;
+        inner[expr.id] = (*items)[index];
+        if (!expr.id2.empty()) {
+            inner[expr.id2] = Value::of_int(static_cast<std::int32_t>(index));
+        }
+        auto value = eval(*expr.operands[1], inner, depth + 1);
+        if (!value) {
+            return value;
+        }
+        mapped.push_back(std::move(*value));
+    }
+    return Value::of_list(std::move(mapped));
+}
+
+std::expected<Value, EvalError> Evaluator::eval_list_reduce(const ir::Expr& expr,
+                                                            const Scope& scope, std::size_t depth) {
+    // Issue #1533: `list.reduce((acc, item) => <value>, init)`. The fold expression runs once per
+    // element with the accumulator and the item bound in a nested scope; the initial value is
+    // required (no JS no-init overload), so an empty list yields it. One element evaluation is
+    // one budget step, exactly as for a filter predicate; an error discards the fold.
+    if (expr.operands.size() != 3 || !expr.operands[0] || !expr.operands[1] || !expr.operands[2] ||
+        expr.id.empty() || expr.id2.empty() || expr.id2 == expr.id) {
+        return bad("TESSERA_IR_EVAL_MALFORMED",
+                   "a list reduce needs a list, an accumulator name, an item name, an initial "
+                   "value and a fold expression");
+    }
+    auto list = eval(*expr.operands[0], scope, depth + 1);
+    if (!list) {
+        return list;
+    }
+    const List* items = list->as_list();
+    if (items == nullptr) {
+        return bad("TESSERA_IR_EVAL_TYPE",
+                   "`reduce` needs a list, got " + std::string(type_name(*list)));
+    }
+    auto acc = eval(*expr.operands[1], scope, depth + 1);
+    if (!acc) {
+        return acc;
+    }
+    for (const Value& item : *items) {
+        if (auto charged = charge_step(); !charged) {
+            return std::unexpected(std::move(charged.error()));
+        }
+        Scope inner = scope;
+        inner[expr.id] = *acc;
+        inner[expr.id2] = item;
+        auto folded = eval(*expr.operands[2], inner, depth + 1);
+        if (!folded) {
+            return folded;
+        }
+        acc = std::move(*folded);
+    }
+    return acc;
 }
 
 std::expected<Value, EvalError> Evaluator::eval_list_index(const ir::Expr& expr, const Scope& scope,
@@ -301,6 +386,47 @@ std::expected<void, EvalError> Evaluator::run_for_each(const ir::Action& action,
         scope.erase(action.item);
     }
     return result;
+}
+
+std::expected<Value, EvalError> Evaluator::eval_list_filter(const ir::Expr& expr,
+                                                            const Scope& scope, std::size_t depth) {
+    // ADR-066 item 3: `list.filter(item => <bool>)`. The predicate runs once per element with the
+    // item name bound in a nested scope, so it cannot see or write the outer one. One element
+    // evaluation is one budget step: a predicate over a large list is the unbounded run the
+    // budget exists to stop, and the partial list is discarded with the error, never stored.
+    if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
+        return bad("TESSERA_IR_EVAL_MALFORMED", "a list filter needs a list and a predicate");
+    }
+    auto list = eval(*expr.operands[0], scope, depth + 1);
+    if (!list) {
+        return list;
+    }
+    const List* items = list->as_list();
+    if (items == nullptr) {
+        return bad("TESSERA_IR_EVAL_TYPE",
+                   "`filter` needs a list, got " + std::string(type_name(*list)));
+    }
+    List kept;
+    for (const Value& item : *items) {
+        if (auto charged = charge_step(); !charged) {
+            return std::unexpected(std::move(charged.error()));
+        }
+        Scope inner = scope;
+        inner[expr.id] = item;
+        auto held = eval(*expr.operands[1], inner, depth + 1);
+        if (!held) {
+            return held;
+        }
+        const bool* flag = held->as_bool();
+        if (flag == nullptr) {
+            return bad("TESSERA_IR_EVAL_TYPE",
+                       "a `filter` predicate must be a bool, got " + std::string(type_name(*held)));
+        }
+        if (*flag) {
+            kept.push_back(item);
+        }
+    }
+    return Value::of_list(std::move(kept));
 }
 
 } // namespace tessera::compiler::eval

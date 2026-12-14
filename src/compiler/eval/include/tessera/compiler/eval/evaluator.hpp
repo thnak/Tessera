@@ -130,8 +130,9 @@ public:
     // loop over a list is as long as the list; neither is an error in the language, so a host that
     // runs a model's source bounds them here. Zero means unlimited, which is every existing caller.
     // `max_value_bytes` caps the size of a value a `set` stores (strings, lists and records,
-    // counted recursively); `max_steps` caps the handler loop iterations plus stored values since
-    // `reset_steps()`. Exceeding either is `TESSERA_IR_EVAL_BUDGET`, never a partial write.
+    // counted recursively); `max_steps` caps handler loop iterations, list-operation element
+    // evaluations and stored values since `reset_steps()`. Exceeding either is
+    // `TESSERA_IR_EVAL_BUDGET`, never a partial write.
     struct Budget {
         std::size_t max_value_bytes = 0;
         std::size_t max_steps = 0;
@@ -186,12 +187,21 @@ private:
     // ADR-111: `[...a, x]` and the `forEach` handler loop (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_concat(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    // ADR-066 item 3: `list.filter(item => <bool>)` (evaluator_list.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_list_filter(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     // Issue #1625: `list.sort(...)`, pure and stable (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_sort(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     // Issue #1610 (ADR-134): `list[i]`, total through its fallback (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_index(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    // Issue #1533: `list.map(item => <value>)` in a value position (evaluator_list.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_list_map(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    // Issue #1533: `list.reduce((acc, item) => <value>, init)` (evaluator_list.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_list_reduce(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     [[nodiscard]] std::expected<void, EvalError> run_for_each(const ir::Action& action,
                                                               Scope& scope);
     void report_modulo_zero(const ir::Expr& expr);

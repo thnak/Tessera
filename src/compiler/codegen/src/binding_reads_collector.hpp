@@ -22,6 +22,10 @@ public:
 
     // A null expression is malformed IR; it reads everything rather than nothing.
     void add(const ir::Expr* expr);
+    // Issue #1533: the scoped list folds (`listMap`/`listReduce`, `binding_reads_list.cpp`):
+    // the list (and a reduce's initial value) read in the outer scope, the value expression
+    // with the bindings as locals. Split out of `add`'s switch at the file-size limit.
+    void add_list_map_reduce(const ir::Expr& expr);
     void add_ref_id(const std::string& id);
     // A catalog message depends on the locale epoch observable; all cells when there is none.
     void add_locale_epoch();

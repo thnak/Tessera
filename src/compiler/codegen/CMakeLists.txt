@@ -5,6 +5,7 @@
 add_library(tessera_codegen STATIC
     src/binding_reads.cpp
     src/binding_reads_expr.cpp
+    src/binding_reads_list.cpp
     src/codegen.cpp
     src/emit_base.cpp
     src/emit_base_accessors.cpp
@@ -121,6 +122,7 @@ add_library(tessera_codegen STATIC
     src/interpolation.cpp
     src/interpolation_format.cpp
     src/value_ops.cpp
+    src/value_expr_type.cpp
     src/text_type_declared.cpp)
 
 target_include_directories(tessera_codegen
@@ -3186,6 +3188,30 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(codegen_list_index_runtime_tests PRIVATE tessera_scene tessera_virtual)
         target_compile_features(codegen_list_index_runtime_tests PRIVATE cxx_std_23)
         add_test(NAME codegen_list_index_runtime COMMAND codegen_list_index_runtime_tests)
+    endif ()
+
+    # Issue #1533: the value forms of `.map`/`.reduce`, lowered from TSX
+    # (tests/unit/list_map_fixture.hpp). `codegen_list_map_tests --write` owns
+    # tests/golden/codegen/list_map.
+    set(_tessera_codegen_list_map_golden_dir ${_tessera_codegen_golden_dir}/list_map)
+    add_executable(codegen_list_map_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_map_tests.cpp)
+    target_link_libraries(codegen_list_map_tests PRIVATE
+        tessera_lowering tessera_codegen tessera_ir_ids)
+    target_include_directories(codegen_list_map_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(codegen_list_map_tests PRIVATE
+        TESSERA_CODEGEN_LIST_MAP_GOLDEN_DIR="${_tessera_codegen_list_map_golden_dir}")
+    add_test(NAME codegen_list_map COMMAND codegen_list_map_tests)
+
+    if (EXISTS ${_tessera_codegen_list_map_golden_dir}/Board.g.hpp)
+        add_executable(codegen_list_map_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_map_runtime_tests.cpp)
+        target_include_directories(codegen_list_map_runtime_tests PRIVATE
+            ${_tessera_codegen_list_map_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/list_map)
+        target_link_libraries(codegen_list_map_runtime_tests PRIVATE tessera_scene tessera_virtual)
+        target_compile_features(codegen_list_map_runtime_tests PRIVATE cxx_std_23)
+        add_test(NAME codegen_list_map_runtime COMMAND codegen_list_map_runtime_tests)
     endif ()
 
     # ADR-133: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).

@@ -222,6 +222,26 @@ ExprPtr make_list_index(ExprPtr list, ExprPtr index, ExprPtr fallback, std::stri
     return expr;
 }
 
+ExprPtr make_list_map(ExprPtr list, std::string item, std::string index, ExprPtr value) {
+    auto expr = make_expr(ExprKind::ListMap);
+    expr->id = std::move(item);
+    expr->id2 = std::move(index);
+    expr->operands.push_back(std::move(list));
+    expr->operands.push_back(std::move(value));
+    return expr;
+}
+
+ExprPtr make_list_reduce(ExprPtr list, std::string acc, std::string item, ExprPtr initial,
+                         ExprPtr value) {
+    auto expr = make_expr(ExprKind::ListReduce);
+    expr->id = std::move(acc);
+    expr->id2 = std::move(item);
+    expr->operands.push_back(std::move(list));
+    expr->operands.push_back(std::move(initial));
+    expr->operands.push_back(std::move(value));
+    return expr;
+}
+
 bool is_list_source(const Expr& expr) {
     switch (expr.kind) {
     case ExprKind::Ref:
@@ -236,6 +256,11 @@ bool is_list_source(const Expr& expr) {
                is_list_source(*expr.operands[0]);
     case ExprKind::ListSort:
         return !expr.operands.empty() && expr.operands[0] != nullptr &&
+               is_list_source(*expr.operands[0]);
+    case ExprKind::ListMap:
+        // Issue #1533: operand 0 is the list; the element type changes, so a loop over a mapped
+        // list reads the map expression's type (codegen), not the innermost ref's.
+        return expr.operands.size() == 2 && expr.operands[0] != nullptr &&
                is_list_source(*expr.operands[0]);
     default:
         return false;
