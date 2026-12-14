@@ -52,6 +52,12 @@ inline ir::IrModule make_list_module() {
     chip.name = "Chip";
     page.root.children[1].component = "comp::Chip";
     page.root.children[2].component = "comp::Chip";
+    // Shell's conditional instance names the same component (#1162); follow the rename.
+    for (ir::Component& component : module.components) {
+        if (component.id == "comp::Shell") {
+            component.root.children[0].children[0].component = "comp::Chip";
+        }
+    }
     chip.refs.push_back(ir::Ref{"ref::target", "target", "node::1", {}});
     ir::Behavior behavior;
     behavior.id = "beh::press";
