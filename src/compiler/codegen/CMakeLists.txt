@@ -613,6 +613,7 @@ if (NOT EMSCRIPTEN)
     target_include_directories(tessera_scene_frame_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_frame_cli PRIVATE
+        tessera_appfw_core
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
@@ -657,6 +658,7 @@ if (NOT EMSCRIPTEN)
     target_include_directories(tessera_preview_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_preview_cli PRIVATE
+        tessera_appfw_core
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
