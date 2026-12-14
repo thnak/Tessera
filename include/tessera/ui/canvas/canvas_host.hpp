@@ -82,6 +82,14 @@ public:
     [[nodiscard]] CanvasSurface* surface(const Node& node) noexcept;
     [[nodiscard]] const CanvasSurface* surface(const Node& node) const noexcept;
 
+    // How many of the four host forwarding bindings (PointerDown/Move/Up/Cancel, issue #1704)
+    // registration managed to install on the node's binding table for this surface, 0..4. The
+    // table is shared with TSX-generated bindings under `kMaxEventBindings`, so a node that
+    // already binds four generated pointer handlers (or any four events) degrades: paint - the
+    // primary contract - is unaffected, the missing phases simply never forward. Registration
+    // never evicts a user binding to make room. Detach removes exactly the installed contexts.
+    [[nodiscard]] std::size_t pointer_input_installed(const CanvasSurface& surface) const noexcept;
+
     // True while any surface that asked for ticks still owes a frame: request a frame for the
     // next tick, and none when false, so a settled page wakes nothing.
     [[nodiscard]] bool animating() const noexcept;
@@ -119,6 +127,9 @@ private:
         Node* node = nullptr;
         CanvasSurface* surface = nullptr;
         float opacity = 1.0f;
+        // Which of the four forwarding bindings registration installed on `node` (Down, Move,
+        // Up, Cancel), so detach removes exactly those - context-checked - and nothing else.
+        std::uint8_t pointer_bound = 0;
     };
 
     [[nodiscard]] const Entry* find(const Node& node) const noexcept;
@@ -129,6 +140,11 @@ private:
     void damage(const Entry& entry) const;
     // The surface-facing damage route (CanvasSurface::invalidate).
     void damage_surface(const CanvasSurface& surface) const;
+    // Pointer forwarding (canvas_host_input.cpp): installs the four Down/Move/Up/Cancel bindings
+    // for a fresh entry (best-effort under the node's shared binding cap, recorded per entry)
+    // and removes exactly the installed ones (context-checked) on every teardown route.
+    void install_pointer_forwarding(Entry& entry);
+    void remove_pointer_forwarding(Entry& entry) noexcept;
 
     std::vector<Entry> entries_;
     bool reduced_motion_ = false;

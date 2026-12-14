@@ -23,7 +23,10 @@ double sane_dt(double dt) noexcept {
 CanvasHost::~CanvasHost() {
     // Detach every surface first: each surface's back-pointer to this host must not outlive
     // the host, and each node keeps its last paint (dirty so the area repaints without us).
-    for (const Entry& entry : entries_) {
+    // The forwarding bindings go too: their context is the surface, which must never be called
+    // through a node this host no longer owns.
+    for (Entry& entry : entries_) {
+        remove_pointer_forwarding(entry);
         entry.surface->host_ = nullptr;
         entry.surface->node_ = nullptr;
         entry.node->mark_dirty(kRepaint);
@@ -46,6 +49,11 @@ bool CanvasHost::register_surface(CanvasSurface& surface, Node& node, float opac
     surface.host_ = this;
     surface.node_ = &node;
     surface.host_opacity_ = opacity;
+    // Pointer forwarding (issue #1704): Down/Move/Up/Cancel bindings whose context is the
+    // surface. Best-effort under the node's shared binding cap - paint is the primary contract,
+    // so a shortfall degrades delivery (queryable via pointer_input_installed) but never the
+    // registration, and a user binding is never evicted to make room.
+    install_pointer_forwarding(entries_.back());
     damage(entry);
     return true;
 }
@@ -73,6 +81,7 @@ void CanvasHost::detach(const Node& node) {
         return;
     }
     CanvasSurface* const surface = found->surface;
+    remove_pointer_forwarding(*found);
     surface->host_ = nullptr;
     surface->node_ = nullptr;
     found->node->mark_dirty(kRepaint);
@@ -87,6 +96,7 @@ void CanvasHost::detach_surface(const CanvasSurface& surface) noexcept {
     }
     // The surface is going away (or leaving us): it must not keep a node pointer into a host
     // entry that is about to vanish, and its own invalidation count records the damage.
+    remove_pointer_forwarding(*found);
     const_cast<CanvasSurface&>(surface).host_ = nullptr;
     const_cast<CanvasSurface&>(surface).node_ = nullptr;
     const_cast<CanvasSurface&>(surface).note_invalidate();

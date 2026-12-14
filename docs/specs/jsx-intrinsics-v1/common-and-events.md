@@ -237,8 +237,10 @@ the handler cannot reach, but a value read in a frame is the previous pass's, so
 synchronously inside the handler that needs it.
 
 A press captures its pointer implicitly, so moves keep reaching the node outside its box (`e.x` goes
-negative or past `width`; `clamp` handles it). This is what unblocks `Slider`, a splitter, a drag handle
-and a color-picker square. Not provided in V1: a position read outside an event, and
+negative or past `width`; `clamp` handles it). `onPointerCancel` (issue #1704) follows the same
+node-space rule: the platform-aborted contact is dispatched to the capture target before the
+router releases it, so the handler learns the stroke ended abnormally. This is what unblocks
+`Slider`, a splitter, a drag handle, a color-picker square and a freehand canvas. Not provided in V1: a position read outside an event, and
 `hasPointerCapture`/`setPointerCapture` (capture is implicit). The extent is the node's box, not
 any canvas content drawn inside it. Decision record: this composes ADR-041 (observation) and the
 event contract above; issue #1729 adds the extent to the payload that already carries the position

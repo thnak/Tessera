@@ -7,6 +7,7 @@
 # (Node, dirty) and the paint pass surface, nothing else - no RHI device, no foreign runtime.
 add_library(tessera_canvas STATIC
     canvas_host.cpp
+    canvas_host_input.cpp
     canvas_surface.cpp)
 
 target_include_directories(tessera_canvas PUBLIC
@@ -35,4 +36,14 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(canvas_path_tests PRIVATE
         tessera_canvas tessera_paint tessera_rhi_null tessera_runtime)
     add_test(NAME canvas_path COMMAND canvas_path_tests)
+
+    # Pointer forwarding (issue #1704): down/move(up)/cancel node-local through the real
+    # InputRouter, virtual-over-callback precedence, binding-cap degradation, detach/death
+    # silence, and the freehand stroke end to end. Deterministic, no GPU.
+    add_executable(canvas_pointer_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/canvas_pointer_tests.cpp)
+    target_include_directories(canvas_pointer_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(canvas_pointer_tests PRIVATE
+        tessera_canvas tessera_paint tessera_rhi_null tessera_runtime)
+    add_test(NAME canvas_pointer COMMAND canvas_pointer_tests)
 endif()

@@ -106,9 +106,23 @@ paused time excluded — and is the same clock a deterministic test drives with 
   long-press, context menu, keys, focus/blur, size-change, plus the animation events every
   node-bearing element takes). Input needs no new machinery: a `Canvas` is an ordinary scene
   node, hit testing and capture/bubble already deliver to it, and the surface owner subscribes
-  like any behaviour (`onPointerMove={...}` in TSX, or a scene-event binding in C++). The
-  library reads the same events its own bindings receive; there is no forwarding layer to
-  conformance-test.
+  like any behaviour (`onPointerMove={...}` in TSX, or a scene-event binding in C++).
+- **Pointer forwarding** (issue #1704): the host installs PointerDown/PointerMove/PointerUp/
+  PointerCancel bindings on the node's table at registration and forwards each delivery to the
+  surface as a node-local `CanvasPointerEvent` (`on_pointer` virtual, else the `PointerFn`
+  callback - the same precedence as draw). The table is shared with TSX-generated bindings under
+  `kMaxEventBindings`, so a node that already binds four generated pointer handlers degrades:
+  registration still succeeds (paint is the primary contract), never evicts a user binding, and
+  `CanvasHost::pointer_input_installed` reports how many of the four landed. Detach removes
+  exactly the installed contexts. `PointerCancel` is now a real scene event: the router
+  dispatches it to the pointer's capture target before cleanup (section 7 of input.md).
+- **Freehand input:** a stroke owner needs only `on_pointer` plus `draw_path`: on `Down` start a
+  point list, on `Move` append (moves arrive outside the box under the router's implicit
+  capture, in node-local coords that may be negative or past the edge - clamp), on `Up` commit,
+  on `Cancel` discard. The input queue already coalesces moves per pointer
+  ([`input_queue`](input.md) section 4), so delivered moves are the queue's survivors; an owner
+  that wants every raw sample reads the queue, not this seam. Handler runs during input dispatch
+  (outside paint): `invalidate()` is legal there; attach/detach mid-dispatch is the owner's hazard.
 - **Accessibility:** implied role `img`. `label` is the accessible name (the `Path.label`
   rule: a string literal becomes `aria-label`; an explicit `aria-label` wins; a non-literal
   label is rejected at codegen). No label (or an empty one) means decorative: codegen emits
@@ -157,5 +171,5 @@ the seam names a foreign API: mode (a) speaks only `PaintSink`.
   is the follow-up landing, with the app-side Rive link.
 - **`animation-timeline`** (scroll-driven animation, P19) is a separate engine feature and is
   not faked here with custom-property plumbing.
-- No input forwarding layer, no per-surface sizing callbacks: style sizes the box, events
-  arrive through the normal system.
+- No per-surface sizing callbacks: style sizes the box. (Pointer forwarding shipped with
+  issue #1704; see section 5.)
