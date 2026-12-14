@@ -801,6 +801,7 @@ else ()
     target_include_directories(tessera_canvas_wasm
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_canvas_wasm PRIVATE
+        tessera_appfw_core
         tessera_automation_scene
         tessera_behavior
         tessera_css_module
