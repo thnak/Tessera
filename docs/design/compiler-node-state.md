@@ -103,6 +103,16 @@ list node builds nothing in the caller's slot vector, and the slot host's walk c
 `apply_list_<n>(parent, position)` with the callee's `slot_parent()` and a position that starts at
 `slot_index()` and advances by `list_<n>_count_`.
 
+A **conditional component instance directly in slot content** (`<Frame>{open && <Row />}</Frame>`,
+#1162) is the same branch slot with the instance as the branch: the instance is built and mounted
+once in the caller, its host node is stored in the caller's `branch_<n>_owned_` instead of the slot
+vector, and the slot walk attaches and detaches that host inside `slot_parent()` at the Slot index.
+A ternary pair in slot content is two such branches (`cond` and `!cond`); a named slot's conditional
+and list content walk the same way under the callee's per-slot position accessors. Still rejected by
+name, because they have no slot position to attach at: a conditional or looped `Slot` node itself, a
+multi-root callee whose root is a `Slot` (ADR-133 M4), a conditional list template
+(`cond && items.map(...)`), and a lazy slot-host branch (`pending-ui-v1.md` section 7).
+
 A **retained list directly in a per-item instance's slot** (`<Frame>{tags.map(...)}</Frame>` inside
 an outer `.map`, #1191) is the per-item form of the same shape. The outer `Item_<n>` record owns
 one inner table (`slot_list_<inner>_items`/`_hashes`/`_set`/`_keys`/`_count`, plus its order hash)
