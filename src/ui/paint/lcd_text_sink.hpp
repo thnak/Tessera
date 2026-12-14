@@ -87,6 +87,12 @@ public:
     void draw_texture(const TextureDraw& draw) override {
         target_->draw_texture(draw);
     }
+    [[nodiscard]] bool supports_path() const override {
+        return target_->supports_path();
+    }
+    void draw_path(const PathDraw& draw) override {
+        target_->draw_path(draw);
+    }
     [[nodiscard]] bool supports_box_shadow() const override {
         return target_->supports_box_shadow();
     }

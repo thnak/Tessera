@@ -53,6 +53,7 @@ struct SubtreeStatsDelta {
 struct SubtreeRecordTables {
     std::vector<GradientPayload> gradients;
     std::vector<ShapeClipDraw> shape_clips;
+    PaintPathTable paths;
 };
 
 struct SubtreeRecord {
@@ -72,6 +73,12 @@ struct SubtreeRecord {
     [[nodiscard]] std::vector<ShapeClipDraw>& shape_clips_mut() {
         return tables_.ensure().shape_clips;
     }
+    [[nodiscard]] const PaintPathTable& paths() const {
+        return tables_ ? tables_.get()->paths : empty_paths();
+    }
+    [[nodiscard]] PaintPathTable& paths_mut() {
+        return tables_.ensure().paths;
+    }
 
 private:
     static const std::vector<GradientPayload>& empty_gradients() {
@@ -80,6 +87,10 @@ private:
     }
     static const std::vector<ShapeClipDraw>& empty_shape_clips() {
         static const std::vector<ShapeClipDraw> kEmpty;
+        return kEmpty;
+    }
+    static const PaintPathTable& empty_paths() {
+        static const PaintPathTable kEmpty;
         return kEmpty;
     }
 

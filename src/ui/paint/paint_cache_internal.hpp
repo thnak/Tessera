@@ -192,6 +192,7 @@ inline PaintCounts paint_counts_since(const PaintStats& current, const PaintStat
     counts.text_shadows = current.text_shadows - before.text_shadows;
     counts.transforms = current.transforms - before.transforms;
     counts.backdrops = current.backdrops - before.backdrops;
+    counts.paths = current.paths - before.paths;
     return counts;
 }
 
@@ -209,6 +210,7 @@ inline void add_paint_counts(PaintStats& stats, const PaintCounts& counts) {
     stats.text_shadows += counts.text_shadows;
     stats.transforms += counts.transforms;
     stats.backdrops += counts.backdrops;
+    stats.paths += counts.paths;
 }
 
 // Retained draw list helpers (issue #476). A subtree list shorter than this loses to walking it, so
@@ -246,6 +248,9 @@ inline SubtreeRecord make_subtree_record(PaintCache::Recorder& recorder, const P
     record.ops = std::move(captured.ops);
     record.gradients_mut() = std::move(captured.gradients_mut());
     record.shape_clips_mut() = std::move(captured.shape_clips_mut());
+    if (!captured.paths().empty()) {
+        record.paths_mut() = std::move(captured.paths_mut());
+    }
     return record;
 }
 

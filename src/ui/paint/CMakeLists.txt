@@ -6,6 +6,7 @@ add_library(tessera_paint STATIC
     paint_cache.cpp
     paint_cache_recorder.cpp
     paint_cache_walk.cpp
+    paint_cache_replay.cpp
     paint_node_parts.cpp
     paint_table_borders.cpp
     paint_canvas.cpp
@@ -88,6 +89,29 @@ if (TESSERA_BUILD_TESTS)
         tessera_paint
         tessera_rhi_null)
     add_test(NAME paint_vector_sink COMMAND paint_vector_sink_tests)
+
+    # Foreign path draws (issue #1723): the Batched2DSink texture-cache contract, the recorder
+    # round-trip and the clipped forward. Null RHI + fake device; Vulkan-free.
+    add_executable(paint_path_sink_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/paint_path_sink_tests.cpp)
+    target_include_directories(paint_path_sink_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(paint_path_sink_tests PRIVATE
+        tessera_paint
+        tessera_rhi_null)
+    add_test(NAME paint_path_sink COMMAND paint_path_sink_tests)
+
+    # CPU path paint (issue #1723): filled/stroked geometry through the CpuPaintSink with the
+    # ThorVG rasterizer; pixel checks on the deterministic canvas, skipped without ThorVG.
+    add_executable(paint_path_cpu_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/paint_path_cpu_tests.cpp)
+    target_include_directories(paint_path_cpu_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
+    target_link_libraries(paint_path_cpu_tests PRIVATE
+        tessera_paint
+        tessera_software
+        tessera_path)
+    add_test(NAME paint_path_cpu COMMAND paint_path_cpu_tests)
 
     # Vulkan-free CPU vector golden: embedded SVG assets -> CPU raster -> textured-quad blit,
     # compared against the committed baseline at tolerance 0. Runs on every platform whose build

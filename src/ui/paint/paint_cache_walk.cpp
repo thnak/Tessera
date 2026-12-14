@@ -11,7 +11,7 @@ namespace tessera::ui::paint::detail {
 
 void replay_record_walk(const PaintRecord& record, PaintSink& sink, PaintStats& stats,
                         const ReplayWalk& walk, PaintChildWalk paint_child, void* context) {
-    replay_paint_ops(record.ops, record.gradients(), record.shape_clips(), sink);
+    replay_paint_ops(record.ops, record.gradients(), record.shape_clips(), record.paths(), sink);
     const ClipScope child_clip = record_child_clip(walk.clip_scope, record);
     const ContentFrame content =
         open_content_frame(walk.node, walk.child_scope.content_world, walk.frame, sink, stats);

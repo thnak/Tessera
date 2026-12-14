@@ -3,6 +3,8 @@
 #include "image_filter.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/image/image_resize.hpp"
+#include "tessera/rendering/path/path_model.hpp"
+#include "tessera/rendering/path/path_texture_cache.hpp"
 #include "tessera/rendering/path/path_texture_key.hpp"
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
@@ -21,6 +23,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace tessera::ui::paint {
 namespace {
@@ -235,6 +238,98 @@ void Batched2DSink::draw_texture(const TextureDraw& draw) {
         return;
     }
     renderer_->push_texture(draw.rect, *draw.texture, draw.uv, tint);
+}
+
+namespace {
+
+[[nodiscard]] rendering::path::Rgba8 to_rgba8(const rhi::Color& color) noexcept {
+    const auto byte = [](float channel) {
+        return static_cast<std::uint8_t>(std::clamp(channel, 0.0f, 1.0f) * 255.0f + 0.5f);
+    };
+    return {byte(color.r), byte(color.g), byte(color.b), byte(color.a)};
+}
+
+// The texture cache's scale rule: the key carries the logical (CSS-pixel) box and its scale
+// x1000, and the cache rasterizes geometry scaled by scale_milli/1000 into the device-pixel
+// extent. Device scale outside (0, 64] falls back to 1x, matching the vector raster clamp's
+// spirit without importing its document-aspect arithmetic.
+[[nodiscard]] std::uint32_t scale_milli_for(float device_scale) noexcept {
+    if (!(device_scale > 0.0f) || device_scale > 64.0f) {
+        return 1000;
+    }
+    return static_cast<std::uint32_t>(std::llround(static_cast<double>(device_scale) * 1000.0));
+}
+
+// The geometry with its origin moved to the draw rect's top-left: the texture (and the CPU
+// raster target) starts at (0, 0), while the draw's segments are absolute paint coordinates.
+[[nodiscard]] std::vector<rendering::path::PathSegment> translated_segments(const PathDraw& draw) {
+    std::vector<rendering::path::PathSegment> segments(draw.segments.begin(), draw.segments.end());
+    for (rendering::path::PathSegment& segment : segments) {
+        segment.p0.x -= draw.rect.x;
+        segment.p0.y -= draw.rect.y;
+        segment.p1.x -= draw.rect.x;
+        segment.p1.y -= draw.rect.y;
+        segment.p2.x -= draw.rect.x;
+        segment.p2.y -= draw.rect.y;
+    }
+    return segments;
+}
+
+} // namespace
+
+bool Batched2DSink::supports_path() const {
+    return vector_.textures != nullptr;
+}
+
+void Batched2DSink::draw_path(const PathDraw& draw) {
+    if (draw.rect.width <= 0.0f || draw.rect.height <= 0.0f || draw.segments.empty()) {
+        return;
+    }
+    if (vector_.textures == nullptr) {
+        ++path_stats_.missing_resources;
+        renderer_->note_layer_degraded();
+        return;
+    }
+    const bool paintable =
+        (draw.fill.has_value() && draw.fill->a > 0.0f) ||
+        (draw.stroke_width > 0.0f && draw.stroke_color.has_value() && draw.stroke_color->a > 0.0f);
+    if (!paintable) {
+        return;
+    }
+    rendering::path::PathShape shape;
+    shape.path.segments = translated_segments(draw);
+    shape.path.fill_rule = draw.fill_rule;
+    if (draw.fill.has_value()) {
+        shape.paint.fill = to_rgba8(*draw.fill);
+    }
+    if (draw.stroke_width > 0.0f && draw.stroke_color.has_value()) {
+        rendering::path::StrokeStyle stroke;
+        stroke.color = to_rgba8(*draw.stroke_color);
+        stroke.width = draw.stroke_width;
+        stroke.cap = draw.stroke_cap;
+        stroke.join = draw.stroke_join;
+        stroke.miter_limit = draw.stroke_miter_limit;
+        shape.paint.stroke = stroke;
+    }
+    // Logical box + device scale, the vector draws' key rule: the cache rasterizes the translated
+    // geometry at `scale` into a device-pixel texture, drawn back into `rect`.
+    const float scale = vector_.device_scale > 0.0f ? vector_.device_scale : 1.0f;
+    const std::uint32_t width = static_cast<std::uint32_t>(
+        std::clamp(std::ceil(static_cast<double>(draw.rect.width)), 1.0, 16384.0));
+    const std::uint32_t height = static_cast<std::uint32_t>(
+        std::clamp(std::ceil(static_cast<double>(draw.rect.height)), 1.0, 16384.0));
+    const std::uint32_t scale_milli = scale_milli_for(scale);
+    const rendering::path::PathTextureKey key = rendering::path::make_path_texture_key(
+        draw.path_id, draw.path_version, width, height, scale_milli, shape);
+    const auto texture = vector_.textures->acquire(key, shape);
+    if (!texture.has_value()) {
+        ++path_stats_.failed;
+        renderer_->note_layer_degraded();
+        return;
+    }
+    renderer_->push_texture(draw.rect, *texture->texture, {0.0f, 0.0f, 1.0f, 1.0f},
+                            rhi::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    ++path_stats_.draws;
 }
 
 bool Batched2DSink::supports_layers() const {

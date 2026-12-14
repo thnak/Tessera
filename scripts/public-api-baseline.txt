@@ -4942,6 +4942,7 @@ class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::text::TextShaper
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::GlassPaintStats
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::ImagePaintConfig
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::ImagePaintStats
+struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::PathPaintStats
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::TextPaintStats
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::VectorPaintConfig
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::VectorPaintStats
@@ -5041,6 +5042,7 @@ struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCounts
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecord
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecordCounts
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecordTail
+alias include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintPathTable
 function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::extend_paint_clip_hash
 function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::replay_paint_ops
 
@@ -5055,6 +5057,7 @@ class include/tessera/ui/paint/paint_hook_mux.hpp tessera::ui::paint::PaintHookM
 header include/tessera/ui/paint/paint_ops.hpp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawAssetOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawBackdropOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawPathOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawTextOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::FillBoxShadowOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::FillRectOp
@@ -5111,6 +5114,10 @@ class include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::StubPa
 struct include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::CaretBox
 function include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::caret_box
 constant include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::kStubTextMetricsId
+
+header include/tessera/ui/paint/path_draw.hpp
+struct include/tessera/ui/paint/path_draw.hpp tessera::ui::paint::PathDraw
+alias include/tessera/ui/paint/path_draw.hpp tessera::ui::paint::rhi
 
 header include/tessera/ui/paint/remote_image.hpp
 class include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageHandle

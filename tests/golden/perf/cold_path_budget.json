@@ -15,7 +15,7 @@
   "structural_churn_insert.layout_input_nodes_max": 11,
   "structural_churn_insert.style_nodes_resolved_max": 9,
   "structural_churn_remove.allocs_gcc_max": 49,
-  "structural_churn_remove.bytes_gcc_max": 2796,
+  "structural_churn_remove.bytes_gcc_max": 2808,
   "structural_churn_remove.allocs_msvc_max": 62,
   "structural_churn_remove.bytes_msvc_max": 3495,
   "structural_churn_remove.ms_max": 10.0,

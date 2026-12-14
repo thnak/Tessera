@@ -119,6 +119,7 @@ struct PaintStats {
     // is a bounded stack of copies, so this counts copies, not declarations.
     std::size_t text_shadows = 0;
     std::size_t transforms = 0; // nodes painted in their own transformed frame
+    std::size_t paths = 0;      // path draws emitted by hosted content (issue #1723)
     std::size_t backdrops = 0;  // glass backdrop draws emitted
     std::size_t scrollbars = 0; // overlay scrollbar thumbs emitted
     // Paint-pass culling (issue #487): nodes whose own emission could not reach the cull rect and

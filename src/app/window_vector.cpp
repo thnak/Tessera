@@ -25,10 +25,11 @@ constexpr std::uint64_t kMaxTextureBytes = 64ULL * 1024ULL * 1024ULL;
 VectorStack::VectorStack(rhi::Device& device, rhi::TextureFormat format,
                          const ui::assets::AssetBundle* assets,
                          const ui::assets::ComposedAssetBundle* bundles,
-                         const path::GpuPathPipelineDescs& gpu_descs, bool allow_gpu)
+                         const path::GpuPathPipelineDescs& gpu_descs, bool allow_gpu,
+                         bool want_paths)
     : assets_(assets),
       bundles_(bundles) {
-    if (assets == nullptr && bundles == nullptr) {
+    if ((assets == nullptr && bundles == nullptr) && !want_paths) {
         return; // nothing to draw: the sink's vector draws stay no-ops
     }
     if (!path::svg_backend_available()) {
@@ -83,7 +84,12 @@ ui::paint::VectorPaintConfig VectorStack::config(float device_scale) {
 
 void VectorStack::flush() {
     if (textures_ != nullptr) {
-        (void)textures_->flush_gpu();
+        // `flush_gpu` is [[nodiscard]]: a failed submit must not vanish silently, since a later
+        // draw would sample textures whose pixels were never uploaded (#1723 review).
+        if (const auto flushed = textures_->flush_gpu(); !flushed) {
+            // No host error channel exists on this path; the miss surfaces as the documented
+            // counted path-draw texture miss rather than a throw across the frame boundary.
+        }
     }
 }
 

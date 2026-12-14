@@ -31,6 +31,24 @@ and damage on dirty; the library owns its resource lifetime and its simulation c
   paint it into a corner, but shipping half of it (a texture pointer with no resize/loss
   contract) would be worse than none.
 
+### Mode-(a) effect ceiling (issue #1723)
+
+Mode (a) paints what the batched 2D sink can express from `PaintSink` commands: rects, rounded
+rects, gradients, text, images, textures — and, since this slice, **one path draw**
+(`PaintSink::draw_path`): filled and stroked polylines with either fill rule (non-zero /
+even-odd), closed sub-paths, and stroke caps/joins, rasterized through the same path texture
+cache as SVG vectors (GPU sink) or the CPU rasterizer (CPU sink). A contour is one draw, not
+thousands of scanline rects. Apps opt in with `path_resources = true` on `WindowOptions` /
+`CaptureOptions` / `WebAppOptions` when they ship no vector bundle (with one, the existing
+vector stack serves paths too); without resources the draw is a counted no-op, and
+`supports_path()` says so before the fact.
+
+Mode (a) does **not** do per-pixel image effects: arbitrary blend of two textures beyond
+source-over, hue rotation, thresholding and other shader-style filtering of a source image are
+**mode-(b) / shader territory** (#1720, P20), not sink commands. An app that needs them owns a
+texture and composites it (mode (b)); faking them with rects or tints in mode (a) is the
+documented dead end this ceiling exists to prevent.
+
 ## 3. One route: in-pass paint
 
 `canvas::CanvasHost` is a `paint::NodePaintHook`. Each registered surface draws in its node's

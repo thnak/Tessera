@@ -33,8 +33,9 @@ class VectorStack final {
 public:
     // `format` is the swapchain format: UNORM keeps the raster bytes, sRGB needs an sRGB upload so
     // sampling and target encoding round-trip. The bundles are borrowed. A build without an SVG
-    // backend, no bundle, or a device that cannot create the caches leaves `available()` false and
-    // the sink's vector draws stay no-ops.
+    // backend, no bundle (and no `want_paths`), or a device that cannot create the caches leaves
+    // `available()` false and the sink's vector/path draws stay no-ops. `want_paths` (issue #1723)
+    // builds the stack for foreign path draws even with no asset bundle.
     // `allow_gpu` false keeps every raster on ThorVG: a capture feeds goldens, and those are the
     // CPU rasterizer's bytes only.
     // `gpu_descs` are the backend's compute pipelines for the GPU rasterizer (the Vulkan SPIR-V set
@@ -42,7 +43,8 @@ public:
     VectorStack(rhi::Device& device, rhi::TextureFormat format,
                 const ui::assets::AssetBundle* assets,
                 const ui::assets::ComposedAssetBundle* bundles,
-                const rendering::path::GpuPathPipelineDescs& gpu_descs, bool allow_gpu = true);
+                const rendering::path::GpuPathPipelineDescs& gpu_descs, bool allow_gpu = true,
+                bool want_paths = false);
 
     VectorStack(const VectorStack&) = delete;
     VectorStack& operator=(const VectorStack&) = delete;
