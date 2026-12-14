@@ -18,9 +18,9 @@
 //   * `click "<label>"` and `type <automationId> "text"` / `key <KeyName>`
 //     drive the session the way the canvas does (a label click resolves by
 //     visible text or accessible name, then presses at the node's centre);
-//   * `advance <ms>`, `settle`, `snapshot` and `state` are accepted and
-//     reported: the preview owns no clock (every dispatch already settles
-//     its tree), so they move nothing and say so in their result.
+//   * `advance <ms>` moves the session clock, resuming the `useAsyncEffect` runs whose
+//     `await sleep` elapsed (ADR-104); `settle`, `snapshot` and `state` are accepted and
+//     reported (every dispatch already settles its tree).
 //
 // Blank lines and `#` comments are ignored, as in both existing parsers. A
 // malformed line is an error naming its line: half-running a script would

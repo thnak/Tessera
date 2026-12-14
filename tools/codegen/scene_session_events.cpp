@@ -89,13 +89,6 @@ bool resolve_body(const ir::IrModule& module, const ir::Component& component,
     return false;
 }
 
-// The state of a callback chain: the frame whose handler is running, and the one that called it.
-struct PreviewSession::CallContext {
-    PreviewSession* session = nullptr;
-    std::size_t frame = 0;
-    CallContext* outer = nullptr;
-};
-
 bool PreviewSession::call_handler(const std::string& handler_id,
                                   const std::vector<eval::Value>& arguments) {
     // One budget per direct call, reset here as `dispatch()` resets it per event.
@@ -136,24 +129,37 @@ bool PreviewSession::call_handler(const std::string& handler_id,
     return true;
 }
 
-bool PreviewSession::run_actions(std::size_t frame, const std::vector<ir::Action>& actions,
-                                 eval::Scope* scope) {
-    CallContext context{this, frame, active_call_};
+bool PreviewSession::run_actions_slice(std::size_t frame, std::span<const ir::Action> actions) {
+    PreviewCallContext context{this, frame, active_call_};
     active_call_ = &context;
     evaluator_.set_prop_call_sink(&PreviewSession::on_prop_call, &context);
-    const bool ok =
-        evaluator_.run(actions, scope != nullptr ? *scope : *frames_[frame].scope).has_value();
+    const bool ok = evaluator_.run(actions, *frames_[frame].scope).has_value();
     active_call_ = context.outer;
     evaluator_.set_prop_call_sink(
         context.outer != nullptr ? &PreviewSession::on_prop_call : nullptr, context.outer);
     return ok;
 }
 
+bool PreviewSession::run_actions(std::size_t frame, const std::vector<ir::Action>& actions,
+                                 eval::Scope* scope) {
+    if (scope != nullptr) {
+        PreviewCallContext context{this, frame, active_call_};
+        active_call_ = &context;
+        evaluator_.set_prop_call_sink(&PreviewSession::on_prop_call, &context);
+        const bool ok = evaluator_.run(actions, *scope).has_value();
+        active_call_ = context.outer;
+        evaluator_.set_prop_call_sink(
+            context.outer != nullptr ? &PreviewSession::on_prop_call : nullptr, context.outer);
+        return ok;
+    }
+    return run_actions_slice(frame, actions);
+}
+
 // A `callProp` in a callee's handler: the caller's handler bound to that prop runs against the
 // caller's scope. A payload callback needs a record value the evaluator cannot build, so it is
 // reported rather than run, like a payload-taking handler.
 void PreviewSession::on_prop_call(void* context, const std::string& target, bool has_payload) {
-    auto* const call = static_cast<CallContext*>(context);
+    auto* const call = static_cast<PreviewCallContext*>(context);
     PreviewSession& self = *call->session;
     const SceneInstanceFrame& frame = self.frames_[call->frame];
     constexpr std::string_view kPrefix = "prop::";

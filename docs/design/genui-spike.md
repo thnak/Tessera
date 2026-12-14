@@ -249,9 +249,10 @@ Alternatives considered:
 | a mutation (`useMutation`) | has its own state cells and callbacks (ADR-115); the evaluator no-ops `Mutate` and the broker is where it would run, a separate slice |
 | a result only through the service's observable (the first spike) | works and stays the right shape for lists and live data; `useResource` `data` is scalar only |
 
-**Verdict: go.** The result path is the existing spec form and needs no language change. What is left:
-the evaluator's `Await`/`Try` handling should move from the sandbox into the preview session so the
-Studio shows the same behavior, and a real broker answers on the completion queue rather than inline.
+**Verdict: go.** The result path is the existing spec form and needs no language change. The
+evaluator's `Await`/`Try` handling has since moved from the sandbox into the preview session
+(`tools/codegen/scene_session_effects.cpp`, ADR-104), so the Studio shows the same behavior;
+what is left is a real broker answering on the completion queue rather than inline.
 
 ## 7. Caches (question 5)
 
