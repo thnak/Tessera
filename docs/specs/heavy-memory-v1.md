@@ -1,0 +1,247 @@
+# Heavy memory v1: memory contract for developer-owned heavy services
+
+Status: **Proposed** — companion to [`memory-model-v1.md`](memory-model-v1.md) (accepted), which
+this spec extends for developer-owned heavy services (camera frames, inference tensors,
+simulation state, large buffers) and does not override. It is the memory half of
+[`compute-dataflow.md`](../design/compute-dataflow.md) (sections 4.3 and 4.5) and of
+[ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (proposed-pending);
+the GPU interop it budgets is
+[ADR-137](../../decisions/ADR-137-gpu-external-memory-interop.md) (proposed). Where this spec and
+memory-model-v1 say different things, memory-model-v1 wins for framework code and this spec
+governs service-owned large buffers; conflicts are called out where they arise. Implementation
+state is claimed only where a file is named; today these rules bind the proposed primitives of
+compute-dataflow sections 4.2-4.5, which do not exist yet.
+
+## 1. Goals and non-goals
+
+Goals:
+
+- One ownership and budget contract for pools a developer service sizes at open: capture frame
+  rings, inference tensor arenas, simulation double buffers — large, long-lived, moved across
+  threads at frame rate.
+- Budget refusal as a value with a diagnostic, never silent growth and never an allocator
+  roulette the service discovers when the OS kills it.
+- A memory-pressure protocol a heavy service can answer (trim, shrink, degrade) without the
+  framework reaching into service-owned pools.
+
+Non-goals: framework-internal caches (glyph atlas, image textures — memory-model-v1 sections 4-5
+and [`memory-pressure.md`](../design/memory-pressure.md) own those); process-level free-space or
+swap policy; any vendor allocator's internal accounting (a CUDA caching allocator's pool is the
+developer's problem, visible to the framework only through the seam counters of section 4).
+
+## 2. Ownership classes (extension of memory-model-v1 section 1)
+
+memory-model-v1's six classes stand. A heavy service adds three shapes of them:
+
+| Shape | Class source | Representation | Rules |
+|---|---|---|---|
+| Pool slot lease | Handle + Unique | move-only RAII `FrameLease`-style type over a pool slot | crosses threads only by moving through a ring (section 6); destroying it returns the slot; the pool core is reference-counted so the pool outlives every lease (compute-dataflow 4.5) |
+| RHI-owned exported buffer | GPU handle | `rhi::Texture`/`Buffer` created by the device, exported per ADR-137 | the lease of the pool slot is attached to the consuming submission's completion; the slot is reusable only after that completion retires (section 3) |
+| Developer-vendor allocation | Developer-owned | the vendor's own handle/id (a CUDA tensor handle, an inference session tensor) | referenced at the seam by handle/id only; the framework never dereferences it, never logs it, never frees it; its lifetime is the stage's, bounded by the service's declared budget (section 4) |
+
+- No raw pointer to service or vendor memory crosses a thread, a ring element, or the RHI seam.
+  The one exception: a mapped staging pointer inside a single stage's own thread, which never
+  leaves the stage (and is itself an open item, compute-dataflow 5.2).
+- A lease is move-only. Copying a lease is a type error, because two owners returning one slot
+  is the classic double-free this contract exists to prevent.
+- `shared_ptr` may keep a pool core alive; it must not appear on the per-frame path (memory-model
+  section 1). The ring element is the lease (fixed size: slot index + pool reference + meta),
+  never the payload.
+
+## 3. GPU completion is the release
+
+1. A slot handed to the GPU — sampled by the UI submit, or written by a vendor stage and signalled
+   on an external semaphore — returns to the pool **by completion, never by a wait**: the lease's
+   release is attached to the submission/semaphore completion value, and the existing
+   frames-in-flight retirement returns it (compute-dataflow 4.5; memory-model section 3).
+2. The UI thread never waits to reclaim a slot (non-negotiable 12). A service thread may poll a
+   completion to learn a slot is free; polling is the only legal reuse check on a path that
+   also runs when the GPU is slow.
+3. Ring depth therefore *is* the in-flight allowance: depth = frames the consumer may hold + one
+   being produced + one of slack (compute-dataflow 4.3). A pool smaller than the sum of the ring
+   depths it feeds is a configuration error, asserted at open, counted in diagnostics if it
+   occurs anyway.
+4. After device loss, GPU-owned slots are dead with their epoch (ADR-137 Decision 4): leases are
+   returned by the drain path, not by completion, and the pool re-creates its GPU side after
+   restore. CPU-side slots survive a device loss untouched.
+
+## 4. Declared budgets and accounting
+
+Every heavy service declares, at open, a budget record. It is configuration, versioned with the
+service's other tunables the way [`buffer-config-v1.md`](buffer-config-v1.md) versions framework
+buffers.
+
+```text
+HeavyBudget {
+  cpu_pinned_bytes      // host pinned/staging arenas the service owns
+  cpu_arena_bytes       // plain host arenas (decoded frames before upload, tensor staging)
+  gpu_bytes             // device memory charged through the RHI (section 4.1)
+  vendor_bytes          // developer-allocations, self-reported (section 4.2)
+  max_leases            // pool slots across all rings of the service
+  ring_depths           // per-ring depth, derived per section 3 rule 3
+}
+```
+
+### 4.1 GPU bytes are charged where the RHI charges
+
+The GPU side of the budget is not a second tally. An exported or imported texture is created
+through the RHI with a `MemoryCategory` (`TextureDesc::category`, RHI 1.14) and counted by
+`DeviceMemoryStats`; per-heap usage and the driver-reported budget come from
+[`heap_budget.hpp`](../../include/tessera/rendering/rhi/heap_budget.hpp) (RHI 1.23:
+`HeapBudgets`, `budget_bytes` per heap). A service's `gpu_bytes` is a *limit it checks against
+those same figures* (its categories' live bytes plus its allowance), so the service budget and
+the device accounting cannot drift apart. Driver-reported heap budgets are advisory inputs
+(they demote and evict at the OS's pleasure); the enforceable limit is the service's own sum.
+
+### 4.2 Vendor bytes are self-reported, and that is a contract
+
+The framework cannot see inside a vendor allocator. The developer stage therefore reports its
+live vendor bytes through the seam counters (section 5) at the same points it allocates and
+frees, and the budget check treats a stage that stops reporting as a stage that is over budget.
+This is deliberately the honest version of the rule: pretending the framework measured CUDA
+memory would be a worse lie than naming the seam.
+
+### 4.3 Refusal is a value, a metric, and a diagnostic
+
+- Exceeding any budget returns an error value (`std::expected`, memory-model section 7) to the
+  caller of the allocation path. It never grows the pool silently, never falls back to
+  `malloc`, and never retries in a loop. One deliberate retry after a pressure response
+  (section 7) is the only retry allowed, mirroring the image cache's evict-and-retry-once.
+- Every refusal increments a counter and emits a structured diagnostic (ADR-022) naming service,
+  budget field, requested bytes, live bytes. The diagnostic carries sizes and names only —
+  never payload bytes (section 8).
+- A producer that cannot allocate applies its ring's declared drop policy (section 6) rather
+  than blocking or throwing across its thread boundary.
+
+## 5. Counters (framework-visible)
+
+Per service, atomics read by the metrics publisher (compute-dataflow 4.3, 6.2), never per-frame
+proxied through the UI:
+
+| Counter | Meaning |
+|---|---|
+| `live_bytes` per budget field | currently held, sampled at checkpoints |
+| `peak_bytes` | high-water since open; what makes a transient spike visible (the `MemoryCategoryStats` reasoning of memory-model section 4) |
+| `outstanding_leases` | leases not yet returned; returns to zero at clean stop (section 9) |
+| `allocations_rejected` | budget refusals (section 4.3) |
+| `copies_per_frame` | explicit layout/format conversion copies (ADR-137 Decision 5) — a silent copy would be a contract breach, a counted one is a tuning signal |
+| `upload_bytes` | CPU-fallback bytes moved per interval, so the section 5.2 arithmetic of compute-dataflow is measured, not asserted |
+| `dropped_oldest` / `dropped_newest` / `rejected` | ring policy outcomes (compute-dataflow 4.3) |
+
+These join the existing GPU category and heap figures in diagnostics; they do not replace them.
+Sampling is at checkpoints, not per frame (the `memory_statistics()` rule).
+
+## 6. Streaming without blocking the UI
+
+1. **Move leases, not bytes.** A ring element is the lease plus a small header (`FrameMeta`,
+   compute-dataflow 4.4). Pushing or popping copies no payload. Any code path that copies a
+   frame to cross a thread is a bug by this spec's definition, and section 5's `copies_per_frame`
+   exists to catch it.
+2. **Backpressure is per producer type** (compute-dataflow 4.3, restated as memory law):
+   an OS capture callback must not block, so its rings are `DropOldest` or `DropNewest` only —
+   a full ring costs a counted drop, never a stall of the driver. A file/network/test producer
+   on its own thread may use `Reject` and pause itself. Audio blocks are never dropped
+   silently: overrun is counted as a glitch and reported.
+3. **Chunked transfer for stills and models, streaming for frames.** A still capture or a model
+   load moves through a bounded staging chunk (fixed size at open, reused), never one allocation
+   of the whole resource on a frame path. Inference tensors that arrive whole are leased from
+   the pool and returned; a stage that needs more than a slot must declare a larger slot size at
+   open, within budget, or refuse.
+4. **Scratch is bounded per callback.** Any conversion scratch (format, tiling, colour) is a
+   pool-owned buffer sized at open. Per-callback allocation on a producer thread is forbidden
+   for the same reason memory-model forbids it on the UI thread: it is where steady-state
+   allocation hides.
+
+## 7. Memory-pressure protocol
+
+This extends [`memory-pressure.md`](../design/memory-pressure.md), whose largest-first eviction
+order governs framework caches. Heavy services are not caches — their pools hold live pipeline
+state — so they join the protocol at a different rung rather than being evicted like textures.
+
+1. **Registration.** A service registers a pressure sink: a level callback plus its live-bytes
+   query, the same shape as `EvictableCache` (`live_bytes`, `evict_idle`) but with service
+   semantics. Registration order does not set response order (the `MemoryPressure` rule).
+2. **Levels.** `PressureLevel { Advisory, High, Critical }`: advisory = the OS/driver reports
+   heap budget shrinking (`HeapBudgets` usage approaching `budget_bytes`) or the service crosses
+   a soft threshold of its declared budget; high = a refusal occurred or usage is within a
+   declared margin of the hard budget; critical = the device reports it cannot continue
+   allocating for this service.
+3. **Response ladder** (the service applies the lowest rung that restores headroom, and stops):
+   1. trim service-local caches (decoded thumbnails, retained results beyond the newest);
+   2. reduce ring depth / shrink the pool — permitted only by returning idle slots; slots with
+      outstanding leases shrink when they return, never by force;
+   3. degrade the stage: drop to the CPU reference stage or a reduced resolution (a reported
+      stage change, compute-dataflow section 8), which shrinks GPU bytes structurally;
+   4. report: surface the state observable and diagnostic; the app decides (close the pipeline,
+      lower its own quality). The framework never kills a service for pressure alone.
+4. **Pressure never touches in-flight work.** A lease outstanding to a GPU submission or an OS
+   producer is untouchable, exactly as `evict_idle` must not drop what the current frame
+   references (memory-pressure.md). A service that cannot tell what is in flight must not
+   register for the trim rungs.
+5. **Suspended/Hidden duties** (with `BackgroundCoordinator` and media-capture-v1 section 8):
+   on Hidden, stop delivering and, after the service's grace period, release the device and
+   shrink GPU pools to the last-frame/placeholder the UI still shows; on Suspended, return every
+   producer lease, release GPU memory, keep at most the placeholder. Returning to Visible does
+   not silently regrow pools — growth is a budgeted open-time act, repeated explicitly.
+
+## 8. Cross-thread and bridge rules for large buffers
+
+Restated from memory-model section 6 and [ADR-024](../../decisions/ADR-024-native-first-boundaries.md)
+for the sizes involved; nothing here loosens them:
+
+- Leases and handles cross threads; bytes do not. No UI object, scene node, or `rhi::Device`
+  handle is touched by a producer or compute thread (compute-dataflow 4.2 rule 4).
+- No per-frame serialization, JSON, or FFI copy of payloads. The seam between service and UI is
+  a surface sink, a result mailbox, and small observables (compute-dataflow section 6) — the
+  payload crosses only as a lease.
+- **Redaction is absolute for payloads:** frame bytes, tensor contents, and audio samples never
+  appear in logs, diagnostics, crash reports, or metrics. Sizes, formats, counts and names are
+  the whole vocabulary (memory-model section 7; the diagnostics redaction of ADR-022's core).
+  A diagnostic that needs a payload to be useful is a diagnostic that must not exist.
+- Errors are values at every thread and library boundary; a vendor stage's failure is caught at
+  its thread's outer frame and posted, never unwound through another thread (ADR-025).
+
+## 9. Testing
+
+Patterns named here already exist in the tree for framework code; a heavy service's tests reuse
+them rather than inventing new ones:
+
+- **Allocation-counter steady state:** after warm-up, a running pipeline allocates zero on every
+  producer/compute path, proven with the observable test's allocation counter shape
+  (`appfw_observable_*`, memory-model section 10) — extended to the fake device pipeline.
+- **Lease accounting:** `outstanding_leases` returns to zero on clean stop, on device loss at a
+  scripted frame, and on `Abandoned` (a stuck thread marks the service abandoned; its leases'
+  pool core stays alive and late returns are dropped, never double-returned — compute-dataflow
+  4.2 rule 2). A leak is a counter that refuses to reach zero.
+- **Budget refusal:** a pool one slot short of the request refuses with the error value, the
+  metric, and the diagnostic — and the pipeline keeps running on its drop policy.
+- **Pressure response with fake pools:** a fake pool/service registers with the pressure seam;
+  raising the level walks the ladder (trim → shrink-on-return → stage degrade) and asserts each
+  rung's counter; in-flight leases survive every rung untouched.
+- **ASan/TSan:** the ring/pool code runs under the sanitizer lanes (memory-model section 10);
+  the SPSC steady state is lock-free by construction and TSan is how that stays true.
+
+## 10. Enforcement status and open questions
+
+Held by review until the primitives land: lease move-only typing, by-construction depth checks,
+and the no-copy ring element are type- and test-enforced in the slots themselves; budget refusal
+is review-held until the counter tests of section 9 exist. This table is the honesty record
+memory-model section 11 requires of its companions.
+
+| Rule | Held by |
+|---|---|
+| No payload copy across threads | review + `copies_per_frame` counter (to be asserted in pipeline tests) |
+| Release by completion, never wait | review; retirement machinery exists for RHI resources (memory-model section 11) |
+| Budget refusal as value + metric + diagnostic | review until section 9 tests land |
+| Pressure ladder never touches in-flight | review; the `evict_idle` rule it mirrors is test-held for caches |
+| Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction |
+
+Open questions (owner-review items, not decided here):
+
+- Default soft/hard thresholds per platform (desktop vs embedded) — the same open question as
+  memory-model section 12, now with service budgets to apply it to.
+- Whether vendor self-reported bytes (4.2) may be sampled into a release-build metric or only
+  debug diagnostics (memory-model section 12 asks the same of allocator metrics generally).
+- The exact `PressureLevel` thresholds against `HeapBudgets`: driver budgets are advisory and
+  machine-dependent, so a level definition that is portable may have to key on the service's own
+  declared budget and treat heap figures as corroboration only.
