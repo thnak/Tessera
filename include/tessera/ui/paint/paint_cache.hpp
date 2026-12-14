@@ -109,15 +109,15 @@ struct PaintCounts {
 // Side tables out of `PaintOp` (gradients #731, shapes #615) plus the overflow clip.
 struct PaintRecordTail {
     std::vector<GradientPayload> gradients;
-    // The overflow clip (valid when pushed_clip; also feeds the children's clip fingerprint)
-    // and the path segment lists the DrawPath ops index (#1723), boxed behind one pointer so
-    // the tail keeps its size: a record with neither allocates nothing for them.
-    std::unique_ptr<std::pair<RoundedClip, std::vector<std::vector<rendering::path::PathSegment>>>>
-        clip_and_paths;
+    RoundedClip clip; // valid when pushed_clip; also feeds the children's clip fingerprint
     std::vector<ShapeClipDraw> shape_clips; // `clip-path` shapes the ops index (#615)
+    // The path segment lists the DrawPath ops index (#1723), boxed behind one pointer: the tail
+    // keeps the tail at its 88-byte ledger size, and a record that drew no path allocates
+    // nothing for this.
+    std::unique_ptr<std::vector<std::vector<rendering::path::PathSegment>>> paths;
 };
-// Two side-table vectors plus one boxed pointer (80 bytes).
-static_assert(sizeof(PaintRecordTail) <= 80);
+// 88 bytes: two side-table vectors plus the clip slot, plus the boxed path table pointer.
+static_assert(sizeof(PaintRecordTail) <= 88);
 
 // The per-record op counts, 32-bit so the group is one cache line (44 bytes).
 struct PaintRecordCounts {
@@ -154,17 +154,10 @@ struct PaintRecord {
         return tail_.ensure().gradients;
     }
     [[nodiscard]] RoundedClip clip() const {
-        const PaintRecordTail* tail = tail_.get();
-        return (tail != nullptr && tail->clip_and_paths) ? tail->clip_and_paths->first
-                                                         : RoundedClip{};
+        return tail_ ? tail_.get()->clip : RoundedClip{};
     }
     void set_clip(const RoundedClip& clip) {
-        auto& tail = tail_.ensure();
-        if (!tail.clip_and_paths) {
-            tail.clip_and_paths = std::make_unique<
-                std::pair<RoundedClip, std::vector<std::vector<rendering::path::PathSegment>>>>();
-        }
-        tail.clip_and_paths->first = clip;
+        tail_.ensure().clip = clip;
     }
     [[nodiscard]] PaintCounts counts() const;
     void set_counts(const PaintCounts& counts);
@@ -177,15 +170,22 @@ struct PaintRecord {
     [[nodiscard]] const std::vector<std::vector<rendering::path::PathSegment>>& paths() const {
         static const std::vector<std::vector<rendering::path::PathSegment>> kEmpty;
         const PaintRecordTail* tail = tail_.get();
-        return (tail != nullptr && tail->clip_and_paths) ? tail->clip_and_paths->second : kEmpty;
+        return (tail != nullptr && tail->paths) ? *tail->paths : kEmpty;
     }
     [[nodiscard]] std::vector<std::vector<rendering::path::PathSegment>>& paths_mut() {
         auto& tail = tail_.ensure();
-        if (!tail.clip_and_paths) {
-            tail.clip_and_paths = std::make_unique<
-                std::pair<RoundedClip, std::vector<std::vector<rendering::path::PathSegment>>>>();
+        if (!tail.paths) {
+            tail.paths = std::make_unique<std::vector<std::vector<rendering::path::PathSegment>>>();
         }
-        return tail.clip_and_paths->second;
+        return *tail.paths;
+    }
+    // Moves a recorded path table in without allocating the boxed pair for a record that drew no
+    // path (#1723 budget): most nodes paint none, and `paths_mut()` would allocate for them.
+    void set_paths(std::vector<std::vector<rendering::path::PathSegment>> paths) {
+        if (paths.empty()) {
+            return;
+        }
+        paths_mut() = std::move(paths);
     }
     [[nodiscard]] std::size_t gradient_capacity() const {
         return tail_ ? tail_.get()->gradients.capacity() : 0;

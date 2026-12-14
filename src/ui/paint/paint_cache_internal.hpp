@@ -248,7 +248,9 @@ inline SubtreeRecord make_subtree_record(PaintCache::Recorder& recorder, const P
     record.ops = std::move(captured.ops);
     record.gradients_mut() = std::move(captured.gradients_mut());
     record.shape_clips_mut() = std::move(captured.shape_clips_mut());
-    record.paths_mut() = std::move(captured.paths_mut());
+    if (!captured.paths().empty()) {
+        record.paths_mut() = std::move(captured.paths_mut());
+    }
     return record;
 }
 

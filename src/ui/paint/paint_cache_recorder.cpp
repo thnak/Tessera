@@ -340,7 +340,7 @@ PaintRecord PaintCache::Recorder::finish() {
     record.ops = std::move(ops_);
     record.gradients_mut() = std::move(gradients_);
     record.shape_clips_mut() = std::move(shape_clips_);
-    record.paths_mut() = std::move(paths_);
+    record.set_paths(std::move(paths_));
     record.pushed_transform = pushed_transform_;
     record.pushed_clip = pushed_clip_;
     record.pushed_shape_clip = pushed_shape_clip_;
