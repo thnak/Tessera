@@ -309,6 +309,34 @@ inline ir::Component make_nest_component() {
     return nest;
 }
 
+// `Shell` puts a conditional component instance directly in `Frame`'s slot (issue #1162):
+//   <Frame>{open && <Row label="in" notes={[]} />}<Text>tail</Text></Frame>
+// The branch is the instance itself: codegen stores its host node in the caller's branch slot
+// and the slot walk attaches it inside the callee's Slot parent at the Slot index.
+inline ir::Component make_shell_component() {
+    ir::Component shell;
+    shell.id = "comp::Shell";
+    shell.component_id = "9008";
+    shell.name = "Shell";
+    shell.source = span(800, 140);
+    shell.source.file = "ui/Slots.tsx";
+    shell.state.push_back({"state::open", "open", "bool", ir::make_literal(false)});
+    shell.root = node_of(ir::NodeKind::View, "node::1", "1801", 810);
+
+    ir::Node frame = node_of(ir::NodeKind::Component, "node::2", "1802", 820);
+    frame.component = "comp::Frame";
+    ir::Node row = node_of(ir::NodeKind::Component, "node::3", "1803", 830);
+    row.component = "comp::Row";
+    row.condition = ref("state::open");
+    row.props.emplace("label", text("in"));
+    std::vector<ir::ExprPtr> none;
+    row.props.emplace("notes", ir::make_array(std::move(none)));
+    frame.children.push_back(std::move(row));
+    frame.children.push_back(text_node("node::4", "1804", 840, text("tail")));
+    shell.root.children.push_back(std::move(frame));
+    return shell;
+}
+
 inline ir::IrModule make_instances_module() {
     ir::IrModule module;
     module.name = "demo";
@@ -326,6 +354,7 @@ inline ir::IrModule make_instances_module() {
     // appended so the Page/Row indices the other tests use stay put.
     module.components.push_back(make_nest_component());
     module.components.push_back(make_panel_component());
+    module.components.push_back(make_shell_component());
     return module;
 }
 

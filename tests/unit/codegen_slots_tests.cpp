@@ -128,6 +128,76 @@ void test_page(const std::string& text) {
     check(contains(text, "std::move(slot_7_panels)"), "the entries are handed to build()");
 }
 
+// Issue #1162: a bare conditional (&& or ternary) and a bare component instance branch directly
+// in `children` slot content, lowered from TSX end to end. The hand-built-IR fixtures pin the
+// same emission (#1171/#1179); this pins the front-end path: lowering keeps the condition on the
+// slot child, codegen stores it in a branch slot (never the slot vector), and the walk starts at
+// the callee's Slot index.
+void test_bare_conditional_slot_content() {
+    Project project;
+    project.add(parse_file("ui/Frame.tsx", "import { Children, useState } from \"tessera\";\n"
+                                           "export type FrameProps = { children: Children };\n"
+                                           "export function Frame({ children }: FrameProps) {\n"
+                                           "  return <View><Text>frame</Text>{children}</View>;\n"
+                                           "}\n"));
+    project.add(parse_file("ui/Child.tsx", "export function Child() {\n"
+                                           "  return <Text>child</Text>;\n"
+                                           "}\n"));
+    project.add(parse_file("ui/App.tsx",
+                           "import { useState } from \"tessera\";\n"
+                           "import { Frame } from \"./Frame\";\n"
+                           "import { Child } from \"./Child\";\n"
+                           "export function App() {\n"
+                           "  const [open, setOpen] = useState(false);\n"
+                           "  const [names, setNames] = useState<string[]>([\"a\"]);\n"
+                           "  return (\n"
+                           "    <View>\n"
+                           "      <Frame>{open && <Text>shown</Text>}</Frame>\n"
+                           "      <Frame>{open ? <Text>yes</Text> : <Text>no</Text>}</Frame>\n"
+                           "      <Frame>{open && <Child />}</Frame>\n"
+                           "      <Frame>{names.map((n) => <Text key={n}>{n}</Text>)}</Frame>\n"
+                           "    </View>\n"
+                           "  );\n"
+                           "}\n"));
+    auto lowered = project.lower("bare_slot");
+    check(lowered.has_value(), "bare conditional slot content lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    check(ids::assign_identity(module, "bare-slot-test").has_value(), "identity assigns");
+    check(ir::validate(module).empty(), "the bare-slot module validates");
+    const auto generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(), "bare conditional slot content generates: " +
+                                     (generated ? std::string() : generated.error().front()));
+    if (!generated) {
+        return;
+    }
+    std::string app;
+    std::string frame;
+    for (const auto& file : *generated) {
+        if (file.path == "App.g.hpp") {
+            app = file.text;
+        }
+        if (file.path == "Frame.g.hpp") {
+            frame = file.text;
+        }
+    }
+    check(!app.empty() && !frame.empty(), "App and Frame bases are emitted");
+    check(contains(frame, "slot_parent() const"),
+          "the callee exposes its Slot parent because a caller fills it conditionally");
+    check(contains(app, "branch_") && contains(app, "_owned_ = std::move(node_"),
+          "a conditional slot child is stored in its branch slot, not the slot vector");
+    check(!contains(app, ".push_back(std::move(node_3));") ||
+              !contains(app, "slot_2.push_back(std::move(node_3));"),
+          "the && text branch is not handed to build() as slot content");
+    check(contains(app, "slot_index()"), "the walk starts at the callee's Slot index");
+    check(contains(app, "apply_list_"), "a bare list in slot content attaches via its apply_list");
+}
+
 void test_golden(bool update, const std::string& name, const std::string& text) {
     const std::filesystem::path path =
         std::filesystem::path(TESSERA_CODEGEN_SLOTS_GOLDEN_DIR) / name;
@@ -154,6 +224,7 @@ int main(int argc, char** argv) {
             test_wrap(files.at("Wrap.g.hpp"));
             test_page(files.at("Page.g.hpp"));
         }
+        test_bare_conditional_slot_content();
         for (const auto& [name, text] : files) {
             test_golden(update, name, text);
         }

@@ -7,6 +7,7 @@
 
 #include "shim_router_test_support.hpp"
 
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -302,6 +303,40 @@ void test_rejected_outlet_context_forms() {
 
 } // namespace
 
+// Issue #1162/#1181: each matching nested route is a bare conditional directly in the layout
+// element's children (the layout's slot content), never wrapped in one View. A wrapper View
+// would be a static child of the instance; what the shim emits instead is one conditional
+// Component node per branch with `slot` empty (the children slot).
+void test_nested_branches_are_bare_conditionals_in_the_slot() {
+    const Lowered lowered(nested(kOrderRoutes));
+    check(lowered.nav != nullptr, "nested routes lower for the bare-slot pin");
+    if (lowered.nav == nullptr || !lowered.result) {
+        return;
+    }
+    const ir::Component* nav = lowered.nav;
+    bool saw_layout_branch = false;
+    const std::function<void(const ir::Node&)> walk = [&](const ir::Node& node) {
+        if (node.kind == ir::NodeKind::Component && node.component == "comp::Layout") {
+            check(!node.children.empty(),
+                  "the layout instance carries its matching routes as slot content");
+            for (const ir::Node& child : node.children) {
+                check(child.condition != nullptr,
+                      "each matching branch is a conditional directly in the slot");
+                check(child.slot.empty(), "the branch fills the children slot");
+                check(child.kind == ir::NodeKind::Component || child.kind == ir::NodeKind::Text ||
+                          child.kind == ir::NodeKind::View,
+                      "the branch is the route element itself, not wrapped in a View");
+                saw_layout_branch = true;
+            }
+        }
+        for (const ir::Node& child : node.children) {
+            walk(child);
+        }
+    };
+    walk(nav->root);
+    check(saw_layout_branch, "the layout's nested routes appear as bare slot branches");
+}
+
 void test_use_outlet_is_the_children_slot() {
     const std::string layout =
         "import { Routes, Route, useOutlet } from \"react-router-dom\";\n"
@@ -356,5 +391,6 @@ int main() {
     test_a_pathless_layout_and_absolute_nested_paths();
     test_a_relative_top_level_path();
     test_rejected_nested_forms();
+    test_nested_branches_are_bare_conditionals_in_the_slot();
     return finish("shim_router_nested");
 }
