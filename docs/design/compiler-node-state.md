@@ -55,8 +55,11 @@ the keep-alive branch of section 2.
   A callee that uses services is eligible (the late mount hands it the owner's kept context). Anything
   else stays eager; nothing is rejected, except a `lazy` component (ADR-121), whose ineligibility is the named error
   `TESSERA_LAZY_INELIGIBLE` with the reason, because `lazy` is a commitment to build late. The decision is
-  `mark_lazy_branches` (`emit_lazy_branches.cpp`); the reasons are slot children, a list item, slot content, a behavior,
-  a form role, size observation and a context or environment read. `mount="eager"` opts out explicitly.
+  `mark_lazy_branches` (`emit_lazy_branches.cpp`); the reasons are slot children, repeated by a list,
+  inside a list item, inside slot content, a behavior, a form role, size observation, a context or
+  environment read, and a bare element branch (a conditional child that is not a `Component` node,
+  e.g. a route whose `element` is a bare `<View>`; the mark reaches it through the node itself).
+  `mount="eager"` opts out explicitly, for a bare branch as for an instance.
 - `build_branch_<n>()` first pushes the instance's props (every value evaluated, no dirty gate: the
   owner's cells may have been consumed while the branch was unbuilt), builds the instance, then joins
   the owner's lifecycle the way a late list item does: it mounts when `mounted_` is set and attaches to
