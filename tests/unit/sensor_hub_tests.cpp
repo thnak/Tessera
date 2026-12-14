@@ -277,7 +277,7 @@ void permission_gate_refuses_geolocation_without_a_backend_call() {
     appfw::FakePermissionBackend permission_backend{completions, clock};
     appfw::PermissionService permissions(
         appfw::PermissionConfig{.declared = appfw::permission_mask(appfw::Permission::Location)},
-        permission_backend, completions);
+        permission_backend, completions, scheduler);
     permission_backend.set_state(appfw::Permission::Location, appfw::PermissionState::Denied);
     appfw::SensorBackendHub hub{backend, completions, scheduler, {}, &permissions};
     hub.start(SensorKind::Geolocation, 1.0);
