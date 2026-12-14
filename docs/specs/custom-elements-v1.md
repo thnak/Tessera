@@ -1,7 +1,12 @@
 # Custom native elements v1
 
 Status: proposed (Big Steps B2, C, and D, defined in [`AGENTS.md`](../../AGENTS.md#big-steps-group-work-dont-micro-step): runtime slice, compiler
-vertical slice, design-time preview). Decision:
+vertical slice, design-time preview). Slice 1 of the runtime (issue #1432) is built: the CPU core
+(`tessera_element` - `CustomElement` base, runtime `ElementManifest`, typed `PropertyBag`,
+`ElementRegistry`, `ElementHost` lifecycle driver, `testing::FakeContext`) covers sections 3, 5,
+8 (shapes), 9 (host half), 11.1 and 12. Still unimplemented: section 6/7 rendering, section 8
+scene input wiring, section 10 semantics-tree wiring, the generated registry and typings of
+section 2 (slice 6), and the ADR-093 `native=` declaration (issue #1393). Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
 [`ir-v1.md`](ir-v1.md) (compiler intermediate representation),
 [`shader-manifest-v1.md`](shader-manifest-v1.md) (shader interface manifest),
