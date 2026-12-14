@@ -182,6 +182,12 @@ std::unique_ptr<rhi::Buffer> VulkanDevice::create_buffer(const rhi::BufferDesc& 
 std::unique_ptr<rhi::RenderTarget>
 VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
     require_ready("create_render_target");
+    // The draw-3D seam (RHI 1.28, ADR-099): no depth attachment exists yet, so the request
+    // refuses instead of returning a color-only target the caller believes has depth. Slice 3.
+    if (desc.depth_attachment) {
+        throw std::runtime_error("create_render_target: depth attachments are not implemented yet "
+                                 "(draw3d_capabilities().depth_attachment is false)");
+    }
     const std::uint32_t sample_count =
         checked_sample_count(desc.sample_count, "create_render_target");
     const VkFormat format = to_vk_format(desc.format);

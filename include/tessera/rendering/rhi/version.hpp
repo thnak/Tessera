@@ -133,7 +133,16 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // once, docs/design/gpu/offscreen-layers.md section 5.2g); Vulkan answers true, WebGPU, D3D12 and
 // Metal answer false and refuse such pipelines, so a backend written before 1.27 keeps
 // compositing blended layers as `normal` instead of sampling an unbound image.
-inline constexpr std::uint32_t kRhiVersionMinor = 27;
+// 1.28 (2026-12-14): the draw-3D seam (ADR-099, docs/design/viewer3d.md section 4):
+// `TextureFormat:: Depth32Float`,
+// `DepthState`/`CullMode`/`FrontFace`/`PrimitiveTopology`/`IndexType`,
+// `PipelineDesc::depth`/`cull`/`front_face`/`topology`, `RenderTargetDesc::depth_attachment`/
+// `depth_clear`, `RenderTarget::has_depth()`, `MemoryCategory::Model3D` (appended after `Other`),
+// `CommandList::bind_index_buffer`/`draw_indexed` (defaulted to throwing) and the capability
+// `Device::draw3d_capabilities()` (defaulted all-false). Every field defaults to the pre-1.28
+// behaviour, so no existing backend or caller changes; kernels that do not implement 3D yet keep
+// every 2D path and refuse the new requests (create_pipeline, create_render_target, draw_indexed).
+inline constexpr std::uint32_t kRhiVersionMinor = 28;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

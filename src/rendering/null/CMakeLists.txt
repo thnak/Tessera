@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: MIT
 
 add_library(tessera_rhi_null STATIC
+    null_commands.cpp
     null_compute.cpp
     null_device.cpp
+    null_draw3d.cpp
     null_storage_buffer.cpp
     null_swapchain.cpp)
 

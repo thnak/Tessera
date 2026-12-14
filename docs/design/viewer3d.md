@@ -1,6 +1,6 @@
 # 3D viewer: glTF static models in the 2D scene
 
-Status: proposal (ADR-099, Proposed). Slices 0 (camera math, section 13) and 1 (vendored cgltf loader, `Model`, `gltf_validate`) are implemented; slices 2+ remain design. The decision and its reasons are in
+Status: proposal (ADR-099, Proposed). Slices 0 (camera math, section 13), 1 (vendored cgltf loader, `Model`, `gltf_validate`) and 2 (RHI 1.28 seam, section 15) are implemented; slices 3+ remain design. The decision and its reasons are in
 [ADR-099](../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md); this note carries the design
 detail. The owner ordered the viewer after the Map component.
 
@@ -373,7 +373,7 @@ Each slice is behavior plus tests plus docs and lands green on its own.
 |---|---|---|
 | 0 | **Done.** Orbit camera, matrices, picking ray, ray/box and ray/triangle (`camera.hpp`) | `viewer3d_camera` (pure math, exact) |
 | 1 | **Done.** Vendor cgltf (`dependencies.md` row to V1 optional, `THIRD_PARTY_NOTICES.md` entry, pin and hash), `Model` and `gltf_validate`, extension table, limits, flatten, bounds | loader unit tests: valid fixtures, every corrupt-input case of section 6, limits, extension handling |
-| 2 | RHI 1.27: types, commands, capability, null-backend recording and validation, `version.hpp` entry, public-API baseline update | null-backend command-stream and rejection tests; `check_public_api` |
+| 2 | **Done.** RHI 1.28 (1.27 was taken by the mix-blend composite on main): types, commands, capability, null-backend recording and validation, `version.hpp` entry, public-API baseline update | null-backend command-stream and rejection tests; `check_public_api` |
 | 3 | Vulkan: depth target, depth/cull state, indexed draw, MSAA depth; `Model3D` memory category | lavapipe goldens: cube, depth order, MSAA |
 | 4 | Renderer: shaders (GLSL), pipelines, upload slices, material storage buffer and texture array, blend ordering, target sizing | PBR and fixture goldens; budget and idle tests |
 | 5 | `Viewer3DSurface`, `Viewer3DHost`, in-pass paint hook, input mapping, pick, a11y, loss recovery, dormancy release | composition golden, input tests with `ManualClock`, recovery test, a11y snapshot |
@@ -413,3 +413,20 @@ material record while ignored ones earn a diagnostic. Indices are stored as `UIn
 the `UInt16` upload choice is slice 4's. Tests are `viewer3d_loader` (in-code fixtures, every
 section 6 corrupt case, limit boundaries, deterministic fuzz-lite). No RHI, renderer or surface
 code landed here.
+
+## 15. Slice 2 as built
+
+RHI **1.28**, not the 1.27 this note reserved: the `mix-blend-mode` composite took 1.27 on main
+first, so the draw-3D bump lands as the next minor. Landed: `TextureFormat::Depth32Float` (appended;
+a backend without 3D refuses it at creation), `IndexType`, `CompareOp`, `CullMode`, `FrontFace`,
+`PrimitiveTopology`, `DepthState`, the appended `PipelineDesc` fields (`depth`, `cull`, `front_face`,
+`topology` - defaults are the pre-1.28 state), `RenderTargetDesc::depth_attachment`/`depth_clear`,
+`RenderTarget::has_depth()`, `MemoryCategory::Model3D` (after `Other`; count 12), the defaulted
+`CommandList::bind_index_buffer`/`draw_indexed` (throwing) and `Device::draw3d_capabilities()`
+(all-false default), plus the `draw3d.hpp` predicates. The null backend records and validates
+through the opt-in `create_null_3d_device` (the `create_null_compute_device` precedent); the default
+null device refuses every 3D request, and Vulkan/WebGPU/Metal/D3D12 refuse depth targets and depth
+pipelines at creation - no real 3D pass lands here (slice 3). One deviation from section 4.3 as
+written: `LoadOp::Load` is rejected for a depth pass but `DontCare` is accepted (it clears nothing
+and reads nothing; the null backend records it like `Clear`). Tests are `draw3d_null` (capability
+pins, the recorded MSAA-4 depth sequence, one rejection per rule) and the `rhi_null` version pin.

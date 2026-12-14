@@ -20,6 +20,8 @@ namespace {
         return "R8G8B8A8Srgb";
     case rhi::TextureFormat::B8G8R8A8Srgb:
         return "B8G8R8A8Srgb";
+    case rhi::TextureFormat::Depth32Float:
+        return "Depth32Float";
     }
     return "unknown";
 }
@@ -38,6 +40,10 @@ PixelFormat pixel_format(rhi::TextureFormat format) {
         return PixelFormat::RGBA8UnormSrgb;
     case rhi::TextureFormat::B8G8R8A8Srgb:
         return PixelFormat::BGRA8UnormSrgb;
+    case rhi::TextureFormat::Depth32Float:
+        // RHI 1.28: depth arrives with the draw-3D slice, not as a color texture; fall through
+        // to the unsupported-format throw below.
+        break;
     }
     throw std::invalid_argument(std::string("metal: unsupported texture format ") +
                                 format_name(format));

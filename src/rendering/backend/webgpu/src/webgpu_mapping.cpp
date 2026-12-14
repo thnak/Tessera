@@ -18,6 +18,10 @@ WgpuTextureFormat texture_format(rhi::TextureFormat format) {
         return WgpuTextureFormat::Rgba8UnormSrgb;
     case rhi::TextureFormat::B8G8R8A8Srgb:
         return WgpuTextureFormat::Bgra8UnormSrgb;
+    case rhi::TextureFormat::Depth32Float:
+        // RHI 1.28: depth is slice 7 here, never a color format; the fallback below is
+        // unreachable for a created resource (creation refuses the format first).
+        return WgpuTextureFormat::Rgba8Unorm;
     }
     return WgpuTextureFormat::Rgba8Unorm;
 }
