@@ -496,16 +496,14 @@ expressions, separated by `;`:
   `KeyEvent` `key` is compared with a W3C key-value string literal (`"Escape"`, `"ArrowDown"`, `" "`,
   a letter). It lowers to the IR action `guard`, and the generated code tests it with
   `tessera::ui::key_is`. A guard on a non-setter call is rejected.
-- No other statements: no loops but `for (const x of <list source>) { ... }` (ADR-111 item 1: one `const` item, a list reference or `filter`/`slice` of one, a body of the same statements as an `if` branch, no `break`/`continue`/index), no declarations beyond `const`, no calls other than setters, `.set`,
+- No other statements: no loops but `for (const x of <list source>) { ... }` (ADR-111 item 1: one `const` item, a list reference or `filter`/`slice` of one, a body of the same statements as an `if` branch, no index), no declarations beyond `const`, no calls other than setters, `.set`,
   `r.focus()`, `r.blur()`, `e.stopPropagation()`, `focusFirst()` and calls of the component's own callback props (section 9.4). The front end
   lowers this form to IR and generates C++ for it; no developer member is required, and the designer
   runs it exactly as the generated code would. `startViewTransition(update, options)` accepts only a
   handler of this form as `update` ([`view-transitions-v1.md`](view-transitions-v1.md) section 3.1).
-- **Control flow** (ADR-066 item 2): `if`/`else`, `const` and an early `return;` are also accepted.
-  `if (cond) { ... } else { ... }` lowers to one `if` action whose `guard` is the condition and whose
-  two lists are the branches; `else if` nests in the else branch. `const x = <PureExpr>;` is a local,
-  inlined at each use. `return;` ends the list it appears in; `return <value>;` stays a preview-body
-  return (section 9.3). `let`, loops, `switch` and mutation stay in native handlers.
+- **Control flow** (ADR-066 item 2, issue #1533): `if`/`else`, `const`, an early `return;` and the loop jumps are accepted.
+  `if (cond) { ... } else { ... }` lowers to one `if` action (`guard` = condition, two lists = branches; `else if` nests).
+  `const x = <PureExpr>;` is an inlined local. A bare `return;` lowers to a `return` action wherever it stands (an `if` branch or loop body included) and ends the handler; `return <value>;` stays a preview-body return (9.3), rejected inline. `break;`/`continue;` in a loop body lower to the jump actions and bind the innermost loop; a jump outside a loop, a labeled jump, and any jump or early return in an `async` handler/effect (the step splitter owns the body) are rejected by name (section 12). `let`, `switch`, mutation stay native.
 - **Conditional call** (issue #1705): a ternary whose condition is any pure expression the guard and
   `if` forms accept and whose two arms are each a single call of the forms above — `cond ? setA(x) :
   setB(y)`, `info.phase === "running" ? train.pause() : train.resume()` — is one statement, in a block
