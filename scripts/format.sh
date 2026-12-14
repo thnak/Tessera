@@ -34,7 +34,7 @@ while IFS= read -r -d '' file; do
 done < <(find "$root" \( -path "$root/*" -type d -name '.*' \) -prune -o -type f \
     \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.cc' -o -name '*.cxx' \) \
     ! -path '*/build/*' ! -path '*/tests/golden/*' ! -path '*/packages/*/icons/*' \
-    ! -path '*/third_party/stb/*' \
+    ! -path '*/third_party/stb/*' ! -path '*/third_party/cgltf/*' \
     ! -path '*/third_party/volk/*' ! -path '*/third_party/vma/*' \
     ! -path '*/third_party/yoga/*' -print0)
 

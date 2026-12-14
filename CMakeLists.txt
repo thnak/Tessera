@@ -277,6 +277,10 @@ add_subdirectory(src/ui/layout)
 add_subdirectory(src/ui/frame)
 add_subdirectory(src/ui/paint)
 add_subdirectory(src/ui/chart)
+# 3D viewer loader (slice 1, ADR-099): built only with the vendored parser target.
+if (TESSERA_ENABLE_VIEWER3D)
+    add_subdirectory(src/ui/viewer3d)
+endif()
 add_subdirectory(src/ui/figure)
 # The Canvas seam (P18): foreign drawing surfaces inside Canvas nodes, beside the other
 # NodePaintHook hosts (chart, figure) it mirrors.
