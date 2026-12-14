@@ -57,6 +57,7 @@ constexpr EventTypeMapping kEventTypes[] = {
     {"onPointerDown", "PointerDown"},
     {"onPointerUp", "PointerUp"},
     {"onPointerMove", "PointerMove"},
+    {"onPointerCancel", "PointerCancel"},
     {"onPointerOver", "PointerOver"},
     {"onPointerOut", "PointerOut"},
     {"onPointerEnter", "PointerEnter"},

@@ -36,6 +36,9 @@ bool pointer_event_type(InputEventType input, EventType& output) {
     case InputEventType::PointerMove:
         output = EventType::PointerMove;
         return true;
+    case InputEventType::PointerCancel:
+        output = EventType::PointerCancel;
+        return true;
     default:
         return false;
     }
@@ -138,6 +141,11 @@ InputDispatchResult dispatch_to_target(Node& target, Event& event) {
 InputDispatchResult dispatch_input(Node& root, const InputEvent& input) {
     InputDispatchResult result;
     EventType type = EventType::PointerMove;
+    // The capture-free function has no router state to resolve a capture against, so a
+    // PointerCancel input stays undispatched here (issue #1704); the router path dispatches it.
+    if (input.type == InputEventType::PointerCancel) {
+        return result;
+    }
     if (!pointer_event_type(input.type, type)) {
         return result;
     }
@@ -157,6 +165,17 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
 
     InputDispatchResult result;
     if (input.type == InputEventType::PointerCancel) {
+        // A real PointerCancel input dispatches a scene PointerCancel to the pointer's capture
+        // target BEFORE any cleanup (issue #1704): the handler must still see the capture, hover
+        // and active state as a PointerUp handler does, plus node-space coords through bindings.
+        // No capture target (uncaptured or pruned under this root) dispatches nothing - a cancel
+        // for a pointer that is not live is silent. A window Focus/Blur below never synthesizes
+        // per-pointer PointerCancel events (documented clear-all).
+        InputDispatchResult cancel_result;
+        if (Node* target = take_capture_target(input.pointer_id)) {
+            Event event = make_pointer_event(EventType::PointerCancel, input);
+            cancel_result = dispatch_to_target(*target, event);
+        }
         // A cancelled sequence ends that pointer. A cancelled mouse/pen primary also leaves the
         // hover chain (out/leave fire); touch never owns hover, so a touch cancel leaves it alone.
         if (input.pointer_id == primary_pointer_id_) {
@@ -169,7 +188,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         clicks_.cancel(input.pointer_id);
         remove_capture(input.pointer_id);
         promote_primary_after(input.pointer_id);
-        return result;
+        return cancel_result;
     }
     if (input.type == InputEventType::Blur || input.type == InputEventType::Focus) {
         // Window focus changes cancel every in-flight press and drop the hover chain (out/leave

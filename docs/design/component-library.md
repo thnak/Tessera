@@ -85,7 +85,7 @@ device; `gallery_capture_*` in ctest runs each switch. The web build of the gall
 Interim catalog of the primitives and their evidence: `primitives`, `focus_scope`, `guarded_handler`.
 
 Subset gaps found: a component cannot forward a callback prop to an inner event, so `Press` cannot
-pass `onClick` through; a plain `View` has no `disabled` prop; `onPointerCancel` has no scene event.
+pass `onClick` through; a plain `View` has no `disabled` prop.
 
 | Group | Components (stage) |
 |---|---|

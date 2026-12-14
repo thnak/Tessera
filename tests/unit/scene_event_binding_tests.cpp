@@ -318,6 +318,34 @@ void test_bindings_read_node_local_position() {
     key.x = 12.0f;
     ui::dispatch_event_to(key_ref, key);
     check(key_seen.x == 12.0f, "a key event keeps its fields untouched");
+
+    // PointerCancel (issue #1704) carries pointer position like every other pointer event: the
+    // binding sees node-local coords past the edge (a cancelled drag outside the box) with the
+    // bound node's extent, while the scene event keeps scene coords.
+    Seen cancel_seen;
+    check(child_ref.bind_event(
+              ui::EventType::PointerCancel,
+              [](void* context, const ui::Event& event) {
+                  auto* out = static_cast<Seen*>(context);
+                  out->x = event.x;
+                  out->y = event.y;
+                  const ui::PointerEventInfo info = ui::pointer_event_info(event);
+                  out->width = info.width;
+                  out->height = info.height;
+                  ++out->calls;
+              },
+              &cancel_seen),
+          "the cancel binding installs");
+    ui::Event cancel;
+    cancel.type = ui::EventType::PointerCancel;
+    cancel.x = 90.0f; // left of the box at x=100
+    cancel.y = 300.0f;
+    ui::dispatch_event_to(child_ref, cancel);
+    check(cancel_seen.calls == 1 && cancel_seen.x == -10.0f && cancel_seen.y == 250.0f,
+          "the cancel binding reads node-local x/y, negative past the edge");
+    check(cancel_seen.width == 200.0f && cancel_seen.height == 20.0f,
+          "the cancel binding payload carries the bound node's extent");
+    check(cancel.x == 90.0f && cancel.y == 300.0f, "the dispatched cancel keeps scene coordinates");
 }
 
 } // namespace

@@ -19,6 +19,12 @@ bool CanvasSurface::advance(double) {
     return false;
 }
 
+void CanvasSurface::on_pointer(const CanvasPointerEvent& event) {
+    if (pointer_handler_ != nullptr) {
+        pointer_handler_(*this, event);
+    }
+}
+
 void CanvasSurface::invalidate() noexcept {
     if (host_ == nullptr || node_ == nullptr || painting_) {
         return; // unattached, or mid-paint: the recording emission is this frame already

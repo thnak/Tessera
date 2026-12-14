@@ -379,9 +379,9 @@ Capture rules (implemented):
   state to custom elements and tests. Explicit capture neither dispatches an event nor changes the
   primary pointer.
 - `PointerMove`/`PointerUp`/`PointerCancel` route to that pointer's capture target, else the hit
-  target. Removing one pointer never affects another. `PointerCancel` ends only the cancelled
-  pointer (that is what the platform sends when one touch/device sequence is cancelled); a window
-  `Focus`/`Blur` input event clears every capture.
+  target; a real `PointerCancel` dispatches a scene `PointerCancel` to the capture target before
+  cleanup (issue #1704). Removing one pointer never affects another. A window `Focus`/`Blur`
+  clears every capture and never synthesizes per-pointer `PointerCancel` events.
 - Capture targets are stored as `{pointer_id, NodeId}` and resolved under the last dispatched scene
   root on every use. If the captured subtree was removed or destroyed, the entry is pruned and the
   event falls back to hit testing, so a stale capture cannot be dereferenced.

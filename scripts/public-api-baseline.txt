@@ -3356,7 +3356,10 @@ header include/tessera/ui/canvas/canvas_surface.hpp
 class include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::Node
 class include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasHost
 class include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasSurface
+struct include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::Event
 struct include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasDrawContext
+struct include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasPointerEvent
+function include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas_forward_pointer
 
 header include/tessera/ui/capsule/capsule_morph.hpp
 class include/tessera/ui/capsule/capsule_morph.hpp tessera::ui::capsule::CapsuleMorph

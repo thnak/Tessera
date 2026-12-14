@@ -13,6 +13,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/canvas/canvas_host.hpp"
 #include "tessera/ui/canvas/canvas_surface.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_builder.hpp"
 
@@ -77,6 +78,11 @@ void test_generated_canvas_box() {
     }
     check(hero->element_kind() == tessera::ui::ElementKind::Canvas,
           "the hero node has element kind Canvas");
+    // The fixture's onPointerCancel emitted a scene PointerCancel binding (issue #1704): the
+    // codegen table gained the row and the payload is the pointer payload.
+    check(hero->has_event_binding(tessera::ui::EventType::PointerCancel),
+          "onPointerCancel bound a scene PointerCancel binding");
+    check(hero->has_event_binding(tessera::ui::EventType::Click), "onClick still binds Click");
     check(aria_of(*hero, "aria-label") == "Hero animation",
           "Canvas.label became the accessible name");
     const Node* badge = find_by_id(root, "badge");
@@ -85,6 +91,37 @@ void test_generated_canvas_box() {
         check(aria_of(*badge, "aria-label") == "Badge",
               "an explicit aria-label wins over Canvas.label");
     }
+}
+
+tessera::ui::InputEvent pointer_input(tessera::ui::InputEventType type, float x, float y) {
+    tessera::ui::InputEvent input;
+    input.type = type;
+    input.x = x;
+    input.y = y;
+    return input;
+}
+
+void test_pointer_cancel_fires_generated_binding() {
+    // A real PointerCancel input fires the generated onPointerCancel binding through the real
+    // InputRouter (issue #1704): down focuses/captures the generated Canvas, then cancel
+    // dispatches the scene event node-local with the box extent.
+    demo::CanvasPage page;
+    Node root(902);
+    page.build(root);
+    root.set_bounds({0, 0, 400, 400});
+    const Node* hero = find_by_id(root, "hero");
+    check(hero != nullptr, "the hero box exists for the cancel pin");
+    if (hero == nullptr) {
+        return;
+    }
+    const_cast<Node&>(*hero).set_bounds({20, 30, 320, 180});
+    tessera::ui::InputRouter router;
+    router.dispatch(root, pointer_input(tessera::ui::InputEventType::PointerDown, 40, 50));
+    const auto cancelled =
+        router.dispatch(root, pointer_input(tessera::ui::InputEventType::PointerCancel, 40, 50));
+    check(cancelled.dispatched, "the generated Canvas received the scene PointerCancel");
+    check(cancelled.type == tessera::ui::EventType::PointerCancel, "cancel result type");
+    check(cancelled.target == hero, "cancel targeted the generated Canvas node");
 }
 
 void test_surface_paints_into_generated_box() {
@@ -137,6 +174,7 @@ void test_surface_paints_into_generated_box() {
 
 int main() {
     test_generated_canvas_box();
+    test_pointer_cancel_fires_generated_binding();
     test_surface_paints_into_generated_box();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

@@ -31,6 +31,7 @@ bool carries_pointer_position(EventType type) {
     case EventType::DoubleClick:
     case EventType::LongPress:
     case EventType::ContextMenu:
+    case EventType::PointerCancel:
         return true;
     default:
         return false;
