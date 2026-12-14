@@ -523,6 +523,57 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_scene_preview tessera_schema)
     set_target_properties(tessera_scene_preview_cli PROPERTIES OUTPUT_NAME tessera_scene_preview)
 
+    # The in-process TSX runner (`tessera_tsx`): build a source (or a project folder), settle it,
+    # drive it with a step script, and report state/ran/unrun/diagnostics/profile as text or one
+    # JSON document. A sibling binary rather than a verb on `tessera_scene_preview` because that
+    # CLI's documents are byte-compared parity artifacts; the driver and folder loader are shared,
+    # not the binary. The runner library carries the step execution and the report so the CLI test
+    # can pin the JSON schema without a subprocess.
+    set(_tessera_tsx_runner_sources
+        ${PROJECT_SOURCE_DIR}/tools/codegen/tsx_run.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/tsx_steps.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/tsx_report.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/tsx_profile.cpp)
+    add_library(tessera_tsx_runner STATIC ${_tessera_tsx_runner_sources})
+    target_include_directories(tessera_tsx_runner
+        PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(tessera_tsx_runner PUBLIC tessera_scene_preview tessera_schema)
+
+    add_executable(tessera_tsx_cli
+        ${PROJECT_SOURCE_DIR}/tools/codegen/tsx_main.cpp
+        # The shared folder loader for `--project` (the same units `tessera_preview` links).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+    target_link_libraries(tessera_tsx_cli PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(tessera_tsx_cli PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(tessera_tsx_cli PRIVATE tessera_tsx_runner)
+    set_target_properties(tessera_tsx_cli PROPERTIES OUTPUT_NAME tessera_tsx)
+
+    # The runner's contract, driven through the built binary (the
+    # `scene_failure` subprocess pattern): scripted clicks move state, `--json` is parsed and
+    # asserted on cells, the profile sums, sandbox/budget refuse by name.
+    foreach(_tsx_suite tsx_cli tsx_cli_limits)
+        add_executable(${_tsx_suite}_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/${_tsx_suite}_tests.cpp)
+        target_include_directories(${_tsx_suite}_tests PRIVATE
+            ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
+        target_link_libraries(${_tsx_suite}_tests PRIVATE tessera_harness)
+        target_compile_definitions(${_tsx_suite}_tests PRIVATE
+            TESSERA_TSX_SAMPLE_DIR="${PROJECT_SOURCE_DIR}/samples/parity-demo")
+        add_dependencies(${_tsx_suite}_tests tessera_tsx_cli)
+        add_test(NAME ${_tsx_suite}
+            COMMAND ${_tsx_suite}_tests $<TARGET_FILE:tessera_tsx_cli>
+                    ${CMAKE_CURRENT_BINARY_DIR}/${_tsx_suite}_tests-work)
+    endforeach()
+
     # The GPU half (issue #167, P3 of docs/design/reference-equantic-ui.md section 7.4): the same
     # prepared scene, painted through an RHI device. Kept in its own sources list and its own
     # executable because it links `tessera_gpu` and `tessera_paint`; the snapshot driver must stay

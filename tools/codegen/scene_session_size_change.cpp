@@ -38,7 +38,7 @@ void PreviewSession::attach_size_observations(const SceneBuildResult& built) {
         if (node == nullptr) {
             continue;
         }
-        auto slot = std::make_unique<SizeSlot>();
+        auto slot = std::make_unique<PreviewSizeSlot>();
         slot->session = this;
         slot->handler_id = handler.handler;
         // The same resolution `bind_handler` does: a component handler (`handler::N`) or a native
@@ -73,7 +73,7 @@ void PreviewSession::attach_size_observations(const SceneBuildResult& built) {
         } else {
             slot->can_run = true;
         }
-        SizeSlot* const raw = slot.get();
+        PreviewSizeSlot* const raw = slot.get();
         size_slots_.push_back(std::move(slot));
         // The observation is attached AFTER layout (this runs at the end of `rebuild()`), so the
         // first delivery carries the size the tree actually has rather than 0x0.
@@ -92,7 +92,7 @@ void PreviewSession::detach_size_observations() {
 }
 
 void PreviewSession::on_size_change(void* context, const ui::layout::SizeChange& size) {
-    auto* const slot = static_cast<SizeSlot*>(context);
+    auto* const slot = static_cast<PreviewSizeSlot*>(context);
     if (slot == nullptr || slot->session == nullptr) {
         return;
     }

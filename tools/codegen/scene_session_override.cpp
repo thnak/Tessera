@@ -52,7 +52,7 @@ void PreviewSession::apply_overrides() {
             // The node is not in this tree (an edit removed it); the entry stays in the layer.
             continue;
         }
-        AppliedOverride applied;
+        PreviewAppliedOverride applied;
         applied.automation_id = entry.automation_id;
         // The property and value outlive the node's borrow: they are appended to a deque and never
         // moved until the tree they were applied to is gone.
@@ -77,7 +77,7 @@ void PreviewSession::restore_overrides() {
         applied_overrides_.clear();
         return;
     }
-    for (const AppliedOverride& applied : applied_overrides_) {
+    for (const PreviewAppliedOverride& applied : applied_overrides_) {
         ui::Node* const node = find_any(*root_, applied.automation_id);
         if (node == nullptr) {
             continue;

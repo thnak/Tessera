@@ -103,13 +103,13 @@ void PreviewSession::detach_text_fields() {
 }
 
 void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
-    std::vector<std::unique_ptr<TextField>> next;
+    std::vector<std::unique_ptr<PreviewTextEdit>> next;
     for (const SceneBuildResult::SceneTextField& spec : built.text_fields) {
         ui::Node* const node = node_by_automation_id(spec.automation_id);
         if (node == nullptr) {
             continue;
         }
-        std::unique_ptr<TextField> field;
+        std::unique_ptr<PreviewTextEdit> field;
         for (auto& old : text_fields_) {
             if (old != nullptr && old->automation_id == spec.automation_id) {
                 field = std::move(old);
@@ -120,7 +120,7 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
         const std::optional<ui::PaintData> painted = node->paint_data();
         const std::string value = painted.has_value() ? painted->text : std::string();
         if (field == nullptr) {
-            field = std::make_unique<TextField>(this, spec.automation_id);
+            field = std::make_unique<PreviewTextEdit>(this, spec.automation_id);
             field->editor.set_text(value);
         } else if (spec.controlled && field->editor.buffer().text() != value) {
             // The scope disagrees with the buffer: an `onChange` that did not store the text (a
@@ -155,7 +155,7 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
         if (!spec.multiline) {
             field->runtime.set_submit_action(nullptr, nullptr);
             for (std::size_t form_index = 0; form_index < form_states_.size(); ++form_index) {
-                const FormState& state = *form_states_[form_index];
+                const PreviewFormState& state = *form_states_[form_index];
                 if (!state.controller) {
                     continue;
                 }
@@ -188,13 +188,13 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
 }
 
 void PreviewSession::on_form_submit_action(void* context) {
-    auto* const field = static_cast<TextField*>(context);
+    auto* const field = static_cast<PreviewTextEdit*>(context);
     if (field == nullptr || field->session == nullptr) {
         return;
     }
     PreviewSession& session = *field->session;
     for (std::size_t form_index = 0; form_index < session.form_states_.size(); ++form_index) {
-        const FormState& state = *session.form_states_[form_index];
+        const PreviewFormState& state = *session.form_states_[form_index];
         if (!state.controller) {
             continue;
         }
@@ -208,14 +208,14 @@ void PreviewSession::on_form_submit_action(void* context) {
 }
 
 void PreviewSession::on_text_event(void* context, const ui::Event& event) {
-    auto* const field = static_cast<TextField*>(context);
+    auto* const field = static_cast<PreviewTextEdit*>(context);
     if (field != nullptr && field->runtime.handle_event(event)) {
         field->session->text_consumed_ = true;
     }
 }
 
 void PreviewSession::on_text_change(void* context, const ui::Event& event) {
-    auto* const field = static_cast<TextField*>(context);
+    auto* const field = static_cast<PreviewTextEdit*>(context);
     if (field == nullptr || field->handler_id.empty()) {
         return; // an uncontrolled field with no `onChange`: the buffer is the value
     }
