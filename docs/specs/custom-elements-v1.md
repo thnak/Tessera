@@ -7,8 +7,10 @@ vertical slice, design-time preview). Slice 1 of the runtime (issue #1432) is bu
 8 (shapes), 9 (host half), 11.1 and 12. Slice 2 is built: the scene bridge (`tessera_element_scene`) gives one
 `ElementHost` a node home (section 9 as built below). Slice 3 is built: scene input routing into
 the element with local coordinates, `hit_test_part`, capture/focus wiring, and typed custom-event
-delivery to a host sink (section 8 as built below). Still unimplemented: section 6/7 rendering,
-section 10 semantics-tree wiring, the generated registry and typings
+delivery to a host sink (section 8 as built below). Slice 4 is built: `on_semantics` into the
+accessibility tree with manifest defaults, the bridge's test-command query, and trace spans
+(sections 10 and 11.5 as built below). Still unimplemented: section 6/7 rendering, the generated
+registry and typings
 of section 2 (slice 6), and the ADR-093 `native=` declaration (issue #1393). Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
 [`ir-v1.md`](ir-v1.md) (compiler intermediate representation),
@@ -466,12 +468,37 @@ throws. Rendering (`on_render`), input routing (§8) and semantics wiring (§10)
 
 ## 10. Accessibility
 
-- `semantics` in the manifest provides defaults (role, name, description).
+- `semantics` in the manifest provides defaults (role, name, value, description).
 - `on_semantics(SemanticsBuilder&)` can update value/state/actions/children.
 - A 3D element must expose a meaningful fallback: name, description, keyboard actions, and
   focus; do not ship a canvas-only interaction with no semantics.
 - Custom element semantics participate in the normal semantics tree, focus order, and actions.
 - Semantics snapshots are test artifacts; no raw GPU state.
+
+Slice 4 as built (the a11y tree, never the reverse): `ElementHost::semantics` seeds from the manifest
+defaults, then runs `on_semantics` (edit in place; the base fills empties). The bridge answers
+`semantics_for` and hands the builder a `NodeSemantics` source of borrowed views (valid during the
+`build_a11y_tree` call only). Precedence, first match wins:
+
+| Field | Order |
+|---|---|
+| role | explicit author `node.role()` > element role > schema-implied role > generic |
+| name | `aria-label`/`aria-labelledby` > painted text/placeholder > element name > node `element_id` |
+| value | painted text / `aria-valuetext`/`aria-valuenow` (by role) > element value |
+| description | `aria-description`/`aria-describedby` > element description |
+
+An unknown element role degrades to generic (the `role_from_string` rule); `presentation`/`none`
+from the element is decorative like any author one (an element is a leaf, so no subtree question
+arises). Oversized element strings truncate and count in `BuildStats` like author text. Element
+actions/states are NOT carried yet - only the role plus the node's focusable flag (stamped at
+registration) participate, through the existing `actions_for`/`states_for`. Adding element-declared
+actions needs the `a11y::Action` enum mapping decision; named deferral.
+
+Disabled/parked/detached answer: parked runs the hook (only update/resize/event are suppressed). A
+disabled element (any earlier failure, or a throwing hook - which disables it with `_EXCEPTION`)
+answers the manifest seeds WITHOUT the hook again. A detached entry reads as a plain node; a throwing
+hook reads the same for that one build, then the seeds. Caller wiring is unchanged: whatever builds
+the tree binds the source it owns; the a11y layer never links the element library.
 
 ## 11. Fast and headless testing
 
@@ -510,6 +537,19 @@ throws. Rendering (`on_render`), input routing (§8) and semantics wiring (§10)
 - `snapshot` fields: element id, `part_id`, state key/values, draw stats, metrics, last event.
 - Trace spans: `element.attach`, `element.update`, `element.event`, `element.render`,
   `element.detach`; carry `uiId`/`componentId`/`nodeId`.
+
+Slice 4 as built (queries here, protocol in appfw): `ElementSceneHost::test_command(node, name,
+args)` routes the `custom` action's command - no entry answers `TESSERA_ELEMENT_SCENE_NO_ELEMENT`,
+a parked element still runs it, a disabled element answers `_DISABLED`, and the element's bool
+propagates. `snapshot(node)` carries what `assertCustom` needs on the state half (element id,
+lifecycle state, `part_id`, disabled error text, last event, and the element's own
+`state.camera.yaw`-style fields as name/value pairs); the path evaluator itself is appfw's, as is
+the `custom`/`assertCustom` protocol wiring. Release gating ships with the generated registry
+(slice 6). Spans: `ElementHost` records `element.attach`/`.update`/`.event`/`.detach` as RAII
+windows on the borrowed diagnostics recorder (attached by the mounting code; absent recorder ->
+nothing recorded) and bumps matching `ui::perf` counters either way. `element.render` is reserved
+(counter + name) for the render slice - there is no `on_render` yet. The recorder has no args map,
+so spans carry the frame index, not `uiId`/`componentId`/`nodeId` (named gap).
 
 ## 12. Security and failure
 
