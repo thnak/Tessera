@@ -6,6 +6,7 @@
 // test doubles; no GPU, no window, no wall clock. The schema half is
 // custom_element_tests.cpp.
 
+#include "custom_element_test_support.hpp"
 #include "tessera/element/custom_element.hpp"
 #include "tessera/element/element_host.hpp"
 #include "tessera/element/event.hpp"
@@ -29,19 +30,7 @@
 namespace {
 
 namespace element = tessera::element;
-int g_failures = 0;
-
-bool expect(bool condition, const char* message) {
-    if (!condition) {
-        tessera::testing::err() << "FAIL: " << message << "\n";
-        ++g_failures;
-    }
-    return condition;
-}
-
-void note_case(const char* name) {
-    tessera::testing::err() << "case: " << name << "\n";
-}
+using namespace custom_element_test;
 
 bool near(double a, double b) {
     return std::fabs(a - b) < 1e-9;
