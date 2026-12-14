@@ -1,5 +1,13 @@
 #SPDX - License - Identifier : MIT
 
+# cgltf (v1.15, commit 360db1a95480fe102ae9c69b27c5d101167ff5ba, SHA-256
+# e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec) parses glTF 2.0 for the 3D viewer
+# (ADR-099, docs/design/viewer3d.md section 2). Vendored single header, one implementation TU like
+# stb_image: no transitive dependency. Tessera code never includes this header in a public header;
+# only the viewer loader's .cpp files do. Option-gated so a build without the viewer (for example the
+# Wasm designer preview until its size budget is re-measured in slice 7) links none of it.
+option(TESSERA_ENABLE_VIEWER3D "Build the glTF 3D viewer loader with the vendored cgltf parser" ON)
+
 add_library(tessera_stb STATIC
     stb_impl/stb_image_impl.cpp
     stb_impl/stb_image_write_impl.cpp)
@@ -11,6 +19,19 @@ if (MSVC)
     target_compile_definitions(tessera_stb PRIVATE _CRT_SECURE_NO_WARNINGS)
 else()
     target_compile_options(tessera_stb PRIVATE -w)
+endif()
+
+if (TESSERA_ENABLE_VIEWER3D)
+    add_library(tessera_cgltf STATIC cgltf_impl/cgltf_impl.cpp)
+
+    target_include_directories(tessera_cgltf PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cgltf>)
+
+    if (MSVC)
+        target_compile_options(tessera_cgltf PRIVATE /W0)
+    else()
+        target_compile_options(tessera_cgltf PRIVATE -w)
+    endif()
 endif()
 
 file(GLOB_RECURSE YOGA_SOURCES CONFIGURE_DEPENDS
