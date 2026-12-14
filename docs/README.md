@@ -106,7 +106,7 @@ This page is the map and reading order for the framework.
 - [`specs/chart-node-v1.md`](specs/chart-node-v1.md) — chart nodes: retained segment geometry,
   damage rects, the hybrid immediate hook, frame-budget metrics (#183), streaming dashboard sample (#184)
 - [`specs/memory-model-v1.md`](specs/memory-model-v1.md) — ownership, allocators, frame/GPU
-  lifetime, caches, bridge memory, budgets
+  lifetime, caches, bridge memory, budgets; heavy-service extension: [`specs/heavy-memory-v1.md`](specs/heavy-memory-v1.md) (proposed) — pool leases, declared budgets, pressure ladder for camera/inference/simulation buffers
 - [`specs/buffer-config-v1.md`](specs/buffer-config-v1.md) — buffer defaults, user tunables,
   ranges/scopes, memory budget, apply/restart rules
 - [`specs/resource-lifecycle-v1.md`](specs/resource-lifecycle-v1.md) — lazy/preload/lease/
@@ -340,7 +340,7 @@ This page is the map and reading order for the framework.
   (bounded children, deadline-bounded `close()`, cancellation while a child is suspended) and the
   layer-0 timer wake source (`TimerQueue` ordering, coalescing, and the pacer/timer park join), plus the OS job contract and headless host
   (ADR-050 section 5, AF2)
-- [`design/app-framework-open-questions.md`](design/app-framework-open-questions.md) — proposed answers to ADR-050's open questions and the spec contradictions they fix; see also the [gap survey](design/appfw-gap-survey.md), [compute dataflow](design/compute-dataflow.md), [frame handles](design/frame-handles.md)
+- [`design/app-framework-open-questions.md`](design/app-framework-open-questions.md) — proposed answers to ADR-050's open questions and the spec contradictions they fix; see also the [gap survey](design/appfw-gap-survey.md), [compute dataflow](design/compute-dataflow.md), [frame handles](design/frame-handles.md), [heavy workloads](design/heavy-workloads.md) (the eight-gap map: simulation/replay, job graph, GPU interop, heavy memory, determinism, isolation, add-on ABI, stage profiling)
 - [`design/reference-equantic-ui.md`](design/reference-equantic-ui.md) — reference study of
   eQuantic.UI (C# web + native GPU engine): architecture, maturity, lessons, playground slice plan
 - [`design/security.md`](design/security.md) — threat model, compiler/runtime/designer,
