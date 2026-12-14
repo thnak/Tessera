@@ -1,8 +1,9 @@
 # Compute and device dataflow: cameras, audio, sensors and GPU compute in an app framework
 
-Status: **proposal** (2026-12-08), companion to [ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md)
-(Proposed) and to the [gap survey](appfw-gap-survey.md). Nothing in sections 3 to 9 is implemented unless
-the text says **exists** and names a file. The behaviour contract for camera and microphone already exists as
+Status: **accepted design** (ADR-102 Accepted 2026-12-14). Slices S1 (primitives) and S2
+(capture pipeline skeleton) are implemented; S2b-S9 remain proposals in sections 5-9 unless
+the text says **exists** and names a file. Companion to the
+[gap survey](appfw-gap-survey.md). The behaviour contract for camera and microphone already exists as
 a spec, [media-capture-v1.md](../specs/media-capture-v1.md); this note is the engineering design that sits
 under it and under any other device or compute service. Statements about third-party APIs (Vulkan external
 memory, compute SDKs, Media Foundation, V4L2, Android) are from memory and marked **(unverified)** where a wrong

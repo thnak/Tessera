@@ -1,8 +1,8 @@
 # ADR-137: Vendor-neutral GPU external memory and semaphore interop in the RHI; vendor compute stays in developer services
 
 - Status: Proposed (owner review pending, 2026-12-14). Written to be reviewed alongside
-  [ADR-102](ADR-102-compute-and-device-dataflow-services.md), whose promotion waits on its S1/S2
-  slices; this ADR references ADR-102 as proposed-pending and does not promote it. Nothing is
+  [ADR-102](ADR-102-compute-and-device-dataflow-services.md), Accepted 2026-12-14 after S1/S2 landed;
+  this ADR builds on it and remains Proposed pending owner review. Nothing is
   implemented.
 - Date: 2026-12-14
 - Related: [ADR-102](ADR-102-compute-and-device-dataflow-services.md) (device/compute services;

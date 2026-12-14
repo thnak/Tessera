@@ -1,8 +1,7 @@
 # Heavy workloads: simulation, parallel stages, GPU interop, memory, determinism, isolation, add-on ABI, profiling
 
 Status: **design map** (2026-12-14), companion to
-[ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (Proposed; promotion
-waits on compute-dataflow slices S1/S2),
+[ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (Accepted 2026-12-14; slices S1/S2 landed),
 [compute-dataflow.md](compute-dataflow.md) (the service/dataflow design and its sections 3-11),
 [ADR-137](../../decisions/ADR-137-gpu-external-memory-interop.md) (Proposed, GPU interop),
 [heavy-memory-v1.md](../specs/heavy-memory-v1.md) (Proposed, large-buffer memory contract), and
