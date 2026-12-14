@@ -133,7 +133,11 @@ emulating a browser history:
     layout (`const ctx: Row = { ... };`): a JSX attribute has no type, and the provider value has to be
     a record literal, so the shim copies the const's initializer into the provider and takes `Row` from
     the annotation. (2) The default is the zero value of `T` (`""`, `0`, `false`, a record of those),
-    which needs `T` declared in the file that reads it; its members are `bool`/`int`/`float`/`string`
+    which needs `T` declared in the file that reads it or imported from the file that declares it
+    (#1187 item 1: the drivers bind the declaring record's cloned shape before expansion, and both
+    the read and the provider canonicalize to the declaring record's name, so the two files
+    synthesize the one `OutletContext_T` and the lowering's project-wide record table resolves the
+    type); its members are `bool`/`int`/`float`/`string`
     (and, from #1187, `color` as transparent and `length` as 0, with optional members of any type
     left absent); anything else is `TESSERA_SHIM_FORM`. (3) Delivery is a sink registry, not a runtime
     walk: a component whose provider wraps its own `{children}` slot gets `on_slot_context_<Ctx>(sink)`;
