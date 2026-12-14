@@ -337,8 +337,7 @@ private:
                                     aria_value(node, "aria-rowspan"));
         }
         entry.bounds = bounds;
-        store_text(entry.name_mut(),
-                   detail::resolve_name(root_, node, role, element_semantics),
+        store_text(entry.name_mut(), detail::resolve_name(root_, node, role, element_semantics),
                    stats_.truncated_text);
         store_text(entry.value_mut(), detail::resolve_value(node, role, element_semantics),
                    stats_.truncated_text);

@@ -339,8 +339,7 @@ void test_bridge_test_command_routing() {
 
     ui::Node plain(46);
     const auto no_entry = fix.bridge.test_command(plain, "ping", {});
-    expect(!no_entry.has_value() &&
-               no_entry.error().code == "TESSERA_ELEMENT_SCENE_NO_ELEMENT",
+    expect(!no_entry.has_value() && no_entry.error().code == "TESSERA_ELEMENT_SCENE_NO_ELEMENT",
            "plain node is the scene no-element code");
 
     created->command_throws = true;
@@ -397,8 +396,7 @@ void test_trace_spans_and_counters() {
     }
     expect(names.size() == 6, "three begin/end pairs recorded");
     if (names.size() == 6) {
-        expect(names[0] == "element.update" && names[1] == "element.update",
-               "update span pair");
+        expect(names[0] == "element.update" && names[1] == "element.update", "update span pair");
         expect(names[2] == "element.event" && names[3] == "element.event", "event span pair");
         expect(names[4] == "element.detach" && names[5] == "element.detach", "detach span pair");
     }

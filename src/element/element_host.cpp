@@ -9,8 +9,8 @@
 // call site yet: `on_render` joins with the render slice, which stamps the reserved counter and
 // name there.
 
-#include "tessera/element/element_host.hpp"
 #include "tessera/diagnostics/trace.hpp"
+#include "tessera/element/element_host.hpp"
 #include "tessera/ui/perf_counters.hpp"
 
 #include <exception>
