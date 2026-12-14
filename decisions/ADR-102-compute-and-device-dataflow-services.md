@@ -1,6 +1,8 @@
 # ADR-100: Device and compute apps are C++ services with bounded dataflow; frames reach the UI as handles, never as TSX values
 
-- Status: Proposed (2026-12-08); written for owner review, nothing is implemented
+- Status: Accepted (2026-12-14, owner-approved processing order). Promoted from Proposed
+  once slices S1 (compute primitives) and S2 (capture pipeline skeleton with fake device)
+  landed green; slices S2b-S9 remain future work under this decision.
 - Date: 2026-12-08
 - Related: [ADR-050](ADR-050/README.md) (services, task scopes, observables, native surfaces),
   [ADR-028](ADR-028-custom-native-elements.md) (custom elements, no runtime shader compilation),

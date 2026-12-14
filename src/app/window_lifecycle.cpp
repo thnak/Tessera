@@ -140,6 +140,14 @@ bool WindowHost::Impl::handle_window_event(const hal::WindowEvent& event) {
         // The Windows immersive-color set / the Linux portal's SettingChanged became this event.
         apply_appearance();
         break;
+    case hal::WindowEventType::MemoryPressure:
+        // The OS hint (heavy-memory-v1 section 7): state only. It takes no metrics snapshot,
+        // moves no pause/display/appearance state and marks no render dirty - a pressure hint
+        // that woke the loop would present a frame that shows nothing new, which ADR-019 forbids
+        // for a static scene. It is forwarded to the layer above (poll order, UI thread); what a
+        // hint means as a pressure level is that layer's policy, not the driver's.
+        forward_memory_pressure(event);
+        break;
     }
     return false;
 }
