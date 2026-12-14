@@ -38,6 +38,7 @@ struct WindowFrameStats {
     // Vector (SVG) draws painted, and how the shared vector stack rasterized them: misses queued on
     // the GPU rasterizer, and GPU requests that fell back to ThorVG (ADR-071); group totals.
     std::uint64_t vector_draws = 0;
+    std::uint64_t path_draws = 0; // foreign path draws (issue #1723)
     std::uint64_t vector_gpu_rasterizations = 0;
     std::uint64_t vector_gpu_fallbacks = 0;
     std::uint32_t idle_waits = 0;

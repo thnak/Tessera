@@ -276,6 +276,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         stats.vector_gpu_fallbacks = cache.gpu_fallbacks;
     }
     stats.vector_draws = sink()->vector_stats().draws;
+    stats.path_draws = sink()->path_stats().draws;
 
     const auto present = swapchain->present(*image);
     if (present || present.error() == rhi::SwapchainError::Suboptimal) {

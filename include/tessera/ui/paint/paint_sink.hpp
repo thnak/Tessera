@@ -8,6 +8,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
 #include "tessera/ui/paint/layer_retention.hpp"
+#include "tessera/ui/paint/path_draw.hpp"
 #include "tessera/ui/paint/shape_clip_draw.hpp"
 #include "tessera/ui/paint/texture_draw.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -26,8 +27,7 @@ namespace tessera::ui::paint {
 
 namespace rhi = tessera::rendering::rhi;
 
-// One resolved text run from the paint pass, after PaintData override > computed style > default
-// precedence and node opacity.
+// One resolved text run (after PaintData > computed style > default, with node opacity).
 struct TextDraw {
     rhi::Rect rect;        // node border box in absolute coordinates (text is top-aligned in it)
     std::string_view text; // UTF-8; borrowed for the duration of the draw_text call
@@ -46,8 +46,7 @@ struct TextDraw {
     bool lcd = false;
 };
 
-// Clip for a parent with `overflow` clipping. `rect` is the parent's absolute border box; the four
-// radii are already clamped to half the smaller side.
+// Clip for an `overflow` parent: `rect` is its absolute border box (radii pre-clamped).
 struct RoundedClip {
     rhi::Rect rect;
     float top_left = 0.0f;
@@ -64,11 +63,9 @@ struct RoundedClip {
 // `rect` is the node's content box (border box inset by padding) and the whole document is mapped
 // into it. `asset` is a borrowed embedded-asset name (valid for the duration of draw_vector).
 //
-// Raster sizing: `raster_width`/`raster_height` are device pixels (0 in both = derive from the rect
-// and the sink device scale); one explicit axis derives the other from the document aspect.
-// `scale` > 0 is an explicit uniform multiplier on the sink device scale (0 = sink default). The
-// explicit raster size wins over `scale`. `tint` multiplies the sampled colors; its alpha already
-// includes node opacity and the payload opacity multiplier.
+// Raster sizing: extents are device pixels (both 0 = rect x sink scale; one axis derives the
+// other from the document aspect); `scale` > 0 overrides the sink scale; explicit size wins.
+// `tint` multiplies sampled colors (alpha includes node + payload opacity).
 struct VectorDraw {
     rhi::Rect rect;
     std::string_view asset;
@@ -78,21 +75,17 @@ struct VectorDraw {
     rhi::Color tint{1.0f, 1.0f, 1.0f, 1.0f};
 };
 
-// One resolved raster-image draw emitted by the paint pass (D12). Defined in image_draw.hpp; this
-// header re-exposes it so the existing include sites are unchanged.
+// One resolved raster-image draw (D12), defined in image_draw.hpp and re-exposed here.
 
 // One resolved linear-gradient fill. Stops are clamped/sorted by the paint pass and each color's
 // alpha already includes node opacity. `clip` is the node's border-rounded box; sinks that cannot
 // express rounded clipping may use its rect bounds (`CpuPaintSink` is exact for fills).
 //
-// `kMaxDrawStops` is the renderer's per-gradient cap (one record holds 32 stops). A gradient never
-// arrives with more than the authored 8: a repeating one is NOT expanded any more (issue #613 did
-// that, and a short period on a long line overflowed the cap); it carries `repeating` instead and
-// every sampler wraps the ramp.
+// `kMaxDrawStops` is the renderer's per-gradient cap (32). A repeating gradient is NOT expanded
+// (issue #613): it carries `repeating` and every sampler wraps the ramp.
 //
-// Offsets are fractions of the gradient line (linear), ray (radial) or turn (conic), sorted and
-// NOT clamped to 0..1: a ramp may start before the line does (`red -20%, blue`) or run past it. A
-// repeating ramp's period is `stops[count - 1].offset - stops[0].offset`.
+// Offsets are fractions of the line/ray/turn, sorted, NOT clamped to 0..1 (a ramp may start
+// before the line); a repeating period is `stops[count - 1].offset - stops[0].offset`.
 inline constexpr std::size_t kMaxDrawStops = 32;
 
 struct GradientDraw {
@@ -121,13 +114,10 @@ struct RadialGradientDraw {
     std::size_t stop_count = 0;
 };
 
-// One resolved `backdrop-filter` draw (glass, docs/specs/glass-v1.md sections 2 and 3). Emitted
-// once per glass node, before the node's own box shadows/background/borders/content and after
-// everything painted earlier in the frame: the sink must read what the frame already holds inside
-// the dependency region, blur it, and composite it back clipped to `clip`. A sink that cannot read
-// the frame target (the CPU reference sink) reports it as unsupported instead of faking it; a sink
-// that can (the batched 2D renderer through the render-pass seam) folds `opacity` into the
-// composite so a translucent glass node blends the blurred backdrop over the original.
+// One resolved `backdrop-filter` draw (glass, glass-v1 sections 2-3), emitted once per glass node
+// before its own visuals: the sink reads the frame inside the dependency region, blurs it and
+// composites it back clipped to `clip`. A sink that cannot read the frame target reports it
+// unsupported; one that can folds `opacity` into the composite.
 struct BackdropDraw {
     rhi::Rect rect;     // node border box in absolute paint coordinates
     RoundedClip clip;   // border box shaped by `border-radius` (also the composite clip)
@@ -138,12 +128,9 @@ struct BackdropDraw {
     float contrast = 1.0f;
 };
 
-// Encoded-space (sRGB byte) interpolation over sorted stops, premultiplied by alpha (CSS Images
-// 3.5.3); at a duplicate offset the later stop wins. Sinks share this so the CPU/GPU ramps agree.
-// Every gradient shape samples through here, so the ramps cannot drift. `t` outside the first and
-// last stop holds that stop; `repeating` instead wraps `t` into [first, last) (a ramp with no
-// positive period holds like a plain one). The wrap is `gpu::gradient::ramp`'s, expression for
-// expression.
+// Encoded-space (sRGB byte) interpolation over sorted stops, premultiplied (CSS Images 3.5.3);
+// sinks share it so CPU/GPU ramps agree. `t` outside the stops holds; `repeating` wraps into
+// [first, last). The wrap is `gpu::gradient::ramp`'s, expression for expression.
 [[nodiscard]] inline rhi::Color sample_gradient_stops(const LinearGradientStop* stops,
                                                       std::size_t stop_count, float t,
                                                       bool repeating = false) {
@@ -405,8 +392,7 @@ public:
     // A conic gradient (issue #617). Default no-op so a sink that does not paint one keeps working.
     virtual void fill_conic_gradient(const ConicGradientDraw& /*draw*/) {}
 
-    // Optional rounded-clip hooks (default no-ops). paint_scene pushes one clip per
-    // overflow-clipping parent around its children and pops it; push/pop are balanced.
+    // Optional rounded-clip hooks (default no-ops; push/pop are balanced).
     virtual void push_clip(const RoundedClip& /*clip*/) {}
     virtual void pop_clip() {}
 
@@ -444,6 +430,17 @@ public:
 
     // Optional caller-owned texture quad (default no-op; chart surfaces).
     virtual void draw_texture(const TextureDraw& /*draw*/) {}
+
+    // Optional vector-path draw (default no-op; issue #1723). A foreign mode-(a) painter emits a
+    // filled and/or stroked contour as one draw instead of scanline rects; a sink returns true from
+    // supports_path() only when it can honor the geometry (a path rasterizer behind it), and a
+    // producer that asks and sees false must not substitute an approximation the caller cannot
+    // attribute. Geometry is already in absolute paint coordinates with opacity folded into the
+    // colors; segments borrow for the call.
+    [[nodiscard]] virtual bool supports_path() const {
+        return false;
+    }
+    virtual void draw_path(const PathDraw& /*draw*/) {}
 
     // Optional one-shape box shadow (default: unsupported). A sink that returns true draws an outer
     // shadow - sharp or blurred - as the shape in BoxShadowDraw minus the node's border box, so a

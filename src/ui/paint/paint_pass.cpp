@@ -187,7 +187,8 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
             const std::optional<rhi::Rect> cull = detail::cull_key(pass);
             const SubtreeRecord* list = pass.subtree->find(*signature, cull, node.paint_data());
             if (list != nullptr && !list->tombstone) {
-                replay_paint_ops(list->ops, list->gradients(), list->shape_clips(), sink);
+                replay_paint_ops(list->ops, list->gradients(), list->shape_clips(), list->paths(),
+                                 sink);
                 detail::add_subtree_stats(stats, list->stats);
                 return;
             }

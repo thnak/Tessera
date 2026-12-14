@@ -165,7 +165,7 @@ std::unique_ptr<WebGpuStack> WebGpuStack::create(const WebAppOptions& options) {
         const bool compute = rendering::webgpu::register_path_raster_shaders(device);
         impl->vectors = std::make_unique<detail::VectorStack>(
             device, format, options.vector_assets, nullptr,
-            rendering::webgpu::path_raster_pipeline_descs(), compute);
+            rendering::webgpu::path_raster_pipeline_descs(), compute, options.path_resources);
         impl->sink = std::make_unique<ui::paint::Batched2DSink>(
             *impl->renderer, impl->text->renderer.get(), impl->text->shaper.get(),
             impl->vectors->available() ? impl->vectors->config(1.0F)

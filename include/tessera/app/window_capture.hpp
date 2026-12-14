@@ -63,6 +63,8 @@ struct CaptureOptions {
     // rasterizes on ThorVG only, so its pixels stay the deterministic golden bytes.
     const ui::assets::AssetBundle* vector_assets = nullptr;
     const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
+    // As in WindowOptions: build the path texture cache for draw_path even without a bundle.
+    bool path_resources = false;
     // The embedded raster images an `Image` node's `src` names (#1299), as in `WindowOptions`.
     // Borrowed. The CPU decode path is deterministic, so its pixels are golden bytes.
     const ui::assets::AssetBundle* image_assets = nullptr;

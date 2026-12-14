@@ -42,6 +42,8 @@ struct WebAppOptions {
     std::vector<std::string> font_paths;
     // Borrowed; must outlive the driver.
     const ui::assets::AssetBundle* vector_assets = nullptr;
+    // As in WindowOptions: build the path texture cache for draw_path even without a bundle.
+    bool path_resources = false;
     ui::UpdateScheduler* scheduler = nullptr;
     // Called once, after the host exists and before the first frame (themes, metrics).
     std::function<void(AppHost&)> configure_host;

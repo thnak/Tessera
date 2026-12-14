@@ -170,6 +170,15 @@ public:
         replay([this, &draw] { target_->draw_texture(draw); }, device_bounds(draw.rect));
     }
 
+    // A path replays whole under each intersecting region's clip, like a text run: its geometry
+    // cannot be trimmed to the region, and the region clip keeps pixels outside the damage.
+    [[nodiscard]] bool supports_path() const override {
+        return target_->supports_path();
+    }
+    void draw_path(const PathDraw& draw) override {
+        replay([this, &draw] { target_->draw_path(draw); }, device_bounds(draw.rect));
+    }
+
     // A glass backdrop is replayed once per intersecting damage region under that region's clip,
     // like the other segment-like draws: the blurred result is recomputed for the painted regions
     // only, and pixels outside every region are not repainted.

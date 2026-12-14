@@ -241,6 +241,30 @@ void PaintCache::Recorder::pop_transform() {
     }
 }
 
+bool PaintCache::Recorder::supports_path() const {
+    return target_.supports_path();
+}
+
+void PaintCache::Recorder::draw_path(const PathDraw& draw) {
+    DrawPathOp path;
+    path.rect = draw.rect;
+    path.fill_rule = draw.fill_rule;
+    path.fill = draw.fill;
+    path.stroke_color = draw.stroke_color;
+    path.stroke_width = draw.stroke_width;
+    path.stroke_cap = draw.stroke_cap;
+    path.stroke_join = draw.stroke_join;
+    path.stroke_miter_limit = draw.stroke_miter_limit;
+    path.path_id = draw.path_id;
+    path.path_version = draw.path_version;
+    path.segments_index = static_cast<std::uint32_t>(paths_.size());
+    paths_.emplace_back(draw.segments.begin(), draw.segments.end());
+    record(PaintOp{PaintOp::Kind::DrawPath, std::move(path)});
+    if (retained_depth_ == 0) {
+        target_.draw_path(draw);
+    }
+}
+
 void PaintCache::Recorder::draw_text(const TextDraw& run) {
     DrawTextOp draw;
     draw.rect = run.rect;
@@ -316,6 +340,7 @@ PaintRecord PaintCache::Recorder::finish() {
     record.ops = std::move(ops_);
     record.gradients_mut() = std::move(gradients_);
     record.shape_clips_mut() = std::move(shape_clips_);
+    record.paths_mut() = std::move(paths_);
     record.pushed_transform = pushed_transform_;
     record.pushed_clip = pushed_clip_;
     record.pushed_shape_clip = pushed_shape_clip_;

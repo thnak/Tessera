@@ -89,6 +89,10 @@ struct WindowOptions {
     // order).
     const ui::assets::AssetBundle* vector_assets = nullptr;
     const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
+    // Build the path texture cache for foreign PaintSink::draw_path calls (issue #1723) even when
+    // no vector bundle is set: without it (and without a bundle) a path draw is a no-op in the
+    // Batched2DSink. Set it when a CanvasSurface paints paths.
+    bool path_resources = false;
     // The embedded raster images an `Image` node's `src` names (the generated `images::bundle()`
     // of issue #1299). Borrowed, like `vector_assets`: it must outlive the window group. With it
     // unset an image draw is the sink's documented no-op. A device-wide input, so every window of

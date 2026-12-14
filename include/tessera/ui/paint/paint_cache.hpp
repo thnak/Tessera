@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/detail/copy_ptr.hpp"
+#include "tessera/rendering/path/path_model.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_cache_signature.hpp"
 #include "tessera/ui/paint/paint_ops.hpp"
@@ -17,6 +18,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -100,16 +102,21 @@ struct PaintCounts {
     std::size_t text_shadows = 0;
     std::size_t transforms = 0;
     std::size_t backdrops = 0;
+    std::size_t paths = 0;
 };
 
 // One node's replayed value: pre-children emission plus push/pop flags.
 // Side tables out of `PaintOp` (gradients #731, shapes #615) plus the overflow clip.
 struct PaintRecordTail {
     std::vector<GradientPayload> gradients;
-    RoundedClip clip; // valid when pushed_clip; also feeds the children's clip fingerprint
+    // The overflow clip (valid when pushed_clip; also feeds the children's clip fingerprint)
+    // and the path segment lists the DrawPath ops index (#1723), boxed behind one pointer so
+    // the tail keeps its size: a record with neither allocates nothing for them.
+    std::unique_ptr<std::pair<RoundedClip, std::vector<std::vector<rendering::path::PathSegment>>>>
+        clip_and_paths;
     std::vector<ShapeClipDraw> shape_clips; // `clip-path` shapes the ops index (#615)
 };
-// 80 bytes: two side-table vectors plus the clip slot (56 -> 80 with the shape table).
+// Two side-table vectors plus one boxed pointer (80 bytes).
 static_assert(sizeof(PaintRecordTail) <= 80);
 
 // The per-record op counts, 32-bit so the group is one cache line (44 bytes).
@@ -125,6 +132,7 @@ struct PaintRecordCounts {
     std::uint32_t text_shadows = 0;
     std::uint32_t transforms = 0;
     std::uint32_t backdrops = 0;
+    std::uint32_t paths = 0;
 };
 static_assert(sizeof(PaintRecordCounts) <= 64);
 
@@ -146,10 +154,17 @@ struct PaintRecord {
         return tail_.ensure().gradients;
     }
     [[nodiscard]] RoundedClip clip() const {
-        return tail_ ? tail_.get()->clip : RoundedClip{};
+        const PaintRecordTail* tail = tail_.get();
+        return (tail != nullptr && tail->clip_and_paths) ? tail->clip_and_paths->first
+                                                         : RoundedClip{};
     }
     void set_clip(const RoundedClip& clip) {
-        tail_.ensure().clip = clip;
+        auto& tail = tail_.ensure();
+        if (!tail.clip_and_paths) {
+            tail.clip_and_paths = std::make_unique<
+                std::pair<RoundedClip, std::vector<std::vector<rendering::path::PathSegment>>>>();
+        }
+        tail.clip_and_paths->first = clip;
     }
     [[nodiscard]] PaintCounts counts() const;
     void set_counts(const PaintCounts& counts);
@@ -158,6 +173,19 @@ struct PaintRecord {
     }
     [[nodiscard]] std::vector<ShapeClipDraw>& shape_clips_mut() {
         return tail_.ensure().shape_clips;
+    }
+    [[nodiscard]] const std::vector<std::vector<rendering::path::PathSegment>>& paths() const {
+        static const std::vector<std::vector<rendering::path::PathSegment>> kEmpty;
+        const PaintRecordTail* tail = tail_.get();
+        return (tail != nullptr && tail->clip_and_paths) ? tail->clip_and_paths->second : kEmpty;
+    }
+    [[nodiscard]] std::vector<std::vector<rendering::path::PathSegment>>& paths_mut() {
+        auto& tail = tail_.ensure();
+        if (!tail.clip_and_paths) {
+            tail.clip_and_paths = std::make_unique<
+                std::pair<RoundedClip, std::vector<std::vector<rendering::path::PathSegment>>>>();
+        }
+        return tail.clip_and_paths->second;
     }
     [[nodiscard]] std::size_t gradient_capacity() const {
         return tail_ ? tail_.get()->gradients.capacity() : 0;
@@ -189,10 +217,21 @@ private:
 void replay_paint_ops(const std::vector<PaintOp>& ops,
                       const std::vector<GradientPayload>& gradients, PaintSink& sink);
 
+// One path-draw replay input actually read: ops plus its segment list (issue #1723). Kept as a
+// plain pair so the two existing replay overloads stay source-compatible.
+using PaintPathTable = std::vector<std::vector<rendering::path::PathSegment>>;
+
 // The full replay, with the `clip-path` side table (#615).
 void replay_paint_ops(const std::vector<PaintOp>& ops,
                       const std::vector<GradientPayload>& gradients,
                       const std::vector<ShapeClipDraw>& shape_clips, PaintSink& sink);
+
+// The full replay with every side table, paths included (#1723). Path ops replay only when the
+// table reaches them; older overloads pass an empty one and skip path draws.
+void replay_paint_ops(const std::vector<PaintOp>& ops,
+                      const std::vector<GradientPayload>& gradients,
+                      const std::vector<ShapeClipDraw>& shape_clips, const PaintPathTable& paths,
+                      PaintSink& sink);
 
 class PaintCache {
 public:
@@ -282,6 +321,8 @@ public:
         void end_layer_mask() override;
         [[nodiscard]] bool begin_mask_layer(rendering::gpu::MaskCompositeOp op) override;
         void end_mask_layer() override;
+        [[nodiscard]] bool supports_path() const override;
+        void draw_path(const PathDraw& draw) override;
         void draw_text(const TextDraw& run) override;
         void draw_vector(const VectorDraw& draw) override;
         void draw_image(const ImageDraw& draw) override;
@@ -306,6 +347,7 @@ public:
         // that paints no gradient, so the common record allocates nothing for it.
         std::vector<GradientPayload> gradients_;
         std::vector<ShapeClipDraw> shape_clips_; // `clip-path` shapes the ops index (#615)
+        PaintPathTable paths_; // path segment lists the DrawPath ops index (#1723)
         RoundedClip clip_;
         bool pushed_clip_ = false;
         bool pushed_shape_clip_ = false;

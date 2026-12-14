@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/gpu/mask_composite.hpp"
+#include "tessera/rendering/path/path_model.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/paint/texture_draw.hpp"
 
@@ -10,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace tessera::ui::paint {
 
@@ -103,6 +105,22 @@ struct DrawAssetOp {
     std::string asset;
 };
 
+// One recorded path draw (issue #1723): the geometry rides in the record's path side table
+// (segments are the variable part); everything else is inline here.
+struct DrawPathOp {
+    rhi::Rect rect;
+    rendering::path::FillRule fill_rule = rendering::path::FillRule::non_zero;
+    std::optional<rhi::Color> fill;
+    std::optional<rhi::Color> stroke_color;
+    float stroke_width = 0.0f;
+    rendering::path::LineCap stroke_cap = rendering::path::LineCap::butt;
+    rendering::path::LineJoin stroke_join = rendering::path::LineJoin::miter;
+    float stroke_miter_limit = 4.0f;
+    std::uint64_t path_id = 0;
+    std::uint32_t path_version = 0;
+    std::uint32_t segments_index = 0; // into the path side table
+};
+
 struct DrawBackdropOp {
     BackdropDraw draw;
 };
@@ -133,6 +151,7 @@ struct PaintOp {
         // sink whether it holds the layer and, if so, skips everything up to the matching PopLayer.
         RetainLayer,
         DrawText,
+        DrawPath, // path geometry indexes the path side table
         DrawVector,
         DrawImage,
         DrawBackdrop,
@@ -154,10 +173,10 @@ struct PaintOp {
         EndMaskLayer,
     };
 
-    using Payload =
-        std::variant<FillRectOp, FillRoundedRectOp, FillRoundedRingOp, FillBoxShadowOp,
-                     GradientRefOp, PushClipOp, ShapeClipRefOp, PushTransformOp, DrawTextOp,
-                     DrawAssetOp, DrawBackdropOp, PushLayerOp, RetainLayerOp, TextureDraw>;
+    using Payload = std::variant<FillRectOp, FillRoundedRectOp, FillRoundedRingOp, FillBoxShadowOp,
+                                 GradientRefOp, PushClipOp, ShapeClipRefOp, PushTransformOp,
+                                 DrawTextOp, DrawAssetOp, DrawBackdropOp, DrawPathOp, PushLayerOp,
+                                 RetainLayerOp, TextureDraw>;
 
     Kind kind = Kind::FillRect;
     Payload payload = FillRectOp{};

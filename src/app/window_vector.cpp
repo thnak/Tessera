@@ -25,10 +25,11 @@ constexpr std::uint64_t kMaxTextureBytes = 64ULL * 1024ULL * 1024ULL;
 VectorStack::VectorStack(rhi::Device& device, rhi::TextureFormat format,
                          const ui::assets::AssetBundle* assets,
                          const ui::assets::ComposedAssetBundle* bundles,
-                         const path::GpuPathPipelineDescs& gpu_descs, bool allow_gpu)
+                         const path::GpuPathPipelineDescs& gpu_descs, bool allow_gpu,
+                         bool want_paths)
     : assets_(assets),
       bundles_(bundles) {
-    if (assets == nullptr && bundles == nullptr) {
+    if ((assets == nullptr && bundles == nullptr) && !want_paths) {
         return; // nothing to draw: the sink's vector draws stay no-ops
     }
     if (!path::svg_backend_available()) {

@@ -114,6 +114,15 @@ struct GlassPaintStats {
     std::uint64_t unsupported = 0;
 };
 
+// Counting outcomes for path draws (issue #1723). `draws` counts the textured quads issued;
+// `missing_resources` counts builds with no path texture cache (a documented no-op, like a
+// resource-less vector draw); `failed` counts invalid geometry or a refused raster/upload.
+struct PathPaintStats {
+    std::uint64_t draws = 0;
+    std::uint64_t missing_resources = 0;
+    std::uint64_t failed = 0;
+};
+
 // Forwards paint commands to the batched 2D renderer. Deliberately not a backend adapter: the
 // renderer already owns the only GPU seam (rhi::CommandList), so this header stays free of
 // Vulkan/WebGPU includes.
@@ -163,6 +172,11 @@ public:
     // Caller-owned texture as one quad (chart surfaces); a null texture or empty tint draws
     // nothing.
     void draw_texture(const TextureDraw& draw) override;
+    // Path draws (issue #1723) rasterize through the same PathTextureCache as vectors (one texture
+    // per path_id/version/size/scale; the frame owner flushes GPU rasters before submitting, as it
+    // already does for vectors). True only with a texture cache configured.
+    [[nodiscard]] bool supports_path() const override;
+    void draw_path(const PathDraw& draw) override;
     void draw_backdrop(const BackdropDraw& draw) override;
     // True when the renderer behind this sink can execute a backdrop composite (glass pipelines and
     // an enabled blur-target pool). A sink without them paints the node without the effect, which
@@ -206,6 +220,9 @@ public:
     [[nodiscard]] const GlassPaintStats& glass_stats() const {
         return glass_stats_;
     }
+    [[nodiscard]] const PathPaintStats& path_stats() const {
+        return path_stats_;
+    }
 
 private:
     // One decode -> texture -> draw attempt for `asset` (#1299 fallback chain): `drawn` when the
@@ -229,6 +246,7 @@ private:
     ImagePaintConfig image_;
     ImagePaintStats image_stats_;
     GlassPaintStats glass_stats_;
+    PathPaintStats path_stats_;
 };
 
 } // namespace tessera::ui::paint

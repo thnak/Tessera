@@ -255,6 +255,94 @@ public:
         ++vector_draws_;
     }
 
+    // CPU path paint (issue #1723): rasterize the draw's translated geometry at the vector device
+    // scale through the CPU rasterizer, then blit into the integer rect under the active clip,
+    // exactly like a vector draw. Without a rasterizer it is a silent no-op.
+    [[nodiscard]] bool supports_path() const override {
+        return vector_.rasterizer != nullptr;
+    }
+
+    void draw_path(const ui::paint::PathDraw& draw) override {
+        if (vector_.rasterizer == nullptr || draw.rect.width <= 0.0f || draw.rect.height <= 0.0f ||
+            draw.segments.empty()) {
+            return;
+        }
+        const bool paintable = (draw.fill.has_value() && draw.fill->a > 0.0f) ||
+                               (draw.stroke_width > 0.0f && draw.stroke_color.has_value() &&
+                                draw.stroke_color->a > 0.0f);
+        if (!paintable) {
+            return;
+        }
+        const auto to_byte = [](float channel) {
+            return static_cast<std::uint8_t>(std::clamp(channel, 0.0f, 1.0f) * 255.0f + 0.5f);
+        };
+        rendering::path::PathShape shape;
+        shape.path.fill_rule = draw.fill_rule;
+        shape.path.segments.reserve(draw.segments.size());
+        for (const rendering::path::PathSegment& segment : draw.segments) {
+            rendering::path::PathSegment moved = segment;
+            moved.p0.x -= draw.rect.x;
+            moved.p0.y -= draw.rect.y;
+            moved.p1.x -= draw.rect.x;
+            moved.p1.y -= draw.rect.y;
+            moved.p2.x -= draw.rect.x;
+            moved.p2.y -= draw.rect.y;
+            shape.path.segments.push_back(moved);
+        }
+        if (draw.fill.has_value()) {
+            const rendering::rhi::Color& fill = *draw.fill;
+            shape.paint.fill = rendering::path::Rgba8{to_byte(fill.r), to_byte(fill.g),
+                                                      to_byte(fill.b), to_byte(fill.a)};
+        }
+        if (draw.stroke_width > 0.0f && draw.stroke_color.has_value()) {
+            const rendering::rhi::Color& stroke_color = *draw.stroke_color;
+            rendering::path::StrokeStyle stroke;
+            stroke.color = rendering::path::Rgba8{to_byte(stroke_color.r), to_byte(stroke_color.g),
+                                                  to_byte(stroke_color.b), to_byte(stroke_color.a)};
+            stroke.width = draw.stroke_width;
+            stroke.cap = draw.stroke_cap;
+            stroke.join = draw.stroke_join;
+            stroke.miter_limit = draw.stroke_miter_limit;
+            shape.paint.stroke = stroke;
+        }
+        const float scale = vector_.device_scale > 0.0f ? vector_.device_scale : 1.0f;
+        const auto extent = [scale](float value) {
+            return static_cast<std::uint32_t>(
+                std::clamp(std::llround(static_cast<double>(value) * static_cast<double>(scale)),
+                           1LL, 16384LL));
+        };
+        const std::uint32_t width = extent(draw.rect.width);
+        const std::uint32_t height = extent(draw.rect.height);
+        const std::size_t row_bytes = static_cast<std::size_t>(width) * 4;
+        std::vector<std::uint8_t> pixels(row_bytes * height, 0);
+        rendering::path::RasterTarget target{std::span<std::uint8_t>(pixels.data(), pixels.size()),
+                                             width, height, static_cast<std::uint32_t>(row_bytes)};
+        const std::vector<rendering::path::PathShape> scaled = rendering::path::scale_path_shapes(
+            std::span<const rendering::path::PathShape>(&shape, 1), scale);
+        const std::span<const rendering::path::PathShape> to_rasterize =
+            scaled.empty() ? std::span<const rendering::path::PathShape>(&shape, 1)
+                           : std::span<const rendering::path::PathShape>(scaled);
+        if (!vector_.rasterizer->rasterize(to_rasterize, target).has_value()) {
+            return;
+        }
+        const auto round_edge = [](float value) {
+            return static_cast<std::int32_t>(std::lround(value));
+        };
+        const std::int32_t left = round_edge(draw.rect.x);
+        const std::int32_t top = round_edge(draw.rect.y);
+        const std::int32_t right = round_edge(draw.rect.x + draw.rect.width);
+        const std::int32_t bottom = round_edge(draw.rect.y + draw.rect.height);
+        if (right <= left || bottom <= top) {
+            return;
+        }
+        paint_each([&](rendering::software::CpuCanvas& canvas) {
+            canvas.blit_texture(left, top, static_cast<std::uint32_t>(right - left),
+                                static_cast<std::uint32_t>(bottom - top), pixels, width, height,
+                                rendering::rhi::Color{1.0f, 1.0f, 1.0f, 1.0f}, &clip_);
+        });
+        ++path_draws_;
+    }
+
     // CPU raster-image paint: decode the embedded PNG/JPEG -> blit the authored RGBA8 pixels into
     // the integer content box with tint and the active clip. Missing/corrupt assets are no-ops,
     // matching the GPU sink's contract.
@@ -504,6 +592,7 @@ private:
     std::chrono::steady_clock::duration raster_time_{};
     std::chrono::steady_clock::duration blit_time_{};
     std::uint32_t vector_draws_ = 0;
+    std::uint32_t path_draws_ = 0;
     std::uint32_t glass_unsupported_ = 0;
 
 public:
@@ -516,6 +605,9 @@ public:
     }
     [[nodiscard]] std::uint32_t vector_draws() const {
         return vector_draws_;
+    }
+    [[nodiscard]] std::uint32_t path_draws() const {
+        return path_draws_;
     }
     // Glass backdrop draws this sink reported as unsupported (never painted).
     [[nodiscard]] std::uint32_t glass_unsupported() const {

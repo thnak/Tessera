@@ -76,7 +76,8 @@ bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& optio
                                        glass.blend.get()});
     detail::TextStack text(*device, options.font_path, options.extra_font_paths);
     detail::VectorStack vectors(*device, format, options.vector_assets, options.vector_bundles,
-                                rendering::vulkan::path_raster_pipeline_descs(), false);
+                                rendering::vulkan::path_raster_pipeline_descs(), false,
+                                options.path_resources);
     detail::ImageStack images(*device, format, options.image_assets);
     ui::paint::Batched2DSink sink(
         renderer, text.renderer.get(), text.shaper.get(),
