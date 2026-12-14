@@ -58,9 +58,9 @@ void import_outlet_types(Module& importer, const Module& declaring,
                     }
                 }
                 if (!bound) {
-                    importer.imported_outlet_types.push_back(ImportedOutletType{
-                        std::string(name.local()), candidate.name,
-                        internal::clone_type(*candidate.type)});
+                    importer.imported_outlet_types.push_back(
+                        ImportedOutletType{std::string(name.local()), candidate.name,
+                                           internal::clone_type(*candidate.type)});
                 }
                 break; // the first declaration of the name wins, as the lowering's table does
             }

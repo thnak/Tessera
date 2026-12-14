@@ -361,9 +361,10 @@ void test_cross_file_outlet_context_reaches_reader() {
           "the cross-file reader starts at the declaring record's zero value");
     check(all.find("void ScreenBase<Self>::set_environment_row(Row value)") != std::string::npos,
           "the cross-file reader has the context setter");
-    check(all.find("void on_slot_context_OutletContext_Row(std::function<void(const Row&)> sink);") !=
-              std::string::npos,
-          "the provider exposes its sink registry under the canonical context name");
+    check(
+        all.find("void on_slot_context_OutletContext_Row(std::function<void(const Row&)> sink);") !=
+            std::string::npos,
+        "the provider exposes its sink registry under the canonical context name");
     check(all.find("const Row value = Row{.id = \"a\", .count = 2};") != std::string::npos,
           "the provider materializes the layout's record literal for the registry");
     check(all.find("sink(value);") != std::string::npos,

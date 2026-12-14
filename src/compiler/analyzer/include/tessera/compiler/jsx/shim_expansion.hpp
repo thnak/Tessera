@@ -46,8 +46,7 @@ void import_stores(Module& importer, const Module& declaring, std::string_view i
 // before `expand_shims(importer)`; the router shim then synthesizes the reader's outlet context
 // from the clone, keyed by the declaring record's canonical name. The clone owns its shape, so
 // `declaring` need only outlive this call.
-void import_outlet_types(Module& importer, const Module& declaring,
-                         std::string_view import_source);
+void import_outlet_types(Module& importer, const Module& declaring, std::string_view import_source);
 
 // True for a package specifier this pass owns (`react-router-dom`, `zustand`, ...).
 [[nodiscard]] bool is_shim_package(std::string_view specifier) noexcept;

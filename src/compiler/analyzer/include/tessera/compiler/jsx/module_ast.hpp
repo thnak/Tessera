@@ -202,10 +202,10 @@ struct ModuleItem {
 };
 
 // One record alias this module imports from a declaring file, for the router shim's outlet
-// context (issue #1187 item 1): the local name the import binds and the declaring record's canonical
-// name — the name the lowering's record table and the context identity are keyed by. `body` is the
-// declaring module's own object type, cloned by `import_outlet_types`, so the binding owns its
-// shape and outlives the declaring module exactly as long as this module does (unlike
+// context (issue #1187 item 1): the local name the import binds and the declaring record's
+// canonical name — the name the lowering's record table and the context identity are keyed by.
+// `body` is the declaring module's own object type, cloned by `import_outlet_types`, so the binding
+// owns its shape and outlives the declaring module exactly as long as this module does (unlike
 // `ImportedStore`, a borrowed view the driver keeps alive).
 struct ImportedOutletType {
     std::string local;     // the name the import introduces here (`Row as R` -> `R`)

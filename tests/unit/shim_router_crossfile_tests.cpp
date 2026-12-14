@@ -120,7 +120,6 @@ void test_outlet_import_cycle_terminates() {
     check(cycle.finish().empty(), "a cyclic import between the two files terminates the pass");
 }
 
-
 } // namespace
 
 int main() {
