@@ -435,6 +435,52 @@ target_compile_features(tessera_appfw_sensor PUBLIC cxx_std_23)
 target_link_libraries(tessera_appfw_sensor
     PUBLIC tessera_appfw_core tessera_runtime tessera_appfw_permission)
 
+# ADR-050 layer 1 module: `tessera_appfw_capture` (design compute-dataflow S2, docs/specs/
+# media-capture-v1.md). A separate static library for the same reason as permission, i18n,
+# navigation, net and shell: an app that does not capture links none of it.
+#
+# Dependencies, and why each is the narrowest one:
+#   * `tessera_appfw_core` for the layer-1 build boundary and the service contract. It is PUBLIC
+#     because a caller names the module's types next to a service.
+#   * `tessera_runtime` for the layer-0 seams the module is handed rather than inventing:
+#     `CompletionQueue` (where a result is delivered), `Clock` (`ManualClock` in tests, which is
+#     what makes `FakeCaptureDevice` deterministic) and `Task` (the service coroutines).
+#     `tessera_appfw_core` already links it PUBLIC, so naming it is documentation as much as
+#     configuration.
+#   * `tessera_appfw_permission` for the `PermissionService::status()` gate: the pipeline never
+#     opens hardware before `Granted` (media-capture-v1 section 7; design 9.1 rule 4). It is
+#     PUBLIC because `capture_pipeline.hpp` names `PermissionService*` in its constructor.
+#   * `tessera_scene` is deliberately NOT linked here: `Observable<T>` is a header-only template
+#     over the scene module's `UpdateScheduler`, and linking the scene library would pull the
+#     whole scene graph into an app that only wants to capture. As with navigation and live, the
+#     observable's teardown calls `UpdateScheduler::detach`, so the final link needs the symbol
+#     from whichever target the app already has - this module's test target links `tessera_scene`
+#     for exactly that reason, and so does every app that renders.
+#
+# Deliberately *not* linked, and this is the whole point of the backend seam: no Media
+# Foundation, no V4L2/PipeWire, no CUDA/TensorRT, no Vulkan external import. `capture_backend.hpp`
+# is the only place a platform source plugs in and `capture_stage.hpp` is the only place a
+# compute library plugs in - both are plain C++ interfaces with no vendor type anywhere. The CPU
+# stage is the test oracle; a real source (S5/S8) and a user stage (S7) are separate targets
+# that plug into the same seam. The interim compute thread is a member `std::thread` joined in
+# stop() (capture_pipeline_thread.cpp); S1's `ServiceThread` replaces it without touching the
+# seam.
+add_library(tessera_appfw_capture STATIC
+    capture_fake.cpp
+    capture_pipeline.cpp
+    capture_pipeline_step.cpp
+    capture_pipeline_thread.cpp
+    capture_pool.cpp
+    capture_stage.cpp)
+
+target_include_directories(tessera_appfw_capture PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_appfw_capture PUBLIC cxx_std_23)
+
+target_link_libraries(tessera_appfw_capture
+    PUBLIC tessera_appfw_core tessera_runtime tessera_appfw_permission)
+
 # ADR-050 layer 1 module: `tessera_appfw_notification` (issue #452, docs/specs/notifications-v1.md).
 # Policy (consent, channels, deduplication, cold/hot activation) over a `NotificationBackend` seam;
 # no platform back end ships, the fake is the in-tree one. It sits on the permission and navigation
@@ -927,6 +973,28 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_sensor_tests PRIVATE tessera_appfw_sensor tessera_runtime
                                                      tessera_scene tessera_services_types)
     add_test(NAME appfw_sensor COMMAND appfw_sensor_tests)
+
+    # The capture contract suite (design compute-dataflow S2; docs/specs/media-capture-v1.md
+    # section 12, tests 1-13 against the fake). Deterministic end to end - `ManualClock` for
+    # every instant, `FakeCaptureDevice` for the platform, `FakePermissionBackend` for the
+    # permission answer, a hand-drained `CompletionQueue` for delivery and a hand-stepped
+    # pipeline - so no test opens a camera, reads a wall clock, sleeps or touches an OS device.
+    # The threaded path is exercised with a latch and a hang-guard timeout only. It links
+    # `tessera_scene` for `UpdateScheduler`, which `Observable<T>` attaches a ticket to (the
+    # navigation/live reason), plus the permission module the gate reads.
+    add_executable(appfw_capture_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_contract_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_pipeline_tests.cpp
+        # The steady-state allocation proof replaces global operator new, so it is its own TU
+        # (the observable suite's reason): it would count the other tests' setup too.
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_allocation.cpp)
+    target_include_directories(appfw_capture_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_capture_tests PRIVATE
+        tessera_appfw_capture tessera_appfw_permission tessera_scene tessera_runtime)
+    tessera_allow_allocator_override(appfw_capture_tests)
+    add_test(NAME appfw_capture COMMAND appfw_capture_tests)
 endif()
 
 if (TESSERA_APPFW_SQLITE)
