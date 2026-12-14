@@ -245,6 +245,10 @@ bool PaintCache::Recorder::supports_path() const {
     return target_.supports_path();
 }
 
+bool PaintCache::Recorder::supports_texture() const {
+    return target_.supports_texture();
+}
+
 void PaintCache::Recorder::draw_path(const PathDraw& draw) {
     DrawPathOp path;
     path.rect = draw.rect;

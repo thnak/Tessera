@@ -169,8 +169,11 @@ public:
     void draw_text(const TextDraw& run) override;
     void draw_vector(const VectorDraw& draw) override;
     void draw_image(const ImageDraw& draw) override;
-    // Caller-owned texture as one quad (chart surfaces); a null texture or empty tint draws
-    // nothing.
+    // Caller-owned texture as one quad (chart surfaces, canvas mode (b)); a null texture or
+    // empty tint draws nothing. Always honored: this sink has the RHI renderer behind it.
+    [[nodiscard]] bool supports_texture() const override {
+        return true;
+    }
     void draw_texture(const TextureDraw& draw) override;
     // Path draws (issue #1723) rasterize through the same PathTextureCache as vectors (one texture
     // per path_id/version/size/scale; the frame owner flushes GPU rasters before submitting, as it

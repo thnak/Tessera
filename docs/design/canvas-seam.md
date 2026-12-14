@@ -1,6 +1,6 @@
 # The Canvas seam (P18): foreign drawing surfaces inside the tree
 
-Status: implemented (this slice). Scope: the seam, not any one library — Rive (or any other
+Status: implemented (mode (a), then mode (b) issue #1720). Scope: the seam, not any one library — Rive (or any other
 foreign 2D runtime) stays an application-level dependency the embedding app links, never a
 bundled engine component ([performance-audit-2026-12.md](performance-audit-2026-12.md) P18).
 
@@ -23,13 +23,49 @@ and damage on dirty; the library owns its resource lifetime and its simulation c
   node's own paint slot. A Rive CPU renderer emits its own path/texture command stream, which
   the host forwards into the sink; GPU upload stays Tessera's (the sink's, not the library's).
   The library never sees an RHI texture, a device, or a swapchain.
-- **Mode (b) — library-owned texture (future).** The library owns a GPU texture (Rive's GPU
-  renderers draw into a caller-provided surface) and Tessera composites it via
-  `PaintSink::draw_texture` (the RHI sampled-target path). This is a second `draw` shape
-  behind the same surface/host pair, with its own lifetime rules across resize and device
-  loss. It is **not** offered in this slice: mode (b) is designed here so mode (a) does not
-  paint it into a corner, but shipping half of it (a texture pointer with no resize/loss
-  contract) would be worse than none.
+- **Mode (b) — library-owned texture (shipped, issue #1720).** The library owns a GPU texture
+  (Rive's GPU renderers draw into a caller-provided surface) and Tessera composites it via
+  `PaintSink::draw_texture` (the RHI sampled-target path) — one quad over the node's border
+  box, in the same paint slot, behind the same surface/host pair. The shape mirrors mode (a):
+  a derived `texture_frame(context)` override, else the `TextureFn` callback
+  (`CanvasTextureFrame (*)(CanvasSurface&, const CanvasDrawContext&)` — the non-const
+  borrowed-this receiver `on_pointer` uses, where `draw`'s sink argument makes the receiver
+  redundant). The contract, shipped whole rather than half:
+
+  - **Precedence:** a non-null texture composites **instead of** `draw` for that paint (a
+    surface picks its mode for its lifetime, not per frame — both set means texture). A null
+    texture means mode (a) or device loss, and `draw` runs as it always has, so a mode-(a)
+    surface that never presents a texture is byte-identical to before mode (b).
+  - **Resize feedback:** `texture_frame` is a *cheap getter* — the texels were rendered
+    off-frame (`advance`, an event, a drained worker completion). The host calls
+    `on_bounds_changed(context)` before `texture_frame` on the first paint and whenever the
+    border box differs from the last painted box (never on a cache hit — the hook does not
+    run there), so the owner learns its new size in paint and re-renders at it synchronously
+    if it wants; otherwise the host stretches the old texture over the new box (filtering is
+    the texture's own sampler) and the owner schedules the re-render off-frame plus
+    `invalidate()`. Requesting a repaint from inside paint is a no-op by definition
+    (`invalidate()` mid-paint), documented as such on both hooks.
+  - **Device loss (owner-side, the chart precedent):** the host never touches device objects
+    and offers no restore helper — canvas surfaces are already host-registered, and recreation
+    is a device round-trip the library owns. After a loss the owner returns null (the host
+    draws nothing for the slot; background only, the same no-op an empty mode-(a) draw is) or
+    its new texture after recreating; `invalidate()` after recreation is what makes the
+    composite resume.
+  - **Lifetime (#1112 rule, same as charts):** the texture is borrowed; the paint cache
+    records the pointer and replay samples the *current* texels. The owner keeps the texture
+    alive until the next `invalidate()` after replacing it; replacing without `invalidate()`
+    replays the old pointer (the documented hazard, pinned by test). Recreating the texture
+    mid-paint is forbidden (the frame's pointer is already emitted; the next invalidate picks
+    up the new one). A settled surface's replay never re-asks `texture_frame`.
+  - **Units:** `context.bounds` is the border box in sink space (the same space `draw`
+    receives); the host emits it as the quad rect unchanged and the *sink* scales to device
+    pixels exactly as it does for every other command — no conversion lives in the seam, and
+    `TextureDraw.rect`'s "device pixels" is that sink-space rect (ADR-083). Tint alpha folds
+    `context.opacity` (node × host); RGB stays white.
+  - **Sink support:** `PaintSink::supports_texture()` (default false — the CPU sink's
+    documented no-op, since the CPU canvas has no RHI texture to sample) mirrors
+    `supports_path()` (#1723); `Batched2DSink` answers true and the wrappers (clipped,
+    recorder, LCD, text-shadow) delegate.
 
 ### Mode-(a) effect ceiling (issue #1723)
 
@@ -162,14 +198,15 @@ the seam names a foreign API: mode (a) speaks only `PaintSink`.
 
 ## 8. What this slice does not do
 
-- **Mode (b)** (library texture via `draw_texture`): designed above, not shipped. It needs
-  resize/device-loss texture rules first (the 3D viewer's slice-1 RHI work in P20 is the
-  natural place to land them).
+- **Mode (b) texture effects beyond compositing** (shader-style filtering, blending two
+  textures, hue rotation): shipped as the composite contract in section 2; the effects
+  themselves stay library-side shader territory, as section 2's mode-(a) ceiling states.
 - **A gallery acceptance fixture** (the landonorris.com-shaped page with bit-identical static
   goldens and one live foreign surface): the seam is proven by unit tests and the codegen
   runtime test (a generated `<Canvas>` box painted through the hook); the fixture page itself
   is the follow-up landing, with the app-side Rive link.
 - **`animation-timeline: scroll()`** (P19, subset) shipped against the root scroller (see
   animation-runtime.md section 18); `view()` timelines are later.
-- No per-surface sizing callbacks: style sizes the box. (Pointer forwarding shipped with
-  issue #1704; see section 5.)
+- No per-surface *layout* sizing callbacks: style sizes the box. (Pointer forwarding shipped
+  with issue #1704; see section 5. `on_bounds_changed` is paint-time size *feedback* for
+  mode (b), not a layout input — the box is already styled when it fires.)

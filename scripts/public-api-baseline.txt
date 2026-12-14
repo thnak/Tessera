@@ -3368,6 +3368,10 @@ struct include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasD
 struct include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasPointerEvent
 function include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas_forward_pointer
 
+header include/tessera/ui/canvas/canvas_texture_frame.hpp
+class include/tessera/ui/canvas/canvas_texture_frame.hpp tessera::rendering::rhi::Texture
+struct include/tessera/ui/canvas/canvas_texture_frame.hpp tessera::ui::canvas::CanvasTextureFrame
+
 header include/tessera/ui/capsule/capsule_morph.hpp
 class include/tessera/ui/capsule/capsule_morph.hpp tessera::ui::capsule::CapsuleMorph
 
@@ -6639,6 +6643,29 @@ function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::perspecti
 function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::transform_point
 function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::y_down
 constant include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::kPi
+
+header include/tessera/ui/viewer3d/gltf_loader.hpp
+struct include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::Diagnostic
+struct include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::LoadError
+struct include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::LoadLimits
+struct include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::LoadOutcome
+enum include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::DiagnosticCode
+enum include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::LoadErrorCode
+function include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::clamp_load_limits
+function include/tessera/ui/viewer3d/gltf_loader.hpp tessera::ui::viewer3d::load_model_from_bytes
+
+header include/tessera/ui/viewer3d/model.hpp
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::BoundingSphere
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::DecodedModelImage
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::DrawItem
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::Material
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::Model
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::TextureTransform
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::TextureView
+struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::Vertex
+enum include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::AlphaMode
+constant include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::kNoMaterial
+constant include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::kNoTexture
 
 header include/tessera/ui/virtual/collection_semantics.hpp
 class include/tessera/ui/virtual/collection_semantics.hpp tessera::ui::virtualization::CollectionSemantics

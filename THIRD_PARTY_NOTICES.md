@@ -25,6 +25,14 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Copyright: Sean Barrett and contributors
 - Upstream: https://github.com/nothings/stb
 
+### cgltf
+
+- Files: `third_party/cgltf/cgltf.h`
+- Used by: `src/ui/viewer3d/` (glTF 2.0 parsing for the 3D viewer, ADR-099 slice 1)
+- License: MIT
+- Copyright: Copyright (c) 2018-2021 Johannes Kuhlmann
+- Upstream: https://github.com/jkuhlmann/cgltf (v1.15, commit `360db1a95480fe102ae9c69b27c5d101167ff5ba`, SHA-256 `e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec`)
+
 ### libjpeg-turbo
 
 - Used by: `src/rendering/image/` (scaled JPEG decode, issue #14)

@@ -1,6 +1,6 @@
 # 3D viewer: glTF static models in the 2D scene
 
-Status: proposal (ADR-099, Proposed). Only slice 0 (camera math, section 13) is implemented; the rest is design. The decision and its reasons are in
+Status: proposal (ADR-099, Proposed). Slices 0 (camera math, section 13) and 1 (vendored cgltf loader, `Model`, `gltf_validate`) are implemented; slices 2+ remain design. The decision and its reasons are in
 [ADR-099](../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md); this note carries the design
 detail. The owner ordered the viewer after the Map component.
 
@@ -372,7 +372,7 @@ Each slice is behavior plus tests plus docs and lands green on its own.
 | Slice | Content | Tests |
 |---|---|---|
 | 0 | **Done.** Orbit camera, matrices, picking ray, ray/box and ray/triangle (`camera.hpp`) | `viewer3d_camera` (pure math, exact) |
-| 1 | Vendor cgltf (`dependencies.md` row to V1 optional, `THIRD_PARTY_NOTICES.md` entry, pin and hash), `Model` and `gltf_validate`, extension table, limits, flatten, bounds | loader unit tests: valid fixtures, every corrupt-input case of section 6, limits, extension handling |
+| 1 | **Done.** Vendor cgltf (`dependencies.md` row to V1 optional, `THIRD_PARTY_NOTICES.md` entry, pin and hash), `Model` and `gltf_validate`, extension table, limits, flatten, bounds | loader unit tests: valid fixtures, every corrupt-input case of section 6, limits, extension handling |
 | 2 | RHI 1.27: types, commands, capability, null-backend recording and validation, `version.hpp` entry, public-API baseline update | null-backend command-stream and rejection tests; `check_public_api` |
 | 3 | Vulkan: depth target, depth/cull state, indexed draw, MSAA depth; `Model3D` memory category | lavapipe goldens: cube, depth order, MSAA |
 | 4 | Renderer: shaders (GLSL), pipelines, upload slices, material storage buffer and texture array, blend ordering, target sizing | PBR and fixture goldens; budget and idle tests |
@@ -398,3 +398,18 @@ identities, that the near plane maps to depth 0 and the far plane to 1, NDC Y up
 direction and pole clamping, zoom limits, pan direction and scale, framing and clip planes (including a zero
 radius), and that a world point projected to a pixel is recovered by `pick_ray`. They ran green with GCC and
 Clang with `-Wall -Wextra -Werror`. No RHI header is touched.
+
+## 14. Slice 1 as built
+
+The vendored cgltf loader (v1.15, commit `360db1a95480fe102ae9c69b27c5d101167ff5ba`, SHA-256
+`e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec`) parses `.glb` and `.gltf` (embedded
+base64 buffers and bufferView images) from bytes behind a bounded counting allocator;
+`gltf_validate` re-checks every accessor/bufferView range, index bound, node cycle and depth, and
+section 9 count before flattening (`load_model_from_bytes` in `gltf_loader.hpp`, synchronous: the
+background-task wrapper arrives with the surface in slice 5). The hierarchy flattens once to world
+transforms (TRS and matrix nodes, bind pose only), vertex color folds into the base color factor,
+normalized integers decode to floats, and the supported extensions of section 1.1 fold into the
+material record while ignored ones earn a diagnostic. Indices are stored as `UInt32` in this slice;
+the `UInt16` upload choice is slice 4's. Tests are `viewer3d_loader` (in-code fixtures, every
+section 6 corrupt case, limit boundaries, deterministic fuzz-lite). No RHI, renderer or surface
+code landed here.

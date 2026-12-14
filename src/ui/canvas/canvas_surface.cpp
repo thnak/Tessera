@@ -15,6 +15,18 @@ void CanvasSurface::draw(paint::PaintSink& sink, const CanvasDrawContext& contex
     }
 }
 
+CanvasTextureFrame CanvasSurface::texture_frame(const CanvasDrawContext& context) const {
+    if (texture_fn_ != nullptr) {
+        // The TextureFn receiver is non-const (the PointerFn shape); the host's surface is
+        // non-const (it writes painting_/stats around this call), so the cast restores the
+        // object the host actually called through. The callback must stay read-only.
+        return texture_fn_(const_cast<CanvasSurface&>(*this), context);
+    }
+    return {};
+}
+
+void CanvasSurface::on_bounds_changed(const CanvasDrawContext&) {}
+
 bool CanvasSurface::advance(double) {
     return false;
 }

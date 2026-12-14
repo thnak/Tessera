@@ -262,6 +262,13 @@ public:
         return vector_.rasterizer != nullptr;
     }
 
+    // Canvas mode (b) (issue #1720): the CPU canvas has no RHI texture to sample, so a
+    // texture composite is the documented no-op here - false, like the base default, stated
+    // so a future renderer change cannot silently flip the answer.
+    [[nodiscard]] bool supports_texture() const override {
+        return false;
+    }
+
     void draw_path(const ui::paint::PathDraw& draw) override {
         if (vector_.rasterizer == nullptr || draw.rect.width <= 0.0f || draw.rect.height <= 0.0f ||
             draw.segments.empty()) {
