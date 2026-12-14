@@ -6,12 +6,15 @@
 // draw callback plus a simulation clock step, never a scene node and never a GPU resource
 // Tessera manages.
 //
-// Two draw modes exist (canvas-seam.md section 2). Mode (a), the only one this slice ships, is
-// implemented by `draw`: the library emits vector/text/image commands into the frame's
-// PaintSink, command by command, in the node's own paint slot. Mode (b) - the library owns a
-// GPU texture and the host composites it with draw_texture - is a future mode behind the same
-// surface/host pair; it is not offered here, so no surface can accidentally depend on Tessera's
-// RHI texture lifetime rules.
+// Two draw modes exist (canvas-seam.md section 2). Mode (a) is implemented by `draw`: the
+// library emits vector/text/image commands into the frame's PaintSink, command by command, in
+// the node's own paint slot. Mode (b) (`texture_frame`, issue #1720) is the library-owned
+// texture: the library renders off-frame into its own GPU texture and the host composites it
+// with one `PaintSink::draw_texture` in the same slot. The modes are alternatives per paint -
+// a non-null texture wins over `draw` (a surface picks its mode for its lifetime, not per
+// frame), and a null texture (mode (a), or device loss in mode (b)) leaves `draw` to run.
+// Mode (b) makes a surface depend on the same RHI texture lifetime rules charts already
+// live by - canvassed in `texture_frame` below - which is why it shipped second, not first.
 //
 // Lifetime, in one paragraph: a surface borrows its node, and its node borrows it back through
 // the host's entry. Either side may be destroyed first only after `detach()` has run; the host
@@ -24,6 +27,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/canvas/canvas_texture_frame.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 
@@ -104,6 +108,17 @@ public:
     // no-scene-mutation rule (the router is already walking this node's path).
     using PointerFn = void(CanvasSurface& surface, const CanvasPointerEvent& event);
 
+    // The texture callback of mode (b), in the same borrowed-this shape as `PointerFn`:
+    // `TextureFn` is a free function taking the surface as its receiver (non-const, like
+    // PointerFn - the base `texture_frame` is const like `draw`, and the callback runs
+    // through a const_cast because the host owns the non-const surface; the callback must
+    // treat the receiver as read-only during paint, exactly as a `draw` override does).
+    // (DrawFn is the exception: its sink argument makes the surface-shaped receiver
+    // redundant, so it takes the sink and the context, not the surface.) Precedence mirrors
+    // `draw`: a derived `texture_frame` override wins; only when the surface does not
+    // override it does the callback installed by `set_texture_fn` run.
+    using TextureFn = CanvasTextureFrame(CanvasSurface& surface, const CanvasDrawContext& context);
+
     CanvasSurface() = default;
     CanvasSurface(const CanvasSurface&) = delete;
     CanvasSurface& operator=(const CanvasSurface&) = delete;
@@ -111,8 +126,63 @@ public:
 
     // Draws this surface's content into `sink`. The derived override is the library's draw;
     // the base (and a null callback) emits nothing, which is how an unregistered library
-    // still leaves a correctly sized, correctly clipped empty box.
+    // still leaves a correctly sized, correctly clipped empty box. `draw` runs only when
+    // `texture_frame` yields no texture this paint (mode-(b) precedence, section 2): a
+    // surface that presents a texture never also draws, and a mode-(a) surface that never
+    // presents one behaves exactly as it always has.
     virtual void draw(paint::PaintSink& sink, const CanvasDrawContext& context) const;
+
+    // The texture this paint composites (mode (b), issue #1720). The default frame carries
+    // no texture - the mode-(a) surface's answer - so a surface that does not override (and
+    // installs no `TextureFn`) is byte-identical to before mode (b) existed. Precedence
+    // mirrors `draw`: a derived override wins; only when the surface does not override does
+    // the `TextureFn` callback installed by `set_texture_fn` run (the same virtual-over-
+    // callback rule `draw`/`on_pointer` live by).
+    //
+    // The contract, point by point (the host half is canvas_host.hpp; the design is
+    // canvas-seam.md sections 2/6):
+    // - Cheap getter, NOT a render: the texels were produced off-frame (advance, an event
+    //   handler, a drained worker completion). Returning the current texture+uv is the
+    //   whole job; a size mismatch is handled by the host stretching as usual, and the
+    //   re-render at the new size is scheduled from `on_bounds_changed` (below), never
+    //   requested from inside paint - `invalidate()` mid-paint is a no-op by definition, so
+    //   an owner that re-renders here and asks for a repaint is asking for nothing.
+    // - `context` is the same CanvasDrawContext `draw` receives (border box in sink space,
+    //   effective opacity, simulation clock): the sink space IS the texture's space - the
+    //   host emits the box as the quad rect unchanged, and a sink scales by the window's
+    //   device scale exactly as it does for every other paint command; no conversion lives
+    //   here. Tint alpha is host-derived from the context opacity, so the owner cannot
+    //   smuggle its own alpha through this call.
+    // - The returned texture is BORROWED: the host emits it into the recording sink under
+    //   the #1112 rule (the paint cache records the pointer, replay samples the CURRENT
+    //   texels). The owner must therefore keep the texture alive until the next
+    //   `invalidate()` after replacing it, and replacement without `invalidate()` is the
+    //   documented stale/unsafe-replay hazard charts already live by - never a silent
+    //   update. Destroying/recreating the texture mid-paint is forbidden outright (the
+    //   pointer for this frame is already emitted; the new one is picked up by the next
+    //   invalidate).
+    // - Device loss is owner-side (the chart precedent): the host never touches device
+    //   objects. After a loss the owner returns null (the host then draws nothing for the
+    //   slot - background only, the same no-op an empty mode-(a) draw is) or, after
+    //   recreating the texture on the new device, its new texture; `invalidate()` after
+    //   recreation is what makes the composite resume. The host offers no restore helper
+    //   for mode (b): canvas surfaces are already host-registered, and recreation is a
+    //   device-round-trip the library owns (recreate, re-render, invalidate), so a host
+    //   query would only restate the null rule.
+    virtual CanvasTextureFrame texture_frame(const CanvasDrawContext& context) const;
+
+    // Size feedback for resize (mode (b), issue #1720): called by the host, before
+    // `texture_frame`, on every paint where the border box differs from the last box this
+    // surface was painted at (first paint included), and never on a cache-hit paint (the
+    // paint hook does not run there, so a settled surface whose box changed is dirtied by
+    // layout and repaints - and learns its new size here - on the next frame). Inside paint,
+    // so the `draw` mutation rules apply: no scene mutation, no attach/detach, no
+    // invalidating another surface; re-rendering the owned texture synchronously is the
+    // owner's business (the frame this paint records is the one `texture_frame` returns
+    // right after), but `invalidate()` here is a no-op - schedule the follow-up repaint
+    // from `advance`/an event instead. The base is a no-op; a mode-(a) surface never needs
+    // it (its `draw` already receives the bounds).
+    virtual void on_bounds_changed(const CanvasDrawContext& context);
 
     // Advances the library's own simulation by `dt_seconds` (already clamped by the host to a
     // finite, non-negative value; 0 when the frame had no delta). Returns true while the
@@ -148,6 +218,14 @@ public:
     // forwarded events (and counts them in `Stats::pointer_events`) so the degradation is visible.
     void set_pointer_handler(PointerFn* handler) noexcept {
         pointer_handler_ = handler;
+    }
+
+    // Installs the texture callback (the `set_pointer_handler` mirror): a free function
+    // taking the surface as receiver. Same lifetime rule as `set_draw` - the callback must
+    // outlive the surface and must not capture it by reference past its death. Passing
+    // nullptr restores the no-texture default (mode (a) alone).
+    void set_texture_fn(TextureFn* fn) noexcept {
+        texture_fn_ = fn;
     }
 
     // True while this surface wants the host to call `advance` every frame. A settled surface
@@ -195,9 +273,10 @@ public:
     }
 
     // Paint/advance counters since attach, for diagnostics and tests. `paints` counts actual
-    // `draw` calls (a cache replay does not call), `advances` counts host ticks delivered,
-    // `invalidations` counts node dirties this surface caused, `pointer_events` counts forwarded
-    // pointer deliveries (issue #1704), whether or not a handler consumed them.
+    // paint calls (a mode-(b) texture composite counts as a paint exactly like a `draw`;
+    // a cache replay does not call), `advances` counts host ticks delivered, `invalidations`
+    // counts node dirties this surface caused, `pointer_events` counts forwarded pointer
+    // deliveries (issue #1704), whether or not a handler consumed them.
     struct Stats {
         std::uint64_t paints = 0;
         std::uint64_t advances = 0;
@@ -219,11 +298,17 @@ private:
     Node* node_ = nullptr;
     float host_opacity_ = 1.0f;
     bool needs_tick_ = false;
-    bool painting_ = false; // true while `draw` runs: invalidate() during paint is a no-op
+    bool painting_ = false; // true while the host paints: invalidate() then is a no-op
     double now_ = 0.0;
     Stats stats_{};
     DrawFn* draw_ = nullptr;
     PointerFn* pointer_handler_ = nullptr;
+    TextureFn* texture_fn_ = nullptr;
+    // The border box the host last painted this surface at (mode (b) resize feedback): the
+    // host compares each paint's box against it and fires `on_bounds_changed` on a change.
+    // Written only by the host, only on an actual paint (never on a cache replay).
+    rendering::rhi::Rect last_bounds_{};
+    bool has_bounds_ = false;
 
     void note_paint() noexcept {
         ++stats_.paints;

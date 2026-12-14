@@ -166,6 +166,9 @@ public:
         replay([this, &draw] { target_->draw_image(draw); }, device_bounds(draw.rect));
     }
 
+    [[nodiscard]] bool supports_texture() const override {
+        return target_->supports_texture();
+    }
     void draw_texture(const TextureDraw& draw) override {
         replay([this, &draw] { target_->draw_texture(draw); }, device_bounds(draw.rect));
     }

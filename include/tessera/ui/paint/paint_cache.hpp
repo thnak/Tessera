@@ -323,6 +323,7 @@ public:
         void end_mask_layer() override;
         [[nodiscard]] bool supports_path() const override;
         void draw_path(const PathDraw& draw) override;
+        [[nodiscard]] bool supports_texture() const override;
         void draw_text(const TextDraw& run) override;
         void draw_vector(const VectorDraw& draw) override;
         void draw_image(const ImageDraw& draw) override;

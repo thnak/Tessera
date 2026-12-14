@@ -84,6 +84,9 @@ public:
     void draw_image(const ImageDraw& draw) override {
         target_->draw_image(draw);
     }
+    [[nodiscard]] bool supports_texture() const override {
+        return target_->supports_texture();
+    }
     void draw_texture(const TextureDraw& draw) override {
         target_->draw_texture(draw);
     }

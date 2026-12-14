@@ -37,6 +37,17 @@ if (TESSERA_BUILD_TESTS)
         tessera_canvas tessera_paint tessera_rhi_null tessera_runtime)
     add_test(NAME canvas_path COMMAND canvas_path_tests)
 
+    # Mode (b) (issue #1720): the library-owned texture composite behind CanvasSurface -
+    # texture-wins precedence, resize feedback + stretch, device-loss via null, the #1112
+    # paint-cache replay of the borrowed pointer, the tick/advance swap under a ManualClock,
+    # and the supports_texture query. Null device textures + recording sink, no GPU.
+    add_executable(canvas_texture_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/canvas_texture_tests.cpp)
+    target_include_directories(canvas_texture_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(canvas_texture_tests PRIVATE
+        tessera_canvas tessera_paint tessera_rhi_null tessera_runtime tessera_gpu)
+    add_test(NAME canvas_texture COMMAND canvas_texture_tests)
+
     # Pointer forwarding (issue #1704): down/move(up)/cancel node-local through the real
     # InputRouter, virtual-over-callback precedence, binding-cap degradation, detach/death
     # silence, and the freehand stroke end to end. Deterministic, no GPU.
