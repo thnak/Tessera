@@ -422,6 +422,12 @@ them rather than inventing new ones:
   (`appfw_observable_*`, memory-model section 10) — extended to the fake device pipeline.
   **Landed** for the tracker, the registry's `relieve`, and the budgeted capture step
   (`tests/unit/heavy_memory_allocation.cpp`).
+- **Service-scope leak assertion:** a snapshot/compare test utility (`heavy_leak_support.hpp`,
+  slice 2) captures the four seams' counters before a service starts and asserts, after its
+  `TaskScope::close()` + reverse stop, that no lease, sink registration, watchdog registration
+  or budget reservation survives. **Landed** (`heavy_leak_tests.cpp`: a clean budgeted stop
+  returns to baseline; a held lease, surviving registrations and an unreleased reservation
+  each trip the named seam).
 - **Retention observability:** a registered retention hook on the owning seam names the retaining
   reservation/lease (field or lease id, slot, bytes - never payload): `HeavyBudgetTracker`
   reports every successful reserve/release movement, `FramePool` stamps each lease with a

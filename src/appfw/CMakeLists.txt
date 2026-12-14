@@ -1051,6 +1051,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/memory_admission_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_priority_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_retention_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_leak_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_allocation.cpp)
     target_include_directories(appfw_heavy_memory_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)

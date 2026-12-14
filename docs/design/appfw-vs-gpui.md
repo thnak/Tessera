@@ -230,11 +230,14 @@ In dependency order; each is a separate slice with its own tests (section 5 is t
    (`FrameLease::lease_id()`) and reports acquire/return pairing on it. Turns "live bytes did not
    fall" into "this lease is still held". No formatted log line on the hot path; names, ids and
    sizes only.
-2. **Service-scope leak assertion helper.** A snapshot/compare test utility in the spirit of
-   GPUI's `assert_no_new_leaks()`: after `TaskScope::close()` and the reverse stop, assert no
-   lease, sink registration, watchdog registration or budget reservation survives. Reuses the
-   existing RAII counters (`PressureRegistry::sink_count`, tracker `snapshot()`,
-   `pool.outstanding()`).
+2. **Service-scope leak assertion helper. — DONE** (gpui-followups slice 2). A snapshot/compare
+   test utility (`tests/unit/heavy_leak_support.hpp`) in the spirit of GPUI's
+   `assert_no_new_leaks()`: after `TaskScope::close()` and the reverse stop, assert no lease,
+   sink registration, watchdog registration or budget reservation survives. Reuses the existing
+   RAII counters (`PressureRegistry::sink_count`, tracker `snapshot()`, `pool.outstanding()`,
+   `ProgressWatchdog::registration_count()`); proven live by `heavy_leak_tests.cpp` (clean stop
+   returns to baseline; held lease / surviving registrations / unreleased reservation each trip
+   the named seam).
 3. **Teardown-order pinning test.** One acceptance test that walks reserve → relieve → stop and
    asserts the sink/lease/tracker interaction order at the boundary (sinks asked while leases
    are live, trackers drained only after the last lease returns).
