@@ -463,6 +463,11 @@ public:
     // it accepted). Diagnostics and tests only; the frame path never reads it.
     [[nodiscard]] const char* layout_gate_reason() const;
     [[nodiscard]] ui::animation::AnimationRuntime& animations();
+    // The pipeline's interpolated paint view for the last tick (issue #1744): what `paint_scene`
+    // would paint the current animated transform/opacity/colors with. Exposed so a capture-style
+    // driver (and its tests) can read the sampled values a frame would show, instead of inferring
+    // them from pixels. Empty when interpolation is off or nothing animated.
+    [[nodiscard]] ui::frame::InterpolationPaintView interpolation_view() const;
     // The one full-scene paint every driver uses (the window driver and the frame capture): it
     // paints the scene through the host's style provider and sets the tick's sampled transition
     // and animation values as `context.view`. Two drivers each calling `paint::paint_scene` was

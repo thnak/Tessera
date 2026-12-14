@@ -66,8 +66,10 @@ struct CaptureOptions {
     // The embedded raster images an `Image` node's `src` names (#1299), as in `WindowOptions`.
     // Borrowed. The CPU decode path is deterministic, so its pixels are golden bytes.
     const ui::assets::AssetBundle* image_assets = nullptr;
-    // When positive, one more frame of this many seconds runs after `prepare`'s change, so a
-    // transition it started is captured part-way (manual clock: exact). Zero: no extra frame.
+    // When positive, the host steps this span in 60 Hz frames after `prepare`'s change, so
+    // transitions and CSS keyframe animations it started are captured part-way through, sampled
+    // at the same accumulated time a window loop would show (manual clock: exact, issue #1744).
+    // Zero: no extra frames.
     double advance_seconds = 0.0;
 };
 
