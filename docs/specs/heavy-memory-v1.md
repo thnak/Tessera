@@ -422,6 +422,11 @@ them rather than inventing new ones:
   (`appfw_observable_*`, memory-model section 10) — extended to the fake device pipeline.
   **Landed** for the tracker, the registry's `relieve`, and the budgeted capture step
   (`tests/unit/heavy_memory_allocation.cpp`).
+- **Teardown order:** one acceptance walk (reserve -> relieve -> stop) pins the boundary
+  interaction: the sink is asked while the in-flight pair is still charged (a probe stage asks
+  from inside `process()`; trim never drops the in-flight charge or lease), pool outstanding
+  equals the tracker's lease count between steps, and the tracker drains only with the last
+  lease return at close. **Landed** (`heavy_teardown_tests.cpp`).
 - **Service-scope leak assertion:** a snapshot/compare test utility (`heavy_leak_support.hpp`,
   slice 2) captures the four seams' counters before a service starts and asserts, after its
   `TaskScope::close()` + reverse stop, that no lease, sink registration, watchdog registration

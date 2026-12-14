@@ -238,9 +238,11 @@ In dependency order; each is a separate slice with its own tests (section 5 is t
    `ProgressWatchdog::registration_count()`); proven live by `heavy_leak_tests.cpp` (clean stop
    returns to baseline; held lease / surviving registrations / unreleased reservation each trip
    the named seam).
-3. **Teardown-order pinning test.** One acceptance test that walks reserve → relieve → stop and
-   asserts the sink/lease/tracker interaction order at the boundary (sinks asked while leases
-   are live, trackers drained only after the last lease returns).
+3. **Teardown-order pinning test. — DONE** (gpui-followups slice 3). One acceptance test
+   (`heavy_teardown_tests.cpp`) that walks reserve → relieve → stop and asserts the
+   sink/lease/tracker interaction order at the boundary: a probe stage asks the registry from
+   inside `process()` (both in-flight charges live, trim never drops them), pool and tracker
+   agree between every step, and the tracker drains only with the last lease return at close.
 4. **Activity guard beside `IdlePolicy`.** An RAII `ActivityGuard` ("do not suspend while this
    runs") for capture/compute/export paths, with the refcounted wake reasons visible in
    diagnostics. GPUI's `prevent_idle_sleep` is the shape; the policy itself stays app-layer.

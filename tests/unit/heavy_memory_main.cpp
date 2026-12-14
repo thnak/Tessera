@@ -22,6 +22,7 @@ void run_memory_admission_cases();
 void run_pressure_priority_cases();
 void run_heavy_retention_cases();
 void run_heavy_leak_cases();
+void run_heavy_teardown_cases();
 void run_heavy_memory_allocation_cases();
 } // namespace heavy_memory_test
 
@@ -61,6 +62,9 @@ int main() {
 
     note("leak: service-scope snapshot/compare over pool/sinks/watchdog/budget");
     heavy_memory_test::run_heavy_leak_cases();
+
+    note("teardown: reserve -> relieve (asked in-flight) -> stop drains last");
+    heavy_memory_test::run_heavy_teardown_cases();
 
     note("allocation: tracker/registry/step allocate nothing in steady state");
     heavy_memory_test::run_heavy_memory_allocation_cases();
