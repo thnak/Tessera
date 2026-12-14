@@ -6,6 +6,7 @@
 
 #include "jsx_test_util.hpp"
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 
@@ -141,13 +142,29 @@ void test_collection_forms() {
                      "  return <div onClick={run} />;\n"
                      "}");
     check_eq(codes(loop), "", "a handler for...of parses");
+    // Issue #1533: an in-loop jump parses; outside a loop and labeled it stays rejected by name.
     const auto jump = parse_module("function A({ ids }: { ids: string[] }) {\n"
                                    "  const run = () => { for (const id of ids) { break; } };\n"
                                    "  return <div onClick={run} />;\n"
                                    "}");
-    check_eq(codes(jump), "TESSERA_JSX_SUBSET_STATEMENT;", "break is a statement rejection");
-    check(first_diag(jump).suggestion.find("ADR-111 item 1") != std::string::npos,
-          "the jump help names the decision");
+    check_eq(codes(jump), "", "an in-loop break parses");
+    const auto stray = parse_module("function A() {\n"
+                                    "  const run = () => { break; };\n"
+                                    "  return <div onClick={run} />;\n"
+                                    "}");
+    check_eq(codes(stray), "TESSERA_JSX_SUBSET_STATEMENT;", "a break outside a loop is rejected");
+    check(std::find_if(stray.diagnostics.begin(), stray.diagnostics.end(),
+                       [](const Diagnostic& diagnostic) {
+                           return (diagnostic.message + diagnostic.suggestion)
+                                      .find("for (const item of list)") != std::string::npos;
+                       }) != stray.diagnostics.end(),
+          "the stray jump help names the supported loop form");
+    const auto labeled = parse_module("function A({ ids }: { ids: string[] }) {\n"
+                                      "  const run = () => { for (const id of ids) { break done; } "
+                                      "};\n"
+                                      "  return <div onClick={run} />;\n"
+                                      "}");
+    check_eq(codes(labeled), "TESSERA_JSX_SUBSET_STATEMENT;", "a labeled break is rejected");
 }
 
 } // namespace

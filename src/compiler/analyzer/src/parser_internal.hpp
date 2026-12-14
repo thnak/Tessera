@@ -83,6 +83,26 @@ private:
         bool saved_;
     };
 
+    // Holds `loop_depth_` for one `for...of` body and restores the enclosing value, so a nested
+    // arrow in a loop body starts at depth zero (issue #1533: `break` binds the innermost loop).
+    class LoopScope {
+    public:
+        explicit LoopScope(Parser& parser)
+            : parser_(parser),
+              saved_(parser.loop_depth_) {
+            ++parser_.loop_depth_;
+        }
+        ~LoopScope() {
+            parser_.loop_depth_ = saved_;
+        }
+        LoopScope(const LoopScope&) = delete;
+        LoopScope& operator=(const LoopScope&) = delete;
+
+    private:
+        Parser& parser_;
+        std::size_t saved_;
+    };
+
     // Counts one level of parser recursion; entered() is false (and the parse failed with
     // TESSERA_JSX_LIMIT_DEPTH) when the limit was hit.
     class DepthScope {
@@ -178,6 +198,9 @@ private:
     ExprPtr parse_branch_block();
     ExprPtr parse_const_in_block();
     ExprPtr parse_const_array_pattern(std::uint32_t begin);
+    // Issue #1533: `break;` / `continue;` as a handler statement; the parser owns the loop-depth
+    // rule (rejected by name at depth zero, labeled forms always rejected).
+    ExprPtr parse_jump_statement();
     // ADR-066 item 4: the reducer form.
     ExprPtr parse_switch_statement();
     // parser_collections.cpp (ADR-111): `for (const x of list) { ... }` and `new Set(...)`.
@@ -297,6 +320,9 @@ private:
     bool async_arrow_allowed_ = false;
     bool next_arrow_async_ = false;
     bool await_allowed_ = false;
+    // Issue #1533: `for...of` bodies currently being parsed in this arrow. A jump binds the
+    // innermost loop, so `break`/`continue` need depth > 0; a nested arrow resets it (parse_arrow).
+    std::size_t loop_depth_ = 0;
     bool in_component_ = false; // inside a component body: enables the props-spread rule
     std::string props_name_;    // name of the props parameter, empty when destructured
     // A `useForm(...)` statement was parsed: the forms shim (ADR-107) consumes `{...register("x")}`

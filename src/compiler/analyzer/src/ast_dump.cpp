@@ -185,6 +185,9 @@ void dump_expr(std::string& out, const Expr& expr) {
     case ExprKind::Spread:
         out += "(spread-element";
         break;
+    case ExprKind::BreakContinue:
+        out += "(" + expr.text;
+        break;
     case ExprKind::Array:
         out += "(array";
         break;
