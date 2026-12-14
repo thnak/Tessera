@@ -15,6 +15,7 @@ add_library(tessera_animation STATIC
     runtime_scroll.cpp
     runtime_tick.cpp
     scroll_timeline.cpp
+    view_timeline.cpp
     shadow_interpolation.cpp
     spring.cpp
     spring_runtime.cpp

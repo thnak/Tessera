@@ -8,6 +8,7 @@
 #include "tessera/ui/animation/spring_runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
 #include "tessera/ui/frame/frame_scroll_timeline.hpp"
+#include "tessera/ui/frame/frame_view_timeline.hpp"
 #include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
@@ -336,6 +337,20 @@ public:
     [[nodiscard]] animation::ScrollTimelinePair root_scroll_timelines() const noexcept {
         return {&root_timelines_.x, &root_timelines_.y};
     }
+    // The full binding the style bridge resolves `scroll()`/`view()` specs through (issue
+    // #1721 slices 2-3): the root pair plus per-node view pairs, created on first ask by
+    // `view_timeline_for` (the bridge's resolver) and synced before every tick. Mutable because
+    // `sync_style` is const by contract (like the bridge state it feeds).
+    [[nodiscard]] animation::TimelineBinding timeline_binding() const noexcept {
+        animation::TimelineBinding binding;
+        binding.scroll = root_scroll_timelines();
+        return binding;
+    }
+    [[nodiscard]] const animation::ViewTimeline*
+    view_timeline_for(std::uint64_t node_id, animation::ScrollAxis axis) const;
+    // Creates (or returns) the node's view pair — the bridge resolver's body. Public so the
+    // resolver thunk in frame_view_timeline.cpp and tests can reach it without a friend.
+    [[nodiscard]] animation::ViewTimelinePair view_pair_for(std::uint64_t node_id);
 
 private:
     FrameTick tick_impl(Node& root, double dt, double alpha, bool interpolate);
@@ -343,6 +358,11 @@ private:
     // before the animation tick derives elapsed times from them. Floats only; resolves the
     // scroller once via the scroll registry, never a per-entry scene walk.
     void sync_scroll_timelines(Node& root);
+    // Syncs every stored per-node view pair from its subject's geometry before the animation
+    // tick derives elapsed times (issue #1721 slice 3). Nodes that no longer resolve are
+    // stopped and pruned in the same pass; parked nodes freeze. Floats only; no scene walk
+    // beyond the retained lookup over the stored ids plus an O(depth) ancestor walk per pair.
+    void sync_view_timelines(Node& root);
     void tick_springs(Node& root, double dt, animation::AnimationTickResult& into);
     // Delivers the animation runtime's queued life-cycle events to its listeners and, bubbling, to
     // the scene nodes they name (animation_events.cpp). Returns the events delivered.
@@ -361,6 +381,13 @@ private:
     animation::SpringRuntime springs_;
     // Root-scroller timelines (issue #1721 slice 2; lifetime proof in the producer header).
     RootScrollTimelines root_timelines_;
+    // Per-node view timelines (issue #1721 slice 3; lifetime proof in frame_view_timeline.hpp):
+    // one stable heap pair per animated node, created on first bridge ask, pruned when the node
+    // leaves the tree. Mutable for the const style-sync half, like the bridge state.
+    mutable ViewTimelineStore view_timelines_;
+    // Scratch ids for the per-frame view sync/prune, retained so a steady frame allocates
+    // nothing once grown (the live set is sorted once per sync).
+    mutable std::vector<std::uint64_t> view_live_ids_scratch_;
     FramePipelineConfig config_;
     bool frame_due_ = false;
     // Paint records for the tree this pipeline paints; mutable because painting is const.

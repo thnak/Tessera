@@ -42,6 +42,12 @@ const style::ComputedStyle& interaction_style_thunk(void* context, const Node& n
     return static_cast<paint::StyleProvider*>(context)->resolve(node);
 }
 
+// The bridge's per-node view resolver (issue #1721 slice 3): the pipeline owns the pairs, so
+// it hands itself as the dedicated view context; the thunk creates the node's pair on first ask.
+animation::ViewTimelinePair view_timeline_thunk(void* view_context, std::uint64_t node_id) {
+    return static_cast<FramePipeline*>(view_context)->view_pair_for(node_id);
+}
+
 // An empty `@keyframes` table for a sheet without animations or a pipeline with no keyframes
 // installed. A namespace-scope object rather than a function-local static, so the style stage does
 // not pay a thread-safe-init guard per frame.
@@ -98,14 +104,14 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
     if (scoped_walks) {
         sync_interaction_style_scoped(roots, &interaction_style_thunk, &styles,
                                       &interaction_sync_memo_);
-        style_bridge_snapshot_ =
-            style_bridge_state_.sync_scoped(*animations_, roots, &interaction_style_thunk, &styles,
-                                            keyframes, {}, root_scroll_timelines());
+        style_bridge_snapshot_ = style_bridge_state_.sync_scoped(
+            *animations_, roots, &interaction_style_thunk, &styles, keyframes, {},
+            timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this));
     } else {
         sync_interaction_style(root, &interaction_style_thunk, &styles, &interaction_sync_memo_);
-        style_bridge_snapshot_ =
-            style_bridge_state_.sync(*animations_, root, &interaction_style_thunk, &styles,
-                                     keyframes, {}, root_scroll_timelines());
+        style_bridge_snapshot_ = style_bridge_state_.sync(
+            *animations_, root, &interaction_style_thunk, &styles, keyframes, {},
+            timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this));
         note_whole_walk();
     }
     if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {
@@ -154,10 +160,10 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
     // previous style starts the transitions the new style declares, and the animation sync
     // reconciles the running set against `animation-*`. Both feed the runtime the next tick
     // samples.
-    style_bridge_snapshot_ =
-        style_bridge_state_.sync(*animations_, root, &interaction_style_thunk, &styles,
-                                 style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes, {},
-                                 root_scroll_timelines());
+    style_bridge_snapshot_ = style_bridge_state_.sync(
+        *animations_, root, &interaction_style_thunk, &styles,
+        style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes, {}, timeline_binding(),
+        &view_timeline_thunk, const_cast<FramePipeline*>(this));
     ui::perf::bump(ui::perf::Counter::WholeWalkSync);
     note_whole_walk();
     if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {

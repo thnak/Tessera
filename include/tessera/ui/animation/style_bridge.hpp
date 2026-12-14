@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/ui/animation/animation_start.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/scroll_timeline.hpp"
 #include "tessera/ui/animation/transition.hpp"
@@ -22,6 +23,13 @@ namespace tessera::ui::animation {
 // `paint::StyleProvider`; tests pass a stub. Mirrors `style::InteractionStyleFn` so
 // `tessera_animation` stays free of a paint dependency. Never null.
 using StyleBridgeFn = const style::ComputedStyle& (*)(void* context, const Node& node);
+
+// Fills the `view` pair of the binding a node scrubs against (issue #1721 slice 3): the frame
+// pipeline's owner of the per-node `ViewTimeline`s answers `(x, y)` for the node, creating the
+// pair on first ask. `context` is a dedicated owner pointer (NOT the compute context, which is
+// the style provider): the pipeline passes itself. An all-null pair (no resolver installed)
+// keeps `view()` specs clock-driven — the scene-free/test contract slice 2 used for scroll().
+using ViewTimelineFn = ViewTimelinePair (*)(void* context, std::uint64_t node_id);
 
 struct StyleBridgeResult {
     std::size_t nodes = 0;               // rendered nodes whose style was resolved
@@ -49,12 +57,14 @@ public:
     // Walks `root`, resolving each rendered node's style once. `keyframes` is the compiled sheet's
     // `@keyframes` table and may be empty (a sheet without animations), in which case the animation
     // half is a no-op. `on_complete` is the runtime's completion callback for started transitions.
-    // `timelines` is the borrowed per-axis scroll source `scroll()`-bound animations scrub
-    // against (issue #1721 slice 2); the frame pipeline passes its root-scroller pair. An empty
-    // pair keeps bound specs clock-driven. Every sync overload below takes the same pair.
+    // `timelines` is the borrowed source bound animations scrub against (issue #1721 slices 2-3:
+    // the root-scroller pair plus this node's view timeline); the frame pipeline passes both.
+    // An empty binding keeps bound specs clock-driven. Every sync overload takes the same pair,
+    // and the per-node owner (`FramePipeline` via `ViewTimelineFn`) fills the view member in.
     StyleBridgeResult sync(AnimationRuntime& runtime, const Node& root, StyleBridgeFn compute,
                            void* context, const std::vector<style::KeyframeBlock>& keyframes,
-                           AnimationCallback on_complete = {}, ScrollTimelinePair timelines = {});
+                           AnimationCallback on_complete = {}, TimelineBinding timelines = {},
+                           ViewTimelineFn resolve_view = nullptr, void* view_context = nullptr);
 
     // The same walk over `roots` and their subtrees only, for a caller that can prove every other
     // node kept its computed style, its structure and its `visible()`. It never erases a snapshot
@@ -64,7 +74,9 @@ public:
                                   StyleBridgeFn compute, void* context,
                                   const std::vector<style::KeyframeBlock>& keyframes,
                                   AnimationCallback on_complete = {},
-                                  ScrollTimelinePair timelines = {});
+                                  TimelineBinding timelines = {},
+                                  ViewTimelineFn resolve_view = nullptr,
+                                  void* view_context = nullptr);
 
     // Drops every snapshot: the next sync re-establishes the baseline and starts nothing.
     void clear() {
@@ -87,7 +99,8 @@ private:
     void sync_node(AnimationRuntime& runtime, const Node& node, StyleBridgeFn compute,
                    void* context, const std::vector<style::KeyframeBlock>& keyframes,
                    const AnimationCallback& on_complete, std::uint64_t generation,
-                   StyleBridgeResult& result, ScrollTimelinePair timelines);
+                   StyleBridgeResult& result, TimelineBinding timelines,
+                   ViewTimelineFn resolve_view, void* view_context);
 
     std::unordered_map<NodeId, TrackedStyle> previous_;
     // Nodes whose style declared no transition and no animation the last time they were seen. The

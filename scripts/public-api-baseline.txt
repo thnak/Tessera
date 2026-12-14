@@ -3247,12 +3247,14 @@ header include/tessera/ui/animation/animation_shorthand.hpp
 struct include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::AnimationParseResult
 struct include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::AnimationSpec
 enum include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::PlayState
+enum include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::TimelineKind
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_list
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_longhands
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_timeline
 
 header include/tessera/ui/animation/animation_start.hpp
 class include/tessera/ui/animation/animation_start.hpp tessera::ui::style::ComputedStyle
+struct include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::TimelineBinding
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::find_keyframes
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::start_animation
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::start_animations
@@ -3351,6 +3353,7 @@ header include/tessera/ui/animation/style_bridge.hpp
 class include/tessera/ui/animation/style_bridge.hpp tessera::ui::animation::StyleBridge
 struct include/tessera/ui/animation/style_bridge.hpp tessera::ui::animation::StyleBridgeResult
 alias include/tessera/ui/animation/style_bridge.hpp tessera::ui::animation::StyleBridgeFn
+alias include/tessera/ui/animation/style_bridge.hpp tessera::ui::animation::ViewTimelineFn
 
 header include/tessera/ui/animation/style_overlay.hpp
 alias include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::AnimationOverlay
@@ -3386,6 +3389,15 @@ function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animat
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_style_transitions
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_transition
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_transition_values
+
+header include/tessera/ui/animation/view_timeline.hpp
+class include/tessera/ui/animation/view_timeline.hpp tessera::ui::animation::ViewTimeline
+struct include/tessera/ui/animation/view_timeline.hpp tessera::ui::animation::ViewTimelinePair
+enum include/tessera/ui/animation/view_timeline.hpp tessera::ui::animation::ViewPhase
+function include/tessera/ui/animation/view_timeline.hpp tessera::ui::animation::view_for_axis
+function include/tessera/ui/animation/view_timeline.hpp tessera::ui::animation::view_phase_progress
+function include/tessera/ui/animation/view_timeline.hpp tessera::ui::animation::view_phase_start
+function include/tessera/ui/animation/view_timeline.hpp tessera::ui::animation::view_phase_travel
 
 header include/tessera/ui/animation/view_transition.hpp
 class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionCompletion
@@ -4951,6 +4963,12 @@ function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::import_z
 header include/tessera/ui/frame/frame_scroll_timeline.hpp
 struct include/tessera/ui/frame/frame_scroll_timeline.hpp tessera::ui::frame::RootScrollTimelines
 function include/tessera/ui/frame/frame_scroll_timeline.hpp tessera::ui::frame::sync_root_scroll_timelines
+
+header include/tessera/ui/frame/frame_view_timeline.hpp
+class include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::ViewTimelineStore
+struct include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::ViewTimelinePairStorage
+function include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::sync_view_pair
+function include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::view_store_ids
 
 header include/tessera/ui/frame/tick_host.hpp
 class include/tessera/ui/frame/tick_host.hpp tessera::ui::frame::TickHost

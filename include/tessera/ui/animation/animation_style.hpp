@@ -27,20 +27,21 @@ AnimationParseResult parse_style_animations(const style::ComputedStyle& style);
 // an empty, `ok` list rather than to `all 0s`.
 TransitionParseResult parse_style_transitions(const style::ComputedStyle& style);
 
-// `timelines` is the borrowed per-axis scroll source every `scroll()`-bound spec of this style
-// scrubs against (issue #1721 slice 2); an empty pair keeps bound specs clock-driven. The frame
-// pipeline passes its root-scroller pair so the pointers stay valid for an entry's life.
+// `timelines` is the borrowed timeline source every bound spec of this style scrubs against
+// (issue #1721 slices 2-3: the root-scroller pair plus this node's view timeline); an empty
+// binding keeps bound specs clock-driven. The frame pipeline passes its owned timelines so the
+// pointers stay valid for an entry's life.
 std::vector<AnimationId> start_style_animations(AnimationRuntime& runtime, std::uint64_t target,
                                                 const style::ComputedStyle& style,
                                                 const std::vector<style::KeyframeBlock>& keyframes,
                                                 AnimationCallback on_complete = {},
-                                                ScrollTimelinePair timelines = {});
+                                                TimelineBinding timelines = {});
 
 std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std::uint64_t target,
                                                  const style::ComputedStyle& style,
                                                  const std::vector<style::KeyframeBlock>& keyframes,
                                                  AnimationCallback on_complete = {},
-                                                 ScrollTimelinePair timelines = {});
+                                                 TimelineBinding timelines = {});
 
 std::size_t apply_style_play_state(AnimationRuntime& runtime, std::uint64_t target,
                                    const style::ComputedStyle& style);
@@ -49,6 +50,6 @@ StyleAnimationSync sync_style_animations(AnimationRuntime& runtime, std::uint64_
                                          const style::ComputedStyle& style,
                                          const std::vector<style::KeyframeBlock>& keyframes,
                                          AnimationCallback on_complete = {},
-                                         ScrollTimelinePair timelines = {});
+                                         TimelineBinding timelines = {});
 
 } // namespace tessera::ui::animation
