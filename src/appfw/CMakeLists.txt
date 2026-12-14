@@ -21,7 +21,28 @@ add_library(tessera_appfw_core STATIC
     task_scope.cpp
     timer_host.cpp
     window_registry.cpp
-    service_thread.cpp)
+    service_thread.cpp
+    # Heavy-service budgets and the pressure registry (docs/specs/heavy-memory-v1.md sections
+    # 4, 5, 7). Core, not a module: every heavy service is built on the core service contract, and
+    # the composition root hands a `PressureRegistry` to services the way it hands a
+    # `CompletionQueue`. No layer-0 dependency beyond `tessera_runtime`.
+    heavy_budget.cpp
+    pressure_registry.cpp
+    # Automatic OOM/pressure detection (heavy-memory-v1 sections 4.3, 7): the detector that
+    # escalates levels from OS hints, budget refusals and allocation failures and asks the
+    # registry to relieve. Core, like the types it drives; its diagnostics collaborators are
+    # borrowed pointers into `tessera_diagnostics`, linked PRIVATE below (the Logger/Metrics
+    # symbols this TU emits through - the same private-link shape the secret-store suite uses
+    # for its fake sink, so a headless core consumer pulls no diagnostics code unless it asks).
+    pressure_detector.cpp
+    # Progress/stall watchdog (heavy-memory-v1 section 7's tail): the suspected -> cancel ->
+    # abandoned ladder for heavy work that stops making progress. Core for the same reason as
+    # the detector, over the same PRIVATE diagnostics edge below.
+    progress_watchdog.cpp
+    # Three-class memory declaration + cross-service admission (heavy-memory-v1 section 4.4):
+    # essential/reclaimable/transient admission at service open, before any byte is allocated.
+    # Core for the same reason; same PRIVATE diagnostics edge.
+    memory_admission.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -35,7 +56,19 @@ target_compile_features(tessera_appfw_core PUBLIC cxx_std_23)
 # `tessera_hal_caps` is the capability registry (ADR-119): a registration may declare required
 # capabilities, which `ServiceRunner::add` checks. It links no window or GPU backend.
 target_link_libraries(tessera_appfw_core
-    PUBLIC tessera_runtime tessera_hal_caps)
+    PUBLIC tessera_runtime tessera_hal_caps
+    # PRIVATE: `pressure_detector.cpp` emits through the diagnostics Logger/Metrics seams
+    # (heavy-memory-v1 section 4.3). PRIVATE so a headless core consumer that supplies neither
+    # collaborator links no diagnostics code; a composition root that wants the published line
+    # links `tessera_diagnostics` itself, as the app driver does for its offscreen reporter.
+    PRIVATE tessera_diagnostics
+    # PRIVATE for the same reason the capture/sensor modules state at their own link lines:
+    # `Observable<T>` is a header-only template over `ui::UpdateScheduler`, whose attach/detach
+    # symbols live in `tessera_scene`. The core stays free of the scene library for every
+    # consumer that does not construct a `PressureDetector`; a consumer that does (the app
+    # driver, and this TU's own tests) links `tessera_scene` itself, as the observable suite
+    # already does for the same reason.
+    PRIVATE tessera_scene)
 
 # ADR-050 layer 1 module: `tessera_appfw_storage` (AF7, issue #179). It is a separate static library
 # because ADR-050 section 1 rule 2 makes the layer split an enforced build boundary: an app that does
@@ -472,6 +505,7 @@ add_library(tessera_appfw_capture STATIC
     capture_pipeline_step.cpp
     capture_pipeline_thread.cpp
     capture_pool.cpp
+    capture_pressure_host.cpp
     capture_stage.cpp)
 
 target_include_directories(tessera_appfw_capture PUBLIC
@@ -607,7 +641,10 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_window_registry_tests.cpp)
     target_include_directories(appfw_lifecycle_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
-    target_link_libraries(appfw_lifecycle_tests PRIVATE tessera_appfw_core)
+    # `tessera_scene` for the `UpdateScheduler` the pressure-detector seam constructs (the
+    # observable suite's reason); `tessera_diagnostics` for the detector's borrowed seams.
+    target_link_libraries(appfw_lifecycle_tests PRIVATE tessera_appfw_core tessera_scene
+                                                        tessera_diagnostics)
     target_compile_definitions(appfw_lifecycle_tests PRIVATE
         TESSERA_LIFECYCLE_SCRIPT_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lifecycle")
     add_test(NAME appfw_lifecycle COMMAND appfw_lifecycle_tests)
@@ -996,6 +1033,31 @@ if (TESSERA_BUILD_TESTS)
         tessera_appfw_capture tessera_appfw_permission tessera_scene tessera_runtime)
     tessera_allow_allocator_override(appfw_capture_tests)
     add_test(NAME appfw_capture COMMAND appfw_capture_tests)
+
+    # Heavy-memory suite (docs/specs/heavy-memory-v1.md sections 4, 5, 7, 9): budget
+    # reserve/release/refuse-as-value, counters exactness, peak, zero-budget semantics, pressure
+    # registry ordering/RAII/capacity, the fake-pool lease contract, and the capture pressure
+    # host ladder. Two TUs, one counter and one exit code (`heavy_memory_test_support.hpp`), so a
+    # failure in either half fails the one binary. The allocation steady-state proof replaces
+    # global operator new in its own TU (the capture suite's reason).
+    add_executable(appfw_heavy_memory_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_budget_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_registry_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_pressure_host_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_detector_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_stuck_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/memory_admission_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_priority_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_allocation.cpp)
+    target_include_directories(appfw_heavy_memory_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_heavy_memory_tests PRIVATE
+        tessera_appfw_capture tessera_appfw_core tessera_appfw_permission tessera_scene tessera_runtime
+        tessera_diagnostics)
+    tessera_allow_allocator_override(appfw_heavy_memory_tests)
+    add_test(NAME appfw_heavy_memory COMMAND appfw_heavy_memory_tests)
 
     # S1 compute primitives (compute-dataflow section 4.3/4.2/6.2, ADR-102 decision 2): the SPSC
     # ring, the latest-value mailbox, the service thread and the cross-thread observable

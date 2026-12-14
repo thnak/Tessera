@@ -3,6 +3,12 @@
 // The per-step half of the pipeline: commands between frames, the permission-gated open, the
 // ring, the stage call and the metrics publish (design 4.3-4.6, 6.2, 9.2). capture_pipeline.cpp
 // is the service surface; capture_pipeline_thread.cpp owns when steps happen.
+//
+// Budget charging (heavy-memory-v1 sections 4-5, Stage 2) lives here because the lease returns
+// live here: every `FrameLease::release()`/`return_lease` in this TU and in capture_pipeline.cpp
+// is paired with exactly one `release_lease_budget` for the same slot size, and the charges are
+// taken in `on_frame` before the pool is asked. A lease that leaves the pool without a paired
+// release shows up as a tracker counter that refuses to reach zero - the leak assertion.
 
 #include "capture_pipeline_impl.hpp"
 
@@ -11,6 +17,55 @@
 #include <utility>
 
 namespace tessera::appfw {
+
+bool CapturePipelineService::Impl::try_charge_lease(std::size_t bytes) noexcept {
+    if (budget_tracker == nullptr) {
+        return true;
+    }
+    const std::uint64_t amount = static_cast<std::uint64_t>(bytes);
+    if (amount == 0) {
+        return false;
+    }
+    // Leases first: a slot-count refusal leaves the byte fields untouched. A byte refusal after
+    // a lease charge refunds the lease, so a failed charge leaves the tracker exactly as found
+    // (one refusal counted, by the byte reserve that refused).
+    if (!budget_tracker->reserve(HeavyBudgetField::Leases, 1).has_value()) {
+        return false;
+    }
+    if (!budget_tracker->reserve(HeavyBudgetField::CpuArenaBytes, amount).has_value()) {
+        const auto refunded = budget_tracker->release(HeavyBudgetField::Leases, 1);
+        if (!refunded.has_value()) {
+            return false;
+        }
+        return false;
+    }
+    return true;
+}
+
+void CapturePipelineService::Impl::release_lease_budget(std::size_t bytes) noexcept {
+    if (budget_tracker == nullptr || bytes == 0) {
+        return;
+    }
+    // Paired with a successful reserve by construction (try_charge_lease), so a refusal here
+    // means the tracker was mutated out from under the pipeline; the lease has already
+    // returned to the pool either way and every caller pairs exactly once, so an unexpected
+    // refusal is a programming error the tests' live==outstanding assertions will catch.
+    const auto byte_result =
+        budget_tracker->release(HeavyBudgetField::CpuArenaBytes, static_cast<std::uint64_t>(bytes));
+    const auto lease_result = budget_tracker->release(HeavyBudgetField::Leases, 1);
+    if (!byte_result.has_value() || !lease_result.has_value()) {
+        return;
+    }
+}
+
+void CapturePipelineService::Impl::return_lease(FrameLease& lease) noexcept {
+    if (!lease.valid()) {
+        return;
+    }
+    const std::size_t bytes = lease.pixels().size();
+    lease.release();
+    release_lease_budget(bytes);
+}
 
 void CapturePipelineService::Impl::apply_commands() {
     std::vector<Command> pending;
@@ -150,13 +205,21 @@ void CapturePipelineService::Impl::stop_recording_internal(std::string_view reas
 
 bool CapturePipelineService::Impl::on_frame(FrameMeta meta, std::span<const std::uint8_t> pixels) {
     // Copy into a pool lease and push DropOldest. The producer never blocks (design 4.3).
+    // The budget charge comes first (heavy-memory-v1 section 4.3): a refusal is a counted drop
+    // with `budget_exceeded` in `error()`, never a stall and never a silent growth. The charge
+    // is refunded on every path that does not end with the lease queued.
+    if (!try_charge_lease(pixels.size())) {
+        set_error(std::string{capture_error_name(CaptureErrorKind::BudgetExceeded)});
+        ++dropped_count;
+        return false;
+    }
     auto acquired = pool->acquire(pixels.size(), meta);
     if (!acquired.has_value()) {
         {
             std::lock_guard lock(ring_mutex);
             if (ring_count > 0) {
                 // Free the oldest queued lease to make room, counted as dropped.
-                ring[ring_head].release();
+                return_lease(ring[ring_head]);
                 ++dropped_count;
                 for (std::size_t index = 0; index + 1 < ring_count; ++index) {
                     const std::size_t from =
@@ -170,6 +233,7 @@ bool CapturePipelineService::Impl::on_frame(FrameMeta meta, std::span<const std:
         }
         acquired = pool->acquire(pixels.size(), meta);
         if (!acquired.has_value()) {
+            release_lease_budget(pixels.size());
             ++dropped_count;
             return false;
         }
@@ -190,7 +254,7 @@ bool CapturePipelineService::Impl::on_frame(FrameMeta meta, std::span<const std:
         std::lock_guard lock(ring_mutex);
         if (ring_count >= ring_capacity) {
             // DropOldest: evict the head, count it, never block the producer.
-            ring[ring_head].release();
+            return_lease(ring[ring_head]);
             ++dropped_count;
             ring_head = detail::capture_ring_index(ring_head + 1, ring_capacity);
             --ring_count;

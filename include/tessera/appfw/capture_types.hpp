@@ -35,6 +35,10 @@ enum class CaptureErrorKind : std::uint8_t {
     InvalidArgument,
     StageFailed,
     InvalidState,
+    // The pipeline's declared `HeavyBudget` refused a pool lease (docs/specs/heavy-memory-v1.md
+    // section 4.3). Appended after `InvalidState` so existing enumerator values never renumber;
+    // the pipeline lands this code in `error()` exactly like `QueueFull`.
+    BudgetExceeded,
 };
 
 [[nodiscard]] constexpr std::string_view capture_error_name(CaptureErrorKind kind) noexcept {
@@ -63,6 +67,8 @@ enum class CaptureErrorKind : std::uint8_t {
         return "stage_failed";
     case CaptureErrorKind::InvalidState:
         return "invalid_state";
+    case CaptureErrorKind::BudgetExceeded:
+        return "budget_exceeded";
     }
     return "unknown";
 }

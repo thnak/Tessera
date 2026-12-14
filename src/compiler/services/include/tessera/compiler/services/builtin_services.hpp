@@ -156,6 +156,29 @@ namespace tessera::compiler::services {
     return service;
 }
 
+// `tessera::appfw::PressureDetector` (include/tessera/appfw/pressure_detector.hpp,
+// docs/specs/heavy-memory-v1.md section 7): the automatic OOM detector as a TSX service.
+// Registration of pressure SINKS stays composition-root C++ work (two `std::function`s over a
+// service's internals, which TSX cannot express - the registry header's stated boundary); what
+// TSX gets is the read half and the explicit act: the committed `level` word and the registry
+// `live_bytes` total as scalar cells, and `relieve(level)` to ask at a level now. Members keep
+// their C++ names (`relieve_at` is the C++ spelling; the manifest registers the TSX verb
+// `relieve` against it, as the sensor manifest registers `start`/`stop` against its overloads).
+[[nodiscard]] inline const ManifestService& builtin_memory_pressure_service() {
+    static const ManifestService service = [] {
+        ManifestService pressure;
+        pressure.id = "tessera.memory_pressure";
+        pressure.name = "PressureDetector";
+        pressure.cpp_type = "tessera::appfw::PressureDetector";
+        pressure.header = "tessera/appfw/pressure_detector.hpp";
+        pressure.methods.push_back({"relieve", {{"level", "string"}}, "void"});
+        pressure.observables.push_back({"level", "string"});
+        pressure.observables.push_back({"live_bytes", "int"});
+        return pressure;
+    }();
+    return service;
+}
+
 // The built-in service named `name`, or null.
 [[nodiscard]] inline const ManifestService* find_builtin_service(std::string_view name) noexcept {
     const ManifestService& router = builtin_router_service();
@@ -171,7 +194,11 @@ namespace tessera::compiler::services {
         return &sensors;
     }
     const ManifestService& locale = builtin_locale_service();
-    return name == locale.name ? &locale : nullptr;
+    if (name == locale.name) {
+        return &locale;
+    }
+    const ManifestService& pressure = builtin_memory_pressure_service();
+    return name == pressure.name ? &pressure : nullptr;
 }
 
 } // namespace tessera::compiler::services

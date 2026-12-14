@@ -35,9 +35,11 @@
 
 #include "tessera/appfw/capture_backend.hpp"
 #include "tessera/appfw/capture_types.hpp"
+#include "tessera/appfw/heavy_budget.hpp"
 #include "tessera/appfw/lifecycle.hpp"
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/permission.hpp"
+#include "tessera/appfw/progress_watchdog.hpp"
 #include "tessera/appfw/service.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/runtime/async.hpp"
@@ -78,6 +80,12 @@ struct CapturePipelineConfig {
     std::size_t command_queue_depth = kCaptureCommandQueueDepth;
     // BackgroundPolicy::Pause is the camera default (design 9.3): Hidden releases the device.
     bool pause_when_hidden = true;
+    // The progress watchdog's name for this pipeline's step loop (heavy-memory-v1 section 7's
+    // tail). Empty (the default) disables watchdog registration: when set, the pipeline stamps
+    // `note_progress(processed)` after every step with frames and marks itself idle-paused while
+    // parked waiting for work, so a wedged stage suspects/cancels through the watchdog instead
+    // of looking merely idle. The registration and its cancellation are the composition root's
+    // (the pipeline only stamps and pauses; see `set_progress_watchdog`).
 
     [[nodiscard]] friend bool operator==(const CapturePipelineConfig&,
                                          const CapturePipelineConfig&) = default;
@@ -172,7 +180,8 @@ public:
                            std::unique_ptr<CaptureStage> stage, FramePool& pool,
                            ui::UpdateScheduler& scheduler, runtime::CompletionQueue& completions,
                            runtime::Clock& clock, PermissionService* permissions,
-                           CapturePipelineConfig config = {});
+                           CapturePipelineConfig config = {},
+                           HeavyBudgetTracker* budget_tracker = nullptr);
     ~CapturePipelineService() override;
 
     CapturePipelineService(const CapturePipelineService&) = delete;
@@ -235,6 +244,15 @@ public:
     // Returns frames processed in this step.
     std::size_t step_once();
 
+    // Hands the pipeline a borrowed progress registration to stamp (heavy-memory-v1 section 7's
+    // tail): `step_once` notes progress for every frame it processes, and the compute loop marks
+    // the registration idle-paused while it parks waiting for work (a blocked capture thread is
+    // not a stalled one). Borrowed: the registration must outlive the pipeline or be cleared
+    // (with null) before it dies - the composition root's stop order. Null (the default) keeps
+    // today's behaviour exactly. The watchdog's cooperative cancel reaches this pipeline through
+    // `request_thread_stop`, its existing stop path (the interim thread has no StopToken yet).
+    void set_progress_registration(ProgressRegistration* registration) noexcept;
+
     // Starts/stops the compute thread (the interim primitive). `start` is called by `start()`;
     // `stop` by `stop()`/close. Exposed for tests that drive the threaded path.
     bool start_thread();
@@ -244,6 +262,11 @@ public:
     [[nodiscard]] const CapturePipelineConfig& config() const noexcept {
         return config_;
     }
+    // Drops every queued frame (the ring only - never the frame being processed): used by the
+    // pressure host's trim rung (heavy-memory-v1 section 7). Returns the bytes freed. Idempotent;
+    // the leases return to the pool (and to the budget tracker, if one is attached).
+    [[nodiscard]] std::uint64_t drop_queued_frames() noexcept;
+
     // Diagnostics counters (design 4.3): pushed/popped/dropped between rings.
     [[nodiscard]] std::uint64_t ring_pushed() const noexcept;
     [[nodiscard]] std::uint64_t ring_dropped() const noexcept;

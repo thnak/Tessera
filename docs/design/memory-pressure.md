@@ -101,6 +101,23 @@ On the Vulkan side, `InjectedDeviceFault::OutOfMemoryOnCreateTexture` fails the 
 `vmaCreateImage` with `VK_ERROR_OUT_OF_DEVICE_MEMORY` while leaving the device `Ready` — an OOM is
 recoverable, unlike the loss faults that share the enum.
 
+## The appfw detector (heavy services)
+
+Framework caches evict on an allocation failure because the failure itself is the signal. A
+heavy *service* (a capture pipeline, an inference stage) has no such moment until its budget
+refuses - so the appfw side needed the decision made centrally rather than per service.
+`appfw::PressureDetector` (`include/tessera/appfw/pressure_detector.hpp`, spec
+[heavy-memory-v1](../specs/heavy-memory-v1.md) sections 4.3/7) is that decision: an OS
+memory-pressure hint escalates to Advisory, a budget refusal to High, repeated refusals or an
+allocation-failure note to Critical, with a cooldown so a refusal storm relieves once per
+level-step and a quiet-interval rule that steps back down. It asks the appfw `PressureRegistry`
+(largest-first, as here) rather than the rendering `MemoryPressure`, and the two stay separate by
+layering: rendering cannot name appfw, so the image cache keeps its local evict-and-retry and the
+detector covers the service side. The OS hint now reaches an application end to end:
+`hal::WindowEventType::MemoryPressure` (appended last, System category, no coalesce, no frame
+request) -> `WindowHost` forwards it through the defaulted `LifecycleSink::on_memory_pressure`
+(not a lifecycle transition) -> `Application`'s borrowed detector.
+
 ## What is not done
 
 - **The caches have no owner in `src` yet.** `ImageTextureCache` and `PathTextureCache` are
@@ -112,3 +129,6 @@ recoverable, unlike the loss faults that share the enum.
   audit; the issue says so and this change does not claim otherwise.
 - **`drop optional quality` and `skip prefetch`** are not implemented. They are separate mechanisms
   (quality tiers, prefetch scheduling) and neither has a consumer yet.
+- **RHI failures do not feed the appfw detector.** An allocation failure inside a framework
+  cache escalates the rendering registry above, not the detector; connecting the two needs a
+  layer-0 seam (see heavy-memory-v1 section 10).

@@ -35,6 +35,12 @@ enum class CancelReason : std::uint8_t {
     Shutdown,
     // A linked source was cancelled because one of its parents was.
     Parent,
+    // The progress watchdog cancelled the work after a stall (`appfw::ProgressWatchdog`): no
+    // progress past the registration's stall threshold plus its grace. Distinct from `Timeout`,
+    // which is a caller-set deadline; a watchdog cancel says the work stopped making progress,
+    // which is the diagnostic a post-mortem reads first. Appended at the end so previously
+    // recorded reason values keep their values.
+    Watchdog,
 };
 
 namespace detail {

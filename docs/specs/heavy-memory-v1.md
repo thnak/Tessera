@@ -1,16 +1,29 @@
 # Heavy memory v1: memory contract for developer-owned heavy services
 
-Status: **Proposed** — companion to [`memory-model-v1.md`](memory-model-v1.md) (accepted), which
-this spec extends for developer-owned heavy services (camera frames, inference tensors,
-simulation state, large buffers) and does not override. It is the memory half of
+Status: **Proposed** (spec); **sections 4, 5 and 7 implemented** — the declared-budget accounting
+(`appfw::HeavyBudget` / `HeavyBudgetTracker`, `include/tessera/appfw/heavy_budget.hpp`), the section 5
+counters snapshot, the pressure-sink registry (`appfw::PressureRegistry`,
+`include/tessera/appfw/pressure_registry.hpp`), CapturePipeline wired onto both
+(`appfw::CapturePressureHost`, `include/tessera/appfw/capture_pressure_host.hpp`), the automatic
+pressure detector (`appfw::PressureDetector`, `include/tessera/appfw/pressure_detector.hpp`: OS
+hint -> Advisory, budget refusal -> High, repeated refusals / allocation failure -> Critical,
+cooldown- and quiet-gated, one structured diagnostic per escalation), the HAL window-path
+`MemoryPressure` event reaching it through `WindowHost`/`Application`, and the TSX
+`tessera.memory_pressure` read/verb facade exist and are tested by `appfw_heavy_memory`,
+`appfw_lifecycle` and `os_event` (section 9). Still paper: RHI-side allocation-failure wiring into
+the detector (the rendering layer cannot name appfw; see section 7), a level in the OS hint (the
+taxonomy carries none), and the vendor-bytes watchdog question of section 4.2 (deliberately no
+timer in the tracker; the watchdog is a separate component - see sections 4.2 and 7's closing
+note).
+Companion to [`memory-model-v1.md`](memory-model-v1.md) (accepted), which this spec extends for
+developer-owned heavy services (camera frames, inference tensors, simulation state, large
+buffers) and does not override. It is the memory half of
 [`compute-dataflow.md`](../design/compute-dataflow.md) (sections 4.3 and 4.5) and of
 [ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (proposed-pending);
 the GPU interop it budgets is
 [ADR-137](../../decisions/ADR-137-gpu-external-memory-interop.md) (proposed). Where this spec and
 memory-model-v1 say different things, memory-model-v1 wins for framework code and this spec
-governs service-owned large buffers; conflicts are called out where they arise. Implementation
-state is claimed only where a file is named; today these rules bind the proposed primitives of
-compute-dataflow sections 4.2-4.5, which do not exist yet.
+governs service-owned large buffers; conflicts are called out where they arise.
 
 ## 1. Goals and non-goals
 
@@ -82,6 +95,68 @@ HeavyBudget {
 }
 ```
 
+As built (`include/tessera/appfw/heavy_budget.hpp`): `HeavyBudget` carries the five byte/lease
+caps above; `ring_depths` is not a field, because the reference consumer derives its ring depth
+from its own config and a field nothing fills would be a number nobody checks. **0 in any field
+means "not budgeted"**, explicitly: reserving against an unbudgeted field always succeeds but is
+still counted, so the live figure exists for diagnostics either way. An all-zero budget is the
+one invalid declaration (`validate` refuses it as `UndeclaredBudget`). `HeavyBudgetTracker`
+enforces it with lock-free `reserve`/`release` (error values, never a block, never an
+allocation), `set_budget` for the shrink rung (a cap below live is refused as a value), and the
+section 5 counters in `snapshot()`.
+
+### 4.4 Three-class declaration and admission control
+
+Sections 4–4.3 are per-service enforcement: a tracker cannot answer "may this service join the
+resident set at all, alongside the others?" That is admission, and it needs a declaration richer
+than per-field caps — the three classes (`appfw::MemoryDeclaration`,
+`include/tessera/appfw/memory_admission.hpp`):
+
+- **`essential_bytes`** — the working-set floor: memory the service must hold to remain
+  operational. Pressure may degrade features toward this floor; it never evicts below it, and
+  essential bytes are never a relieve target (section 7).
+- **`reclaimable_bytes`** — memory releasable under pressure without breaking correctness:
+  caches, idle pool slots, retained results.
+- **`transient_peak_bytes`** — short-lived headroom above the resident baseline (staging/scratch
+  during one operation), released when the operation ends.
+
+The algebra is deliberately *not* three additive caps. **Resident baseline = essential +
+reclaimable** (held, worst case, all the time); **worst-case envelope = baseline + transient**
+(touched only while an operation runs, never preallocated). This spec takes reading (a) of the
+two honest readings — transient as *additional* headroom above the baseline, not a slice borrowed
+out of reclaimable — because its guarantee is the one a service can plan against: *if you are
+admitted, your transient peak fits whenever your baseline fits* (subject to the wall rule below).
+Registration allocates nothing proportional to the declaration: a 512 MB envelope
+(128 + 256 + 128 in the owner's example) is three integers in one fixed table slot.
+
+`appfw::ResourceAdmission` is the cross-service manager (a separate type from both the tracker
+and the detector: the tracker is per-service producer-thread accounting, the detector is the
+escalation decision, admission is the open-time resident-set decision — folding admission into
+either would couple a producer hot path or a level policy to a table both must stay free of).
+Admission checks, in order (capacities are explicit ctor config, never an invented OS figure):
+
+| Class | Admitted against | Rule |
+|---|---|---|
+| essential | `essential_capacity_bytes` | strict: admitted sum + new <= capacity, else refused. No overcommit — the floor cannot go below itself. |
+| reclaimable | envelope × `reclaimable_overcommit_permille` | optimistic: projected baseline (essential+reclaimable sums) may reach the scaled wall, since pressure frees reclaimable first. |
+| transient | envelope headroom after essential+transient sums | strict, with the reclaimable carve-out: projected essential+transient sums plus *this* declaration's reclaimable must fit the unscaled envelope. Admitted reclaimable never blocks a transient; a service's own reclaimable baseline does. Bytes that only fit by trimming someone else's cache are declared reclaimable, not transient. |
+
+Refusal is an error value (`AdmissionError`: kind, service name, requested/admitted/capacity
+sizes — names and sizes only) plus one diagnostic (`TESSERA_HEAVY_ADMISSION_REFUSED`) and a
+counter — never a silent start. The composition root maps a refusal to the service's `Failed`
+start outcome through the existing runner semantics; the admission RAII token (`AdmissionToken`)
+frees the admission at stop. A duplicate name refuses (`DuplicateService`): two admissions under
+one name would double-count the resident set. The declaration optionally carries the per-field
+`HeavyBudget` caps, and `ResourceAdmission::make_tracker` builds the service's tracker from
+them, so the caps a service is admitted under and the caps it is enforced under cannot drift.
+Live figures are read from admitted trackers at checkpoints (`totals()`); under pressure only the
+live *reclaimable* figure may fall — essential accounting is verified unmoved (section 7).
+
+The capture reference consumer declares from its pool sizing
+(`CapturePressureHost::memory_declaration`): one slot essential (the in-flight frame), the
+remaining slots reclaimable (idle/queued, exactly what the trim rung releases), one slot
+transient (step staging).
+
 ### 4.1 GPU bytes are charged where the RHI charges
 
 The GPU side of the budget is not a second tally. An exported or imported texture is created
@@ -101,6 +176,13 @@ frees, and the budget check treats a stage that stops reporting as a stage that 
 This is deliberately the honest version of the rule: pretending the framework measured CUDA
 memory would be a worse lie than naming the seam.
 
+A stage that stops reporting *at all* is a stall, and stalls are detected — just not by the
+tracker. `HeavyBudgetTracker` deliberately owns no timer (its reserve path is allocation-free
+and wait-free, and a timer in it would tax every producer); the watchdog is the separate
+`appfw::ProgressWatchdog` component of section 7's closing note, which samples progress stamps
+the stage makes at the same points it reports bytes. The tracker stays timer-free; the watchdog
+is where the silence becomes visible.
+
 ### 4.3 Refusal is a value, a metric, and a diagnostic
 
 - Exceeding any budget returns an error value (`std::expected`, memory-model section 7) to the
@@ -109,7 +191,12 @@ memory would be a worse lie than naming the seam.
   (section 7) is the only retry allowed, mirroring the image cache's evict-and-retry-once.
 - Every refusal increments a counter and emits a structured diagnostic (ADR-022) naming service,
   budget field, requested bytes, live bytes. The diagnostic carries sizes and names only —
-  never payload bytes (section 8).
+  never payload bytes (section 8). As built: the tracker carries the counter and `last_refusal()`
+  (field, requested, live, limit) and invokes its optional refusal hook only for
+  `BudgetExceeded`; the `PressureDetector` formats the one structured line
+  (`TESSERA_HEAVY_PRESSURE`, `LogCategory::Memory`, plus the `heavy.pressure.escalations` metric)
+  once per escalation on the UI thread, since a formatted line allocates and the tracker's
+  reserve path must not.
 - A producer that cannot allocate applies its ring's declared drop policy (section 6) rather
   than blocking or throwing across its thread boundary.
 
@@ -184,6 +271,124 @@ state — so they join the protocol at a different rung rather than being evicte
    producer lease, release GPU memory, keep at most the placeholder. Returning to Visible does
    not silently regrow pools — growth is a budgeted open-time act, repeated explicitly.
 
+As built (`include/tessera/appfw/pressure_registry.hpp`): `PressureRegistry` is the appfw-side
+registry (composition-root borrowed object, bounded capacity, RAII `PressureRegistration`),
+asking sinks largest-live-first with the level passed through. It is a complement to, not a
+replacement for, `rendering::memory::MemoryPressure` (framework caches): the rendering registry
+still owns evict-and-retry-once for allocation failures, this one owns the service ladder, and a
+host under real pressure drives both. The capture reference consumer (`CapturePressureHost`)
+implements rungs 1–3 in accounting form: Advisory trims queued frames, High halves the arena cap
+(shrink-on-return), Critical degrades by stopping the step; `resume()` is the explicit recovery
+(rule 5).
+
+**Detection is automatic** (`appfw::PressureDetector`, section 4.3 above): the OS hint
+(`hal::WindowEventType::MemoryPressure` on the window path, forwarded by `WindowHost` through
+the separate defaulted `LifecycleSink::on_memory_pressure` callback - state only, no frame
+request, no lifecycle semantics - to `Application`'s borrowed detector) carries no level, so the
+detector maps it to Advisory (rule 2's advisory clause); a single `BudgetExceeded` refusal is
+High (rule 2's high clause names a refusal High, so the first refusal is not Advisory); repeated
+refusals inside the window, or a refusal while already High, are Critical; an allocation-failure
+note is Critical. A cooldown bounds escalations to one relieve per level-step, and `tick()`
+de-escalates one rung at a time after a continuous quiet interval below the configured soft
+ceiling (the detector sees the registry total and refusal counts, not per-service percents - the
+refusal itself is the hard signal). Producer-thread signals stage atomics and post one coalesced
+completion; sink callbacks that touch service state never run off the UI thread. The detector is
+appfw-side only by layering: an RHI allocation failure reaches the rendering registry's
+evict-and-retry (the image cache's local rule), and wiring it into this detector needs a layer-0
+seam that does not exist yet - recorded as an open point, not papered over.
+
+**TSX facade** (`tessera.memory_pressure`, builtin manifest): registration of sinks stays
+composition-root C++ work (two `std::function`s over service internals, which TSX cannot
+express), but the detector's read half is genuinely clean as scalars - the committed `level` word
+and the registry `live_bytes` total as observables, plus the explicit `relieve(level)` verb - so
+the manifest registers those three over `PressureDetector`'s cells and `relieve_at`, and a TSX
+component can observe pressure and ask for relief without any registration path. The sink side of
+the protocol remains C++ composition-root work, which is the same boundary the registry header
+states.
+
+### Hang/stall detection and cooperative cancellation
+
+Pressure relief and stall cancellation are different acts by different types: the detector above
+*asks* services to trim (the framework never kills a service for pressure alone, rule 3 rung 4),
+while a stall — work that has stopped making progress — is *cancelled* cooperatively and then
+quarantined. `appfw::ProgressWatchdog` (`include/tessera/appfw/progress_watchdog.hpp`) owns the
+second ladder, per registration, driven by one atomic progress stamp any thread can bump
+(`note_progress()` / `note_progress(units)`; producers never read a clock):
+
+1. silence past the registration's `stall_threshold_seconds` -> **Suspected**: one diagnostic
+   (`TESSERA_HEAVY_STALL`, names/ages/sizes only) and a counter;
+2. still silent after `grace_seconds` -> **cooperative cancel**: the registration's cancel action
+   plus its linked `CancellationSource` cancelled with `CancelReason::Watchdog` (a distinct
+   enumerator appended to `runtime::CancelReason`: `Timeout` is a caller-set deadline, and the
+   reason a post-mortem reads first should say the work stalled, not that a deadline expired);
+3. still unfinished after `stop_grace_seconds` -> **Abandoned**: diagnostic + counter, and the
+   registration stays accounted — quarantine, meaning the service is reported abandoned while
+   its core/leases/scope slot stay alive until actual exit (the `ServiceThread`/scope rule).
+
+Progress at any rung resets the episode; the cancel fires once per episode. A registration may
+pause its expectation (`IdlePaused` — a capture thread legitimately blocked on its ring must not
+false-positive) or finish via a predicate; resumption re-bases the clock, so a resumed producer
+gets a full threshold. Driving is explicit `pump(now)` (deterministic tests) or one shared
+periodic timer that only posts to the completion queue, the `live_service` silence-watchdog
+shape. The watchdog never force-kills: a native thread inside a vendor call cannot be safely
+unwound in-process, so Abandoned quarantines (late completions dropped by generation; pool slots
+reusable only after actual exit or epoch teardown). If the UI thread itself blocks, no
+same-thread timer fires — the detectable signal there is a loop-tick heartbeat stamp age, read by
+a separate host; production policy is DiagnoseOnly/CancelHeavyWork, never auto-abort.
+
+Reference consumer: `CapturePipelineService` stamps `note_progress(processed)` per step and
+idle-pauses while its compute loop parks; the watchdog's cooperative cancel reaches it through
+its existing `request_thread_stop()` stop path (the interim `std::thread` has no `StopToken`
+yet). Sink relieve callbacks stay under their existing contract — bounded and non-blocking: a
+hanging sink stalls the UI tick that runs it, and the watchdog reports it at the next tick, it
+cannot preempt it. Section 4.2's watchdog wording is the tracker-side half of this paragraph:
+the tracker owns no timer; this component is the timer.
+
+### Reclaim priority (P0–P4), stop-at-sufficient, and hysteresis recovery
+
+How hard the pressure is (`PressureLevel`) and what may be touched (`ReclaimPriority`) are
+**orthogonal axes**; neither collapses into the other, and a third axis (stall state, above) is
+unrelated to both. Priority is a service-level declaration at sink registration
+(`PressureSink::priority`, mirrored on the admission declaration), never a sink-improvised
+choice: the registry reads level × priority through one total matrix
+(`reclaim_rung_for` in `pressure_registry.hpp`) and grants the sink a *rung*, not the raw level:
+
+| Priority | Advisory | High | Critical |
+|---|---|---|---|
+| P0 never reclaim | — | — | — |
+| P1 caches only | CacheTrim | CacheTrim | CacheTrim |
+| P2 reduce buffers | CacheTrim | BufferShrink | BufferShrink |
+| P3 pause + release large | CacheTrim | PauseAndRelease | PauseAndRelease |
+| P4 unload iff restartable | CacheTrim | PauseAndRelease, then Unload (2nd pass) | Unload (1st pass) |
+
+P0 sinks are never invoked at any level (their bytes count in totals/headroom, never as a
+source). P4 requires the explicit `restartable` opt-in — P4 without it is invalid at
+registration and admission; a non-restartable service declares P3 as its ceiling. The one
+asymmetry (P4/High unloading only on a second pass) is deliberate: unload is the most
+destructive rung, so at High it is earned by an exhausted first pass; at Critical the device
+cannot continue allocating, so waiting would only prolong the failure. Within a pass the order
+is priority ascending (least destructive first), then **largest reclaimable** first (the
+`live_reclaimable_bytes` query, not total live — the pre-priority largest-live rule refined).
+**Stop-at-sufficient:** `relieve(level, needed_bytes)` stops asking once released >= needed
+(the admission manager/detector computes the episode's need); later sinks are simply not asked,
+and `PressureRelief::{sinks_asked, sinks_total, stopped_early}` say so honestly. The
+ask-everyone `relieve(level)` wrapper (need = ∞) keeps the old behaviour for callers that have
+no need figure. Essential bytes are never reclaimable at any priority; admission verifies live
+essential accounting is unmoved after a relieve. A P3 `PauseAndRelease` is **not** cancellation:
+the workload pauses and drops its progress expectation (watchdog idle mode), so a pressure
+pause never reads as a stall; a P4 `Unload` stops the service through the owner's stop path
+(`required=false`, restartable only).
+
+**Hysteresis recovery** (`PressureDetector`): the committed state machine
+Normal → Advisory → High → Critical (by the escalation table above) steps down **one rung per
+full quiet interval**, and only when both hold continuously for `deescalation_quiet_seconds`:
+(a) pressure signals absent (no hint, refusal, or alloc failure), and (b) headroom sufficient
+(total live <= `normal_ceiling_live_bytes`). One rung per interval, not all the way to Normal,
+so a recovering service does not collapse the ladder in one tick and re-escalate on the next
+burst. A relieved-and-allocating flap therefore stays elevated until the interval runs; a
+headroom-short resident set stays elevated however long the quiet runs. Every transition is
+counted (`transitions()`/`deescalations()`) with one diagnostic.
+
 ## 8. Cross-thread and bridge rules for large buffers
 
 Restated from memory-model section 6 and [ADR-024](../../decisions/ADR-024-native-first-boundaries.md)
@@ -209,32 +414,46 @@ them rather than inventing new ones:
 - **Allocation-counter steady state:** after warm-up, a running pipeline allocates zero on every
   producer/compute path, proven with the observable test's allocation counter shape
   (`appfw_observable_*`, memory-model section 10) — extended to the fake device pipeline.
+  **Landed** for the tracker, the registry's `relieve`, and the budgeted capture step
+  (`tests/unit/heavy_memory_allocation.cpp`).
 - **Lease accounting:** `outstanding_leases` returns to zero on clean stop, on device loss at a
   scripted frame, and on `Abandoned` (a stuck thread marks the service abandoned; its leases'
   pool core stays alive and late returns are dropped, never double-returned — compute-dataflow
   4.2 rule 2). A leak is a counter that refuses to reach zero.
+  **Landed** for clean stop and the drop/close paths (`capture_pressure_host_tests.cpp`,
+  `heavy_budget_tests.cpp`); device-loss-at-a-scripted-frame and `Abandoned` for a *budgeted*
+  pipeline ride the capture contract suite's existing cases and are not re-asserted here.
 - **Budget refusal:** a pool one slot short of the request refuses with the error value, the
   metric, and the diagnostic — and the pipeline keeps running on its drop policy.
+  **Landed** as value + `allocations_rejected` counter + `last_refusal()` (+ the pipeline's
+  `budget_exceeded` error code) + the detector's one `TESSERA_HEAVY_PRESSURE` line and
+  `heavy.pressure.escalations` metric per escalation (`pressure_detector_tests.cpp` asserts
+  exactly one record, names/sizes only).
 - **Pressure response with fake pools:** a fake pool/service registers with the pressure seam;
   raising the level walks the ladder (trim → shrink-on-return → stage degrade) and asserts each
   rung's counter; in-flight leases survive every rung untouched.
+  **Landed** (`pressure_registry_tests.cpp` fake pool + `capture_pressure_host_tests.cpp` ladder).
 - **ASan/TSan:** the ring/pool code runs under the sanitizer lanes (memory-model section 10);
   the SPSC steady state is lock-free by construction and TSan is how that stays true.
+  The tracker is atomic-only (no locks, no shared mutable state beyond the refusal diagnostic);
+  sanitizer-lane coverage follows the existing lanes, not a new gate in this slice.
 
 ## 10. Enforcement status and open questions
 
 Held by review until the primitives land: lease move-only typing, by-construction depth checks,
 and the no-copy ring element are type- and test-enforced in the slots themselves; budget refusal
-is review-held until the counter tests of section 9 exist. This table is the honesty record
-memory-model section 11 requires of its companions.
+is now test-held (section 9). This table is the honesty record memory-model section 11 requires
+of its companions.
 
 | Rule | Held by |
 |---|---|
-| No payload copy across threads | review + `copies_per_frame` counter (to be asserted in pipeline tests) |
+| No payload copy across threads | review + `copies_per_frame` counter (recorded by `HeavyBudgetTracker::note_copies`; detection at stage call sites is the stage's, not asserted in pipeline tests yet) |
 | Release by completion, never wait | review; retirement machinery exists for RHI resources (memory-model section 11) |
-| Budget refusal as value + metric + diagnostic | review until section 9 tests land |
-| Pressure ladder never touches in-flight | review; the `evict_idle` rule it mirrors is test-held for caches |
-| Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction |
+| Budget refusal as value + metric + diagnostic | `appfw_heavy_memory` (value + counter + `last_refusal()` + one detector diagnostic per escalation) |
+| Automatic pressure detection (hint/refusal/alloc-failure -> level) | `appfw_heavy_memory` (escalation table, cooldown, queue marshalling, de-escalation); the OS hint path end to end in `os_event` + `appfw_lifecycle` |
+| Stall watchdog (suspect -> cooperative cancel -> quarantine) | `appfw_heavy_memory` (`progress_watchdog_tests` ladder, idle honesty, stuck-`ServiceThread` quarantine + scope-slot accounting); capture consumer in `appfw_capture` |
+| Pressure ladder never touches in-flight | `appfw_heavy_memory` (fake-pool + capture-host ladder); the `evict_idle` rule it mirrors is test-held for caches |
+| Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction; the refusal record carries sizes and names only |
 
 Open questions (owner-review items, not decided here):
 
@@ -245,3 +464,14 @@ Open questions (owner-review items, not decided here):
 - The exact `PressureLevel` thresholds against `HeapBudgets`: driver budgets are advisory and
   machine-dependent, so a level definition that is portable may have to key on the service's own
   declared budget and treat heap figures as corroboration only.
+- RHI-side allocation-failure wiring into the appfw detector: rendering cannot name appfw, so an
+  evict-and-retry failure in a framework cache escalates only the rendering registry today. A
+  layer-0 seam (a failure value a host forwards to `note_allocation_failure()`) is the honest
+  shape; until it exists the detector's allocation-failure input is the appfw layer's own notes.
+- OS-hint level granularity: the taxonomy's `MemoryPressure` carries no level, so every hint is
+  Advisory however severe the platform meant it. A future taxonomy revision with a level would
+  let the detector map moderate/severe hints to High/Critical directly.
+- UI-thread stall observability: the watchdog cannot fire from inside a blocked UI thread. The
+  loop-tick heartbeat stamp (a separate host comparing stamp age) is the designed signal; wiring
+  it into the window driver is a follow-up, as is any question of process-level response beyond
+  DiagnoseOnly/CancelHeavyWork.
