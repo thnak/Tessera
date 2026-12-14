@@ -99,9 +99,8 @@ ElementSceneHost::register_element(ui::Node& node, const ElementRegistry& regist
     return update(node, props, frame);
 }
 
-std::expected<void, ui::boundary::Error> ElementSceneHost::update(ui::Node& node,
-                                                                  const PropertyBag& props,
-                                                                  const FrameInfo& frame) {
+std::expected<void, ui::boundary::Error>
+ElementSceneHost::update(ui::Node& node, const PropertyBag& props, const FrameInfo& frame) {
     Entry* entry = find(node);
     if (entry == nullptr) {
         return std::unexpected(no_element("update"));
@@ -134,9 +133,8 @@ std::expected<void, ui::boundary::Error> ElementSceneHost::resize(ui::Node& node
 }
 
 std::expected<void, ui::boundary::Error> ElementSceneHost::detach(ui::Node& node) {
-    const auto found =
-        std::find_if(entries_.begin(), entries_.end(),
-                     [&node](const Entry& entry) { return entry.node == &node; });
+    const auto found = std::find_if(entries_.begin(), entries_.end(),
+                                    [&node](const Entry& entry) { return entry.node == &node; });
     if (found == entries_.end()) {
         return {}; // idempotent: nothing hosted, nothing to detach
     }

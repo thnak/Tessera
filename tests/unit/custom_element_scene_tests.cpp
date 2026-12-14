@@ -10,8 +10,8 @@ void test_register_attach() {
     std::vector<std::string> log;
     ui::Node node(1);
     set_box(node, 200.0f, 100.0f);
-    const auto registered = fix.bridge.register_element(
-        node, fix.registry, fix.gauge, gauge_props(0.5), fix.frame());
+    const auto registered =
+        fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5), fix.frame());
     expect(registered.has_value(), "register succeeds");
     expect(fix.bridge.hosts(node), "node hosted after register");
     expect(fix.bridge.size() == 1, "one entry after register");
@@ -46,8 +46,8 @@ void test_register_unknown_id() {
     set_box(node, 10.0f, 10.0f);
     element::ElementManifest missing = gauge_manifest();
     missing.id = "Nope";
-    const auto registered = fix.bridge.register_element(node, fix.registry, missing,
-                                                        gauge_props(0.5), fix.frame());
+    const auto registered =
+        fix.bridge.register_element(node, fix.registry, missing, gauge_props(0.5), fix.frame());
     expect(!registered.has_value(), "unknown id rejected");
     expect(registered.error().code == "TESSERA_ELEMENT_UNKNOWN_ID", "unknown-id code");
     expect(!fix.bridge.hosts(node), "failed register hosts nothing");
@@ -61,10 +61,10 @@ void test_update_forwards_facts() {
     Fixture fix;
     ui::Node node(4);
     set_box(node, 320.0f, 240.0f);
-    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.25),
-                                       fix.frame())
-               .has_value(),
-           "register ok");
+    expect(
+        fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.25), fix.frame())
+            .has_value(),
+        "register ok");
     RecordingElement* created = fix.last_created();
     expect(created != nullptr, "instance created");
     if (created == nullptr) {
@@ -95,8 +95,7 @@ void test_update_forwards_facts() {
 
     ui::Node plain(5);
     const auto no_element = fix.bridge.update(plain, gauge_props(0.5), fix.frame());
-    expect(!no_element.has_value() &&
-               no_element.error().code == "TESSERA_ELEMENT_SCENE_NO_ELEMENT",
+    expect(!no_element.has_value() && no_element.error().code == "TESSERA_ELEMENT_SCENE_NO_ELEMENT",
            "update on a plain node is the scene no-element code");
 }
 
@@ -107,8 +106,7 @@ void test_resize_only_on_change() {
     Fixture fix;
     ui::Node node(6);
     set_box(node, 200.0f, 100.0f);
-    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5),
-                                       fix.frame())
+    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5), fix.frame())
                .has_value(),
            "register ok");
     RecordingElement* created = fix.last_created();
@@ -135,8 +133,7 @@ void test_resize_only_on_change() {
 
     ui::Node plain(7);
     const auto no_element = fix.bridge.resize(plain, 1.0f);
-    expect(!no_element.has_value() &&
-               no_element.error().code == "TESSERA_ELEMENT_SCENE_NO_ELEMENT",
+    expect(!no_element.has_value() && no_element.error().code == "TESSERA_ELEMENT_SCENE_NO_ELEMENT",
            "resize on a plain node is the scene no-element code");
 }
 
@@ -148,8 +145,7 @@ void test_keyed_reattach() {
     std::vector<std::string> log;
     ui::Node node(8);
     set_box(node, 120.0f, 80.0f);
-    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5),
-                                       fix.frame())
+    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5), fix.frame())
                .has_value(),
            "register Gauge ok");
     RecordingElement* gauge_instance = fix.last_created();
@@ -158,8 +154,7 @@ void test_keyed_reattach() {
         return;
     }
     gauge_instance->log = &log;
-    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.6),
-                                       fix.frame())
+    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.6), fix.frame())
                .has_value(),
            "same-id register is an update");
     expect(fix.last_created() == gauge_instance, "same id keeps the instance");
@@ -168,8 +163,7 @@ void test_keyed_reattach() {
     expect(fix.bridge.size() == 1, "still one entry");
 
     const std::size_t created_before = g_created.size();
-    expect(fix.bridge.register_element(node, fix.registry, fix.meter, gauge_props(0.2),
-                                       fix.frame())
+    expect(fix.bridge.register_element(node, fix.registry, fix.meter, gauge_props(0.2), fix.frame())
                .has_value(),
            "different-id register re-attaches");
     RecordingElement* meter_instance = fix.last_created();
@@ -198,8 +192,7 @@ void test_detach_exactly_once_and_teardown() {
     std::vector<std::string> log;
     ui::Node node(9);
     set_box(node, 50.0f, 50.0f);
-    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5),
-                                       fix.frame())
+    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5), fix.frame())
                .has_value(),
            "register ok");
     RecordingElement* created = fix.last_created();
@@ -219,10 +212,11 @@ void test_detach_exactly_once_and_teardown() {
     set_box(survivor, 40.0f, 40.0f);
     {
         element::ElementSceneHost scoped;
-        expect(scoped.register_element(survivor, fix.registry, fix.gauge, gauge_props(0.5),
-                                       fix.frame())
-                   .has_value(),
-               "scoped register ok");
+        expect(
+            scoped
+                .register_element(survivor, fix.registry, fix.gauge, gauge_props(0.5), fix.frame())
+                .has_value(),
+            "scoped register ok");
         RecordingElement* scoped_element = fix.last_created();
         expect(scoped_element != nullptr, "scoped instance created");
         if (scoped_element != nullptr) {
@@ -248,8 +242,7 @@ void test_park_and_disabled() {
     std::vector<std::string> log;
     ui::Node node(11);
     set_box(node, 90.0f, 60.0f);
-    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5),
-                                       fix.frame())
+    expect(fix.bridge.register_element(node, fix.registry, fix.gauge, gauge_props(0.5), fix.frame())
                .has_value(),
            "register ok");
     RecordingElement* created = fix.last_created();

@@ -84,9 +84,8 @@ public:
     // schema-validates the bag). No entry -> `TESSERA_ELEMENT_SCENE_NO_ELEMENT`; a parked or
     // disabled element answers with the `ElementHost`'s own code, never a throw. Marks damaged
     // only on success. Allocation-free beyond the bag copy the host already makes.
-    [[nodiscard]] std::expected<void, ui::boundary::Error> update(ui::Node& node,
-                                                                  const PropertyBag& props,
-                                                                  const FrameInfo& frame);
+    [[nodiscard]] std::expected<void, ui::boundary::Error>
+    update(ui::Node& node, const PropertyBag& props, const FrameInfo& frame);
 
     // Forwards `on_resize` iff the pixel extent (logical box x scale) changed since the entry's
     // last send; an unchanged extent is a success no-op. Zero extent is legal (§5). Parked/
