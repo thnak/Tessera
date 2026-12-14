@@ -352,8 +352,7 @@ void test_cross_file_outlet_context_lowers() {
 // push and pop on the one identity. The provider value (here the record literal `{ id: "a", ... }`)
 // reaches the reader; only a provider-less read falls back to the synthesized zero default.
 void test_cross_file_outlet_context_converges_on_canonical_name() {
-    const CrossFileLowered lowered(cross_file_declaring(),
-                                   cross_file_reader("Row as R", "Row as R"));
+    const CrossFileLowered lowered(cross_file_declaring(), cross_file_reader("R", "Row as R"));
     check(lowered.nav != nullptr, "an `as`-aliased imported type lowers");
     if (lowered.nav == nullptr || !lowered.cross.result) {
         return;

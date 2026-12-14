@@ -31,6 +31,7 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_hook.cpp
     src/hook_expansion.cpp
     src/shim_expansion.cpp
+    src/shim_import_bindings.cpp
     src/shim_store.cpp
     src/shim_store_rewrite.cpp
     src/shim_i18n.cpp

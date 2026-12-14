@@ -126,7 +126,7 @@ struct Lowered {
 struct CrossFileOutlet {
     CrossFileOutlet(std::string declaring, std::string reader)
         : decl(std::move(declaring), std::string("ui/types.tsx"), false),
-          read(std::move(reader), std::string("ui/screen.tsx"), true) {}
+          read(std::move(reader), std::string("ui/screen.tsx"), false) {}
     CrossFileOutlet(const CrossFileOutlet&) = delete;
     CrossFileOutlet& operator=(const CrossFileOutlet&) = delete;
 
