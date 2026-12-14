@@ -2,6 +2,7 @@
 
 #include "tessera/ui/canvas/canvas_host.hpp"
 #include "tessera/ui/dirty.hpp"
+#include "tessera/ui/paint/texture_draw.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
@@ -29,6 +30,7 @@ CanvasHost::~CanvasHost() {
         remove_pointer_forwarding(entry);
         entry.surface->host_ = nullptr;
         entry.surface->node_ = nullptr;
+        entry.surface->has_bounds_ = false; // a re-registration is a first paint again
         entry.node->mark_dirty(kRepaint);
     }
     entries_.clear();
@@ -84,6 +86,7 @@ void CanvasHost::detach(const Node& node) {
     remove_pointer_forwarding(*found);
     surface->host_ = nullptr;
     surface->node_ = nullptr;
+    surface->has_bounds_ = false; // a re-registration is a first paint again
     found->node->mark_dirty(kRepaint);
     entries_.erase(found);
 }
@@ -99,6 +102,7 @@ void CanvasHost::detach_surface(const CanvasSurface& surface) noexcept {
     remove_pointer_forwarding(*found);
     const_cast<CanvasSurface&>(surface).host_ = nullptr;
     const_cast<CanvasSurface&>(surface).node_ = nullptr;
+    const_cast<CanvasSurface&>(surface).has_bounds_ = false; // a re-registration re-fires resize
     const_cast<CanvasSurface&>(surface).note_invalidate();
     found->node->mark_dirty(kRepaint);
     entries_.erase(found);
@@ -165,7 +169,41 @@ void CanvasHost::paint_node_content(const Node& node, const rendering::rhi::Rect
     surface.painting_ = true;
     surface.note_paint();
     const CanvasDrawContext context{border_box, opacity * entry->opacity, surface.now_seconds()};
-    surface.draw(sink, context);
+    // Resize feedback (mode (b), issue #1720): the surface learns a new box here, before
+    // `texture_frame` is asked, so it can re-render at the new size synchronously if it
+    // wants (the cheap-getter rule leaves stretch-then-repaint to the owner). Fires on the
+    // first paint and on every change since; a cache-hit paint never reaches this hook, so
+    // it never fires spuriously.
+    const rendering::rhi::Rect& last = surface.last_bounds_;
+    const bool resized = !surface.has_bounds_ || last.x != border_box.x || last.y != border_box.y ||
+                         last.width != border_box.width || last.height != border_box.height;
+    surface.last_bounds_ = border_box;
+    surface.has_bounds_ = true;
+    if (resized) {
+        surface.on_bounds_changed(context);
+    }
+    // Mode precedence (canvas-seam.md section 2): a non-null texture composites INSTEAD of
+    // `draw` (the surface picks its mode for its lifetime, and a device-loss null falls back
+    // to `draw` for that paint). A surface that never presents a texture reaches `draw`
+    // untouched - mode (a) is byte-identical to before mode (b).
+    const CanvasTextureFrame frame = surface.texture_frame(context);
+    if (frame.texture != nullptr) {
+        // One quad over the border box in sink space (the sink scales to device pixels like
+        // every other command; the recorder stores the draw, borrowed pointer and all, under
+        // the #1112 rule). Tint alpha folds the node's effective opacity (context.opacity
+        // already carries node x host opacity); RGB stays white, the texture's own colors.
+        const float alpha = std::clamp(context.opacity, 0.0f, 1.0f);
+        if (alpha > 0.0f) {
+            paint::TextureDraw draw;
+            draw.rect = border_box;
+            draw.texture = frame.texture;
+            draw.uv = frame.uv;
+            draw.tint = {1.0f, 1.0f, 1.0f, alpha};
+            sink.draw_texture(draw);
+        }
+    } else {
+        surface.draw(sink, context);
+    }
     surface.painting_ = false;
 }
 

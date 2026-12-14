@@ -12,7 +12,14 @@
 //   paint       there is exactly one route: this host is a paint::NodePaintHook, so each
 //               surface draws in its node's own paint slot (after background/borders, inside
 //               the overflow clip, before children), recorded into the paint and subtree
-//               caches like any other payload. There is deliberately no overlay route: a
+//               caches like any other payload. Mode (b) (issue #1720) rides the same slot:
+//               a surface whose `texture_frame` yields a texture composites it with one
+//               `PaintSink::draw_texture` over the border box INSTEAD of `draw` (texture
+//               wins; a null texture - mode (a) or device loss - falls back to `draw`). The
+//               recorded quad borrows the texture pointer (the #1112 rule charts live by):
+//               the owner keeps the texture alive until the next invalidate after replacing
+//               it, and a settled surface's cache replay never re-asks `texture_frame`.
+//               There is deliberately no overlay route: a
 //               foreign surface is scene content, and an overlay paint (which draws above
 //               later siblings and overlays) would put it in the wrong layer of the page -
 //               the chart host's overlay route exists for a texture quads hack, not as a
@@ -116,7 +123,15 @@ public:
     // other node, an invisible node, a zero-size box, and a surface with no draw callback.
     // Runs inside the node's overflow clip (paint pass), so clipping is the node's, not the
     // host's; the emission is recorded into the paint caches, which is why a content change
-    // must dirty the node (tick, invalidate, or detach do it).
+    // must dirty the node (tick, invalidate, or detach do it). Mode (b): when the surface's
+    // `texture_frame(context)` yields a texture, one `draw_texture` quad over `border_box`
+    // replaces `draw` for this paint (the frame's uv, tint alpha folded from `opacity`);
+    // on the first paint and whenever the box then differs from the last painted box,
+    // `on_bounds_changed(context)` fires before the texture is asked (resize feedback -
+    // a cache-hit paint runs neither, by construction). There is deliberately no
+    // `restore_textures` helper: device loss is owner-side (recreate, invalidate), the host
+    // never touches device objects, and a null texture is the loss signal (see
+    // canvas_surface.hpp).
     void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box, float opacity,
                             paint::PaintSink& sink) const override;
 

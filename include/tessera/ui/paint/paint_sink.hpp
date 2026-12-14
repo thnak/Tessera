@@ -415,20 +415,23 @@ public:
     virtual void push_transform(const rhi::Mat3& /*transform*/) {}
     virtual void pop_transform() {}
 
-    // Optional text-run hook (default no-op so recording/stub sinks keep compiling). paint_scene
-    // emits a node's text after its background/borders and inside the active clip.
+    // Optional text-run hook (default no-op): emitted like text after background/borders.
     virtual void draw_text(const TextDraw& /*run*/) {}
 
-    // Optional embedded-vector hook (default no-op). Emitted like text: after the node's
-    // background/borders, inside the node's own overflow/scroll clip, before its children, and only
-    // for PaintKind::Vector payloads. Sinks without a vector backend silently skip the draw.
+    // Optional embedded-vector hook (default no-op), emitted like text (after background/
+    // borders, inside the overflow/scroll clip, before children) for PaintKind::Vector
+    // payloads; sinks without a vector backend silently skip the draw.
     virtual void draw_vector(const VectorDraw& /*draw*/) {}
 
-    // Optional raster-image hook (default no-op), same placement/precedence rules as draw_vector
-    // but for PaintKind::Image payloads. Missing/corrupt assets are silent no-ops in real sinks.
+    // Optional raster-image hook (default no-op), same placement rules as draw_vector.
     virtual void draw_image(const ImageDraw& /*draw*/) {}
 
-    // Optional caller-owned texture quad (default no-op; chart surfaces).
+    // Optional caller-owned texture quad (default no-op; chart surfaces, canvas mode (b),
+    // issue #1720). True only when the sink composites the borrowed texture; the default
+    // false is the CPU sink's documented no-op (no RHI texture to sample).
+    [[nodiscard]] virtual bool supports_texture() const {
+        return false;
+    }
     virtual void draw_texture(const TextureDraw& /*draw*/) {}
 
     // Optional vector-path draw (default no-op; issue #1723). A foreign mode-(a) painter emits a
