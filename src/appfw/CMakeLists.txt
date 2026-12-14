@@ -20,7 +20,8 @@ add_library(tessera_appfw_core STATIC
     service_runner_sequence.cpp
     task_scope.cpp
     timer_host.cpp
-    window_registry.cpp)
+    window_registry.cpp
+    service_thread.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -995,6 +996,24 @@ if (TESSERA_BUILD_TESTS)
         tessera_appfw_capture tessera_appfw_permission tessera_scene tessera_runtime)
     tessera_allow_allocator_override(appfw_capture_tests)
     add_test(NAME appfw_capture COMMAND appfw_capture_tests)
+
+    # S1 compute primitives (compute-dataflow section 4.3/4.2/6.2, ADR-102 decision 2): the SPSC
+    # ring, the latest-value mailbox, the service thread and the cross-thread observable
+    # publisher. Deterministic under ManualClock with a hand-drained completion queue; the two
+    # thread-touching suites synchronize on atomics and condition variables, never on sleeps.
+    # The publisher suite links tessera_scene because Observable<T> attaches its ticket to an
+    # UpdateScheduler, the same reason the AF4 observable target links it.
+    add_executable(appfw_compute_primitives_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/compute_primitives_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/spsc_ring_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/latest_mailbox_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/service_thread_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/observable_publisher_tests.cpp)
+    target_include_directories(appfw_compute_primitives_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_compute_primitives_tests PRIVATE
+        tessera_appfw_core tessera_scene tessera_runtime)
+    add_test(NAME appfw_compute_primitives COMMAND appfw_compute_primitives_tests)
 endif()
 
 if (TESSERA_APPFW_SQLITE)
