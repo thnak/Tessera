@@ -301,22 +301,21 @@ VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
                                         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, format);
             // The resolve image is what readback, region copies and a sampled bind observe (RHI
             // 1.3), so it needs SAMPLED alongside the color/transfer usage it already had.
-            resolve_image = create_image(VK_SAMPLE_COUNT_1_BIT,
-                                         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-                                             VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                                             VK_IMAGE_USAGE_SAMPLED_BIT,
-                                         format);
+            resolve_image =
+                create_image(VK_SAMPLE_COUNT_1_BIT,
+                             VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+                                 VK_IMAGE_USAGE_SAMPLED_BIT,
+                             format);
         } else {
             // TRANSFER_SRC: readback/resample source. TRANSFER_DST: destination of
             // CommandList::copy_target_region, the isolated-layer seam (issue #242), which leaves
             // the target readable in TRANSFER_SRC again. SAMPLED: the RHI 1.3 sampled view
             // (CommandList::bind_sampled_target) the glass composite reads a pooled target through.
-            render_image = create_image(VK_SAMPLE_COUNT_1_BIT,
-                                        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-                                            VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                                            VK_IMAGE_USAGE_TRANSFER_DST_BIT |
-                                            VK_IMAGE_USAGE_SAMPLED_BIT,
-                                        format);
+            render_image =
+                create_image(VK_SAMPLE_COUNT_1_BIT,
+                             VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+                                 VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+                             format);
         }
         if (desc.depth_attachment) {
             // The owned depth image (RHI 1.28): D32_SFLOAT at the target's sample count, beside
@@ -331,8 +330,7 @@ VulkanDevice::create_render_target(const rhi::RenderTargetDesc& desc) {
             resolve_view = create_view(resolve_image.image, format, VK_IMAGE_ASPECT_COLOR_BIT);
         }
         if (depth_image.image != VK_NULL_HANDLE) {
-            depth_view =
-                create_view(depth_image.image, depth_format, VK_IMAGE_ASPECT_DEPTH_BIT);
+            depth_view = create_view(depth_image.image, depth_format, VK_IMAGE_ASPECT_DEPTH_BIT);
         }
 
         // The target owns images/views from here.

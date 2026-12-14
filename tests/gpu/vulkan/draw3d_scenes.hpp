@@ -70,11 +70,12 @@ struct Scene {
     for (std::size_t face = 0; face < faces.size(); ++face) {
         const std::uint32_t base = static_cast<std::uint32_t>(scene.vertices.size());
         for (const auto& corner : faces[face]) {
-            scene.vertices.push_back(ProbeVertex{
-                {corner[0], corner[1], corner[2]},
-                {colors[face][0], colors[face][1], colors[face][2], colors[face][3]}});
+            scene.vertices.push_back(
+                ProbeVertex{{corner[0], corner[1], corner[2]},
+                            {colors[face][0], colors[face][1], colors[face][2], colors[face][3]}});
         }
-        scene.indices.insert(scene.indices.end(), {base, base + 1, base + 2, base, base + 2, base + 3});
+        scene.indices.insert(scene.indices.end(),
+                             {base, base + 1, base + 2, base, base + 2, base + 3});
     }
     return scene;
 }

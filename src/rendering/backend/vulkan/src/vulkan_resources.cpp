@@ -165,9 +165,9 @@ VulkanRenderTarget::~VulkanRenderTarget() {
         return;
     }
     if (owner_ != nullptr) {
-        const std::int64_t target_size = render_target_bytes(extent_, format_, sample_count_) +
-                                         (has_depth_ ? depth_target_bytes(extent_, sample_count_)
-                                                   : 0);
+        const std::int64_t target_size =
+            render_target_bytes(extent_, format_, sample_count_) +
+            (has_depth_ ? depth_target_bytes(extent_, sample_count_) : 0);
         owner_->account_image(-target_size, epoch_);
         owner_->account_category(rhi::MemoryCategory::RenderTarget, -target_size, epoch_);
     }

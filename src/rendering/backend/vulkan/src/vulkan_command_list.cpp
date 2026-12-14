@@ -166,9 +166,9 @@ void VulkanCommandList::begin_render_pass(const rhi::RenderTarget& target,
         depth_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
         depth_attachment.imageView = vulkan_target->depth_view();
         depth_attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-        depth_attachment.loadOp =
-            desc.load_op == rhi::LoadOp::Clear ? VK_ATTACHMENT_LOAD_OP_CLEAR
-                                               : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        depth_attachment.loadOp = desc.load_op == rhi::LoadOp::Clear
+                                      ? VK_ATTACHMENT_LOAD_OP_CLEAR
+                                      : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         // Depth is never read back in V1, so it is discarded like the multisample color image.
         depth_attachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
         depth_attachment.clearValue.depthStencil.depth = desc.depth_clear;

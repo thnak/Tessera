@@ -5,6 +5,8 @@
 // Internal Vulkan device definition, included at the end of vulkan_internal.hpp (which supplies the
 // RHI wrapper classes, CommandResources, and InjectedDeviceFault). Do not include it directly.
 
+#include "vulkan_pipeline_wrapper.hpp"
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -13,8 +15,6 @@
 #include <functional>
 #include <memory>
 #include <vector>
-
-#include "vulkan_pipeline_wrapper.hpp"
 
 namespace tessera::rendering::vulkan {
 

@@ -75,8 +75,7 @@ bool write_file(const std::string& path, std::string_view bytes) {
 
 bool pixel_is(const std::vector<std::uint8_t>& pixels, std::uint32_t size, std::uint32_t x,
               std::uint32_t y, const std::array<std::uint8_t, 4>& expected) {
-    const std::size_t offset =
-        (static_cast<std::size_t>(y) * size + x) * 4U;
+    const std::size_t offset = (static_cast<std::size_t>(y) * size + x) * 4U;
     return pixels[offset] == expected[0] && pixels[offset + 1] == expected[1] &&
            pixels[offset + 2] == expected[2] && pixels[offset + 3] == expected[3];
 }
@@ -112,7 +111,7 @@ void compare_or_update(const std::string& name, const std::vector<std::uint8_t>&
     }
     const std::vector<std::uint8_t> bytes = read_file(file);
     if (!expect(!bytes.empty(), name + ": the committed golden exists (" + file +
-                                     "); regenerate with --update-goldens on a software device")) {
+                                    "); regenerate with --update-goldens on a software device")) {
         return;
     }
     const auto baseline = tessera::harness::decode_png(bytes);
@@ -120,8 +119,8 @@ void compare_or_update(const std::string& name, const std::vector<std::uint8_t>&
                 name + ": the golden decodes and has the scene extent")) {
         return;
     }
-    const auto result =
-        tessera::harness::compare_images(CompareMode::Golden, frame, &*baseline, ComparePolicy{0, 0.0});
+    const auto result = tessera::harness::compare_images(CompareMode::Golden, frame, &*baseline,
+                                                         ComparePolicy{0, 0.0});
     if (!expect(result.passed(), name + ": bit-identical to the golden")) {
         tessera::testing::err() << "draw3d_golden: " << name
                                 << " mismatched=" << result.diff.mismatched
@@ -155,9 +154,8 @@ int main(int argc, char** argv) {
     }
     const auto info = tessera::rendering::vulkan::device_info(*device);
     if (!info || !info->software()) {
-        tessera::testing::out()
-            << "draw3d_golden: skipped (no software Vulkan device on this host"
-            << (info ? ": " + info->describe() : std::string()) << ")\n";
+        tessera::testing::out() << "draw3d_golden: skipped (no software Vulkan device on this host"
+                                << (info ? ": " + info->describe() : std::string()) << ")\n";
         return 0;
     }
     tessera::testing::out() << "draw3d_golden: device " << info->describe() << "\n";
@@ -208,7 +206,8 @@ int main(int argc, char** argv) {
         expect(count_pixels(order_a, kBlue) > 100, "quads: the far (blue) frame is visible");
         compare_or_update("depth_order", order_a, kSize, update_goldens);
 
-        // --- MSAA: the 4x image differs from 1x only on edge pixels --------------------------------
+        // --- MSAA: the 4x image differs from 1x only on edge pixels
+        // --------------------------------
         const scenes::Scene rotated = scenes::make_rotated_cube();
         const std::vector<std::uint8_t> msaa1 =
             scenes::render_scenes(*device, {&rotated}, 1, kSize);
@@ -243,7 +242,8 @@ int main(int argc, char** argv) {
                 for (std::int32_t dx = -1; dx <= 1; ++dx) {
                     const std::size_t at =
                         (static_cast<std::size_t>(static_cast<std::int32_t>(y) + dy) * kSize +
-                         static_cast<std::size_t>(static_cast<std::int32_t>(x) + dx)) * 4U;
+                         static_cast<std::size_t>(static_cast<std::int32_t>(x) + dx)) *
+                        4U;
                     for (std::size_t channel = 0; channel < 4; ++channel) {
                         if (image[at + channel] != image[centre + channel]) {
                             return false;

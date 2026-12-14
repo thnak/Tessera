@@ -33,9 +33,8 @@ namespace rhi = tessera::rendering::rhi;
 }
 
 // A render target descriptor for a `size`x`size` depth target with an opaque black clear.
-[[nodiscard]] inline rhi::RenderTargetDesc scene_target_desc(std::uint32_t sample_count,
-                                                             std::uint32_t size,
-                                                             float depth_clear = 1.0F) {
+[[nodiscard]] inline rhi::RenderTargetDesc
+scene_target_desc(std::uint32_t sample_count, std::uint32_t size, float depth_clear = 1.0F) {
     rhi::RenderTargetDesc desc;
     desc.extent = {size, size};
     desc.format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -59,21 +58,19 @@ struct UploadedScene {
     UploadedScene uploaded;
     uploaded.vertices = device.create_buffer(
         {scene.vertices.size() * sizeof(ProbeVertex), rhi::BufferUsage::Vertex});
-    uploaded.vertices->write(scene.vertices.data(),
-                             scene.vertices.size() * sizeof(ProbeVertex));
+    uploaded.vertices->write(scene.vertices.data(), scene.vertices.size() * sizeof(ProbeVertex));
     uploaded.indices = device.create_buffer(
         {scene.indices.size() * sizeof(std::uint32_t), rhi::BufferUsage::Index});
-    uploaded.indices->write(scene.indices.data(),
-                            scene.indices.size() * sizeof(std::uint32_t));
+    uploaded.indices->write(scene.indices.data(), scene.indices.size() * sizeof(std::uint32_t));
     uploaded.index_count = static_cast<std::uint32_t>(scene.indices.size());
     return uploaded;
 }
 
 // Renders `scenes` (in order) into a fresh depth target and returns the resolved RGBA pixels.
 // `size` is the square target extent; the probe pipeline is created for `sample_count`.
-[[nodiscard]] inline std::vector<std::uint8_t> render_scenes(
-    rhi::Device& device, const std::vector<const Scene*>& scenes, std::uint32_t sample_count,
-    std::uint32_t size) {
+[[nodiscard]] inline std::vector<std::uint8_t>
+render_scenes(rhi::Device& device, const std::vector<const Scene*>& scenes,
+              std::uint32_t sample_count, std::uint32_t size) {
     const rhi::RenderTargetDesc target_desc = scene_target_desc(sample_count, size);
     const auto target = device.create_render_target(target_desc);
     const auto pipeline = device.create_pipeline(probe_pipeline_desc(sample_count));
@@ -89,8 +86,8 @@ struct UploadedScene {
     const auto commands = device.create_command_list();
     commands->begin_render_pass(*target, target_desc);
     commands->bind_pipeline(*pipeline);
-    commands->set_viewport(rhi::Viewport{0.0F, 0.0F, static_cast<float>(size),
-                                         static_cast<float>(size), 0.0F, 1.0F});
+    commands->set_viewport(
+        rhi::Viewport{0.0F, 0.0F, static_cast<float>(size), static_cast<float>(size), 0.0F, 1.0F});
     commands->set_scissor(rhi::Scissor{0, 0, size, size});
     const Mat4 view_projection = scene_view_projection();
     commands->push_constants(view_projection.m.data(),

@@ -91,8 +91,7 @@ int main() {
     }
 
     // --- Rule 1/5 creation validation: malformed is invalid_argument, before support ------------
-    expect(throws_invalid(
-               [&] { (void)device->create_render_target(depth_desc(1, 1.5F)); }),
+    expect(throws_invalid([&] { (void)device->create_render_target(depth_desc(1, 1.5F)); }),
            "depth_clear outside [0, 1] must be invalid_argument");
     rhi::RenderTargetDesc bad_format = depth_desc(1);
     bad_format.format = rhi::TextureFormat::Depth32Float;
@@ -144,8 +143,7 @@ int main() {
         commands->set_viewport(rhi::Viewport{0.0F, 0.0F, 64.0F, 64.0F, 0.0F, 1.0F});
         commands->set_scissor(rhi::Scissor{0, 0, 64, 64});
         const scenes::Mat4 identity = scenes::Mat4::identity();
-        commands->push_constants(identity.m.data(),
-                                 static_cast<std::uint32_t>(sizeof(identity.m)));
+        commands->push_constants(identity.m.data(), static_cast<std::uint32_t>(sizeof(identity.m)));
     };
     rhi::RenderTargetDesc plain_desc;
     plain_desc.extent = {64, 64};
@@ -169,15 +167,14 @@ int main() {
            "first_index + index_count past the buffer must be invalid_argument");
     commands->end_render_pass();
 
-    const auto vertex_buffer =
-        device->create_buffer(rhi::BufferDesc{64, rhi::BufferUsage::Vertex});
+    const auto vertex_buffer = device->create_buffer(rhi::BufferDesc{64, rhi::BufferUsage::Vertex});
     expect(throws_invalid(
                [&] { commands->bind_index_buffer(*vertex_buffer, rhi::IndexType::UInt32); }),
            "a non-Index buffer must be invalid_argument");
     const auto short_buffer = device->create_buffer(rhi::BufferDesc{10, rhi::BufferUsage::Index});
-    expect(throws_invalid(
-               [&] { commands->bind_index_buffer(*short_buffer, rhi::IndexType::UInt32); }),
-           "an index buffer not a multiple of the index size must be invalid_argument");
+    expect(
+        throws_invalid([&] { commands->bind_index_buffer(*short_buffer, rhi::IndexType::UInt32); }),
+        "an index buffer not a multiple of the index size must be invalid_argument");
 
     // Rule 5 pass half: Load is not valid for depth (the null backend's rule, on Vulkan too).
     rhi::RenderTargetDesc load_depth = depth1;

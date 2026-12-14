@@ -21,8 +21,8 @@ constexpr VkFormatFeatureFlags kDepthAttachmentFeatures =
 // Whether `format` supports `samples` as a `usage` image (same query supports_sample_count makes
 // for color). A device that cannot prove the joint support answers false, so the capability stays
 // honest instead of optimistic.
-bool image_supports_samples(VkPhysicalDevice physical_device, VkFormat format, VkImageUsageFlags usage,
-                            VkSampleCountFlagBits samples) {
+bool image_supports_samples(VkPhysicalDevice physical_device, VkFormat format,
+                            VkImageUsageFlags usage, VkSampleCountFlagBits samples) {
     if (physical_device == VK_NULL_HANDLE) {
         return false;
     }
@@ -50,8 +50,7 @@ void VulkanDevice::probe_draw3d_capabilities() {
         (depth_properties.optimalTilingFeatures & kDepthAttachmentFeatures) ==
             kDepthAttachmentFeatures &&
         image_supports_samples(physical_device_, depth_format,
-                               VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
-                               VK_SAMPLE_COUNT_1_BIT);
+                               VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_SAMPLE_COUNT_1_BIT);
     // Indexed draws need no feature enablement on a Vulkan 1.3 device: vkCmdBindIndexBuffer and
     // UINT32 indices are core. What must be provable is that the depth format exists, so a device
     // that cannot make a depth image never claims it can draw into one.
@@ -64,8 +63,7 @@ void VulkanDevice::probe_draw3d_capabilities() {
         image_supports_samples(physical_device_, depth_format,
                                VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
                                VK_SAMPLE_COUNT_4_BIT) &&
-        image_supports_samples(physical_device_,
-                               to_vk_format(rhi::TextureFormat::R8G8B8A8Unorm),
+        image_supports_samples(physical_device_, to_vk_format(rhi::TextureFormat::R8G8B8A8Unorm),
                                VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_SAMPLE_COUNT_4_BIT);
     draw3d_caps_ = caps;
 }

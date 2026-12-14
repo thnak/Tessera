@@ -23,9 +23,8 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     // Culling and the LineList topology are core Vulkan rasterizer state and need no capability;
     // the command list enforces the even-count and depth-fits-pass rules at draw time (rule 2).
     if ((desc.depth.test || desc.depth.write) && !draw3d_capabilities().depth_attachment) {
-        throw std::runtime_error(
-            "create_pipeline: this device has no depth attachment "
-            "(draw3d_capabilities().depth_attachment is false)");
+        throw std::runtime_error("create_pipeline: this device has no depth attachment "
+                                 "(draw3d_capabilities().depth_attachment is false)");
     }
     // Dual-source blend factors are only legal with the dualSrcBlend feature, so a device without
     // it would either fail validation or produce an undefined blend. Report the request instead of
