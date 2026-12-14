@@ -171,6 +171,11 @@ public:
     bool bind_event(EventType type, BoundEventHandler handler, void* context = nullptr);
     // Removes the first binding for `type`; false when none was installed.
     bool unbind_event(EventType type);
+    // Removes the first binding for `type` registered with `context` (identity compare); false
+    // when none matches. The context-checked takedown a host that shares the binding table with
+    // generated bindings needs: unlike `unbind_event(type)`, it can never remove somebody else's
+    // same-type binding (issue #1704).
+    bool unbind_event(EventType type, void* context);
     void clear_event_bindings();
     [[nodiscard]] bool has_event_binding(EventType type) const;
     [[nodiscard]] std::span<const EventBinding> event_bindings() const {

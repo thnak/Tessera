@@ -88,6 +88,25 @@ bool NodeMetadata::unbind_event(EventType type) {
     return false;
 }
 
+bool NodeMetadata::unbind_event(EventType type, void* context) {
+    if (!event_bindings_) {
+        return false;
+    }
+    BindingTable& table = *event_bindings_;
+    for (std::size_t i = 0; i < table.count; ++i) {
+        if (table.items[i].type != type || table.items[i].context != context) {
+            continue;
+        }
+        for (std::size_t j = i; j + 1 < table.count; ++j) {
+            table.items[j] = table.items[j + 1];
+        }
+        --table.count;
+        table.items[table.count] = EventBinding{};
+        return true;
+    }
+    return false;
+}
+
 void NodeMetadata::clear_event_bindings() {
     if (event_bindings_) {
         event_bindings_->count = 0;
@@ -439,6 +458,11 @@ bool NodeMetadataApi::bind_event(EventType type, BoundEventHandler handler, void
 bool NodeMetadataApi::unbind_event(EventType type) {
     NodeMetadata* attached = node().parts_->find<NodeMetadata>();
     return attached != nullptr && attached->unbind_event(type);
+}
+
+bool NodeMetadataApi::unbind_event(EventType type, void* context) {
+    NodeMetadata* attached = node().parts_->find<NodeMetadata>();
+    return attached != nullptr && attached->unbind_event(type, context);
 }
 
 void NodeMetadataApi::clear_event_bindings() {

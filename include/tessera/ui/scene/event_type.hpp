@@ -111,7 +111,17 @@ enum class EventType : std::uint8_t {
     // scene events. Appended after `DoubleClick` so `is_animation_event` keeps its range. Carries
     // the pointer fields of the press and the held duration (`Event::hold_duration_s`); bubbles
     // through bindings like `Click`.
-    LongPress
+    // (Issue #1328.)
+    LongPress,
+    // A pointer sequence cancelled by the platform (the OS reclaimed the contact, gesture
+    // arbitration lost it, the device was removed): the InputRouter dispatches it to the
+    // pointer's capture target - the node its PointerDown hit - BEFORE releasing capture,
+    // click tracking and hover/active, so the handler learns the stroke ended abnormally and can
+    // discard it, exactly like the web's `pointercancel` (issue #1704). Carries the pointer
+    // fields and node-space position like every other pointer event. Appended last so no
+    // enumerator value changes and `is_animation_event` keeps its range. A window Focus/Blur
+    // input never synthesizes it per pointer (the clear-all reset is unchanged).
+    PointerCancel
 };
 
 // True for the eight animation and transition events, which bubble through generated bindings.

@@ -523,7 +523,8 @@ target_link_libraries(input_dispatch_tests PRIVATE tessera_scene)
 add_test(NAME input_dispatch COMMAND input_dispatch_tests)
 
 add_executable(input_router_tests
-    input_router_tests.cpp)
+    input_router_tests.cpp
+    input_router_capture_tests.cpp)
 
 target_link_libraries(input_router_tests PRIVATE tessera_scene)
 

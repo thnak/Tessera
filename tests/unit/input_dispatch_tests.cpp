@@ -75,6 +75,8 @@ const char* type_name(EventType type) {
         return "text-submit";
     case EventType::Click:
         return "click";
+    case EventType::PointerCancel:
+        return "cancel";
     case EventType::Scroll:
         return "scroll";
     case EventType::VolumeKey:
@@ -209,12 +211,16 @@ bool pointer_kind_semantics() {
         return false;
     }
 
-    // Touch cancel also leaves no hover/active residue.
+    // Touch cancel dispatches to the capture target (issue #1704) and leaves no hover/active
+    // residue.
     router.dispatch(root,
                     kind_pointer(InputEventType::PointerDown, 120, 120, 6, PointerKind::Touch));
     const auto touch_cancel = router.dispatch(
         root, kind_pointer(InputEventType::PointerCancel, 120, 120, 6, PointerKind::Touch));
-    if (!expect(!touch_cancel.dispatched, "touch cancel not dispatched") ||
+    if (!expect(touch_cancel.dispatched, "touch cancel dispatches to the capture target") ||
+        !expect(touch_cancel.type == EventType::PointerCancel, "touch cancel type") ||
+        !expect(touch_cancel.target == &right, "touch cancel target") ||
+        !expect(right.last_event.type == EventType::PointerCancel, "touch cancel delivered") ||
         !expect(router.active() == nullptr, "touch cancel clears active") ||
         !expect(router.captured(6) == nullptr, "touch cancel releases capture") ||
         !expect(router.hovered() == nullptr, "touch cancel leaves no hover") ||
@@ -270,9 +276,11 @@ bool pointer_kind_semantics() {
         !expect(router.captured(5) == &right, "touch capture alongside mouse")) {
         return false;
     }
-    router.dispatch(root,
-                    kind_pointer(InputEventType::PointerCancel, 120, 120, 5, PointerKind::Touch));
-    if (!expect(router.captured(0) == &left, "touch cancel keeps the mouse capture") ||
+    const auto second_cancel = router.dispatch(
+        root, kind_pointer(InputEventType::PointerCancel, 120, 120, 5, PointerKind::Touch));
+    if (!expect(second_cancel.dispatched && second_cancel.target == &right,
+                "touch cancel dispatches to its own target") ||
+        !expect(router.captured(0) == &left, "touch cancel keeps the mouse capture") ||
         !expect(router.active() == &left, "touch cancel keeps the mouse active")) {
         return false;
     }
@@ -360,9 +368,11 @@ int main() {
         return 6;
     }
 
+    // The capture-free entry point has no router state to resolve a capture against, so a
+    // PointerCancel input stays undispatched here (issue #1704 keeps that contract).
     const InputDispatchResult cancelled =
         dispatch_input(root, pointer(InputEventType::PointerCancel, 20, 20));
-    if (!expect(!cancelled.dispatched, "cancel ignored") ||
+    if (!expect(!cancelled.dispatched, "capture-free cancel stays undispatched") ||
         !expect(cancelled.target == nullptr, "cancel target null")) {
         return 7;
     }

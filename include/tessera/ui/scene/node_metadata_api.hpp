@@ -81,6 +81,10 @@ public:
     // after the node's own on_event listeners and before bubbling. Binding marks no dirty domain.
     bool bind_event(EventType type, BoundEventHandler handler, void* context = nullptr);
     bool unbind_event(EventType type);
+    // The context-checked removal (`NodeMetadata::unbind_event(type, context)`): only a binding
+    // registered with this exact `context` is removed, so a shared table's other owners keep
+    // theirs.
+    bool unbind_event(EventType type, void* context);
     void clear_event_bindings();
     [[nodiscard]] bool has_event_binding(EventType type) const;
     [[nodiscard]] std::span<const EventBinding> event_bindings() const;
