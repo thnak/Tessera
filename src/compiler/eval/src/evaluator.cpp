@@ -14,9 +14,6 @@ namespace {
 
 using detail::fail;
 
-constexpr std::string_view kState = "state::";
-constexpr std::string_view kAnim = "anim::";
-
 std::expected<Value, EvalError> literal_value(const ir::LiteralValue& literal) {
     if (const bool* flag = std::get_if<bool>(&literal)) {
         return Value::of_bool(*flag);
