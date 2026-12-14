@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/animation/keyframes.hpp"
+#include "tessera/ui/animation/scroll_timeline.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/symbol.hpp"
@@ -73,6 +74,11 @@ struct AnimationInput {
     AnimationKind kind = AnimationKind::Animation;
     // The underlying values an add/accumulate composition falls back to (animation-composition).
     std::vector<style::Declaration> base = {};
+    // The scroll source driving this entry (issue #1721), borrowed like
+    // `property_registrations`: the caller keeps the timeline alive while the entry lives. Null
+    // (the default) means clock-driven. There is deliberately no `AnimationSpec` carrier in this
+    // slice; CSS `animation-timeline` parsing is a later slice.
+    const ScrollTimeline* timeline = nullptr;
 };
 
 struct AnimationEntry {
@@ -120,6 +126,19 @@ struct AnimationEntry {
     double start_time = 0.0;
     bool started = false;
     std::uint32_t iterations_reported = 0;
+    // The borrowed scroll source of issue #1721 (see `AnimationInput::timeline`), or null for a
+    // clock-driven entry. While bound the entry derives its elapsed time from the timeline's
+    // progress every tick (never from `dt`), never finishes into `fills_`, emits no progress
+    // events, and keeps the loop awake only on ticks where the progress moved
+    // (docs/design/animation-runtime.md section 18). `timeline_epoch` is the timeline epoch the
+    // entry's current elapsed was derived from, so a tick can tell a moved scrub from a settled
+    // one; `timeline_progress` is the progress sampled with it (the wake comparison and tests).
+    const ScrollTimeline* timeline = nullptr;
+    std::uint64_t timeline_epoch = 0;
+    // The timeline epoch as it stood just before this tick's derive; the wake test compares the
+    // freshly derived epoch against it. Only meaningful on the tick that derived.
+    std::uint64_t timeline_epoch_before = 0;
+    double timeline_progress = 0.0;
 };
 
 struct AnimationSample {
@@ -291,6 +310,11 @@ private:
     // Clears an entry's stored sample (see `AnimationEntry::cached_declarations`); called by
     // every restart path, the only control op that moves a settled or frozen entry's clock.
     static void clear_cache(AnimationEntry& entry);
+    // True when this tick's derived progress for `entry` moved relative to the epoch recorded
+    // before the derive (the wake test of docs/design/animation-runtime.md section 18). A frozen
+    // (paused) scroll entry never wakes on scroll alone: play-state wins, so it neither derives
+    // nor wakes while paused.
+    [[nodiscard]] bool scroll_progress_moved(const AnimationEntry& entry) const;
     void push_event(const AnimationEntry& entry, AnimationPhase phase, double elapsed, double at);
     void report_progress(AnimationEntry& entry);
     void report_cancel(const AnimationEntry& entry);

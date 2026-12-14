@@ -3057,6 +3057,10 @@ alias include/tessera/ui/animation/runtime.hpp tessera::ui::animation::Animation
 alias include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationSceneHook
 constant include/tessera/ui/animation/runtime.hpp tessera::ui::animation::kMaxPendingAnimationEvents
 
+header include/tessera/ui/animation/scroll_timeline.hpp
+class include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::ScrollTimeline
+enum include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::ScrollAxis
+
 header include/tessera/ui/animation/spring.hpp
 class include/tessera/ui/animation/spring.hpp tessera::ui::animation::Spring
 struct include/tessera/ui/animation/spring.hpp tessera::ui::animation::SpringConfig

@@ -2443,6 +2443,20 @@ target_link_libraries(animation_runtime_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_runtime COMMAND animation_runtime_tests)
 
+add_executable(scroll_timeline_tests
+    scroll_timeline_tests.cpp)
+
+target_link_libraries(scroll_timeline_tests PRIVATE tessera_animation)
+
+add_test(NAME scroll_timeline COMMAND scroll_timeline_tests)
+
+add_executable(scroll_timeline_wake_tests
+    scroll_timeline_wake_tests.cpp)
+
+target_link_libraries(scroll_timeline_wake_tests PRIVATE tessera_animation)
+
+add_test(NAME scroll_timeline_wake COMMAND scroll_timeline_wake_tests)
+
 add_executable(animation_pause_tests
     animation_pause_tests.cpp)
 
