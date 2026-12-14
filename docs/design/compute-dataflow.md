@@ -1,12 +1,13 @@
 # Compute and device dataflow: cameras, audio, sensors and GPU compute in an app framework
 
-Status: **proposal** (2026-12-08), companion to [ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md)
-(Proposed) and to the [gap survey](appfw-gap-survey.md). Nothing in sections 3 to 9 is implemented unless
-the text says **exists** and names a file. The behaviour contract for camera and microphone already exists as
-a spec, [media-capture-v1.md](../specs/media-capture-v1.md); this note is the engineering design that sits
-under it and under any other device or compute service. Statements about third-party APIs (Vulkan external
-memory, compute SDKs, Media Foundation, V4L2, Android) are from memory and marked **(unverified)** where a wrong
-detail would change the design; each must be checked against vendor documentation in the slice that uses it.
+Status: **accepted design** (ADR-102 Accepted 2026-12-14). Slices S1 (primitives) and S2
+(capture pipeline skeleton) are implemented; S2b-S9 remain proposals in sections 5-9 unless
+the text says **exists** and names a file. Companion to the [gap survey](appfw-gap-survey.md)
+and to [media-capture-v1.md](../specs/media-capture-v1.md), the camera/microphone behaviour
+contract. Statements about third-party APIs (Vulkan external memory, compute SDKs, Media
+Foundation, V4L2, Android) are from memory and marked **(unverified)** where a wrong detail
+would change the design; each must be checked against vendor documentation in the slice that
+uses it.
 
 ## 1. Question and short answer
 
@@ -48,7 +49,7 @@ only when their inputs change.
 | `SurfaceRenderer` (offscreen composite through the RHI, no fence wait) | **exists, not hosted** | `rendering/gpu/surface_renderer.hpp` |
 | RHI compute (1.16) and buffer-to-texture copy (1.17) | **exists** | `rhi/device.hpp`, [ADR-072](../../decisions/ADR-072-rhi-copy-buffer-to-texture.md) |
 | Camera and microphone behaviour contract and fake-device test list | **exists as spec** | [media-capture-v1.md](../specs/media-capture-v1.md) |
-| Long-running thread primitive, frame ring, latest-value mailbox, cross-thread observable publisher | **proposed** | section 4 |
+| Long-running thread primitive, frame ring, latest-value mailbox, cross-thread observable publisher | **exists (S1)** | `appfw/service_thread.hpp`, `appfw/spsc_ring.hpp`, `appfw/latest_mailbox.hpp`, `appfw/observable_publisher.hpp` (section 4) |
 | TSX `NativeSurface` intrinsic, surface host, redraw scheduling | **proposed (AF6 remainder)** | [native-render-surfaces.md](native-render-surfaces.md) |
 | External memory import/export in the RHI | **proposed** | section 5.3 |
 | Frame handle types (`ImageData`, `ImageHandle`, `ImageStore`, `FrameSource`) and `<Image>`/`<video>` sources | **proposed** | section 5.4 |
@@ -574,7 +575,7 @@ one completion per interval. User-stage CI: output within tolerance of the CPU r
 | S9 TSX T1 | user pure functions (section 7.3) | compiler + evaluator + codegen parity tests |
 | later | audio and sensors on the same primitives; Android and iOS sources; worker-rendered surfaces after the render-thread work | per spec |
 
-S1 and S2 need no GPU and no OS API; they can start immediately and unblock the rest.
+S1/S2 implementation status: see [`compute-dataflow-status.md`](compute-dataflow-status.md).
 
 ### 11.2 Owner questions
 
@@ -595,5 +596,5 @@ S1 and S2 need no GPU and no OS API; they can start immediately and unblock the 
 10. **Preview.** Should Studio show the surface from a recorded clip (a fake source) by default?
 11. **Audio.** Is real-time audio (device callback thread, ring sized in ms) in scope of the same primitives, or its own ADR?
 
-## 12. Documents to update when accepted
-[ADR-050 roadmap](../../decisions/ADR-050/roadmap-questions-and-follow-up.md) (an AF9 line), [services/](services/README.md), [native-render-surfaces.md](native-render-surfaces.md) section 10.4, [media-capture-v1.md](../specs/media-capture-v1.md), [rhi.md](gpu/rhi.md) when S6 starts.
+## 12. Follow-up documents
+Update: [ADR-050 roadmap](../../decisions/ADR-050/roadmap-questions-and-follow-up.md), [services/](services/README.md), [native-render-surfaces.md](native-render-surfaces.md) §10.4, [rhi.md](gpu/rhi.md) when S6 starts.

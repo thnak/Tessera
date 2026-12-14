@@ -43,7 +43,7 @@ by the store. Three consequences drive every rule below:
 | **state** | what the OS currently says about one permission, section 4 |
 | **rationale** | the app's own sentence explaining why, shown *before* the OS prompt |
 | **just-in-time request** | a request made when the user first reaches the feature, not at launch |
-| **seam** | `hal::PermissionBackend` (`include/tessera/hal/permission.hpp`), the only platform contact |
+| **seam** | `PermissionBackend` (`include/tessera/appfw/permission.hpp`), the only platform contact |
 | **declared** | listed under `permissions` in `tessera.json` |
 
 ## 3. The permission set
@@ -256,6 +256,26 @@ Stated as prohibitions because each has been a real bug in a real app:
 5. **Never cache a stale state across a resume.** The OS can change the answer while the app is
    backgrounded (the user visited Settings). `refresh()` re-reads on `Resume`; an app is never told
    a state the OS no longer holds.
+
+## 9a. Reactive state (gap G7)
+
+`status()` (section 5) is a cached read; a component that renders "denied — open Settings" also
+needs to *hear* about a change. Each permission therefore owns three observables, created at
+construction on the window's `UpdateScheduler` and never replaced (ADR-050 section 6, the
+`LiveServiceHub` pattern keyed on this closed set rather than a topic string):
+
+| Accessor | Type | Meaning |
+|---|---|---|
+| `permission_state(p)` | `Observable<PermissionState>` | the state table's entry for `p` |
+| `permission_state_name(p)` | `Observable<string>` | the same state as its stable name (`granted`, `permanently-denied`, …) — the scalar cell TSX binds, since the services manifest has no enumerator type |
+| `permission_usable(p)` | `Observable<bool>` | `state == Granted` |
+
+Publication points are exactly the places the state table moves — the initial seed from the back
+end (constructed seeded, so the first read is already the platform's answer), a completing request's
+state answer, the promptless policy answer, and `refresh()` (section 9 item 5). Coalescing is the
+observable's own: one notification per scheduler flush however many changes landed, and an unchanged
+state publishes nothing. An error answer publishes nothing, as it moves no state (rule 8). The cells
+always mirror `status(p)`; a TSX manifest entry for these keyed observables is a later slice.
 
 ## 10. Studio
 

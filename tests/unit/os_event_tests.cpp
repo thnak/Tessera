@@ -213,10 +213,10 @@ void check_taxonomy() {
 
 void check_window_path() {
     using hal::WindowEventType;
-    expect(static_cast<std::size_t>(WindowEventType::ThemeChanged) + 1 ==
+    expect(static_cast<std::size_t>(WindowEventType::MemoryPressure) + 1 ==
                hal::kWindowEventTypeCount,
            "kWindowEventTypeCount matches the window enumerator count");
-    expect(hal::kWindowEventTypeCount == 20, "the documented window enumerator count");
+    expect(hal::kWindowEventTypeCount == 21, "the documented window enumerator count");
     expect(hal::window_event_type_is_known(WindowEventType::Resize), "resize is known");
     expect(hal::window_event_type_is_known(WindowEventType::ScaleChanged), "scale is known");
     expect(!hal::window_event_type_is_known(static_cast<WindowEventType>(200)),
@@ -282,6 +282,27 @@ void check_window_path() {
            "the hinge angle ranks with the fold events");
     expect(hal::window_event_type_name(WindowEventType::HingeAngleChanged) == "HingeAngleChanged",
            "the hinge angle has its own wire name");
+
+    // The OS memory-pressure hint (heavy-memory-v1 section 7): appended last so every earlier
+    // enumerator keeps its value. It maps onto the taxonomy's MemoryPressure row (System,
+    // coalesces=false, requests_frame=false), and those two flags are the contract the driver
+    // fold relies on: never coalesced away, never a frame wake.
+    expect(hal::os_event_type_for(WindowEventType::MemoryPressure) ==
+               hal::OsEventType::MemoryPressure,
+           "the window pressure hint maps to the taxonomy's MemoryPressure");
+    expect(!hal::window_event_coalesces(WindowEventType::MemoryPressure),
+           "pressure hints never coalesce");
+    expect(!hal::os_event_requests_frame(hal::os_event_type_for(WindowEventType::MemoryPressure)),
+           "a pressure hint never requests a frame");
+    expect(hal::window_event_category(WindowEventType::MemoryPressure) ==
+               hal::WindowEventCategory::Settings,
+           "the System-category hint sorts with the settings tier");
+    expect(hal::window_event_order_rank(WindowEventType::MemoryPressure) == 5,
+           "the pressure hint ranks last (System)");
+    expect(hal::window_event_type_name(WindowEventType::MemoryPressure) == "MemoryPressure",
+           "the pressure hint has its own wire name");
+    expect(hal::window_event_type_is_known(WindowEventType::MemoryPressure),
+           "the pressure hint is a known window type");
 }
 
 void check_sequence() {
@@ -360,6 +381,19 @@ void check_coalescing() {
     expect(merged[0].reason == hal::EventReason::Dpi,
            "a generic later notification keeps the specific reason");
     expect(hal::coalesce_window_events({}, merged) == 0, "an empty batch is empty");
+
+    // Rank 5 (System) survives coalescing: a pressure hint in a mixed batch is delivered last,
+    // never dropped by the rank bound - the delivery the detector's OS-hint path depends on.
+    hal::WindowEvent pressure;
+    pressure.type = hal::WindowEventType::MemoryPressure;
+    const hal::WindowEvent mixed[] = {pressure, resize, pressure};
+    hal::WindowEvent ordered[4]{};
+    const std::size_t ordered_count = hal::coalesce_window_events(mixed, ordered);
+    expect(ordered_count == 3, "every pressure hint survives coalescing");
+    expect(ordered[0].type == hal::WindowEventType::Resize, "lifecycle still leads");
+    expect(ordered[1].type == hal::WindowEventType::MemoryPressure &&
+               ordered[2].type == hal::WindowEventType::MemoryPressure,
+           "pressure hints deliver last, in poll order");
 }
 
 // The Windows ClearType setting -> `PixelGeometry` rules (display-aware-rendering.md section 2):

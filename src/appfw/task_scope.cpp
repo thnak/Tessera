@@ -88,6 +88,17 @@ void TaskScopeState::retire(std::size_t index, std::uint32_t generation) noexcep
     }
 }
 
+bool TaskScopeState::reserve_accounted(std::size_t& index, std::uint32_t& generation) {
+    // A reserved non-coroutine child occupies the same bounded budget as a spawned coroutine
+    // (S1, compute-dataflow section 4.2 rule 1), so `reserve` is the whole implementation: the
+    // slot is live until `release_accounted`, and no driver task is stored in it.
+    return reserve(index, generation);
+}
+
+void TaskScopeState::release_accounted(std::size_t index, std::uint32_t generation) noexcept {
+    retire(index, generation);
+}
+
 void TaskScopeState::record_failure() noexcept {
     ++failed;
 }
@@ -119,6 +130,22 @@ TaskScope::~TaskScope() {
 
 runtime::TaskContext TaskScope::context() const {
     return state_->child_context();
+}
+
+std::shared_ptr<detail::TaskScopeState> TaskScope::state_for_accounting() const {
+    return state_;
+}
+
+runtime::TaskContext TaskScope::driver_context_for_accounting() const {
+    return state_->driver_context();
+}
+
+bool TaskScope::reserve_accounted_child(std::size_t& index, std::uint32_t& generation) {
+    return state_->reserve_accounted(index, generation);
+}
+
+void TaskScope::release_accounted_child(std::size_t index, std::uint32_t generation) noexcept {
+    state_->release_accounted(index, generation);
 }
 
 void TaskScope::cancel() {

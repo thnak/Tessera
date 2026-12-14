@@ -29,6 +29,10 @@ enum class LogCategory : std::uint8_t {
     Text,
     Audio,
     Security,
+    // Heavy-service budgets and pressure (docs/specs/heavy-memory-v1.md sections 4.3 and 7):
+    // budget refusals and pressure escalations. Appended at the end so previously recorded
+    // category bits keep their values; `all_categories()` covers it.
+    Memory,
 };
 
 [[nodiscard]] std::string_view level_name(LogLevel level);
@@ -39,7 +43,7 @@ enum class LogCategory : std::uint8_t {
 }
 
 [[nodiscard]] constexpr std::uint32_t all_categories() {
-    return (1u << 14u) - 1u;
+    return (1u << 15u) - 1u;
 }
 
 // Replaces absolute user home prefixes (Windows and POSIX) with "<home>" and leaves the rest of

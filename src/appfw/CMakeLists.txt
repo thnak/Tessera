@@ -20,7 +20,29 @@ add_library(tessera_appfw_core STATIC
     service_runner_sequence.cpp
     task_scope.cpp
     timer_host.cpp
-    window_registry.cpp)
+    window_registry.cpp
+    service_thread.cpp
+    # Heavy-service budgets and the pressure registry (docs/specs/heavy-memory-v1.md sections
+    # 4, 5, 7). Core, not a module: every heavy service is built on the core service contract, and
+    # the composition root hands a `PressureRegistry` to services the way it hands a
+    # `CompletionQueue`. No layer-0 dependency beyond `tessera_runtime`.
+    heavy_budget.cpp
+    pressure_registry.cpp
+    # Automatic OOM/pressure detection (heavy-memory-v1 sections 4.3, 7): the detector that
+    # escalates levels from OS hints, budget refusals and allocation failures and asks the
+    # registry to relieve. Core, like the types it drives; its diagnostics collaborators are
+    # borrowed pointers into `tessera_diagnostics`, linked PRIVATE below (the Logger/Metrics
+    # symbols this TU emits through - the same private-link shape the secret-store suite uses
+    # for its fake sink, so a headless core consumer pulls no diagnostics code unless it asks).
+    pressure_detector.cpp
+    # Progress/stall watchdog (heavy-memory-v1 section 7's tail): the suspected -> cancel ->
+    # abandoned ladder for heavy work that stops making progress. Core for the same reason as
+    # the detector, over the same PRIVATE diagnostics edge below.
+    progress_watchdog.cpp
+    # Three-class memory declaration + cross-service admission (heavy-memory-v1 section 4.4):
+    # essential/reclaimable/transient admission at service open, before any byte is allocated.
+    # Core for the same reason; same PRIVATE diagnostics edge.
+    memory_admission.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -34,7 +56,19 @@ target_compile_features(tessera_appfw_core PUBLIC cxx_std_23)
 # `tessera_hal_caps` is the capability registry (ADR-119): a registration may declare required
 # capabilities, which `ServiceRunner::add` checks. It links no window or GPU backend.
 target_link_libraries(tessera_appfw_core
-    PUBLIC tessera_runtime tessera_hal_caps)
+    PUBLIC tessera_runtime tessera_hal_caps
+    # PRIVATE: `pressure_detector.cpp` emits through the diagnostics Logger/Metrics seams
+    # (heavy-memory-v1 section 4.3). PRIVATE so a headless core consumer that supplies neither
+    # collaborator links no diagnostics code; a composition root that wants the published line
+    # links `tessera_diagnostics` itself, as the app driver does for its offscreen reporter.
+    PRIVATE tessera_diagnostics
+    # PRIVATE for the same reason the capture/sensor modules state at their own link lines:
+    # `Observable<T>` is a header-only template over `ui::UpdateScheduler`, whose attach/detach
+    # symbols live in `tessera_scene`. The core stays free of the scene library for every
+    # consumer that does not construct a `PressureDetector`; a consumer that does (the app
+    # driver, and this TU's own tests) links `tessera_scene` itself, as the observable suite
+    # already does for the same reason.
+    PRIVATE tessera_scene)
 
 # ADR-050 layer 1 module: `tessera_appfw_storage` (AF7, issue #179). It is a separate static library
 # because ADR-050 section 1 rule 2 makes the layer split an enforced build boundary: an app that does
@@ -412,6 +446,76 @@ target_compile_features(tessera_appfw_permission PUBLIC cxx_std_23)
 target_link_libraries(tessera_appfw_permission
     PUBLIC tessera_appfw_core tessera_runtime)
 
+# ADR-050 layer 1 module: `tessera_appfw_sensor` (docs/specs/sensors-v1.md). A separate static
+# library for the same reason as permission, shell and notification: an app that reads no sensor
+# links none of it. Policy over a `SensorBackend` seam; no platform back end ships in this slice,
+# the fake is the in-tree one. It links only layer 0 (`tessera_runtime`, for the clock the fake
+# stamps from) and layer 1's core boundary, exactly like permission: `permission.hpp` is the only
+# place a platform plugs in there, and `sensor.hpp` is the only place one plugs in here.
+add_library(tessera_appfw_sensor STATIC
+    sensor_fake.cpp
+    sensor_hub.cpp
+    sensor_hub_face.cpp
+    sensor_ring.cpp)
+
+target_include_directories(tessera_appfw_sensor PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_appfw_sensor PUBLIC cxx_std_23)
+
+# The hub (slice 2) gates geolocation through the permission module's service, so the sensor
+# library links it PUBLIC (a caller names `PermissionService*` in the hub ctor and must link what
+# it names). A composition with no location permission passes null and never consults it.
+target_link_libraries(tessera_appfw_sensor
+    PUBLIC tessera_appfw_core tessera_runtime tessera_appfw_permission)
+
+# ADR-050 layer 1 module: `tessera_appfw_capture` (design compute-dataflow S2, docs/specs/
+# media-capture-v1.md). A separate static library for the same reason as permission, i18n,
+# navigation, net and shell: an app that does not capture links none of it.
+#
+# Dependencies, and why each is the narrowest one:
+#   * `tessera_appfw_core` for the layer-1 build boundary and the service contract. It is PUBLIC
+#     because a caller names the module's types next to a service.
+#   * `tessera_runtime` for the layer-0 seams the module is handed rather than inventing:
+#     `CompletionQueue` (where a result is delivered), `Clock` (`ManualClock` in tests, which is
+#     what makes `FakeCaptureDevice` deterministic) and `Task` (the service coroutines).
+#     `tessera_appfw_core` already links it PUBLIC, so naming it is documentation as much as
+#     configuration.
+#   * `tessera_appfw_permission` for the `PermissionService::status()` gate: the pipeline never
+#     opens hardware before `Granted` (media-capture-v1 section 7; design 9.1 rule 4). It is
+#     PUBLIC because `capture_pipeline.hpp` names `PermissionService*` in its constructor.
+#   * `tessera_scene` is deliberately NOT linked here: `Observable<T>` is a header-only template
+#     over the scene module's `UpdateScheduler`, and linking the scene library would pull the
+#     whole scene graph into an app that only wants to capture. As with navigation and live, the
+#     observable's teardown calls `UpdateScheduler::detach`, so the final link needs the symbol
+#     from whichever target the app already has - this module's test target links `tessera_scene`
+#     for exactly that reason, and so does every app that renders.
+#
+# Deliberately *not* linked, and this is the whole point of the backend seam: no Media
+# Foundation, no V4L2/PipeWire, no CUDA/TensorRT, no Vulkan external import. `capture_backend.hpp`
+# is the only place a platform source plugs in and `capture_stage.hpp` is the only place a
+# compute library plugs in - both are plain C++ interfaces with no vendor type anywhere. The CPU
+# stage is the test oracle; a real source (S5/S8) and a user stage (S7) are separate targets
+# that plug into the same seam. The interim compute thread is a member `std::thread` joined in
+# stop() (capture_pipeline_thread.cpp); S1's `ServiceThread` replaces it without touching the
+# seam.
+add_library(tessera_appfw_capture STATIC
+    capture_fake.cpp
+    capture_pipeline.cpp
+    capture_pipeline_step.cpp
+    capture_pipeline_thread.cpp
+    capture_pool.cpp
+    capture_pressure_host.cpp
+    capture_stage.cpp)
+
+target_include_directories(tessera_appfw_capture PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_appfw_capture PUBLIC cxx_std_23)
+
+target_link_libraries(tessera_appfw_capture
+    PUBLIC tessera_appfw_core tessera_runtime tessera_appfw_permission)
+
 # ADR-050 layer 1 module: `tessera_appfw_notification` (issue #452, docs/specs/notifications-v1.md).
 # Policy (consent, channels, deduplication, cold/hot activation) over a `NotificationBackend` seam;
 # no platform back end ships, the fake is the in-tree one. It sits on the permission and navigation
@@ -537,7 +641,10 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_window_registry_tests.cpp)
     target_include_directories(appfw_lifecycle_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
-    target_link_libraries(appfw_lifecycle_tests PRIVATE tessera_appfw_core)
+    # `tessera_scene` for the `UpdateScheduler` the pressure-detector seam constructs (the
+    # observable suite's reason); `tessera_diagnostics` for the detector's borrowed seams.
+    target_link_libraries(appfw_lifecycle_tests PRIVATE tessera_appfw_core tessera_scene
+                                                        tessera_diagnostics)
     target_compile_definitions(appfw_lifecycle_tests PRIVATE
         TESSERA_LIFECYCLE_SCRIPT_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lifecycle")
     add_test(NAME appfw_lifecycle COMMAND appfw_lifecycle_tests)
@@ -858,14 +965,18 @@ if (TESSERA_BUILD_TESTS)
     # end - `ManualClock` for every instant, `FakePermissionBackend` for the platform, a hand-drained
     # `CompletionQueue` for delivery - so no test prompts, reads a wall clock, sleeps, starts a thread
     # or touches an OS permission. It links the module and `tessera_runtime` and nothing platform-
-    # specific, which is what lets the same suite run on Windows, Linux and the Wasm lane.
+    # specific, which is what lets the same suite run on Windows, Linux and the Wasm lane;
+    # `tessera_scene` (the `UpdateScheduler` the permission cells attach to, exactly as the live and
+    # notification suites link it) is a test-only dependency - the module library itself stays
+    # scene-free and the scheduler arrives through the final link.
     add_executable(appfw_permission_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/permissions_main.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/permissions_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/permissions_edges_tests.cpp)
     target_include_directories(appfw_permission_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
-    target_link_libraries(appfw_permission_tests PRIVATE tessera_appfw_permission tessera_runtime)
+    target_link_libraries(appfw_permission_tests PRIVATE
+        tessera_appfw_permission tessera_scene tessera_runtime)
     # Two TUs, one counter and one exit code: `permissions_test_support.hpp` declares the failure count
     # inline, so a failure in either half fails the one binary.
     add_test(NAME appfw_permission COMMAND appfw_permission_tests)
@@ -880,6 +991,91 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_notification_tests PRIVATE
         tessera_appfw_notification tessera_scene tessera_runtime)
     add_test(NAME appfw_notification COMMAND appfw_notification_tests)
+
+    # The sensor contract suite (docs/specs/sensors-v1.md): the bounded sample ring and the
+    # scripted fake back end. Deterministic end to end - `ManualClock` for every stamp, a
+    # recording sink for delivery, no thread, no wall clock and no platform sensor. It links the
+    # module and `tessera_runtime`, which is what lets the same suite run on Windows, Linux and
+    # the Wasm lane.
+    add_executable(appfw_sensor_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_ring_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_fake_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/sensor_hub_tests.cpp)
+    target_include_directories(appfw_sensor_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    # `tessera_services_types` (header-only) for the builtin-manifest case in sensor_hub_tests.cpp:
+    # `builtin_services.hpp` ships with the compiler's services types, which the fake-driven hub
+    # suite asserts against without linking the compiler. `tessera_scene` for the `UpdateScheduler`
+    # symbols `Observable` attaches/detaches (the navigation module's note applies here too).
+    target_link_libraries(appfw_sensor_tests PRIVATE tessera_appfw_sensor tessera_runtime
+                                                     tessera_scene tessera_services_types)
+    add_test(NAME appfw_sensor COMMAND appfw_sensor_tests)
+
+    # The capture contract suite (design compute-dataflow S2; docs/specs/media-capture-v1.md
+    # section 12, tests 1-13 against the fake). Deterministic end to end - `ManualClock` for
+    # every instant, `FakeCaptureDevice` for the platform, `FakePermissionBackend` for the
+    # permission answer, a hand-drained `CompletionQueue` for delivery and a hand-stepped
+    # pipeline - so no test opens a camera, reads a wall clock, sleeps or touches an OS device.
+    # The threaded path is exercised with a latch and a hang-guard timeout only. It links
+    # `tessera_scene` for `UpdateScheduler`, which `Observable<T>` attaches a ticket to (the
+    # navigation/live reason), plus the permission module the gate reads.
+    add_executable(appfw_capture_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_contract_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_pipeline_tests.cpp
+        # The steady-state allocation proof replaces global operator new, so it is its own TU
+        # (the observable suite's reason): it would count the other tests' setup too.
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_allocation.cpp)
+    target_include_directories(appfw_capture_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_capture_tests PRIVATE
+        tessera_appfw_capture tessera_appfw_permission tessera_scene tessera_runtime)
+    tessera_allow_allocator_override(appfw_capture_tests)
+    add_test(NAME appfw_capture COMMAND appfw_capture_tests)
+
+    # Heavy-memory suite (docs/specs/heavy-memory-v1.md sections 4, 5, 7, 9): budget
+    # reserve/release/refuse-as-value, counters exactness, peak, zero-budget semantics, pressure
+    # registry ordering/RAII/capacity, the fake-pool lease contract, and the capture pressure
+    # host ladder. Two TUs, one counter and one exit code (`heavy_memory_test_support.hpp`), so a
+    # failure in either half fails the one binary. The allocation steady-state proof replaces
+    # global operator new in its own TU (the capture suite's reason).
+    add_executable(appfw_heavy_memory_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_budget_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_registry_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/capture_pressure_host_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_detector_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_stuck_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/memory_admission_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_priority_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/heavy_memory_allocation.cpp)
+    target_include_directories(appfw_heavy_memory_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_heavy_memory_tests PRIVATE
+        tessera_appfw_capture tessera_appfw_core tessera_appfw_permission tessera_scene tessera_runtime
+        tessera_diagnostics)
+    tessera_allow_allocator_override(appfw_heavy_memory_tests)
+    add_test(NAME appfw_heavy_memory COMMAND appfw_heavy_memory_tests)
+
+    # S1 compute primitives (compute-dataflow section 4.3/4.2/6.2, ADR-102 decision 2): the SPSC
+    # ring, the latest-value mailbox, the service thread and the cross-thread observable
+    # publisher. Deterministic under ManualClock with a hand-drained completion queue; the two
+    # thread-touching suites synchronize on atomics and condition variables, never on sleeps.
+    # The publisher suite links tessera_scene because Observable<T> attaches its ticket to an
+    # UpdateScheduler, the same reason the AF4 observable target links it.
+    add_executable(appfw_compute_primitives_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/compute_primitives_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/spsc_ring_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/latest_mailbox_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/service_thread_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/observable_publisher_tests.cpp)
+    target_include_directories(appfw_compute_primitives_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_compute_primitives_tests PRIVATE
+        tessera_appfw_core tessera_scene tessera_runtime)
+    add_test(NAME appfw_compute_primitives COMMAND appfw_compute_primitives_tests)
 endif()
 
 if (TESSERA_APPFW_SQLITE)
