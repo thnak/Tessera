@@ -13,6 +13,7 @@
 
 #include "tessera/appfw/application.hpp"
 #include "tessera/appfw/lifecycle.hpp"
+#include "tessera/appfw/pressure_detector.hpp"
 
 #include <memory>
 
@@ -40,6 +41,16 @@ public:
             return;
         }
         (void)application_->dispatch(window_, LifecycleEvent{signal});
+    }
+
+    // The OS memory-pressure hint is not a lifecycle transition (it moves no app state), so it
+    // never reaches `dispatch`: it forwards to the attached detector, whose policy maps the
+    // level-less hint to Advisory (heavy-memory-v1 section 7). Absent a detector this is the
+    // documented no-op (ADR-050 section 1 rule 5).
+    void on_memory_pressure(const hal::WindowEvent& /*event*/) override {
+        if (PressureDetector* detector = application_->pressure_detector()) {
+            detector->on_os_hint();
+        }
     }
 
 private:

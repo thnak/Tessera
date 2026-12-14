@@ -25,6 +25,7 @@
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/runtime/timer_queue.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -90,6 +91,14 @@ struct ServiceRunnerConfig {
     double total_stop_deadline_seconds = 2.0;
     std::size_t max_services = 32;
     runtime::CompletionPriority priority = runtime::CompletionPriority::Visible;
+    // The timer queue the runner arms stop deadlines on (the `ServiceThread::join` caveat:
+    // without clock+timer seams in the stop context, a join deadline is unbounded - the
+    // deadline only bounds when these ride along). Borrowed and optional: null (the default)
+    // keeps today's deadline-enforcement-only behaviour (the runner's own `tick()` compares
+    // deadlines as values and cancels), and no deadline timer is armed. The composition root
+    // that owns a `TimerQueue` (the runtime loop fires it every tick) sets this so a service's
+    // `join(stop_ctx)` actually resolves Abandoned at its deadline. Must outlive the runner.
+    runtime::TimerQueue* timers = nullptr;
 };
 
 struct ServiceRunnerStats {

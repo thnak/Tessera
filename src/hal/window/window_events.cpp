@@ -60,6 +60,10 @@ constexpr std::array<WindowEventInfo, kWindowEventTypeCount> kWindowEvents{{
     // carries no value: the owner re-reads `Window::appearance()` at the tick boundary, so a
     // platform never has to put a theme inside a window event.
     {false, OsEventType::ThemeChanged, "ThemeChanged"},
+    // The OS memory-pressure hint (heavy-memory-v1 section 7). No level in the taxonomy, so the
+    // owner's policy maps it (Advisory); state only, so it never coalesces and never requests a
+    // frame - both flags mirror the OsEvent row, which is the single source for them.
+    {false, OsEventType::MemoryPressure, "MemoryPressure"},
 }};
 
 constexpr bool window_names_are_unique() {
@@ -161,9 +165,11 @@ std::size_t coalesce_window_events(std::span<const WindowEvent> raw,
         scratch[count++] = event;
     }
     // Stable ordering by category rank: the sequence within a category is preserved, which is what
-    // makes a replayed script deterministic.
+    // makes a replayed script deterministic. The bound is the taxonomy's last rank (System, 5):
+    // a window event mapping there (MemoryPressure) must survive coalescing like every other
+    // event, and a bound of 4 silently dropped it.
     std::size_t written = 0;
-    for (int rank = 0; rank <= 4 && written < out.size(); ++rank) {
+    for (int rank = 0; rank <= 5 && written < out.size(); ++rank) {
         for (std::size_t index = 0; index < count && written < out.size(); ++index) {
             if (window_event_order_rank(scratch[index].type) != rank) {
                 continue;
