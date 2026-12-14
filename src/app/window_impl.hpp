@@ -479,16 +479,14 @@ struct WindowHost::Impl {
     LifecycleSink* lifecycle_sink = nullptr;
     // Forwards one event, in poll order, to the sink (which must not throw into the event fold).
     void forward_lifecycle(const hal::WindowEvent& event) const;
-    void forward_memory_pressure(const hal::WindowEvent& event) const;
+    void forward_memory_pressure(const hal::WindowEvent& event) const; // state hint, no frame
     // The snapshot's half of the pause machine (`apply_metrics` calls it): folds occlusion and
     // minimization into `metrics_paused_`, updates the union, forwards the transitions the layer
     // above needs, and marks the accessibility tree. The presentation half - swapchain resize,
     // relayout, window metrics - stays in window.cpp, which owns those objects.
     void apply_metrics_lifecycle(const hal::WindowMetrics& metrics);
-    // Forwards the lifecycle transitions a metrics snapshot implies (occluded/minimized/focused
-    // moving), so a platform that reports the lifecycle through the snapshot reaches the layer
-    // above exactly like one that sends events: `apply_metrics` calls it once per snapshot, and
-    // only the flags that actually changed produce a forwarded event.
+    // Forwards snapshot-implied lifecycle transitions (only flags that changed), so snapshot
+    // platforms reach the layer above exactly like event platforms.
     void forward_metrics_lifecycle(const hal::WindowMetrics& metrics);
     // Records the baselines from the window the platform created, so its first snapshot is not
     // reported as a transition (window_lifecycle_seam.cpp).

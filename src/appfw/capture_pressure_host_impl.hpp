@@ -18,7 +18,8 @@ class PressureRegistry;
 
 namespace detail {
 
-struct CapturePressureHostImpl {
+class CapturePressureHostImpl {
+public:
     CapturePressureHostImpl(CapturePipelineService& pipeline_in, FramePool& pool_in,
                             HeavyBudget budget_in);
 

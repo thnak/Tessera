@@ -90,33 +90,38 @@ void CapturePipelineService::capture_still(
     std::function<void(std::expected<StillResult, CaptureError>)> on_done) {
     CaptureStateKind kind = CaptureStateKind::Idle;
     bool busy = false;
+    bool stored = false;
+    std::function<void(std::expected<StillResult, CaptureError>)> local_done;
     {
         std::lock_guard lock(impl_->pending_mutex);
         busy = impl_->still_in_flight;
         kind = impl_->current_kind_value();
         if (!busy && (kind == CaptureStateKind::Ready || kind == CaptureStateKind::Recording)) {
             impl_->still_in_flight = true;
-            impl_->pending_still = std::move(on_done);
+            impl_->pending_still.emplace(std::move(on_done));
+            stored = true;
+        } else {
+            local_done = std::move(on_done);
         }
     }
     if (busy) {
-        impl_->completions->post(runtime::CompletionPriority::Visible, [done = std::move(
-                                                                            on_done)]() mutable {
+        auto done = std::move(local_done);
+        impl_->completions->post(runtime::CompletionPriority::Visible, [done]() mutable {
             done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "still capture in flight"}));
         });
         return;
     }
-    if (kind != CaptureStateKind::Ready && kind != CaptureStateKind::Recording) {
-        impl_->completions->post(
-            runtime::CompletionPriority::Visible, [done = std::move(on_done), kind]() mutable {
-                if (detail::capture_permission_blocked(kind)) {
-                    done(std::unexpected(CaptureError{CaptureErrorKind::PermissionDenied,
-                                                      "permission not granted"}));
-                } else {
-                    done(std::unexpected(
-                        CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
-                }
-            });
+    if (!stored && kind != CaptureStateKind::Ready && kind != CaptureStateKind::Recording) {
+        auto done = std::move(local_done);
+        impl_->completions->post(runtime::CompletionPriority::Visible, [done, kind]() mutable {
+            if (detail::capture_permission_blocked(kind)) {
+                done(std::unexpected(
+                    CaptureError{CaptureErrorKind::PermissionDenied, "permission not granted"}));
+            } else {
+                done(std::unexpected(
+                    CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
+            }
+        });
         return;
     }
     impl_->backend->capture_still([this](std::expected<StillResult, CaptureError> result) {
@@ -137,33 +142,38 @@ void CapturePipelineService::start_recording(
     std::function<void(std::expected<RecordingResult, CaptureError>)> on_done) {
     CaptureStateKind kind = CaptureStateKind::Idle;
     bool already = false;
+    bool stored = false;
+    std::function<void(std::expected<RecordingResult, CaptureError>)> local_done;
     {
         std::lock_guard lock(impl_->pending_mutex);
         already = impl_->recording;
         kind = impl_->current_kind_value();
         if (!already && kind == CaptureStateKind::Ready) {
             impl_->recording = true;
-            impl_->pending_recording = std::move(on_done);
+            impl_->pending_recording.emplace(std::move(on_done));
+            stored = true;
+        } else {
+            local_done = std::move(on_done);
         }
     }
     if (already) {
-        impl_->completions->post(
-            runtime::CompletionPriority::Visible, [done = std::move(on_done)]() mutable {
-                done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "already recording"}));
-            });
+        auto done = std::move(local_done);
+        impl_->completions->post(runtime::CompletionPriority::Visible, [done]() mutable {
+            done(std::unexpected(CaptureError{CaptureErrorKind::Busy, "already recording"}));
+        });
         return;
     }
-    if (kind != CaptureStateKind::Ready) {
-        impl_->completions->post(
-            runtime::CompletionPriority::Visible, [done = std::move(on_done), kind]() mutable {
-                if (detail::capture_permission_blocked(kind)) {
-                    done(std::unexpected(CaptureError{CaptureErrorKind::PermissionDenied,
-                                                      "permission not granted"}));
-                } else {
-                    done(std::unexpected(
-                        CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
-                }
-            });
+    if (!stored && kind != CaptureStateKind::Ready) {
+        auto done = std::move(local_done);
+        impl_->completions->post(runtime::CompletionPriority::Visible, [done, kind]() mutable {
+            if (detail::capture_permission_blocked(kind)) {
+                done(std::unexpected(
+                    CaptureError{CaptureErrorKind::PermissionDenied, "permission not granted"}));
+            } else {
+                done(std::unexpected(
+                    CaptureError{CaptureErrorKind::InvalidState, "capture not ready"}));
+            }
+        });
         return;
     }
     // The back end posts its completion; the pipeline forwards it with the stop reason. Never

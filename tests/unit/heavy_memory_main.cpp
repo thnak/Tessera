@@ -17,6 +17,7 @@ void run_pressure_registry_cases();
 void run_capture_pressure_host_cases();
 void run_pressure_detector_cases();
 void run_progress_watchdog_cases();
+void run_progress_watchdog_stuck_cases();
 void run_memory_admission_cases();
 void run_pressure_priority_cases();
 void run_heavy_memory_allocation_cases();
@@ -45,6 +46,7 @@ int main() {
 
     note("watchdog: stall ladder, idle honesty, quarantine accounting, polling");
     heavy_memory_test::run_progress_watchdog_cases();
+    heavy_memory_test::run_progress_watchdog_stuck_cases();
 
     note("admission: three-class declaration, walls, RAII, live accounting, diagnostic");
     heavy_memory_test::run_memory_admission_cases();

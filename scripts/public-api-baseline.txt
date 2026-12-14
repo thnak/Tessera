@@ -250,7 +250,7 @@ header include/tessera/appfw/capture_pressure_host.hpp
 class include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::CapturePipelineService
 class include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::CapturePressureHost
 class include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::FramePool
-struct include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::detail::CapturePressureHostImpl
+class include/tessera/appfw/capture_pressure_host.hpp tessera::appfw::detail::CapturePressureHostImpl
 
 header include/tessera/appfw/capture_stage.hpp
 class include/tessera/appfw/capture_stage.hpp tessera::appfw::CaptureStage
