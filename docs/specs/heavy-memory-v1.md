@@ -196,7 +196,13 @@ is where the silence becomes visible.
   `BudgetExceeded`; the `PressureDetector` formats the one structured line
   (`TESSERA_HEAVY_PRESSURE`, `LogCategory::Memory`, plus the `heavy.pressure.escalations` metric)
   once per escalation on the UI thread, since a formatted line allocates and the tracker's
-  reserve path must not.
+  reserve path must not. The retention half of the same diagnostic (which reservation/lease is
+  still holding bytes when live does not fall) is the optional retention hook: the tracker
+  reports each successful reserve/release movement (field, amount, live-after), and `FramePool`
+  stamps leases with a pool-unique monotonic id and reports acquire/return on it - fn ptr +
+  context, allocation-free on the steady path, names/ids/sizes only, no formatted line on a
+  producer thread (the GPUI `observe_release` analogue; see
+  [`appfw-vs-gpui.md`](../design/appfw-vs-gpui.md) section 9 item 1).
 - A producer that cannot allocate applies its ring's declared drop policy (section 6) rather
   than blocking or throwing across its thread boundary.
 
@@ -416,6 +422,12 @@ them rather than inventing new ones:
   (`appfw_observable_*`, memory-model section 10) — extended to the fake device pipeline.
   **Landed** for the tracker, the registry's `relieve`, and the budgeted capture step
   (`tests/unit/heavy_memory_allocation.cpp`).
+- **Retention observability:** a registered retention hook on the owning seam names the retaining
+  reservation/lease (field or lease id, slot, bytes - never payload): `HeavyBudgetTracker`
+  reports every successful reserve/release movement, `FramePool` stamps each lease with a
+  pool-unique monotonic id and reports acquire/return pairing on it. Allocation-free on the
+  steady path (fn ptr + context, like the refusal hook). **Landed** (`heavy_retention_tests.cpp`,
+  plus the hooked allocation proof in `heavy_memory_allocation.cpp`).
 - **Lease accounting:** `outstanding_leases` returns to zero on clean stop, on device loss at a
   scripted frame, and on `Abandoned` (a stuck thread marks the service abandoned; its leases'
   pool core stays alive and late returns are dropped, never double-returned — compute-dataflow
@@ -454,6 +466,7 @@ of its companions.
 | Stall watchdog (suspect -> cooperative cancel -> quarantine) | `appfw_heavy_memory` (`progress_watchdog_tests` ladder, idle honesty, stuck-`ServiceThread` quarantine + scope-slot accounting); capture consumer in `appfw_capture` |
 | Pressure ladder never touches in-flight | `appfw_heavy_memory` (fake-pool + capture-host ladder); the `evict_idle` rule it mirrors is test-held for caches |
 | Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction; the refusal record carries sizes and names only |
+| Retention observability (which handle/lease still holds bytes) | `appfw_heavy_memory` (tracker movement events field/amount/live_after; pool lease ids pairing acquire/return; zero-allocation proof with hooks registered) |
 
 Open questions (owner-review items, not decided here):
 

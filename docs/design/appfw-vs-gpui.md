@@ -222,10 +222,14 @@ instead of restating it.
 
 In dependency order; each is a separate slice with its own tests (section 5 is the rationale):
 
-1. **Retention observability for heavy services.** A registered, allocation-free-on-steady-path
-   callback on the owning seam (pool lease return, tracker reserve/release) that names the
-   retaining handle/lease and its bytes. Turns "live bytes did not fall" into "this lease is
-   still held". No formatted log line on the hot path; names, ids and sizes only.
+1. **Retention observability for heavy services. — DONE** (gpui-followups slice 1). A registered,
+   allocation-free-on-steady-path callback on the owning seam (pool lease return, tracker
+   reserve/release) that names the retaining handle/lease and its bytes.
+   `HeavyBudgetTracker::set_retention_hook` reports every successful movement (field, amount,
+   live-after); `FramePool` stamps each lease with a pool-unique monotonic id
+   (`FrameLease::lease_id()`) and reports acquire/return pairing on it. Turns "live bytes did not
+   fall" into "this lease is still held". No formatted log line on the hot path; names, ids and
+   sizes only.
 2. **Service-scope leak assertion helper.** A snapshot/compare test utility in the spirit of
    GPUI's `assert_no_new_leaks()`: after `TaskScope::close()` and the reverse stop, assert no
    lease, sink registration, watchdog registration or budget reservation survives. Reuses the
