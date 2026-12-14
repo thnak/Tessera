@@ -207,7 +207,8 @@ void test_sink_detach_mid_delivery() {
     }
     fix.bridge.set_custom_event_sink(
         [&fix, &scene](element::ElementSceneHost&, ui::Node&, const element::EmittedEvent&) {
-            (void)fix.bridge.detach(*scene.child);
+            const auto detached = fix.bridge.detach(*scene.child);
+            (void)detached.has_value();
         });
     created->emit_on_event = {emit("ping", {}), emit("ping", {}), emit("ping", {})};
     expect(dispatch_to_child(scene, ui::EventType::PointerDown), "down dispatched");

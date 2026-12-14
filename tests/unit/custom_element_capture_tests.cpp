@@ -118,7 +118,7 @@ void test_no_router_recording_fallback() {
     expect(router.focus_manager().focused() == scene.child, "queued focus flushed too");
     expect(fix.bridge.pending_captures(*scene.child) == 0, "capture queue drained");
     expect(!fix.bridge.pending_focus_requested(*scene.child), "focus queue drained");
-    (void)fix.bridge.detach(*scene.child);
+    expect(fix.bridge.detach(*scene.child).has_value(), "teardown detach ok");
 }
 
 void test_queued_requests_drop_at_detach() {

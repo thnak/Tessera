@@ -212,7 +212,11 @@ void ElementSceneHost::complete_detaches_for(const ui::Node* except) noexcept {
             });
         if (found != entries_.end()) {
             try {
-                (void)detach_entry(found);
+                // The completion has no caller to report the element's own detach result to
+                // (the deferred `detach()` already returned success); the entry is gone either
+                // way, so the value is observed and deliberately dropped here.
+                const auto detached = detach_entry(found);
+                (void)detached.has_value();
             } catch (...) {
                 // `noexcept` completion (thunk entry): a throwing element body must never
                 // unwind through a binding loop; the entry is removed by `detach_entry`'s
