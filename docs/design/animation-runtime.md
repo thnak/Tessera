@@ -574,4 +574,5 @@ the final value; no fill emits nothing), and the entry stays active — see belo
   slice may add it behind `composition == Replace && epoch unchanged`.
 
 Tests: `scroll_timeline` (progress math, scrub/back-scrub vs `sample_keyframes` directly,
-wake, paused, delay/iteration mapping, the 0-allocation retained pin).
+delay/iteration mapping) and `scroll_timeline_wake` (wake, paused, the unusable-`dt` wake,
+the 0-allocation retained pin).

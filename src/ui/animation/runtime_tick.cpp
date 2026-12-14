@@ -179,10 +179,15 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     if (!std::isfinite(dt) || dt < 0.0) {
         // A scrubbed entry keeps the loop awake only while its progress is moving (see the wake
         // rule in the advance loop); with no usable step there is nothing to derive from, so a
-        // bound entry wakes exactly when its epoch differs from the one it last sampled at.
+        // bound entry wakes exactly when the timeline's current epoch differs from the one it
+        // last sampled at (`scroll_progress_moved` compares the pre/post-derive stamps of the
+        // last derive, which says nothing about progress that moved after it, so it cannot
+        // answer here).
         result.keep_awake =
             std::any_of(entries_.begin(), entries_.end(), [this](const AnimationEntry& entry) {
-                return entry.timeline != nullptr ? scroll_progress_moved(entry) : !frozen(entry);
+                return entry.timeline != nullptr
+                           ? !frozen(entry) && entry.timeline->epoch() != entry.timeline_epoch
+                           : !frozen(entry);
             });
         return;
     }
