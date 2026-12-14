@@ -240,7 +240,14 @@ std::optional<ir::Action> lower_try_action(HookState& state, const jsx::Expr& st
     action.kind = ir::ActionKind::Try;
     action.has_catch = statement.boolean;
     const std::size_t mark = names.local_count();
+    // Issue #1533: a jump lowering inside a try body would cross the boundary (and strand a
+    // step), so the try is the one context where jumps are refused by name. The try lowered here
+    // is always an async one, so the async rejection in `lower_jump_action` fires first; the
+    // loop-depth reset keeps the message about the boundary either way.
+    const std::size_t outer_loops = state.loop_depth;
+    state.loop_depth = 0;
     action.then_actions = lower_branch(state, *statement.operands[0], arrow, names);
+    state.loop_depth = outer_loops;
     names.truncate_locals(mark);
     if (state.error) {
         return std::nullopt;
@@ -275,6 +282,9 @@ void lower_pending_effects(HookState& state, LoweredHooks& out) {
     for (const PendingEffect& pending : state.pending_effects) {
         const jsx::Expr& arrow = *pending.arrow;
         state.in_async_effect = arrow.is_async;
+        // Issue #1533: an async effect forbids jumps outright; a sync effect may hold them only
+        // inside its own loops, which `lower_statements` resets per arrow.
+        state.in_async_handler = arrow.is_async;
         if (arrow.is_async) {
             if (pending.cleanup != nullptr) {
                 fail_hook(state, "TESSERA_IR_UNSUPPORTED", "an async effect has no cleanup",
@@ -288,6 +298,7 @@ void lower_pending_effects(HookState& state, LoweredHooks& out) {
         const std::size_t count = arrow.operands.size() - (pending.cleanup != nullptr ? 1 : 0);
         std::vector<ir::Action> actions = lower_statements(state, arrow, count);
         state.in_async_effect = false;
+        state.in_async_handler = false;
         if (state.error) {
             return;
         }

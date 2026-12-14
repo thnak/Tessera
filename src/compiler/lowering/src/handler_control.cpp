@@ -425,15 +425,24 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
                                       : std::nullopt);
             continue;
         }
+        // Issue #1533: an early `return;` is a `Return` action; the statements after it in this
+        // branch are unreachable, exactly as in TSX and in the generated C++.
         if (statement->kind == jsx::ExprKind::Return) {
-            if (!statement->operands.empty()) {
-                fail_hook(
-                    state, "TESSERA_IR_UNSUPPORTED",
-                    "`return <value>` is only allowed as the last statement of a preview body",
-                    statement->span, "write `return;` to leave the handler early");
+            std::optional<ir::Action> early = lower_return_action(state, *statement);
+            if (state.error || !early) {
                 return actions;
             }
-            break;
+            actions.push_back(std::move(*early));
+            continue;
+        }
+        // Issue #1533: `break;`/`continue;` bind the innermost enclosing loop.
+        if (statement->kind == jsx::ExprKind::BreakContinue) {
+            std::optional<ir::Action> jump = lower_jump_action(state, *statement);
+            if (state.error || !jump) {
+                return actions;
+            }
+            actions.push_back(std::move(*jump));
+            continue;
         }
         // Issue #1705: a ternary of two calls, or a `!`-negated single call, in a branch is the
         // same conditional statement the body path accepts (`lower_conditional_call`).
