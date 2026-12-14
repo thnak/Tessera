@@ -35,7 +35,7 @@ const ir::Handler* find_handler(const ir::Component& component, const std::strin
 } // namespace
 
 void PreviewSession::start_effects() {
-    if (!built_ || in_effect_drive_) {
+    if (!built_ || in_effect_drive_ || in_timer_fire_) {
         return;
     }
     const ir::Component& component = component_;
@@ -46,9 +46,6 @@ void PreviewSession::start_effects() {
     eval::Scope& root_scope = *frames_.front().scope;
     for (std::size_t index = 0; index < component.effects.size(); ++index) {
         const ir::Effect& effect = component.effects[index];
-        if (!effect.async) {
-            continue;
-        }
         std::vector<eval::Value> now;
         now.reserve(effect.deps.size());
         for (const std::string& dep : effect.deps) {
@@ -63,6 +60,17 @@ void PreviewSession::start_effects() {
             continue;
         }
         last.values = now;
+        if (!effect.async) {
+            // Sync (ADR-104): the previous run's cleanup and timers end before the new body
+            // runs — the generated `update_effects()` order.
+            run_sync_effect_cleanup(index);
+            if (++effect_runs_ > options_.max_effect_runs) {
+                effect_failures_.push_back("the effect run limit is spent");
+                continue;
+            }
+            run_sync_effect(index);
+            continue;
+        }
         // A changed dependency cancels the run in flight: it never reaches its next setter.
         for (std::size_t at = 0; at < effect_tasks_.size();) {
             if (effect_tasks_[at].effect == index) {
@@ -123,38 +131,55 @@ void PreviewSession::cancel_effects() {
         }
     }
     effect_tasks_.clear();
+    // Unmount (ADR-104): sync cleanups run in reverse effect order, then every timer is
+    // disarmed — the generated `unmount()`. A cleanup that sets state marks the tree dirty;
+    // the caller (the destructor) lets it die with the session.
+    if (built_ && !component_.effects.empty() && effect_deps_.size() == component_.effects.size()) {
+        for (std::size_t index = component_.effects.size(); index-- > 0;) {
+            if (!component_.effects[index].async) {
+                run_sync_effect_cleanup(index);
+            }
+        }
+    }
+    for (auto& [id, slot] : timer_slots_) {
+        timer_host_.disarm(slot);
+    }
+    (void)timers_.clear();
 }
 
 void PreviewSession::advance(std::uint64_t ms) {
     effect_now_ms_ += ms;
-    // Bound every drive this call makes (starts included, via the rebuild `start_effects`
-    // a resumed setter may trigger): a task that re-sleeps 0 forever stops at the same
-    // run limit a dependency loop stops at, rather than spinning inside one advance.
-    std::size_t drives = 0;
-    bool rebuilt = false;
+    clock_.advance(static_cast<double>(ms) / 1000.0);
+    // One shared budget for this call (ADR-104): every async drive and every timer firing
+    // charges it (`charge_timer_firing`), so a task re-sleeping 0 forever and a
+    // self-rearming 0-delay timeout alike stop at the same run limit instead of spinning
+    // inside one advance. Order, mirroring `RuntimeLoop::tick()` (completions, then timers):
+    // async runs resume first, then due timers fire; a timer armed DURING a firing with a
+    // deadline at or before now fires in this same advance (the queue re-scans after each
+    // callback), charged one by one until the budget refuses. One rebuild after everything:
+    // a scripted advance observes a single consistent frame. Callbacks run with
+    // `in_timer_fire_` set, so a rebuild they trigger does not start effects mid-firing.
+    advance_budget_ = 0;
     for (std::size_t at = 0; at < effect_tasks_.size();) {
         if (effect_tasks_[at].wake_at > effect_now_ms_) {
             ++at;
             continue;
         }
-        if (++drives > options_.max_effect_runs) {
-            effect_failures_.push_back("the effect run limit is spent");
+        if (!charge_timer_firing()) {
             break;
         }
         const std::size_t before = effect_tasks_.size();
         drive_effect(at);
         if (effect_tasks_.size() == before) {
-            ++at; // suspended again (its wake is in the future, or the drive bound hit)
-        }
-        // A setter that landed marks the tree stale: rebuild once, after every due run, so
-        // a scripted advance observes one consistent frame (the spike flushes per resume).
-        if (dirty_ && !rebuilt) {
-            rebuilt = true;
-            dirty_ = false;
-            rebuild();
+            ++at; // suspended again (its wake is in the future, or the budget refused)
         }
     }
-    if (dirty_ && !rebuilt) {
+    in_timer_fire_ = true;
+    (void)timers_.fire_due(clock_.now_seconds());
+    in_timer_fire_ = false;
+    advance_budget_ = 0;
+    if (dirty_) {
+        dirty_ = false;
         rebuild();
     }
 }

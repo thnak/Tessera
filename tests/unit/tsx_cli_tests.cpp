@@ -308,6 +308,43 @@ void advance_resumes_sleeping_effect(const fs::path& cli, const fs::path& dir) {
           "advance: at the wake the run finishes");
 }
 
+// `advance` also fires effect timers (ADR-104): a `setTimeout` in a sync effect arms on
+// the session clock, stays silent before its deadline, and its callback's write is the
+// state the next step reports — the same script a native app would answer after 100 ms.
+void advance_fires_effect_timer(const fs::path& cli, const fs::path& dir) {
+    const fs::path source = dir / "Soon.tsx";
+    write_file(source, "import { useState, useEffect } from \"tessera\";\n"
+                       "export function Soon(): Node {\n"
+                       "  const [status, setStatus] = useState<string>(\"waiting\");\n"
+                       "  useEffect(() => {\n"
+                       "    const t = setTimeout(() => setStatus(\"fired\"), 100);\n"
+                       "    return () => clearTimeout(t);\n"
+                       "  }, []);\n"
+                       "  return (<View><Text>{status}</Text></View>);\n"
+                       "}\n");
+    const fs::path script = dir / "steps.txt";
+    write_file(script, "state\nadvance 99\nstate\nadvance 1\nstate\n");
+    const std::optional<harness::JsonValue> doc =
+        run_json(cli, "\"" + source.string() + "\" --script \"" + script.string() + "\"", 0, dir,
+                 "advance-timer");
+    check(doc.has_value(), "advance-timer: a document came back");
+    if (!doc) {
+        return;
+    }
+    const harness::JsonValue* initial =
+        step_at(*doc, 0) != nullptr ? field(*step_at(*doc, 0), "state") : nullptr;
+    check(initial != nullptr && cell_string(*initial, "state::status", "waiting"),
+          "advance-timer: the mount run armed the timer and has not fired");
+    const harness::JsonValue* midway =
+        step_at(*doc, 2) != nullptr ? field(*step_at(*doc, 2), "state") : nullptr;
+    check(midway != nullptr && cell_string(*midway, "state::status", "waiting"),
+          "advance-timer: 99 ms in, the deadline has not elapsed");
+    const harness::JsonValue* fired =
+        step_at(*doc, 4) != nullptr ? field(*step_at(*doc, 4), "state") : nullptr;
+    check(fired != nullptr && cell_string(*fired, "state::status", "fired"),
+          "advance-timer: at the deadline the callback's write is reported");
+}
+
 } // namespace
 
 namespace tsx_cli_limits {
@@ -331,6 +368,7 @@ int main(int argc, char** argv) {
     type_and_enter(cli, work / "type");
     profile_smoke(cli, work / "profile");
     advance_resumes_sleeping_effect(cli, work / "advance");
+    advance_fires_effect_timer(cli, work / "advance-timer");
 
     if (tsx_cli_failures() != 0) {
         tessera::testing::err() << tsx_cli_failures() << " check(s) failed\n";
