@@ -47,7 +47,10 @@ struct NodeEmitState {
     // Dynamic element metadata sites of the template being built (issue #1240): recorded so the
     // item record keeps the node pointer the per-item content pass re-applies to.
     const std::vector<ListMetadataSite>* metadata_sites = nullptr;
-    std::string index_expr;   // `tessera_id_slot` inside an item builder, empty in the static tree
+    std::string index_expr; // `tessera_id_slot` inside an item builder, empty in the static tree
+    // Issue #1191: the inner row's id-slot expression inside a retained inner-list builder; empty
+    // everywhere else. Combined with `index_expr` (the outer slot) it gives the two-level stride.
+    std::string inner_slot_expr;
     std::string text_out;     // `tessera_out.texts` inside an item builder, empty otherwise
     std::string metadata_out; // `tessera_out.meta_nodes` inside an item builder, empty otherwise
     // The item record (`tessera_out`) an item builder writes to: conditional branch slots, dynamic

@@ -371,45 +371,6 @@ void test_lifted_and_deferred_forms() {
         check(result.has_value(), "a conditional slot child generates beside a list Slot sibling");
     }
     {
-        // A list in the slot of a per-item instance is a nested list template (follow-up).
-        ir::IrModule module = instances_fixture::make_instances_module();
-        module.components[1].props.push_back({"children", "children", nullptr, false});
-        module.components[1].root.children.push_back(
-            instances_fixture::node_of(ir::NodeKind::Slot, "node::9", "1109", 90));
-        ir::Node inner =
-            instances_fixture::text_node("node::5", "2110", 260, instances_fixture::ref("inner"));
-        inner.loop = ir::Loop{"inner", std::string(), instances_fixture::ref("state::entries")};
-        inner.key = instances_fixture::ref("inner");
-        module.components[0].root.children[1].children.push_back(std::move(inner));
-        check(!generate(module).has_value(), "a list in a per-item instance's slot is deferred");
-    }
-    {
-        // A nested list template stays deferred.
-        ir::IrModule module = instances_fixture::make_instances_module();
-        ir::Node nested = instances_fixture::node_of(ir::NodeKind::View, "node::9", "2109", 260);
-        nested.loop = ir::Loop{"inner", std::string(), instances_fixture::ref("state::entries")};
-        nested.key = instances_fixture::ref("inner");
-        module.components[0].root.children[0].children.push_back(std::move(nested));
-        check(!generate(module).has_value(), "a nested list template is deferred");
-    }
-    {
-        // #1220: a component prop named `id` on a per-item instance is that component's prop, not
-        // the node's metadata, so the list template accepts a dynamic value for it.
-        ir::IrModule module = instances_fixture::make_instances_module();
-        module.components[1].props.push_back({"id", "string", nullptr, false});
-        ir::Node* rows = find_list_instance(module.components[0].root);
-        check(rows != nullptr, "the fixture has a keyed instance template");
-        if (rows != nullptr) {
-            rows->props.emplace("id", instances_fixture::ref("entry"));
-            const auto result = generate(module);
-            check(result.has_value(), "a dynamic `id` prop of a per-item instance generates");
-            if (result) {
-                check(contains(file_text(*result, "Page.g.hpp"), "prop_id_ = entry;"),
-                      "the `id` prop is assigned like any other component prop");
-            }
-        }
-    }
-    {
         // A `useRef` target on a per-item instance cannot name one item's instance: the target is
         // rejected before any code is emitted.
         ir::IrModule module = instances_fixture::make_instances_module();

@@ -9,9 +9,11 @@
 #include "emit_item_captures.hpp"
 #include "emit_overlay.hpp"
 #include "emit_props.hpp"
+#include "emit_slot_list.hpp"
 #include "emit_stage.hpp"
 #include "emit_virtual.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace tessera::compiler::codegen::internal {
@@ -58,7 +60,16 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         writer.line("inline constexpr float kVirtualEndReachedThrottlePx = 200.0F;");
     }
     writer.line("");
+    emit_retained_inner_item_structs(writer, plan, instances, adapters);
     for (const ListTemplate& list : plan.lists) {
+        const bool retained_inner =
+            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
+                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+                       outer.slot_lists.end();
+            });
+        if (retained_inner) {
+            continue; // emitted above, before the outer record that holds its table
+        }
         writer.line("// Generated nodes of one `node::" + ordinal_text(list.ordinal) + "` item (" +
                     std::to_string(list.text_sites.size()) +
                     " interpolated text node(s), template order).");
@@ -105,6 +116,22 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
                         "` inside this item.");
             writer.line("tessera::ui::Node* group_parent_" + ordinal_text(group.parent_ordinal) +
                         " = nullptr;");
+        }
+        // Issue #1191: one retained inner-list table per outer item. It lives and dies with this
+        // record, exactly like the per-item instance whose slot it fills, so a removed outer key
+        // drops its inner rows with it and a parked outer row keeps them.
+        for (const unsigned inner_ordinal : list.slot_lists) {
+            const std::string inner = ordinal_text(inner_ordinal);
+            const std::string table = slot_list_table_prefix(inner_ordinal);
+            writer.line("// Retained `node::" + inner +
+                        "` list in this item's slot (one table per outer item, #1191).");
+            writer.line("std::vector<Item_" + inner + "> " + table + "_items;");
+            writer.line("std::vector<std::uint64_t> " + table + "_hashes;");
+            writer.line("std::vector<bool> " + table + "_set;");
+            writer.line("std::vector<std::string> " + table + "_keys;");
+            writer.line("std::size_t " + table + "_count = 0;");
+            writer.line("std::uint64_t " + table + "_order_hash = 0;");
+            writer.line("bool " + table + "_order_set = false;");
         }
         for (const ComponentInstance& instance : instances) {
             if (instance.template_ordinal != list.ordinal) {
@@ -212,6 +239,16 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
             }
             continue;
         }
+        // Issue #1191: a retained inner list's table lives in the outer item record, so the
+        // component declares no members for it.
+        const bool retained_inner =
+            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
+                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+                       outer.slot_lists.end();
+            });
+        if (retained_inner) {
+            continue;
+        }
         writer.line("// `node::" + ordinal + "` keyed list over `" + list.element_type +
                     "` items (bounded item table; reused by key).");
         writer.line("std::vector<Item_" + ordinal + "> list_" + ordinal + "_items_{};");
@@ -282,6 +319,20 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("void apply_item_children_" + ordinal_text(group.parent_ordinal) + "(Item_" +
                     ordinal_text(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
                     "& " + owner->item + ", std::size_t tessera_index);");
+        if (group.slot_list) {
+            // Issue #1191: the retained reconcile for this host's inner list, called from the
+            // host's per-item walk at the List entry.
+            const ListTemplate* inner =
+                owner->slot_lists.empty() ? nullptr : plan.list(owner->slot_lists.front());
+            if (inner != nullptr) {
+                writer.line("void apply_slot_list_" + ordinal_text(inner->ordinal) + "(Item_" +
+                            ordinal_text(owner->ordinal) +
+                            "& tessera_out, tessera::ui::Node& parent, std::size_t position, "
+                            "const " +
+                            owner->element_cpp + "& " + owner->item +
+                            ", std::size_t tessera_index);");
+            }
+        }
     }
     if (plan.has_idle_branches()) {
         writer.line("// UpdateTicket::idle hook (mount=\"idle\"): builds one waiting branch, true "
@@ -313,6 +364,17 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
     }
     for (const ListTemplate& list : plan.lists) {
         const std::string ordinal = ordinal_text(list.ordinal);
+        // Issue #1191: a retained inner list builds its rows through the outer builder's item
+        // mode, so it has no member builder of its own; its content pass runs inside the outer
+        // item's pass.
+        const bool retained_inner =
+            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
+                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+                       outer.slot_lists.end();
+            });
+        if (retained_inner) {
+            continue;
+        }
         writer.line("std::unique_ptr<tessera::ui::Node> build_item_" + ordinal + "(const " +
                     list.element_cpp + "& " + list.item +
                     ", std::size_t tessera_index, std::size_t tessera_id_slot, Item_" + ordinal +
@@ -358,6 +420,20 @@ void emit_dynamic_helpers(CppWriter& writer, const DynamicPlan& plan) {
                     "kItemIdStride`.");
         writer.line("constexpr std::uint64_t kItemIdStride = " +
                     std::to_string(plan.max_ordinal + 1) + "ull;");
+        bool has_slot_lists = false;
+        for (const ListTemplate& list : plan.lists) {
+            has_slot_lists = has_slot_lists || !list.slot_lists.empty();
+        }
+        if (has_slot_lists) {
+            // Issue #1191: a retained inner row's id is `uiId + node_id_base_ + outer_slot *
+            // kItemIdStride + inner_slot * kInnerItemIdStride`. Both strides are `max_ordinal + 1`
+            // blocks, but slot counts are unbounded, so the inner multiplier is a wide odd
+            // constant: `outer * stride + inner * wide` is injective in the pair for any slots
+            // that fit a NodeId, where two equal small strides would alias (outer 1, inner 0) with
+            // (outer 0, inner 1). The odd wide factor matches `kNodeIdBaseStride`'s rationale.
+            writer.line("constexpr std::uint64_t kInnerItemIdStride = " +
+                        std::to_string(plan.max_ordinal + 1) + "ull * 0x9E3779B97F4A7C15ull;");
+        }
         writer.line("");
     }
     if (plan.has_conditionals || plan_has_windowed_lists(plan)) {

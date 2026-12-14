@@ -84,6 +84,16 @@ std::string node_id_text(const ir::Node& node, NodeEmitState& state, std::string
     if (state.index_expr.empty()) {
         return "static_cast<tessera::ui::NodeId>(" + number + suffix + " + node_id_base_)";
     }
+    if (!state.inner_slot_expr.empty()) {
+        // Issue #1191: a retained inner row's id carries both levels inside the outer item's
+        // stride block: the outer slot offsets by one stride, and the inner slot offsets by a
+        // wide odd multiple inside it, so neither level can alias the other (the existing
+        // one-level scheme already relies on `node_id_base_` for cross-instance uniqueness;
+        // this only has to separate the two levels within one owner).
+        return "static_cast<tessera::ui::NodeId>(" + number + suffix + " + node_id_base_ + " +
+               state.index_expr + " * kItemIdStride + " + state.inner_slot_expr +
+               " * kInnerItemIdStride)";
+    }
     return "static_cast<tessera::ui::NodeId>(" + number + suffix + " + node_id_base_ + " +
            state.index_expr + " * kItemIdStride)";
 }

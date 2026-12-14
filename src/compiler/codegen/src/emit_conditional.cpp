@@ -46,9 +46,14 @@ struct WalkTarget {
     // the component scope does not trip -Wunused-parameter.
     std::string void_params;
     LocalBindings locals; // loop locals visible to the condition expressions
-    // A per-item walk: a list child inside a list template would be a nested template, which the
-    // plan already rejects, so reaching one here is an internal error.
+    // A per-item walk: a list child inside a list template is the retained slot-list shape
+    // (#1191), reconciled through `apply_slot_list_<n>`; any other nested list was rejected by
+    // the plan.
     bool item = false;
+    // The outer template ordinal and item-record expression of a per-item walk (`tessera_out`
+    // for `apply_item_children_<p>`); the retained entry needs both to call its reconcile.
+    unsigned item_template_ordinal = 0;
+    std::string item_record;
     // The position the walk starts at: 0, or the callee's Slot index for a slot host (#1171).
     std::string start = "0";
     // A slot host walk reports how many nodes the caller's slot content holds once the walk is
@@ -148,7 +153,27 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
     }
     case DynamicChildKind::List: {
         if (target.item) {
-            return fail(error, "a nested list template inside a list template is deferred");
+            // Issue #1191: only a registered retained slot list reconciles here, through its
+            // own member at the entry's deterministic position over the outer item's inner
+            // table. Every other list inside a template keeps the nested-template rejection.
+            const ListTemplate* retained = plan.list(child.ordinal);
+            const ListTemplate* owner = plan.list(target.item_template_ordinal);
+            const bool is_retained = retained != nullptr && owner != nullptr &&
+                                     std::find(owner->slot_lists.begin(), owner->slot_lists.end(),
+                                               child.ordinal) != owner->slot_lists.end();
+            if (!is_retained) {
+                return fail(error, "a nested list template inside a list template is deferred");
+            }
+            if (target.item_record.empty()) {
+                return fail(error, "a retained slot list reached a per-item walk without its "
+                                   "outer item record");
+            }
+            writer.line("apply_slot_list_" + std::to_string(child.ordinal) + "(" +
+                        target.item_record + ", parent, position, " + owner->item +
+                        ", tessera_index);");
+            writer.line("position += tessera_out." + slot_list_table_prefix(child.ordinal) +
+                        "_count;");
+            break;
         }
         const std::string list_ordinal = std::to_string(child.ordinal);
         // Items depend on the list cell as a whole plus whatever the template names (ADR-056
@@ -378,6 +403,8 @@ bool emit_item_apply_children(CppWriter& writer, const ir::Component& component,
     target.parent = "*tessera_out.group_parent_" + ordinal;
     target.branch_prefix = "tessera_out.branch_";
     target.item = true;
+    target.item_template_ordinal = owner->ordinal;
+    target.item_record = "tessera_out";
     if (group.slot_host) {
         target.start = "tessera_out.child_" + ordinal + "->slot_index()";
         target.slot_owner = "(*tessera_out.child_" + ordinal + ")";

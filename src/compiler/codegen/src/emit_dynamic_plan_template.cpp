@@ -50,10 +50,25 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
                                "`) inside a virtual item template is deferred; use an eager list");
     }
     if (node.loop && !is_template_root) {
-        return fail(error, "a nested list template (`" + node.id +
-                               "`) is deferred (#1191); v1 generates one list level per "
-                               "template. Move the inner list into an element outside the "
-                               "template, or into its own component");
+        // A retained per-item slot list (#1191) is registered by collect_slot_list before this
+        // validation runs, with its table found through the enclosing template's `slot_lists`;
+        // it is not a nested template in the rejected sense. `current_list` names the template
+        // being validated (the retained template itself while its subtree is walked), so its
+        // owner is found by scanning for the template whose `slot_lists` carry this ordinal.
+        bool retained = false;
+        for (const ListTemplate& candidate : plan.lists) {
+            if (std::find(candidate.slot_lists.begin(), candidate.slot_lists.end(), node_ordinal) !=
+                candidate.slot_lists.end()) {
+                retained = true;
+                break;
+            }
+        }
+        if (!retained) {
+            return fail(error, "a nested list template (`" + node.id +
+                                   "`) is deferred (#1191); v1 generates one list level per "
+                                   "template. Move the inner list into an element outside the "
+                                   "template, or into its own component");
+        }
     }
     // A conditional inside a template is per-item presence: the item record owns the branch slot
     // (docs/design/compiler-node-state.md section 4). Its expression is validated by walk().
@@ -71,6 +86,52 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
     // node's metadata, so only element nodes are checked (#1220).
     return collect_node_metadata_sites(node, component, records, template_locals(), node_ordinal,
                                        plan.lists[current_list].metadata_sites, error);
+}
+
+// Issue #1191: register a list directly in the slot content of a per-item (template-root)
+// instance as a retained inner template of the enclosing outer list. The inner table lives in the
+// outer item record, so the loop is validated with the outer locals visible: a derived source
+// (which needs the component-level cache) and a windowed loop (which needs the host's scroll
+// sync) stay rejected with the limitation named.
+bool PlanWalk::collect_slot_list(const ir::Node& node, unsigned node_ordinal,
+                                 unsigned parent_ordinal, const SlotHost& host) {
+    const ir::Loop& loop = *node.loop;
+    if (loop.source == nullptr || loop.source->kind != ir::ExprKind::Ref) {
+        return fail(error, "the loop source of `" + node.id +
+                               "` inside a per-item instance's slot must be a list reference; a "
+                               "`filter`/`slice` source needs the component-level derived-source "
+                               "cache, which a retained per-item list does not have (#1191)");
+    }
+    if (!loop.windowing.empty()) {
+        return fail(error, "the list `" + node.id +
+                               "` inside a per-item instance's slot cannot be windowed (#1191); "
+                               "only an eager retained list is generated there -- drop the "
+                               "windowing, or move the list into an element outside the template");
+    }
+    if (node.kind == ir::NodeKind::Component) {
+        const auto& instances = plan.lists[current_list].instance_ordinals;
+        if (std::find(instances.begin(), instances.end(), node_ordinal) == instances.end()) {
+            return fail(error, "the list template `" + node.id +
+                                   "` inside a per-item instance's slot is a component instance "
+                                   "whose instances are not collected for the outer template");
+        }
+    }
+    ListTemplate list;
+    list.ordinal = node_ordinal;
+    list.parent_ordinal = parent_ordinal;
+    list.node = &node;
+    list.item = loop.item;
+    list.index = loop.index;
+    if (!validate_template_loop(node, loop, list.element_type, list.element_cpp)) {
+        return false;
+    }
+    plan.lists[current_list].slot_lists.push_back(node_ordinal);
+    plan.lists[current_list].slot_host_ordinal = host.ordinal;
+    plan.lists[current_list].slot_name = host.slot_name;
+    plan.lists.push_back(std::move(list));
+    plan.has_lists = true;
+    current_list = plan.lists.size() - 1;
+    return true;
 }
 
 bool PlanWalk::collect_text_site(const ir::Node& node, unsigned node_ordinal) {

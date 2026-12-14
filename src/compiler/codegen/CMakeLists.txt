@@ -11,6 +11,7 @@ add_library(tessera_codegen STATIC
     src/emit_locator_ids.cpp
     src/scaffold.cpp
     src/emit_component.cpp
+    src/emit_collect_instances.cpp
     src/emit_composition.cpp
     src/emit_slots.cpp
     src/emit_multi_root.cpp
@@ -97,6 +98,8 @@ add_library(tessera_codegen STATIC
     # The per-item content pass (issue #1240), split from emit_list.cpp when that file reached the
     # line budget.
     src/emit_item_content.cpp
+    # Retained per-item slot lists (issue #1191), split from emit_list.cpp likewise.
+    src/emit_slot_list.cpp
     # The `#line` map of issue #78: markers the ADR-040 reshaping writes become directives before
     # the file is returned. Off by default, so the committed goldens stay byte-identical.
     src/emit_line_map.cpp
@@ -3034,6 +3037,19 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_CODEGEN_INSTANCES_GOLDEN_DIR="${_tessera_codegen_instances_golden_dir}")
 
     add_test(NAME codegen_instances COMMAND codegen_instances_tests)
+
+    # Issue #1191: a list in a per-item instance's slot is retained per outer item.
+    add_executable(codegen_peritem_slot_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_peritem_slot_tests.cpp)
+
+    target_link_libraries(codegen_peritem_slot_tests PRIVATE
+        tessera_codegen
+        tessera_ir)
+
+    target_include_directories(codegen_peritem_slot_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+
+    add_test(NAME codegen_peritem_slot COMMAND codegen_peritem_slot_tests)
 
     # ADR-056 slice 2: the emitted dirty mask. The generator shape and golden of the `Probe`
     # fixture, then the per-binding behavior over the committed base.

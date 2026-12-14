@@ -15,6 +15,7 @@
 #include "emit_item_captures.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
+#include "emit_slot_list.hpp"
 #include "emit_virtual.hpp"
 #include "value_ops.hpp"
 
@@ -370,6 +371,16 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
                        const std::vector<ControlledInput>& controlled_inputs,
                        const std::vector<ComponentInstance>& instances, std::string& error) {
     for (const ListTemplate& list : plan.lists) {
+        // Issue #1191: a retained inner list has no member builder or table; its rows build
+        // inside the retained walk (emit_slot_list.cpp) and its content pass runs there.
+        const bool retained_inner =
+            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
+                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+                       outer.slot_lists.end();
+            });
+        if (retained_inner) {
+            continue;
+        }
         if (!emit_build_item(writer, component, module, plan, list, adapters, dynamic_text,
                              dynamic_metadata, controlled_inputs, instances, error)) {
             return false;
@@ -408,6 +419,21 @@ bool emit_dynamic_sources(CppWriter& writer, const ir::Component& component,
         if (group.in_template()) {
             if (!emit_item_apply_children(writer, component, module.types, plan, group, error)) {
                 return false;
+            }
+            if (group.slot_list) {
+                // Issue #1191: the retained reconcile for this host's inner list, called from
+                // the host's per-item walk at the List entry.
+                const ListTemplate* outer = plan.list(group.template_ordinal);
+                if (outer == nullptr || outer->slot_lists.empty()) {
+                    return fail(error, "a retained slot-list group has no inner template");
+                }
+                const ListTemplate* inner = plan.list(outer->slot_lists.front());
+                if (inner == nullptr ||
+                    !emit_apply_slot_list(writer, component, module, module.types, plan, *outer,
+                                          *inner, adapters, dynamic_text, dynamic_metadata,
+                                          controlled_inputs, instances, error)) {
+                    return false;
+                }
             }
             continue;
         }

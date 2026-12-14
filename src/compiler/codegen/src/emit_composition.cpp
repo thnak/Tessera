@@ -17,6 +17,7 @@
 #include "emit_node.hpp"
 #include "emit_props.hpp"
 #include "emit_services.hpp"
+#include "emit_slot_list.hpp"
 #include "emit_slots.hpp"
 #include "emit_stage.hpp"
 
@@ -29,113 +30,6 @@
 #include <vector>
 
 namespace tessera::compiler::codegen::internal {
-namespace {
-
-bool fail(std::string& error, std::string message) {
-    error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
-    return false;
-}
-
-const ir::Component* find_component(const ir::IrModule& module, std::string_view id) {
-    for (const ir::Component& component : module.components) {
-        if (component.id == id) {
-            return &component;
-        }
-    }
-    return nullptr;
-}
-
-bool declares_children(const ir::Component& component) {
-    for (const ir::Prop& prop : component.props) {
-        if (prop.name == "children" && prop.type == "children") {
-            return true;
-        }
-    }
-    return false;
-}
-
-// The first-party form components own caller-side controller wiring (form_binding.hpp) that is
-// planned per owning component, so a per-item instance of one is deferred (loud diagnostic).
-bool form_free(const ir::Component& target) {
-    return target.name != "Form" && target.name != "Field";
-}
-
-// Appends every `Component` node of the tree to `instances`; false after the first deferred form.
-bool collect_instances(const ir::IrModule& module, const ir::Component& owner, const ir::Node& node,
-                       unsigned template_ordinal, unsigned& ordinal,
-                       std::vector<ComponentInstance>& instances, std::string& error) {
-    const unsigned self = ++ordinal;
-    if (node.loop) {
-        template_ordinal = self;
-    }
-    const bool instance = node.kind == ir::NodeKind::Component;
-    if (instance) {
-        const ir::Component* target = find_component(module, node.component);
-        if (target == nullptr) {
-            return fail(error, "the component instance `" + node.id +
-                                   "` names unknown component `" + node.component + "`");
-        }
-        const bool in_template = template_ordinal != 0;
-        if (in_template && observes_size(*target, module)) {
-            return fail(error, "the component instance `" + node.id +
-                                   "` observes its size (`onSizeChange`) and is inside a list "
-                                   "template; per-item layout observers are deferred");
-        }
-        if (in_template && !form_free(*target)) {
-            return fail(error, "the form component instance `" + node.id +
-                                   "` inside a list template is deferred; a per-item form binding "
-                                   "needs per-item controller storage");
-        }
-        const bool takes = component_takes_slots(*target);
-        // Props are validated against the target's declared prop records; the errors carry the
-        // prop name (docs/specs/component-model-v1.md section 3).
-        ComponentInstance entry{self, node.component, target->name, takes, {}};
-        entry.template_ordinal = template_ordinal;
-        entry.behaviors =
-            uses_behaviors(*target) || node_instances_use_behaviors(module, target->root, 1);
-        entry.services =
-            uses_services(*target) || node_instances_use_services(module, target->root, 1);
-        entry.focus = component_uses_focus_actions(*target) ||
-                      node_instances_use_focus(module, target->root, 1);
-        if (!collect_instance_props(module, owner, node, *target, entry, error) ||
-            !check_multi_root_use(module, owner, node, in_template, error)) {
-            return false;
-        }
-        entry.hostless = instance_root_shape(&module, node).multi;
-        instances.push_back(std::move(entry));
-        for (const ir::Node& child : node.children) {
-            if (slot_type(*target, child.slot).empty()) {
-                return fail(error, "the component instance `" + node.id + "` fills slot `" +
-                                       (child.slot.empty() ? "children" : child.slot) + "`, but `" +
-                                       node.component + "` does not declare it");
-            }
-        }
-    }
-    for (const ir::Node& child : node.children) {
-        if (!collect_instances(module, owner, child, template_ordinal, ordinal, instances, error)) {
-            return false;
-        }
-    }
-    if (node.fallback && !collect_instances(module, owner, *node.fallback, template_ordinal,
-                                            ordinal, instances, error)) {
-        return false;
-    }
-    if (node.item_template && !collect_instances(module, owner, *node.item_template,
-                                                 template_ordinal, ordinal, instances, error)) {
-        return false;
-    }
-    return true;
-}
-
-} // namespace
-
-const ir::Component* find_module_component(const ir::IrModule& module, std::string_view id) {
-    return find_component(module, id);
-}
-
-bool component_takes_children(const ir::Component& component) {
-    return declares_children(component);
-}
 
 bool component_needs_slot_position(const ir::IrModule& module, const ir::Component& component) {
     return slot_needs_position(module, component, "");
@@ -143,12 +37,6 @@ bool component_needs_slot_position(const ir::IrModule& module, const ir::Compone
 
 std::string instance_member(unsigned ordinal) {
     return "child_" + std::to_string(ordinal) + "_";
-}
-
-bool collect_component_instances(const ir::IrModule& module, const ir::Component& component,
-                                 std::vector<ComponentInstance>& instances, std::string& error) {
-    unsigned ordinal = 0;
-    return collect_instances(module, component, component.root, 0, ordinal, instances, error);
 }
 
 std::vector<std::string> component_includes(const ir::IrModule& module,
@@ -208,7 +96,12 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
         const ListTemplate* list =
             state.plan != nullptr ? state.plan->list(child_ordinal) : nullptr;
         if (list == nullptr) {
-            return fail(error, "the list template `" + child.id + "` is missing from the plan");
+            return fail_unsupported(error, "the list template `" + child.id +
+                                               "` is missing from the plan");
+        }
+        if (!state.item_out.empty()) {
+            emit_retained_slot_list_entry(writer, child, child_ordinal, *list, state);
+            return true;
         }
         writer.line("// " + child.id + " is a list template in slot content: apply_list_" +
                     std::to_string(child_ordinal) + "() attaches its items inside the callee");
@@ -268,12 +161,13 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
 bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state,
                          std::string& variable, std::string& error) {
     if (state.module == nullptr) {
-        return fail(error, "component composition needs the module; this is an internal error");
+        return fail_unsupported(
+            error, "component composition needs the module; this is an internal error");
     }
     const ir::Component* target = find_component(*state.module, node.component);
     if (target == nullptr) {
-        return fail(error, "the component instance (`" + node.id + "`) names unknown component `" +
-                               node.component + "`");
+        return fail_unsupported(error, "the component instance (`" + node.id +
+                                           "`) names unknown component `" + node.component + "`");
     }
     // A conditional instance keeps its instance in a branch slot: the host node this function
     // returns is stored by the owner's child walk instead of attached
@@ -281,18 +175,20 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     // updated exactly once. Inside an item builder, a `loop` on this node is the template marker
     // and belongs to `build_item_<n>`, not to the instance.
     if (node.loop && state.item_out.empty()) {
-        return fail(error, "a looped component instance (`" + node.id +
-                               "`) is deferred; wrap the element in a container");
+        return fail_unsupported(error, "a looped component instance (`" + node.id +
+                                           "`) is deferred; wrap the element in a container");
     }
     if (!node.style.empty()) {
-        return fail(error, "a Component node carries props, not style (`" + node.id + "`)");
+        return fail_unsupported(error,
+                                "a Component node carries props, not style (`" + node.id + "`)");
     }
     const bool takes = component_takes_slots(*target);
     for (const ir::Node& child : node.children) {
         if (slot_type(*target, child.slot).empty()) {
-            return fail(error, "the component instance `" + node.id + "` fills slot `" +
-                                   (child.slot.empty() ? "children" : child.slot) + "`, but `" +
-                                   node.component + "` does not declare it");
+            return fail_unsupported(error, "the component instance `" + node.id + "` fills slot `" +
+                                               (child.slot.empty() ? "children" : child.slot) +
+                                               "`, but `" + node.component +
+                                               "` does not declare it");
         }
     }
     // One caller vector per callee slot, handed to build() in the callee's parameter order.
@@ -321,7 +217,8 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     // the forms that would need a node of its own.
     const bool hostless = instance_root_shape(state.module, node).multi;
     if (hostless && state.parent_variable.empty()) {
-        return fail(error, "the multi-root instance `" + node.id + "` has no parent to join");
+        return fail_unsupported(error,
+                                "the multi-root instance `" + node.id + "` has no parent to join");
     }
     const std::string into = hostless ? state.parent_variable : variable;
     const std::string host_ptr = hostless ? "&*" + state.parent_variable : variable + ".get()";
@@ -344,17 +241,19 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         const char* begin = node.automation_id.data();
         const auto parsed = std::from_chars(begin, begin + node.automation_id.size(), automation);
         if (parsed.ec != std::errc{} || parsed.ptr != begin + node.automation_id.size()) {
-            return fail(error, "node `" + node.id + "` has a non-numeric automationId `" +
-                                   node.automation_id + "`");
+            return fail_unsupported(error, "node `" + node.id +
+                                               "` has a non-numeric automationId `" +
+                                               node.automation_id + "`");
         }
         writer.line(variable + "->set_automation_id(" + std::to_string(automation) + "ull);");
     }
     for (const ir::Ref& ref : state.component.refs) {
         if (ref.target == node.id) {
             if (!state.item_out.empty()) {
-                return fail(error, "a `useRef` target (`" + ref.id +
-                                       "`) on a component instance inside a list template is "
-                                       "deferred; one ref cannot name every item's instance");
+                return fail_unsupported(error,
+                                        "a `useRef` target (`" + ref.id +
+                                            "`) on a component instance inside a list template is "
+                                            "deferred; one ref cannot name every item's instance");
             }
             writer.line("this->" + member_name(ref.id) + " = " + variable + ".get();");
         }
@@ -374,13 +273,14 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
             }
         }
         if (collected == nullptr) {
-            return fail(error, "the component instance `" + node.id +
-                                   "` is missing from the collected instances; this is an internal "
-                                   "codegen error");
+            return fail_unsupported(
+                error, "the component instance `" + node.id +
+                           "` is missing from the collected instances; this is an internal "
+                           "codegen error");
         }
         writer.line(field + " = std::make_unique<" + target->name + ">();");
         if (state.locals == nullptr) {
-            return fail(error, "a per-item instance needs the item builder locals");
+            return fail_unsupported(error, "a per-item instance needs the item builder locals");
         }
         if (!emit_item_instance_props(writer, state.component, *collected, state.item_out, field,
                                       *state.locals, true, error)) {

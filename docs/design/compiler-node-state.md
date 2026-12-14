@@ -103,6 +103,23 @@ list node builds nothing in the caller's slot vector, and the slot host's walk c
 `apply_list_<n>(parent, position)` with the callee's `slot_parent()` and a position that starts at
 `slot_index()` and advances by `list_<n>_count_`.
 
+A **retained list directly in a per-item instance's slot** (`<Frame>{tags.map(...)}</Frame>` inside
+an outer `.map`, #1191) is the per-item form of the same shape. The outer `Item_<n>` record owns
+one inner table (`slot_list_<inner>_items`/`_hashes`/`_set`/`_keys`/`_count`, plus its order hash)
+and the inner `Item_<inner>` record, exactly as it owns the callee instance and its branch slots,
+so a removed outer key drops its inner rows with it and a parked outer row keeps them. The host's
+per-item walk calls `apply_slot_list_<inner>(tessera_out, parent, position, outer_item,
+outer_index)` at the List entry -- conditional and static slot siblings keep their ordinary
+deterministic positions -- and advances by the inner count. Rows build in item mode against the
+inner record with both loop levels visible (an inner text may read the outer item), and their ids
+carry both levels (`outer_slot * kItemIdStride + inner_slot * kInnerItemIdStride`, the inner
+multiplier a wide odd constant so the pair stays injective for unbounded slot counts). Only a
+list *directly* in the slot of the template's own instance is retained: a derived
+(`filter`/`slice`) source, a windowed loop, a list wrapped in an element inside the slot, and a
+list in a non-root per-item instance's slot are each rejected by name (section 6.1). The design-time
+preview evaluator still reports the nested template as unsupported; it does not yet predict this
+shape.
+
 When the callee's **Slot has conditional or list siblings** (#1180), its index and node count move at
 run time. The callee's own walk then records `slot_index_ = position` where it reaches the Slot and
 advances by `slot_count_` (the static slot vector size at build time) instead of by one, which also
@@ -196,22 +213,25 @@ step is additive.
 
 ## 6. Still rejected loudly (`TESSERA_CODEGEN_UNSUPPORTED`)
 
-A list node directly in the slot content of a per-item instance (a nested list), a `useRef` target inside a template, dynamic
+A `useRef` target inside a template, dynamic
 metadata/inline style inside a template, a nested list template, a list template inside a virtual
 item template, a size-observing (`onSizeChange`) or form-bound (`Form`/`Field`) callee inside a
 template, a conditional list
 node directly in a `Component`'s tree position, and record element types.
 
-### 6.1 Design for a list in a per-item instance's slot (#1191, not built)
+### 6.1 A list in a per-item instance's slot (#1191, built)
 
-The workaround is to move the inner list into an element outside the template or into its own
-component. Lifting the limit needs three things the item record does not have yet: (1) the inner
-list's table (`items`, `hashes`, `set`, `keys`, `count`, order hash) moves from component members
-into the owning `Item_<outer>` record, with `apply_list_<inner>` taking that record and the callee's
-slot parent; (2) inner NodeIds need a two-level stride (outer `id_slot` and inner slot), because
-`kItemIdStride` offsets only one level; (3) the instance/lifecycle loops (`emit_item_instance_calls`,
-removal cleanup) must recurse through the inner tables. Until then the plan walk rejects the node with a
-diagnostic that names the workaround.
+A list directly in the slot content of the template's own instance is retained per outer item
+(section 3): the inner table lives in the outer `Item_<n>` record, inner ids carry both slot
+levels, and dropped inner rows tear down their instances exactly like dropped outer rows. The
+shapes that stay rejected, each named by its diagnostic: a derived (`filter`/`slice`) inner
+source (no component-level derived-source cache inside a retained table), a windowed inner loop
+(no scroll sync to move it), a list wrapped in an element inside the slot, a list in a non-root
+per-item instance's slot, a list in a virtual template's slot, and any deeper nesting (a list
+inside a retained inner list). The workaround for all of them is the same: move the inner list
+into an element outside the template or into its own component. The design-time preview evaluator
+(`tools/codegen/scene_build_children.cpp`) still refuses the nested template; teaching it the
+retained shape is a named follow-up, so the preview predicts a rejection the native build accepts.
 
 ## 8. Binding read sets (ADR-056 slice 1)
 
