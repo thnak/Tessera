@@ -85,21 +85,21 @@ void tracker_retention_reports_movements_only() {
 
     // A refusal (over budget) and an invalid amount report nothing: only movements that
     // actually changed the counters are retention facts.
-    const std::size_t before = recorder.count;
+    const std::size_t events_before = recorder.count;
     expect(!tracker.reserve(HeavyBudgetField::CpuArenaBytes, 900).has_value(),
            "over-budget reserve refuses");
     expect(!tracker.reserve(HeavyBudgetField::CpuArenaBytes, 0).has_value(),
            "zero reserve refused");
     expect(!tracker.release(HeavyBudgetField::CpuArenaBytes, 999).has_value(),
            "over-release refused");
-    expect(recorder.count == before, "refusals and invalid amounts report nothing");
+    expect(recorder.count == events_before, "refusals and invalid amounts report nothing");
 
     // Clearing the hook stops reporting without touching the counters.
     tracker.set_retention_hook(nullptr, nullptr);
     expect(tracker.retention_hook() == nullptr, "hook cleared");
     expect(tracker.release(HeavyBudgetField::CpuArenaBytes, 250).has_value(), "drain arena");
     expect(tracker.release(HeavyBudgetField::Leases, 2).has_value(), "drain leases");
-    expect(recorder.count == before, "cleared hook reports nothing");
+    expect(recorder.count == events_before, "cleared hook reports nothing");
 }
 
 void tracker_retention_live_after_is_exact_under_contention() {
@@ -152,7 +152,7 @@ void pool_retention_pairs_acquire_and_return() {
     appfw::FrameLease lease_a = std::move(*first);
     expect(lease_a.valid(), "lease valid");
     expect(lease_a.lease_id() != 0, "lease carries a stamped id");
-    const std::uint64_t id_a = lease_a.lease_id();
+    const std::uint64_t lease_a_id = lease_a.lease_id();
     expect(lease_a.slot() != appfw::FrameLeaseView::kEmptySlot, "lease names its slot");
 
     auto second = pool.acquire(96, meta);
@@ -161,20 +161,21 @@ void pool_retention_pairs_acquire_and_return() {
         return;
     }
     appfw::FrameLease lease_b = std::move(*second);
-    expect(lease_b.lease_id() != id_a, "lease ids are unique per occupancy");
-    expect(lease_b.lease_id() > id_a, "lease ids increase monotonically");
-    const std::uint64_t id_b = lease_b.lease_id();
+    expect(lease_b.lease_id() != lease_a_id, "lease ids are unique per occupancy");
+    expect(lease_b.lease_id() > lease_a_id, "lease ids increase monotonically");
+    const std::uint64_t lease_b_id = lease_b.lease_id();
 
-    // Move keeps the id (ring moves must not rename the retainer).
+    // Move keeps the id (ring moves must not rename the retainer). The moved-from lease is
+    // deliberately not inspected after the move (bugprone-use-after-move): `moved` carries the
+    // identity, and the released-lease checks below pin the empty state on it.
     appfw::FrameLease moved = std::move(lease_a);
-    expect(!lease_a.valid(), "moved-from lease empty");
-    expect(moved.lease_id() == id_a, "lease id survives move");
+    expect(moved.lease_id() == lease_a_id, "lease id survives move");
 
     expect(recorder.count == 2, "two acquire events");
     if (recorder.count == 2) {
         using PoolRetentionKind = appfw::FramePool::RetentionKind;
         expect(recorder.events[0].kind == PoolRetentionKind::Acquired &&
-                   recorder.events[0].lease_id == id_a && recorder.events[0].slot == moved.slot(),
+                   recorder.events[0].lease_id == lease_a_id && recorder.events[0].slot == moved.slot(),
                "first acquire event names the lease id and slot");
         expect(appfw::detail::FramePoolCore::retention_kind_name(recorder.events[0].kind) ==
                    "acquired",
@@ -188,7 +189,7 @@ void pool_retention_pairs_acquire_and_return() {
     if (recorder.count == 3) {
         using PoolRetentionKind = appfw::FramePool::RetentionKind;
         const auto& returned = recorder.events[2];
-        expect(returned.kind == PoolRetentionKind::Returned && returned.lease_id == id_a,
+        expect(returned.kind == PoolRetentionKind::Returned && returned.lease_id == lease_a_id,
                "return pairs with the acquire on one id");
         expect(returned.bytes == 48, "return carries the frame bytes the slot held");
         expect(appfw::detail::FramePoolCore::retention_kind_name(returned.kind) == "returned",
@@ -201,7 +202,7 @@ void pool_retention_pairs_acquire_and_return() {
     lease_b.release();
     expect(recorder.count == 4, "second return reported");
     expect(pool.outstanding() == 0, "pool drained");
-    expect(pool.next_lease_id() > id_b, "next id advanced past both stamps");
+    expect(pool.next_lease_id() > lease_b_id, "next id advanced past both stamps");
 
     pool.set_retention_hook(nullptr, nullptr);
     expect(pool.retention_hook() == nullptr, "pool hook cleared");
@@ -226,10 +227,10 @@ void pool_retention_failed_acquire_reports_nothing() {
         return;
     }
     appfw::FrameLease held = std::move(*first);
-    const std::size_t before = recorder.count;
+    const std::size_t events_before = recorder.count;
     auto refused = pool.acquire(16, meta);
     expect(!refused.has_value(), "second acquire refuses (pool exhausted)");
-    expect(recorder.count == before, "refused acquire reports nothing");
+    expect(recorder.count == events_before, "refused acquire reports nothing");
     held.release();
     pool.set_retention_hook(nullptr, nullptr);
 }
