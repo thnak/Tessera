@@ -281,7 +281,8 @@ and the baseline/retention trade-offs.
 | `animation-direction` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-fill-mode` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-play-state` | applied | `parse_style_animations` → `parse_animation_longhands`; `ensure_style_animations` pauses/resumes the matching entries (reached through `StyleBridge`); `animation_sync`, `transition_wiring` |
-| `animation` | applied | `parse_style_animations` falls back to the shorthand when `animation-name` is absent; `animation_shorthand`, `transition_wiring` |
+| `animation-timeline` | applied (subset) | `parse_animation_longhands` accepts `none`, `scroll()`, `scroll(x)`, `scroll(y)` against the frame pipeline's root scroller (animation-runtime.md section 18); `view()`, named timelines and `scroll(block|inline)` reject the whole list; the `animation` shorthand resets it to `none`; `animation_longhand`, `scroll_css` |
+| `animation` | applied | `parse_style_animations` falls back to the shorthand when `animation-name` is absent (the shorthand never carries a timeline); `animation_shorthand`, `transition_wiring` |
 | `transition-property` | applied | `parse_style_transitions` reads it (falling back to the shorthand) and `FramePipeline::sync_style` calls `start_style_transitions` per node when the computed value changes; `transition_wiring` |
 | `transition-duration` | applied | `parse_style_transitions` → `parse_transition_longhands`; the diff starts an entry only for a non-zero duration; `transition_wiring` |
 | `transition-timing-function` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |

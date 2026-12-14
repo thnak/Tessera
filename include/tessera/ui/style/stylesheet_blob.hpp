@@ -34,8 +34,10 @@ inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 2;
 // accepted and `display: grid` lays out as a grid rather than a flex container (issue #249), so the
 // same declarations mean something different to an engine that wrote them under 2. 4: `:has()` is
 // matched and `@scope` is evaluated (issue #622), so a selector or at-rule a blob carries now has a
-// meaning it did not have under 3.
-inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 4;
+// meaning it did not have under 3. 5: `animation-timeline` is a registered longhand (issue #1721),
+// so a blob carrying it now binds its animation to the frame's root scroller instead of dropping
+// the declaration as unknown.
+inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 5;
 
 enum class BlobErrorCode : std::uint8_t {
     Truncated,

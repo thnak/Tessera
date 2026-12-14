@@ -2974,6 +2974,7 @@ struct include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animati
 enum include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::PlayState
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_list
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_longhands
+function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_timeline
 
 header include/tessera/ui/animation/animation_start.hpp
 class include/tessera/ui/animation/animation_start.hpp tessera::ui::style::ComputedStyle
@@ -3059,7 +3060,9 @@ constant include/tessera/ui/animation/runtime.hpp tessera::ui::animation::kMaxPe
 
 header include/tessera/ui/animation/scroll_timeline.hpp
 class include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::ScrollTimeline
+struct include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::ScrollTimelinePair
 enum include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::ScrollAxis
+function include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::timeline_for_axis
 
 header include/tessera/ui/animation/spring.hpp
 class include/tessera/ui/animation/spring.hpp tessera::ui::animation::Spring
@@ -4665,6 +4668,10 @@ enum include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaDiagno
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema_fields
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::import_zod_schema
+
+header include/tessera/ui/frame/frame_scroll_timeline.hpp
+struct include/tessera/ui/frame/frame_scroll_timeline.hpp tessera::ui::frame::RootScrollTimelines
+function include/tessera/ui/frame/frame_scroll_timeline.hpp tessera::ui::frame::sync_root_scroll_timelines
 
 header include/tessera/ui/frame/tick_host.hpp
 class include/tessera/ui/frame/tick_host.hpp tessera::ui::frame::TickHost

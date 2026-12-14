@@ -69,8 +69,8 @@ payload (every element takes at least one byte), so a hostile count cannot drive
 ```text
 header (24 bytes)
   magic            4   "TSSB"
-  format_version   u32 1
-  engine_schema    u32 3
+  format_version   u32 2
+  engine_schema    u32 5
   source_hash      u64 FNV-1a 64 of the input CSS text (0 when prepared from a parsed tree)
   payload_size     u32 bytes after the header; must equal the remaining length exactly
 payload
@@ -116,8 +116,10 @@ Shared structures:
   the one it was built with (`UnsupportedFormatVersion`); there is no forward reading.
 - `engine_schema` changes when an engine change alters what prepared data means without changing the
   layout (new selector forms, different shorthand expansion, new supported at-rules). A mismatch is
-  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **3**
-  since the CSS Grid longhands landed (issue #249): `display: grid` and the `grid-*` declarations are
+  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **5**
+  since `animation-timeline` became a registered longhand (issue #1721): a blob carrying it now binds
+  its animation to the frame's root scroller instead of dropping the declaration. It was **3** since
+  the CSS Grid longhands landed (issue #249): `display: grid` and the `grid-*` declarations are
   kept and laid out as a grid, where an engine that wrote them under 2 either dropped them as
   unsupported or laid the container out as a flex container. It was **2** from `::part()` matching
   (issue #235): a blob carrying a `::part()` compound now styles a part element across the component

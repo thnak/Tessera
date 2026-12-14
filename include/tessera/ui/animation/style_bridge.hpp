@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/animation/runtime.hpp"
+#include "tessera/ui/animation/scroll_timeline.hpp"
 #include "tessera/ui/animation/transition.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -48,9 +49,12 @@ public:
     // Walks `root`, resolving each rendered node's style once. `keyframes` is the compiled sheet's
     // `@keyframes` table and may be empty (a sheet without animations), in which case the animation
     // half is a no-op. `on_complete` is the runtime's completion callback for started transitions.
+    // `timelines` is the borrowed per-axis scroll source `scroll()`-bound animations scrub
+    // against (issue #1721 slice 2); the frame pipeline passes its root-scroller pair. An empty
+    // pair keeps bound specs clock-driven. Every sync overload below takes the same pair.
     StyleBridgeResult sync(AnimationRuntime& runtime, const Node& root, StyleBridgeFn compute,
                            void* context, const std::vector<style::KeyframeBlock>& keyframes,
-                           AnimationCallback on_complete = {});
+                           AnimationCallback on_complete = {}, ScrollTimelinePair timelines = {});
 
     // The same walk over `roots` and their subtrees only, for a caller that can prove every other
     // node kept its computed style, its structure and its `visible()`. It never erases a snapshot
@@ -59,7 +63,8 @@ public:
     StyleBridgeResult sync_scoped(AnimationRuntime& runtime, std::span<const Node* const> roots,
                                   StyleBridgeFn compute, void* context,
                                   const std::vector<style::KeyframeBlock>& keyframes,
-                                  AnimationCallback on_complete = {});
+                                  AnimationCallback on_complete = {},
+                                  ScrollTimelinePair timelines = {});
 
     // Drops every snapshot: the next sync re-establishes the baseline and starts nothing.
     void clear() {
@@ -82,7 +87,7 @@ private:
     void sync_node(AnimationRuntime& runtime, const Node& node, StyleBridgeFn compute,
                    void* context, const std::vector<style::KeyframeBlock>& keyframes,
                    const AnimationCallback& on_complete, std::uint64_t generation,
-                   StyleBridgeResult& result);
+                   StyleBridgeResult& result, ScrollTimelinePair timelines);
 
     std::unordered_map<NodeId, TrackedStyle> previous_;
     // Nodes whose style declared no transition and no animation the last time they were seen. The

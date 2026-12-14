@@ -25,7 +25,8 @@ const style::KeyframeBlock* find_keyframes(const std::vector<style::KeyframeBloc
 
 AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
                             const AnimationSpec& spec, const style::KeyframeBlock& keyframes,
-                            AnimationCallback on_complete, const style::ComputedStyle* underlying) {
+                            AnimationCallback on_complete, const style::ComputedStyle* underlying,
+                            ScrollTimelinePair timelines) {
     if (spec.name.empty() || spec.name == "none" || keyframes.steps.empty() ||
         !std::isfinite(spec.duration) || spec.duration < 0.0f || !std::isfinite(spec.delay) ||
         std::isnan(spec.iterations) || spec.iterations <= 0.0) {
@@ -50,6 +51,10 @@ AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
     input.timing = timing;
     input.on_complete = std::move(on_complete);
     input.paused = spec.play_state == PlayState::Paused;
+    // The timeline binding (issue #1721 slice 2): a spec bound by `scroll(<axis>)` borrows the
+    // pair member for its axis; an unbound spec (or an empty pair) stays clock-driven.
+    input.timeline =
+        spec.timeline_bound ? timeline_for_axis(timelines, spec.timeline_axis) : nullptr;
     if (spec.composition != Composition::Replace && underlying != nullptr) {
         // The underlying values at start: what an `add` or `accumulate` effect composes onto when
         // no earlier animation of the same property is running. The computed style is the
@@ -75,7 +80,8 @@ std::vector<AnimationId> start_animations(AnimationRuntime& runtime, std::uint64
                                           const std::vector<AnimationSpec>& specs,
                                           const std::vector<style::KeyframeBlock>& keyframes,
                                           AnimationCallback on_complete,
-                                          const style::ComputedStyle* underlying) {
+                                          const style::ComputedStyle* underlying,
+                                          ScrollTimelinePair timelines) {
     std::vector<AnimationId> ids;
     for (const AnimationSpec& spec : specs) {
         const style::KeyframeBlock* block = find_keyframes(keyframes, spec.name);
@@ -83,7 +89,7 @@ std::vector<AnimationId> start_animations(AnimationRuntime& runtime, std::uint64
             continue;
         }
         const AnimationId id =
-            start_animation(runtime, target, spec, *block, on_complete, underlying);
+            start_animation(runtime, target, spec, *block, on_complete, underlying, timelines);
         if (id != 0) {
             ids.push_back(id);
         }

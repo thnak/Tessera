@@ -419,8 +419,8 @@ The tick result already contains the union of dirty domains from the post-callba
   `offset-path` and non-sRGB colour interpolation (section 17).
 - `animation-composition` across iterations and for lists other than `transform`, numbers, lengths
   and colours (section 17).
-- Scroll-driven animations beyond the section 18 runtime seam: CSS `animation-timeline` parsing,
-  `view()` phases, and frame-pipeline wiring (issue #1721).
+- `view()` phases, named timelines/`timeline-scope`, and per-ancestor scrollers beyond the
+  section 18 root-scroller subset (issue #1721).
 - View transitions and shared elements.
 - Declarative `useAnimatedValue` code generation.
 - Runtime policy changes that retroactively clamp already-running animations.
@@ -518,13 +518,13 @@ for the whole run when either end is visible. Tests: `transition_behavior`.
   depends on the colour work of #1309; `interpolate_color` stays sRGB.
 - Animating custom properties (#1307) and `will-change` (parse-only decision, #967, #1014).
 
-## 18. Scroll-driven entries (issue #1721, slice 1)
+## 18. Scroll-driven entries (issue #1721, slices 1-2)
 
 The runtime's time source is no longer only the clock. An entry bound to a `ScrollTimeline`
 (`AnimationInput::timeline`, borrowed — the caller keeps it alive while the entry lives, the same
 pointer model as `property_registrations`) derives its elapsed time from the timeline's progress
-on every tick; `dt` never advances it. This section is the engine seam only: CSS
-`animation-timeline` parsing, `view()` phases, and frame-pipeline wiring are later slices.
+on every tick; `dt` never advances it. Slice 2 wires CSS `animation-timeline: scroll()` to it
+(`view()`, named timelines and per-ancestor scrollers are later slices).
 
 `ScrollTimeline` is scene-free: an axis (`X`/`Y`, default `Y`) plus per-axis offset/viewport/
 content floats. `progress()` is `offset / max(0, content - viewport)` clamped to `[0, 1]`; an
@@ -573,6 +573,21 @@ the final value; no fill emits nothing), and the entry stays active — see belo
   `emit_sample` reuse condition interacts with composition (`Add`/`Accumulate` counts); a later
   slice may add it behind `composition == Replace && epoch unchanged`.
 
+**Slice-2 wiring.** `parse_animation_longhands` accepts `none | scroll() | scroll(x) | scroll(y)`
+(list cycles over the names); `view()`, named timelines and `scroll(block|inline)` reject the whole
+animation list, like any bad longhand. The `animation` shorthand never carries a timeline (it resets
+to `none`). `AnimationSpec::{timeline_axis,timeline_bound}` carries the binding; `start_animation`
+resolves it through the borrowed `ScrollTimelinePair` (`timeline_for_axis`), so `scroll(x)` and
+`scroll(y)` scrub in one frame. The `FramePipeline` owns one timeline per axis
+(`frame_scroll_timeline.hpp`), synced from the shallowest registered scroll container under the
+scene root before every tick (floats only, no scene walk); with no container the timelines keep
+their metrics (progress `0` fresh). A restyle whose timeline no longer matches a running entry
+stops and restarts that entry. A settled scrub sample is `held` (like a settled fill), so the
+pipeline does not re-dirty its node or call `request_frame` for it. They outlive entries because
+they live in the pipeline while the runtime lives in the host whose `Impl` declares `animations`
+before `pipeline` (destruction is reverse-order), and entry borrowing follows that contract.
+
 Tests: `scroll_timeline` (progress math, scrub/back-scrub vs `sample_keyframes` directly,
-delay/iteration mapping) and `scroll_timeline_wake` (wake, paused, the unusable-`dt` wake,
-the 0-allocation retained pin).
+delay/iteration mapping), `scroll_timeline_wake` (wake, paused, the unusable-`dt` wake,
+0-allocation retained pin), `animation_longhand` (timeline lists) and `scroll_css` (both axes,
+pipeline scrub/settle/rebind).

@@ -98,12 +98,14 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
     if (scoped_walks) {
         sync_interaction_style_scoped(roots, &interaction_style_thunk, &styles,
                                       &interaction_sync_memo_);
-        style_bridge_snapshot_ = style_bridge_state_.sync_scoped(
-            *animations_, roots, &interaction_style_thunk, &styles, keyframes);
+        style_bridge_snapshot_ =
+            style_bridge_state_.sync_scoped(*animations_, roots, &interaction_style_thunk, &styles,
+                                            keyframes, {}, root_scroll_timelines());
     } else {
         sync_interaction_style(root, &interaction_style_thunk, &styles, &interaction_sync_memo_);
-        style_bridge_snapshot_ = style_bridge_state_.sync(
-            *animations_, root, &interaction_style_thunk, &styles, keyframes);
+        style_bridge_snapshot_ =
+            style_bridge_state_.sync(*animations_, root, &interaction_style_thunk, &styles,
+                                     keyframes, {}, root_scroll_timelines());
         note_whole_walk();
     }
     if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {
@@ -154,7 +156,8 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
     // samples.
     style_bridge_snapshot_ =
         style_bridge_state_.sync(*animations_, root, &interaction_style_thunk, &styles,
-                                 style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes);
+                                 style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes, {},
+                                 root_scroll_timelines());
     ui::perf::bump(ui::perf::Counter::WholeWalkSync);
     note_whole_walk();
     if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {

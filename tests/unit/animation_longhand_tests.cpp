@@ -14,6 +14,7 @@ using tessera::ui::animation::EasingKind;
 using tessera::ui::animation::FillMode;
 using tessera::ui::animation::parse_animation_longhands;
 using tessera::ui::animation::PlayState;
+using tessera::ui::animation::ScrollAxis;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -29,16 +30,16 @@ bool near(float lhs, float rhs) {
 AnimationParseResult parse(const char* names, const char* durations = "", const char* timing = "",
                            const char* delays = "", const char* iterations = "",
                            const char* directions = "", const char* fills = "",
-                           const char* plays = "") {
+                           const char* plays = "", const char* timelines = "") {
     return parse_animation_longhands(names, durations, timing, delays, iterations, directions,
-                                     fills, plays);
+                                     fills, plays, timelines);
 }
 
 bool invalid(const char* names, const char* durations = "", const char* timing = "",
              const char* delays = "", const char* iterations = "", const char* directions = "",
-             const char* fills = "", const char* plays = "") {
+             const char* fills = "", const char* plays = "", const char* timelines = "") {
     const AnimationParseResult result =
-        parse(names, durations, timing, delays, iterations, directions, fills, plays);
+        parse(names, durations, timing, delays, iterations, directions, fills, plays, timelines);
     return !result.ok && result.animations.empty();
 }
 
@@ -153,6 +154,57 @@ int main() {
         !expect(invalid("a", "", "", "", "", "", "", "slow"), "bad play state") ||
         !expect(invalid("a, b", "1s, nope"), "partial duration failure")) {
         return 12;
+    }
+
+    // Issue #1721 slice 2: `animation-timeline` — `none` (default), `scroll()` (Y), `scroll(x)`,
+    // `scroll(y)`, case-insensitive with whitespace tolerated; the one-item list cycles over two
+    // names like every other longhand list, and a mixed list binds per position.
+    const auto timelines =
+        parse("a, b, c", "", "", "", "", "", "", "", "none, scroll(), scroll(x)");
+    if (!expect(timelines.ok && timelines.animations.size() == 3, "timeline list count") ||
+        !expect(!timelines.animations[0].timeline_bound, "timeline none unbound") ||
+        !expect(timelines.animations[1].timeline_bound &&
+                    timelines.animations[1].timeline_axis == ScrollAxis::Y,
+                "scroll() binds Y") ||
+        !expect(timelines.animations[2].timeline_bound &&
+                    timelines.animations[2].timeline_axis == ScrollAxis::X,
+                "scroll(x) binds X")) {
+        return 13;
+    }
+    const auto repeated_timeline = parse("a, b", "", "", "", "", "", "", "", "scroll( y )");
+    if (!expect(repeated_timeline.ok && repeated_timeline.animations.size() == 2,
+                "timeline repeats") ||
+        !expect(repeated_timeline.animations[0].timeline_bound &&
+                    repeated_timeline.animations[0].timeline_axis == ScrollAxis::Y &&
+                    repeated_timeline.animations[1].timeline_bound &&
+                    repeated_timeline.animations[1].timeline_axis == ScrollAxis::Y,
+                "one scroll(y) binds both (whitespace tolerated)")) {
+        return 14;
+    }
+    const auto cased = parse("a", "", "", "", "", "", "", "", "SCROLL(X)");
+    if (!expect(cased.ok && cased.animations.size() == 1 && cased.animations[0].timeline_bound &&
+                    cased.animations[0].timeline_axis == ScrollAxis::X,
+                "timeline keywords are case-insensitive")) {
+        return 15;
+    }
+    const auto unbound = parse("a");
+    if (!expect(unbound.ok && !unbound.animations[0].timeline_bound,
+                "absent timeline stays unbound")) {
+        return 16;
+    }
+    // Unsupported forms reject the whole declaration, like every other bad longhand value:
+    // `view()`, a named timeline, the logical axes, and an unknown axis or function.
+    if (!expect(invalid("a", "", "", "", "", "", "", "", "view()"), "view() rejected") ||
+        !expect(invalid("a", "", "", "", "", "", "", "", "--hero"), "named timeline rejected") ||
+        !expect(invalid("a", "", "", "", "", "", "", "", "scroll(block)"),
+                "scroll(block) rejected") ||
+        !expect(invalid("a", "", "", "", "", "", "", "", "scroll(inline)"),
+                "scroll(inline) rejected") ||
+        !expect(invalid("a", "", "", "", "", "", "", "", "scroll(z)"), "bad axis rejected") ||
+        !expect(invalid("a", "", "", "", "", "", "", "", "scroll"), "bare scroll rejected") ||
+        !expect(invalid("a, b", "", "", "", "", "", "", "", "scroll(), view()"),
+                "one bad timeline rejects the list")) {
+        return 17;
     }
 
     tessera::testing::out() << "animation_longhand: ok\n";

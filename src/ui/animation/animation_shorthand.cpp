@@ -121,6 +121,37 @@ bool collect_list(std::string_view text, std::vector<std::string>& values) {
     return true;
 }
 
+// One `animation-timeline` item (issue #1721 slice 2 subset): `none`, `scroll()`, `scroll(x)` or
+// `scroll(y)`, case-insensitive, whitespace tolerated around the argument. `block`/`inline` are the
+// logical spellings of the same axes, but the engine is horizontal-writing-mode only and the axis
+// must also pick the physical metrics the pipeline syncs, so they stay unsupported and fail like
+// any other unknown timeline form (`view()`, a named timeline): the caller invalidates the whole
+// animation list, mirroring every other bad longhand value.
+bool parse_timeline_item(std::string_view text, ScrollAxis& axis, bool& bound) {
+    const std::string value = lower(trim(text));
+    if (value == "none") {
+        bound = false;
+        return true;
+    }
+    constexpr std::string_view kPrefix = "scroll(";
+    if (!value.starts_with(kPrefix) || !value.ends_with(")")) {
+        return false;
+    }
+    const std::string inner = lower(
+        trim(std::string_view(value).substr(kPrefix.size(), value.size() - kPrefix.size() - 1)));
+    if (inner.empty()) {
+        axis = ScrollAxis::Y;
+    } else if (inner == "x") {
+        axis = ScrollAxis::X;
+    } else if (inner == "y") {
+        axis = ScrollAxis::Y;
+    } else {
+        return false;
+    }
+    bound = true;
+    return true;
+}
+
 bool parse_spec(std::string_view text, AnimationSpec& spec) {
     std::vector<std::string> tokens;
     if (!tokenize_spec(text, tokens) || tokens.empty()) {
@@ -266,11 +297,14 @@ AnimationParseResult parse_animation_list(std::string_view text) {
     return result;
 }
 
-AnimationParseResult
-parse_animation_longhands(std::string_view names, std::string_view durations,
-                          std::string_view timing_functions, std::string_view delays,
-                          std::string_view iteration_counts, std::string_view directions,
-                          std::string_view fill_modes, std::string_view play_states) {
+bool parse_animation_timeline(std::string_view text, ScrollAxis& axis, bool& bound) {
+    return parse_timeline_item(text, axis, bound);
+}
+
+AnimationParseResult parse_animation_longhands(
+    std::string_view names, std::string_view durations, std::string_view timing_functions,
+    std::string_view delays, std::string_view iteration_counts, std::string_view directions,
+    std::string_view fill_modes, std::string_view play_states, std::string_view timelines) {
     const auto fail = [] { return AnimationParseResult{{}, false}; };
 
     std::vector<std::string> name_values;
@@ -296,11 +330,12 @@ parse_animation_longhands(std::string_view names, std::string_view durations,
     std::vector<std::string> direction_values;
     std::vector<std::string> fill_values;
     std::vector<std::string> play_values;
+    std::vector<std::string> timeline_values;
     if (!collect_list(durations, duration_values) ||
         !collect_list(timing_functions, timing_values) || !collect_list(delays, delay_values) ||
         !collect_list(iteration_counts, iteration_values) ||
         !collect_list(directions, direction_values) || !collect_list(fill_modes, fill_values) ||
-        !collect_list(play_states, play_values)) {
+        !collect_list(play_states, play_values) || !collect_list(timelines, timeline_values)) {
         return fail();
     }
 
@@ -374,6 +409,13 @@ parse_animation_longhands(std::string_view names, std::string_view durations,
             } else if (play == "paused") {
                 spec.play_state = PlayState::Paused;
             } else {
+                return fail();
+            }
+        }
+        if (!timeline_values.empty()) {
+            // The timeline list cycles over the names like every other longhand list (issue #1721).
+            if (!parse_timeline_item(timeline_values[i % timeline_values.size()],
+                                     spec.timeline_axis, spec.timeline_bound)) {
                 return fail();
             }
         }

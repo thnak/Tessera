@@ -7,6 +7,7 @@
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/spring_runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
+#include "tessera/ui/frame/frame_scroll_timeline.hpp"
 #include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
@@ -87,21 +88,9 @@ struct FramePipelineConfig {
     bool cull_paint = true;
 };
 
-// What one style sync last saw for a node (issue #701): the style's identity (its shared entries
-// block), the style itself, whether it carried an `opacity`, and the sync generation that last
-// visited it.
-//
-// The identity is compared first because it is a pointer test: a restyle that kept its entries
-// cannot have changed the effective style. The stored style is the fallback for a *new* block --
-// `SceneStyleTree::begin_memo` drops the memo on a non-incremental restyle, so a recompute produces
-// a fresh block even when the values are identical, and only a value comparison can tell those
-// apart. Storing it costs one copy per node per *generation*, not per frame: the copy is refreshed
-// only when the block actually moved.
-//
-// `generation` replaces a separate `seen_` set and its per-frame `prune()` walk: a node the pass
-// did not visit keeps an older stamp, and `prune` erases only those. The set-plus-erase form
-// allocated once per node per frame (601 nodes x 120 frames = 72,120 allocations, 89% of a
-// layout-dirty frame) because the erase/reinsert cycle rebuilt the map nodes.
+// What one style sync last saw for a node (issue #701). `identity` is compared first (pointer
+// test); the stored style is the fallback for a fresh block with identical values. `generation`
+// stamps the last visit so `prune` can drop unvisited nodes without a seen set.
 struct StyleBaseline {
     std::shared_ptr<const void> identity;
     style::ComputedStyle style;
@@ -119,12 +108,8 @@ public:
     // interpolation). Use the alpha overload below when a render falls between ticks.
     FrameTick tick(Node& root, double dt);
 
-    // Alpha-aware tick. `alpha` is `runtime::interpolation_alpha` for the render about to happen:
-    // the fraction of a fixed step elapsed since this tick. Passing it is what enables
-    // interpolation for this frame, so the two-argument overload above never changes what a caller
-    // painted before this seam existed. Alpha only affects paint; simulation, dirty domains and
-    // damage are identical for any alpha, so a scene that is clean before the call stays clean and
-    // still idles. Out-of-range or non-finite values clamp to 0.
+    // Alpha-aware tick (`runtime::interpolation_alpha`). Alpha affects paint only; a clean
+    // scene still idles. Out-of-range or non-finite values clamp to 0.
     FrameTick tick(Node& root, double dt, double alpha);
 
     // Copies z-index, transform and box-shadow reach from computed style onto the scene (see
@@ -147,20 +132,9 @@ public:
     paint::SceneStyleSyncResult sync_style(Node& root, paint::StyleProvider& styles,
                                            const FrameTick& tick, bool force = false) const;
 
-    // Scoped variant (issue #735, slice B): the same sync, but it visits only `roots` and their
-    // subtrees plus the ancestors that refold `glass_subtree`, instead of the whole tree. The
-    // caller must be able to prove every node outside `roots` kept its style AND its box - which is
-    // exactly what the layout-unchanged gate proves, so the host calls this only on a frame the
-    // gate accepted. An empty `roots` is a no-op.
-    //
-    // The interaction sync and the transition/animation bridge walk only `roots` too, once a whole
-    // walk has run and neither the scene's shape nor any node's `visible()` has changed since (the
-    // two process-wide epochs): those walks skip invisible subtrees and keep per-node memos, so
-    // those are the only two things besides a style change that could owe a node outside `roots`
-    // anything. Until then, and after either epoch moves, they walk the whole tree.
-    // `shape_proven` is the caller's word that every node added since the last whole walk is under
-    // `roots` (the host's selector tree reconciled the child-list changes and the new subtrees are
-    // restyle roots), which stands in for the structure epoch.
+    // Scoped variant (issue #735, slice B): visits only `roots` (+ glass ancestors). The caller
+    // must prove every node outside `roots` kept style AND box (the layout-unchanged gate).
+    // Until a whole walk has run and both process epochs hold, it walks the whole tree.
     paint::SceneStyleSyncResult sync_style_scoped(Node& root, paint::StyleProvider& styles,
                                                   std::span<const Node* const> roots,
                                                   const FrameTick& tick, bool force = false,
@@ -188,23 +162,12 @@ public:
 
     FrameRender finish_frame(Node& root);
 
-    // Paints the whole scene into `sink` only when the most recent finish_frame() decided the frame
-    // is due (`FrameRender::should_render`), or when `force` is set. tick() clears the decision, so
-    // paint after finish_frame(). The paint is full-frame: the redraw plan's damage scissors are
-    // not applied yet (damage-clipped painting is a later slice). The scene is read-only here:
-    // dirty flags, damage, and redraw planning are untouched, and painting twice in one frame is
-    // allowed and deterministic.
+    // Paints only when the last finish_frame() left a frame due (or `force`); read-only.
     FramePaint paint_frame(const Node& root, paint::StyleProvider& styles, paint::PaintSink& sink,
                            bool force = false) const;
 
-    // Damage-clipped variant: paints only the parts of the scene inside `plan`'s scissor regions.
-    // A full-redraw plan forwards to the unclipped sink, so inside the target its commands are the
-    // full paint above (its scissor list is ignored); with `cull_paint` the nodes that cannot reach
-    // the target are skipped first (issue #257). An empty partial plan paints nothing, even
-    // with `force`. A partial plan clips every command per region, in region order: a command fully
-    // inside a region is unchanged, a partially covered one is trimmed to the intersection, and one
-    // outside every region is dropped, so paint order is preserved. `FramePaint::stats` are the
-    // pre-clip paint-pass counts. `force` still overrides the frame-due check for a non-empty plan.
+    // Damage-clipped variant: paints only inside `plan`'s scissors; an empty partial plan
+    // paints nothing even with `force` (issue #257).
     FramePaint paint_frame(const Node& root, paint::StyleProvider& styles, paint::PaintSink& sink,
                            const rendering::RedrawPlan& plan, bool force = false) const;
 
@@ -274,10 +237,8 @@ public:
         return frame_due_;
     }
 
-    // The paint-only view for the samples of the last two ticks at the last alpha. Empty when
-    // interpolation is disabled, when the last tick sampled no paint-visible property, or when the
-    // render coincides with the first sample (nothing older to blend from). paint_frame() applies
-    // it automatically; expose it for callers that paint through `paint::paint_scene` directly.
+    // Paint-only view of the last two ticks' samples at the last alpha; empty when there is
+    // nothing to blend. paint_frame() applies it automatically.
     [[nodiscard]] InterpolationPaintView interpolation_view() const;
 
     // Installs the per-window update scheduler (issue #5). Its wake hook is bound to the loop's
@@ -289,11 +250,7 @@ public:
         return scheduler_;
     }
 
-    // The pipeline-owned spring runtime for style-property springs (start/retarget through it).
-    // Each tick advances it by the same dt as the CSS animation runtime, merges its samples into
-    // `FrameTick::animation` (so dirty marking and paint interpolation treat them like any other
-    // animation sample), requests a frame while a spring runs, drops springs whose node left the
-    // tree, and follows the animation runtime's reduced-motion flag (springs snap to target).
+    // Pipeline-owned spring runtime; ticked with the CSS runtime each tick (see above).
     [[nodiscard]] animation::SpringRuntime& springs() {
         return springs_;
     }
@@ -324,12 +281,8 @@ public:
     [[nodiscard]] bool reduce_effects() const {
         return reduce_effects_;
     }
-    // Content hook of hosted nodes (charts, #1112); borrowed, null clears. Hosting a node changes
-    // what its record holds, so the owner marks that node paint-dirty itself.
-    //
-    // This is the *direct* hook: it paints after every hook registered through
-    // add_node_paint_hook(), so with nothing registered it behaves exactly as before that seam and
-    // a single host keeps the deterministic, allocation-free path.
+    // Direct content hook of hosted nodes (charts, #1112); borrowed, null clears. It paints
+    // after every add_node_paint_hook() hook.
     void set_node_paint_hook(const paint::NodePaintHook* hook) {
         node_hook_mux_.set_direct(hook);
     }
@@ -351,11 +304,8 @@ public:
     [[nodiscard]] const paint::NodePaintHook* effective_node_paint_hook() const noexcept {
         return node_hook_mux_.empty() ? nullptr : &node_hook_mux_;
     }
-    // High-contrast themes ignore `backdrop-filter` entirely (glass-v1 section 3.5): the
-    // stylesheet's opaque fallback shows and the paint pass emits no glass draws. It is
-    // accessibility behaviour, not the adaptive-quality decision of section 8, so it is a separate
-    // flag from `reduce_effects`. The flag is part of the paint-cache key, so a flip re-records
-    // instead of replaying a recorded backdrop draw.
+    // High-contrast themes ignore `backdrop-filter` (glass-v1 section 3.5); part of the
+    // paint-cache key, so a flip re-records.
     void set_high_contrast(bool high_contrast) {
         high_contrast_ = high_contrast;
     }
@@ -375,8 +325,22 @@ public:
         stage_clock_ = clock;
     }
 
+    // Pipeline-owned root-scroller timelines for `scroll()` animations (issue #1721 slice 2;
+    // rule and lifetime proof in frame_scroll_timeline.hpp). Synced before every tick.
+    [[nodiscard]] const animation::ScrollTimeline&
+    root_scroll_timeline(animation::ScrollAxis axis) const noexcept {
+        return axis == animation::ScrollAxis::X ? root_timelines_.x : root_timelines_.y;
+    }
+    [[nodiscard]] animation::ScrollTimelinePair root_scroll_timelines() const noexcept {
+        return {&root_timelines_.x, &root_timelines_.y};
+    }
+
 private:
     FrameTick tick_impl(Node& root, double dt, double alpha, bool interpolate);
+    // Syncs the root-scroller timelines from the scene root's metrics (issue #1721 slice 2)
+    // before the animation tick derives elapsed times from them. Floats only; resolves the
+    // scroller once via the scroll registry, never a per-entry scene walk.
+    void sync_scroll_timelines(Node& root);
     void tick_springs(Node& root, double dt, animation::AnimationTickResult& into);
     // Delivers the animation runtime's queued life-cycle events to its listeners and, bubbling, to
     // the scene nodes they name (animation_events.cpp). Returns the events delivered.
@@ -393,6 +357,8 @@ private:
     // registration, and registration order is tick order.
     std::vector<frame::TickHost*> tick_hosts_;
     animation::SpringRuntime springs_;
+    // Root-scroller timelines (issue #1721 slice 2; lifetime proof in the producer header).
+    RootScrollTimelines root_timelines_;
     FramePipelineConfig config_;
     bool frame_due_ = false;
     // Paint records for the tree this pipeline paints; mutable because painting is const.
@@ -428,14 +394,8 @@ private:
     // Computed-style -> transitions/animations (issue #271). Mutable because `sync_style` is const
     // by contract (it resolves style, it does not change the frame decision) but the bridge has to
     // retain a per-node style snapshot between style stages.
-    // Last computed style per node, the baseline `sync_style` diffs against so a restyle that
-    // changes only paint properties still plans a redraw (dirty-rendering.md section 4.1).
-    //
-    // The identity is stored beside the style (issue #701): comparing identities is a pointer test,
-    // and the stored style is only re-copied when the identity actually moved. Comparing values
-    // against a stored copy allocated once per node per frame, because `begin_memo` drops the memo
-    // each generation, so a recomputed style is a different object every time even when it is
-    // equal.
+    // Last computed style per node, the `sync_style` diff baseline (dirty-rendering.md 4.1);
+    // see `StyleBaseline` for the identity rule.
     mutable std::unordered_map<NodeId, StyleBaseline> previous_styles_;
     // Bumped once per style sync; a baseline entry whose stamp is older was not visited and is
     // pruned. Replaces a per-sync `unordered_set` of seen ids (issue #701).
@@ -465,16 +425,12 @@ private:
     // slice H). Retained so a steady frame reuses its capacity instead of allocating a map of the
     // whole tree; `node_lookup.hpp` owns the lookup over it.
     mutable detail::NodeLookupBuffer node_lookup_buffer_;
-    // Scratch for the spring targets `tick_springs` resolves each tick, retained so its capacity
-    // survives the frame instead of allocating a fresh vector (and re-deduping from empty) per
-    // tick.
+    // Scratch for `tick_springs` targets, retained so its capacity survives the frame.
     mutable std::vector<std::uint64_t> spring_targets_scratch_;
-    // The retained animation tick result (Campaign Phase 2, P3): `tick_impl` ticks the CSS
-    // runtime into this buffer and the springs merge into it, so a steady frame allocates
-    // nothing for its samples; `FrameTick::animation` borrows it for the frame. Mutable because
-    // `sample_started_animations` runs from the const style-sync half. Never observable by
-    // animation listeners (they run inside the tick, before the buffer is final, and the
-    // pipeline only publishes the pointer after its own halves have read the buffer).
+    // Registry snapshot for `sync_scroll_timelines` (issue #1721 slice 2), retained likewise.
+    mutable std::vector<Node*> scroll_candidates_scratch_;
+    // Retained tick results (P3): `tick_impl` ticks into these, so a steady frame allocates
+    // nothing. Mutable for the const style-sync half. See `frame_types.hpp` for the borrow.
     mutable animation::AnimationTickResult current_animation_;
     // The springs' retained tick result, merged into `current_animation_` the same way.
     mutable animation::AnimationTickResult current_springs_;

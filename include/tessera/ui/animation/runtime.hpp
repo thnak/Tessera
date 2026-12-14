@@ -145,11 +145,11 @@ struct AnimationSample {
     AnimationId id = 0;
     std::uint64_t target = 0;
     std::vector<style::Declaration> declarations;
-    // True for a fill-forwards value the runtime already reported on an earlier tick and that
-    // cannot have changed since (its elapsed time is pinned). The sample is still delivered,
-    // because style overlays are rebuilt from the samples each sync, but it is not a reason to mark
-    // the node dirty: a held animation must not turn every frame into a repaint of its node (issue
-    // #200).
+    // True for a value the runtime already reported and that cannot have changed since: a
+    // fill-forwards sample whose elapsed time is pinned, or a scroll-driven sample at a settled
+    // offset (issue #1721 slice 2). The sample is still delivered, because style overlays are
+    // rebuilt from the samples each sync, but it is not a reason to mark the node dirty: a held
+    // animation must not turn every frame into a repaint of its node (issue #200).
     bool held = false;
 };
 
