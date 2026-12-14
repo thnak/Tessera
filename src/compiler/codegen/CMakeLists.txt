@@ -340,6 +340,9 @@ set(_tessera_scene_preview_sources
     # Async effects in the preview (ADR-104): `useAsyncEffect` runs split at their `await`
     # actions, resumed by `PreviewSession::advance()`. Split out for size.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_effects.cpp
+    # Sync effects and their timers in the preview (ADR-104): `useEffect` bodies run whole,
+    # `setTimeout`/`setInterval`/`useNow` arm the session's TimerHost stack. Split out for size.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_timers.cpp
     # The pending-UI preview (issue #657): a deterministic resource double per `useResource`, driven
     # by the page or a test, behind the boundary the build walk shows.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_pending.cpp
@@ -400,7 +403,8 @@ if (NOT EMSCRIPTEN)
     # library below and the CLI both link it; linking rather than re-listing the sources is what
     # keeps "the native half" and "the Wasm half" one build of one implementation.
     add_library(tessera_scene_preview STATIC ${_tessera_scene_preview_sources})
-    target_link_libraries(tessera_scene_preview PRIVATE tessera_message_format tessera_harness)
+    target_link_libraries(tessera_scene_preview PRIVATE tessera_message_format tessera_harness
+                                                         tessera_appfw_core)
     target_include_directories(tessera_scene_preview PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_preview PUBLIC
         tessera_automation_scene
@@ -441,6 +445,7 @@ if (NOT EMSCRIPTEN)
     target_include_directories(tessera_scene_frame_entry
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_frame_entry PRIVATE
+        tessera_appfw_core
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
@@ -483,6 +488,7 @@ if (NOT EMSCRIPTEN)
     target_include_directories(tessera_canvas_report
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_canvas_report PRIVATE
+        tessera_appfw_core
         tessera_automation_scene
         tessera_css_module
         tessera_forms

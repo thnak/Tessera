@@ -55,6 +55,19 @@ setter; `max_effect_runs` bounds restarts. This is the GenUi spike's runner
 (`tools/poc/genui_spike/genui_effects.cpp`) in the preview session, so the studio
 and the CLI show the same behavior.
 
+## Effect timers
+
+A sync `useEffect` body runs whole in the preview — at build, and again on a
+dependency change, after the previous run's cleanup (React order) — so its
+`setTimeout` / `setInterval` / `useNow` arm real timers on the session's own
+deterministic clock (the same `TimerHost` native builds use; the preview always
+provides one, so the native "component needs a `TimerHost`" refusal never
+happens here). An `advance` step moves that clock and fires what is due —
+async runs resume first, then timers, one rebuild after both — so a script
+drives `advance 100` and sees the timeout's state change, exactly as a native
+app would after 100 ms. Cleanup, a dependency change and unmount disarm the
+effect's timers, and clearing a fired handle is a no-op, as in native code.
+
 ## JSON output
 
 Schema `tsxVersion: 1`: `module`, `component`, `built`, `sceneNodes`, `nodes`

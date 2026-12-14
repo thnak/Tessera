@@ -161,10 +161,13 @@ struct PreviewEffectTask {
     std::vector<std::string> locals;
 };
 
-// The dependency values an async effect last started with, per effect index; `nullopt` until
-// its first start. A changed dependency cancels the run in flight.
+// The dependency values an effect last started with, per effect index; `nullopt` until its
+// first start. A changed dependency cancels the run in flight (async) or runs the previous
+// run's cleanup and timers down before the new body (sync, ADR-104); `active` records that a
+// sync run is live and still owes that cleanup.
 struct PreviewEffectDeps {
     std::optional<std::vector<eval::Value>> values;
+    bool active = false; // sync effects only: a run awaits its cleanup
 };
 
 // The state of a callback chain: the frame whose handler is running, and the one that called

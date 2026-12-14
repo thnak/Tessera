@@ -15,9 +15,12 @@ class PreviewSession;
 #include "scene_state.hpp"
 #include "scene_stylesheet.hpp"
 #include "scene_text_field.hpp"
+#include "tessera/appfw/timer_host.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/hal/fold_posture.hpp"
+#include "tessera/runtime/clock.hpp"
+#include "tessera/runtime/timer_queue.hpp"
 #include "tessera/ui/behavior/instance.hpp"
 #include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
@@ -39,22 +42,20 @@ class PreviewSession;
 #include <utility>
 #include <vector>
 
-// The preview's interaction session (issue #168, P4 of docs/design/reference-equantic-ui.md section
-// 7.4): one in-memory evaluation that browser input can be routed into, whose state cells survive a
-// source edit by component identity and cell id (`scene_state.hpp` states that rule).
+// The preview's interaction session (issue #168, P4): one in-memory evaluation browser input
+// routes into, whose state cells survive a source edit by component identity and cell id
+// (`scene_state.hpp` states that rule).
 //
 // **What a synthetic click actually invokes.** The preview is an IR *evaluator*: it does not run
 // the developer's C++. A click goes through the engine's own `ui::InputRouter`
-// (`src/ui/scene/input_dispatch.cpp`), so hit testing, implicit pointer capture, focus, click
-// synthesis on the nearest common ancestor and W3C capture/target/bubble propagation are the
-// production code paths, identical to native. What that path reaches is a `Node::bind_event`
-// callback this session installs; the callback runs the IR *preview body* of the node's handler
-// through `eval::Evaluator::run` — the same action list `tests/parity/parity_runner.cpp` executes
-// for a `click <automationId>` step. Consequences, reported rather than implied:
-//   * a native binding with no preview body does nothing here, exactly as in the parity runner;
-//   * a handler that declares a payload parameter (`(e: ClickEvent) => ...`) cannot run, because
-//     the evaluator has no record value to bind to it: it is counted in `unrun`;
-//   * the developer's C++ is never executed, and this session makes no claim to execute it.
+// (`src/ui/scene/input_dispatch.cpp`) — hit testing, capture, focus, click synthesis and W3C
+// propagation are the production paths, identical to native — and what that path reaches is a
+// `Node::bind_event` callback this session installs, which runs the IR *preview body* of the
+// node's handler through `eval::Evaluator::run`, the same action list the parity runner executes
+// for a `click <automationId>` step. Consequences, reported rather than implied: a native binding
+// with no preview body does nothing here; a handler declaring a payload parameter cannot run (the
+// evaluator has no record value for it) and is counted in `unrun`; the developer's C++ is never
+// executed, and this session makes no claim to execute it.
 namespace tessera::compiler::codegen::cli {
 
 // The text module this session's measurement seam names lives one namespace up.
@@ -64,8 +65,8 @@ namespace text = tessera::ui::text;
 // scene, binds the IR handlers, resolves style and lays the tree out.
 //
 // **Blocking and threading:** a session is a value the caller owns on one thread. Nothing here
-// starts a thread, waits, reads a clock, touches the filesystem or performs I/O; a page calls it
-// between frames. The scene borrows the IR's strings, so the module and component must outlive it.
+// starts a thread, waits on a wall clock, touches the filesystem or performs I/O; a page calls it
+// between frames. The scene borrows the IR's strings, so the module and component outlive it.
 class PreviewSession {
 public:
     // The host's synchronous answer to one awaited service call, by `svc::` target and manifest
@@ -129,15 +130,23 @@ public:
     // last call (#1318), payload record bound; rebuilds when state changed. True when it rebuilt.
     bool run_animation_handlers();
 
-    // Async effects (ADR-104): a build starts the root component's `useAsyncEffect`s whose
-    // deps changed; each run goes until its first `await sleep` (a step boundary) or an
-    // awaited service call through `Options::service_request`, and `advance()` resumes the
-    // runs whose delay elapsed. `await sleep` inside a `try` is refused by name, and writes
-    // before a suspension point stay applied when a run later fails (only locals roll back:
-    // no snapshot survives a resume). See `scene_session_effects.cpp`.
+    // Effects and timers (ADR-104): a build starts the root component's effects whose deps
+    // changed — sync bodies run whole (cleanup of the previous run first), async runs go
+    // until their first `await sleep` or an awaited service call through
+    // `Options::service_request`. The session owns the timer stack (`ManualClock` +
+    // `TimerQueue` + `TimerHost`, as `TestApp` wires it), so `setTimeout`/`setInterval`/
+    // `useNow` arm real timers; `advance()` is the only mover of either clock (see
+    // `scene_session_timers.cpp` for the firing order and bounds). `await sleep` inside a
+    // `try` is refused by name, and writes before a suspension point stay applied when a run
+    // later fails (only locals roll back: no snapshot survives a resume).
     void advance(std::uint64_t ms);
-    // Unmount: every run in flight is cancelled and never reaches its next setter.
+    // Unmount: every run in flight is cancelled and never reaches its next setter, sync
+    // cleanups run, and every timer is disarmed.
     void cancel_effects();
+    // Timers currently armed on the session clock (a test/host fact, like `pending_tasks()`).
+    [[nodiscard]] std::size_t pending_timers() const noexcept {
+        return timers_.size();
+    }
     [[nodiscard]] std::size_t pending_tasks() const noexcept {
         return effect_tasks_.size();
     }
@@ -151,9 +160,8 @@ public:
     // Scripted click: find by automation id, then press/release at its centre through the router.
     [[nodiscard]] PreviewClickResult click(std::uint64_t automation_id);
 
-    // The focused `TextInput`/`TextArea` (issue #601). Text and editing keys reach it through
-    // `dispatch()`: the router delivers them to the node, whose `TextInputRuntime` edits the buffer
-    // and emits `TextChange`, which runs the `onChange` body with a `TextChangeEvent`.
+    // The focused `TextInput`/`TextArea` (issue #601): text reaches it through `dispatch()`, whose
+    // `TextChange` runs the `onChange` body with a `TextChangeEvent`.
     [[nodiscard]] PreviewTextField focused_text_field() const;
     // The focused field's selected text (copy and cut read it), empty when nothing is selected.
     [[nodiscard]] std::string focused_text_selection() const;
@@ -161,8 +169,7 @@ public:
     [[nodiscard]] bool text_consumed() const noexcept {
         return text_consumed_;
     }
-    // Publishes every field's caret, selection and preedit into its paint data (idempotent; an
-    // unchanged decoration marks nothing dirty); `dispatch()` and `rebuild()` call it.
+    // Publishes every field's caret, selection and preedit into its paint data (idempotent).
     void sync_text_fields();
     // A press or drag (`extend`) in the focused field; `clicks` 2 selects a word, 3+ the value.
     bool move_text_caret(std::size_t byte_offset, bool extend, std::uint32_t clicks = 1);
@@ -173,17 +180,13 @@ public:
     // This session's state, for handing to the next evaluation after an edit.
     [[nodiscard]] CarriedState capture() const;
 
-    // Re-lays THIS tree out at a new fold posture (#408), in place: nothing is re-evaluated,
-    // so scope, focus and hover survive. False when already there or when no tree was built.
+    // Re-lays THIS tree out in place (#408/#436/#171): nothing is re-evaluated, so scope, focus
+    // and hover survive. False when already there or when no tree was built.
     bool set_posture(tessera::hal::FoldPosture posture);
-
-    // Resizes the RUNNING tree in place (#436): relayout + `@media` re-resolve, no re-evaluation.
     bool set_viewport(float width, float height, float dpi_scale);
 
     // One pass for both layout inputs; the two setters above are its narrow spellings.
     bool relayout_at(float width, float height, float dpi_scale, tessera::hal::FoldPosture posture);
-
-    // The same pass with the skin's safe area (issue #171): every layout input moves in ONE pass.
     bool relayout_at(float width, float height, float dpi_scale, tessera::hal::FoldPosture posture,
                      const tessera::hal::WindowInsets& insets,
                      const tessera::hal::CutoutInfo& cutouts);
@@ -216,17 +219,16 @@ public:
 
     // `prefers-reduced-motion` (#1316): re-resolves `@media`, pushes the hook, rebuilds.
     bool set_reduced_motion(bool reduced);
-    // The `useBreakpoint()` consumers (issue #692), pushed from `set_viewport` as `AppHost` does.
+    // The `useBreakpoint()` consumers (#692), pushed from `set_viewport` as `AppHost` does.
     [[nodiscard]] ui::responsive::EnvironmentSet& environment_values() noexcept {
         return environment_;
     }
-    // The size class in force, from the media context the `@media` rules resolve against.
+    // The size class in force, from the media context.
     [[nodiscard]] ui::responsive::SizeClass size_class() const noexcept {
         return ui::responsive::size_class_for(media_);
     }
 
-    // The `WindowMetrics` the current tree was laid out against, fold included. A caller reports or
-    // compares what the tree was actually sized to rather than rebuilding the snapshot.
+    // The `WindowMetrics` the current tree was laid out against, fold included.
     [[nodiscard]] const tessera::hal::WindowMetrics& metrics() const noexcept {
         return metrics_;
     }
@@ -267,9 +269,8 @@ public:
     [[nodiscard]] const std::string& build_error() const noexcept {
         return build_error_;
     }
-    // What the most recent `dispatch()` ran and could not run, in binding order. A canvas caller
-    // reports these to the page so a handler this slice cannot execute is visible rather than
-    // silent, the same split `PreviewClickResult` makes.
+    // What the most recent `dispatch()` ran and could not run, in binding order — so a handler
+    // this slice cannot execute is visible to the page, never silent.
     [[nodiscard]] const std::vector<std::string>& last_ran() const noexcept {
         return ran_;
     }
@@ -277,19 +278,15 @@ public:
         return unrun_;
     }
 
-    // Why the last dispatch could not run what it reached: the first unrun slot's reason (a
-    // payload parameter, a missing body), or empty when everything reached ran. A host that
-    // reports failures by name (the `tessera_tsx` runner) reads it beside `last_unrun()`; the
-    // reason is the slot's own sentence (`bind_handler`), never a second derivation.
+    // Why the last dispatch could not run what it reached: the first unrun slot's own reason
+    // (`bind_handler`'s sentence), or empty when everything reached ran.
     [[nodiscard]] const std::string& last_unrun_reason() const noexcept {
         return unrun_reason_;
     }
-    // Runs one named handler body against the root component's scope and reports whether it ran
-    // (the parity runner's `call` step, in session form): the body is resolved exactly as a scene
-    // binding resolves it (`resolve_body`), payload parameters are reported unrun rather than
-    // bound, and a body that moved state rebuilds the tree afterwards. False when nothing ran.
-    // `ran`/`unrun` are NOT updated: a direct call is not a dispatch, so a caller reads the
-    // verdict from the return.
+    // Runs one named handler body against the root component's scope (the parity runner's `call`
+    // step, in session form): resolved as a scene binding resolves it, payload parameters reported
+    // unrun rather than bound, a state-moving body rebuilds afterwards. False when nothing ran;
+    // `ran`/`unrun` are NOT updated — a direct call is not a dispatch.
     bool call_handler(const std::string& handler_id,
                       const std::vector<eval::Value>& arguments = {});
 
@@ -298,24 +295,18 @@ public:
     [[nodiscard]] std::size_t behavior_count() const noexcept {
         return behaviors_.size();
     }
-    // The current outputs of behavior `index`, or an empty span when there is no such behavior or
-    // it is not attached. A caller reads its manifest defaults in that case.
+    // Behavior `index`'s current outputs (empty when absent/unattached — read manifest defaults),
+    // its registry name (`press_feedback`, or empty), and whether it attached to every target.
     [[nodiscard]] std::span<const ui::behavior::OutputValue>
     behavior_outputs(std::size_t index) const;
-    // The engine registry name of behavior `index` (`press_feedback`), or empty.
     [[nodiscard]] std::string_view behavior_name(std::size_t index) const;
     // True when behavior `index` is attached to every target its refs resolved to.
     [[nodiscard]] bool behavior_attached(std::size_t index) const;
 
     // The IR source span of every node in the live tree, keyed by scene node id (issue #171's
-    // `source.patch` slice). Filled by the build walk, which is the last code that holds the
-    // `ir::Node`; a rebuild replaces it, so a span always describes the tree on screen. Empty for a
-    // session that built no tree.
-    //
-    // **Why a side table and not a `ui::Node` field.** `ui::Node` is a public header with an
-    // enforced `kNodeSizeBudget` and a `static_assert`; a span is a design-time fact no frame
-    // reads, so growing every node for it would be a memory-budget decision taken for a query. The
-    // table is the session's, so it dies with the tree it describes.
+    // `source.patch` slice), filled by the build walk and replaced by every rebuild. A side table,
+    // not a `ui::Node` field: a span is a design-time fact no frame reads, so growing every node
+    // for it would be a memory-budget decision taken for a query.
     [[nodiscard]] const std::vector<SceneBuildResult::SceneNodeSource>&
     node_sources() const noexcept {
         return node_sources_;
@@ -347,9 +338,8 @@ private:
     static void on_text_event(void* context, const ui::Event& event);
     static void on_form_submit_action(void* context); // #1140 item 2
     static void on_text_change(void* context, const ui::Event& event);
-    // One observation per `onSizeChange` node of the tree just built; replaced by every rebuild.
+    // One observation per `onSizeChange` node of the tree just built (detached before it dies).
     void attach_size_observations(const SceneBuildResult& built);
-    // Detached before the observed tree dies.
     void detach_size_observations();
     // Runs the slot's IR body with a `SizeChangeEvent` record.
     static void on_size_change(void* context, const ui::layout::SizeChange& size);
@@ -366,14 +356,12 @@ private:
     void bind_handler(std::uint64_t automation_id, const std::string& event,
                       const std::string& handler_id, std::size_t frame,
                       const std::vector<std::pair<std::string, eval::Value>>& captures = {});
-    // Runs `actions` against the scope of component frame `frame` (0 is the root component). A
-    // `callProp` in them runs the caller's handler in the caller's frame (`on_prop_call`).
-    // `scope` replaces the frame's scope for this run (a handler whose parameter is bound).
+    // Runs `actions` against frame `frame`'s scope (0 is the root; a `callProp` runs in the
+    // caller's frame). `scope` replaces that scope for this run (a bound parameter).
     [[nodiscard]] bool run_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                                    eval::Scope* scope = nullptr);
-    // The same run over one action of a larger list (an async effect's block, ADR-104): the
-    // effect runner walks a handler body action by action so it can suspend at an `await`,
-    // and each ordinary action runs exactly as `run_actions` runs it.
+    // The same run over a slice (an effect runner walks a body action by action so it can
+    // suspend at an `await` or arm a timer, ADR-104).
     [[nodiscard]] bool run_actions_slice(std::size_t frame, std::span<const ir::Action> actions);
     static void on_prop_call(void* context, const std::string& target, bool has_payload);
     // Attaches every IR behavior to its target nodes; a missing target attaches nothing.
@@ -393,18 +381,26 @@ private:
                      std::size_t frame,
                      const std::vector<std::pair<std::string, eval::Value>>* captures = nullptr);
     [[nodiscard]] ui::Node* node_by_automation_id(std::uint64_t automation_id);
-    // The node with this SCENE id (the identity a `ref` resolved to), or null; distinct from
-    // `node_by_automation_id` (which reads the IR `automationId`/`uiId`). A behavior targets this.
+    // The node with this SCENE id (the identity a `ref` resolved to), or null.
     [[nodiscard]] ui::Node* node_by_id(std::uint64_t node_id);
     // #1199: `run_handler`'s body for a scene event whose handler reads the loop names.
     [[nodiscard]] bool
     run_captured_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                          const std::vector<std::pair<std::string, eval::Value>>& c);
-    // Async-effect execution (ADR-104), defined in `scene_session_effects.cpp`: start the
-    // root component's async effects whose deps changed, drive one suspended run until it
-    // suspends or ends, and run one action block (the top level, or a try/catch/finally body).
+    // Async-effect execution (ADR-104, `scene_session_effects.cpp`): drive one suspended run
+    // until it suspends or ends, and run one action block (top level or a try body).
     enum class EffectFlow { Done, Suspended, Failed };
     void start_effects();
+    // Sync effects and their timers (ADR-104), defined in `scene_session_timers.cpp`: run one
+    // sync effect's cleanup (when owed) and timer disarms, run its body unless the run is
+    // over the bound, walk an action list arming/running timers, fire one timer callback,
+    // and count one firing against the per-advance cap.
+    void run_sync_effect_cleanup(std::size_t index);
+    void run_sync_effect(std::size_t index);
+    [[nodiscard]] bool run_timer_actions(std::size_t effect, std::span<const ir::Action> actions,
+                                         std::string& error);
+    void run_timer_callback(const std::string& handler_id, std::size_t effect);
+    bool charge_timer_firing();
     void drive_effect(std::size_t task_index);
     [[nodiscard]] EffectFlow run_effect_block(const std::vector<ir::Action>& actions,
                                               std::size_t from, PreviewEffectTask& task,
@@ -448,13 +444,11 @@ private:
     SceneMetrics layout_metrics_; // the simulated window the tree was laid out against (#408)
     hal::WindowMetrics metrics_;
     std::vector<std::unique_ptr<PreviewHandlerSlot>> slots_;
-    // One entry per `onSizeChange` node of the live tree (issue #694), in build order. Replaced by
-    // every `rebuild()`, and detached before the tree it observes dies.
+    // One entry per `onSizeChange` node of the live tree (#694), detached before it dies.
     std::vector<std::unique_ptr<PreviewSizeSlot>> size_slots_;
     // One per text field; survives `rebuild()` (matched by automation id).
     std::vector<std::unique_ptr<PreviewTextEdit>> text_fields_;
-    // Issue #1140 item 4: the live library-Form bindings of the current build, in build order,
-    // with the controller each button's `form::` action runs. A controller survives a rebuild
+    // Issue #1140 item 4: the live library-Form controllers (they survive a rebuild).
     std::vector<std::unique_ptr<PreviewFormState>> form_states_;
     std::vector<SceneFormBinding> form_bindings_;
     bool text_consumed_ = false;
@@ -463,34 +457,43 @@ private:
     // Last pointer position, replayed after an output-driven rebuild.
     bool has_pointer_ = false;
     float pointer_x_ = 0.0f, pointer_y_ = 0.0f;
-    // The PointerDown still held, replayed after a rebuild so `:active` and capture survive it.
+    // The held PointerDown, replayed after a rebuild (`:active`/capture survive it).
     std::optional<PreviewInput> held_press_;
-    // Why a behavior could not attach, in declaration order (reported, never swallowed).
+    // Why a behavior could not attach (reported, never swallowed).
     std::vector<std::string> behavior_errors_;
     std::vector<std::string> ran_, unrun_;
     std::string unrun_reason_; // the first unrun slot's reason of the last dispatch
-    // The IR spans of the live tree, keyed by scene node id (issue #171's `source.patch` slice).
-    // Replaced by every `rebuild()`, so it never describes a tree that is gone.
+    // The IR spans of the live tree (#171), replaced by every `rebuild()`.
     std::vector<SceneBuildResult::SceneNodeSource> node_sources_;
     std::vector<PreviewAppliedOverride> applied_overrides_;
     std::deque<std::string> override_text_;
     double next_timestamp_s_ = 0.0;
     bool built_ = false;
     std::string build_error_;
-    // Set by a handler that changed state during a dispatch; consumed by the rebuild after it.
+    // Set by a handler that changed state; consumed by the rebuild after it.
     bool dirty_ = false;
-    // True while `settle_.run()` is on the stack. A settle round's relayout calls `rebuild()`,
-    // which must not re-enter the loop: the outer call continues with the next round.
+    // True while `settle_.run()` is on the stack (a nested rebuild must not re-enter it).
     bool in_settle_ = false;
-    // Async-effect state (ADR-104): the suspended runs, the per-effect dependency snapshots,
-    // the starts spent so far, the failures kept for the host, the session clock in
-    // milliseconds (moved only by `advance()`), and the re-entry guard for a drive on the stack.
+    // Effect state (ADR-104): the suspended runs, the per-effect dependency snapshots, the
+    // starts spent so far, the failures kept for the host, the session clock in milliseconds
+    // (moved only by `advance()`), and the re-entry guard for a drive on the stack.
     std::vector<PreviewEffectTask> effect_tasks_;
     std::vector<PreviewEffectDeps> effect_deps_;
     std::size_t effect_runs_ = 0;
     std::vector<std::string> effect_failures_;
     std::uint64_t effect_now_ms_ = 0;
     bool in_effect_drive_ = false;
+    // The timer stack (ADR-104), wired as `TestApp` wires it: the session's own `ManualClock`
+    // (moved only by `advance()`, in step with `effect_now_ms_`), its queue, and the host the
+    // effect bodies arm through. One `TimerSlot` per `timer::<n>` call site, keyed by the id.
+    runtime::ManualClock clock_;
+    runtime::TimerQueue timers_;
+    appfw::TimerHost timer_host_{clock_, timers_};
+    std::vector<std::pair<std::string, appfw::TimerSlot>> timer_slots_;
+    // Firings spent by the `advance()` on the stack, against `max_effect_runs`; drives and
+    // firings share one budget so neither work kind can spin inside one advance.
+    std::size_t advance_budget_ = 0;
+    bool in_timer_fire_ = false;
 };
 
 } // namespace tessera::compiler::codegen::cli
