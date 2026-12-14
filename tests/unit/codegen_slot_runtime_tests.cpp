@@ -11,6 +11,7 @@
 #include "Gate.hpp"
 #include "Nest.hpp"
 #include "Panel.hpp"
+#include "Shell.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -212,11 +213,63 @@ void test_per_item_slot_list() {
           "the kept key keeps its retained rows: " + texts_of(*view.children()[0]));
 }
 
+// A conditional component instance directly in slot content (issue #1162): the instance itself
+// rides the branch slot, its host node attaches inside the callee's Slot parent between the
+// callee's own text and the static tail, and toggling detaches and reattaches the same node.
+void test_conditional_instance_in_slot() {
+    demo::Shell shell;
+    ui::Node root(5000);
+    shell.build(root);
+    ui::Node& view = *root.children()[0];
+    check(view.children().size() == 1, "one static Frame instance");
+    if (view.children().size() != 1) {
+        return;
+    }
+    // Frame's view is `frame|tail` while the branch is hidden; Row's host joins it when shown.
+    // Row paints `in:0` (label:count) after its own text node; read the slot parent's children.
+    const auto frame_texts = [&] {
+        std::string out;
+        ui::Node& slot_parent = *view.children()[0]->children()[0];
+        for (const auto& child : slot_parent.children()) {
+            if (child->children().empty()) {
+                out += (out.empty() ? "" : "|");
+                out += painted_text(*child);
+            } else {
+                out += (out.empty() ? "" : "|");
+                out += "row";
+            }
+        }
+        return out;
+    };
+    check(frame_texts() == "frame|tail", "a hidden conditional instance is absent: " + frame_texts());
+
+    shell.set_open(true);
+    shell.update();
+    check(frame_texts() == "frame|row|tail",
+          "the conditional instance attaches at its source position: " + frame_texts());
+    ui::Node& slot_parent = *view.children()[0]->children()[0];
+    check(slot_parent.children().size() == 3 && slot_parent.children()[1]->parent() == &slot_parent,
+          "the instance host sits directly under the callee's Slot parent (no wrapper)");
+    const ui::Node* shown = slot_parent.children()[1].get();
+    // The instance keeps its props and state while shown.
+    check(shell.child_3().label() == "in", "the slot instance received its label prop");
+
+    shell.set_open(false);
+    shell.update();
+    check(frame_texts() == "frame|tail", "hiding detaches the instance again");
+
+    shell.set_open(true);
+    shell.update();
+    check(frame_texts() == "frame|row|tail", "showing again reattaches in place");
+    check(slot_parent.children()[1].get() == shown, "the same host node is reattached");
+}
+
 } // namespace
 
 int main() {
     test_list_and_dynamic_siblings();
     test_conditional_slot_child();
+    test_conditional_instance_in_slot();
     test_per_item_slot_content();
     test_per_item_slot_list();
     if (failures != 0) {
