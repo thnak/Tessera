@@ -205,8 +205,9 @@ public:
     [[nodiscard]] FrameInfo frame_info(const ui::Node& node) const noexcept;
     // Completes detaches deferred from inside a thunk (a sink detaching its node). Call after
     // dispatching input, outside any binding loop: unbinding inside one would invalidate the
-    // table that loop walks. Until called, a deferred entry still resolves (its element
-    // receives nothing new - see `forward_input_event`) but `hosts()` still reports it.
+    // table that loop walks. Until called, a deferred entry still resolves and `hosts()`
+    // reports it; an input event dispatched before the call still reaches the element (the
+    // detach takes effect at completion, not at request time).
     void complete_pending_detaches();
 
 private:
