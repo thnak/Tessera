@@ -48,6 +48,15 @@ if (TESSERA_BUILD_TESTS)
         tessera_canvas tessera_paint tessera_rhi_null tessera_runtime tessera_gpu)
     add_test(NAME canvas_texture COMMAND canvas_texture_tests)
 
+    # Mode (b) cache/tick/lifetime half (issue #1720), split out at the source-size limit:
+    # paint-cache replay of the borrowed pointer, tick swap, detach/death, supports query.
+    add_executable(canvas_texture_cache_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/canvas_texture_cache_tests.cpp)
+    target_include_directories(canvas_texture_cache_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(canvas_texture_cache_tests PRIVATE
+        tessera_canvas tessera_paint tessera_rhi_null tessera_runtime tessera_gpu)
+    add_test(NAME canvas_texture_cache COMMAND canvas_texture_cache_tests)
+
     # Pointer forwarding (issue #1704): down/move(up)/cancel node-local through the real
     # InputRouter, virtual-over-callback precedence, binding-cap degradation, detach/death
     # silence, and the freehand stroke end to end. Deterministic, no GPU.
