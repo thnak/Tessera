@@ -5,6 +5,7 @@
 #include "a11y_role_traits.hpp"
 #include "a11y_table_build.hpp"
 #include "a11y_text.hpp"
+#include "a11y_text_resolution.hpp"
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/perf_counters.hpp"
@@ -43,14 +44,6 @@ bool is_ancestor(const Node& ancestor, const Node& node) {
         }
     }
     return false;
-}
-
-std::string_view paint_text(const Node& node) {
-    const auto& data = node.paint_data();
-    if (!data || data->kind != PaintKind::Text) {
-        return {};
-    }
-    return data->text;
 }
 
 // display:none removes the node and its subtree; visibility:hidden/collapse does the same for this
@@ -180,7 +173,8 @@ public:
           out_(out),
           limit_(std::min(options.max_nodes, kMaxNodes)),
           focused_id_(options.focused_id),
-          collection_position_(options.collection_position) {}
+          collection_position_(options.collection_position),
+          semantics_source_(options.semantics) {}
 
     BuildStats run() {
         out_.nodes.clear();
@@ -246,7 +240,19 @@ private:
             return;
         }
 
-        const Role role = derive_role(node);
+        // The hosted element's announcement (section 10, slice 4) outranks only the schema-implied
+        // role: an explicit author `node.role()` still wins over it (see `derive_role`). A
+        // presentation/none from the element is decorative like any author one - the element is a
+        // leaf, so skipping the subtree skips nothing but itself.
+        std::optional<NodeSemantics> element_semantics;
+        if (semantics_source_) {
+            element_semantics = semantics_source_(node.id());
+        }
+        Role role = derive_role(node);
+        if (element_semantics.has_value() && node.role().empty() &&
+            !element_semantics->role.empty()) {
+            role = role_from_string(element_semantics->role);
+        }
         if (role == Role::Presentation) {
             // Decorative nodes are ignored together with their subtree (children indices stay
             // exact; there is no hoisting in this slice).
@@ -260,7 +266,7 @@ private:
 
         const std::size_t index = out_.nodes.size();
         out_.nodes.emplace_back();
-        fill_node(out_.nodes.back(), node, role, bounds);
+        fill_node(out_.nodes.back(), node, role, bounds, element_semantics);
 
         std::optional<Rect> child_clip = clip;
         if (is_scrollable(node)) {
@@ -296,7 +302,8 @@ private:
         }
     }
 
-    void fill_node(A11yNode& entry, const Node& node, Role role, const Rect& bounds) {
+    void fill_node(A11yNode& entry, const Node& node, Role role, const Rect& bounds,
+                   const std::optional<NodeSemantics>& element_semantics) {
         const bool disabled = disabled_state(node);
         const bool focusable = focusable_state(node, disabled);
         const bool focused = focused_id_ != 0 && node.id() == focused_id_;
@@ -330,104 +337,14 @@ private:
                                     aria_value(node, "aria-rowspan"));
         }
         entry.bounds = bounds;
-        store_text(entry.name_mut(), resolve_name(node, role), stats_.truncated_text);
-        store_text(entry.value_mut(), resolve_value(node, role), stats_.truncated_text);
-        store_text(entry.description_mut(), resolve_description(node), stats_.truncated_text);
-    }
-
-    // aria-label > aria-labelledby (first resolvable id in this tree) > D9 text > placeholder > id.
-    std::string_view resolve_name(const Node& node, Role role) {
-        const std::string_view label = aria_value(node, "aria-label");
-        if (!label.empty()) {
-            return label;
-        }
-        const std::string_view labelledby = aria_value(node, "aria-labelledby");
-        if (!labelledby.empty()) {
-            if (const std::string_view resolved = labelledby_name(labelledby); !resolved.empty()) {
-                return resolved;
-            }
-        }
-        const std::string_view text = paint_text(node);
-        if (!text.empty() && role != Role::TextField && role != Role::Slider) {
-            // A text field's text is its value; it is exposed as a last-resort name below instead
-            // of shadowing the placeholder/id precedence.
-            return text;
-        }
-        const std::string_view placeholder = aria_value(node, "aria-placeholder");
-        if (!placeholder.empty()) {
-            return placeholder;
-        }
-        if (role == Role::TextField || role == Role::Slider) {
-            if (!text.empty()) {
-                return text;
-            }
-        }
-        return node.element_id();
-    }
-
-    std::string_view labelledby_name(std::string_view ids) {
-        std::size_t position = 0;
-        while (position < ids.size()) {
-            const std::size_t first = ids.find_first_not_of(" \t\r\n", position);
-            if (first == std::string_view::npos) {
-                break;
-            }
-            const std::size_t last = ids.find_first_of(" \t\r\n", first);
-            const std::string_view token =
-                ids.substr(first, (last == std::string_view::npos ? ids.size() : last) - first);
-            if (Node* referenced = find_by_element_id(root_, token)) {
-                const std::string_view label = aria_value(*referenced, "aria-label");
-                if (!label.empty()) {
-                    return label;
-                }
-                const std::string_view text = paint_text(*referenced);
-                if (!text.empty()) {
-                    return text;
-                }
-            }
-            if (last == std::string_view::npos) {
-                break;
-            }
-            position = last;
-        }
-        return {};
-    }
-
-    // `aria-description` wins over `aria-describedby` (the attribute is the author's own text;
-    // the reference is a fallback that names another node). The reference resolves like
-    // `aria-labelledby`: the first id token that names a node contributes its text.
-    std::string_view resolve_description(const Node& node) {
-        const std::string_view description = aria_value(node, "aria-description");
-        if (!description.empty()) {
-            return description;
-        }
-        return labelledby_name(aria_value(node, "aria-describedby"));
-    }
-
-    static std::string_view resolve_value(const Node& node, Role role) {
-        if (role == Role::TextField) {
-            return paint_text(node);
-        }
-        if (role == Role::Slider || role == Role::Progress || role == Role::Meter) {
-            const std::string_view text = aria_value(node, "aria-valuetext");
-            if (!text.empty()) {
-                return text;
-            }
-            return aria_value(node, "aria-valuenow");
-        }
-        return {};
-    }
-
-    static Node* find_by_element_id(Node& node, std::string_view id) {
-        if (node.element_id() == id) {
-            return &node;
-        }
-        for (const auto& child : node.live_children()) {
-            if (Node* const found = find_by_element_id(*child, id)) {
-                return found;
-            }
-        }
-        return nullptr;
+        store_text(entry.name_mut(),
+                   detail::resolve_name(root_, node, role, element_semantics),
+                   stats_.truncated_text);
+        store_text(entry.value_mut(), detail::resolve_value(node, role, element_semantics),
+                   stats_.truncated_text);
+        store_text(entry.description_mut(),
+                   detail::resolve_description(root_, node, element_semantics),
+                   stats_.truncated_text);
     }
 
     Node& root_;
@@ -437,6 +354,9 @@ private:
     NodeId focused_id_;
     // Where a node sits in a collection; empty when the caller has no virtualized list.
     CollectionPositionSource collection_position_;
+    // What a hosted custom element announces at a node (section 10, slice 4); empty when the
+    // caller has no element bridge - every node derives plainly then.
+    NodeSemanticsSource semantics_source_;
     const Node* modal_ = nullptr;
     bool modal_reached_ = false;
     BuildStats stats_;

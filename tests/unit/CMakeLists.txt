@@ -4481,6 +4481,19 @@ target_link_libraries(a11y_tree_tests PRIVATE tessera_accessibility)
 
 add_test(NAME a11y_tree COMMAND a11y_tree_tests)
 
+# A hosted custom element in the a11y tree (issue #1432 slice 4, spec section 10): the bridge's
+# semantics source wired into build_a11y_tree - role/name/value/description precedence,
+# presentation skip, truncation, focus states, parked/disabled/detached answers. Shares the
+# scene-suite fixtures (separate target so the a11y suite above stays element-free).
+add_executable(a11y_custom_element_tests
+    a11y_custom_element_tests.cpp)
+
+target_include_directories(a11y_custom_element_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+target_link_libraries(a11y_custom_element_tests PRIVATE
+    tessera_accessibility tessera_element_scene tessera_element tessera_runtime)
+
+add_test(NAME a11y_custom_element COMMAND a11y_custom_element_tests)
+
 # Live regions: aria-live resolution in the builder and snapshot-diff announcements.
 add_executable(a11y_live_tests
     a11y_live_tests.cpp)

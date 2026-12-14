@@ -27,10 +27,15 @@ namespace tessera::element {
 class ElementHost;
 
 // Accessibility refinement handed to `on_semantics` (spec section 10). Seeded from the manifest
-// defaults; the element may override. The scene semantics tree consumes it in a later slice.
+// defaults (see `ElementHost::semantics`); the element may override any field, including clearing a
+// seeded value back to empty (the a11y builder then derives that field from the node as usual).
+// `value` is the valuetext-style text (spec section 10, slice 4 as built): the a11y tree fills it
+// only where the node derives no value of its own. Actions/states are still not carried - they
+// derive from the role and the node's focusable flag in the builder (spec section 10 deferral).
 struct SemanticsBuilder {
     std::string role;
     std::string name;
+    std::string value;
     std::string description;
 };
 
@@ -73,7 +78,9 @@ public:
     // swallows a throw into an `Error` and detaches anyway).
     virtual void on_detach() = 0;
 
-    // Accessibility (section 10): defaults to the manifest role/name/description.
+    // Accessibility (section 10): `builder` arrives seeded with the manifest defaults; the default
+    // body fills any empty field from the manifest. May throw - the host turns a throw into a
+    // disabled element and the `_EXCEPTION` code (`ElementHost::semantics`).
     virtual void on_semantics(SemanticsBuilder& builder);
 
     // Plain-data state for structural assertions (section 11.5). No GPU statistics in slice 1.

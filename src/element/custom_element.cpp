@@ -16,6 +16,9 @@ void CustomElement::on_semantics(SemanticsBuilder& builder) {
     if (builder.name.empty()) {
         builder.name = manifest_->semantics.name;
     }
+    if (builder.value.empty()) {
+        builder.value = manifest_->semantics.value;
+    }
     if (builder.description.empty()) {
         builder.description = manifest_->semantics.description;
     }

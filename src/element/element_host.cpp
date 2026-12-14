@@ -2,9 +2,16 @@
 //
 // Lifecycle driver (spec sections 5, 9, 12); see element_host.hpp. Every virtual call is wrapped:
 // a throw becomes a `TESSERA_ELEMENT_EXCEPTION` `Error` and the element is disabled (or, during
-// attach, discarded); `on_detach` runs exactly once per attach.
+// attach, discarded); `on_detach` runs exactly once per attach. Trace spans (section 11.5, slice
+// 4): each driven call records its `element.*` span on the borrowed diagnostics recorder (when
+// the caller attached one) and bumps the matching `ui::perf` counter - the RAII `TraceSpan` is
+// declared before the gate checks so even a refused call leaves its span. `element.render` has no
+// call site yet: `on_render` joins with the render slice, which stamps the reserved counter and
+// name there.
 
 #include "tessera/element/element_host.hpp"
+#include "tessera/diagnostics/trace.hpp"
+#include "tessera/ui/perf_counters.hpp"
 
 #include <exception>
 #include <utility>
@@ -23,6 +30,27 @@ ui::boundary::Error make_error(std::string code, std::string message) {
 std::string exception_text(const char* what) {
     return what != nullptr && what[0] != '\0' ? what : "unknown exception";
 }
+
+// One `element.*` span (spec section 11.5): a `TraceSpan` window on the host's borrowed recorder
+// when one is attached, plus the unconditional `ui::perf` counter. With tracing compiled out the
+// span records nothing and `frame`/`tick` are dropped by the no-op recorder - call sites stay
+// identical. `frame` is the driving call's frame index where the call carries one (update); the
+// recorder has no args map, so no uiId/componentId/nodeId rides the event.
+class ElementSpan {
+public:
+    ElementSpan(diagnostics::TraceRecorder* recorder, std::string_view name,
+                ui::perf::Counter counter, std::uint64_t frame = 0)
+        : span_(recorder != nullptr ? std::optional<diagnostics::TraceSpan>(
+                                          std::in_place, *recorder, name,
+                                          diagnostics::TraceCategory::Frame, frame, 0)
+                                    : std::nullopt) {
+        (void)counter;
+        ui::perf::bump(counter);
+    }
+
+private:
+    std::optional<diagnostics::TraceSpan> span_;
+};
 
 } // namespace
 
@@ -52,6 +80,16 @@ std::expected<void, ui::boundary::Error> ElementHost::gate_live(std::string_view
     return {};
 }
 
+void ElementHost::seed_semantics(SemanticsBuilder& builder) const noexcept {
+    if (manifest_ == nullptr) {
+        return;
+    }
+    builder.role = manifest_->semantics.role;
+    builder.name = manifest_->semantics.name;
+    builder.value = manifest_->semantics.value;
+    builder.description = manifest_->semantics.description;
+}
+
 void ElementHost::disable(ui::boundary::Error error) {
     error_ = std::move(error);
     state_ = ElementState::Disabled;
@@ -59,6 +97,8 @@ void ElementHost::disable(ui::boundary::Error error) {
 
 std::expected<void, ui::boundary::Error> ElementHost::attach(const ElementManifest& manifest,
                                                              CustomElementContext& context) {
+    const ElementSpan span(trace_recorder_, "element.attach", ui::perf::Counter::ElementAttach,
+                           context.frame().frame_index);
     if (instance_ != nullptr || state_ == ElementState::Disabled) {
         return std::unexpected(make_error(
             "TESSERA_ELEMENT_ALREADY_ATTACHED",
@@ -110,6 +150,8 @@ std::expected<void, ui::boundary::Error> ElementHost::update(const PropertyBag& 
                                                              rendering::rhi::Extent2D logical_size,
                                                              float scale, bool visible,
                                                              bool focused, FrameInfo frame) {
+    const ElementSpan span(trace_recorder_, "element.update", ui::perf::Counter::ElementUpdate,
+                           frame.frame_index);
     if (auto gated = gate_live("update"); !gated) {
         return gated;
     }
@@ -177,6 +219,8 @@ std::expected<void, ui::boundary::Error> ElementHost::resize(rendering::rhi::Ext
 
 std::expected<EventResult, ui::boundary::Error>
 ElementHost::dispatch_event(const ElementEvent& event) {
+    const ElementSpan span(trace_recorder_, "element.event", ui::perf::Counter::ElementEvent,
+                           event.frame.frame_index);
     if (auto gated = gate_live("event"); !gated) {
         return std::unexpected(gated.error());
     }
@@ -249,6 +293,36 @@ std::expected<bool, ui::boundary::Error> ElementHost::test_command(std::string_v
     return handled;
 }
 
+std::expected<void, ui::boundary::Error> ElementHost::semantics(SemanticsBuilder& builder) {
+    if (state_ == ElementState::Disabled) {
+        // The instance already failed once; its manifest is the last trustworthy answer (spec
+        // section 10, slice 4 decision). The hook is not called again - a second virtual call
+        // into broken code may throw again for no gain. `manifest_` still borrows the manifest
+        // here (only detach clears it), so the seeds are the manifest defaults.
+        seed_semantics(builder);
+        return {};
+    }
+    if (auto gated = gate_live("semantics"); !gated) {
+        return gated; // Detached: `TESSERA_ELEMENT_NOT_ATTACHED`, builder untouched
+    }
+    seed_semantics(builder);
+    // Parked still runs the hook: a parked element is a rendered node whose semantics snapshot
+    // must stay current (update/resize/event are the suppressed calls, section 9 park half).
+    try {
+        instance_->on_semantics(builder);
+    } catch (const std::exception& exception) {
+        disable(make_error("TESSERA_ELEMENT_EXCEPTION",
+                           "semantics: element `" + manifest_->id +
+                               "` threw: " + exception_text(exception.what())));
+        return std::unexpected(*error_);
+    } catch (...) {
+        disable(make_error("TESSERA_ELEMENT_EXCEPTION", "semantics: element `" + manifest_->id +
+                                                            "` threw an unknown exception"));
+        return std::unexpected(*error_);
+    }
+    return {};
+}
+
 CustomElementSnapshot ElementHost::snapshot() const {
     CustomElementSnapshot snap;
     if (manifest_ != nullptr) {
@@ -296,6 +370,7 @@ std::expected<void, ui::boundary::Error> ElementHost::unpark() {
 }
 
 std::expected<void, ui::boundary::Error> ElementHost::detach() {
+    const ElementSpan span(trace_recorder_, "element.detach", ui::perf::Counter::ElementDetach);
     if (instance_ == nullptr) {
         manifest_ = nullptr;
         state_ = ElementState::Detached;

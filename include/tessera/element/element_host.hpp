@@ -17,6 +17,25 @@
 // concern (spec section 11.5). Event dispatch records into a per-call `CustomEventDispatch` the
 // host owns; `dispatch()` exposes the last call's record. The scene bridge (slice 3) reads that
 // record after each dispatch to wire capture/focus and deliver schema-validated custom events.
+//
+// Semantics (slice 4): `semantics(builder)` seeds `builder` from the manifest defaults (role,
+// name, value, description), then runs `on_semantics` so the element refines or clears them. From
+// Attached and Parked it runs the hook (parked elements still report, like a parked tree still has
+// a semantics snapshot); from Disabled - the element already failed - it returns the seeded
+// defaults WITHOUT calling the hook (the last trustworthy answer of a broken element is its
+// manifest, and a second virtual call into broken code could only throw again); from Detached it
+// returns `TESSERA_ELEMENT_NOT_ATTACHED` (nothing is borrowed, nothing is seeded). A throwing hook
+// disables the element and returns the `_EXCEPTION` code, like every other virtual boundary.
+//
+// Tracing (slice 4): the host is the one place every element lifecycle call passes through, so it
+// records the spec's five spans (`element.attach`, `.update`, `.event`, `.render`, `.detach`)
+// there - as `TraceSpan` RAII windows on the diagnostics `TraceRecorder` and as matching
+// `ui::perf` counters - when the caller attached a recorder via `set_trace_recorder`. The CPU
+// host drives attach/update/event([[nodiscard]]) and detach; `on_render` does not exist yet (the
+// render slice owns it, and the span name and counter are reserved for it here). Span arguments
+// carry no `uiId`/`componentId`/`nodeId` (the recorder has no args map); the frame index rides
+// the recorded `frame` argument instead. With no recorder attached the host only bumps the
+// counters, which cost one relaxed atomic each.
 
 #pragma once
 
@@ -29,6 +48,10 @@
 #include "tessera/element/snapshot.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/boundary/error.hpp"
+
+namespace tessera::diagnostics {
+class TraceRecorder;
+} // namespace tessera::diagnostics
 
 #include <cstdint>
 #include <expected>
@@ -77,6 +100,27 @@ public:
     [[nodiscard]] std::expected<bool, ui::boundary::Error> test_command(std::string_view name,
                                                                         const TestArgs& args);
 
+    // The element's accessibility refinement (spec section 10, slice 4): `builder` is seeded from
+    // the manifest defaults, then the attached element's `on_semantics` refines or clears it
+    // (Attached and Parked -> the hook runs; Disabled -> seeded defaults only, the hook is NOT
+    // called; Detached -> `TESSERA_ELEMENT_NOT_ATTACHED`, builder untouched). A throwing hook
+    // disables the element and returns `TESSERA_ELEMENT_EXCEPTION`, like the other virtuals.
+    [[nodiscard]] std::expected<void, ui::boundary::Error> semantics(SemanticsBuilder& builder);
+
+    // The borrowed diagnostics recorder for the `element.*` trace spans (spec section 11.5): the
+    // caller attaches the recorder it already answers `trace` requests from, and clears it - or
+    // destroys the host - before the recorder dies. Null recorder -> spans record nothing; the
+    // matching `ui::perf` counters bump either way (see the file comment).
+    void set_trace_recorder(diagnostics::TraceRecorder* recorder) noexcept {
+        trace_recorder_ = recorder;
+    }
+    [[nodiscard]] diagnostics::TraceRecorder* trace_recorder() noexcept {
+        return trace_recorder_;
+    }
+    [[nodiscard]] const diagnostics::TraceRecorder* trace_recorder() const noexcept {
+        return trace_recorder_;
+    }
+
     // Host-authoritative snapshot (state/error/part) over the element's own fields; safe in every
     // state, including after detach (last state, empty fields) and while disabled.
     [[nodiscard]] CustomElementSnapshot snapshot() const;
@@ -114,6 +158,10 @@ private:
     [[nodiscard]] std::expected<void, ui::boundary::Error>
     gate_live(std::string_view operation) const;
     void disable(ui::boundary::Error error);
+    // Seeds `builder` from the borrowed manifest (the disabled/detached defaults source and the
+    // first step of every live `semantics` call). A null manifest (never attached, or detached
+    // through `detach()` which clears it) seeds nothing.
+    void seed_semantics(SemanticsBuilder& builder) const noexcept;
 
     const ElementRegistry& registry_;
     const ElementManifest* manifest_ = nullptr;
@@ -124,6 +172,9 @@ private:
     std::string last_event_;
     std::uint32_t last_part_ = 0;
     PropertyBag stamped_props_;
+    // The borrowed span recorder (null = spans record nothing). Cleared by the caller before the
+    // recorder dies, exactly like the scene bridge's borrowed `InputRouter`.
+    diagnostics::TraceRecorder* trace_recorder_ = nullptr;
 };
 
 } // namespace tessera::element
