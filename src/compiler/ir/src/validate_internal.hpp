@@ -29,6 +29,12 @@ struct ValidationContext {
     // ADR-126: true while the props of a `Stage3D` node are validated. Only there may an expression
     // read the Stage clock (`stage::clock.<field>`) or call the frame-expression functions.
     bool stage_props = false;
+    // Issue #1533: the jump context of the action list being validated (loop depth, inside a
+    // `try`, of an async handler/effect). `validate_actions` threads it so a `break` outside a
+    // loop, a jump inside a `try`, and any jump in an async body are `TESSERA_IR_MALFORMED`.
+    std::size_t jump_loop_depth = 0;
+    bool jump_in_try = false;
+    bool jump_async = false;
     std::unordered_set<std::string> ui_ids; // project-wide
     std::unordered_set<std::string> component_numeric_ids;
     // Section 2.2: the declared record types by name. A member type and a `record` value resolve

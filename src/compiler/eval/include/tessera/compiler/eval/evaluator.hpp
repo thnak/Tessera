@@ -62,7 +62,10 @@ public:
     // `animSet` assigns its target immediately, so a later action reads the earlier one's result.
     // The target must already exist (a declared state or animated value) and keeps its type; an
     // `int` may be assigned to a `float`, as C++ converts it. On an error the earlier actions stay
-    // applied.
+    // applied. A `break`/`continue`/`return` action (issue #1533) ends the enclosing list like
+    // the generated jump does; a signal no enclosing loop consumes errs
+    // `TESSERA_IR_EVAL_MALFORMED`, because lowering and the validator place jumps only where a
+    // loop (or, for `return`, the handler itself) can absorb them.
     [[nodiscard]] std::expected<void, EvalError> run(std::span<const ir::Action> actions,
                                                      Scope& scope);
 
@@ -155,6 +158,20 @@ public:
     }
 
 private:
+    // Issue #1533: how a `break`/`continue`/`return` action ends the list it stands in. The
+    // action runner stops at the jump and reports the signal; an `If` passes it through, a
+    // `ForEach` consumes break/continue (and charges the iteration it ran), and the handler
+    // call absorbs a return. A malformed jump that reaches the top unabsorbed is an error.
+    enum class Flow { None, Break, Continue, Return };
+
+    // Runs one action list; on a jump the list ends and `flow` says which.
+    [[nodiscard]] std::expected<void, EvalError> run_flow(std::span<const ir::Action> actions,
+                                                          Scope& scope, Flow& flow);
+    // The `ForEach` runner over `run_flow` (evaluator_list.cpp): consumes break/continue and
+    // reports `Flow::Return` in `flow` when the body returned out of the loop.
+    [[nodiscard]] std::expected<void, EvalError> run_for_each(const ir::Action& action,
+                                                              Scope& scope, Flow& flow);
+
     // Actions that leave the value model: focus, `callProp` and `callService`. They are skipped by
     // the state/anim assignment path and handled by `run_host_action` (evaluator_service.cpp).
     [[nodiscard]] static bool is_host_action(ir::ActionKind kind) noexcept {
@@ -202,8 +219,6 @@ private:
     // Issue #1533: `list.reduce((acc, item) => <value>, init)` (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_reduce(const ir::Expr& expr, const Scope& scope, std::size_t depth);
-    [[nodiscard]] std::expected<void, EvalError> run_for_each(const ir::Action& action,
-                                                              Scope& scope);
     void report_modulo_zero(const ir::Expr& expr);
     // The one place a `set` stores: the transition mark, the budget, then the assignment
     // (evaluator_budget.cpp).

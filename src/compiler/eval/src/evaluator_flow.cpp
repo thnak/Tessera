@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: MIT
+
+// The action runner (issue #1533): `run` over `run_flow`, split from evaluator.cpp at the
+// file-size limit. A jump ends its list and reports a `Flow`; an `If` passes it through, a
+// `ForEach` consumes break/continue (evaluator_list.cpp), and `run` absorbs a return.
+
+#include "operators.hpp"
+#include "tessera/compiler/eval/evaluator.hpp"
+
+#include <string>
+#include <utility>
+
+namespace tessera::compiler::eval {
+namespace {
+
+using detail::fail;
+
+constexpr std::string_view kState = "state::";
+constexpr std::string_view kAnim = "anim::";
+
+} // namespace
+
+std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> actions, Scope& scope) {
+    Flow flow = Flow::None;
+    auto done = run_flow(actions, scope, flow);
+    if (!done) {
+        return done;
+    }
+    // Issue #1533: a return at the top level ends the handler, as the generated jump to the
+    // trailer does. A loop jump here has no loop to absorb it: malformed IR, never a silent skip.
+    if (flow == Flow::Break || flow == Flow::Continue) {
+        return fail("TESSERA_IR_EVAL_MALFORMED", flow == Flow::Break
+                                                     ? "a `break` action has no enclosing loop"
+                                                     : "a `continue` action has no enclosing loop");
+    }
+    return {};
+}
+
+std::expected<void, EvalError> Evaluator::run_flow(std::span<const ir::Action> actions,
+                                                   Scope& scope, Flow& flow) {
+    flow = Flow::None;
+    for (const ir::Action& action : actions) {
+        // Issue #1533: a jump ends this list; the enclosing `If`/`ForEach` decides its meaning.
+        if (action.kind == ir::ActionKind::Break || action.kind == ir::ActionKind::Continue ||
+            action.kind == ir::ActionKind::Return) {
+            if (action.kind == ir::ActionKind::Return && action.guard) {
+                return fail("TESSERA_IR_EVAL_MALFORMED", "a `return` action carries no guard");
+            }
+            if (action.guard) {
+                auto held = eval(*action.guard, scope, 0);
+                if (!held) {
+                    return std::unexpected(std::move(held.error()));
+                }
+                const bool* flag = held->as_bool();
+                if (flag == nullptr) {
+                    return fail("TESSERA_IR_EVAL_TYPE", "a jump guard must be a bool, got " +
+                                                            std::string(type_name(*held)));
+                }
+                if (!*flag) {
+                    continue;
+                }
+            }
+            flow = action.kind == ir::ActionKind::Break      ? Flow::Break
+                   : action.kind == ir::ActionKind::Continue ? Flow::Continue
+                                                             : Flow::Return;
+            return {};
+        }
+        // ADR-066 item 2: an `If` picks a branch; a false guard means "else", not "skip".
+        if (action.kind == ir::ActionKind::If) {
+            if (!action.guard) {
+                return fail("TESSERA_IR_EVAL_MALFORMED", "an `if` action has no condition");
+            }
+            auto held = eval(*action.guard, scope, 0);
+            if (!held) {
+                return std::unexpected(std::move(held.error()));
+            }
+            const bool* flag = held->as_bool();
+            if (flag == nullptr) {
+                return fail("TESSERA_IR_EVAL_TYPE", "an `if` condition must be a bool, got " +
+                                                        std::string(type_name(*held)));
+            }
+            auto branch = run_flow(*flag ? action.then_actions : action.else_actions, scope, flow);
+            if (!branch) {
+                return branch;
+            }
+            if (flow != Flow::None) {
+                return {};
+            }
+            continue;
+        }
+        if (action.kind == ir::ActionKind::ForEach) {
+            // Break/continue are absorbed by the loop; a return passes through it.
+            auto looped = run_for_each(action, scope, flow);
+            if (!looped) {
+                return looped;
+            }
+            if (flow != Flow::None) {
+                return {};
+            }
+            continue;
+        }
+        if (action.guard) {
+            auto held = eval(*action.guard, scope, 0);
+            if (!held) {
+                return std::unexpected(std::move(held.error()));
+            }
+            const bool* flag = held->as_bool();
+            if (flag == nullptr) {
+                return fail("TESSERA_IR_EVAL_TYPE",
+                            "an action guard must be a bool, got " + std::string(type_name(*held)));
+            }
+            if (!*flag) {
+                continue;
+            }
+        }
+        if (is_host_action(action.kind)) {
+            // focus, a callback prop and a service call are effects a host models, not values
+            if (auto done = run_host_action(action, scope); !done) {
+                return done;
+            }
+            continue;
+        }
+        if (!action.value) {
+            return fail("TESSERA_IR_EVAL_MALFORMED", "an action has no value expression");
+        }
+        const bool state_target =
+            action.kind == ir::ActionKind::Set && action.target.rfind(kState, 0) == 0;
+        const bool anim_target =
+            action.kind == ir::ActionKind::AnimSet && action.target.rfind(kAnim, 0) == 0;
+        if (!state_target && !anim_target) {
+            return fail("TESSERA_IR_EVAL_ACTION_TARGET",
+                        "`" + action.target + "` is not a valid target for this action");
+        }
+        const auto target = scope.find(action.target);
+        if (target == scope.end()) {
+            return fail("TESSERA_IR_EVAL_UNKNOWN_REF",
+                        "`" + action.target + "` is not declared in scope");
+        }
+        auto value = eval(*action.value, scope, 0);
+        if (!value) {
+            return std::unexpected(std::move(value.error()));
+        }
+        if (target->second.as_float() != nullptr && value->as_int() != nullptr) {
+            *value = Value::of_float(value->number());
+        }
+        if (target->second.data.index() != value->data.index()) {
+            return fail("TESSERA_IR_EVAL_TYPE", "`" + action.target + "` holds a " +
+                                                    std::string(type_name(target->second)) +
+                                                    ", cannot assign a " +
+                                                    std::string(type_name(*value)));
+        }
+        if (auto stored = store(action, target->second, std::move(*value), scope); !stored) {
+            return stored;
+        }
+    }
+    return {};
+}
+
+} // namespace tessera::compiler::eval

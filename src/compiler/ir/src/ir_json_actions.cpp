@@ -55,6 +55,12 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "mutate";
         } else if (action.kind == ActionKind::Join) {
             kind = "join";
+        } else if (action.kind == ActionKind::Break) {
+            kind = "break";
+        } else if (action.kind == ActionKind::Continue) {
+            kind = "continue";
+        } else if (action.kind == ActionKind::Return) {
+            kind = "return";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -62,6 +68,16 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
         if (action.kind == ActionKind::Dispatch) {
             json.set("target", JsonValue::string(action.target));
             json.set("action", JsonValue::string(action.action));
+            if (action.guard) {
+                json.set("guard", expr_to_json(action.guard.get()));
+            }
+            list.push(std::move(json));
+            continue;
+        }
+        // Issue #1533: a loop jump or an early return carries nothing but its optional guard
+        // (`break`/`continue` only; a `return` never has one).
+        if (action.kind == ActionKind::Break || action.kind == ActionKind::Continue ||
+            action.kind == ActionKind::Return) {
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }
