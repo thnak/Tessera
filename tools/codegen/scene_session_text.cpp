@@ -155,7 +155,7 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
         if (!spec.multiline) {
             field->runtime.set_submit_action(nullptr, nullptr);
             for (std::size_t form_index = 0; form_index < form_states_.size(); ++form_index) {
-                const FormState& state = *form_states_[form_index];
+                const PreviewFormState& state = *form_states_[form_index];
                 if (!state.controller) {
                     continue;
                 }
@@ -194,7 +194,7 @@ void PreviewSession::on_form_submit_action(void* context) {
     }
     PreviewSession& session = *field->session;
     for (std::size_t form_index = 0; form_index < session.form_states_.size(); ++form_index) {
-        const FormState& state = *session.form_states_[form_index];
+        const PreviewFormState& state = *session.form_states_[form_index];
         if (!state.controller) {
             continue;
         }

@@ -96,6 +96,46 @@ struct PreviewSession::CallContext {
     CallContext* outer = nullptr;
 };
 
+bool PreviewSession::call_handler(const std::string& handler_id,
+                                  const std::vector<eval::Value>& arguments) {
+    // One budget per direct call, reset here as `dispatch()` resets it per event.
+    evaluator_.reset_steps();
+    const std::vector<ir::Param>* params = nullptr;
+    const std::vector<ir::Action>* actions = nullptr;
+    if (!resolve_body(module_, component_, handler_id, params, actions) || actions == nullptr) {
+        unrun_reason_ = "no handler or native binding with that id";
+        return false;
+    }
+    if (params != nullptr && !params->empty() && params->size() > arguments.size()) {
+        // A payload parameter the evaluator cannot bind (the scene path's rule): reported, not
+        // run. A scalar parameter the caller supplied is bound below.
+        unrun_reason_ = "the handler takes a payload parameter (`" + params->front().name +
+                        "`), which the evaluator has no record value for";
+        return false;
+    }
+    // Frame 0's scope with the caller's arguments bound, copied back on success exactly as
+    // `run_captured_actions` copies a row handler's cells back.
+    eval::Scope with_args = scope_;
+    if (params != nullptr) {
+        for (std::size_t index = 0; index < params->size() && index < arguments.size(); ++index) {
+            with_args[(*params)[index].name] = arguments[index];
+        }
+    }
+    if (!run_actions(0, *actions, &with_args)) {
+        unrun_reason_ = "the handler body did not run (an evaluator error or the budget)";
+        return false;
+    }
+    for (auto& [key, value] : scope_) {
+        const auto found = with_args.find(key);
+        if (found != with_args.end()) {
+            value = std::move(found->second);
+        }
+    }
+    // The scope changed: rebuild, as a dispatch that ran a handler does.
+    rebuild();
+    return true;
+}
+
 bool PreviewSession::run_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                                  eval::Scope* scope) {
     CallContext context{this, frame, active_call_};
@@ -148,7 +188,13 @@ void PreviewSession::on_prop_call(void* context, const std::string& target, bool
             caller_scope[name] = value;
         }
     }
+    // Copy-on-success over the whole caller scope (the loop names above are restored
+    // either way): a refused body leaves the caller exactly as it was.
+    eval::Scope before_call = caller_scope;
     const bool ran = self.run_actions(frame.parent, *actions);
+    if (!ran) {
+        caller_scope = std::move(before_call);
+    }
     for (auto& [name, previous] : shadowed) {
         if (previous) {
             caller_scope[name] = std::move(*previous);

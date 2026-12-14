@@ -141,7 +141,7 @@ void PreviewSession::attach_behaviors(const SceneBuildResult& built) {
     // branch that did not take, an empty list) has no entry, so its target stays 0 and the behavior
     // attaches nothing -- the same rule the generated base follows.
     for (const ir::Behavior& behavior : component_.behaviors) {
-        BehaviorSlot slot;
+        PreviewBehaviorSlot slot;
         slot.name = behavior.behavior;
         for (const std::string& ref_id : behavior.targets) {
             std::uint64_t node_id = 0;
@@ -181,7 +181,7 @@ void PreviewSession::attach_behaviors(const SceneBuildResult& built) {
         behaviors_.push_back(std::move(slot));
     }
     // Attach after the whole list exists, so a target lookup can see every node.
-    for (BehaviorSlot& slot : behaviors_) {
+    for (PreviewBehaviorSlot& slot : behaviors_) {
         if (pending_ && (slot.name == "transition" || slot.name == "deferred_value")) {
             continue; // the pending session drives it (`pending_drives` in scene_pending.hpp)
         }
@@ -210,7 +210,7 @@ bool PreviewSession::sync_behavior_outputs() {
     bool changed = false;
     for (std::size_t index = 0; index < behaviors_.size() && index < component_.behaviors.size();
          ++index) {
-        const BehaviorSlot& slot = behaviors_[index];
+        const PreviewBehaviorSlot& slot = behaviors_[index];
         if (!slot.instance.attached()) {
             continue;
         }
@@ -290,7 +290,7 @@ void PreviewSession::settle_behavior_outputs() {
 }
 
 void PreviewSession::refresh_behaviors() {
-    for (BehaviorSlot& slot : behaviors_) {
+    for (PreviewBehaviorSlot& slot : behaviors_) {
         if (!slot.instance.attached()) {
             continue;
         }
@@ -302,7 +302,7 @@ bool PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
     if (fired == ui::kInvalidBindingId) {
         return false;
     }
-    for (const BehaviorSlot& slot : behaviors_) {
+    for (const PreviewBehaviorSlot& slot : behaviors_) {
         const std::uint32_t id = slot.instance.handler_for_binding(fired);
         if (id == 0 || id > slot.handlers.size()) {
             continue;
@@ -364,7 +364,7 @@ bool PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
 }
 
 void PreviewSession::detach_behaviors() {
-    for (BehaviorSlot& slot : behaviors_) {
+    for (PreviewBehaviorSlot& slot : behaviors_) {
         slot.instance.detach();
     }
 }

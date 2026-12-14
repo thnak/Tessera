@@ -224,10 +224,10 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
     // One state per binding of this build. A controller whose Form instance node id matches a
     // surviving state keeps its values (typed text, touched, errors_visible) across the
     // rebuild; a fresh form seeds below.
-    std::vector<std::unique_ptr<FormState>> next;
+    std::vector<std::unique_ptr<PreviewFormState>> next;
     next.reserve(built.forms.size());
     for (const SceneFormBinding& binding : built.forms) {
-        auto state = std::make_unique<FormState>();
+        auto state = std::make_unique<PreviewFormState>();
         state->binding = binding;
         for (auto& old : form_states_) {
             if (old->binding.node_id == binding.node_id) {
@@ -245,7 +245,7 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
     // collection cannot model keeps no controller: its buttons stay unrun (named below).
     std::vector<std::string> unmodeled(built.forms.size());
     for (std::size_t form_index = 0; form_index < form_states_.size(); ++form_index) {
-        FormState& state = *form_states_[form_index];
+        PreviewFormState& state = *form_states_[form_index];
         if (state.controller) {
             continue; // seeded by an earlier build of this session
         }
@@ -326,7 +326,7 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
     // Field and whose parent is the Field's frame. Resolved per build so a refresh writes
     // the scope the status lines read now.
     for (auto& state_ptr : form_states_) {
-        FormState& state = *state_ptr;
+        PreviewFormState& state = *state_ptr;
         state.field_frames.assign(state.binding.fields.size(), static_cast<std::size_t>(-1));
         for (std::size_t index = 0; index < state.binding.fields.size(); ++index) {
             const SceneFormField& field = state.binding.fields[index];

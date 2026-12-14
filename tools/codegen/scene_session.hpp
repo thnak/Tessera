@@ -6,7 +6,10 @@
 #include "scene_layout.hpp"
 #include "scene_override.hpp"
 #include "scene_pending.hpp"
+class PreviewSession;
+
 #include "scene_session_input.hpp"
+#include "scene_session_slots.hpp"
 #include "scene_state.hpp"
 #include "scene_stylesheet.hpp"
 #include "scene_text_field.hpp"
@@ -96,6 +99,13 @@ public:
         // The default-locale catalog for `message` reads (#1105); null shows the visible id. NOT
         // owned: it is `EvaluatedScene::messages`, kept alive with the module.
         const PreviewMessages* messages = nullptr;
+        // The evaluator budget for handlers this session runs (ADR-122 spike): a host that runs a
+        // source it did not write caps stored-value bytes and handler steps, and a handler that
+        // exceeds either reports unrun with no partial write. Both zero (the default) is unlimited,
+        // which is every existing caller, so no caller changes unless it opts in. Installed here,
+        // once, so every `evaluator_.run` path (scene events, size observations, form callbacks)
+        // is capped alike; the step counter resets per dispatch, as the spike's host does.
+        eval::Evaluator::Budget budget;
     };
 
     PreviewSession(const ir::IrModule& module, const ir::Component& component,
@@ -258,6 +268,22 @@ public:
     [[nodiscard]] const std::vector<std::string>& last_unrun() const noexcept {
         return unrun_;
     }
+
+    // Why the last dispatch could not run what it reached: the first unrun slot's reason (a
+    // payload parameter, a missing body), or empty when everything reached ran. A host that
+    // reports failures by name (the `tessera_tsx` runner) reads it beside `last_unrun()`; the
+    // reason is the slot's own sentence (`bind_handler`), never a second derivation.
+    [[nodiscard]] const std::string& last_unrun_reason() const noexcept {
+        return unrun_reason_;
+    }
+    // Runs one named handler body against the root component's scope and reports whether it ran
+    // (the parity runner's `call` step, in session form): the body is resolved exactly as a scene
+    // binding resolves it (`resolve_body`), payload parameters are reported unrun rather than
+    // bound, and a body that moved state rebuilds the tree afterwards. False when nothing ran.
+    // `ran`/`unrun` are NOT updated: a direct call is not a dispatch, so a caller reads the
+    // verdict from the return.
+    bool call_handler(const std::string& handler_id,
+                      const std::vector<eval::Value>& arguments = {});
 
     // The behavior instances this session drives (ADR-064 item 7; behavior-hooks-v1.md section 10).
     // One per IR `behaviors` entry, in declaration order, attached after the tree is built and
@@ -428,42 +454,11 @@ private:
     std::vector<std::unique_ptr<TextField>> text_fields_;
     // Issue #1140 item 4: the live library-Form bindings of the current build, in build order,
     // with the controller each button's `form::` action runs. A controller survives a rebuild
-    // (matched by the Form instance node id), so typed values and `errors_visible_` persist
-    // across the rebuild a submit's `onSubmit` triggers, exactly as the generated member does.
-    // `forms::Form` is move-only, so a state is boxed: the vector holds stable pointers and a
-    // rebuild moves the surviving controllers by pointer, never copying a model.
-    struct FormState {
-        FormState() = default;
-        FormState(const FormState&) = delete;
-        FormState& operator=(const FormState&) = delete;
-        FormState(FormState&&) = delete;
-        FormState& operator=(FormState&&) = delete;
-        SceneFormBinding binding;
-        std::optional<tessera::ui::forms::Form> controller;
-        bool errors_visible = false;
-        std::string report;
-        tessera::ui::forms::SubmitResult last_submit;
-        // The Field callee frames (`prop::value` etc.), refreshed per rebuild.
-        std::vector<std::size_t> field_frames;
-    };
-    std::vector<std::unique_ptr<FormState>> form_states_;
+    std::vector<std::unique_ptr<PreviewFormState>> form_states_;
     std::vector<SceneFormBinding> form_bindings_;
     bool text_consumed_ = false;
     long long pending_form_submit_ = -1; // #1140 item 2: Enter asked to submit (-1 = none)
-    // One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the
-    // args.
-    struct BehaviorSlot {
-        std::string name; // the engine registry name
-        ui::behavior::Instance instance;
-        std::vector<ui::behavior::ArgValue> args;
-        // Scene node of each target `ref::`, in manifest order; 0 means the ref did not resolve.
-        std::vector<std::uint64_t> target_nodes;
-        // IR handler id of each callback option, indexed by (arg id - 1); 0 means none.
-        std::vector<std::string> handlers;
-        // Owns string options (`ArgValue::text` is a view); boxed so a moved slot keeps them valid.
-        std::vector<std::unique_ptr<std::string>> option_text;
-    };
-    std::vector<BehaviorSlot> behaviors_;
+    std::vector<PreviewBehaviorSlot> behaviors_;
     // Last pointer position, replayed after an output-driven rebuild.
     bool has_pointer_ = false;
     float pointer_x_ = 0.0f, pointer_y_ = 0.0f;
@@ -472,20 +467,11 @@ private:
     // Why a behavior could not attach, in declaration order (reported, never swallowed).
     std::vector<std::string> behavior_errors_;
     std::vector<std::string> ran_, unrun_;
+    std::string unrun_reason_; // the first unrun slot's reason of the last dispatch
     // The IR spans of the live tree, keyed by scene node id (issue #171's `source.patch` slice).
     // Replaced by every `rebuild()`, so it never describes a tree that is gone.
     std::vector<SceneBuildResult::SceneNodeSource> node_sources_;
-    // What `apply_overrides()` put on the live tree, so `restore_overrides()` can take it off. An
-    // override is an inline declaration, which `Node` keeps as a borrowed `string_view`: the names
-    // and values live in `override_text_` (a deque, so growing it never moves a string a node
-    // points at), and `original` borrows the IR's own text for the value the override replaced.
-    struct AppliedOverride {
-        std::uint64_t automation_id = 0;
-        std::string_view property;
-        bool had_original = false;
-        std::string_view original;
-    };
-    std::vector<AppliedOverride> applied_overrides_;
+    std::vector<PreviewAppliedOverride> applied_overrides_;
     std::deque<std::string> override_text_;
     double next_timestamp_s_ = 0.0;
     bool built_ = false;

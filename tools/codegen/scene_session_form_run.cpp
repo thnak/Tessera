@@ -59,7 +59,10 @@ bool PreviewSession::run_form_callback(const std::string& handler_id, std::size_
     if (actions->empty()) {
         return true;
     }
+    // Copy-on-success, as for scene handlers: a refused callback leaves no partial writes.
+    eval::Scope before = *frames_[frame].scope;
     if (!run_actions(frame, *actions)) {
+        *frames_[frame].scope = std::move(before);
         unrun_.push_back(handler_id);
         return false;
     }
@@ -74,7 +77,7 @@ void PreviewSession::apply_form_fields(std::size_t form_index) {
     if (form_index >= form_states_.size()) {
         return;
     }
-    FormState& state = *form_states_[form_index];
+    PreviewFormState& state = *form_states_[form_index];
     if (!state.controller) {
         return;
     }
@@ -134,7 +137,7 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
     if (form_index >= form_states_.size()) {
         return false;
     }
-    FormState& state = *form_states_[form_index];
+    PreviewFormState& state = *form_states_[form_index];
     if (!state.controller) {
         return false; // reported unrun by the caller, with the slot's reason
     }
@@ -214,7 +217,7 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
 // the fold only adds what the user typed (or what an earlier build carried).
 void PreviewSession::sync_form_fields() {
     for (auto& state_ptr : form_states_) {
-        FormState& state = *state_ptr;
+        PreviewFormState& state = *state_ptr;
         if (!state.controller) {
             continue;
         }

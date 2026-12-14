@@ -131,6 +131,10 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
     if (options_.messages != nullptr) {
         options_.messages->install(evaluator_);
     }
+    // The host's evaluator budget (Options::budget): installed once here so every `run()` path
+    // below (scene events, size observations, form callbacks) is capped alike. The default is
+    // unlimited, which is every existing caller.
+    evaluator_.set_budget(options_.budget);
     if (!component_.resources.empty()) {
         pending_ = std::make_unique<PendingPreview>(component_);
         evaluator_.set_pending_session(&pending_->session());
@@ -274,7 +278,14 @@ void PreviewSession::run_handler(const std::string& handler_id,
     }
     bool ran = false;
     if (captures == nullptr || captures->empty()) {
+        // Copy-on-success, as `run_captured_actions` does for row handlers: a body the
+        // evaluator refuses part-way (the budget, a type error) must leave no partial
+        // writes behind, or a capped host would observe half-applied state.
+        eval::Scope before = *frames_[frame].scope;
         ran = run_actions(frame, *actions);
+        if (!ran) {
+            *frames_[frame].scope = std::move(before);
+        }
     } else {
         ran = run_captured_actions(frame, *actions, *captures);
     }
@@ -290,8 +301,12 @@ void PreviewSession::run_handler(const std::string& handler_id,
 }
 
 bool PreviewSession::dispatch(const PreviewInput& input) {
+    // One budget per dispatch, reset here (the spike host's rule): a handler's steps are counted
+    // from zero for each input event, so a cap bounds one handler's run, not a session's life.
+    evaluator_.reset_steps();
     ran_.clear();
     unrun_.clear();
+    unrun_reason_.clear();
     dirty_ = false;
     text_consumed_ = false;
     pending_form_submit_ = -1;
@@ -344,6 +359,11 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
         }
         run_handler(slot->handler_id, slot->can_run ? slot->actions : nullptr, slot->frame,
                     &slot->captures);
+        // The first unrun slot's reason, for a host that reports failures by name: the slot
+        // already said why it cannot run (`bind_handler`), so this copies that sentence once.
+        if (!slot->can_run && unrun_reason_.empty()) {
+            unrun_reason_ = slot->reason;
+        }
     }
     const bool accelerated = run_behavior_accelerator(result.accelerator_fired);
     if (dirty_) {

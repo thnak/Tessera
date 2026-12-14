@@ -10,11 +10,18 @@
 // hold a `void*` context for the binding's whole life, so the record must never move.
 
 #include "scene_build.hpp"
+#include "scene_form.hpp"
+#include "tessera/ui/behavior/instance.hpp"
+#include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/layout/layout_observer.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -90,6 +97,52 @@ struct PreviewSession::TextField {
     const std::vector<ir::Param>* params = nullptr;
     const std::vector<ir::Action>* actions = nullptr;
     bool can_run = false;
+};
+
+
+// Issue #1140 item 4: one live library-Form controller (matched by the Form instance node id), so
+// typed values and `errors_visible_` persist across the rebuild a submit's `onSubmit` triggers,
+// exactly as the generated member does. `forms::Form` is move-only, so a state is boxed: the
+// session vector holds stable pointers and a rebuild moves the surviving controllers by pointer,
+// never copying a model. Defined here, not nested in `PreviewSession`, so `scene_session.hpp`
+// stays under the source-size limit; only tools/codegen includes this header.
+struct PreviewFormState {
+    PreviewFormState() = default;
+    PreviewFormState(const PreviewFormState&) = delete;
+    PreviewFormState& operator=(const PreviewFormState&) = delete;
+    PreviewFormState(PreviewFormState&&) = delete;
+    PreviewFormState& operator=(PreviewFormState&&) = delete;
+    SceneFormBinding binding;
+    std::optional<tessera::ui::forms::Form> controller;
+    bool errors_visible = false;
+    std::string report;
+    tessera::ui::forms::SubmitResult last_submit;
+    // The Field callee frames (`prop::value` etc.), refreshed per rebuild.
+    std::vector<std::size_t> field_frames;
+};
+
+// One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the args.
+struct PreviewBehaviorSlot {
+    std::string name; // the engine registry name
+    ui::behavior::Instance instance;
+    std::vector<ui::behavior::ArgValue> args;
+    // Scene node of each target `ref::`, in manifest order; 0 means the ref did not resolve.
+    std::vector<std::uint64_t> target_nodes;
+    // IR handler id of each callback option, indexed by (arg id - 1); 0 means none.
+    std::vector<std::string> handlers;
+    // Owns string options (`ArgValue::text` is a view); boxed so a moved slot keeps them valid.
+    std::vector<std::unique_ptr<std::string>> option_text;
+};
+
+// What `apply_overrides()` put on the live tree, so `restore_overrides()` can take it off. An
+// override is an inline declaration, which `Node` keeps as a borrowed `string_view`: the names
+// and values live in the session's `override_text_` (a deque, so growing it never moves a string
+// a node points at), and `original` borrows the IR's own text for the value the override replaced.
+struct PreviewAppliedOverride {
+    std::uint64_t automation_id = 0;
+    std::string_view property;
+    bool had_original = false;
+    std::string_view original;
 };
 
 } // namespace tessera::compiler::codegen::cli
