@@ -173,19 +173,19 @@ enum class WindowEventType : std::uint8_t {
     // change (a same-scale monitor swap, a compositor scale change). The metrics carry the new
     // `display`/`scale`.
     ScaleChanged,
-    // The OS color-scheme preference changed (issue #187): the user switched a light/dark theme in
-    // the desktop's settings. It is the `ThemeChanged` member of the normalized taxonomy
-    // (docs/specs/os-events-v1.md section 2) and, like `SystemSettingsChanged`, carries no value:
-    // the owner re-reads `Window::appearance()` at the tick boundary. Windows reports it through
-    // `WM_THEMECHANGED`/`WM_SETTINGCHANGE`, so both platforms have one event for it.
+    // The OS color-scheme preference changed (issue #187; normalized taxonomy's
+    // `ThemeChanged`). Like `SystemSettingsChanged` it carries no value: the owner re-reads
+    // `Window::appearance()` at the tick boundary.
     ThemeChanged,
+    // The OS reports memory pressure (the normalized taxonomy's `MemoryPressure`,
+    // os-events-v1 section 2). Like `ThemeChanged` it carries no value: the owner maps the
+    // hint to a policy level (appfw `PressureDetector` -> Advisory). State only per ADR-023
+    // (`os_event_requests_frame` is false), does not coalesce, and requests no frame.
+    MemoryPressure,
 };
 
-// The window-system family a platform window belongs to. It is the one fact the renderer needs to
-// build the matching presentation surface, and it keeps the opaque NativeWindowHandle handles
-// unambiguous: display/window mean different OS objects per family (issue #155). The "no native
-// presentation surface" enumerator is `NoWindow`, not `None`: <X11/Xlib.h> defines `None` as a
-// macro, and this header is included next to Xlib by the Linux backends.
+// The window-system family a platform window belongs to: the fact the renderer needs to build
+// the matching presentation surface; `NoWindow` (not `None`, an X11 macro) means headless.
 enum class WindowSystem : std::uint8_t {
     NoWindow,
     Win32,
@@ -199,7 +199,7 @@ enum class WindowSystem : std::uint8_t {
 // The number of `WindowEventType` enumerators. The rules table is indexed by the enumerator value
 // and compile-time checked against this count, so an enumerator added without a row fails the
 // build.
-inline constexpr std::size_t kWindowEventTypeCount = 20;
+inline constexpr std::size_t kWindowEventTypeCount = 21;
 
 // What a window event is about, above its concrete `WindowEventType`: section 3's fixed delivery
 // order is these categories in ascending order. Keeping the category separate from the concrete

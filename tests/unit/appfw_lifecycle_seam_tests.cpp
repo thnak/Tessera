@@ -17,10 +17,13 @@
 #include "tessera/app/lifecycle_sink.hpp"
 #include "tessera/appfw/application.hpp"
 #include "tessera/appfw/lifecycle.hpp"
+#include "tessera/appfw/pressure_detector.hpp"
+#include "tessera/appfw/pressure_registry.hpp"
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <memory>
 #include <string_view>
@@ -180,11 +183,50 @@ void test_sink_adapter() {
     expect(application.state() == AppState::Terminating, "a forwarded Close requests termination");
 }
 
+// The OS memory-pressure hint (heavy-memory-v1 section 7): forwarded through the separate
+// pressure callback to the attached detector, never through the lifecycle state machine. With
+// no detector attached it is the documented no-op.
+void test_memory_pressure_forwarding() {
+    ManualClock clock;
+    CompletionQueue queue{64};
+    ServiceRunner runner(clock, queue, nullptr);
+    Application application(runner);
+    (void)application.launch();
+    application.tick();
+    auto sink = application.make_lifecycle_sink();
+
+    WindowEvent hint;
+    hint.type = WindowEventType::MemoryPressure;
+
+    // No detector attached: the hint reaches nobody and moves nothing.
+    const AppState before = application.state();
+    sink->on_memory_pressure(hint);
+    expect(application.state() == before, "a hint with no detector moves no app state");
+
+    // With a detector attached, the hint escalates to Advisory through the registry, and the
+    // app state is untouched (pressure is not a lifecycle transition).
+    tessera::ui::UpdateScheduler scheduler;
+    tessera::appfw::PressureRegistry registry(4);
+    tessera::appfw::PressureDetector detector(registry, clock, scheduler);
+    application.set_pressure_detector(&detector);
+    sink->on_memory_pressure(hint);
+    detector.tick();
+    expect(detector.level() == tessera::appfw::PressureLevel::Advisory,
+           "the hint escalated the attached detector to Advisory");
+    expect(application.state() == before, "the hint moved no app state even with a detector");
+
+    // The lifecycle callback never sees the hint type: on_window_lifecycle(MemoryPressure) is
+    // dropped by the mapping, so the two seams cannot be confused.
+    sink->on_window_lifecycle(hint);
+    expect(application.state() == before, "the lifecycle seam drops the pressure type");
+}
+
 } // namespace
 
 int run_lifecycle_seam_tests() {
     const int before = g_failures;
     test_snapshot_rule();
     test_sink_adapter();
+    test_memory_pressure_forwarding();
     return g_failures - before;
 }

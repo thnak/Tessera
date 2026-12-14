@@ -285,6 +285,9 @@ add_subdirectory(src/ui/figure)
 # The Canvas seam (P18): foreign drawing surfaces inside Canvas nodes, beside the other
 # NodePaintHook hosts (chart, figure) it mirrors.
 add_subdirectory(src/ui/canvas)
+# Custom native elements CPU core (issue #1432 slice 1, ADR-028): base, runtime manifest,
+# property bag, registry and lifecycle host. Core framework, always built like canvas.
+add_subdirectory(src/element)
 add_subdirectory(src/ui/map)
 add_subdirectory(src/stage)
 add_subdirectory(src/ui/data_grid)

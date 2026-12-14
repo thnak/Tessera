@@ -38,6 +38,17 @@ public:
     // event. `sequence` is the driver's own monotonic counter, so a sink can prove the order it was
     // called in without trusting wall clock time.
     virtual void on_window_lifecycle(const hal::WindowEvent& event) = 0;
+
+    // The OS memory-pressure hint (`hal::WindowEventType::MemoryPressure`), in poll order, on the
+    // UI thread from the driver's event fold exactly like the lifecycle calls above - but NOT a
+    // lifecycle transition: it moves no app state, requests no frame (`os_event_requests_frame`
+    // is false for the type), and carries no level (the taxonomy defines none, so mapping the
+    // hint to a policy level is the layer above's call; appfw's `PressureDetector` maps it to
+    // `Advisory`). It is a separate defaulted callback rather than a seventh `on_window_lifecycle`
+    // type so a sink that only models app state needs no change, and a sink that cares about
+    // pressure overrides it. The default is a no-op: a hand-written `main()` that installs no
+    // pressure handling keeps today's behaviour exactly (ADR-050 section 1 rule 5).
+    virtual void on_memory_pressure(const hal::WindowEvent& /*event*/) {}
 };
 
 } // namespace tessera::app

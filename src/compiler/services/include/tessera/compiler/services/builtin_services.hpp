@@ -123,6 +123,62 @@ namespace tessera::compiler::services {
     return service;
 }
 
+// `tessera::appfw::SensorHub` (include/tessera/appfw/sensor_hub.hpp, docs/specs/sensors-v1.md
+// section 8): device motion and position as a TSX service. `Observable<SensorSample>` cannot bind
+// in TSX, so the manifest registers the scalar cells only: the geolocation fields as `float`
+// (an absent optional field — altitude, heading, speed — reads as `NaN`), `has_fix`, the refusal
+// `error`, the summed `dropped_total`, and the per-kind lifecycle word as the keyed `state`.
+// Motion streams (the gyroscope included) stay C++-only in this slice: TSX gets the start/stop
+// verbs and the fix cells, a chart-shaped stream needs a list observable the manifest cannot yet
+// type per sample. Kind names are the `sensor_name` spellings ("gyroscope", "geolocation", ...).
+[[nodiscard]] inline const ManifestService& builtin_sensor_service() {
+    static const ManifestService service = [] {
+        ManifestService sensors;
+        sensors.id = "tessera.sensors";
+        sensors.name = "SensorHub";
+        sensors.cpp_type = "tessera::appfw::SensorHub";
+        sensors.header = "tessera/appfw/sensor_hub.hpp";
+        sensors.methods.push_back({"start", {{"kind", "string"}, {"rate_hz", "float"}}, "void"});
+        sensors.methods.push_back({"stop", {{"kind", "string"}}, "void"});
+        sensors.methods.push_back({"request_fix", {}, "void"});
+        sensors.observables.push_back({"latitude", "float"});
+        sensors.observables.push_back({"longitude", "float"});
+        sensors.observables.push_back({"altitude", "float"});
+        sensors.observables.push_back({"accuracy", "float"});
+        sensors.observables.push_back({"heading", "float"});
+        sensors.observables.push_back({"speed", "float"});
+        sensors.observables.push_back({"has_fix", "bool"});
+        sensors.observables.push_back({"error", "string"});
+        sensors.observables.push_back({"dropped_total", "int"});
+        sensors.observables.push_back({"state", "string", true});
+        return sensors;
+    }();
+    return service;
+}
+
+// `tessera::appfw::PressureDetector` (include/tessera/appfw/pressure_detector.hpp,
+// docs/specs/heavy-memory-v1.md section 7): the automatic OOM detector as a TSX service.
+// Registration of pressure SINKS stays composition-root C++ work (two `std::function`s over a
+// service's internals, which TSX cannot express - the registry header's stated boundary); what
+// TSX gets is the read half and the explicit act: the committed `level` word and the registry
+// `live_bytes` total as scalar cells, and `relieve(level)` to ask at a level now. Members keep
+// their C++ names (`relieve_at` is the C++ spelling; the manifest registers the TSX verb
+// `relieve` against it, as the sensor manifest registers `start`/`stop` against its overloads).
+[[nodiscard]] inline const ManifestService& builtin_memory_pressure_service() {
+    static const ManifestService service = [] {
+        ManifestService pressure;
+        pressure.id = "tessera.memory_pressure";
+        pressure.name = "PressureDetector";
+        pressure.cpp_type = "tessera::appfw::PressureDetector";
+        pressure.header = "tessera/appfw/pressure_detector.hpp";
+        pressure.methods.push_back({"relieve", {{"level", "string"}}, "void"});
+        pressure.observables.push_back({"level", "string"});
+        pressure.observables.push_back({"live_bytes", "int"});
+        return pressure;
+    }();
+    return service;
+}
+
 // The built-in service named `name`, or null.
 [[nodiscard]] inline const ManifestService* find_builtin_service(std::string_view name) noexcept {
     const ManifestService& router = builtin_router_service();
@@ -133,8 +189,16 @@ namespace tessera::compiler::services {
     if (name == live.name) {
         return &live;
     }
+    const ManifestService& sensors = builtin_sensor_service();
+    if (name == sensors.name) {
+        return &sensors;
+    }
     const ManifestService& locale = builtin_locale_service();
-    return name == locale.name ? &locale : nullptr;
+    if (name == locale.name) {
+        return &locale;
+    }
+    const ManifestService& pressure = builtin_memory_pressure_service();
+    return name == pressure.name ? &pressure : nullptr;
 }
 
 } // namespace tessera::compiler::services

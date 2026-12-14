@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: MIT
+//
+// Default base behaviors (spec sections 5, 10, 11.5); see custom_element.hpp.
+
+#include "tessera/element/custom_element.hpp"
+
+namespace tessera::element {
+
+void CustomElement::on_semantics(SemanticsBuilder& builder) {
+    if (manifest_ == nullptr) {
+        return;
+    }
+    if (builder.role.empty()) {
+        builder.role = manifest_->semantics.role;
+    }
+    if (builder.name.empty()) {
+        builder.name = manifest_->semantics.name;
+    }
+    if (builder.description.empty()) {
+        builder.description = manifest_->semantics.description;
+    }
+}
+
+CustomElementSnapshot CustomElement::snapshot() const {
+    CustomElementSnapshot snap;
+    if (manifest_ != nullptr) {
+        snap.element_id = manifest_->id;
+    }
+    return snap;
+}
+
+bool CustomElement::on_test_command(std::string_view, const TestArgs&) {
+    return false;
+}
+
+std::uint32_t CustomElement::hit_test_part(float, float) const {
+    return 0;
+}
+
+} // namespace tessera::element

@@ -50,6 +50,8 @@
 
 namespace tessera::appfw {
 
+class PressureDetector;
+
 // ADR-050 section 4's two lifecycle callbacks. They are a separate interface rather than two more
 // pure virtuals on `Service`, so AF1's landed contract (start/stop) is unchanged and a service opts
 // in explicitly:
@@ -206,6 +208,19 @@ public:
     [[nodiscard]] std::unique_ptr<app::LifecycleSink> make_lifecycle_sink();
     [[nodiscard]] std::unique_ptr<app::LifecycleSink> make_lifecycle_sink(WindowId id);
 
+    // The automatic pressure detector the lifecycle sink adapter forwards OS memory-pressure
+    // hints (`hal::WindowEventType::MemoryPressure`) to (heavy-memory-v1 section 7). Borrowed,
+    // default null: with no detector attached the hint is a no-op and the app behaves exactly
+    // as before this slice - an absent detector is never a launch failure (ADR-050 section 1
+    // rule 5). The composition root sets it before installing the sink; the detector must
+    // outlive the application (or be cleared with a null set before it dies).
+    void set_pressure_detector(PressureDetector* detector) noexcept {
+        pressure_detector_ = detector;
+    }
+    [[nodiscard]] PressureDetector* pressure_detector() const noexcept {
+        return pressure_detector_;
+    }
+
     // Applies the window state a platform reports through the metrics snapshot instead of an event
     // (`WindowHost::apply_metrics` and the deterministic test seams). The flags become that
     // window's aggregate and the derived state is dispatched when it moved. The no-`WindowId`
@@ -269,6 +284,8 @@ private:
     }
 
     ServiceRunner* runner_ = nullptr;
+    // Borrowed; see `set_pressure_detector`.
+    PressureDetector* pressure_detector_ = nullptr;
     const ServiceContext* required_context_ = nullptr;
     std::span<const RequiredService> required_services_;
     ApplicationConfig config_;

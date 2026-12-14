@@ -33,12 +33,37 @@
 // **Not in this slice**, named in the design note's open questions (spec section 11): permission
 // groups, notification "provisional" authorization, and the per-platform back ends. The fake is the
 // only back end that ships.
+//
+// **Reactive publication (gap G7, ADR-050 section 6).** `status()` alone left a TSX component with
+// no way to say "this permission was just permanently denied - show *Open settings*" without
+// polling or a hand-written wrapper, so every permission also owns a fixed trio of cells, created
+// at construction and never replaced - the `LiveServiceHub` pattern, keyed on the closed set
+// instead of a topic string:
+//
+//   * `permission_state(p)`    - the typed `PermissionState` table entry.
+//   * `permission_state_name(p)` - the same state as its stable kebab-case name (`"denied"`,
+//     `"permanently-denied"`, ...), a scalar cell. The services manifest binds IR scalars, not
+//     enumerators, so this is the cell TSX reads
+//     (`useObservable(svc.permission_state_name("camera"))` after the manifest gains a keyed
+//     observable entry - a later slice).
+//   * `permission_usable(p)`   - `permission_state == Granted`, the one predicate a feature checks.
+//
+// The cells are **published from the same places the table moves**, and nowhere else: the initial
+// seed from the back end, every state answer applied by a completing request, the promptless
+// policy answer, and `refresh()`. Coalescing is `Observable`'s job (one notification per scheduler
+// flush however many `set()` calls landed), and an unchanged state is a no-op `set()`, so the
+// service invents no second mechanism and never notifies for a state the table already held. An
+// error answer (`Unknown` + `PermissionError`) publishes nothing, exactly as it moves no state
+// (spec section 5 rule 8): the cells always mirror `status()`. The scheduler is borrowed and must
+// outlive the service, like the back end and the completion queue.
 
 #pragma once
 
+#include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/permission.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/task.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <array>
 #include <cstddef>
@@ -47,6 +72,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 namespace tessera::appfw {
 
@@ -81,15 +107,18 @@ struct PermissionConfig {
 // cannot grow it without limit (the same reason `NetClientConfig::max_in_flight` exists).
 inline constexpr std::size_t kMaxPendingPermissionRequests = 8;
 
-// One per app scope. `backend` and `completions` are borrowed and must outlive the service;
-// non-movable, because the impl is shared with in-flight requests so a destroyed service cannot
-// dangle a callback into freed state.
+// One per app scope. `backend`, `completions` and `scheduler` are borrowed and must outlive the
+// service; non-movable, because the impl is shared with in-flight requests so a destroyed service
+// cannot dangle a callback into freed state. `scheduler` is the window's `UpdateScheduler` (the
+// same one the `LiveServiceHub` cells attach to): the per-permission cells below are constructed on
+// it, so there is no scheduler-free construction - a headless test passes its own scheduler and
+// flushes it by hand.
 class PermissionService {
 public:
     using Callback = std::function<void(PermissionResult)>;
 
     PermissionService(PermissionConfig config, PermissionBackend& backend,
-                      runtime::CompletionQueue& completions);
+                      runtime::CompletionQueue& completions, ui::UpdateScheduler& scheduler);
     ~PermissionService();
 
     PermissionService(const PermissionService&) = delete;
@@ -103,6 +132,19 @@ public:
     // answer for a permission this build cannot ask about is `Unsupported` handled by `request`;
     // the status here is the last thing learned.
     [[nodiscard]] PermissionState status(Permission permission) const noexcept;
+
+    // The reactive face of the state (the header's publication note; ADR-050 section 6). One fixed
+    // trio per permission, created at construction: the address is stable for the service's life,
+    // so a component - or TSX codegen - caches the reference at mount exactly as it caches a
+    // `LiveHub::topic(key)` or `RouterService::param(key)` observable. The cells always mirror
+    // `status(permission)`: `permission_state_name` is
+    // `permission_state_name(permission_state.get())` and `permission_usable` is
+    // `permission_usable(permission_state.get())`. A component that only needs "may the feature
+    // run, and if not, why" reads the string and bool cells; C++ callers that branch on the
+    // enumerator read the typed one.
+    [[nodiscard]] Observable<PermissionState>& permission_state(Permission permission) noexcept;
+    [[nodiscard]] Observable<std::string>& permission_state_name(Permission permission) noexcept;
+    [[nodiscard]] Observable<bool>& permission_usable(Permission permission) noexcept;
 
     // Re-reads every permission from the back end without prompting (section 9 item 5: the OS can
     // change the answer while the app is backgrounded, so a `Resume` refreshes). Returns how many

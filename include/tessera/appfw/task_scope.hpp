@@ -99,6 +99,14 @@ struct TaskScopeState {
     // Deliberately token-free: see the header comment.
     [[nodiscard]] runtime::TaskContext driver_context() const;
 
+    // S1 (compute-dataflow section 4.2): the registration half of a scope's bounded child
+    // budget, for children that are not coroutines (a `ServiceThread`). `reserve` takes the
+    // slot; the child's owner must call `release_accounted` exactly once when the child ends,
+    // from a completion-queue resume, mirroring `retire`'s handle rule. Refused (false) when
+    // the scope is closed, cancelled or at capacity, exactly like `reserve`.
+    bool reserve_accounted(std::size_t& index, std::uint32_t& generation);
+    void release_accounted(std::size_t index, std::uint32_t generation) noexcept;
+
     // Reserves a slot. False when the scope is closed, cancelled or full.
     bool reserve(std::size_t& index, std::uint32_t& generation);
     // Stores and starts the driver. On refusal the slot is released and nothing is left running.
@@ -192,6 +200,19 @@ public:
     // created - `spawn()` cannot retrofit one, so a task created with some other context is not
     // cancellable by this scope even though `spawn()` still starts and accounts for it.
     [[nodiscard]] runtime::TaskContext context() const;
+
+    // Reserves one child-budget slot for a non-coroutine child (`ServiceThread`, S1). The
+    // caller owns the slot until it calls `release_accounted_child` exactly once, from a
+    // completion-queue resume. False when the scope is closed/cancelled or at capacity.
+    [[nodiscard]] bool reserve_accounted_child(std::size_t& index, std::uint32_t& generation);
+    void release_accounted_child(std::size_t index, std::uint32_t generation) noexcept;
+
+    // The shared bookkeeping and token-free driver context `ServiceThread`'s accounting
+    // driver needs (S1). Exposed here, next to the reservation above that makes them
+    // meaningful, rather than through a friend: the driver holds the state strongly for
+    // exactly the thread's life, which is what keeps a late release off freed memory.
+    [[nodiscard]] std::shared_ptr<detail::TaskScopeState> state_for_accounting() const;
+    [[nodiscard]] runtime::TaskContext driver_context_for_accounting() const;
 
     // Starts `task` under the scope. False when the scope is closed/cancelled, full, or when the
     // completion queue refused the first resume. Nothing is detached and nothing runs inline: the
