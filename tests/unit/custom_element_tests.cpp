@@ -15,7 +15,7 @@
 #include "tessera/element/snapshot.hpp"
 #include "tessera/element/testing/fake_context.hpp"
 #include "tessera/rendering/rhi/types.hpp"
-#include "tessera/testing/expect.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -28,7 +28,19 @@
 namespace {
 
 namespace element = tessera::element;
-using tessera::testing::expect;
+int g_failures = 0;
+
+bool expect(bool condition, const char* message) {
+    if (!condition) {
+        tessera::testing::err() << "FAIL: " << message << "\n";
+        ++g_failures;
+    }
+    return condition;
+}
+
+void note_case(const char* name) {
+    tessera::testing::err() << "case: " << name << "\n";
+}
 
 bool near(double a, double b) {
     return std::fabs(a - b) < 1e-9;
@@ -203,7 +215,7 @@ struct Fixture {
 // --- Registry -------------------------------------------------------------------
 
 void test_registry() {
-    tessera::testing::note_case("registry");
+    note_case("registry");
     element::ElementRegistry registry;
     expect(registry.register_element("Gauge", &make_fake), "register Gauge");
     expect(registry.size() == 1, "size 1 after register");
@@ -222,7 +234,7 @@ void test_registry() {
 // --- Manifest validation --------------------------------------------------------
 
 void test_manifest_validation() {
-    tessera::testing::note_case("manifest validation");
+    note_case("manifest validation");
     expect(element::validate_manifest(sample_manifest()).has_value(), "sample manifest valid");
 
     auto bad_id = sample_manifest();
@@ -285,7 +297,7 @@ void test_manifest_validation() {
 // --- Property bag ---------------------------------------------------------------
 
 void test_property_bag() {
-    tessera::testing::note_case("property bag");
+    note_case("property bag");
     const auto manifest = sample_manifest();
 
     auto bag = full_props();
@@ -352,5 +364,5 @@ int main() {
     test_registry();
     test_manifest_validation();
     test_property_bag();
-    return tessera::testing::g_failures;
+    return g_failures == 0 ? 0 : 1;
 }

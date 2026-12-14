@@ -16,7 +16,7 @@
 #include "tessera/element/snapshot.hpp"
 #include "tessera/element/testing/fake_context.hpp"
 #include "tessera/rendering/rhi/types.hpp"
-#include "tessera/testing/expect.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -29,7 +29,19 @@
 namespace {
 
 namespace element = tessera::element;
-using tessera::testing::expect;
+int g_failures = 0;
+
+bool expect(bool condition, const char* message) {
+    if (!condition) {
+        tessera::testing::err() << "FAIL: " << message << "\n";
+        ++g_failures;
+    }
+    return condition;
+}
+
+void note_case(const char* name) {
+    tessera::testing::err() << "case: " << name << "\n";
+}
 
 bool near(double a, double b) {
     return std::fabs(a - b) < 1e-9;
@@ -212,7 +224,7 @@ struct Fixture {
 // --- Registry -------------------------------------------------------------------
 
 void test_lifecycle_order() {
-    tessera::testing::note_case("lifecycle order");
+    note_case("lifecycle order");
     Fixture fixture;
     expect(fixture.attach_ok(), "attach succeeds");
     expect(fixture.host.state() == element::ElementState::Attached, "state attached");
@@ -241,7 +253,7 @@ void test_lifecycle_order() {
 }
 
 void test_ordering_errors() {
-    tessera::testing::note_case("ordering errors");
+    note_case("ordering errors");
     Fixture fixture;
     const auto early = fixture.host.update(full_props(), {1, 1}, 1.0f, true, false, {});
     expect(!early.has_value() && early.error().code == "TESSERA_ELEMENT_NOT_ATTACHED",
@@ -264,7 +276,7 @@ void test_ordering_errors() {
 // --- Attach failures ---------------------------------------------------------------
 
 void test_attach_failures() {
-    tessera::testing::note_case("attach failures");
+    note_case("attach failures");
     {
         Fixture fixture;
         fixture.registry.register_element("Null", &make_null); // duplicate-free id
@@ -316,7 +328,7 @@ void test_attach_failures() {
 // --- Disabled semantics -------------------------------------------------------------
 
 void test_disabled_semantics() {
-    tessera::testing::note_case("disabled semantics");
+    note_case("disabled semantics");
     {
         Fixture fixture;
         expect(fixture.attach_ok(), "attach succeeds");
@@ -357,7 +369,7 @@ void test_disabled_semantics() {
 // --- Park ------------------------------------------------------------------------
 
 void test_park() {
-    tessera::testing::note_case("park");
+    note_case("park");
     Fixture fixture;
     expect(fixture.attach_ok(), "attach succeeds");
     auto* fake = static_cast<FakeElement*>(fixture.host.instance());
@@ -386,7 +398,7 @@ void test_park() {
 // --- Snapshot + test commands -------------------------------------------------------
 
 void test_snapshot_and_commands() {
-    tessera::testing::note_case("snapshot and test commands");
+    note_case("snapshot and test commands");
     Fixture fixture;
     expect(fixture.attach_ok(), "attach succeeds");
     auto* fake = static_cast<FakeElement*>(fixture.host.instance());
@@ -417,7 +429,7 @@ void test_snapshot_and_commands() {
 // --- Event recording ---------------------------------------------------------------
 
 void test_event_recording() {
-    tessera::testing::note_case("event recording");
+    note_case("event recording");
     Fixture fixture;
     expect(fixture.attach_ok(), "attach succeeds");
     auto* fake = static_cast<FakeElement*>(fixture.host.instance());
@@ -458,7 +470,7 @@ void test_event_recording() {
 // --- FakeContext determinism + semantics defaults -----------------------------------
 
 void test_fake_context_and_semantics() {
-    tessera::testing::note_case("fake context and semantics");
+    note_case("fake context and semantics");
     Fixture fixture;
     expect(fixture.fake.frame().now_seconds == 0.0, "clock starts at zero");
     expect(fixture.fake.frame().frame_index == 0, "frame index starts at zero");
@@ -488,5 +500,5 @@ int main() {
     test_snapshot_and_commands();
     test_event_recording();
     test_fake_context_and_semantics();
-    return tessera::testing::g_failures;
+    return g_failures == 0 ? 0 : 1;
 }

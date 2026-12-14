@@ -54,14 +54,15 @@ public:
     CustomElement& operator=(const CustomElement&) = delete;
 
     // Create/reuse resources; no drawing. May fail with an `Error`.
-    virtual std::expected<void, ui::boundary::Error> on_attach(CustomElementContext& context) = 0;
+    [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
+    on_attach(CustomElementContext& context) = 0;
 
     // Props/state/layout changed; UI thread; no GPU map/read/block.
-    virtual std::expected<void, ui::boundary::Error>
+    [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
     on_update(const CustomElementUpdate& update) = 0;
 
     // Pixel target changed (logical size x scale).
-    virtual std::expected<void, ui::boundary::Error>
+    [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
     on_resize(rendering::rhi::Extent2D pixel_size) = 0;
 
     // Normalized input in element-local coordinates (slice 3 routes it). May emit custom
