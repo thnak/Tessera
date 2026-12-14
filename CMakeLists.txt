@@ -288,6 +288,9 @@ add_subdirectory(src/ui/canvas)
 # Custom native elements CPU core (issue #1432 slice 1, ADR-028): base, runtime manifest,
 # property bag, registry and lifecycle host. Core framework, always built like canvas.
 add_subdirectory(src/element)
+# The scene bridge of the custom-element core (issue #1432 slice 2): ElementSceneHost over
+# tessera_element + tessera_scene, its own target so the element core stays scene-free.
+add_subdirectory(src/element/scene)
 add_subdirectory(src/ui/map)
 add_subdirectory(src/stage)
 add_subdirectory(src/ui/data_grid)
