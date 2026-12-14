@@ -175,7 +175,8 @@ void pool_retention_pairs_acquire_and_return() {
     if (recorder.count == 2) {
         using PoolRetentionKind = appfw::FramePool::RetentionKind;
         expect(recorder.events[0].kind == PoolRetentionKind::Acquired &&
-                   recorder.events[0].lease_id == lease_a_id && recorder.events[0].slot == moved.slot(),
+                   recorder.events[0].lease_id == lease_a_id &&
+                   recorder.events[0].slot == moved.slot(),
                "first acquire event names the lease id and slot");
         expect(appfw::detail::FramePoolCore::retention_kind_name(recorder.events[0].kind) ==
                    "acquired",
