@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "permission_service_cells.hpp"
 #include "tessera/appfw/permission_service.hpp"
 
 #include <array>
@@ -9,6 +10,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -50,19 +52,16 @@ namespace detail {
 class PermissionServiceImpl : public std::enable_shared_from_this<PermissionServiceImpl> {
 public:
     PermissionServiceImpl(PermissionConfig config, PermissionBackend& backend,
-                          runtime::CompletionQueue& completions)
+                          runtime::CompletionQueue& completions, ui::UpdateScheduler& scheduler)
         : config_(config),
           backend_(&backend),
           completions_(&completions),
-          capabilities_(backend.capabilities()) {
-        states_.fill(PermissionState::NotDetermined);
-        // Seed the cache from the platform, without prompting: a permission the user already
-        // granted must not look `NotDetermined` on the first `status()`.
-        for (std::size_t index = 0; index < kPermissionCount; ++index) {
-            const auto permission = static_cast<Permission>(index);
-            states_[index] = capabilities_.supports(permission) ? backend.status(permission)
-                                                                : PermissionState::NotDetermined;
-        }
+          capabilities_(backend.capabilities()),
+          states_(seed_permission_states(backend, capabilities_)),
+          cells_(make_permission_cells(scheduler, states_)) {
+        // Seeded, not published: the cells hold the platform's current answers at version 0
+        // (nothing queued), so `permission_state()` mirrors `status()` from the first read
+        // without a subscriber hearing a "change" nobody made - the `LiveServiceHub` shape.
     }
 
     PermissionServiceImpl(const PermissionServiceImpl&) = delete;
@@ -84,9 +83,24 @@ public:
             if (states_[index] != next) {
                 states_[index] = next;
                 ++changed;
+                publish(permission, next); // section 9 item 5: moved outside the app (Settings)
             }
         }
         return changed;
+    }
+
+    // The reactive cells (the header's publication note). Stable addresses for the impl's life:
+    // fixed array slots, never replaced, so a subscriber may cache the reference at mount.
+    [[nodiscard]] Observable<PermissionState>& state_cell(Permission permission) noexcept {
+        return cells_[permission_index(permission)].state;
+    }
+
+    [[nodiscard]] Observable<std::string>& name_cell(Permission permission) noexcept {
+        return cells_[permission_index(permission)].name;
+    }
+
+    [[nodiscard]] Observable<bool>& usable_cell(Permission permission) noexcept {
+        return cells_[permission_index(permission)].usable;
     }
 
     [[nodiscard]] const PermissionBackendCapabilities& capabilities() const noexcept {
@@ -264,6 +278,13 @@ private:
         if (!result.has_error) {
             ++stats_.answered_without_prompt;
             record_outcome(result.state);
+            // The promptless policy answer (`Granted` by presence) is a state the caller's UI must
+            // learn without a `refresh()` - and unlike the other three rules it can move the table,
+            // because `refresh()` is the only other writer and this answer is the platform's own
+            // "there is nothing to refuse". Publish exactly as `complete()` does; an unchanged
+            // state is a no-op `set()`, so the table's existing `Granted` notifies nobody.
+            states_[permission_index(permission)] = result.state;
+            publish(permission, result.state);
         } else if (result.error.kind == PermissionErrorKind::NotDeclared) {
             ++stats_.undeclared;
         } else if (result.error.kind == PermissionErrorKind::Unsupported) {
@@ -296,8 +317,10 @@ private:
         result.permission = permission;
         if (answer.has_value()) {
             result.state = *answer;
-            // Section 5 rule 8: the table moves only on a state answer.
+            // Section 5 rule 8: the table moves only on a state answer - and the cells move with
+            // it, in the same breath, so no subscriber can read a state the table no longer holds.
             states_[permission_index(permission)] = *answer;
+            publish(permission, *answer);
             record_outcome(*answer);
         } else {
             result.state = PermissionState::Unknown;
@@ -310,6 +333,11 @@ private:
         for (PermissionService::Callback& callback : callbacks) {
             post(ticket, result, std::move(callback));
         }
+    }
+
+    // Publishes a learned state to the permission's cells (`permission_service_cells.hpp`).
+    void publish(Permission permission, PermissionState state) {
+        cells_[permission_index(permission)].publish(state);
     }
 
     void record_outcome(PermissionState state) noexcept {
@@ -378,6 +406,9 @@ private:
     runtime::CompletionQueue* completions_ = nullptr;
     PermissionBackendCapabilities capabilities_;
     std::array<PermissionState, kPermissionCount> states_{};
+    // Declared after the table and built from it: the cells attach their tickets at construction,
+    // i.e. at mount, never on `set()`.
+    PermissionCellsArray cells_;
     std::vector<PendingRequest> pending_;
     std::vector<Record> records_;
     PermissionService::Stats stats_;
@@ -396,19 +427,33 @@ private:
 // instead.
 
 PermissionService::PermissionService(PermissionConfig config, PermissionBackend& backend,
-                                     runtime::CompletionQueue& completions)
+                                     runtime::CompletionQueue& completions,
+                                     ui::UpdateScheduler& scheduler)
     // `make_shared`, not `make_unique`: the impl hands a `weak_ptr` to every in-flight prompt so a
     // destroyed service drops a late answer instead of delivering it into freed state. With
     // `make_unique` there is no shared control block, `weak_from_this()` is always empty, and
     // *every* platform answer is silently dropped - which reads as "permissions never resolve"
     // rather than as a lifetime error. The header stores this as a `shared_ptr` for the same
     // reason.
-    : impl_(std::make_shared<detail::PermissionServiceImpl>(config, backend, completions)) {}
+    : impl_(std::make_shared<detail::PermissionServiceImpl>(config, backend, completions,
+                                                            scheduler)) {}
 
 PermissionService::~PermissionService() = default;
 
 PermissionState PermissionService::status(Permission permission) const noexcept {
     return impl_->status(permission);
+}
+
+Observable<PermissionState>& PermissionService::permission_state(Permission permission) noexcept {
+    return impl_->state_cell(permission);
+}
+
+Observable<std::string>& PermissionService::permission_state_name(Permission permission) noexcept {
+    return impl_->name_cell(permission);
+}
+
+Observable<bool>& PermissionService::permission_usable(Permission permission) noexcept {
+    return impl_->usable_cell(permission);
 }
 
 std::size_t PermissionService::refresh() {

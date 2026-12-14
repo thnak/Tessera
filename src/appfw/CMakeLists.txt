@@ -881,14 +881,18 @@ if (TESSERA_BUILD_TESTS)
     # end - `ManualClock` for every instant, `FakePermissionBackend` for the platform, a hand-drained
     # `CompletionQueue` for delivery - so no test prompts, reads a wall clock, sleeps, starts a thread
     # or touches an OS permission. It links the module and `tessera_runtime` and nothing platform-
-    # specific, which is what lets the same suite run on Windows, Linux and the Wasm lane.
+    # specific, which is what lets the same suite run on Windows, Linux and the Wasm lane;
+    # `tessera_scene` (the `UpdateScheduler` the permission cells attach to, exactly as the live and
+    # notification suites link it) is a test-only dependency - the module library itself stays
+    # scene-free and the scheduler arrives through the final link.
     add_executable(appfw_permission_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/permissions_main.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/permissions_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/permissions_edges_tests.cpp)
     target_include_directories(appfw_permission_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
-    target_link_libraries(appfw_permission_tests PRIVATE tessera_appfw_permission tessera_runtime)
+    target_link_libraries(appfw_permission_tests PRIVATE
+        tessera_appfw_permission tessera_scene tessera_runtime)
     # Two TUs, one counter and one exit code: `permissions_test_support.hpp` declares the failure count
     # inline, so a failure in either half fails the one binary.
     add_test(NAME appfw_permission COMMAND appfw_permission_tests)
