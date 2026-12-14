@@ -24,7 +24,8 @@ Custom-elements-v1 section 7 sketches offscreen 3D composition but nothing imple
    All parsed data is untrusted and re-validated against hard limits before any GPU object exists.
    Vendoring happens in slice 1 with a pinned commit, hash, `dependencies.md` status and
    `THIRD_PARTY_NOTICES.md` entry; this ADR only lists cgltf as a candidate.
-3. **RHI 1.27, additive.** `TextureFormat::Depth32Float`, `RenderTargetDesc::depth_attachment`/`depth_clear`,
+3. **RHI 1.28, additive** (1.27 was taken by the `mix-blend-mode` composite on main).
+   `TextureFormat::Depth32Float`, `RenderTargetDesc::depth_attachment`/`depth_clear`,
    `PipelineDesc::depth`, `cull`, `front_face`, `topology`, `IndexType`,
    `CommandList::bind_index_buffer`/`draw_indexed`, `Device::draw3d_capabilities()`,
    `MemoryCategory::Model3D`. Everything defaults to off or throws, so no existing backend or caller changes.
@@ -75,7 +76,7 @@ Custom-elements-v1 section 7 sketches offscreen 3D composition but nothing imple
 
 ## Follow-up
 
-- Slice 1: vendor cgltf; slice 2: RHI 1.27 (update `scripts/public-api-baseline.txt`).
+- Slice 1: vendor cgltf; slice 2: RHI 1.28 (update `scripts/public-api-baseline.txt`). Done; slices 3+ remain.
 - Re-measure the Wasm size budget before slice 7.
 - Decide with the owner whether transparent viewers should be a default (needs the premultiplied composite).
 - Later ADR addenda: animation and skinning, image-based lighting, shadows, mesh and texture compression.

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/device_status.hpp"
+#include "tessera/rendering/rhi/draw3d.hpp"
 #include "tessera/rendering/rhi/heap_budget.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/rendering/rhi/texture_region.hpp"
@@ -57,10 +58,8 @@ public:
     // the byte distance between two source rows (0 = tightly packed). Validation is
     // `checked_region_pitch` (texture_region.hpp): a region outside the extent throws
     // std::out_of_range, a short pitch or a null `data` std::invalid_argument, an empty region
-    // writes nothing. Only valid for sample_count == 1 and levels == 1, like `write`. It exists so
-    // a producer that changed a few texels (one glyph in an atlas page) uploads those and not the
-    // whole image. Pure virtual because a backend that cannot honour it would silently re-upload
-    // everything and hide the cost the call exists to remove.
+    // writes nothing. Only for sample_count == 1 and levels == 1, like `write`. Pure virtual
+    // because a backend that cannot honour it would silently re-upload everything.
     virtual void write_region(const TextureRegion& region, const void* data,
                               std::size_t row_pitch) = 0;
 };
@@ -75,10 +74,8 @@ public:
     }
 
     // True when the pipeline's layout declares the read-only storage buffer set
-    // (`PipelineDesc::storage_buffer`, RHI 1.12, ADR-068). A caller that binds a storage buffer
-    // must ask this first: binding one to a pipeline that does not declare it is a validation
-    // error, not a no-op, and the renderer's clip-record path has to know whether the pipeline it
-    // is about to draw with reads records at all.
+    // (`PipelineDesc::storage_buffer`, RHI 1.12, ADR-068), so a caller binding a storage buffer
+    // asks this first: binding one it does not declare is an error, not a no-op.
     [[nodiscard]] virtual bool declares_storage_buffer() const {
         return false;
     }
@@ -118,6 +115,13 @@ public:
     [[nodiscard]] virtual AddressMode address() const {
         return AddressMode::ClampToEdge;
     }
+
+    // True when the target owns a depth attachment (`RenderTargetDesc::depth_attachment`, RHI
+    // 1.28): the pass drawn into it may bind a pipeline with depth test/write (rule 2). Depth is
+    // created and owned with the target, never sampled in V1, and cleared to `depth_clear`.
+    [[nodiscard]] virtual bool has_depth() const {
+        return false;
+    }
 };
 
 class CommandList {
@@ -151,27 +155,12 @@ public:
                                  "(texture_array_capacity() is 0)");
     }
 
-    // Binds `buffer` as a read-only storage buffer at descriptor `slot`, so a shader can read a
-    // variable-length record list instead of a fixed push-constant block (RHI 1.12, ADR-068). This
-    // is the seam `clip-path` needs: a clip set is a list of records whose length depends on the
-    // scene, and a push constant cannot hold it.
-    //
-    // Contract:
-    //  - `buffer` must have been created with `BufferUsage::Storage` by this device, and must not
-    //  be
-    //    empty; a zero-size buffer throws std::invalid_argument, because a shader that indexes it
-    //    would read past its end.
-    //  - A pipeline must have been bound, and its layout must declare a read-only storage buffer at
-    //    `slot` (`PipelineDesc::storage_buffer`). Binding without one throws std::logic_error.
-    //  - The storage buffer is a *separate descriptor set* from the sampled image, so a shader can
-    //    sample a texture and read the record list in the same draw. `slot` names that set: a
-    //    backend declares which one it is, and a slot the layout does not declare throws
-    //    std::invalid_argument. Vulkan and null use set 1 (set 0 is the sampled image).
-    //  - Backends without the capability (`Device::supports_storage_buffers() == false`) throw
-    //    std::runtime_error; callers ask the capability first, so this never reaches a frame.
-    //  - The buffer's contents are read at draw time, not at bind time, so a caller may rewrite it
-    //    between draws. It must not be rewritten while a submission that reads it is in flight; the
-    //    per-frame-buffer pattern (one buffer per frame in flight) is what keeps that true.
+    // Binds `buffer` as a read-only storage buffer at descriptor `slot` (RHI 1.12, ADR-068): the
+    // seam `clip-path` needs, a record list whose length a push constant cannot hold. Contract:
+    // `BufferUsage::Storage`, non-empty (else std::invalid_argument); a pipeline declaring the
+    // storage set at `slot` bound (else std::logic_error; Vulkan and null use set 1); a backend
+    // without the capability throws std::runtime_error. Contents are read at draw time, so the
+    // buffer must not be rewritten while a reading submission is in flight.
     virtual void bind_storage_buffer(std::uint32_t /*slot*/, const Buffer& /*buffer*/) {
         throw std::runtime_error("bind_storage_buffer: this backend has no storage buffers "
                                  "(supports_storage_buffers() is false)");
@@ -203,6 +192,30 @@ public:
     virtual void set_scissor(const Scissor& scissor) = 0;
     virtual void push_constants(const void* data, std::size_t size) = 0;
     virtual void draw(std::uint32_t vertex_count, std::uint32_t first_vertex = 0) = 0;
+
+    // --- Draw 3D (RHI 1.28, ADR-099 section 4.3): mesh draws through an index buffer ----------
+    // Binds `buffer` as the index source of the draws that follow. Contract (rules 3-4, rejected
+    // with std::invalid_argument before device support is consulted):
+    //  - `buffer` was created with `BufferUsage::Index` by this device and its size is a multiple
+    //    of the index size (`index_type_bytes(type)`); the element count is size / index size.
+    //  - `UInt32` needs `draw3d_capabilities().uint32_indices`.
+    //  - A backend without `indexed_draw` throws std::runtime_error; callers ask the capability.
+    virtual void bind_index_buffer(const Buffer& /*buffer*/, IndexType /*type*/) {
+        throw std::runtime_error("bind_index_buffer: this backend has no indexed draw "
+                                 "(draw3d_capabilities().indexed_draw is false)");
+    }
+    // Draws `index_count` indices from `first_index`, added to `vertex_offset`. Contract:
+    //  - An index buffer is bound, `first_index + index_count` lies within it
+    //    (`indexed_draw_fits`), and a `LineList` pipeline needs an even `index_count`.
+    //  - A vertex buffer is bound, and `vertex_offset` (added to every index) never addresses
+    //    below vertex 0 (`valid_vertex_offset` over the buffer's smallest index).
+    //  - A depth pipeline needs a pass target with depth (`depth_state_fits_pass`).
+    virtual void draw_indexed(std::uint32_t /*index_count*/, std::uint32_t /*first_index*/ = 0,
+                              std::int32_t /*vertex_offset*/ = 0) {
+        throw std::runtime_error("draw_indexed: this backend has no indexed draw "
+                                 "(draw3d_capabilities().indexed_draw is false)");
+    }
+
     virtual void copy_target_to_buffer(const RenderTarget& target, Buffer& buffer) = 0;
 
     // Copies `source_region` of `source` into `destination` at `destination_offset`, 1:1 (no
@@ -340,11 +353,8 @@ public:
 // targets), and presentation images are not counted because the driver owns them. All zero on
 // backends that do not track it.
 //
-// `categories` (RHI 1.14, issue #703) splits the same live bytes by *purpose* instead of by kind,
-// which is what memory-model-v1 section 4 budgets. The two views are not additive with each other:
-// `buffer_bytes + image_bytes` and the sum of `categories` both describe the live set, so a backend
-// that fills both must keep them consistent. A backend that cannot attribute a resource leaves it
-// in `MemoryCategory::Other` rather than guessing.
+// `categories` (RHI 1.14, #703) splits the same live bytes by *purpose*; the two views describe
+// the one live set, so a backend filling both keeps them consistent (unattributed -> `Other`).
 struct DeviceMemoryStats {
     std::uint64_t buffer_bytes = 0;
     std::uint64_t image_bytes = 0;
@@ -359,11 +369,8 @@ struct DeviceMemoryStats {
     HeapBudgets heaps{};
 };
 
-// Static and runtime capabilities a backend reports (ADR-049). `rhi_version` is the RHI contract
-// version the backend implements; backends must declare it with a static_assert against
-// kRhiVersion and report the same value here for runtime and conformance logging.
-// Not named `DeviceCapabilities`: <wingdi.h> defines that as a macro (-> ...W/...A), and this
-// public header must stay includable from translation units that also include Windows headers.
+// Static and runtime capabilities (ADR-049); backends declare the implemented major with a
+// static_assert and report kRhiVersion here. Not `DeviceCapabilities`: <wingdi.h> macros that word.
 struct RhiCapabilities {
     Backend backend = Backend::Null;
     std::uint32_t rhi_version = kRhiVersion;
@@ -418,44 +425,30 @@ public:
         return {};
     }
 
-    // True when `sample_count` (1 or 4) is supported for `format` as a color render target on this
-    // device. Unsupported requests must be reported to the caller (creation throws); backends never
-    // silently fall back to 1-sample. The default implementation supports 1 sample only.
+    // True when `sample_count` (1 or 4) works for `format` as a color target; unsupported requests
+    // throw at creation (never a silent fallback to 1). Default: 1 only.
     [[nodiscard]] virtual bool supports_sample_count(TextureFormat /*format*/,
                                                      std::uint32_t sample_count) const {
         return sample_count == 1;
     }
 
-    // True when this device can create a `BlendMode::DualSource` pipeline (RHI 1.5, issue #471).
-    // This is the only authority on the capability: consumers must not infer it from the backend
-    // name, because dual-source blending is an optional feature on Vulkan and absent on WebGPU.
-    // When it is false, `create_pipeline` with `BlendMode::DualSource` throws instead of mapping
-    // the mode to another blend, and the caller takes the documented fallback (grayscale coverage,
-    // one alpha channel). Pure virtual on purpose: a backend that does not answer cannot honour the
-    // contract, and the answer is a single recorded device fact, not a guess.
+    // The only authority on each capability below; consumers never infer one from the backend
+    // name. `supports_dual_source_blend` (RHI 1.5, #471): false throws at creation and the caller
+    // takes grayscale coverage. Pure virtual so every backend answers.
     [[nodiscard]] virtual bool supports_dual_source_blend() const = 0;
 
-    // True when `create_texture` can build a mip chain (`TextureDesc::levels > 1`) for `format`
-    // (RHI 1.6, issue #491). The only authority: Vulkan needs linear-filtered blit support for the
-    // format, WebGPU has no chain generation yet. When false, `create_texture` with levels > 1
-    // throws and the caller samples the single level. Pure virtual so every backend answers.
+    // RHI 1.6 (#491): `create_texture` can build a mip chain for `format`. False throws; the caller
+    // samples the single level. Pure virtual so every backend answers.
     [[nodiscard]] virtual bool supports_texture_mipmaps(TextureFormat format) const = 0;
 
-    // How many sampled images one `bind_texture_array` call can bind (RHI 1.7, issue #480 part 2).
-    // 0 means the backend has no texture array at all and callers keep the one-set-per-texture
-    // path; a positive value is the array length the shader's descriptor array was declared with,
-    // so it is also the largest index a shader may use. The only authority on the capability:
-    // consumers must not infer it from the backend name, because descriptor indexing is optional on
-    // Vulkan and absent on WebGPU. The default is 0, which is the documented fallback.
+    // RHI 1.7 (#480 part 2): images one `bind_texture_array` can bind, also the largest shader
+    // index. 0 is the one-set-per-texture path; the default is that documented fallback.
     [[nodiscard]] virtual std::uint32_t texture_array_capacity() const {
         return 0;
     }
 
-    // True when this device can bind a read-only storage buffer
-    // (`CommandList::bind_storage_buffer`, RHI 1.12, ADR-068): the only authority on the
-    // capability. When false, `create_pipeline` with `PipelineDesc::storage_buffer` throws and the
-    // caller keeps the push-constant path. Pure virtual like `supports_dual_source_blend()`; a
-    // Tier-2 backend may answer false indefinitely.
+    // RHI 1.12 (ADR-068): can bind a read-only storage buffer. False throws for a
+    // `storage_buffer` pipeline; the caller keeps the push-constant path. Pure virtual.
     [[nodiscard]] virtual bool supports_storage_buffers() const = 0;
 
     // RHI 1.27: true when slot 1 (`bind_sampled_target` against a `second_sampled` pipeline)
@@ -463,6 +456,15 @@ public:
     // is false (pre-1.27 doubles composite blends as `normal`, counted). Vulkan answers true.
     [[nodiscard]] virtual bool supports_second_sampled_target() const {
         return false;
+    }
+
+    // RHI 1.28 (ADR-099 section 4.2): what this device can do for mesh draws. The only authority -
+    // a caller never infers 3D support from the backend name. All-false keeps every 2D path (the
+    // viewer shows its labelled placeholder) and the new requests are refused: with
+    // `depth_attachment` false, a depth target or a depth pipeline throws std::runtime_error at
+    // creation. The default is all-false, so a backend written before 1.28 changes nothing.
+    [[nodiscard]] virtual Draw3dCapabilities draw3d_capabilities() const {
+        return {};
     }
 
     // RHI 1.20 (ADR-076): true when the shipped batched2d program evaluates a gradient per pixel
@@ -473,10 +475,8 @@ public:
         return false;
     }
 
-    // The device's GPU-timestamp probe (docs/design/performance.md section 6.1). This is the only
-    // authority on whether a GPU frame-time sample exists; consumers must not infer it from the
-    // backend name or any other device fact. The default is the CPU fallback every backend without
-    // timestamp queries (null, software, WebGPU today) keeps.
+    // The GPU-timestamp probe (performance.md 6.1): the only authority on a GPU frame-time sample.
+    // Default is the CPU fallback every backend without timestamp queries keeps.
     [[nodiscard]] virtual GpuTimestampCapability timestamp_capability() const {
         return {};
     }

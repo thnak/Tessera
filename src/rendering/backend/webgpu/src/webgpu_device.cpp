@@ -126,6 +126,13 @@ public:
 
     std::unique_ptr<rhi::RenderTarget>
     create_render_target(const rhi::RenderTargetDesc& desc) override {
+        // The draw-3D seam (RHI 1.28, ADR-099) lands on WebGPU last (slice 7): a depth request
+        // refuses instead of returning a color-only target the caller believes has depth.
+        if (desc.depth_attachment) {
+            throw std::runtime_error(
+                "create_render_target: depth attachments are not implemented yet "
+                "(draw3d_capabilities().depth_attachment is false)");
+        }
         return std::make_unique<WebGpuRenderTarget>(context_, desc);
     }
 

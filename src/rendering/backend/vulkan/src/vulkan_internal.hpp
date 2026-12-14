@@ -86,6 +86,10 @@ inline VkFormat to_vk_format(rhi::TextureFormat format) {
         return VK_FORMAT_R8G8B8A8_SRGB;
     case rhi::TextureFormat::B8G8R8A8Srgb:
         return VK_FORMAT_B8G8R8A8_SRGB;
+    case rhi::TextureFormat::Depth32Float:
+        // RHI 1.28: no color mapping exists yet (the depth slice maps D32_SFLOAT); UNDEFINED
+        // keeps every creation-site check failing loudly until then.
+        return VK_FORMAT_UNDEFINED;
     }
     return VK_FORMAT_UNDEFINED;
 }

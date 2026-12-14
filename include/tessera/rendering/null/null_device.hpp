@@ -44,6 +44,23 @@ struct NullStorageBufferBind {
     std::size_t size = 0;
 };
 
+// One draw_indexed() request (RHI 1.28), as validated. The null backend rasterizes nothing; the
+// record is what a structural test asserts (counts, topology and the depth state it drew with).
+struct NullIndexedDrawRecord {
+    std::uint32_t index_count = 0;
+    std::uint32_t first_index = 0;
+    std::int32_t vertex_offset = 0;
+    rhi::PrimitiveTopology topology = rhi::PrimitiveTopology::TriangleList;
+    rhi::DepthState depth;
+    bool pass_has_depth = false;
+};
+
+// One bind_index_buffer() request (RHI 1.28): the element count a draw_indexed validated against.
+struct NullIndexBufferBind {
+    rhi::IndexType type = rhi::IndexType::UInt32;
+    std::size_t elements = 0;
+};
+
 // One copy_buffer_to_texture() request (RHI 1.17, ADR-072), as validated: the region, the effective
 // pitch and the buffer's identity. The null backend does move the bytes (its buffers and textures
 // keep them), and this record is what a structural test asserts besides.
@@ -68,6 +85,9 @@ enum class NullCommandKind : std::uint8_t {
     BindSampledTarget,
     BindStorageBuffer,
     Draw,
+    // RHI 1.28 indexed draws, recorded only by a device made with `create_null_3d_device`.
+    BindIndexBuffer,
+    DrawIndexed,
     CopyTargetRegion,
     Blit,
     CopyBufferToTexture,
@@ -130,6 +150,13 @@ struct NullCommandStats {
     std::uint32_t last_render_pass_sample_count = 0;
     // One entry per draw, in recording order; `scissor` is the state active at draw time.
     std::vector<NullDrawRecord> draw_records;
+    // Draw 3D (RHI 1.28): counters plus one record per indexed draw, recorded only by a device
+    // made with `create_null_3d_device`. `last_pass_has_depth` is the most recent pass's depth
+    // ownership, the `has_depth` a structural test asserts beside the pipeline's depth state.
+    std::uint32_t index_buffer_binds = 0;
+    std::uint32_t indexed_draws = 0;
+    bool last_pass_has_depth = false;
+    std::vector<NullIndexedDrawRecord> indexed_draw_records;
 };
 
 // The null backend's pipeline record: what a creation request asked for, and nothing else, because
@@ -151,6 +178,14 @@ public:
     // bind_storage_buffer can reject a bind the shader could never read.
     [[nodiscard]] bool declares_storage_buffer() const override {
         return desc_.storage_buffer;
+    }
+    // The depth/cull/winding/topology state (RHI 1.28): what a creation request asked for, so a
+    // structural test can assert the state a real backend would have had to honour.
+    [[nodiscard]] const rhi::DepthState& depth_state() const {
+        return desc_.depth;
+    }
+    [[nodiscard]] rhi::PrimitiveTopology topology() const {
+        return desc_.topology;
     }
 
 private:
@@ -177,10 +212,11 @@ private:
 
 class NullCommandList final : public rhi::CommandList {
 public:
-    // `compute` mirrors the device's capability: a list from a default null device throws from
-    // every compute call, exactly like a backend without compute.
-    explicit NullCommandList(bool compute = false)
-        : compute_enabled_(compute) {}
+    // `compute`/`draw3d` mirror the device's capabilities: a list from a default null device
+    // throws from every compute and 3D call, exactly like a backend without them.
+    explicit NullCommandList(bool compute = false, bool draw3d = false)
+        : compute_enabled_(compute),
+          draw3d_enabled_(draw3d) {}
 
     void begin_render_pass(const rhi::RenderTarget& target,
                            const rhi::RenderTargetDesc& desc) override;
@@ -196,6 +232,10 @@ public:
     void set_scissor(const rhi::Scissor& scissor) override;
     void push_constants(const void* data, std::size_t size) override;
     void draw(std::uint32_t vertex_count, std::uint32_t first_vertex = 0) override;
+    // Draw 3D (null_draw3d.cpp). Validated against rules 1-5 like a real backend, then recorded.
+    void bind_index_buffer(const rhi::Buffer& buffer, rhi::IndexType type) override;
+    void draw_indexed(std::uint32_t index_count, std::uint32_t first_index = 0,
+                      std::int32_t vertex_offset = 0) override;
     void copy_target_to_buffer(const rhi::RenderTarget& target, rhi::Buffer& buffer) override;
     void copy_target_region(const rhi::RenderTarget& source, const rhi::Scissor& source_region,
                             const rhi::RenderTarget& destination,
@@ -234,6 +274,16 @@ private:
     // RHI 1.12) can reject a bind the shader could never read. Null until bind_pipeline.
     const NullPipeline* current_pipeline_ = nullptr;
     bool compute_enabled_ = false;
+    // Draw-3D state (RHI 1.28): the bound index buffer's element count and the smallest index it
+    // holds (read from its bytes at bind time, since the null backend executes no shader), plus
+    // whether a vertex buffer is bound - the two facts draw_indexed validates (rules 3-4).
+    bool draw3d_enabled_ = false;
+    bool vertex_buffer_bound_ = false;
+    bool index_buffer_bound_ = false;
+    rhi::IndexType index_type_ = rhi::IndexType::UInt32;
+    std::size_t index_elements_ = 0;
+    std::uint32_t index_min_ = 0;
+    bool pass_has_depth_ = false;
     const NullComputePipeline* compute_pipeline_ = nullptr;
     bool submitted_ = false;
     bool in_pass_ = false;
@@ -247,5 +297,12 @@ std::unique_ptr<rhi::Device> create_null_device(const rhi::DeviceDesc& desc);
 // `NullCommandStats`. Opt-in because `create_null_device` must keep answering false, or
 // `GpuPathRasterizer::supported` would route null-backed runs to the GPU path.
 std::unique_ptr<rhi::Device> create_null_compute_device(const rhi::DeviceDesc& desc);
+
+// A null device that also records draw 3D (RHI 1.28, ADR-099 section 4.3):
+// `draw3d_capabilities()` is all-true, depth targets and depth pipelines are accepted, and a
+// command list records bind_index_buffer/draw_indexed (and enforces rules 1-5) into
+// `NullCommandStats`. Opt-in for the same reason compute is: `create_null_device` keeps
+// answering all-false, so existing null-device tests are unchanged. It produces no pixels.
+std::unique_ptr<rhi::Device> create_null_3d_device(const rhi::DeviceDesc& desc);
 
 } // namespace tessera::rendering::null

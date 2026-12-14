@@ -50,6 +50,8 @@ const char* format_name(TextureFormat format) {
         return "R8G8B8A8Srgb";
     case TextureFormat::B8G8R8A8Srgb:
         return "B8G8R8A8Srgb";
+    case TextureFormat::Depth32Float:
+        return "Depth32Float";
     }
     return "unknown";
 }

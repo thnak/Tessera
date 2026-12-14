@@ -196,6 +196,14 @@ std::unique_ptr<rhi::Pipeline> MetalDevice::create_pipeline(const rhi::PipelineD
         throw std::runtime_error(
             "metal create_pipeline: a second sampled image is not supported on this device");
     }
+    // The draw-3D seam (RHI 1.28, ADR-099) is a later slice here: depth/cull/topology state is
+    // refused instead of being dropped, so no caller draws a mesh it believes is culled.
+    if (desc.depth.test || desc.depth.write || desc.cull != static_cast<rhi::CullMode>(0) ||
+        desc.topology != rhi::PrimitiveTopology::TriangleList) {
+        throw std::runtime_error(
+            "metal create_pipeline: draw 3D is not implemented on this device yet "
+            "(draw3d_capabilities() is all false)");
+    }
 
     id<MTLLibrary> vertex_library = compile_library(device_, program->vertex_source, "vertex");
     id<MTLLibrary> fragment_library = compile_library(device_, program->fragment_source, "fragment");
