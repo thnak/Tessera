@@ -224,8 +224,7 @@ bool PreviewSession::run_timer_actions(std::size_t effect, std::span<const ir::A
                 write_now();
                 dirty_ = true;
                 if (delay_ms > 0.0) {
-                    (void)timer_host_.arm_interval(slot, delay_ms,
-                                                   [this, write_now] { write_now(); });
+                    (void)timer_host_.arm_interval(slot, delay_ms, [write_now] { write_now(); });
                 } else {
                     timer_host_.disarm(slot);
                 }
