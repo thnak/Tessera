@@ -42,7 +42,7 @@ struct TsxStep {
     std::vector<eval::Value> args;   // call arguments, in parameter order
     std::string text;                // type payload (the rest of the line, quote-decoded)
     std::uint32_t key = 0;           // key step: a ui::KeyCode
-    std::int64_t advance_ms = 0;     // advance amount, reported verbatim (no clock moves)
+    std::int64_t advance_ms = 0;     // advance amount (session clock, clamped at 0)
     std::size_t line = 0;            // 1-based script line, for a parse error
 };
 
