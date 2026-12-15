@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "scope_resolve.hpp"
 #include "selector_locality.hpp"
 #include "selector_text.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -223,8 +224,11 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
             has_counter_features_ =
                 has_counter_features_ || declarations_use_counters(item.declarations);
             next_source_order_ += item.declarations.size();
-            subtree_local_ = subtree_local_ && selector_list_is_subtree_local(item.selectors);
-            index_.add(item.selectors, rule_index);
+            const std::optional<SelectorList> resolved =
+                resolve_scope_pseudo(item.selectors, item.scopes);
+            const SelectorList& selectors = resolved ? *resolved : item.selectors;
+            subtree_local_ = subtree_local_ && selector_list_is_subtree_local(selectors);
+            index_.add(selectors, rule_index);
             break;
         }
         case PreparedItemKind::Layer:

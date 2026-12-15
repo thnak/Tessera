@@ -8,6 +8,7 @@
 // `StylesheetEmbed` and `EmbeddedTheme` are codegen's own plain-data records, so this unit sees the
 // style engine but the codegen library still does not (the layering rule of AGENTS.md item 4).
 
+#include "css_import_resolver.hpp"
 #include "diagnostic_record.hpp"
 #include "regenerate_assets.hpp"
 #include "tessera/compiler/ir/node.hpp"
@@ -66,6 +67,47 @@ std::optional<std::string> stylesheet_syntax_error(std::string_view path, std::s
                                        "TESSERA_CSS_SYNTAX: unterminated string in the stylesheet");
         }
     }
+}
+
+// Every `@import` that could not be inlined is a build error (ADR-141 section 1): the diagnostic
+// names the file the import sits in, so it is located against that file's text. An imported file
+// also gets the lexical check the root sheet gets. Returns false after reporting, exit code set.
+bool report_import_errors(const StylesheetSource& sheet, const style::PreparedStyleSheet& prepared,
+                          const CssImportResolver& imports, Outcome& outcome) {
+    const std::string root_id = imports.id_of(sheet.on_disk);
+    bool ok = true;
+    for (const style::StyleDiagnostic& diagnostic : prepared.diagnostics) {
+        if (diagnostic.kind != style::StyleDiagnosticKind::ImportError) {
+            continue;
+        }
+        const bool in_root = diagnostic.file.empty() || diagnostic.file == root_id;
+        const std::string* imported_text = in_root ? nullptr : imports.text_of(diagnostic.file);
+        const std::string& path = in_root ? sheet.path : diagnostic.file;
+        std::string_view text = sheet.blob_text;
+        if (!in_root) {
+            text = imported_text != nullptr ? std::string_view(*imported_text) : std::string_view();
+        }
+        DiagnosticRecord record;
+        record.code = diagnostic.property;
+        record.severity = "error";
+        record.message = diagnostic.message;
+        record.span = css_span(path, text, diagnostic.offset);
+        report(outcome, true,
+               css_diagnostic_text(path, text, diagnostic.offset,
+                                   diagnostic.property + ": " + diagnostic.message),
+               std::move(record));
+        ok = false;
+    }
+    for (const auto& [id, text] : imports.imported()) {
+        if (const std::optional<std::string> error = stylesheet_syntax_error(id, text)) {
+            report(outcome, true, *error);
+            ok = false;
+        }
+    }
+    if (!ok) {
+        outcome.exit_code = 1;
+    }
+    return ok;
 }
 
 // The parts a component source declares: every literal `part` attribute of its static node tree
@@ -169,7 +211,8 @@ bool check_font_pack(const ProjectIdentity& identity, const style::ThemeAsset& a
 // so `StylesheetEmbed::bytes` is exactly `serialize_stylesheet()` output and the codegen library
 // never sees a stylesheet engine header.
 std::optional<std::vector<StylesheetEmbed>>
-build_stylesheet_embeds(std::span<const StylesheetSource> sheets, Outcome& outcome) {
+build_stylesheet_embeds(std::span<const StylesheetSource> sheets, const ProjectIdentity& identity,
+                        Outcome& outcome) {
     std::vector<StylesheetEmbed> embeds;
     embeds.reserve(sheets.size());
     const style::ComponentPartRegistry parts = library_part_registry();
@@ -180,7 +223,15 @@ build_stylesheet_embeds(std::span<const StylesheetSource> sheets, Outcome& outco
             outcome.exit_code = 1;
             return std::nullopt;
         }
-        const style::PreparedStyleSheet prepared = style::prepare_stylesheet(sheet.blob_text);
+        // `@import` is inlined here (ADR-141 section 1): the blob holds the result and nothing
+        // imports at run time. A source built from text alone has no file to resolve against.
+        CssImportResolver imports(identity);
+        const style::PrepareOptions import_options = imports.options_for(sheet.on_disk);
+        const style::PreparedStyleSheet prepared =
+            style::prepare_stylesheet(sheet.blob_text, style::PropertyRegistry{}, import_options);
+        if (!report_import_errors(sheet, prepared, imports, outcome)) {
+            return std::nullopt;
+        }
         // `::part(name)` on a library component that does not declare `name` is a warning, not an
         // error: the rule simply never matches (stylesheet-v1 section 6.3).
         for (const style::StyleDiagnostic& diagnostic :

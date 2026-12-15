@@ -42,18 +42,6 @@ bool has_text(const ui::Node& node, std::string_view text) {
     return false;
 }
 
-ui::Node* find_kind(ui::Node& node, std::string_view kind) {
-    if (node.element_kind() == kind) {
-        return &node;
-    }
-    for (const auto& child : node.children()) {
-        if (ui::Node* found = find_kind(*child, kind)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 // The callee's paint Button is the first Button; its key Button is the second.
 ui::Node* find_buttons(ui::Node& node, std::vector<ui::Node*>& out) {
     if (node.element_kind() == "Button") {

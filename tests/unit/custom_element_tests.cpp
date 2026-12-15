@@ -127,6 +127,12 @@ public:
         return element::EventResult::Ignored;
     }
 
+    std::expected<void, tessera::ui::boundary::Error>
+    on_render(element::CustomElementRenderContext&) override {
+        log.push_back("render");
+        return {};
+    }
+
     void on_detach() override {
         log.push_back("detach");
         if (throw_detach) {
@@ -183,6 +189,11 @@ public:
                                   element::CustomEventDispatch&) override {
         return element::EventResult::Ignored;
     }
+    std::expected<void, tessera::ui::boundary::Error>
+    on_render(element::CustomElementRenderContext&) override {
+        return {};
+    }
+
     void on_detach() override {}
 };
 

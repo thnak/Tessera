@@ -10,7 +10,7 @@ namespace tessera::ui::animation {
 enum class ScrollAxis : std::uint8_t { X, Y };
 
 // A scene-free scroll source for a scroll-driven animation (issue #1721, docs/design/
-// animation-runtime.md section 18): pure stored floats plus a cached progress, so the caller (a
+// animation-runtime/ section 18): pure stored floats plus a cached progress, so the caller (a
 // later frame-pipeline slice feeding real scroller metrics) can update it outside any tick and
 // the runtime can sample it without a scene walk. It never reads a clock; the same stored floats
 // always produce bit-identical progress.

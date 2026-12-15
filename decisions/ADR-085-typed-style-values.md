@@ -1,7 +1,9 @@
 # ADR-085: Typed style values and property ids, parsed at prepare time and in generated code
 
-- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
-  here is implemented; the owner decides after the numbers are in.
+- Status: **Accepted** (owner, 2026-12-15, [ADR-141](ADR-141-css-import-scoped-sheets-isolation.md)
+  section 5): every longhand is typed before V1 and the storage deferral below is withdrawn; the
+  measurement gate becomes a regression check. Originally: Proposed, gated on measurement (see
+  [Measurement gate](#measurement-gate)).
 - Date: 2026-12-02
 - Amends: [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (the prepared stylesheet and its
   blob carry typed declarations, not only text), [ADR-016](ADR-016-stylesheet-engine.md) (computed

@@ -1,0 +1,177 @@
+# V1-M2 Compiler and animation ([milestone 2](https://github.com/thnak/Tessera/milestone/2)) — Big Step C
+
+Part of the [V1 roadmap](README.md). Moved verbatim from `AGENTS.md` on 2026-12-15; the
+scheduling rules (farming protocol, priority tracks) stay in [`AGENTS.md`](../../AGENTS.md).
+
+Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing developer C++.
+
+- [x] JSX/TSX front end + Tier-1 rules — `src/compiler/{analyzer,rules}/`.
+- [x] `bind::` extractor + IR — `src/compiler/{ir,lowering}/`.
+- [x] C++ codegen (one path: the ADR-040 generated base) — `src/compiler/codegen/`,
+      `tools/codegen/`.
+- [x] Acceptance — `samples/compiler-demo/Demo.tsx` plus its developer class
+      `samples/compiler-demo/Demo.cpp`, regenerated with the developer class untouched.
+- [x] Animated values (tween, spring, `onComplete`, reduced motion live on Windows), CSS end events,
+      `SpringRuntime` in the frame pipeline — `src/ui/animation/`, commits `a76165f`, `a075170`.
+- [x] #157, #209, #210, #218, #219 (one canonical codegen path): ADR-040 emits
+      `gen::<Component>Base<Self>` plus a scaffolded developer class; the legacy output, the
+      merger and `EmitMode` are deleted — `src/compiler/codegen/src/emit_base.cpp`,
+      `tests/unit/codegen_base_tests.cpp`, `tests/golden/codegen/*.g.hpp`.
+- [x] #211 (docs describe the one path) — closed by #335 (ADR-008 superseded, workflow guide, compiler.md, jsx-subset, CLAUDE.md, AGENTS.md).
+- [x] #81/ADR-048: embed the compiled stylesheet blob as a `constexpr` array (serializer/loader
+      landed) — no `TESSERA_CG_STYLESHEET_NOT_EMBEDDED` for embedded sheets —
+      `src/compiler/codegen/src/emit_stylesheet_embed.cpp`,
+      `tests/unit/codegen_stylesheet_embed_tests.cpp`.
+- [x] #81/ADR-048: `AppHost` registers embedded sheets in import-graph order, library CSS in
+      `@layer tessera-ui` — cascade-order test — `src/app/host.cpp`,
+      `src/ui/style/compiled_stylesheet.cpp`, `tests/unit/app_host_stylesheet_tests.cpp`,
+      `tests/unit/compiled_stylesheet_tests.cpp`.
+- [x] #81/ADR-048: embed the theme asset through the same blob — loads without parsing —
+      `src/ui/style/theme_asset_blob.cpp`, `src/compiler/codegen/src/emit_theme_embed.cpp`,
+      `src/app/host_theme.cpp`, `tests/unit/{theme_asset_tests.cpp,app_host_theme_tests.cpp}`.
+- [x] #201/ADR-048: startup benchmark comparing the embedded blob with runtime parse — counters,
+      not wall clock — `tests/benchmarks/stylesheet/` (`benchmark.css`, `benchmark_paths.cpp`,
+      `benchmark_counters.cpp`), baseline `tests/golden/perf/stylesheet_benchmark.json`, opt-in
+      ctest `stylesheet_startup_benchmark` behind `-DTESSERA_BENCHMARK_STYLESHEET=ON`; result in
+      `docs/specs/compiled-stylesheet-v1.md` §1 (4488 fewer prepare allocations and 3.78 MB less
+      churn for the identical cascade, at a 63 % larger payload).
+- [x] #271: transition declarations and the computed-style animation bridge run in the frame
+      pipeline — `src/ui/animation/style_bridge.{hpp,cpp}` (`StyleBridge::sync` diffs each rendered
+      node's computed style and calls `start_style_transitions`), `parse_style_transitions` in
+      `animation_style.cpp`, the `FramePipeline::sync_style` hook, `AppHost` installing the sheet's
+      `@keyframes` with `set_style_keyframes`, decision record in
+      `docs/design/animation-runtime/` §9, tests `transition_wiring` and the app-host
+      `css_animation_starts_from_the_installed_keyframes` case. The five transition rows in
+      `stylesheet-property-status-v1.md` §8 are `applied`.
+- [x] #158: ADR-051 accepted; #70 leftovers, one slice each: cross-file props aliases; object-literal prop defaults; stable
+      component identity (inserting a component keeps other ids and goldens) — stable identity
+      landed (`src/compiler/ids/src/assign_identity.cpp`, `tests/unit/ir_ids_stability_tests.cpp`)
+      and cross-file props aliases landed
+      (`src/compiler/lowering/src/type_alias_table.cpp`, `tests/unit/lowering_props_alias_tests.cpp`);
+      the IR record type + spec landed (ADR-051 slices 1-2:
+      `src/compiler/ir/include/tessera/compiler/ir/types.hpp`, `IrModule.types` sorted by name,
+      `ExprKind::Record`/`make_record`, `src/compiler/ir/src/{types,validate_record,
+      validate_record_value}.cpp`, spec `docs/specs/ir-v1.md` §2.2/§4.3 with §9/§9.1/§12 in
+      `docs/specs/ir-v1-expr.md`, `irVersion` stays 1 and a module without records is byte-identical,
+      tests `ir_record_writer`/`ir_record_table`/`ir_record_value`).
+      Slice 3 (object-literal lowering for `useState` initials and prop defaults) landed in
+      `604cfe212` (#339, `tests/unit/lowering_record_value_tests.cpp`); slice 4 (codegen struct +
+      designated initialization) and slice 5 (evaluator parity, `tests/unit/ir_eval_record_tests.cpp`)
+      followed (#833/#834 series; `codegen_record_*` tests); #158 closed 2026-11-15.
+- [x] Scene-side `EventType::Scroll` for virtual collections — dispatch test —
+      `include/tessera/ui/scene/event.hpp`, `tests/unit/scene_scroll_event_tests.cpp`.
+- [x] Dynamic `orientation`/`columns`/`overscan` on virtual lists/grids — codegen runtime test —
+      `src/compiler/codegen/src/emit_virtual_geometry.cpp`,
+      `tests/unit/codegen_dynamic_virtual_tests.cpp`, `tests/golden/codegen/dynamic/`.
+- [x] Codegen emission of vector payloads (`PaintKind::Vector`) — generated golden —
+      `src/compiler/codegen/src/emit_vector.cpp`,
+      `tests/unit/codegen_vector_payload_tests.cpp`,
+      `tests/gpu/codegen_vector_paint_golden_tests.cpp`,
+      `tests/golden/baseline/codegen/vector_payload_cpu.png`.
+- [x] Codegen emission of image payloads (`PaintKind::Image`) and the project image bundle: a
+      literal `src` is the embedded-asset name, `alt` maps to `aria-label`/`role=presentation`,
+      `decodeSize` to `decode_original`, and `assets.images` compiles to `<module>_images.hpp` that
+      the host paints through `detail::ImageStack` (#1299 slice 1) — `src/compiler/codegen/src/emit_image.cpp`,
+      `tools/codegen/{regenerate_images,project_assets}.cpp`, `src/app/window_image.cpp`,
+      `tests/unit/{codegen_image_tests,project_images_tests}.cpp`,
+      `tests/gpu/app_window_image_tests.cpp`.
+- [x] Responsive image sources (#1299 runtime + `srcSet`): `PaintImageStyle::sources` selects the
+      smallest density covering the box at the device scale and falls back through the chain on a
+      failed load; a `<source media>` query is parsed once per text and evaluated against the host's
+      `MediaContext`, and the paint cache keys on the selected candidate and a media fingerprint so a
+      breakpoint, theme or DPR change re-selects — `include/tessera/ui/paint/image_source.hpp`,
+      `include/tessera/ui/paint/image_media.hpp`, `src/ui/paint/{paint_image,image_media,image_source_resolve}.{cpp,hpp}`,
+      `tests/unit/{image_source_tests,image_media_tests,paint_image_sources_tests}.cpp`. A `w`
+      `srcSet` may carry `sizes`, resolved per viewport condition to the width its `w` is measured
+      against (`image_sizes_width`), with the paint cache folding that width too. Candidates carry a
+      priority `group` and `ResponseSources::group_sizes`: the selector takes the density winner of
+      the **first group that matches**, so a `<picture>`'s matching `<source>` beats the `<img>`
+      fallback at any density and each group resolves its own `sizes`
+      (`image_source_tests`, `paint_image_sources_tests`); a plain `srcSet` is one group and is
+      unchanged. The front-end `<picture>`/`<source>` rewrite lowers onto these groups (ADR-092):
+      one media-less `<source srcSet sizes>` folds onto the `<img>`, every other shape becomes the
+      structured `Image sources={[...]}` prop with the `<img>` as the trailing fallback group
+      (`src/compiler/analyzer/src/svg_picture.cpp`, `src/compiler/lowering/src/node_image_sources.cpp`,
+      `tests/unit/jsx_svg_tests.cpp`), and a `<source type>` outside PNG/JPEG/WebP is dropped at
+      build with a `TESSERA_JSX_PICTURE_SOURCE` warning (decision 2; `tests/unit/codegen_cli_warning_tests.cpp`).
+      Remaining: `onLoad`/`onError` on `Image` and a per-target `type` table, both needing architecture
+      not yet present.
+- [x] #226: Focusable `View`: `tabIndex`, `autoFocus`, `onFocus`/`onBlur`/`onKeyDown`, `ref.focus()`. Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `schema_golden`; spec [common-and-events.md](../../docs/specs/jsx-intrinsics-v1/common-and-events.md) section 4.
+- [x] #229: Inline spans in `Text` (per-run class, `onClick`, `role="link"`) —
+      `src/compiler/lowering/node_children.cpp` (span children + synthetic runs, `TESSERA_JSX_SPAN_*`),
+      `src/compiler/ir/src/validate_node.cpp` (`TESSERA_IR_SPAN`), `src/compiler/codegen/src/emit_node.cpp`
+      (`PaintData` text + `PaintSpan` byte ranges), `src/ui/paint/paint_text_spans.cpp` (per-run weight/italic/
+      colour, wrapping across spans), span run rects for hit testing, a11y link children;
+      `alias_style_defaults` for b/strong/i/em/code and `a` → `role="link"`; specs
+      `elements-basic.md` §2.1, `html-aliases.md`, `ir-v1.md` §3.6/§9/§10; tests
+      `lowering_inline_span`, `ir_inline_span`, `codegen_span`, `paint_text_span`, `a11y_span`.
+- [x] #231: User component instances inside list templates and conditionals, and list-typed props —
+      design in `docs/design/compiler-node-state.md` (one `gen::<Callee>` per instance; a conditional
+      instance keeps its object in the caller and only its host node moves into the branch slot, a
+      keyed list item owns one instance inside its keyed record), codegen
+      `src/compiler/codegen/src/emit_instances*.cpp`, goldens `tests/golden/codegen/instances/`,
+      tests `codegen_instances` + `codegen_instances_runtime` (state survives reorder, key removal
+      unmounts, per-item presence, list-typed prop); open decision on conditional-instance
+      destroy-vs-keep-alive recorded in #283.
+- [x] Spikes that decide the Proposed ADRs 064 to 067 (each lands off by default and records
+      evidence in its ADR): #658 behavior hook vertical slice, #659 custom hook expansion on a
+      fixture corpus, #660 React port corpus measurement, #661 Suspense and transition on a fake
+      resource. #658 done: the engine seam, the registry, `press_feedback`, the built-in hook
+      manifest reader, the analyzer, IR `behaviors`, the generated base's behavior surface, the
+      shared `behavior::Instance` and the preview wiring all land off by default (PRs #678, #679 and
+      the #658 landing). The spike found three defects that made the path unreachable — the lowering
+      dropped `component.behaviors`, a behavior output had no `beh::<name>.<field>` reference form,
+      and the evaluator's scope had no `beh::` entries — and one spec rule that was wrong: a
+      hash-only `update` never fires for a behavior with no options, so the seam has a second
+      scene-driven `refresh` trigger. Evidence in
+      [ADR-064](../../decisions/ADR-064-astryx-style-component-system.md) and
+      [`behavior-hooks-v1.md`](../../docs/specs/behavior-hooks-v1.md) sections 8 and 10. #662 done: a role-token theme source builds to plain CSS custom
+      properties in `@layer` and the engine's own cascade resolves it in light, dark and high
+      contrast (`theme_source`, `docs/specs/theme-source-v1.md`); the evidence and the three engine
+      gaps are recorded in ADR-064 item 6.
+- [x] Behavior hooks in the front end: spec #638, analyzer and lowering #639, code generation
+      #641 — all closed; the slices landed ahead of ADR-064's Acceptance (the ADR itself stays
+      Proposed, item 6 Accepted).
+- [x] Custom hooks by inlining: #645 expansion pass, #646 diagnostics, #647 typings, member
+      names and preview state carry, #648 documentation sweep — all closed; landed ahead of
+      ADR-065's Acceptance (the ADR itself stays Proposed).
+- [ ] React core additions (ADR-066, Proposed on purpose per owner direction 2026-11-22, so its
+      items are open): #651 cheap acceptances **done** (arrow components, `export default function`,
+      `import React`, `memo`, `StrictMode`/`Profiler`, `useId`, `useLayoutEffect`, the safe
+      `useMemo`/`useCallback` forms, `??`/`?.` as the additive `coalesce`/`optionalField` IR kinds,
+      and the `id`/`aria-labelledby` schema pair `useId` needs; corpus 25→33 front end, 12→20
+      pipeline; evidence in ADR-066 "Step 1 evidence"), #652 control flow in handlers **done**
+      (`if`/`else` as the additive `If` action reusing `guard`, `else if` nested, a handler `const`
+      inlined, an early `return;` ending its list; corpus 33→34, 20→21; evidence in ADR-066 "Step 2
+      evidence"), #653 list and string expressions **done** (`filter`/`slice` as the additive
+      `listFilter`/`listSlice` kinds, `.length` as the existing `length(...)` call, the total string
+      methods as calls with the receiver first, and `{ ...state, x }` as the additive `recordUpdate`
+      kind; corpus 34→38, 21→24; evidence in ADR-066 "Step 3 evidence"), #654 limited
+      `useReducer` and static `useContext` **partly done**: the reducer form parses (`switch`/`case`/
+      `default` as a statement form, a two-parameter module-scope helper, and a helper whose body
+      declares a `switch` is parsed rather than skipped), the form is recognised
+      (`TESSERA_REACT_REDUCER_FORM` for anything outside it), and it lowers to one state cell plus
+      one handler per action type with a dispatch table, so `dispatch({ type: "x" })` is a
+      `Dispatch` action. Corpus 38→39, 24→26. Static `useContext` landed in #802 and
+      text-position record reads in #833, so `{state.count}` generates. The reducer's state
+      parameter is now bound by identity, not spelling (`s` in the helper reads the `state`
+      binding's cell, and shadows a same-named `useState`), and `{...state, count: state.count + 1}`
+      lowers as a computed-field record update.
+- [x] Pending UI (ADR-067, Accepted 2026-11-28): spec #655, front end and engine behaviors #656
+      (preview support #657 belongs to V1-M4). #656 slice 3 landed: `useResource` (typed scalar
+      `.data`, `.status`), `useDeferredValue`, `useTransition` end to end from TSX through the
+      evaluator and generated C++ (`codegen_pending_tsx`), the boundary keeping its old subtree
+      while a transition is pending, and a fix for Suspense fallback ordinals (a binding after a
+      boundary got its neighbour's mask). The remaining four items (`.error` generated form,
+      typed `.data` from the data-store adapter, resources in effect dependency lists, host
+      `ResourceView` binding) all landed in #956 (decisions 16-20 of
+      `docs/specs/pending-ui-v1.md` §12, tests `codegen_pending_provider`/`pending_resource`);
+      decisions 10-15 stand resolved there, and #655/#656 are closed.
+
+## Added 2026-12-15 (priority track, ADR-139)
+
+- [ ] `AnimatePresence` — [#1808](https://github.com/thnak/Tessera/issues/1808).
+- [ ] `layout-animation` (FLIP, budgeted size) — [#1809](https://github.com/thnak/Tessera/issues/1809).
+- [ ] View-transition compositor — [#1810](https://github.com/thnak/Tessera/issues/1810).
+- [ ] `SharedElement` and the `Navigator` default — [#1811](https://github.com/thnak/Tessera/issues/1811).
+- [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).

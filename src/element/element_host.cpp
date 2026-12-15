@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 //
-// Lifecycle driver (spec sections 5, 9, 12); see element_host.hpp. Every virtual call is wrapped:
-// a throw becomes a `TESSERA_ELEMENT_EXCEPTION` `Error` and the element is disabled (or, during
-// attach, discarded); `on_detach` runs exactly once per attach. Trace spans (section 11.5, slice
-// 4): each driven call records its `element.*` span on the borrowed diagnostics recorder (when
-// the caller attached one) and bumps the matching `ui::perf` counter - the RAII `TraceSpan` is
-// declared before the gate checks so even a refused call leaves its span. `element.render` has no
-// call site yet: `on_render` joins with the render slice, which stamps the reserved counter and
-// name there.
+// Lifecycle driver (spec sections 5, 6, 9, 12); see element_host.hpp. Every virtual call is
+// wrapped: a throw becomes a `TESSERA_ELEMENT_EXCEPTION` `Error` and the element is disabled
+// (or, during attach, discarded); `on_detach` runs exactly once per attach. Trace spans
+// (section 11.5, slice 4): each driven call records its `element.*` span on the borrowed
+// diagnostics recorder (when the caller attached one) and bumps the matching `ui::perf` counter
+// - the RAII `TraceSpan` is declared before the gate checks so even a refused call leaves its
+// span. Slice 5 drives `on_render` from `ElementHost::render` (the `element.render` span and
+// counter land here with it).
 
 #include "tessera/diagnostics/trace.hpp"
 #include "tessera/element/element_host.hpp"
@@ -39,11 +39,11 @@ std::string exception_text(const char* what) {
 class ElementSpan {
 public:
     ElementSpan(diagnostics::TraceRecorder* recorder, std::string_view name,
-                ui::perf::Counter counter, std::uint64_t frame = 0)
-        : span_(recorder != nullptr ? std::optional<diagnostics::TraceSpan>(
-                                          std::in_place, *recorder, name,
-                                          diagnostics::TraceCategory::Frame, frame, 0)
-                                    : std::nullopt) {
+                ui::perf::Counter counter, std::uint64_t frame = 0) {
+        // emplace, not a ternary: the span is not copyable and MSVC copies the optional there.
+        if (recorder != nullptr) {
+            span_.emplace(*recorder, name, diagnostics::TraceCategory::Frame, frame, 0);
+        }
         (void)counter;
         ui::perf::bump(counter);
     }
@@ -318,6 +318,44 @@ std::expected<void, ui::boundary::Error> ElementHost::semantics(SemanticsBuilder
     } catch (...) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION", "semantics: element `" + manifest_->id +
                                                             "` threw an unknown exception"));
+        return std::unexpected(*error_);
+    }
+    return {};
+}
+
+std::expected<void, ui::boundary::Error> ElementHost::render(CustomElementRenderContext& context) {
+    const ElementSpan span(trace_recorder_, "element.render", ui::perf::Counter::ElementRender,
+                           context.frame().frame_index);
+    if (auto gated = gate_live("render"); !gated) {
+        return gated;
+    }
+    if (state_ == ElementState::Parked) {
+        return {}; // suppressed while parked (the hook never fires either)
+    }
+    if (context.commands() == nullptr) {
+        return std::unexpected(
+            make_error("TESSERA_ELEMENT_RENDER_NO_COMMANDS",
+                       "render: element `" + manifest_->id + "` got no command list"));
+    }
+    std::expected<void, ui::boundary::Error> result;
+    ++render_depth_;
+    try {
+        result = instance_->on_render(context);
+    } catch (const std::exception& exception) {
+        --render_depth_;
+        disable(make_error("TESSERA_ELEMENT_EXCEPTION",
+                           "render: element `" + manifest_->id +
+                               "` threw: " + exception_text(exception.what())));
+        return std::unexpected(*error_);
+    } catch (...) {
+        --render_depth_;
+        disable(make_error("TESSERA_ELEMENT_EXCEPTION",
+                           "render: element `" + manifest_->id + "` threw an unknown exception"));
+        return std::unexpected(*error_);
+    }
+    --render_depth_;
+    if (!result) {
+        disable(result.error());
         return std::unexpected(*error_);
     }
     return {};

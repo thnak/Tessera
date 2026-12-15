@@ -95,6 +95,9 @@ const char* css_diagnostic_code(style::StyleDiagnosticKind kind) noexcept {
         return "TESSERA_CSS_UNRESOLVED_VAR";
     case style::StyleDiagnosticKind::UndeclaredPart:
         return "TESSERA_CSS_UNDECLARED_PART";
+    case style::StyleDiagnosticKind::ImportError:
+        // The specific `TESSERA_CSS_IMPORT_*` code is in the diagnostic's `property`.
+        return "TESSERA_CSS_IMPORT";
     }
     return "TESSERA_CSS_PARSE_ERROR";
 }

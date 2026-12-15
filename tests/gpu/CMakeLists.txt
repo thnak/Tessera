@@ -814,6 +814,29 @@ if (TARGET tessera_rhi_vulkan)
         endif()
     endif()
 
+    # Custom-element offscreen golden (issue #1432 slice 5): a scripted element draws one red
+    # triangle through the bridge's own render_tick + probe pipeline on a software device; the
+    # test pins the render/composite handshake, not a PNG (the triangle's pixels are covered
+    # by draw3d_golden driving the identical pipeline). Same lavapipe-only registration.
+    add_executable(custom_element_golden_tests
+        vulkan/custom_element_golden_tests.cpp)
+    target_include_directories(custom_element_golden_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/vulkan)
+    target_link_libraries(custom_element_golden_tests PRIVATE
+        tessera_element tessera_element_scene tessera_runtime tessera_rhi_vulkan)
+    if (UNIX)
+        find_file(TESSERA_CUSTOM_ELEMENT_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_CUSTOM_ELEMENT_LAVAPIPE_ICD)
+            add_test(NAME custom_element_golden COMMAND custom_element_golden_tests)
+            set_tests_properties(custom_element_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_CUSTOM_ELEMENT_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
+    endif()
+
     # PathTextureCache with the GPU rasterizer attached: routing, flush_gpu, fallback, eviction of a
     # queued raster. Skips without Vulkan, compute or ThorVG.
     add_executable(path_texture_cache_gpu_tests

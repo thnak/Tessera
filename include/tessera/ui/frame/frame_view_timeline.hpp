@@ -5,7 +5,7 @@
 // from the node's layout box against its nearest scrollable ancestor's scrollport — or, when
 // there is none, the scene root's box as the viewport (the CSS rule: the nearest ancestor
 // scroll container, else the initial containing block). The full rule is in
-// docs/design/animation-runtime.md section 18.
+// docs/design/animation-runtime/ section 18.
 //
 // Ownership: pairs live in `ViewTimelineStore`, a pipeline-owned insertion-ordered vector keyed
 // by node serial. A pair's `ViewTimeline` objects NEVER move (the vector reserves; growth

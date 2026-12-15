@@ -35,7 +35,7 @@ bool is_opacity_only(const style::KeyframeBlock& keyframes) {
 // elapsed time from the current progress (the `elapsed = 0` every restart path writes is
 // overwritten by that derive), so this only re-stamps the epoch the entry last sampled at —
 // otherwise the first post-restart tick would report a wake for a progress that did not move
-// after the restart (docs/design/animation-runtime.md section 18).
+// after the restart (docs/design/animation-runtime/ section 18).
 void reset_scroll_epoch(AnimationEntry& entry) {
     if (entry.timeline != nullptr) {
         entry.timeline_epoch = entry.timeline->epoch();
