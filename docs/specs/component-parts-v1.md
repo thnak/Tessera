@@ -93,9 +93,10 @@ review finding before the component lands:
 
 ## 7. Not in v1
 
-Shadow DOM, slots, `::slotted()`, `:host`/`:host-context()`, `exportparts`, and a `part` prop that
-re-exports a nested component's parts. A component is an ordinary scene subtree; parts are the only
-selector form that crosses its boundary.
+Shadow DOM, slots, `:host-context()`, `exportparts`, and a `part` prop that re-exports a nested
+component's parts. A component is an ordinary scene subtree; `::part()` crosses its boundary, and
+an isolation boundary (ADR-141 section 3) additionally enables `:host` and `::slotted()` against its
+root and marked app-provided content.
 
 ## 8. Tests
 

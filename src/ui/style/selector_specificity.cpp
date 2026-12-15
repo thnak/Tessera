@@ -21,10 +21,23 @@ Specificity specificity(const CompoundSelector& selector) {
 
     for (const PseudoClass& pseudo : selector.pseudos) {
         if (pseudo.pseudo_element) {
+            // `::slotted(<compound>)` adds the argument's specificity to the pseudo-element's
+            // (CSS Scoping); `::part()` keeps its pseudo-element-only specificity.
+            if (pseudo.nested != nullptr && pseudo.name == "slotted") {
+                result += specificity(*pseudo.nested);
+            }
             ++result.types;
             continue;
         }
         if (pseudo.name == "where") {
+            continue;
+        }
+        if (pseudo.name == "host") {
+            // `:host` is a pseudo-class (a class) plus its argument's specificity when present.
+            ++result.classes;
+            if (pseudo.nested != nullptr) {
+                result += specificity(*pseudo.nested);
+            }
             continue;
         }
         if ((pseudo.name == "is" || pseudo.name == "not" || pseudo.name == "has") &&
