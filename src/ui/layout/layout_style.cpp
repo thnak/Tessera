@@ -167,8 +167,7 @@ void apply_scrollbar_gutter(YGNodeRef node, const ComputedStyle& style,
     if (length && length->kind == Length::Kind::Percent) {
         return;
     }
-    const float base =
-        length && length->kind == Length::Kind::Points ? length->value : 0.0f;
+    const float base = length && length->kind == Length::Kind::Points ? length->value : 0.0f;
     YGNodeStyleSetPadding(node, edge, base + scrollbar_gutter_width(style));
 }
 
