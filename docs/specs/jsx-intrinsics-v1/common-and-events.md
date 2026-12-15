@@ -298,7 +298,7 @@ declarative way to react ("remove this node after its exit animation", "move foc
 step"); there is no imperative animation API. Animations driven by `useAnimatedValue` report through
 their own `onComplete` option ([`animation.md`](../../design/animation.md) section 6), never through
 these props. The runtime behind them is
-[`animation-runtime.md`](../../design/animation-runtime.md) "Completion events".
+[`animation-runtime/`](../../design/animation-runtime/README.md) "Completion events".
 
 **Payload.** `elapsedTime` is in **seconds** as a `float`, as on the web. `animationName` is the
 `@keyframes` name as written in the stylesheet; `propertyName` is the kebab-case longhand
@@ -353,7 +353,7 @@ allocation per event, off the dispatch path). On overflow the newest events are 
 loss). `end` and `cancel` are the events a handler most relies on, so keep the number of
 simultaneous animations below the bound.
 
-**Reduced motion** ([`animation-runtime.md`](../../design/animation-runtime.md), reduced-motion
+**Reduced motion** ([`animation-runtime/`](../../design/animation-runtime/README.md), reduced-motion
 clamp). A clamped animation or transition is a real, very short one, so it still fires
 `start`/`run` and `end` exactly as the web does for a `prefers-reduced-motion` stylesheet that
 shortens the duration; `elapsedTime` is the clamped active time. Iteration events fire only for

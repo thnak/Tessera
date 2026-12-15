@@ -181,5 +181,5 @@ focus or where to push the blink phase: a focused field painted a solid caret. T
   input router sets it, which is the same frame.
 
 Related: [dirty-rendering.md](dirty-rendering.md), [game-loop.md](game-loop.md),
-[gpu/frames.md](gpu/frames.md), [animation-runtime.md](animation-runtime.md),
+[gpu/frames.md](gpu/frames.md), [animation-runtime/](animation-runtime/README.md),
 [../specs/stylesheet-v1.md](../specs/stylesheet-v1.md).

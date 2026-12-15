@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Issue #1721, slice 1: the scroll-timeline time source of the animation runtime
-// (docs/design/animation-runtime.md section 18). `ScrollTimeline` progress math, a bound entry
+// (docs/design/animation-runtime/ section 18). `ScrollTimeline` progress math, a bound entry
 // scrubbing forwards and backwards with no fill trap, no progress events for scrubbed
 // entries, and the mapping across delay/iterations/direction. The wake, pause and
 // retained-allocation behaviour lives in scroll_timeline_wake_tests.cpp.

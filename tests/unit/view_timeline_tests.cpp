@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Issue #1721 slice 3: the pure `view()` phase algebra (docs/design/animation-runtime.md
+// Issue #1721 slice 3: the pure `view()` phase algebra (docs/design/animation-runtime/
 // section 18) — cover/entry/exit/contain/entry-crossing/exit-crossing boundaries at ±1px, the
 // oversized-subject collapse, degenerate extents, bit-identical agreement between the pure
 // reference (`view_phase_progress`) and the stored `ViewTimeline` setters, epoch discipline,
