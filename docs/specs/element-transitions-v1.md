@@ -102,6 +102,13 @@ Entering --cond false--> Exiting    (retarget from the current visual value)
 
 Without `presence`, lowering is unchanged: a false condition detaches the node from its branch slot, which stays alive and keeps its state, for a component instance as for an element (proposed in [ADR-080](../../decisions/ADR-080-conditional-instance-keeps-state.md), #283).
 
+As built (#1808): generated bases carry `PresenceSlot` state (`include/tessera/ui/presence.hpp`)
+and `tick_presence`/per-item ticks; keyed lists keep `Exiting_<n>` rows in `list_<n>_exiting_`;
+`NodePresence` gates hit testing, focus, accessibility, automation (`presence: "exiting"`) and
+`layout="pop"` flow membership; `AppHost` settles presence after style. Proof:
+`tests/golden/codegen/Presence.g.hpp`, `tests/unit/codegen_presence_tests.cpp`,
+`tests/unit/codegen_presence_runtime_tests.cpp`. Section 3.7 layout animation is tracked by #1809.
+
 ### 3.3 Styling states
 
 `:entering` and `:exiting` are Tessera pseudo-classes (an extension of the pseudo-class list in

@@ -154,6 +154,10 @@ WindowHost::Impl::Impl(
     // into 1..16, and the settle component clamps again so a hand-built HostConfig is safe too.
     config.layout_observation_max_rounds =
         static_cast<std::uint32_t>(options.runtime.layout_observation_max_rounds);
+    config.presence_exit_timeout_ms = options.runtime.presence_exit_timeout_ms;
+    config.presence_max_exiting = options.runtime.presence_max_exiting;
+    config.skip_animations = options.runtime.power_policy == PowerPolicy::PowerSave;
+    config.logger = options.logger;
     // The startup preference is recorded once so a later broadcast only moves the host when the
     // value actually changed (Win32 broadcasts settings for unrelated changes too).
     motion = MotionPreference(config.reduced_motion);

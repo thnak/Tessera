@@ -7,6 +7,7 @@
 #include "tessera/ui/scene/node_identity.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_placement.hpp"
+#include "tessera/ui/scene/node_presence.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/node_scroll_fx.hpp"
 
@@ -25,7 +26,8 @@
 //   slot 3  `NodeScroll`     scroll offset, content size, scrollport insets, animation target
 //   slot 4  `NodeMetadata`   the lazy tables: aria, inline style, bindings, component, paint data
 //   slot 5  `NodeScrollFx`   scrollbar look and the state of a moving scroller
-//   slot 6  `NodeClip`       `clip-path` shape for hit testing (issue #615)
+//   slot 5  `NodeClip`       `clip-path` shape for hit testing (issue #615)
+//   slot 6  `NodePresence`   exiting/out-of-flow/wait-hidden state (ADR-139)
 //
 // Slots 1-4 exist only after the first write that is not the default; the identity slot's mask
 // says which, and they are stored in that order with no gaps, so a node with only a transform is
@@ -112,13 +114,17 @@ template<> struct NodeParts::SlotIndex<NodeScrollFx> {
 template<> struct NodeParts::SlotIndex<NodeClip> {
     static constexpr unsigned value = 5;
 };
+template<> struct NodeParts::SlotIndex<NodePresence> {
+    static constexpr unsigned value = 6;
+};
 
 static_assert(sizeof(NodeParts) <= NodeParts::kSlotBytes, "the first slot is the identity line");
 static_assert(sizeof(NodePlacement) <= NodeParts::kSlotBytes &&
                   sizeof(NodeScroll) <= NodeParts::kSlotBytes &&
                   sizeof(NodeMetadata) <= NodeParts::kSlotBytes &&
                   sizeof(NodeScrollFx) <= NodeParts::kSlotBytes &&
-                  sizeof(NodeClip) <= NodeParts::kSlotBytes,
+                  sizeof(NodeClip) <= NodeParts::kSlotBytes &&
+                  sizeof(NodePresence) <= NodeParts::kSlotBytes,
               "every slot fits one cache line");
 
 TESSERA_CACHE_LINE_GROUP(NodePlacement);

@@ -13,6 +13,10 @@
 #include <cstdint>
 #include <memory>
 
+namespace tessera::diagnostics {
+class Logger;
+}
+
 namespace tessera::app {
 
 // The adaptive-quality policy of one host window, a plain mirror of the runtime-config keys
@@ -71,6 +75,15 @@ struct HostConfig {
     // and an out-of-range value clamps. It only costs anything when the stylesheet has `@container`
     // rules or a component observes its size.
     std::uint32_t layout_observation_max_rounds = 4;
+    // ADR-139 presence caps (docs/specs/runtime-config-v1.md section 3): the longest exit before
+    // forced removal and the exiting nodes kept per presence. The defaults match RuntimeConfig{}.
+    std::uint32_t presence_exit_timeout_ms = 1000;
+    std::uint32_t presence_max_exiting = 32;
+    // Battery-saver/animation skip: presence transitions complete instantly instead of waiting for
+    // animations (element-transitions-v1 section 6). Power-save sets it from the runtime config.
+    bool skip_animations = false;
+    // Borrowed runtime diagnostic sink; null drops diagnostics.
+    diagnostics::Logger* logger = nullptr;
 };
 
 } // namespace tessera::app

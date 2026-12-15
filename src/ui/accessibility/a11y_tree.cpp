@@ -201,7 +201,10 @@ public:
 private:
     void visit(Node& node, const std::optional<Rect>& clip, std::size_t depth) {
         ++stats_.visited;
-        if (!node.rendered()) {
+        if (!node.rendered() || node.presence_exiting()) {
+            // Exiting presence nodes leave the accessibility tree at the commit
+            // (element-transitions v1 section 3.4), while remaining painted and in the automation
+            // snapshot.
             ++stats_.skipped_invisible;
             return;
         }

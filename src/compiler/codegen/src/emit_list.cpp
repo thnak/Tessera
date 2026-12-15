@@ -14,6 +14,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_node.hpp"
+#include "emit_presence.hpp"
 #include "emit_props.hpp"
 #include "emit_slot_list.hpp"
 #include "emit_virtual.hpp"
@@ -396,6 +397,13 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
             }
             emit_update_virtual_geometry(writer, component, list);
             if (!emit_virtual_scroll(writer, component, list, error)) {
+                return false;
+            }
+            continue;
+        }
+        if (list.presence) {
+            if (!emit_presence_list_apply(writer, component, module.types, plan, list, instances,
+                                          error)) {
                 return false;
             }
             continue;

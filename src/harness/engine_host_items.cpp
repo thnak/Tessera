@@ -49,7 +49,7 @@ ui::Node* find_visible_item(ui::Node& node, harness::UiId ui_id, std::uint64_t k
     if (depth > ui::automation::kMaxSnapshotDepth) {
         return nullptr;
     }
-    if (!node.rendered()) {
+    if (!node.rendered() || node.presence_exiting()) {
         return nullptr;
     }
     if (node.automation_id() == ui_id && node.item_key() == key) {

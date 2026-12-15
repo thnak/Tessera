@@ -170,7 +170,12 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 
 ## Added 2026-12-15 (priority track, ADR-139)
 
-- [ ] `AnimatePresence` — [#1808](https://github.com/thnak/Tessera/issues/1808).
+- [x] `AnimatePresence` — [#1808](https://github.com/thnak/Tessera/issues/1808): lowering/IR
+      (`presence_lowering.cpp`), generated state machine with reversal/retarget, `layout="keep"|"pop"`,
+      `mode="wait"` hiding, exit caps + `TESSERA_PRESENCE_TIMEOUT`, reduced-motion/battery-saver
+      instant paths and exiting-node scene gates; proof in `tests/golden/codegen/Presence.g.hpp`,
+      `tests/unit/codegen_presence_tests.cpp` and `tests/unit/codegen_presence_runtime_tests.cpp`.
+      Layout animation (§3.7) is tracked by #1809.
 - [ ] `layout-animation` (FLIP, budgeted size) — [#1809](https://github.com/thnak/Tessera/issues/1809).
 - [ ] View-transition compositor — [#1810](https://github.com/thnak/Tessera/issues/1810).
 - [ ] `SharedElement` and the `Navigator` default — [#1811](https://github.com/thnak/Tessera/issues/1811).

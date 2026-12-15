@@ -65,6 +65,7 @@ enum include/tessera/app/host.hpp tessera::app::BackDispatch
 alias include/tessera/app/host.hpp tessera::app::BackHandler
 
 header include/tessera/app/host_config.hpp
+class include/tessera/app/host_config.hpp tessera::diagnostics::Logger
 struct include/tessera/app/host_config.hpp tessera::app::AdaptiveQualityPolicy
 struct include/tessera/app/host_config.hpp tessera::app::HostConfig
 
@@ -5565,6 +5566,19 @@ function include/tessera/ui/perf_counters.hpp tessera::ui::perf::snapshot
 constant include/tessera/ui/perf_counters.hpp tessera::ui::perf::kCounterCount
 constant include/tessera/ui/perf_counters.hpp tessera::ui::perf::kCounterNames
 
+header include/tessera/ui/presence.hpp
+struct include/tessera/ui/presence.hpp tessera::ui::PresenceLimits
+struct include/tessera/ui/presence.hpp tessera::ui::PresenceOptions
+struct include/tessera/ui/presence.hpp tessera::ui::PresenceSlot
+enum include/tessera/ui/presence.hpp tessera::ui::PresenceLayout
+enum include/tessera/ui/presence.hpp tessera::ui::PresencePhase
+function include/tessera/ui/presence.hpp tessera::ui::presence_activate_enter
+function include/tessera/ui/presence.hpp tessera::ui::presence_become_present
+function include/tessera/ui/presence.hpp tessera::ui::presence_begin_exit
+function include/tessera/ui/presence.hpp tessera::ui::presence_clear
+function include/tessera/ui/presence.hpp tessera::ui::presence_enter
+function include/tessera/ui/presence.hpp tessera::ui::presence_reverse
+
 header include/tessera/ui/responsive/environment_set.hpp
 class include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentSet
 struct include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentConsumer
@@ -5855,6 +5869,9 @@ function include/tessera/ui/scene/node_parts.hpp tessera::ui::TESSERA_CACHE_LINE
 header include/tessera/ui/scene/node_placement.hpp
 class include/tessera/ui/scene/node_placement.hpp tessera::ui::NodePlacement
 
+header include/tessera/ui/scene/node_presence.hpp
+class include/tessera/ui/scene/node_presence.hpp tessera::ui::NodePresence
+
 header include/tessera/ui/scene/node_scroll.hpp
 class include/tessera/ui/scene/node_scroll.hpp tessera::ui::NodeScroll
 function include/tessera/ui/scene/node_scroll.hpp tessera::ui::scroll_activity_epoch
@@ -6070,6 +6087,7 @@ header include/tessera/ui/scene/text_wrap.hpp
 function include/tessera/ui/scene/text_wrap.hpp tessera::ui::paint_wraps
 
 header include/tessera/ui/scene/update_scheduler.hpp
+class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::Node
 class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateScheduler
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateFlushStats
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateTicket

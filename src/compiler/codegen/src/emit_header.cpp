@@ -19,6 +19,7 @@
 #include "emit_layout_observe.hpp"
 #include "emit_multi_root.hpp"
 #include "emit_observables.hpp"
+#include "emit_presence.hpp"
 #include "emit_props.hpp"
 #include "emit_schedule.hpp"
 #include "emit_services.hpp"
@@ -96,6 +97,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("#include \"tessera/ui/text/text_input_runtime.hpp\"");
     }
     writer.line("#include \"tessera/ui/scene/node.hpp\"");
+    emit_presence_header_include(writer, plan);
     // ADR-066 item 3 (list `filter`/`slice`, string methods): only when used, so other goldens keep
     // bytes.
     if (uses_list_ops(component)) {

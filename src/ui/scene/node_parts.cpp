@@ -19,6 +19,7 @@ template<class Fn> void for_each_slot(Fn&& fn) {
     fn.template operator()<NodeMetadata>();
     fn.template operator()<NodeScrollFx>();
     fn.template operator()<NodeClip>();
+    fn.template operator()<NodePresence>();
 }
 
 } // namespace

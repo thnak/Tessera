@@ -134,6 +134,12 @@ struct AppHost::Impl {
     void layout_frame(HostFrame& frame, bool geometry_work);
     // Wires the settle loop's hooks and round budget (host_settle.cpp).
     void init_settle();
+    // ADR-139 presence host glue (host_presence.cpp): configures a newly installed scheduler's
+    // caps/query/diagnostic sink, runs the post-style presence settle rounds, and moves focus out
+    // of a newly exiting subtree. Split out of host.cpp, which is at its line budget.
+    void configure_presence(ui::UpdateScheduler* scheduler);
+    void settle_presence(HostFrame& frame);
+    void focus_out_of_exiting();
     // The settle loop's relayout hook: everything `restyle_and_layout` does, plus the publish.
     static void settle_relayout(void* context);
     static void settle_wake(void* context);

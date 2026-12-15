@@ -309,7 +309,55 @@ bool collect_dynamic_plan(const ir::Component& component, std::span<const ir::Re
                           DynamicPlan& plan, std::string& error, const ir::IrModule* module) {
     PlanWalk walk{component, records, plan, error, 0, false, 0, 0, nullptr, {}};
     walk.module = module;
-    return walk.walk(component.root, 0, true);
+    if (!walk.walk(component.root, 0, true)) {
+        return false;
+    }
+    // ADR-139: group consecutive presence-controlled conditional children of one parent so
+    // mode="wait" and presenceMaxExiting can reason about the sibling set. A presence-controlled
+    // keyed list gets its own group for the exiting-row cap. The children ordinals are known only
+    // now, after the walk filled them in.
+    unsigned next_group = 1;
+    for (DynamicGroup& group : plan.groups) {
+        PresenceGroup* current = nullptr;
+        for (DynamicChild& child : group.children) {
+            const bool controlled = child.kind == DynamicChildKind::Conditional &&
+                                    child.node != nullptr && child.node->presence.has_value();
+            if (!controlled) {
+                current = nullptr;
+                continue;
+            }
+            if (current == nullptr) {
+                PresenceGroup entry;
+                entry.id = next_group++;
+                entry.parent_ordinal = group.parent_ordinal;
+                entry.template_ordinal = group.template_ordinal;
+                entry.wait = child.node->presence->wait;
+                plan.presence_groups.push_back(std::move(entry));
+                current = &plan.presence_groups.back();
+            }
+            child.presence_group = current->id;
+            current->children.push_back(child.ordinal);
+        }
+    }
+    for (ListTemplate& list : plan.lists) {
+        if (!list.presence) {
+            continue;
+        }
+        if (list.is_virtual) {
+            return plan_detail::fail(error, "a VirtualList/VirtualGrid item template (`" +
+                                                list.node->id +
+                                                "`) cannot carry presence yet; use an eager list");
+        }
+        PresenceGroup entry;
+        entry.id = next_group++;
+        entry.parent_ordinal = list.parent_ordinal;
+        entry.list_ordinal = list.ordinal;
+        entry.wait = false;
+        plan.presence_groups.push_back(std::move(entry));
+        list.presence_group = plan.presence_groups.back().id;
+    }
+    plan.has_presence = !plan.presence_groups.empty();
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::internal

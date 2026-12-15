@@ -213,16 +213,18 @@ an unchanged condition touches no node. The condition may contain a component in
 `unique_ptr` lives in the same record), which is the "conditional inside a keyed list of components"
 case: state belongs to the item and survives both the branch toggle and a reorder.
 
-## 5. Presence (future `AnimatePresence`)
+## 5. Presence (`AnimatePresence`, ADR-139, built in #1808)
 
-The item record is where per-item presence state will live: an exiting item keeps its record (nodes,
-instances, state) while its key is gone from the source list, and a `presence` field per record
-(`Absent`/`Entering`/`Present`/`Exiting`) plus the exit deadline drives removal. The reconciliation
-already has the three phases that needs — match by key, detach the old records, attach the new ones —
-so the presence state machine only changes *when* a record is detached and adds the per-record
-presence bit; it does not need a second table or a different identity. Nothing in this slice reads
-that field yet; the design keeps the record the single owner of everything an item has so the future
-step is additive.
+The item record carries the per-item presence slot (`Item_<n>::presence` for a keyed list, and
+`branch_<k>_presence` for a conditional inside the template). A removed keyed-list item keeps its
+record (nodes, instances, state) in the `Exiting_<n>` table `list_<n>_exiting_` while its key
+is gone; a key returning during `Exiting` reuses the same row and reverses it to `Present`. The
+generated state machine (`tick_presence`, per-item `tick_item_presence_<p>`) owns phases, exit
+timeouts (`presenceExitTimeoutMs`/`TESSERA_PRESENCE_TIMEOUT`), the `presenceMaxExiting` cap,
+`mode="wait"` hiding and reduced-motion/battery-saver instant paths. Component conditional branches
+use the matching `branch_<k>_presence_` slot. Scene-side exit gates (hit testing, focus,
+accessibility, automation `presence: "exiting"`, layout pop) live on `NodePresence`; proof is
+`tests/golden/codegen/Presence.g.hpp` and `tests/unit/codegen_presence_runtime_tests.cpp`.
 
 ## 6. Still rejected loudly (`TESSERA_CODEGEN_UNSUPPORTED`)
 

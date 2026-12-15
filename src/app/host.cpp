@@ -372,6 +372,8 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     // and damage derivation after it are layout cost.
     state.last_style_ms = frame_timer.elapsed_ms();
     state.layout_frame(frame, geometry_work);
+    state.focus_out_of_exiting();
+    state.settle_presence(frame);
     // The canvas colour comes from the app's root view, but it is painted over the whole window:
     // when it changes, the damage of the one dirty node does not cover the rest.
     if (geometry_work && state.provider != nullptr) {
@@ -478,6 +480,7 @@ void AppHost::set_update_scheduler(ui::UpdateScheduler* scheduler) {
     if (scheduler != nullptr && impl_->reduced_motion) {
         scheduler->set_reduced_motion(true);
     }
+    impl_->configure_presence(scheduler);
 }
 
 bool AppHost::reduced_motion() const {

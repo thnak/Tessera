@@ -7,6 +7,7 @@
 
 #include "emit_dirty.hpp"
 #include "emit_dynamic.hpp"
+#include "emit_presence.hpp"
 #include "emit_slots.hpp"
 #include "value_ops.hpp"
 
@@ -189,10 +190,16 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
         }
         writer.line("apply_list_" + list_ordinal + "(parent, position);");
         close_dirty_gate(writer, gated);
-        writer.line("position += list_" + list_ordinal + "_count_" +
-                    (win ? " + (list_" + list_ordinal + "_before_ != nullptr ? 1 : 0) + (list_" +
-                               list_ordinal + "_after_ != nullptr ? 1 : 0);"
-                         : ";"));
+        const bool presence_list = windowed != nullptr && windowed->presence;
+        std::string advance = "position += list_" + list_ordinal + "_count_";
+        if (presence_list) {
+            advance += " + list_" + list_ordinal + "_exiting_.size()";
+        }
+        if (win) {
+            advance += " + (list_" + list_ordinal + "_before_ != nullptr ? 1 : 0) + (list_" +
+                       list_ordinal + "_after_ != nullptr ? 1 : 0)";
+        }
+        writer.line(advance + ";");
         break;
     }
     case DynamicChildKind::Conditional: {
@@ -209,12 +216,15 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
         const std::string present_field = prefix + "_present" + target.field_suffix;
         const std::string hash = "branch_" + branch + "_hash";
         const std::string show = "branch_" + branch + "_show";
+        const bool presence = child.presence_group != 0;
         writer.line("{");
         ++writer.indent;
-        // A per-item walk runs under its list's gate, so only the component-level walk gates.
-        const bool gated =
-            !target.item && open_dirty_gate(writer, plan.dirty, BindingKind::Condition,
-                                            child.ordinal, {}, "cond:" + branch);
+        // A per-item walk runs under its list's gate, so only the component-level walk gates. A
+        // presence branch stays ungated: its state machine must still observe a removal/mount
+        // after presence tick schedule updates, and the hash below is the real cost gate.
+        const bool gated = !presence && !target.item &&
+                           open_dirty_gate(writer, plan.dirty, BindingKind::Condition,
+                                           child.ordinal, {}, "cond:" + branch);
         writer.line("std::uint64_t " + hash + " = tessera::ui::kEffectHashSeed;");
         if (!emit_value_ops(writer, *child.node->condition, component, records, target.locals, hash,
                             "", error)) {
@@ -228,24 +238,41 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
         // Hash first: an unchanged condition and presence touch no node API at all.
         writer.open("if (!" + set_field + " || " + hash + " != " + hash_field + " || " + show +
                     " != " + present_field + ")");
+        if (presence) {
+            writer.line("const bool tessera_presence_first = !" + set_field + ";");
+            writer.line("const bool tessera_presence_show_changed = tessera_presence_first || " +
+                        show + " != " + present_field + ";");
+        }
         writer.line(hash_field + " = " + hash + ";");
         writer.line(set_field + " = true;");
         writer.line(present_field + " = " + show + ";");
-        writer.open("if (" + show + ")");
-        if (child.lazy) {
-            writer.line("if (!" + prefix + "_built_) { build_branch_" + branch + "(); }");
+        if (presence) {
+            writer.open("if (tessera_presence_show_changed)");
+            emit_presence_branch_transition(
+                writer, plan, child, target.branch_prefix, target.field_suffix, show,
+                target.item ? "tessera_out.presence_exit_seq" : "this->presence_exit_seq_");
+            writer.close("");
+        } else {
+            writer.open("if (" + show + ")");
+            if (child.lazy) {
+                writer.line("if (!" + prefix + "_built_) { build_branch_" + branch + "(); }");
+            }
+            writer.line("attach_child_at(parent, position, " + owned + ", " + node_field + ");");
+            writer.close("");
+            writer.line("else {");
+            ++writer.indent;
+            writer.line("detach_child(parent, " + owned + ", " + node_field + ");");
+            --writer.indent;
+            writer.line("}");
         }
-        writer.line("attach_child_at(parent, position, " + owned + ", " + node_field + ");");
-        writer.close("");
-        writer.line("else {");
-        ++writer.indent;
-        writer.line("detach_child(parent, " + owned + ", " + node_field + ");");
-        --writer.indent;
-        writer.line("}");
         writer.close("");
         // A skipped branch keeps its recorded presence, which is what the position follows.
         close_dirty_gate(writer, gated);
-        writer.open("if (" + (gated ? present_field : show) + ")");
+        writer.open("if (" +
+                    (presence ? node_field + " != nullptr"
+                     : gated  ? present_field
+                              : show) +
+                    ")");
         writer.line("++position;");
         writer.close("");
         --writer.indent;

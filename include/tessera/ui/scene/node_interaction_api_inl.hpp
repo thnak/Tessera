@@ -76,5 +76,17 @@ inline FocusGroup NodeInteractionApi::focus_group() const {
 inline style::PseudoState NodeInteractionApi::pseudo_state() const {
     return node().ident().pseudo_state;
 }
+inline bool NodeInteractionApi::presence_exiting() const {
+    return node().peek<NodePresence>().exiting();
+}
+inline bool NodeInteractionApi::presence_out_of_flow() const {
+    return node().peek<NodePresence>().out_of_flow();
+}
+inline bool NodeInteractionApi::presence_wait_hidden() const {
+    return node().peek<NodePresence>().wait_hidden();
+}
+inline bool NodeInteractionApi::presence_focus_handled() const {
+    return node().peek<NodePresence>().focus_handled();
+}
 
 } // namespace tessera::ui
