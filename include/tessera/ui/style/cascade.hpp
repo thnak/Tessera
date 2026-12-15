@@ -56,7 +56,9 @@ struct StyleDiagnostic {
     std::string message;
     // The file `offset` is relative to, when it is not the sheet being prepared: set for an
     // `ImportError` raised inside an imported file (its `ImportResolver` id), empty otherwise.
-    std::string file;
+    // A default member initializer, so the many four-value `StyleDiagnostic{...}` sites stay free of
+    // `-Wmissing-field-initializers` under `-Wextra`.
+    std::string file = {};
 };
 
 enum class Origin : std::uint8_t {
