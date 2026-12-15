@@ -143,7 +143,7 @@ bool merge_stylesheets(const ProjectIdentity& identity, std::span<const LoadedAd
                 outcome.exit_code = 1;
                 return false;
             }
-            sources.push_back(StylesheetSource{path, *text, *text});
+            sources.push_back(StylesheetSource{path, *text, *text, *file});
             packages.push_back(&add_on.package);
         }
     }
@@ -151,7 +151,7 @@ bool merge_stylesheets(const ProjectIdentity& identity, std::span<const LoadedAd
         return true;
     }
     const std::optional<std::vector<StylesheetEmbed>> embeds =
-        build_stylesheet_embeds(sources, outcome);
+        build_stylesheet_embeds(sources, identity, outcome);
     if (!embeds) {
         return false;
     }

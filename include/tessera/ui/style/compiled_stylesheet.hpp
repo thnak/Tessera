@@ -138,6 +138,18 @@ public:
     compute(const StyleNode& node, const ComputedStyle* parent,
             const ContainerSizeSource* containers = nullptr,
             const std::vector<Declaration>* inline_customs = nullptr) const;
+    // `compute` with attached sheets (ADR-141 section 2): the sheets whose attachment root is the
+    // node or one of its ancestors, outermost first. Their rules join the cascade after this
+    // sheet's own, in that order, so at equal origin, layer and specificity an attached sheet
+    // beats a global one and a nearer attachment beats a farther one (scope proximity) with no
+    // extra cascade key. Attached layers merge into this sheet's by name; an unknown name sorts
+    // after every global layer. Not memoised: the memo is keyed by this sheet's rules alone, so
+    // only the nodes under an attachment root take this path.
+    [[nodiscard]] ComputedStyle
+    compute_attached(const StyleNode& node, const ComputedStyle* parent,
+                     const ContainerSizeSource* containers,
+                     const std::vector<Declaration>* inline_customs,
+                     std::span<const CompiledStyleSheet* const> attached) const;
     // Every `@container` query of the sheet, in source order, for the container-query tracker.
     [[nodiscard]] const std::vector<ContainerQuery>& container_queries() const {
         return container_queries_;

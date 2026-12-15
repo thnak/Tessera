@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The view-timeline phase algebra of issue #1721 slice 3 (docs/design/animation-runtime.md
+// The view-timeline phase algebra of issue #1721 slice 3 (docs/design/animation-runtime/
 // section 18). The header carries the contract and the event table; this file carries only the
 // pure functions, so `ViewTimeline`'s setters stay a thin synthetic-metrics adapter over
 // `ScrollTimeline` and the two MUST agree bit-for-bit (the unit suite pins both against this

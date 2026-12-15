@@ -4,7 +4,7 @@
 // tick it syncs the pipeline's two root-scroller timelines (one per axis) from the scene root's
 // scroller metrics, so a `scroll(<axis>)` animation samples the CURRENT offset. The full rule —
 // which node is the root scroller, what happens with no scroller, and why the borrowed pointers
-// cannot dangle — is documented here and in docs/design/animation-runtime.md section 18.
+// cannot dangle — is documented here and in docs/design/animation-runtime/ section 18.
 //
 // Root-scroller rule (the slice-2 subset): the SHALLOWEST registered scroll container under
 // the scene root — the root itself when scrollable, otherwise the scrollable candidate nearest

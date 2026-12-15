@@ -1,6 +1,7 @@
 # React core coverage: what is kept, what is proposed for V1, what stays out
 
-Status: inventory with proposals, 2026-11-20. It consolidates scattered statements
+Status: inventory with proposals, 2026-11-20; hook rows brought up to date with the compiler on
+2026-12-15 (#1794). It consolidates scattered statements
 ([`react-compat.md`](../specs/jsx-intrinsics-v1/react-compat.md) section 4,
 [ADR-036](../../decisions/ADR-036-own-jsx-frontend-and-react-like-model.md),
 [ADR-058](../../decisions/ADR-058-react-vite-port-compatibility-tiers.md),
@@ -40,10 +41,10 @@ corpus did not exercise. As written it is accepted 34.9% at the front end and 4.
 | `useRef` | accepted (checked); no `.current`; `focus()` and `blur()` as handler statements | keep | | Callback refs and `useImperativeHandle` below |
 | Custom hooks | accepted: expanded at each call site (ADR-065) | done | M | Inlined at each call site, no IR change |
 | `useMemo`, `useCallback` | safe forms accepted (ADR-066 item 1); a block-body memo of `const` locals and one `return` is folded (ADR-111 item 2) | done | S | Pure-expression memo becomes a local; setter-only callback becomes an inline handler; any other block body stays `UNSUPPORTED_API` |
-| `useReducer` | rejected (checked) | add, limited | M | A reducer as a pure function over a record with one `switch` on a literal action type; lowers to one handler per action type (ADR-058 rule 4). Needs handler control flow (section 5) and records (ADR-051) |
-| `useContext`, `createContext` | rejected | add, static | M | Lower to an IR `Environment` with a typed default and a compile-time provider tree (ADR-058 rule 4). The provider value must be a pure expression of its component's props and state |
-| `useId` | rejected | add | S | A stable id from the instance key and the call ordinal (the automation id rules of `ir-v1.md` section 3.1.1) |
-| `useLayoutEffect` | rejected | add as `useEffect` | S | There is no browser paint to order against; document that it has `useEffect` timing |
+| `useReducer` | accepted, limited form (ADR-066 item 4): `const [state, dispatch] = useReducer(reduce, initial)` | done | M | `reduce` is a module-scope pure function over a record state and a closed action union, one `switch` on `action.type` returning a record; lowers to one state cell and one handler per action type. Anything else is `TESSERA_REACT_REDUCER_FORM` |
+| `useContext`, `createContext` | accepted, static form (ADR-066 item 5, #802): module-scope `createContext<T>(default)`, `<Ctx.Provider value={...}>`, `const v = useContext(Ctx)` | done | M | Lowers to an IR `Environment` with a typed default; codegen resolves the nearest provider at compile time, else the default. An untyped `createContext` or another form is `TESSERA_REACT_CONTEXT_FORM`; a provider codegen cannot resolve statically is `TESSERA_REACT_CONTEXT_DYNAMIC` |
+| `useId` | accepted (ADR-066 item 1): `const id = useId();` | done | S | A stable string from the instance key and the call ordinal (the automation id rules of `ir-v1.md` section 3.1.1); recorded as an engine-owned environment value |
+| `useLayoutEffect` | accepted with `useEffect` timing (ADR-066 item 1) | done | S | There is no browser paint to order against; the form and dependency rules are `useEffect`'s |
 | `useSyncExternalStore` | rejected | no (use `useObservable`, `useService`) | | `docs/design/observable.md`, ADR-050; external state belongs to services |
 | `useTransition` | accepted (issue #656, ADR-067): `const [isPending, startTransition] = useTransition();`; `startTransition(() => setX(v))` marks the setter; `isPending` is a read-only bool that is true from the marked change until the resource the setter keys settles | done | M | [`pending-ui-v1.md`](../specs/pending-ui-v1.md) section 5; never aliased to "never pending". Generated base: the component's own `TransitionMark` (the `transition` engine behavior is registered for hosts that drive it by hand) |
 | `useDeferredValue` | accepted (issue #656): `const d = useDeferredValue(x);` for a `useState` name holding a bool, number or string-literal union, or a bool or number prop (#956) | done | M | The last settled value; equals `x` unless a transition of the same component is pending (no `useTransition` means never pending). Other types are `TESSERA_IR_UNSUPPORTED`; the timing is weaker than React's, [`pending-ui-v1.md`](../specs/pending-ui-v1.md) section 6 |

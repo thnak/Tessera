@@ -59,6 +59,10 @@ struct StyleNode {
     // True when this node is itself a component instance host (its `tag` is the component name).
     bool component_host = false;
     bool has_text = false;
+    // True for the root of an attached stylesheet (ADR-141 section 2): `:scope` matches it. The
+    // scene capture sets it; a hand-built view leaves it false, and `:scope` then falls back to the
+    // tree root, as it does outside any `@scope`.
+    bool scope_root = false;
     std::unique_ptr<StyleLinks> links_;
 
     [[nodiscard]] std::string_view part_text() const {

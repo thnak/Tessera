@@ -1,10 +1,11 @@
 # Element transitions v1: AnimatePresence and SharedElement
 
-Status: proposed (component library stage 2, [`component-library.md`](../design/component-library.md)
-section 8; ships after V1). It extends [`view-transitions-v1.md`](view-transitions-v1.md) (window-wide
+Status: proposed; **V1** (owner, 2026-12-15, #1794), recorded in
+[ADR-139](../../decisions/ADR-139-element-transitions.md) (component library stage 2,
+[`component-library.md`](../design/component-library.md) section 8). It extends [`view-transitions-v1.md`](view-transitions-v1.md) (window-wide
 transitions) with per-element behavior, and so supersedes the "no per-element `view-transition-name`"
 limit of that spec's section 1 and of [ADR-035](../../decisions/ADR-035-view-transitions.md)
-alternatives. A decision record (ADR) is written once the open questions of section 12 are answered.
+alternatives. The decision record is [ADR-139](../../decisions/ADR-139-element-transitions.md).
 Builds on [`animation-v1.md`](animation-v1.md), [`ir-v1.md`](ir-v1.md),
 [`component-model-v1.md`](component-model-v1.md), [`navigation-v1.md`](navigation-v1.md),
 [`accessibility-v1.md`](accessibility-v1.md) and [`automation-ids-v1.md`](automation-ids-v1.md).
@@ -383,7 +384,7 @@ All tests use a fixed step, fixed start time and the manual clock; no wall clock
 
 ## 12. Decisions
 
-Decided by the owner on 2026-11-13 (the rule: nothing that makes the framework look unfinished is
+Recorded in [ADR-139](../../decisions/ADR-139-element-transitions.md). Decided by the owner on 2026-11-13 (the rule: nothing that makes the framework look unfinished is
 deferred past V1):
 
 1. **Sibling reflow:** position FLIP (automatic in `AnimatePresence`, also for keyed reorders) and

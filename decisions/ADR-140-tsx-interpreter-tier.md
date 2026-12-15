@@ -1,0 +1,225 @@
+# ADR-140: A TSX interpreter tier: the evaluator becomes an opt-in production runtime that runs a superset of the compiled TSX subset, hosts compiled components, and serves generative UI, server widgets, plugins and hot reload under two trust profiles
+
+- Status: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the
+  in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist;
+  everything in sections 3 to 8 that goes beyond them is not implemented.
+- Date: 2026-12-15
+- Related: [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI; amended by section 9),
+  [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries; items 1 and 2 amended by
+  section 9), [ADR-082](ADR-082-add-on-packages-and-extension-api.md) (add-ons; tier 3 UI slots),
+  [ADR-012](ADR-012-static-linking.md) (static linking; no native plugin ABI),
+  [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base),
+  [ADR-050](ADR-050/README.md) (services), [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md)
+  (custom hooks), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (dormancy),
+  [ADR-090](ADR-090-no-imperative-animation-apis.md) (no imperative animation),
+  [ADR-124](ADR-124-promise-style-handler-apis.md) (promise-style handlers),
+  [`ir-v1.md`](../docs/specs/ir-v1.md) (the differential property),
+  [`jsx-subset-v1.md`](../docs/specs/jsx-subset-v1.md),
+  [`compiler-wasm.md`](../docs/design/compiler-wasm.md) section 7 (the evaluator pipeline),
+  [`genui-spike.md`](../docs/design/genui-spike.md) (measurements),
+  [`appfw-vs-gpui.md`](../docs/design/appfw-vs-gpui.md)
+- Terms: **compiled tier** = TSX lowered to IR and generated as C++. **Interpreted tier** = TSX
+  lowered to IR and run by the evaluator in the running app. **Dynamic feature** = a language or
+  library feature the interpreted tier accepts and the compiled tier does not. **Host** = the app
+  object that owns interpreted units (`GenUiHost` of ADR-122 is one). **Unit** = one interpreted
+  source with its imports, compiled to shared immutable IR.
+
+## Context
+
+Tessera compiles TSX to C++: native performance, static types, no JavaScript runtime. What a
+compiled UI cannot do is take UI that did not exist at build time: a model writing an interface
+while it answers, a server shipping a new screen without an app release, a third party adding a
+widget, a developer seeing an edit without a C++ rebuild.
+
+The parts for that exist. `src/compiler/eval` runs IR without generating C++ (the preview path
+`parse -> analyze -> lower -> evaluator -> scene` of `compiler-wasm.md` section 7), and the ADR-122
+spike (`genui-spike.md`) ran it in a native app: 0.8 to 4.9 ms from text to scene for 20 to 285
+lines, 154 of 155 `tessera-ui` components, a service broker, async effects, caches, budgets and a
+hostile-input corpus, at +6.8 MB of binary, which the owner accepted for an opt-in feature.
+
+Two things hold it back. ADR-122 decision 2 made **the compiled subset the sandbox**, so the
+evaluator may run nothing the compiled tier cannot; every gap the spike listed (object literals,
+`join`/`Math`, dynamic style, nested list templates, function values) is a subset rule, not an
+evaluator limit. And ADR-024 items 1 and 2 say there is no interpreter and no scripting runtime in
+production.
+
+The owner's direction (2026-12-15): upgrade the evaluator and **accept wider coverage than the
+compiled tier**, support as much TSX syntax, library and behavior as possible **without a
+JavaScript engine** (no compiling to JavaScript, no embedded JS VM), and treat a natively compiled
+UI that can also interpret arbitrary interactive UI as a core advantage over frameworks such as
+gpui, which have no such tier.
+
+## Decision
+
+### 0. C++ is the runtime of both tiers; TSX to C++ stays the primary path
+
+The compiled tier (TSX to IR to generated C++) is unchanged and remains how an app's own UI ships.
+The interpreted tier is not a second runtime: the evaluator is C++ inside the same process, and it
+drives the **same** C++ runtime the generated code drives — the scene graph, stylesheet engine,
+layout, animation runtime, input dispatch, renderer, services, async runtime and component model
+(lifecycle, effect order, keyed reconcile, dormancy). The only difference between the tiers is who
+issues the calls into that runtime: generated code, or the evaluator walking IR. Behavior is
+therefore shared by construction, not by imitation: a component, a style rule, an animation or a
+service behaves the same whichever tier created it, and an interpreted unit and compiled components
+live in one tree (section 4).
+
+### 1. One language, two tiers: the interpreted tier is a superset (owner decision 1)
+
+The compiled and interpreted tiers share the parser, analyzer, rules and IR. Every rule of
+`jsx-subset-v1` keeps its meaning in both tiers, and for that common part the differential property
+of `ir-v1.md` (the evaluator and the generated C++ produce the same tree) stays a test contract.
+
+The tiers differ only in **which constructs they accept**, never in what an accepted construct
+does. A **dynamic feature** is accepted by the analyzer with the unit's tier set to `interpreted`. In the
+compiled tier the same construct is a diagnostic naming the feature and saying "interpreted tier
+only" (one code family, `TESSERA_TIER_DYNAMIC_*`), never a silent difference. The IR records the
+features a unit uses (an additive `dynamicFeatures` list), so a tool can tell which tier a source
+needs. A source written for the compiled tier runs unchanged in the interpreted tier. The interpreted tier
+is a ceiling, not a fork: when a dynamic feature gains a compiled lowering, it moves into the common
+part and the differential property covers it from then on.
+
+### 2. Value model: typed, plus a dynamic JSON value (owner decision 2)
+
+TypeScript types stay checked; a unit with a type error does not run. The evaluator's `Value`
+(null, bool, int, double, string, list, record) gains:
+
+- **`unknown` / JSON values** for data from outside (a model, a service, `JSON.parse`): a tree of
+  null, bool, number, string, array and object. Reading it requires narrowing (`typeof`, `in`,
+  `Array.isArray`, a user-written type guard, or a checked cast to a declared type that fails as a
+  value, not a crash).
+- **maps** (`Record<string, T>`, `Map<K, V>`) and **tuples**.
+- **function values** (section 3).
+
+There are no classes, prototypes, `this` binding, getters/setters, `eval`, `with`, `Proxy` or
+symbols. Values are immutable or copy-on-write; there are no reference cycles, so reference counting
+is complete and no tracing collector is needed.
+
+### 3. Dynamic features accepted in the interpreted tier (owner decision 3)
+
+1. **Function values and closures:** local helper functions, arrow functions stored and passed as
+   values, render props, callbacks through props, higher-order components. A closure captures the
+   values of the render that created it, as in React; a setter it calls updates the state cell, and
+   the functional form (`setX(x => x + 1)`) reads the current value.
+2. **Dynamic components:** `<C />` where `C` is computed at run time; components declared inside a
+   unit at run time; recursive components (bounded by the depth budget).
+3. **A broad standard library:** `Array` (the ES2023 non-mutating set plus `push`/`sort` on local
+   copies), `String`, `Math`, `Number`, `JSON.parse`/`stringify`, `Object.keys`/`values`/`entries`/
+   `fromEntries`, full destructuring and spread, optional chaining, template literals, `Intl` number
+   and date formatting through the app's locale service, and `Date` over the **injected clock**
+   (deterministic under the manual clock). `Math.random` comes from a seeded source the host
+   provides.
+4. **Run-time CSS and modules:** a unit may carry stylesheet text, compiled by the same stylesheet
+   engine at load and scoped to the unit's subtree; units may `import` other units the host can
+   resolve (same origin and profile), with the import graph checked before anything runs.
+
+Still excluded in both tiers: imperative timing and animation APIs (ADR-090), DOM and browser
+globals outside the ADR-110 substitutes, `fetch` outside the network rules of ADR-124 and the
+profile (section 6), and any way to reach native code that the host did not register.
+
+### 4. Hybrid: interpreted UI instantiates compiled components (owner decision 4)
+
+The evaluator does not interpret a component that the app has compiled. A **component registry**
+maps a component name (and package version) to a compiled C++ component with a typed prop
+description generated from its TSX. An interpreted `<Button variant="primary" onClick={...} />`
+creates the compiled `Button`; props are converted at the boundary once per update (value structs,
+no per-frame conversion), and callbacks from the compiled component re-enter the evaluator as
+handler calls. The registry is generated at build time for every component the app links
+(`tessera-ui` by default) and is the allow list of the untrusted profile (section 6). Only the
+glue a unit writes is interpreted, so a generated screen built from library components runs at
+close to native speed.
+
+A component neither registered nor present as a source is an error, not a silent fallback. A unit
+may still declare its own components (section 3); those are interpreted.
+
+### 5. Engine: extend the tree-walking evaluator; a bytecode VM when measured (owner decision 7)
+
+The interpreted tier extends the existing IR evaluator. A bytecode VM is introduced only when a
+benchmark shows the evaluator over budget for real units. The threshold is recorded with the
+first measurement: handler and update cost per frame against the 120 Hz frame budget on the
+reference corpus (the spike fixtures plus model-written samples). The evaluator stays
+allocation-bounded per update and budgeted (steps, value bytes, depth: the `Evaluator::Budget` of
+the spike becomes a contract).
+
+### 6. Two trust profiles (owner decision 6)
+
+| | Untrusted (model output, third-party plugins) | Trusted (the app's own TSX: dev hot reload, signed server widgets) |
+|---|---|---|
+| Components | registry allow list, narrowable per host | every registered component and the unit's own |
+| Services | capability broker with grants, rate limits, confirmation (ADR-122 decision 5) | the app's services directly, by manifest type |
+| Network, URLs | denied unless granted per origin | the app's network policy |
+| Run-time CSS | scoped, no `@import`, no external URLs | scoped |
+| Budgets | strict (source size, nodes, depth, steps, update rate) | loose, still bounded |
+| Origin | any | the dev server, or a source whose signature verifies against a key the app ships |
+
+A unit's profile is fixed when the host loads it and never widens at run time. A failure in either
+profile is a diagnostic to the host; the previous tree stays.
+
+### 7. Hosts (owner decision 5)
+
+The interpreted tier is one runtime with four hosts, each a thin policy layer:
+
+1. **Generative UI** (`GenUiHost`, ADR-122): untrusted; streaming by keyed reconcile; sandbox
+   lifetime, compile cache and state cache as ADR-122 decisions 6, 8 and 9.
+2. **Server widgets**: trusted when signed; fetched and cached by version; a widget that fails to
+   load or verify falls back to the compiled placeholder the app declares.
+3. **Plugins and scripting**: untrusted; UI contributed into declared slots (the slot model of
+   ADR-082 section 6.1), data and actions through granted services. This is the UI half of the
+   ADR-082 tier-3 question; native code plugins stay excluded (ADR-012).
+4. **Dev hot reload**: trusted, debug builds; a changed TSX file is re-lowered and the affected
+   instances re-evaluated in the running native app, keeping state where the component's hook
+   layout is unchanged; the compiled build remains the release artifact.
+
+### 8. Opt-in and size
+
+The interpreted tier is a separate link target. An app that does not use it links none of it and
+keeps ADR-024's guarantees unchanged. The front end is trimmed for the runtime (no codegen, no
+project walk), the cost is reported by the size check, and the owner's acceptance of +6.8 MB
+(2026-12-09) is the ceiling until a measurement moves it.
+
+### 9. Amendments
+
+- **ADR-024 items 1 and 2** gain one exception: an app that opts into the interpreted tier carries
+  an IR evaluator in production. It is not a JavaScript, React or general scripting runtime: it runs
+  only TSX checked by Tessera's own front end, on Tessera's value model, inside a host's profile.
+  Apps that do not opt in are unchanged.
+- **ADR-122 decision 2** ("the subset is the first sandbox") is replaced by section 6's untrusted
+  profile over the superset of section 3; decision 7 (package resolution) is replaced by section 4
+  for compiled components; decision 10's spike is done (`genui-spike.md`). Its other decisions stand.
+
+## Consequences
+
+- Positive: one language covers native screens and run-time UI; generated, downloaded and plugin UI
+  reuse compiled components; developers get hot reload without giving up the compiled release;
+  React code that the compiled tier rejects (render props, HOCs, dynamic components) has a tier
+  where it runs.
+- Negative: two tiers accept different sets of constructs; every dynamic feature needs a precise
+  diagnostic in the compiled tier and documentation of where it runs. (Behavior is not split: both
+  tiers drive the one C++ runtime, section 0.) The evaluator becomes a
+  production runtime with a security surface (untrusted text, run-time CSS, imports) that needs
+  fuzzing, budgets and a cryptographic cache key before release.
+- Risk: the superset grows toward a JavaScript engine. Section 2's exclusions (no classes,
+  prototypes, `this`, cycles) are the line; crossing it needs a new ADR.
+
+## Alternatives considered
+
+- **Embed a JavaScript engine (QuickJS, Hermes, V8) and compile TSX to JavaScript**: rejected by the
+  owner. A second runtime and object model beside the native one, a bridge on every component
+  boundary, and none of the type checking or compiled-component reuse.
+- **Keep the interpreted tier equal to the compiled subset (ADR-122 as written)**: keeps one
+  behavior, but leaves out exactly what run-time UI needs (function values, dynamic components, JSON
+  data); rejected by the owner.
+- **A separate dynamic interpreter over the AST**: more freedom, but a second language with its own
+  rules; the shared front end and IR are what let a compiled screen and an interpreted one agree.
+- **A JSON UI spec**: rejected in ADR-122; a second catalog the model and developers must learn.
+- **A bytecode VM from the start**: unmeasured cost; the tree-walking evaluator met the spike's
+  timings, so the VM waits for a measurement that needs it.
+
+## Follow-up
+
+- Issues: #1796 tier mechanism and value model (sections 1, 2); #1797 function values and dynamic
+  components (sections 3.1, 3.2); #1798 standard library (section 3.3); #1799 run-time CSS and
+  modules (section 3.4); #1800 compiled-component registry (section 4); #1801 trust profiles and
+  the four hosts (sections 6, 7); #1802 evaluator benchmark and the bytecode threshold (section 5).
+- `jsx-subset-v1.md`: a "tiers" section listing the dynamic features and the `TESSERA_TIER_DYNAMIC_*`
+  codes; `ir-v1.md`: `dynamicFeatures`.
+- ADR-024 and ADR-122 get a status-line note pointing here.

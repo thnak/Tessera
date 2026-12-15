@@ -109,6 +109,12 @@ tessera_add_spv_c(blend_composite.frag TESSERA_BLEND_COMPOSITE_FRAG_SPV)
 # bind_storage_buffer reaches the shader on a real device. Pairs with fullscreen.vert.
 tessera_add_spv_c(storage_probe.frag TESSERA_STORAGE_PROBE_FRAG_SPV)
 
+# Draw-3D probe (RHI 1.28, ADR-099 slice 3): a per-vertex-colour mesh program proving indexed
+# draws, depth order and culling on a real device; embedded by draw3d_probe_pipeline_desc(),
+# beside the storage probe it precedents.
+tessera_add_spv_c(draw3d_probe.vert TESSERA_DRAW3D_PROBE_VERT_SPV)
+tessera_add_spv_c(draw3d_probe.frag TESSERA_DRAW3D_PROBE_FRAG_SPV)
+
 # GPU path rasterizer (ADR-071, issue #683): one compute source, four passes selected by a define
 # (clear, stroke expansion, bin, fine). Compiled here so the manifest check and glslc validate it in
 # every Vulkan build; embedded by path_raster_pipeline_desc().
@@ -134,6 +140,7 @@ add_custom_target(tessera_batched2d_shaders
             ${TESSERA_GLASS_BLUR_FRAG_SPV}
             ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
             ${TESSERA_STORAGE_PROBE_FRAG_SPV}
+            ${TESSERA_DRAW3D_PROBE_VERT_SPV} ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
             ${TESSERA_PATH_RASTER_SPV})
 
 set(TESSERA_VULKAN_RHI_SOURCES
@@ -143,9 +150,11 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/vulkan_device_recovery.cpp
     src/vulkan_descriptor_pool.cpp
     src/vulkan_instance.cpp
+    src/vulkan_device_teardown.cpp
     src/vulkan_timestamp_probe.cpp
     src/vulkan_resources.cpp
     src/vulkan_command_list.cpp
+    src/vulkan_command_submit.cpp
     src/vulkan_command_list_copy.cpp
     src/vulkan_sampled_target.cpp
     src/vulkan_command_resources.cpp
@@ -157,12 +166,14 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/vulkan_buffer_texture_copy.cpp
     src/vulkan_mipmaps.cpp
     src/vulkan_pipeline.cpp
+    src/vulkan_draw3d.cpp
     src/vulkan_validation.cpp
     src/vma_impl.cpp
     src/batched2d_pipeline.cpp
     src/glass_blur_pipeline.cpp
     src/blend_composite_pipeline.cpp
     src/storage_probe_pipeline.cpp
+    src/draw3d_probe_pipeline.cpp
     src/path_raster_pipeline.cpp
     ${TESSERA_PATH_RASTER_SPV}
     ${TESSERA_BATCHED2D_VERT_SPV}
@@ -172,6 +183,8 @@ set(TESSERA_VULKAN_RHI_SOURCES
     ${TESSERA_BATCHED2D_ARRAY_FRAG_SPV}
     ${TESSERA_VERT_SPV}
     ${TESSERA_GLASS_BLUR_FRAG_SPV}
+    ${TESSERA_DRAW3D_PROBE_VERT_SPV}
+    ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
     ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
     ${TESSERA_STORAGE_PROBE_FRAG_SPV}
     ${PROJECT_SOURCE_DIR}/third_party/volk/volk.c)

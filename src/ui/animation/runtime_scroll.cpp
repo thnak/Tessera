@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 // The scroll-timeline time source of the animation runtime (issue #1721, docs/design/
-// animation-runtime.md section 18): how a bound `ScrollTimeline`'s progress becomes the entry's
+// animation-runtime/ section 18): how a bound `ScrollTimeline`'s progress becomes the entry's
 // elapsed time. Split out of runtime_tick.cpp, which sits at its line limit, the same split
 // runtime_events.cpp took for the event half. The tick half (advance, finish, wake) lives in
 // runtime_tick.cpp and calls `derive_scroll_elapsed` once per bound entry per tick.

@@ -1,7 +1,9 @@
 # Media components v1: Video and AudioPlayer
 
 Status: proposed (component library stage 5, [`component-library.md`](../design/component-library.md)
-section 8; ships after V1). Builds on the ownership table and `MediaService` contract of
+section 8; planned after V1, but [ADR-138](../../decisions/ADR-138-media-engine.md), Accepted
+2026-12-15, moves these components into V1 and supersedes decision 2: HLS and DASH with ABR are in
+V1). Builds on the ownership table and `MediaService` contract of
 [`media-and-export.md`](../design/media-and-export.md) section 6.1, on
 [`custom-elements-v1.md`](custom-elements-v1.md) (the video surface),
 [`resource-lifecycle-v1.md`](resource-lifecycle-v1.md) and
@@ -24,9 +26,11 @@ Goals:
   `MediaService`; no decoder, audio device or OS handle is visible to application code.
 - Static UI still idles: a paused or hidden player causes zero presents and no decode.
 - Deterministic tests with a fake decoder and the manual clock.
+- Adaptive streaming (HLS, DASH) and live streams through the ADR-138 streaming engine, with
+  quality, audio-rendition, rate and live controls in the library chrome (decisions 6 to 13).
 
-Non-goals (not in this spec): DRM, adaptive streaming (HLS, DASH), live capture (camera,
-microphone, screen recording), editing, picture-in-picture, casting. Each needs its own spec.
+Non-goals (not in this spec): DRM, live capture (camera, microphone, screen recording), editing,
+picture-in-picture, casting. Each needs its own spec.
 
 ## 2. Components
 
@@ -43,13 +47,15 @@ custom element rules; after device loss the surface shows the poster until the n
 
 | Prop | Type | Default | Notes |
 |---|---|---|---|
-| `src` | `MediaSource` (asset id, file path, or `https` URL) | required | A URL goes through the network stack of [`networking-v1.md`](networking-v1.md) |
+| `sources` | list of `{src, type}` | required (or `src`) | Tried in order with fallback (#1301); `type` may carry codecs. `src` is shorthand for one source. A `src` is an asset id, a file path, or an `https` URL through the network stack of [`networking-v1.md`](networking-v1.md) |
 | `playing` / `defaultPlaying` | bool | `false` | Controlled / uncontrolled pair; never both |
 | `position` / `defaultPosition` | seconds | `0` | Same pair rule; controlled position seeks on change |
 | `volume`, `muted` | `0..1`, bool | `1`, `false` | |
 | `loop` | bool | `false` | |
 | `rate` | number | `1` | Allowed `0.5..2`; audio pitch is kept |
-| `preload` | `none`, `metadata`, `auto` | `metadata` | `none` opens the handle on first play |
+| `preload` | `none`, `metadata`, `auto` | `metadata` | A hint; section 3.1 |
+| `quality` | `"auto"` or a variant id | `"auto"` | Adaptive sources only. `"auto"` is ABR; a variant id pins ABR to that variant. Ignored for a progressive source |
+| `audioTrack` | rendition id | the manifest default | Adaptive sources with more than one audio rendition |
 | `fit` | `contain`, `cover`, `fill` | `contain` | `Video` only |
 | `poster` | image source | none | Shown before the first frame and after device loss |
 | `controls` | bool | `true` | Library chrome built from parts (below); `false` for custom controls |
@@ -59,14 +65,49 @@ custom element rules; after device loss the surface shows the poster until the n
 starts by itself; set `muted` first (the same rule as browsers) so a screen never makes sound
 without user intent ([`media-and-export.md`](../design/media-and-export.md) audio focus rule).
 
+### 3.1 Preload
+
+`preload` is a hint (decision 7). The modes:
+
+| `preload` | Progressive file | HLS/DASH | Decoder | Under pressure |
+|---|---|---|---|---|
+| `none` | not opened, no network | nothing fetched | not created | — |
+| `metadata` | container header read, then `onReady` | manifest plus the init segment of the first variant; no media segment | **not created**, so no hardware decoder slot is held; the poster is shown | — |
+| `auto` | prefetch up to the buffer goal | also the first media segments | created; the first frame is decoded and shown instead of the poster | the prefetch is reclaimable (P2, [heavy-memory-v1](heavy-memory-v1.md) section 7) and may be trimmed back to the `metadata` state |
+
+The resource governor (ADR-138 section 9) may lower `auto` to `metadata` when the player is hidden,
+when resources are short, or when the concurrent-decoder limit is reached; each downgrade emits one
+diagnostic naming the player and the reason. `play()` always opens whatever is still missing.
+
+### 3.2 HTML attribute mapping
+
+`<video>` and `<audio>`, with `<source src type>` children, lower onto these components (#1301):
+
+| Attribute | Lowers to |
+|---|---|
+| `src`, `<source>` | `sources` |
+| `controls`, `loop`, `muted`, `poster`, `preload` | the prop of the same name |
+| `defaultMuted` | uncontrolled `muted` |
+| `currentTime` | `position` |
+| `width`, `height` | layout size |
+| `autoplay` | `playing`, only together with `muted`; otherwise a diagnostic |
+| `playsInline`, `crossorigin`, `controlslist`, `disablePictureInPicture`, `disableRemotePlayback` | ignored, one build-time diagnostic each (decision 12) |
+| `<track>` | deferred (decision 3) |
+
 ## 4. Events
 
 | Event | Payload | Rule |
 |---|---|---|
-| `onReady` | `{duration, width, height}` | Once per `src` |
+| `onReady` | `{duration, width, height, isLive, qualities, audioTracks}` | Once per opened source. `duration` is infinite for a live source; `qualities` and `audioTracks` are empty for a progressive one |
 | `onPlayingChange` | `{playing}` | Includes platform interruptions (audio focus loss) |
-| `onTimeUpdate` | `{position, duration, buffered}` | At most 4 per second, and not at all while paused |
-| `onBuffering` | `{buffering}` | |
+| `onTimeUpdate` | `{position, duration, buffered, seekable, liveLatency}` | At most 4 per second, and not at all while paused. `liveLatency` is the distance behind the live edge, absent for a non-live source |
+| `onBuffering` | `{buffering}` | Playback waits for data |
+| `onStalled` | `{stalled}` | The network made no progress past a threshold; distinct from `onBuffering`, which can be true while data still flows |
+| `onProgress` | `{buffered}` | Download progress; at most 4 per second |
+| `onSeeking` / `onSeeked` | `{position}` | Start and end of one seek, from a prop, the ref or the chrome |
+| `onRateChange` | `{rate}` | Includes changes from the chrome |
+| `onQualityChange` | `{quality, variant}` | `quality` is the requested value, `variant` the one ABR is playing |
+| `onAudioTrackChange` | `{audioTrack}` | |
 | `onEnded` | none | Not fired when `loop` is true |
 | `onVolumeChange` | `{volume, muted}` | |
 | `onError` | `MediaError` | Section 7 |
@@ -100,7 +141,9 @@ an explicit error state with a retry button, not a blank surface.
 
 Parts ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-language.md)):
 `surface`, `poster`, `controls`, `play-button`, `seek-bar`, `seek-thumb`, `time`, `volume`,
-`fullscreen-button`, `error`. Part names are public API.
+`fullscreen-button`, `error`, `rate-menu`, `quality-menu`, `audio-track-menu`, `live-button`,
+`live-latency`. Part names are public API. The quality and audio-track menus are shown only when the
+source offers more than one choice; the live parts only for a live source.
 
 - The component has role `group` with the `label`; the controls follow the toggle/slider
   accessibility contract (`play-button` is a toggle, `seek-bar` is a slider with value text such as
@@ -111,6 +154,16 @@ Parts ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-lan
   visible while focus is inside them.
 - Captions: text tracks are deferred (decision 3); until then the app draws
   captions as ordinary `Text` over the surface.
+- Menus (`rate-menu` with 0.5, 0.75, 1, 1.25, 1.5 and 2; `quality-menu` with "Auto" first;
+  `audio-track-menu`) follow the menu accessibility contract and announce the selected item.
+
+### 8.1 Live streams
+
+For a live source, `duration` is infinite and the `seek-bar` spans the live window (`seekable`), not
+zero to duration. `live-latency` shows how far playback is behind the live edge, and `live-button`
+seeks to the edge (it reads as pressed while playback is at the edge). Pausing a live stream keeps
+the position inside the window until the window moves past it; playback then resumes at the oldest
+available point with one `onSeeked`. `loop` and `onEnded` do not apply to a live source.
 
 ## 9. Testing
 
@@ -121,6 +174,11 @@ Parts ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-lan
 - Golden: `Video` with the fake decoder emitting a fixed test pattern per frame index; default,
   dark and high-contrast themes, with and without controls.
 - Power: a paused player records zero presents over N idle ticks.
+- Preload: per mode against the fake provider (no decoder created for `metadata`); the governor
+  downgrade from `auto` with its diagnostic.
+- Streaming: quality pin and unpin, audio-rendition switch, the live window seek and return to the
+  live edge, each with its event; `onStalled` against a scripted network that stops progressing.
+- Lowering: one diagnostic per ignored HTML attribute (section 3.2).
 
 ## 10. Decisions
 
@@ -129,11 +187,25 @@ Decided by the owner on 2026-11-13:
 1. **Codecs.** Guaranteed on Windows, macOS, iOS and Android: MP4 with H.264 video, AAC audio and
    MP3, decoded by the platform. WebM, VP9 and Opus work where the platform decodes them. Linux is
    best effort through the optional GStreamer service; the app must handle `unsupported_format`.
-2. **Adaptive streaming** is not in the first release. HLS through the platform decoder is the
-   first candidate for a later one; DASH after that.
+2. ~~**Adaptive streaming** is not in the first release.~~ Superseded by
+   [ADR-138](../../decisions/ADR-138-media-engine.md) section 5 (2026-12-15): HLS and DASH with ABR
+   are in V1, through the Tessera streaming engine.
 3. **Text tracks** (a WebVTT subset, mapped to accessibility) come in a later release; until then
    the app draws captions as `Text`.
 4. **Fullscreen** reuses the window fullscreen operation of
    [`window-chrome-v1.md`](window-chrome-v1.md); `Video` has no fullscreen logic of its own.
 5. **Web target:** `Video` uses an `HTMLVideoElement` imported as a WebGPU external texture, with
    the same props and events as native.
+
+Decided by the owner on 2026-12-15 (#1793):
+
+6. **`preload="metadata"` creates no decoder**; the poster stays until play (section 3.1).
+7. **`preload` is a hint**: the governor may lower `auto` to `metadata`, with a diagnostic.
+8. **Quality** is the `quality` prop, `onQualityChange` and a `quality-menu` part.
+9. **Live** is fully supported in the chrome: live-window seek bar, `live-button`, `live-latency`
+   (section 8.1).
+10. **Audio renditions** are the `audioTrack` prop, `onAudioTrackChange` and an `audio-track-menu`
+    part.
+11. **New events**: `onSeeking`/`onSeeked`, `onRateChange`, `onProgress`, `onStalled`.
+12. **HTML attributes without a native meaning** are ignored with one build-time diagnostic each.
+13. **Rate** has a `rate-menu` part in the chrome.
