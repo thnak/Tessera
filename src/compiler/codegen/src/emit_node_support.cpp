@@ -102,6 +102,11 @@ bool reads_prop(const ir::Expr& expr) {
     if (expr.kind == ir::ExprKind::Ref && expr.id.starts_with("prop::")) {
         return true;
     }
+    // ADR-066 item 3: a spread update's base is a ref id, not an operand: `{ ...props.size, w: 1 }`
+    // reads the prop, so the state re-seeds from it exactly as a written `props.size` would.
+    if (expr.kind == ir::ExprKind::RecordUpdate && expr.id.starts_with("prop::")) {
+        return true;
+    }
     for (const ir::ExprPtr& operand : expr.operands) {
         if (operand && reads_prop(*operand)) {
             return true;

@@ -102,6 +102,69 @@ bool records() {
     ok = expect(different.has_value() && !eval::identical(*value, *different),
                 "a different field value is not identical") &&
          ok;
+
+    // `{ ...a, nested: { ...a.nested, x: 1 } }`: an inner record update evaluates first and
+    // replaces the member while every other member keeps its value and order.
+    ir::RecordField ix{"x", lit(0)};
+    ir::RecordField iy{"y", lit(2)};
+    std::vector<ir::RecordField> inner_fields;
+    inner_fields.push_back(std::move(ix));
+    inner_fields.push_back(std::move(iy));
+    eval::Scope nested_scope;
+    auto outer_record = [&] {
+        std::vector<ir::RecordField> outer;
+        ir::RecordField nested{"nested", ir::make_record("Inner", std::move(inner_fields))};
+        ir::RecordField z{"z", lit(5)};
+        outer.push_back(std::move(nested));
+        outer.push_back(std::move(z));
+        return ir::make_record("Outer", std::move(outer));
+    }();
+    nested_scope["state::a"] = *evaluator.evaluate(*outer_record, nested_scope);
+    ir::RecordField wx{"x", lit(1)};
+    std::vector<ir::RecordField> written_inner;
+    written_inner.push_back(std::move(wx));
+    ir::RecordField nested_update{
+        "nested", ir::make_record_update("Inner", "state::a.nested", std::move(written_inner))};
+    std::vector<ir::RecordField> written_outer;
+    written_outer.push_back(std::move(nested_update));
+    const auto nested_result = evaluator.evaluate(
+        *ir::make_record_update("Outer", "state::a", std::move(written_outer)), nested_scope);
+    ok = expect(nested_result.has_value(), "a nested record update evaluates") && ok;
+    if (nested_result) {
+        const eval::Record* outer_record = nested_result->as_record();
+        ok = expect(outer_record != nullptr, "the outer value is a record") && ok;
+        if (outer_record != nullptr) {
+            ok = expect(outer_record->fields.size() == 2, "both outer members are present") && ok;
+            const eval::Value* nested_value = outer_record->find("nested");
+            const eval::Record* inner_record =
+                nested_value != nullptr ? nested_value->as_record() : nullptr;
+            ok = expect(inner_record != nullptr, "the nested member is a record") && ok;
+            if (inner_record != nullptr) {
+                const eval::Value* x = inner_record->find("x");
+                const eval::Value* y = inner_record->find("y");
+                ok = expect(x != nullptr && x->as_int() != nullptr && *x->as_int() == 1,
+                            "the written nested field is replaced") &&
+                     ok;
+                ok = expect(y != nullptr && y->as_int() != nullptr && *y->as_int() == 2,
+                            "the untouched nested field is kept") &&
+                     ok;
+            }
+            const eval::Value* z = outer_record->find("z");
+            ok = expect(z != nullptr && z->as_int() != nullptr && *z->as_int() == 5,
+                        "the untouched outer member is kept") &&
+                 ok;
+        }
+    }
+
+    // A record update whose base is not a record is a named type error, never a silent skip.
+    ir::RecordField bad{"w", lit(1)};
+    std::vector<ir::RecordField> bad_fields;
+    bad_fields.push_back(std::move(bad));
+    eval::Scope bad_scope;
+    bad_scope["state::n"] = eval::Value::of_int(3);
+    const auto bad_result = evaluator.evaluate(
+        *ir::make_record_update("Size", "state::n", std::move(bad_fields)), bad_scope);
+    ok = expect(!bad_result.has_value(), "a non-record base is rejected") && ok;
     return ok;
 }
 
