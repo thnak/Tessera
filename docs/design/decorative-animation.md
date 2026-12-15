@@ -4,7 +4,7 @@
   flag, the ambient gate and the wake bounds are not.
 - Related: [ADR-019](../../decisions/ADR-019-power-aware-runtime.md) (power-aware defaults, adaptive
   quality), [ADR-034](../../decisions/ADR-034-interaction-and-overscroll-animation.md) (interaction
-  animation), [`animation.md`](animation.md), [`animation-runtime.md`](animation-runtime.md),
+  animation), [`animation.md`](animation.md), [`animation-runtime/`](animation-runtime/README.md),
   [`performance.md`](performance.md) section 6 (the adaptive-quality ladder),
   [`activity-and-idle.md`](activity-and-idle.md) (the deadline that triggers ambient motion),
   [`dirty-rendering.md`](dirty-rendering.md) (damage and full-redraw fallback).

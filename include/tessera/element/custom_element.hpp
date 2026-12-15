@@ -93,6 +93,18 @@ public:
     // Element-local picking refinement for 3D/sub-targets (section 8); 0 = the element itself.
     virtual std::uint32_t hit_test_part(float local_x, float local_y) const;
 
+    // Render this element into the context's offscreen target (section 6, slice 5 as built):
+    // appended LAST so the generated-registry ABI never shifts (slice-1 promise). The host
+    // drives it from `ElementSceneHost::render_tick` (pre-paint, UI thread in this engine —
+    // the "render thread" of spec §5.1 is the thread that records the offscreen pass here).
+    // Record GPU commands only; no UI mutation: calling back into bridge/host mutation
+    // (`update`, `resize`, `detach`) is refused with `TESSERA_ELEMENT_RENDER_REENTRANT`
+    // and counted, without disabling the element. `request_render` on the context is the
+    // idempotent exception (it only sets the entry's render-needed flag). A throw becomes
+    // `TESSERA_ELEMENT_EXCEPTION` and disables the element, like every virtual boundary.
+    [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
+    on_render(CustomElementRenderContext& context) = 0;
+
 protected:
     friend class ElementHost;
 

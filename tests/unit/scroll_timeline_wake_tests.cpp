@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Issue #1721, slice 1 (continued): the wake and retained-allocation behaviour of a
-// scroll-timeline-bound animation runtime entry (docs/design/animation-runtime.md section 18):
+// scroll-timeline-bound animation runtime entry (docs/design/animation-runtime/ section 18):
 // the wake rule (a settled offset lets the pacer idle, a time-driven sibling keeps the loop
 // awake), play-state winning over progress while paused, the unusable-`dt` wake, and a
 // 0-allocation retained scrub tick. The global operator new/delete pair is replaced (the repo's

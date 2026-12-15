@@ -2258,6 +2258,37 @@ target_link_libraries(supports_tests PRIVATE tessera_style)
 
 add_test(NAME supports COMMAND supports_tests)
 
+# `@import` inlined at build time (ADR-141 section 1, issue #1804).
+add_executable(css_import_tests
+    css_import_tests.cpp)
+
+target_link_libraries(css_import_tests PRIVATE tessera_style)
+
+add_test(NAME css_import COMMAND css_import_tests)
+
+# `:scope` and the prelude-less `@scope { }` (ADR-141 section 2, issue #1805).
+add_executable(scope_pseudo_tests
+    scope_pseudo_tests.cpp)
+
+target_link_libraries(scope_pseudo_tests PRIVATE tessera_style)
+
+add_test(NAME scope_pseudo COMMAND scope_pseudo_tests)
+
+# Attached stylesheets (ADR-141 section 2, issue #1805).
+add_executable(scene_style_attach_tests
+    scene_style_attach_tests.cpp)
+
+target_link_libraries(scene_style_attach_tests PRIVATE tessera_style)
+
+add_test(NAME scene_style_attach COMMAND scene_style_attach_tests)
+
+add_executable(app_host_attached_sheet_tests
+    app_host_attached_sheet_tests.cpp)
+
+target_link_libraries(app_host_attached_sheet_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_host_attached_sheet COMMAND app_host_attached_sheet_tests)
+
 add_executable(color_tests
     color_tests.cpp)
 
@@ -6107,6 +6138,7 @@ add_executable(codegen_locales_emit_tests
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
@@ -6302,6 +6334,7 @@ add_executable(project_hardening_tests
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp

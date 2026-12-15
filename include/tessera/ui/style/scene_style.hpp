@@ -65,6 +65,24 @@ public:
     // Returns nullptr when `node` is not part of the captured tree.
     [[nodiscard]] const StyleNode* view(const Node& node);
 
+    // Attaches `sheet` to the subtree rooted at `root` (ADR-141 section 2): its rules behave as if
+    // wrapped in `@scope (<root>)` and sort after the global sheet's, with the nearer attachment
+    // winning a tie. The root's view is flagged for `:scope`. Only that subtree restyles; every
+    // other node keeps its memoised style. `root` must outlive the attachment: the host detaches
+    // before it destroys the node. Ignored for a node outside the captured tree. `restyle = false`
+    // only records the attachment: the caller marks `Dirty::Style` on the root and the frame's
+    // restyle round does the work, so the layout-unchanged gate sees the change (a restyle done
+    // here would run before that round starts its record).
+    void attach_sheet(const Node& root, std::shared_ptr<const CompiledStyleSheet> sheet,
+                      bool restyle = true);
+    // Removes `sheet` from `root` (every sheet attached there when `sheet` is null) and restyles
+    // that subtree.
+    void detach_sheet(const Node& root, const CompiledStyleSheet* sheet = nullptr,
+                      bool restyle = true);
+    [[nodiscard]] std::size_t attached_sheet_count() const {
+        return attachments_.size();
+    }
+
     // Computes the style for `node` from `sheet`, cascading through its captured ancestors. Nodes
     // outside the captured tree resolve to the registry's initial style.
     [[nodiscard]] ComputedStyle compute(const CompiledStyleSheet& sheet, const Node& node,
@@ -226,6 +244,17 @@ private:
         counters_valid_ = false;
         counter_snapshots_.clear();
     }
+
+    struct Attachment {
+        const Node* root = nullptr;
+        std::shared_ptr<const CompiledStyleSheet> sheet;
+    };
+    // The sheets attached to subtrees, in attach order. Empty for almost every tree, which keeps
+    // the global path a single branch.
+    std::vector<Attachment> attachments_;
+    [[nodiscard]] bool is_attachment_root(const Node& node) const;
+    // The attached sheets that apply to `node`, outermost root first; empty when none.
+    [[nodiscard]] std::vector<const CompiledStyleSheet*> attached_for(const Node& node) const;
 
     bool memo_active_ = false;
     // Computed styles (inline declarations included) and container chains, one slot per `entries_`

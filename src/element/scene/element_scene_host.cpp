@@ -120,12 +120,19 @@ ElementSceneHost::update(ui::Node& node, const PropertyBag& props, const FrameIn
     if (entry == nullptr) {
         return std::unexpected(no_element("update"));
     }
+    ui::boundary::Error reentrant;
+    if (refuse_if_rendering(*entry, "update", reentrant)) {
+        return std::unexpected(reentrant);
+    }
     auto result = entry->host->update(props, logical_extent(node), frame.scale, node.rendered(),
                                       focused(node), frame);
     if (result) {
         // The input frame source (spec §8): forwarded events carry the frame of the last
         // successful update on this entry. The bridge owns no clock.
         entry->frame = frame;
+        // A prop/layout change re-arms the onDemand render (slice 5): the next render_tick
+        // re-renders, consuming the flag.
+        entry->needs_render = true;
         damage(node);
     }
     return result;
@@ -136,6 +143,10 @@ std::expected<void, ui::boundary::Error> ElementSceneHost::resize(ui::Node& node
     if (entry == nullptr) {
         return std::unexpected(no_element("resize"));
     }
+    ui::boundary::Error reentrant;
+    if (refuse_if_rendering(*entry, "resize", reentrant)) {
+        return std::unexpected(reentrant);
+    }
     const rendering::rhi::Extent2D pixels = pixel_extent(logical_extent(node), scale);
     if (entry->has_pixel_size && entry->last_pixel_size.width == pixels.width &&
         entry->last_pixel_size.height == pixels.height) {
@@ -145,6 +156,9 @@ std::expected<void, ui::boundary::Error> ElementSceneHost::resize(ui::Node& node
     if (result) {
         entry->last_pixel_size = pixels;
         entry->has_pixel_size = true;
+        // A pixel-extent change re-arms the onDemand render (the next tick recreates the
+        // target at the new extent).
+        entry->needs_render = true;
         damage(node);
     }
     return result;
@@ -155,6 +169,10 @@ std::expected<void, ui::boundary::Error> ElementSceneHost::detach(ui::Node& node
                                     [&node](const Entry& entry) { return entry.node == &node; });
     if (found == entries_.end()) {
         return {}; // idempotent: nothing hosted, nothing to detach
+    }
+    ui::boundary::Error reentrant;
+    if (refuse_if_rendering(*found, "detach", reentrant)) {
+        return std::unexpected(reentrant);
     }
     if (thunk_depth_ > 0) {
         // Mid-thunk detach (a sink detaching its own node): erasing the entry would free the
@@ -177,10 +195,13 @@ std::expected<void, ui::boundary::Error> ElementSceneHost::detach(ui::Node& node
 std::expected<void, ui::boundary::Error>
 ElementSceneHost::detach_entry(std::vector<Entry>::iterator found) {
     // Our bindings and any queued requests leave with the entry (the erase drops the queue);
-    // user bindings on the same node are never the context-checked removals' targets. The
-    // entry's token is retired with the entry: outside a thunk no binding loop can hold it,
-    // and mid-thunk detaches never reach here (they defer above).
+    // the render state leaves with it too (a synchronous submit already completed, so no
+    // frame in flight reads the target — the spec §9 retirement, inline). User bindings on
+    // the same node are never the context-checked removals' targets. The entry's token is
+    // retired with the entry: outside a thunk no binding loop can hold it, and mid-thunk
+    // detaches never reach here (they defer above).
     remove_input_forwarding(*found);
+    drop_render_state(*found);
     auto result = found->host->detach();
     damage(*found->node);
     entries_.erase(found);

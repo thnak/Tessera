@@ -16,7 +16,7 @@ bool is_supported_pseudo_class(std::string_view name) {
     return name == "hover" || name == "active" || name == "focus" || name == "focus-visible" ||
            name == "focus-within" || name == "disabled" || name == "enabled" || name == "checked" ||
            name == "required" || name == "optional" || name == "visited" || name == "root" ||
-           name == "empty" || name == "first-child" || name == "last-child" ||
+           name == "scope" || name == "empty" || name == "first-child" || name == "last-child" ||
            name == "only-child" || name == "first-of-type" || name == "last-of-type" ||
            name == "nth-child" || name == "nth-last-child" || name == "not" || name == "is" ||
            name == "where" ||

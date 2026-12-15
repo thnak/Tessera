@@ -4,6 +4,7 @@
 
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/container_query.hpp"
+#include "tessera/ui/style/css_import.hpp"
 #include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 #include "tessera/ui/style/media_query.hpp"
@@ -125,5 +126,20 @@ PreparedStyleSheet prepare_stylesheet(const StyleSheet& sheet,
                                       const PropertyRegistry& registry = PropertyRegistry{});
 PreparedStyleSheet prepare_stylesheet(std::string_view source,
                                       const PropertyRegistry& registry = PropertyRegistry{});
+
+// How a prepare call resolves `@import` (ADR-141 section 1). With no resolver an `@import` is an
+// `ImportError` diagnostic, never a silent drop. `root_id` names the sheet being prepared so a
+// file that imports it back is a cycle; leave it empty when the text has no file identity.
+struct PrepareOptions {
+    ImportResolver resolver;
+    std::string root_id;
+};
+
+// Inlines every `@import` at its position, wrapped in the `layer(...)`, `supports(...)` and media
+// conditions it carries, so the result is what a hand-inlined sheet would prepare to. A file
+// imported twice is inlined once, at its first position. `source_hash` covers the root text and
+// every inlined file. Items from an imported file keep that file's offsets.
+PreparedStyleSheet prepare_stylesheet(std::string_view source, const PropertyRegistry& registry,
+                                      const PrepareOptions& options);
 
 } // namespace tessera::ui::style

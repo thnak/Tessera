@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
     fs::remove_all(work, ignored);
     fs::create_directories(work);
     if (!fs::is_regular_file(executable, ignored)) {
-        tessera::testing::err() << "mcp_process: no server at " << executable << "\n";
+        tessera::testing::err() << "mcp_process: no server at " << executable.string() << "\n";
         return 2;
     }
 

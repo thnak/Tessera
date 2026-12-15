@@ -78,6 +78,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/boundary/error.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
 #include <cstddef>
@@ -93,9 +94,25 @@ class InputRouter;
 struct Event;
 } // namespace tessera::ui
 
+namespace tessera::ui::paint {
+class NodePaintHook;
+class PaintSink;
+} // namespace tessera::ui::paint
+
+namespace tessera::rendering::rhi {
+class Device;
+class RenderTarget;
+class Texture;
+} // namespace tessera::rendering::rhi
+
 namespace tessera::element {
 
-class ElementSceneHost final {
+// Slice-5 render error codes (spec section 12): mutating the bridge from inside `on_render`
+// is a deterministic contract violation, not an element failure — the route refuses and counts,
+// without disabling the element.
+inline constexpr std::string_view kRenderReentrantCode = "TESSERA_ELEMENT_RENDER_REENTRANT";
+
+class ElementSceneHost final : public ui::paint::NodePaintHook {
 public:
     ElementSceneHost() = default;
     ElementSceneHost(const ElementSceneHost&) = delete;
@@ -252,6 +269,76 @@ public:
     // detach takes effect at completion, not at request time).
     void complete_pending_detaches();
 
+    // --- Slice 5: offscreen rendering --------------------------------------------
+    //
+    // The borrowed render device (spec sections 6-7). Borrowed by pointer, exactly like the
+    // borrowed `InputRouter`: the mounting code sets it once (before the first registration
+    // that renders) and must clear it - or destroy this host - before the device dies. Null
+    // means "no renderer": `render_tick` renders nothing (entries keep their last texture,
+    // if any) and paint composites only what already exists; target creation, and therefore
+    // every first paint of an element, needs a device.
+    void set_render_device(rendering::rhi::Device* device) noexcept {
+        render_device_ = device;
+    }
+    [[nodiscard]] rendering::rhi::Device* render_device() noexcept {
+        return render_device_;
+    }
+    [[nodiscard]] const rendering::rhi::Device* render_device() const noexcept {
+        return render_device_;
+    }
+
+    // Renders every entry that needs it (spec §§6-7): called once per frame BEFORE the paint
+    // pass that composites the result (the `ChartSurfaceHost::tick(dt, device)` slot - same
+    // borrowed-device discipline). For each hosted, visible, unparked, non-disabled entry:
+    // ensures the offscreen target (recreate on pixel-extent change, after clamping into
+    // `maxPixelSize`, or after device loss), drives `ElementHost::render` on the bridge's own
+    // command list (begin pass → `on_render` → end pass → `copy_target_to_buffer` → sync
+    // `submit()` → readback → `Texture::write` for the composite), then marks the node
+    // paint+render dirty through the one choke point (like the other routes) so THIS frame's
+    // paint composites the fresh pixels.
+    //
+    // onDemand (default): renders an entry only when its render-needed flag is set -
+    // register/update/resize set it, `request_render(node)` sets it, a successful render
+    // consumes it. `continuous`: renders every call while the entry is visible and active,
+    // and stops the moment it is hidden or parked (no self-wake: the caller owns the frame
+    // loop, exactly like the chart tick; the bridge never requests frames itself).
+    // No device → renders nothing. A node with no entry is not an error (renders nothing).
+    // Paint-cache replays never reach the hook, so "render on hook invoke" would double-render:
+    // this explicit tick is why the cache stays correct (see §7 below).
+    void render_tick(rendering::rhi::Device& device);
+
+    // Marks the entry's render-needed flag without touching props (spec §5.1 `onDemand` mode):
+    // the element calls the context's `request_render()` after internal state changes and the
+    // next `render_tick` re-renders. Idempotent and safe from inside `on_render` (the only
+    // bridge/host call allowed there). No entry → `TESSERA_ELEMENT_SCENE_NO_ELEMENT`.
+    [[nodiscard]] std::expected<void, ui::boundary::Error> request_render(ui::Node& node);
+
+    // Whether the entry has a composite-ready upload texture (a successful render since the
+    // last target loss). `false` for a plain node. Paint composites only when true; on error
+    // the hook paints the deterministic placeholder instead (§12, below).
+    [[nodiscard]] bool has_composite(const ui::Node& node) const noexcept;
+    // How many times a render of this entry fell back to the placeholder (target, render or
+    // device failure — spec §12 counting). Zero for a plain node.
+    [[nodiscard]] std::uint64_t render_fallbacks(const ui::Node& node) const noexcept;
+    // How many times the entry's target was clamped into `maxPixelSize` (hostile/oversize
+    // geometry — spec §7.1 cap). Zero for a plain node.
+    [[nodiscard]] std::uint64_t render_clamps(const ui::Node& node) const noexcept;
+    // How many times a bridge route was refused for running inside `on_render`
+    // (`TESSERA_ELEMENT_RENDER_REENTRANT` — the contract-violation counter). Zero when clean.
+    [[nodiscard]] std::uint64_t render_reentrants(const ui::Node& node) const noexcept;
+
+    // `paint::NodePaintHook` (spec §7.1, pure composite): for a hosted node with a
+    // composite-ready texture, emits ONE `TextureDraw` quad over the border box (mirroring
+    // CanvasHost mode (b): rect = box, full uv, tint alpha = clamped node opacity). For a
+    // hosted node whose entry is disabled-with-error, lost its device, or never rendered
+    // (no device at first paint), emits the deterministic fallback: a 2x2 magenta/black
+    // checker over the border box via `fill_rect` (existing sink op, no new PaintOp —
+    // spec §12 "its appearance ... [is] not specified"; THIS slice specifies magenta/black).
+    // Plain nodes, parked nodes, zero-size boxes and invisible nodes paint nothing — like
+    // every other route, paint allocations stay with the caller's sink.
+    void paint_node_content(const ui::Node& node, const rendering::rhi::Rect& border_box,
+                            float opacity, ui::paint::PaintSink& sink) const override;
+
 private:
     // Identity-stable forwarding context: one heap token per entry, so the binding context
     // pointer survives entry-vector growth (the CanvasHost surface-pointer pattern). The thunk
@@ -271,6 +358,24 @@ private:
         rendering::rhi::Extent2D last_pixel_size{};
         bool has_pixel_size = false;
         FrameInfo frame{};
+        // Slice-5 render state. `render_target`/`readback`/`upload_texture` are created lazily
+        // on the first `render_tick` that needs them and live until detach (target kept while
+        // parked or hidden — recreating costs a full render and a parked tree costs no passes).
+        // The target is recreated (old one destroyed after its own `submit()` completed, so no
+        // frame in flight can read it) on pixel-extent change and after device loss. `pixels`
+        // is the last readback, `has_composite` whether the upload texture holds it.
+        // `needs_render` is the onDemand flag (register/update/resize/request_render set it,
+        // a successful render consumes it); `continuous` entries render every tick.
+        std::unique_ptr<rendering::rhi::RenderTarget> render_target;
+        rendering::rhi::Extent2D rendered_pixels{};
+        std::unique_ptr<rendering::rhi::Buffer> readback;
+        std::unique_ptr<rendering::rhi::Texture> upload_texture;
+        std::vector<std::uint8_t> pixels;
+        bool needs_render = true;
+        bool has_composite = false;
+        std::uint64_t fallbacks = 0;
+        std::uint64_t clamps = 0;
+        std::uint64_t reentrants = 0;
         // Which priority rows registration installed (bits over the input table in
         // element_scene_input.cpp), so detach removes exactly those - context-checked.
         std::uint32_t input_bound = 0;
@@ -358,6 +463,19 @@ private:
     std::vector<DeferredDetach> deferred_detaches_;
     ui::InputRouter* input_router_ = nullptr;
     CustomEventSink custom_event_sink_;
+    // The borrowed render device (slice 5): set once, cleared before the device dies.
+    rendering::rhi::Device* render_device_ = nullptr;
+    // Rejects bridge mutation from inside `on_render` (see `ElementHost::in_render`):
+    // `update`, `resize` and `detach` count a reentrant and refuse with
+    // `kRenderReentrantCode`, without disabling the element. `request_render` is the
+    // idempotent exception.
+    [[nodiscard]] bool refuse_if_rendering(Entry& entry, std::string_view operation,
+                                           ui::boundary::Error& error) const;
+    // Renders one entry's offscreen target and uploads it for the composite (slice 5 worker).
+    // Returns false when the entry must fall back (caller counts `fallbacks`).
+    bool render_entry(Entry& entry, rendering::rhi::Device& device);
+    // Drops the entry's render state (target, readback, texture) on detach/teardown.
+    static void drop_render_state(Entry& entry) noexcept;
 };
 
 } // namespace tessera::element

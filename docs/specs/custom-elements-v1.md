@@ -9,8 +9,9 @@ vertical slice, design-time preview). Slice 1 of the runtime (issue #1432) is bu
 the element with local coordinates, `hit_test_part`, capture/focus wiring, and typed custom-event
 delivery to a host sink (section 8 as built below). Slice 4 is built: `on_semantics` into the
 accessibility tree with manifest defaults, the bridge's test-command query, and trace spans
-(sections 10 and 11.5 as built below). Still unimplemented: section 6/7 rendering, the generated
-registry and typings
+(sections 10 and 11.5 as built below). Slice 5 is built: offscreen rendering through the
+RHI (`render_tick` + `paint_node_content` composite, section 7.1 as built below; inline stays a
+later slice). Still unimplemented: the generated registry and typings
 of section 2 (slice 6), and the ADR-093 `native=` declaration (issue #1393). Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
 [`ir-v1.md`](ir-v1.md) (compiler intermediate representation),
@@ -219,7 +220,7 @@ Lifecycle:
 1. `on_attach` — create/reuse resources; no drawing; may fail.
 2. `on_update` — props/state/layout changes; UI thread; no GPU map/read/block.
 3. `on_resize` — pixel target changed; recreate after frames in flight.
-4. `on_render` — render thread; record commands; no UI mutation; no throw.
+4. `on_render` — the offscreen pass's recorder (pre-paint, UI thread in this engine); record commands only, no UI mutation (bridge refuses, counted); `Error` return or throw disables the element.
 5. `on_event` — UI thread; local coordinates; may emit custom events/capture/focus.
 6. `on_semantics` — provide accessible semantics.
 7. `on_detach` — release resources after frames in flight; no leaks.
@@ -298,6 +299,18 @@ Rules:
 - Preserves clipping/order/isolation; supports transparent 3D over 2D.
 - Cost: target memory/resolve/copy; target is cached and retired after frames in flight.
 - Resize recreates the target; old target retires after in-flight frames.
+
+Slice 5 as built (offscreen only; inline of §7.2 stays a later slice): `ElementSceneHost` is
+the `paint::NodePaintHook` and renders in `render_tick` (called pre-paint, same thread — no
+scheduler; `continuous` re-renders every tick while visible, stops hidden/parked). Targets are
+framework-owned (`rgba8_unorm` color, D32 depth iff the manifest asks depth test/write or names
+`d32_float`, samples 1; `inline`/`samples != 1|4`/other formats refuse at registration). A
+replaced target dies only after its own synchronous `submit()` completed (the §9 retirement,
+inline). `request_render()` re-arms onDemand; paint composites ONE `draw_texture` quad and, on
+any failure, a deterministic 2x2 magenta/black checker (no new PaintOp). Reentrancy:
+`update`/`resize`/`detach` from inside `on_render` refuse with
+`TESSERA_ELEMENT_RENDER_REENTRANT` (counted); `request_render` is the safe exception. Threading
+fact: the paint pass is synchronous here, so `on_render` inherits the UI thread.
 
 ### 7.2 Inline (advanced)
 
@@ -395,16 +408,10 @@ dispatch. A parked element receives nothing although its bindings stay installed
 `ElementHost` park suppression); a disabled or throwing element likewise delivers nothing and
 changes no propagation.
 
-`HandledAndStop` (including the recorder's `stop_propagation()` fold at the host) sets the event
-copy's mutable `stopped` (ADR-100), which `run_bindings_in_node_space` carries back for
-pointer-position types; for wheel - the one bubbling forwarded type - it ends the bubble
-observably. `Handled`/`Ignored` change nothing (nothing is marked handled for bindings, matching
-user bindings). **`prevent_default` outcome:** the recorder's flag is written back onto the event
-copy's mutable `prevent_default` (the codegen adapter pattern of #1327), so the router's default
-actions - Tab traversal, wheel scroll - see it through the real `InputRouter::dispatch`; the
-bridge also records it per entry (`last_default_prevented(node)`) for direct scene dispatches.
-Note the scene plumbing carries `stopped` back itself; the bridge's own write covers
-`prevent_default`, which the copy plumbing does not carry today.
+`HandledAndStop` sets the event copy's mutable `stopped` (ADR-100), carried back for
+pointer types; for wheel it ends the bubble observably. `Handled`/`Ignored` change nothing. **`prevent_default` outcome:** the recorder's flag is
+written back onto the event copy (the #1327 adapter pattern), so Tab traversal and wheel scroll
+see it through the real dispatch; also recorded per entry (`last_default_prevented(node)`).
 
 Recorder requests wire to the borrowed `InputRouter` (installed via `set_input_router`, borrowed
 like the router's host services - clear it, or destroy the bridge, before the router dies):
@@ -419,21 +426,13 @@ the next forwarded event once a router exists and the map has room; detach drops
 Requests from a parked/disabled element never happen (`on_event` never ran).
 
 Typed custom events out: after `dispatch_event` returns, the bridge validates each emission
-against `manifest.events` - unknown name, wrong field count, or wrong `PropertyValue` kind
-(including array-vs-scalar mismatches, following `PropertyBag`'s kind rules; array fields accept
-zero or more element values and exact consumption is computed back-to-front, so a mid-schema
-array matches whenever any split does) - and **drops the invalid emission whole, counting it**
-(`dropped_events(node)`); a drop is not an exception and never disables the element (the host
-already turned the emission into a successful dispatch). Valid events deliver synchronously in
-emission order, after `on_event` and after capture/focus requests applied, before propagation
-continues, to the host-installed sink (`set_custom_event_sink`:
-`void(ElementSceneHost&, Node&, const EmittedEvent&)` - the shape slice 6's generated JSX bindings
-will call). With no sink installed, every emission (valid or not) counts as dropped. A sink that
-detaches its own node mid-delivery is safe: delivery stops (the remainder are neither delivered
-nor counted - the entry is going away), and the detach completes at
-`complete_pending_detaches()`, called after dispatch outside any binding loop; completing it
-inside the live loop would invalidate the binding table that loop walks, so the deferral is
-structural, not a courtesy. Destroying the host inside a sink remains a caller bug.
+against `manifest.events` (unknown name, wrong field count/kind, back-to-front array matching)
+and **drops the invalid emission whole, counting it** (`dropped_events(node)`); a drop never
+disables the element. Valid events deliver synchronously in emission order to the host-installed
+sink (the shape slice 6's generated bindings will call). With no sink installed, every emission counts as dropped. A sink that detaches its own
+node mid-delivery is safe: delivery stops and the detach completes at
+`complete_pending_detaches()` (structural — completing it inside the live loop would invalidate
+the binding table).
 
 ## 9. Reuse and lifecycle
 
@@ -547,8 +546,8 @@ lifecycle state, `part_id`, disabled error text, last event, and the element's o
 the `custom`/`assertCustom` protocol wiring. Release gating ships with the generated registry
 (slice 6). Spans: `ElementHost` records `element.attach`/`.update`/`.event`/`.detach` as RAII
 windows on the borrowed diagnostics recorder (attached by the mounting code; absent recorder ->
-nothing recorded) and bumps matching `ui::perf` counters either way. `element.render` is reserved
-(counter + name) for the render slice - there is no `on_render` yet. The recorder has no args map,
+nothing recorded) and bumps matching `ui::perf` counters either way. `element.render` lands with slice 5 (`ElementHost::render`, the render guard, the
+`element.render` span + counter). The recorder has no args map,
 so spans carry the frame index, not `uiId`/`componentId`/`nodeId` (named gap).
 
 ## 12. Security and failure

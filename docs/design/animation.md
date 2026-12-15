@@ -3,7 +3,7 @@
 Status: implemented B2 runtime slice for
 [Big Step B2](../../AGENTS.md#big-steps-group-work-dont-micro-step); the overscroll interaction
 design remains open. Runtime semantics are in
-[`animation-runtime.md`](animation-runtime.md). Normative animation/interaction/overscroll
+[`animation-runtime/`](animation-runtime/README.md). Normative animation/interaction/overscroll
 contract: [`animation-v1.md`](../specs/animation-v1.md).
 
 Animation is declarative at the style/component level and sampled by the fixed-step runtime ([`game-loop.md`](game-loop.md)).
@@ -165,7 +165,7 @@ Normative details: [`animation-v1.md`](../specs/animation-v1.md).
 - Golden images (deterministic reference images, see [glossary](../reference/glossary.md)) for visual transitions at fixed frames.
 - Tests: easing curves, cubic-bezier, spring convergence, interruption/retarget, fill modes,
   reduced motion, hidden/occluded pause. The runtime test map is in
-  [`animation-runtime.md`](animation-runtime.md#14-tests); per-executable coverage is listed in
+  [`animation-runtime/`](animation-runtime/reentrancy-and-tests.md#14-tests); per-executable coverage is listed in
   [`testing.md`](testing.md) and [`../guides/testing.md`](../guides/testing.md).
 - No wall clock, random seeds, or system animation settings in goldens (inject them).
 
@@ -183,7 +183,7 @@ Record:
 
 - `@starting-style`, discrete `display`/`visibility` transitions, `interpolate-size`, `offset-path`
   (`animation-composition` and `transition-behavior` ship; see
-  [animation-runtime.md section 17](animation-runtime.md#17-composition-and-transition-behavior-issue-1313)).
+  [animation-runtime/ section 17](animation-runtime/interpolation-composition-scroll.md#17-composition-and-transition-behavior-issue-1313)).
 - Scroll-driven animations.
 - Shared-element transitions (window-root view transitions: see [`view-transitions-v1.md`](../specs/view-transitions-v1.md)).
 - Whether springs are a CSS extension or a component-only API.

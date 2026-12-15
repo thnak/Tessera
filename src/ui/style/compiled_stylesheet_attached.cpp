@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MIT
+
+#include "tessera/ui/style/compiled_stylesheet.hpp"
+
+#include <limits>
+#include <utility>
+#include <vector>
+
+namespace tessera::ui::style {
+
+ComputedStyle
+CompiledStyleSheet::compute_attached(const StyleNode& node, const ComputedStyle* parent,
+                                     const ContainerSizeSource* containers,
+                                     const std::vector<Declaration>* inline_customs,
+                                     std::span<const CompiledStyleSheet* const> attached) const {
+    ++compute_stats_.matches;
+    CascadeTable table;
+    for (const MatchedRule& match : matched_rules(node, containers)) {
+        std::uint64_t source_order = match.rule->source_order;
+        table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                               source_order, match.rule->layer);
+    }
+    add_host_display(node, table);
+
+    // Attached rules continue this sheet's source order, one sheet after another, so a later
+    // (nearer) attachment wins an otherwise equal key.
+    std::uint64_t order_base = next_source_order_;
+    for (const CompiledStyleSheet* sheet : attached) {
+        // The attached sheet's layer slots in this sheet's table: by name when this sheet has the
+        // layer, else after every global layer, keeping the attached sheet's own relative order.
+        std::vector<std::uint32_t> layer_map(sheet->next_layer_);
+        for (std::uint32_t slot = 0; slot < layer_map.size(); ++slot) {
+            layer_map[slot] = next_layer_ + slot;
+        }
+        for (const auto& [name, slot] : sheet->layer_order_) {
+            const auto found = layer_order_.find(name);
+            if (found != layer_order_.end() && slot < layer_map.size()) {
+                layer_map[slot] = found->second;
+            }
+        }
+        for (const MatchedRule& match : sheet->matched_rules(node, containers)) {
+            const std::uint32_t layer =
+                match.rule->layer == kUnlayeredLayer || match.rule->layer >= layer_map.size()
+                    ? kUnlayeredLayer
+                    : layer_map[match.rule->layer];
+            std::uint64_t source_order = order_base + match.rule->source_order;
+            table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                                   source_order, layer);
+        }
+        order_base += sheet->next_source_order_;
+    }
+
+    if (inline_customs != nullptr && !inline_customs->empty()) {
+        std::uint64_t source_order = std::numeric_limits<std::uint64_t>::max() / 2;
+        table.add_declarations(*inline_customs, Origin::Inline, Specificity{}, source_order,
+                               kUnlayeredLayer);
+    }
+    return interner_->intern(registry_.compute_with_initial(parent, table, environment_.get(),
+                                                            &property_registrations_));
+}
+
+} // namespace tessera::ui::style

@@ -58,6 +58,11 @@ public:
         return element::EventResult::Ignored;
     }
 
+    std::expected<void, tessera::ui::boundary::Error>
+    on_render(element::CustomElementRenderContext&) override {
+        return {};
+    }
+
     void on_detach() override {}
 
     void on_semantics(element::SemanticsBuilder& builder) override {

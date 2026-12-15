@@ -35,7 +35,7 @@ struct AnimationSpec {
     Composition composition = Composition::Replace;
     Easing easing = Easing{EasingKind::CubicBezier, 0.25f, 0.1f, 0.25f, 1.0f};
     // The `animation-timeline` binding of issue #1721 slices 2-3 (docs/design/
-    // animation-runtime.md section 18): `kind` names the family (`None` is the clock-driven
+    // animation-runtime/ section 18): `kind` names the family (`None` is the clock-driven
     // default), `axis` the axis for both bound families — for `scroll()` the axis numbers into
     // the pipeline's root-scroller pair, for `view()` it selects which subject/scrollport
     // extent the per-node producer reads. `timeline_bound` stays the derived unbound test the
@@ -65,7 +65,7 @@ AnimationParseResult parse_animation_longhands(
 // rejected — its grammar is unchanged by this slice). The out parameters are written only on
 // success. Every other timeline form (a named timeline, `timeline-scope`, malformed arguments)
 // fails, which invalidates the whole animation list exactly like any other bad longhand value.
-// The frame-pipeline binding rule lives in docs/design/animation-runtime.md section 18.
+// The frame-pipeline binding rule lives in docs/design/animation-runtime/ section 18.
 bool parse_animation_timeline(std::string_view text, ScrollAxis& axis, bool& bound,
                               TimelineKind& kind);
 

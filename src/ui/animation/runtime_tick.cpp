@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The tick half of the animation runtime (docs/design/animation-runtime.md section 5): the
+// The tick half of the animation runtime (docs/design/animation-runtime/ section 5): the
 // retained `tick_into` advance, completion delivery and sample emission, plus the per-entry
 // sample cache that lets a frozen entry or a settled fill re-emit without re-running its
 // interpolation. Split out of runtime.cpp, which sits at its line limit (the same split
@@ -201,7 +201,7 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     for (std::size_t slot = 0; slot < entries_.size(); ++slot) {
         AnimationEntry& entry = entries_[slot];
         if (entry.timeline != nullptr) {
-            // Scroll-driven (issue #1721, docs/design/animation-runtime.md section 18): the
+            // Scroll-driven (issue #1721, docs/design/animation-runtime/ section 18): the
             // elapsed time derives from the timeline's progress, never from `dt`, and the entry
             // never finishes by clock — it stays active while bound so scrubbing backwards
             // re-samples earlier values instead of trapping in `fills_`. A paused entry is frozen:
@@ -243,7 +243,7 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
         push_event(entry, AnimationPhase::End, active,
                    entry.start_time + std::max(entry.timing.delay, 0.0) + active);
         // The retained fill keeps its own callback: a restart revives it and its next completion
-        // must fire again (docs/design/animation-runtime.md section 7), so a filling entry's
+        // must fire again (docs/design/animation-runtime/ section 7), so a filling entry's
         // callback is COPIED into the tick's invocation list, never moved out. A non-filling
         // entry is discarded after this tick, so its callback moves (no copy).
         const bool fills =

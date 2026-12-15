@@ -6,6 +6,7 @@
 #include "regenerate.hpp"
 #include "regenerate_source_file.hpp"
 
+#include <filesystem>
 #include <memory>
 #include <span>
 #include <string>
@@ -23,6 +24,9 @@ struct StylesheetSource {
     std::string path;      // project-relative POSIX path; identifies the blob and the StylesheetRef
     std::string file_text; // the bytes on disk; `ir::StylesheetRef::hash` is over these
     std::string blob_text; // what the blob compiles: the scoped rewrite, else the file bytes
+    // The file the bytes came from, for resolving its `@import`s (issue #1804). Empty when a
+    // caller builds a source from text alone; its imports are then diagnosed as having no base.
+    std::filesystem::path on_disk;
 };
 
 // Reads every stylesheet the sources import, one entry per path in first-import order. A plain
