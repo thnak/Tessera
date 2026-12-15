@@ -253,6 +253,7 @@ struct AppHost::Impl {
     struct StyleAttachment {
         ui::Node* root = nullptr;
         std::shared_ptr<const ui::style::CompiledStyleSheet> sheet;
+        ui::style::AttachmentKind kind = ui::style::AttachmentKind::Scoped;
     };
     std::vector<StyleAttachment> attachments;
     std::unique_ptr<ui::paint::SceneStyleProvider> provider;

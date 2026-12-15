@@ -36,7 +36,7 @@ void AppHost::Impl::rebuild_style_tree() {
     // provider borrows it, so both are recreated together.
     tree = std::make_unique<ui::style::SceneStyleTree>(root);
     for (const StyleAttachment& attachment : attachments) {
-        tree->attach_sheet(*attachment.root, attachment.sheet);
+        tree->attach_sheet(*attachment.root, attachment.sheet, attachment.kind);
     }
     provider = std::make_unique<ui::paint::SceneStyleProvider>(sheet, *tree);
     provider_view = provider.get();

@@ -23,7 +23,9 @@ bool is_supported_pseudo_class(std::string_view name) {
            // `:has()` is matched (issue #622), so `@supports selector(:has(a))` answers true.
            name == "has" ||
            // Element-transitions presence states (ADR-139; element-transitions-v1 section 3.3).
-           name == "entering" || name == "exiting";
+           name == "entering" || name == "exiting" ||
+           // `:host` / `:host(<compound-selector>)` matches the boundary root (ADR-141 section 3).
+           name == "host";
 }
 
 // `::part()`, `::selection` and `::marker` are the pseudo-elements whose matching is implemented;
@@ -31,7 +33,7 @@ bool is_supported_pseudo_class(std::string_view name) {
 // `@supports selector(::before)` answers false. `::marker` styles the outside list marker
 // (docs/design/counters.md).
 bool is_supported_pseudo_element(std::string_view name) {
-    return name == "part" || name == "selection" || name == "marker";
+    return name == "part" || name == "selection" || name == "marker" || name == "slotted";
 }
 
 bool list_supported(const SelectorList& list);
@@ -39,7 +41,8 @@ bool list_supported(const SelectorList& list);
 bool compound_supported(const CompoundSelector& compound) {
     for (const PseudoClass& pseudo : compound.pseudos) {
         if (pseudo.pseudo_element) {
-            if (!is_supported_pseudo_element(pseudo.name)) {
+            if (!is_supported_pseudo_element(pseudo.name) ||
+                (pseudo.nested != nullptr && !list_supported(*pseudo.nested))) {
                 return false;
             }
             continue;

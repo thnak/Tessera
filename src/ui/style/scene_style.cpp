@@ -260,7 +260,7 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
     ChainContainers containers(parent_chain != nullptr ? *parent_chain : empty, container_size_,
                                container_context_);
     const std::vector<Declaration> customs = inline_custom_properties(node);
-    const std::vector<const CompiledStyleSheet*> attached = attached_for(node);
+    const std::vector<AttachedSheet> attached = attached_for(node);
     ComputedStyle computed =
         attached.empty()
             ? sheet.compute(entries_[slot].view, parent, use_containers ? &containers : nullptr,
@@ -338,7 +338,7 @@ ComputedStyle SceneStyleTree::compute(const CompiledStyleSheet& sheet, const Nod
     for (std::size_t i = 0; i < chain.size(); ++i) {
         const ComputedStyle* parent = i == 0 ? nullptr : &styles.back();
         const std::vector<Declaration> customs = inline_custom_properties(*nodes[i]);
-        const std::vector<const CompiledStyleSheet*> attached = attached_for(*nodes[i]);
+        const std::vector<AttachedSheet> attached = attached_for(*nodes[i]);
         styles.push_back(
             attached.empty()
                 ? sheet.compute(*chain[i], parent, use_containers ? &containers : nullptr, &customs)

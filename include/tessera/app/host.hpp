@@ -316,11 +316,12 @@ public:
     // the same dirty domains.
     void register_static_stylesheets(std::span<const ui::style::StaticStylesheet> sheets);
 
-    // Attaches a compiled sheet to the subtree at `root` and detaches it again (ADR-141 section 2,
-    // SceneStyleTree::attach_sheet). Only that subtree restyles. `root` must be detached before it
-    // is destroyed.
+    // Attaches a compiled sheet to the subtree at `root` and detaches it again (ADR-141 section
+    // 2-3, SceneStyleTree::attach_sheet). Only that subtree restyles; `AttachmentKind::Boundary`
+    // makes `root` an isolation boundary. `root` must be detached before it is destroyed.
     void attach_stylesheet(ui::Node& root,
-                           std::shared_ptr<const ui::style::CompiledStyleSheet> sheet);
+                           std::shared_ptr<const ui::style::CompiledStyleSheet> sheet,
+                           ui::style::AttachmentKind kind = ui::style::AttachmentKind::Scoped);
     void detach_stylesheet(ui::Node& root, const ui::style::CompiledStyleSheet* sheet = nullptr);
 
     // Sheets skipped by the most recent register_embedded_stylesheets() call.
