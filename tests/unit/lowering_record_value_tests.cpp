@@ -20,6 +20,8 @@
 //   * a record value in a position the spec forbids is rejected.
 
 #include "lowering_module_test_util.hpp"
+#include "tessera/compiler/ids/assign_identity.hpp"
+#include "tessera/compiler/ir/validate.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
@@ -303,6 +305,124 @@ void test_record_update() {
     }
 }
 
+// A nested spread update `{ ...panel, size: { ...panel.size, w: 9 } }` lowers to a `recordUpdate`
+// whose written member is itself a `recordUpdate` on the dotted base.
+void test_nested_spread_update() {
+    Project project;
+    project.add(parse_file("ui/Panel.tsx",
+                           "type Size = { w: int; h: int };\n"
+                           "type Panel = { size: Size; tags: string[] };\n"
+                           "function PanelView() {\n"
+                           "  const [panel, setPanel] = useState<Panel>({ size: { w: 1, h: 2 }, "
+                           "tags: [\"a\"] });\n"
+                           "  const bump = () => setPanel({ ...panel, size: { ...panel.size, "
+                           "w: 9 } });\n"
+                           "  return <View className=\"panel\" onClick={bump}/>;\n"
+                           "}\n"));
+    const auto lowered = project.lower("PanelView");
+    expect(lowered.has_value(), "a nested spread update lowers: " + first_code(lowered));
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* view = find_component(*lowered, "PanelView");
+    if (view == nullptr || view->handlers.empty()) {
+        expect(false, "the handler is lowered");
+        return;
+    }
+    const ir::Expr* value = view->handlers.front().actions.empty()
+                                ? nullptr
+                                : view->handlers.front().actions.front().value.get();
+    expect(value != nullptr && value->kind == ir::ExprKind::RecordUpdate,
+           "the outer value is a record update");
+    if (value == nullptr || value->fields.size() != 1) {
+        expect(false, "only `size` is written");
+        return;
+    }
+    expect(value->id == "state::panel", "the outer base is `state::panel`");
+    const ir::Expr* inner = value->fields[0].value.get();
+    expect(inner != nullptr && inner->kind == ir::ExprKind::RecordUpdate,
+           "the written member is itself a record update");
+    if (inner != nullptr) {
+        expect(inner->id == "state::panel.size", "the inner base is the dotted reference");
+        expect(inner->type == "Size", "the inner update names its declared type");
+    }
+}
+
+// A spread of a call result or a non-record base is still refused with a named diagnostic.
+void test_non_record_spread_refused() {
+    Project project;
+    project.add(parse_file("ui/Bad.tsx",
+                           "type Size = { w: int; h: int };\n"
+                           "function BadView() {\n"
+                           "  const [size, setSize] = useState<Size>({ w: 1, h: 2 });\n"
+                           "  const bump = () => setSize({ ...makeSize(), w: 9 });\n"
+                           "  return <View className=\"bad\" onClick={bump}/>;\n"
+                           "}\n"));
+    const auto lowered = project.lower("BadView");
+    expect(!lowered, "a spread of a call result is refused");
+    expect(!lowered && first_code(lowered) == "TESSERA_IR_RECORD_VALUE",
+           "the code names the record-value rule (saw `" + first_code(lowered) + "`)");
+}
+
+// A spread update naming a member the record does not have is refused and names the offending
+// key, never dropped silently.
+void test_spread_update_unknown_member_refused() {
+    Project project;
+    project.add(parse_file("ui/Bad.tsx",
+                           "type Size = { w: int; h: int };\n"
+                           "function BadView() {\n"
+                           "  const [size, setSize] = useState<Size>({ w: 1, h: 2 });\n"
+                           "  const bump = () => setSize({ ...size, nope: 9 });\n"
+                           "  return <View className=\"bad\" onClick={bump}/>;\n"
+                           "}\n"));
+    const auto lowered = project.lower("BadView");
+    expect(!lowered, "a spread update of an unknown member is refused");
+    expect(!lowered && first_code(lowered) == "TESSERA_IR_RECORD_VALUE",
+           "the code names the record-value rule (saw `" + first_code(lowered) + "`)");
+    expect(!lowered && lowered.error().front().message.find("nope") != std::string::npos,
+           "the diagnostic names the offending key");
+}
+
+// A spread whose base is a record-typed prop chain lowers to a record update with the dotted id.
+void test_spread_from_record_prop_in_initial() {
+    Project project;
+    project.add(parse_file("ui/Box.tsx",
+                           "type Size = { w: int; h: int };\n"
+                           "type Props = { size: Size };\n"
+                           "function Box(props: Props) {\n"
+                           "  const [size, setSize] = useState<Size>({ ...props.size, w: 3 });\n"
+                           "  return <View className=\"box\"/>;\n"
+                           "}\n"));
+    auto lowered = project.lower("Box");
+    expect(lowered.has_value(),
+           "a spread of a record prop in a state initial lowers: " + first_code(lowered));
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* box = find_component(*lowered, "Box");
+    if (box == nullptr) {
+        return;
+    }
+    const ir::Expr* initial = state_initial(*box);
+    expect(initial != nullptr && initial->kind == ir::ExprKind::RecordUpdate,
+           "the initial is a record update");
+    if (initial != nullptr) {
+        expect(initial->id == "prop::size", "the update base resolves to the record-typed prop id");
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.stylesheets = std::move(lowered->stylesheets);
+    module.types = std::move(lowered->types);
+    module.stores = std::move(lowered->stores);
+    expect(tessera::compiler::ids::assign_identity(module, "box").has_value(), "identity assigns");
+    const auto diagnostics = ir::validate(module);
+    expect(diagnostics.empty(),
+           "the module validates: " +
+               (diagnostics.empty() ? std::string() : diagnostics.front().message));
+}
+
 int main() {
     test_use_state_record_initial();
     test_prop_default_record();
@@ -312,6 +432,10 @@ int main() {
     test_nested_record_and_array_field();
     test_list_of_records_field();
     test_record_update();
+    test_nested_spread_update();
+    test_non_record_spread_refused();
+    test_spread_update_unknown_member_refused();
+    test_spread_from_record_prop_in_initial();
     if (g_failures != 0) {
         tessera::testing::err() << "lowering_record_value: " << g_failures << " failure(s)\n";
         return 1;

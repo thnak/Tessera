@@ -36,7 +36,7 @@ what any feature *does* when the deadline fires.
 | Who fires it | `RuntimeLoop::tick()`, after the completion drain and before the fixed step | `src/runtime/runtime_loop.cpp` |
 | Who attaches one | `TestApp` only (`loop_.set_timer_queue(&timers_)`) | `src/testing/test_app.cpp` |
 | Loop clock | `SteadyClock` in the app, `ManualClock` in tests | `include/tessera/runtime/steady_clock.hpp` |
-| Idle park budget | `kMaxIdleWaitSeconds = 0.25`, plus the pacer join | `include/tessera/app/idle_policy.hpp` |
+| Idle park budget | `kMaxIdleWaitSeconds = 0.25` fallback, plus pacer/timer/prompt joins and the settled infinite wait | `include/tessera/app/idle_policy.hpp` |
 | Group-level join of pacer and timer | `WindowDevice::next_wait_seconds()` | `src/app/window_device.cpp` |
 
 Two facts decide the whole design:
@@ -161,17 +161,19 @@ a wrong alternative that looks cheaper:
 
 ### 5.1 The park costs more than it looks
 
-`WindowDevice::next_wait_seconds()` already joins the pacer deadline with
-`loop_->next_timer_wait_seconds()` and clamps to `kMaxIdleWaitSeconds`. **`WindowHost::run()` does
-not**: it parks on `idle_wait_seconds(pacer->ready(...))` from `idle_policy.hpp`, which knows only
-the pacer (`src/app/window_run.cpp`). With no damage and no pacer deadline that returns the 250 ms
-clamp, so the single-window loop ticks about four times a second forever.
+`WindowDevice::next_wait_seconds()` joins the pacer deadline with
+`loop_->next_timer_wait_seconds()` and clamps to `kMaxIdleWaitSeconds` (or the activity poll). The
+single-window driver originally parked on `idle_wait_seconds(pacer->ready(...))`, which knew only
+the pacer, so with no damage and no pacer deadline it woke on the 250 ms clamp about four times a
+second forever. `WindowHost::run()` now uses `idle_wait_settled_seconds` in its settled, paused and
+no-damage parks: it joins the timer and prompt deadlines (a due timer asks for zero wait), shortens
+under a held `ActivityGuard`, and returns `kNoDeadline` when nothing is scheduled so the driver can
+park on the backend's unbounded wait (`Window::supports_infinite_wait`). The 250 ms clamp remains
+only as the fallback for backends without an unbounded wait.
 
-That is acceptable today because a tick of a settled scene is cheap and paints nothing. It stops
-being acceptable the moment a timer exists, because the timer would be noticed up to 250 ms late and
-the app would tick four times a second to discover there is nothing to do. The single-window park
-must therefore join the timer deadline exactly as the group park does. This is a small change to
-`idle_policy.hpp` plus `window_run.cpp`, and it is a precondition of this design, not a follow-up.
+This join is a precondition of the timer-backed activity deadline above, not a follow-up: without
+it a timer would be noticed up to 250 ms late and a settled app would keep ticking to discover
+there is nothing to do.
 
 ## 6. Multi-window
 

@@ -731,6 +731,12 @@ export interface imgProps extends ImageProps {
   height?: number | string;
 }
 
+export interface videoProps extends ImageProps {
+  poster?: string;
+  width?: number | string;
+  height?: number | string;
+}
+
 export interface uProps extends TextProps {
 }
 
@@ -1061,6 +1067,7 @@ declare global {
       input: inputProps;
       textarea: textareaProps;
       img: imgProps;
+      video: videoProps;
       u: uProps;
       s: sProps;
       small: smallProps;

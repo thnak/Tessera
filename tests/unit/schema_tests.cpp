@@ -69,7 +69,7 @@ void test_schema_version_and_counts() {
     check(schema::type_records().size() == 18,
           "18 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327 "
           "and LongPressEvent #1328)");
-    check(schema::aliases().size() == 101, "61 mapped/partial and 40 unmapped aliases");
+    check(schema::aliases().size() == 101, "62 mapped/partial and 39 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and
     // `list-style-position` (issue #541); 147 with the `-webkit-mask*` longhand aliases (#617).
@@ -423,6 +423,10 @@ void test_aliases() {
           "svg text stays planned");
     check(schema::find_alias("iframe")->status == schema::AliasStatus::Rejected,
           "iframe is rejected, not planned");
+    const schema::AliasRow* video = schema::find_alias("video");
+    check(video != nullptr && video->status == schema::AliasStatus::Mapped &&
+              video->target == "Image",
+          "video is mapped poster-only onto Image (#1158)");
     check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 9,
           "only the nine svg tags have rewrite typings");
 

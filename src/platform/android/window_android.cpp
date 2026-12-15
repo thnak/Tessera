@@ -94,15 +94,11 @@ public:
     }
 
     std::size_t poll_events(std::span<WindowEvent> events) override {
-        // The events this backend produces are the ones the host reported through its setters. They
-        // are queued here and coalesced like every other geometry event: a resize, a safe-area
-        // change (insets or cutouts) and a fold change are each at most one pending event, so a
-        // burst of platform callbacks between two ticks costs one event per kind.
+        // Host-reported setters queue here, coalesced: at most one pending event per kind.
         if (events.empty()) {
             return 0;
         }
-        // One lock for the whole batch: the pending flags and the metrics snapshot they carry must
-        // agree, or an event could report a fold the metrics no longer have.
+        // One lock for the whole batch so flags and snapshot agree.
         const std::lock_guard lock(metrics_mutex_);
         std::size_t written = 0;
         auto emit = [&](WindowEventType type, bool& pending) {
@@ -117,8 +113,7 @@ public:
             event.sequence = ++sequence_;
             events[written++] = event;
         };
-        // The loop ends on `Close` and nothing else: a close that only set `closed_` left a paused
-        // loop running forever, and a caller's join waited for a frame that never came.
+        // The loop ends on `Close` and nothing else.
         if (closed_ && written < events.size()) {
             WindowEvent event;
             event.type = WindowEventType::Close;
@@ -138,16 +133,19 @@ public:
     }
 
     bool wait_for_events(double timeout_seconds) override {
-        // Nothing to pump: Android delivers input on the UI thread through the host's own
-        // callbacks, not through a queue this backend drains. Idle for the bounded timeout so a
-        // caller that waits between ticks still throttles instead of spinning.
+        // Nothing to pump: Android delivers input on the UI thread, not through a queue here.
+        // Idle for the bounded timeout so a caller between ticks still throttles, not spins.
         //
-        // The wait is interruptible, which is the whole point of the condition variable: a static
-        // scene parks here (ADR-019), and `request_redraw` is how the app says "there is work now".
-        // Without the wake, a request from another thread - a long-press timeout, an IME commit -
-        // would sit until the timeout expired, and a finger that holds still sends no MotionEvent
-        // at all, so nothing else would ever wake the loop.
-        if (std::isfinite(timeout_seconds) && timeout_seconds > 0.0) {
+        // The wait is interruptible (ADR-019): `request_redraw` says there is work, without
+        // which a held finger sends no MotionEvent and nothing would wake the loop. An infinite
+        // timeout parks on the
+        // condition variable with no deadline (the settled idle park), ended by `request_redraw`
+        // above - see `supports_infinite_wait`.
+        if (!std::isfinite(timeout_seconds)) {
+            std::unique_lock lock(wake_mutex_);
+            wake_cv_.wait(lock, [this] { return wake_requested_; });
+            wake_requested_ = false;
+        } else if (timeout_seconds > 0.0) {
             std::unique_lock lock(wake_mutex_);
             wake_cv_.wait_for(lock, std::chrono::duration<double>(timeout_seconds),
                               [this] { return wake_requested_; });
@@ -156,6 +154,14 @@ public:
         const std::lock_guard lock(metrics_mutex_);
         return pending_resize_ || pending_safe_area_ || pending_fold_ || pending_hinge_angle_ ||
                pending_visibility_;
+    }
+
+    [[nodiscard]] bool supports_infinite_wait() const noexcept override {
+        // The cv park above ends on `request_redraw`/hide/close, and those setters fire on every
+        // path that makes work (a resize, a visibility flip, a redraw request). There is no
+        // platform message queue to miss: the wake IS the event source, so an unbounded wait
+        // cannot strand the loop the way it would on a stub with no source at all.
+        return true;
     }
 
     void set_input_queue(ui::InputQueue* queue) override {
@@ -169,8 +175,7 @@ public:
         return input_.translate(static_cast<const AInputEvent*>(event));
     }
 
-    // Queues an event the host already translated (the Java MotionEvent path). The shell is a Java
-    // activity, so touch arrives as a Java object and the host maps it; the queue lives here.
+    // Queues a host-translated event (the Java MotionEvent path); the queue lives here.
     bool post_input_event(const ui::InputEvent& event) override {
         return input_.push(event);
     }
@@ -192,10 +197,7 @@ public:
             metrics_.minimized = true;
             pending_visibility_ = true;
         }
-        // Wake the loop so it can observe the event and settle into the paused state. Without the
-        // wake a parked loop would not read the flag until its next timeout, and the app would keep
-        // presenting into a queue the compositor stopped consuming - which is exactly the wedge
-        // this seam exists to avoid.
+        // Wake the loop so it settles instead of presenting into a dead queue.
         request_redraw();
     }
 
@@ -276,16 +278,14 @@ public:
         pending_resize_ = true;
     }
 
-    // The platform reported new window insets (a bar visibility change, a rotation, a fold). The
-    // values are physical pixels; the decode divides by the display scale.
+    // New window insets in physical pixels; the decode divides by the display scale.
     void set_insets(const android::PhysicalInsets& system_bars, const android::PhysicalInsets& ime,
                     const android::PhysicalInsets& gestures) {
         const std::lock_guard lock(metrics_mutex_);
         metrics_.insets = android::system_bar_insets(system_bars, dpi_scale_);
         metrics_.ime_insets = android::ime_insets(ime, dpi_scale_);
         metrics_.gesture_insets = android::gesture_insets(gestures, dpi_scale_);
-        // The insets are now measured, so the "assumed" bits for them are cleared. The refresh and
-        // work-area bits stay set: this backend still has no source for those.
+        // Insets are now measured; the matching "assumed" bits clear.
         metrics_.assumed.work_area = 1;
         pending_safe_area_ = true;
     }
@@ -305,23 +305,20 @@ public:
         pending_fold_ = true;
     }
 
-    // The platform's hinge sensor reported a new angle. It is a separate signal from the posture:
-    // the sensor fires while the user is mid-fold, when `FoldingFeature` still reports the posture
-    // it started with, so this must not touch the state, the axis or the hinge rectangle.
+    // Hinge sensor angle: separate from posture (fires mid-fold), so it touches neither state,
+    // axis nor hinge rectangle.
     void set_hinge_angle(float angle_degrees) {
         const std::lock_guard lock(metrics_mutex_);
         const float decoded = android::hinge_angle(angle_degrees);
         if (decoded == metrics_.fold.hinge_angle_degrees) {
-            // A sensor that repeats its last value (an on-change sensor re-reporting after a
-            // registration) is not a change, and waking the loop for it would cost a frame.
+            // A repeated last value is not a change; waking the loop for it would cost a frame.
             return;
         }
         metrics_.fold.hinge_angle_degrees = decoded;
         pending_hinge_angle_ = true;
     }
 
-    // The HAL seam the JNI bridge calls (issue #189). It takes the platform's physical values and
-    // forwards them to the decode above, so the bridge never needs to know the layout rules.
+    // The HAL seam the JNI bridge calls (issue #189): physical values in, decode above.
     void set_physical_insets(const PhysicalInsets& system_bars, const PhysicalInsets& ime,
                              const PhysicalInsets& gestures) override {
         android::PhysicalInsets bars{system_bars.left, system_bars.top, system_bars.right,
@@ -472,10 +469,8 @@ std::unique_ptr<Window> create_android_window(ANativeWindow* window, const Windo
     return std::make_unique<AndroidWindow>(window, desc, dpi_scale);
 }
 
-// The HAL entry point every platform implements. On Android the caller must hand over the surface
-// it already owns (`WindowDesc::surface`), because the OS owns the window and no descriptor can
-// produce one; a null token is the documented "no surface yet" answer, which is what a host sees
-// before its `SurfaceView` holder has a surface.
+// The HAL entry point: the caller hands over its surface (the OS owns the window); a null
+// token is the documented "no surface yet" answer.
 std::unique_ptr<Window> create_window(const WindowDesc& desc) {
     if (!desc.surface.valid()) {
         return nullptr;
@@ -484,12 +479,9 @@ std::unique_ptr<Window> create_window(const WindowDesc& desc) {
                                  desc.dpi_scale);
 }
 
-// The base-class default for a platform with no event source of its own. It lives here rather than
-// only in window_stub.cpp because `Window::wait_for_events` is the class's key function: the
-// translation unit that defines it is the one that emits `typeinfo for tessera::hal::Window`, and
-// without it a shared library that links this backend fails with
-// "undefined symbol: typeinfo for tessera::hal::Window". Android does not compile window_stub.cpp
-// (it has a real backend), so the definition has to be here too.
+// The base-class default lives here (not only window_stub.cpp) because `wait_for_events` is the
+// class's key function: this TU emits `typeinfo for tessera::hal::Window`, which a shared
+// library link needs. Android has a real backend, so it does not compile window_stub.cpp.
 bool Window::wait_for_events(double timeout_seconds) {
     if (std::isfinite(timeout_seconds) && timeout_seconds > 0.0) {
         wait_until_seconds(steady_now_seconds() + timeout_seconds);

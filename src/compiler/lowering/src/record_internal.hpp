@@ -76,8 +76,12 @@ struct RecordLoweringState {
     std::optional<jsx::Diagnostic> error; // the first error; later reports are ignored
     // ADR-066 item 3: a record update's base is a source reference (`state`), which must become an
     // IR id (`state::state`). Null when the caller has no resolver, in which case an update's base
-    // is reported rather than guessed.
+    // is reported rather than guessed. It also lowers computed field expressions; a position that
+    // keeps fields literal (`useState` initial) leaves it null and sets `base_names` instead.
     const NameResolver* names = nullptr;
+    // Resolves only an update's base, for a position whose fields stay literal. Null falls back
+    // to `names`.
+    const NameResolver* base_names = nullptr;
 };
 
 // Lowers an object literal in a declared record's position to an `ir::Record` (section 4.3). Fields

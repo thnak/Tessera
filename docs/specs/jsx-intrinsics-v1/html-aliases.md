@@ -225,7 +225,23 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 
 Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does, except the `onChange` of `type="range"`: it takes the new `int` value, `onChange={(v) => setLevel(v)}` (the parameter needs no annotation; an annotation must be `int`); and the `onSubmit` of `form`: the React idiom `(e) => { e.preventDefault(); ... }` is the same payload-free handler, because a form never navigates (`preventDefault()` is a no-op there) — the parameter may be read only through that call, and any other read keeps the rejection (#1140 item 3, [`forms-and-validation-v1.md`](../forms-and-validation-v1.md) section 5.3). A written `value` makes the range controlled (the lowering sets `controlled`); without `value` it is uncontrolled and `defaultValue` seeds it. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. `form` and its `type="submit"|"reset"` buttons are specified in [`forms-and-validation-v1.md`](../forms-and-validation-v1.md) section 5.3. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
 
-### 3.9 Table spans
+### 3.9 `<video>` poster-only (to `Image`, #1158)
+
+No decoder yet, so a `<video>` paints its poster as an `Image` and nothing plays. The media
+engine design keeps real source selection (`SourceSelectionPolicy`) and execution
+(`PlaybackExecutionPolicy`) for a later phase (see `../media-components-v1.md`); until then
+the declared `src` is only recorded for that future decoder.
+
+| Attribute | Result |
+|---|---|
+| `poster` | renamed `src`: a non-empty string literal, the project-relative asset path like `Image src`; without it the node is an empty box honoring `width`/`height` |
+| `src` | kept verbatim: the declared media source for the future decoder, not fetched in V1 |
+| `width`, `height` | becomes `style.width` / `style.height` like `img` (a number or numeric string is dp); with the same key in `style` it is `TESSERA_JSX_PROP_CONFLICT` |
+| `autoplay`, `controls`, `loop`, `muted`, `playsInline` | accepted and dropped with one `TESSERA_JSX_VIDEO_POSTER_ONLY` warning per element: the poster paints, nothing plays |
+| `preload` | `TESSERA_JSX_SUBSET_HTML_ATTR`: nothing buffers before the decoder lands |
+| children (`<source>`, `<track>`, anything else) | `TESSERA_JSX_VIDEO_POSTER_ONLY`: put the still on `poster`; multi-source selection waits for the engine |
+
+### 3.10 Table spans
 
 `td`/`th` `colSpan` and `rowSpan` and `col`/`colgroup` `span` rename to `aria-colspan` and
 `aria-rowspan` (`aria-colspan` for `span`). The value is a static integer literal or string; the layout
@@ -263,8 +279,9 @@ rejected tag has none, and the two lists agree.
 |---|---|---|---|
 | `select`, `option`, `optgroup`, `datalist` | planned | #1132 | The popup waits for the overlay element of ADR-081. Until then `RadioGroup` with `Radio`s |
 | `text`, `defs`, `use` | planned | #1159 | `Path` with `d` and `viewBox`; they stay `TESSERA_JSX_SUBSET_SVG` inside an `<svg>` |
-| `picture`, `source` | planned | #1159 | `picture` is rewritten to its `img` (section 5.1): one media-less `<source srcSet>` folds onto the `img`'s `srcSet`, other sources become the structured `sources` prop (#1299); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG` |
-| `video`, `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
+| `picture`, `source` | planned | #1159 | `picture` is rewritten to its `img` (section 5.1): one media-less `<source srcSet>` folds onto the `img`'s `srcSet`, other sources become the structured `sources` prop (#1299); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG`. A `source` inside a `<video>` is `TESSERA_JSX_VIDEO_POSTER_ONLY` (section 3.9) |
+| `video` | mapped (poster-only) | #1158 | the poster paints as an `Image` (section 3.9); playback waits for the media ADR |
+| `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog` | planned | #1052 | The overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
 | `popover` | rejected | - | There is no `<popover>` element: `popover` is a browser attribute; use the library `Popover` component over `<Overlay>` (issue #1210). The attribute family is rejected in section 3.1 |
 | `title`, `style` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them. `title` waits for the window-title setting, `style` for the stylesheet engine |
@@ -287,7 +304,8 @@ A front-end pass runs before the rules, so the IR never sees an `svg` (it is a s
 - Not supported, each `TESSERA_JSX_SUBSET_SVG` naming the feature: dash arrays, `clipPath`/`mask`/`filter`, paint servers (`url(#g)`), `defs`, `use`, `text`, nested `svg`, dynamic children and spreads.
 - `<picture>` holds `<source>` elements and one `<img>`, and is rewritten to that `<img>`. One media-less `<source srcSet sizes>` over an `<img src>` fallback is the flat `srcSet` form the `Image` already carries: the source's `srcSet` and `sizes` are copied onto the `<img>` (an explicit `srcSet`/`sizes` on the `<img>` wins), and no warning is reported. Every other shape — a source `media` condition or `type`, or several sources, which need one priority group each — becomes the structured `Image sources={[...]}` prop (ADR-092, [#1299](https://github.com/thnak/Tessera/issues/1299)): one group per `<source>` in source order `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`, then the `<img>` fallback as the last group (its `src` and `srcSet` are the fallback candidates, so a window that matches no `<source>` still paints the `<img>`); the runtime's grouped selection (`image_source.hpp`) picks the first group whose `media` matches. A `<source>` whose `srcSet` is dynamic or malformed keeps the `<img>` and reports `TESSERA_JSX_PICTURE_SOURCE`. A `<source srcSet>` candidate may be an `https://` URL (a network source, #1300); one whose scheme V1 does not load (`http:`, `file:`, `data:`) is dropped with a `TESSERA_JSX_PICTURE_SOURCE` warning, the same rule codegen applies to a `src`. A `<source type="...">` the build cannot decode (a media type outside `image/png`, `image/jpeg`, `image/webp`, ignoring `;` parameters and case) is dropped at build time with a `TESSERA_JSX_PICTURE_SOURCE` warning naming it (decision 2 of #1299); the remaining sources and the `<img>` lower as usual. (Gradients, `defs`/`use` and `text` in an `svg` are tracked in the follow-up of #1159; `transform` and opacity landed there.)
 
-`video`, `audio`, `track` and `canvas` stay planned (#1158).
+`video`, `audio`, `track` and `canvas` stay planned (#1158), except `<video>` itself, which
+is poster-only (section 3.9).
 
 ## 6. Diagnostics
 
@@ -298,6 +316,7 @@ A front-end pass runs before the rules, so the IR never sees an `svg` (it is a s
 | `TESSERA_JSX_SUBSET_HTML_ATTR` | An attribute with no V1 meaning on an alias or any intrinsic (new code) | error |
 | `TESSERA_JSX_SUBSET_HTML_INPUT_TYPE` | `input type` outside section 3.2 (new code) | error |
 | `TESSERA_JSX_PROP_CONFLICT` | `img width` with `style.width` and similar | error |
+| `TESSERA_JSX_VIDEO_POSTER_ONLY` | a playback attribute or any child on `<video>` (section 3.9): poster-only, nothing plays | warning |
 | `TESSERA_JSX_SUBSET_SVG` | An SVG feature a `Path` cannot carry, or a shape that is not literal (section 5.1) | error |
 | `TESSERA_JSX_RESERVED_CLASS` | An author `className` literal uses the reserved `tsr-` prefix (rule 10) | error |
 | `TESSERA_JSX_PICTURE_SOURCE` | A `picture` `source` was dropped for the `img` fallback (section 5.1) | warning |

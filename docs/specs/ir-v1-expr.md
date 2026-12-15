@@ -153,7 +153,10 @@ Adding a function to this table is a change to this specification and to the eva
   other dynamic Expression in a field is `TESSERA_IR_UNSUPPORTED` until a later slice; the field is
   still an Expression in the format, so allowing dynamic values later is not a format change.
 - No spread, no computed keys, no shorthand with a function value (the rule of
-  [`jsx-subset-v1.md`](jsx-subset-v1.md) section 8.3 is unchanged).
+  [`jsx-subset-v1.md`](jsx-subset-v1.md) section 8.3 is unchanged) — a record literal is the plain
+  form. A `recordUpdate` (issue #1533) is the spread form and is accepted in the same record
+  positions: the base supplies the omitted members, and the written fields follow the same member
+  rules.
 - **Where a record value is allowed.** Only a `useState` initial of a record type, a prop default of
   a record type, a field of another record value, or (ADR-103, below) a record-typed prop of a Component node. A record
   value anywhere else (a binary operand, a condition, a template part, an event payload) is `TESSERA_IR_RECORD_VALUE` and only its members

@@ -45,6 +45,14 @@ ExprPtr clone_expr(const Expr& expr) {
     for (const TypePtr& type : expr.type_args) {
         copy->type_args.push_back(type ? clone_type(*type) : nullptr);
     }
+    // A record spread base (`{ ...size, w: 3 }`) and computed keys are children like any other:
+    // dropping them rewrites the value silently, so a spread base the clone loses becomes a plain
+    // literal and a computed key becomes a literal key.
+    copy->spread_base = expr.spread_base ? clone_expr(*expr.spread_base) : nullptr;
+    copy->computed_keys.reserve(expr.computed_keys.size());
+    for (const ExprPtr& key : expr.computed_keys) {
+        copy->computed_keys.push_back(key ? clone_expr(*key) : nullptr);
+    }
     copy->jsx = expr.jsx ? clone_jsx(*expr.jsx) : nullptr;
     return copy;
 }

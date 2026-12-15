@@ -33,6 +33,9 @@ template<typename F> void for_each_jsx_expr(const jsx::JsxNode& node, F& visit) 
 }
 
 // Calls `visit` on each direct child expression, including those inside an embedded JSX tree.
+// The record spread base (`{ ...size, w: 3 }`) is a child too: a hook call, a `return` or a
+// service call hiding under it must be found by the placement/effect/arrow scans, exactly as one
+// in a written member would be.
 template<typename F> void for_each_child(const jsx::Expr& expr, F& visit) {
     for (const auto& operand : expr.operands) {
         visit(*operand);
@@ -41,6 +44,9 @@ template<typename F> void for_each_child(const jsx::Expr& expr, F& visit) {
         if (property.value) {
             visit(*property.value);
         }
+    }
+    if (expr.spread_base) {
+        visit(*expr.spread_base);
     }
     if (expr.jsx) {
         for_each_jsx_expr(*expr.jsx, visit);

@@ -355,6 +355,11 @@ private:
         if (expr.spread_base) {
             rewrite_expr(*expr.spread_base);
         }
+        for (ExprPtr& key : expr.computed_keys) {
+            if (key) {
+                rewrite_expr(*key);
+            }
+        }
         if (expr.jsx) {
             rewrite_jsx(*expr.jsx);
         }

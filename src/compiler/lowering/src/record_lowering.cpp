@@ -262,12 +262,15 @@ ir::ExprPtr lower_record_update(RecordLoweringState& state, const jsx::Expr& obj
         }
         fields.push_back(ir::RecordField{property.key, std::move(value)});
     }
-    // The base's IR id is the reference chain as written; the validator resolves it against the
-    // component scope, so lowering does not duplicate that check.
-    std::string id;
+    // The base's IR id is the reference chain as written; the resolver turns the source spelling
+    // (`state`, `panel.size`, `props.size`) into the IR id (`state::state`, `state::panel.size`,
+    // `prop::size`), and the validator resolves the rest against the component scope. Resolving
+    // the whole chain first lets a props chain (`props.size` -> `prop::size`) resolve as one name;
+    // a resolver that only answers the root keeps the old root id plus the written suffix.
+    std::vector<std::string_view> members;
     const jsx::Expr* node = &base;
     while (node->kind == jsx::ExprKind::Member && node->operands.size() == 1 && node->operands[0]) {
-        id = "." + node->text + id;
+        members.push_back(node->text);
         node = node->operands[0].get();
     }
     if (node->kind != jsx::ExprKind::Identifier) {
@@ -279,14 +282,29 @@ ir::ExprPtr lower_record_update(RecordLoweringState& state, const jsx::Expr& obj
     }
     // The written name is a source name (`state`), so it is resolved to its IR id (`state::state`)
     // through the same resolver every other reference uses.
-    if (state.names == nullptr) {
+    const NameResolver* resolver = state.base_names != nullptr ? state.base_names : state.names;
+    if (resolver == nullptr) {
         fail_record(state, kRecordValue,
                     "the base of a record update must be a reference to a record of type `" +
                         record.name + "`",
                     base.span);
         return nullptr;
     }
-    const std::optional<std::string> resolved = state.names->resolve(node->text);
+    std::string source = node->text;
+    for (auto it = members.rbegin(); it != members.rend(); ++it) {
+        source.push_back('.');
+        source.append(*it);
+    }
+    std::optional<std::string> resolved = resolver->resolve(source);
+    if (!resolved && !members.empty()) {
+        if (std::optional<std::string> root = resolver->resolve(node->text); root) {
+            for (auto it = members.rbegin(); it != members.rend(); ++it) {
+                root->push_back('.');
+                root->append(*it);
+            }
+            resolved = std::move(root);
+        }
+    }
     if (!resolved) {
         fail_record(state, kRecordValue,
                     "the base of a record update must be a reference to a record of type `" +
@@ -294,8 +312,7 @@ ir::ExprPtr lower_record_update(RecordLoweringState& state, const jsx::Expr& obj
                     base.span);
         return nullptr;
     }
-    id = *resolved + id;
-    return ir::make_record_update(record.name, std::move(id), std::move(fields));
+    return ir::make_record_update(record.name, std::move(*resolved), std::move(fields));
 }
 
 ir::ExprPtr lower_record_value(RecordLoweringState& state, const jsx::Expr& object,
