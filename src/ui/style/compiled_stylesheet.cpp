@@ -183,6 +183,13 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
             if (selector.empty()) {
                 selector = selector_list_text(item.selectors);
             }
+            for (const Declaration& declaration : item.declarations) {
+                if (declaration.property.size() >= 2 && declaration.property[0] == '-' &&
+                    declaration.property[1] == '-' && declaration.typed.tag != ValueTag::None) {
+                    typed_tokens_[declaration.property] =
+                        TypedThemeToken{declaration.value, declaration.typed};
+                }
+            }
             rules_.push_back(CompiledRule{.declarations = item.declarations,
                                           .source_order = next_source_order_,
                                           .layer = layer,
@@ -251,6 +258,7 @@ CompiledStyleSheet::compute_pseudo_element(const StyleNode& node, std::string_vi
     }
     CascadeTable table;
     table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
     for (const MatchedRule& match : matched) {
         std::uint64_t source_order = match.rule->source_order;
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
@@ -265,6 +273,7 @@ CascadeTable CompiledStyleSheet::cascade(const StyleNode& node,
                                          const ContainerSizeSource* containers) const {
     CascadeTable table;
     table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
     add_to_cascade(node, table, containers);
     return table;
 }
@@ -293,6 +302,7 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
     }
     CascadeTable table;
     table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
     for (const MatchedRule& match : matched) {
         std::uint64_t source_order = match.rule->source_order;
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,

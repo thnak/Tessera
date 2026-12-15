@@ -73,6 +73,10 @@ public:
     // Inline style declarations (compiler `style={{...}}`), applied with Origin::Inline after the
     // cascade. A write marks Dirty::Style unless it re-stated a stored pair verbatim.
     bool set_inline_style(std::string_view name, std::string_view value);
+    // Typed inline writes (ADR-085 slice 6): the scalar overload takes a generated static value
+    // without parsing; the text overload parses once at the call and stores the typed scalar.
+    bool set_inline_style(style::PropertyId property, style::ComputedValue value);
+    bool set_inline_style(style::PropertyId property, std::string_view value);
     void clear_inline_style();
     bool remove_inline_style(std::string_view name);
     [[nodiscard]] std::span<const InlineStyleDeclaration> inline_style() const;

@@ -5,6 +5,7 @@
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/event_type.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <array>
 #include <cstddef>
@@ -12,6 +13,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 
 // Element metadata of one scene node: what selector matching, codegen and the accessibility bridge
@@ -68,6 +70,11 @@ struct AriaAttribute {
 struct InlineStyleDeclaration {
     std::string_view name;
     std::string_view value;
+    // Set by the typed inline setter (ADR-085 slice 6) when the declaration carries a table-free
+    // scalar typed value; `Count`/`None` for a raw text declaration. `value` still holds the
+    // canonical CSS text so text consumers and the cascade fallback stay exact.
+    style::PropertyId property = style::PropertyId::Count;
+    style::ComputedValue typed{};
 
     bool operator==(const InlineStyleDeclaration&) const = default;
 };
@@ -157,6 +164,12 @@ public:
     // Appends or replaces one declaration; `accepted` is false at the declaration cap or for an
     // empty name, and `dirty` is Clean when the pair was already stored verbatim.
     StyleWrite set_inline_style(std::string_view name, std::string_view value);
+    // Typed inline writes (ADR-085 slice 6). The scalar overload stores `value` directly (no parse;
+    // the generated static-literal path); the text overload parses once at the call and stores the
+    // typed scalar result, falling back to the text declaration for table-backed values. Both
+    // derive the canonical text and keep `name`/`value` readable through `inline_style()`.
+    StyleWrite set_inline_style(style::PropertyId property, style::ComputedValue value);
+    StyleWrite set_inline_style(style::PropertyId property, std::string_view value);
     // Drops one declaration; true when it existed. Declarations borrow their text, so an owner of
     // that text removes them before the text dies.
     bool remove_inline_style(std::string_view name);
@@ -208,8 +221,13 @@ private:
     };
     struct InlineStyleTable {
         std::array<InlineStyleDeclaration, kMaxInlineStyleDeclarations> items{};
+        // Canonical text storage for typed declarations: `InlineStyleDeclaration::value` is a
+        // borrowed view, so a value derived from a ComputedValue needs an owner on the node.
+        std::array<std::string, kMaxInlineStyleDeclarations> owned_values{};
         std::size_t count = 0;
     };
+    StyleWrite set_inline_style_impl(std::string_view name, std::string_view value,
+                                     style::PropertyId property, style::ComputedValue typed);
     struct BindingTable {
         std::array<EventBinding, kMaxEventBindings> items{};
         std::size_t count = 0;

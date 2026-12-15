@@ -100,8 +100,9 @@ void emit_item_metadata_pointers(NodeEmitContext& context);
 // The `aria-*` attributes and, for a `Path`, its accessible name (`label`).
 [[nodiscard]] bool emit_aria_attributes(NodeEmitContext& context);
 
-// The literal inline style declarations; a non-literal value is left to apply_state().
-void emit_inline_style(NodeEmitContext& context);
+// The literal inline style declarations; a non-literal value is left to apply_state(). False when
+// the active inline style resolver rejects a declaration (`context.error` carries the location).
+[[nodiscard]] bool emit_inline_style(NodeEmitContext& context);
 
 // Resolves the generated control of this node; the events and paint payload consult it.
 void emit_controlled_lookup(NodeEmitContext& context);

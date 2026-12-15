@@ -190,6 +190,18 @@ const std::shared_ptr<const TypedTables>& CascadeTable::typed_tables() const noe
     return typed_tables_;
 }
 
+void CascadeTable::set_typed_tokens(const TypedThemeTokens* tokens) noexcept {
+    typed_tokens_ = tokens;
+}
+
+const TypedThemeTokens* CascadeTable::typed_tokens() const noexcept {
+    return typed_tokens_;
+}
+
+std::size_t CascadeTable::size() const {
+    return winners_.size();
+}
+
 void CascadeTable::add(CascadeDeclaration declaration) {
     const std::string property = normalize_property(declaration.property);
     declaration.property = property;
@@ -330,7 +342,8 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
     }
     // var() is resolved at computed-value time (stylesheet-v1 section 9), after inheritance and
     // the cascade so custom properties from both are visible to every dependent declaration.
-    resolve_variables(style, parent, diagnostics, environment, registrations);
+    resolve_variables(style, parent, diagnostics, environment, registrations,
+                      cascade.typed_tokens(), &tables);
     resolve_font_size(style, parent);
     return style;
 }

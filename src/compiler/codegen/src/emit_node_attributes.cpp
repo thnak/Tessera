@@ -24,6 +24,7 @@
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace tessera::compiler::codegen::internal {
 namespace {
@@ -31,6 +32,34 @@ namespace {
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
+}
+
+std::string node_location(const ir::Node& node) {
+    return node.source.file + ":" + std::to_string(node.source.line) + ":" +
+           std::to_string(node.source.column);
+}
+
+// The canonical text of an inline style expression the builder can apply without an expression
+// evaluation: a string/int/double literal, or an all-text template folded the way
+// `static_text_value` folds text. Nullopt for a value only `apply_state()` can compute (an
+// animation, state read, conditional, ...).
+std::optional<std::string> static_inline_style_literal(const ir::Expr& expr) {
+    if (expr.kind == ir::ExprKind::Literal) {
+        if (const auto* text = std::get_if<std::string>(&expr.literal)) {
+            return *text;
+        }
+        if (const auto* integer = std::get_if<std::int64_t>(&expr.literal)) {
+            return std::to_string(*integer);
+        }
+        if (std::holds_alternative<double>(expr.literal)) {
+            return literal_text(expr.literal);
+        }
+        return std::nullopt;
+    }
+    if (const std::optional<std::string> folded = static_text_value(&expr); folded) {
+        return *folded;
+    }
+    return std::nullopt;
 }
 
 } // namespace
@@ -160,6 +189,26 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
             !printable_text_expression(*value, state.component, module_records, type_locals)) {
             fail(context.error, "style `" + name + "` has no printable C++ type");
             return NodeEmitContext::Outcome::Failed;
+        }
+    }
+    // A dynamic style declaration's property name is resolved now, not at run time: an unknown
+    // property is a generation-time error with the node's source location (ADR-085 slice 6).
+    if (const InlineStyleResolver* resolver = active_inline_style_resolver();
+        resolver != nullptr && resolver->resolve_property != nullptr) {
+        for (const auto& [name, value] : node.style) {
+            if (!value || static_inline_style_literal(*value)) {
+                continue;
+            }
+            std::string property_id;
+            std::string resolver_error;
+            if (resolver->resolve_property(resolver->context, name, property_id, resolver_error) ==
+                InlineStyleResolution::Error) {
+                fail(context.error,
+                     "inline style property `" + name + "` on node `" + node.id + "` (" +
+                         node_location(node) +
+                         "): " + (resolver_error.empty() ? "unknown property" : resolver_error));
+                return NodeEmitContext::Outcome::Failed;
+            }
         }
     }
     if (node.key && !item_builder) {
@@ -361,9 +410,40 @@ bool emit_aria_attributes(NodeEmitContext& context) {
     return true;
 }
 
-void emit_inline_style(NodeEmitContext& context) {
+bool emit_inline_style(NodeEmitContext& context) {
+    const InlineStyleResolver* resolver = active_inline_style_resolver();
     for (const auto& [name, value] : context.node.style) {
         if (!value) {
+            continue;
+        }
+        if (resolver != nullptr && resolver->resolve_static != nullptr) {
+            const std::optional<std::string> literal = static_inline_style_literal(*value);
+            if (!literal) {
+                // A non-literal style value is applied by apply_state() through its dynamic entry.
+                continue;
+            }
+            std::vector<TypedInlineStyle> typed;
+            std::string resolver_error;
+            const InlineStyleResolution resolution =
+                resolver->resolve_static(resolver->context, name, *literal, typed, resolver_error);
+            if (resolution == InlineStyleResolution::Error) {
+                fail(context.error,
+                     "inline style `" + name + "` on node `" + context.node.id + "` (" +
+                         node_location(context.node) +
+                         "): " + (resolver_error.empty() ? "invalid value" : resolver_error));
+                return false;
+            }
+            if (resolution == InlineStyleResolution::Resolved && !typed.empty()) {
+                for (const TypedInlineStyle& entry : typed) {
+                    context.writer.line(context.variable +
+                                        "->set_inline_style(tessera::ui::style::PropertyId::" +
+                                        entry.property_id + ", " + entry.value_expression + ");");
+                }
+                continue;
+            }
+            context.writer.line(context.variable + "->set_inline_style(" +
+                                literal_text(ir::LiteralValue{std::string(name)}) + ", " +
+                                literal_text(ir::LiteralValue{*literal}) + ");");
             continue;
         }
         if (!static_text_value(value.get()) || value->kind == ir::ExprKind::Literal) {
@@ -393,6 +473,7 @@ void emit_inline_style(NodeEmitContext& context) {
         }
         // A non-literal style value is applied by apply_state() through its dynamic entry.
     }
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::internal

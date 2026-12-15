@@ -9,6 +9,7 @@
 #include "tessera/ui/style/style_environment.hpp"
 #include "var_color.hpp"
 #include "var_scan.hpp"
+#include "var_theme_token.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -29,12 +30,14 @@ using detail::canonical_registered_value;
 using detail::contains_var_function;
 using detail::find_comma;
 using detail::find_property_registration;
+using detail::is_color_property_name;
 using detail::is_custom_property_name;
 using detail::is_env_function;
 using detail::is_var_function;
 using detail::kMaxVarDepth;
 using detail::match_paren;
 using detail::normalize_env_name;
+using detail::single_var_reference;
 using detail::skip_string;
 using detail::trim;
 
@@ -278,7 +281,9 @@ std::optional<std::string> resolve_custom(CustomProperties& state, const std::st
 void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        std::vector<StyleDiagnostic>* diagnostics,
                        const StyleEnvironment* environment,
-                       const std::vector<PropertyRegistration>* registrations) {
+                       const std::vector<PropertyRegistration>* registrations,
+                       const TypedThemeTokens* theme_tokens,
+                       const std::shared_ptr<const TypedTables>* tables) {
     // The delta, not the effective style: a registry default is a literal CSS initial value, so it
     // can never hold a `var()` reference and re-resolving it would be wasted work (issue #735).
     const auto& properties = style.delta();
@@ -369,14 +374,18 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     struct Update {
         std::string property;
         std::optional<std::string> value;
+        // A typed value with its resolved text, when the declaration read a typed theme token
+        // (ADR-085 slice 6); then `value` always holds the text to store beside it.
+        std::optional<ComputedValue> typed;
     };
     std::vector<Update> updates;
+    bool applied_typed = false;
 
     if (!custom_settled) {
         for (const auto& [property, value] : custom) {
             if (state.invalid.count(property) != 0) {
                 // Cycle members get one VarCycle diagnostic each; they are invalid, not unset.
-                updates.push_back(Update{property, std::nullopt});
+                updates.push_back(Update{property, std::nullopt, std::nullopt});
                 continue;
             }
             const auto resolved = state.resolved.find(property);
@@ -390,9 +399,9 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                             : "custom property references a var() with no value and no usable "
                               "fallback"});
                 }
-                updates.push_back(Update{property, std::nullopt});
+                updates.push_back(Update{property, std::nullopt, std::nullopt});
             } else if (*resolved->second != value) {
-                updates.push_back(Update{property, *resolved->second});
+                updates.push_back(Update{property, *resolved->second, std::nullopt});
             }
         }
     }
@@ -435,15 +444,31 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
             // parent's value, everything else is dropped so the initial-value pass applies.
             if (is_inherited_property(property) && parent != nullptr) {
                 if (const auto inherited = parent->find(property); inherited != nullptr) {
-                    updates.push_back(Update{property, std::string(*inherited)});
+                    updates.push_back(Update{property, std::string(*inherited), std::nullopt});
                     continue;
                 }
             }
-            updates.push_back(Update{property, std::nullopt});
+            updates.push_back(Update{property, std::nullopt, std::nullopt});
             continue;
         }
-        if (*resolved != value) {
-            updates.push_back(Update{property, std::move(resolved)});
+        std::optional<ComputedValue> typed;
+        if (theme_tokens != nullptr) {
+            if (const std::optional<std::string> reference = single_var_reference(value);
+                reference) {
+                const auto token = theme_tokens->find(*reference);
+                if (token != theme_tokens->end() && trim(token->second.text) == *resolved) {
+                    const PropertyId id = property_id(property);
+                    if (id != PropertyId::Count && (token->second.typed.tag != ValueTag::Color ||
+                                                    is_color_property_name(property))) {
+                        ComputedValue value_typed = token->second.typed;
+                        value_typed.id = id;
+                        typed = value_typed;
+                    }
+                }
+            }
+        }
+        if (*resolved != value || typed) {
+            updates.push_back(Update{property, std::move(resolved), typed});
         }
     }
 
@@ -454,13 +479,19 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     // matter; doing the sets first also leaves the queued removals pointing at the final storage.
     std::vector<std::string> removals;
     for (Update& update : updates) {
-        if (update.value) {
+        if (update.typed) {
+            style.set_typed(update.typed->id, *update.typed, std::move(*update.value));
+            applied_typed = true;
+        } else if (update.value) {
             style.set(std::move(update.property), std::move(*update.value));
         } else {
             removals.push_back(std::move(update.property));
         }
     }
     style.erase_all(std::move(removals));
+    if (applied_typed && tables != nullptr && *tables != nullptr) {
+        style.attach_typed_tables(*tables);
+    }
 
     detail::resolve_color_functions(style, parent, color_context, diagnostics);
     style.mark_custom_properties_resolved();

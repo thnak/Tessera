@@ -31,6 +31,7 @@ ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
     ++compute_stats_.matches;
     CascadeTable table;
     table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
     // Inside an isolation boundary the global sheet is an outer source: only theme-origin
     // declarations and `::part()` selectors cross (ADR-141 section 3).
     for (const MatchedRule& match :

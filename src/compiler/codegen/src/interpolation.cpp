@@ -309,13 +309,30 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
         // The node borrows the generated string (#1300); the helper re-marks Paint itself.
         writer.line("tessera::ui::paint::apply_image_src(*" + node + ", " + value + ");");
         break;
-    case MetadataField::Style:
+    case MetadataField::Style: {
+        // A resolver that knows the property emits the typed property-id setter, which parses the
+        // dynamic string once at the call (ADR-085 slice 6); unknown names already failed the node
+        // prelude, and a custom property or shorthand keeps the text-name setter.
+        if (const InlineStyleResolver* resolver = active_inline_style_resolver();
+            resolver != nullptr && resolver->resolve_property != nullptr) {
+            std::string property_id;
+            std::string resolver_error;
+            if (resolver->resolve_property(resolver->context, name, property_id, resolver_error) ==
+                    InlineStyleResolution::Resolved &&
+                !property_id.empty()) {
+                writer.line(node + "->set_inline_style(tessera::ui::style::PropertyId::" +
+                            property_id + ", " + value + ");");
+                writer.line(node + "->mark_dirty(tessera::ui::Dirty::Style);");
+                break;
+            }
+        }
         writer.line(node + "->set_inline_style(" +
                     literal_text(ir::LiteralValue{std::string(name)}) + ", " + value + ");");
         // The node borrows the generated string, so an in-place SSO reassignment makes the setter
         // see equal views and skip its own Style mark; mark the domain explicitly.
         writer.line(node + "->mark_dirty(tessera::ui::Dirty::Style);");
         break;
+    }
     }
 }
 

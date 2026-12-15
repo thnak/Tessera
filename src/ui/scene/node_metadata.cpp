@@ -134,30 +134,7 @@ std::size_t NodeMetadata::run_event_bindings(const Event& event) const {
 }
 
 StyleWrite NodeMetadata::set_inline_style(std::string_view name, std::string_view value) {
-    const std::string_view bounded_name = bounded_view(name, kMaxInlineStyleNameBytes);
-    if (bounded_name.empty()) {
-        return {};
-    }
-    const std::string_view bounded_value = bounded_view(value, kMaxInlineStyleValueBytes);
-    if (!inline_style_) {
-        inline_style_ = std::make_unique<InlineStyleTable>();
-    }
-    InlineStyleTable& table = *inline_style_;
-    for (std::size_t i = 0; i < table.count; ++i) {
-        if (table.items[i].name != bounded_name) {
-            continue;
-        }
-        if (table.items[i].value == bounded_value) {
-            return {true, Dirty::Clean};
-        }
-        table.items[i].value = bounded_value;
-        return {true, Dirty::Style};
-    }
-    if (table.count == kMaxInlineStyleDeclarations) {
-        return {};
-    }
-    table.items[table.count++] = InlineStyleDeclaration{bounded_name, bounded_value};
-    return {true, Dirty::Style};
+    return set_inline_style_impl(name, value, style::PropertyId::Count, {});
 }
 
 bool NodeMetadata::remove_inline_style(std::string_view name) {
@@ -171,7 +148,12 @@ bool NodeMetadata::remove_inline_style(std::string_view name) {
         }
         for (std::size_t j = i + 1; j < table.count; ++j) {
             table.items[j - 1] = table.items[j];
+            table.owned_values[j - 1] = std::move(table.owned_values[j]);
+            if (table.items[j - 1].typed.tag != style::ValueTag::None) {
+                table.items[j - 1].value = table.owned_values[j - 1];
+            }
         }
+        table.owned_values[table.count - 1].clear();
         --table.count;
         return true;
     }

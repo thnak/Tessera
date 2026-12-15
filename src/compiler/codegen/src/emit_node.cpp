@@ -64,7 +64,9 @@ bool emit_node_self(NodeEmitContext& context) {
         return false;
     }
     emit_controlled_lookup(context);
-    emit_inline_style(context);
+    if (!emit_inline_style(context)) {
+        return false;
+    }
     if (!emit_event_bindings(context)) {
         return false;
     }

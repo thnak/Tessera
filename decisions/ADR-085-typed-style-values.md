@@ -354,3 +354,24 @@ slimmer retained layout node attack, not this ADR.
   `computed_value`, `stylesheet_blob`, `static_stylesheet`, `transform`, paint/shadow/filter/
   gradient/mask suites, and the `theme_golden`/`style_remainder_golden`/`paint_shadow_cpu` goldens.
   Remaining: slices 6-7.
+- **Slice 6 (done, 2026-12-15).** `ComputedValue` has self-contained constexpr scalar factories
+  (`px`, `percent`, `number`, `integer`, `seconds`, `millis`, `deg`) and `property_id.hpp`
+  exposes `property_enum_name`; `NodeMetadata`/`Node` gain typed inline setters
+  `set_inline_style(PropertyId, ComputedValue)` (static generated form, no parse) and
+  `set_inline_style(PropertyId, std::string_view)` (dynamic form, parsed once at the call, with
+  table-backed values left on the canonical text setter). Codegen keeps its IR-only dependency:
+  `CodegenOptions::inline_style_resolver` is a plain callback seam implemented by the CLI
+  (`tools/codegen/inline_style_resolver.hpp`) over `PropertyRegistry` and `parse_typed_value`;
+  static literals are validated and emitted as `PropertyId::<longhand>` + `ComputedValue`
+  factories (shorthands expand to their longhands), dynamic declarations use the `PropertyId` +
+  text setter, and unknown properties or invalid literals fail `TESSERA_CODEGEN_UNSUPPORTED` with
+  the node's `file:line:column`. Table-backed values (keywords, colours, aggregates) keep the
+  text setter because the inline table owns no sheet-local tables to intern their payloads into.
+  Theme tokens are parsed once by `prepare_theme_stylesheet` into the
+  prepared sheet's typed tables; `CompiledStyleSheet` collects them into `TypedThemeTokens`,
+  remaps them across `append_sheet`, and hands them to `resolve_variables`, which types a property
+  whose declaration is exactly `var(--token)` without reparsing and attaches the sheet tables;
+  nested/relative/deferred (`light-dark()`) values keep the text path. Tests: `codegen_typed_style`,
+  `typed_inline_style`, `typed_theme_tokens` (parse once per prepare/switch, zero parses per
+  compute, typed reads, text fallback, source-located generation errors), plus the codegen base
+  golden and existing style/theme suites. Remaining: slice 7.
