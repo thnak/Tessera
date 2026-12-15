@@ -1000,7 +1000,7 @@ namespace scrollspy_demo {
       state_active_ = tessera::ui::list_at(prop_sectionIds_, index);
       dirty_.set(kBit_state_active_);
       if (ref_scrollerRef_ != nullptr) {
-      (void)tessera::ui::scroll_to_programmatic(*ref_scrollerRef_, 0, tessera::ui::list_at(prop_sectionTops_, index));
+      (void)tessera::ui::scroll_to_programmatic(*ref_scrollerRef_, static_cast<float>(0), static_cast<float>(tessera::ui::list_at(prop_sectionTops_, index)));
       }
       schedule_update();
     }

@@ -172,7 +172,11 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
                 error = argument.error;
                 return false;
             }
-            arguments += (index == 0 ? "" : ", ") + argument.text;
+            // The offsets are float in the engine call; an expression of type double would narrow
+            // implicitly (C4244 under /WX on MSVC), so the generated code converts explicitly.
+            const std::string text =
+                index < 2 ? "static_cast<float>(" + argument.text + ")" : argument.text;
+            arguments += (index == 0 ? "" : ", ") + text;
         }
         const char* callee = action.kind == ir::ActionKind::ScrollTo ? "scroll_to_programmatic"
                                                                      : "scroll_by_programmatic";

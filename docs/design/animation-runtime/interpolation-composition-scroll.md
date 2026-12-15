@@ -1,0 +1,176 @@
+# Animation runtime: Render interpolation, composition and scroll-driven entries
+
+Part of the [animation runtime design](README.md). Sections 16 to 18; the heading numbers, levels and order are the original ones. Status and scope are in the
+[index](README.md).
+
+## 16. Render interpolation between ticks
+
+The animation runtime advances in fixed steps; render frames may fall between them. V1 smooths
+that with a paint-only interpolation of `transform`, `opacity`, color and the string-valued paint
+properties (`box-shadow`, `text-shadow`, `clip-path`, `background-image`, `filter`,
+`backdrop-filter`, `mask-image`)
+(`ui/frame_interpolation.hpp`, `ui/frame_pipeline.hpp`; the loop contract lives in
+[`game-loop.md`](../game-loop.md) section 3.1.1). The runtime itself is unchanged: samples stay
+per-tick, and simulation state is never mutated by the renderer.
+
+- `FramePipeline::tick(root, dt, alpha)` runs the normal animation tick, then captures the
+  paint-visible declarations of `result.animation.samples` into a `PaintSample` per target and
+  rotates the previous/current pair. `alpha` is `runtime::interpolation_alpha(...)` for the render
+  about to happen; it affects only paint, so dirty domains and damage are identical for every
+  alpha, and the two-argument `tick(root, dt)` (no alpha) never interpolates — it paints the
+  authoritative state, which keeps callers that do not drive the render rate unchanged.
+- `interpolation_view()` blends the pair (`lerp(previous, current, alpha)`) and returns an
+  `InterpolationPaintView`, a read-only `paint::PaintView` the paint pass applies to a local style
+  copy and to the painted transform. `Node::bounds()/transform()`, damage and hit testing keep the
+  tick geometry, so the runtime's overlays, dirty reporting, and `DamageTracker` need no changes.
+- Only paint-visible properties are sampled: `transform`, `opacity`, `color`, `background-color`,
+  `border-*-color`, `box-shadow` (issue #1731) and the remaining paint-only string properties
+  `text-shadow`, `clip-path`, `background-image`, `filter`, `backdrop-filter` and `mask-image`
+  (issue #1738), each carried verbatim and applied by `overlay_style`'s `set`, which invalidates
+  the paint parse so paint re-reads the sampled text (and the derived `has_*` flags).
+  `text-shadow`/`clip-path`/`background-image` blend through their animation interpolators
+  between ticks; `filter`/`backdrop-filter`/`mask-image` have no interpolator and hold the current
+  tick. Layout and text properties are never captured, which is why interpolation
+  cannot request layout work. Color declarations — including `border-*-color` — map to
+  `Paint | Render` in `dirty_for_declarations` (`is_layout_property` treats only border widths and
+  styles as layout).
+- While interpolation is active the frame is painted one tick "behind": alpha 0 repaints the
+  previous tick's sample (continuous with what was on screen just before the tick), alpha 1 the
+  current one. A property the current tick stops sampling is dropped rather than held, so a
+  finishing animation snaps back to the caller's computed style.
+- `finish_frame()` grows the accumulated damage by each transform-sampled node's painted box, so a
+  damage-clipped repaint covers the space between the two tick positions. A reach-sampled node's
+  damage covers the union of the synced outsets, this frame's summed reach (`box-shadow` +
+  `text-shadow` + `filter` halo, issues #1731 and #1738) and the previous frame's, so a growing
+  halo paints its new pixels and a shrinking one clears its old ones. `clip-path`,
+  `background-image`, `backdrop-filter` and `mask-image` never reach past the node's box, so their
+  interpolated frames repaint through the ordinary paint-dirty damage.
+- Tests: `fixed_step` (alpha at 0/0.5/1 and clamping), `frame_pipeline_style_sync` (sample capture,
+  value/color/transform blending, layout-not-sampled, skew hold, determinism),
+  `frame_pipeline_overflow` (scripted two-tick paint at 0/0.5/1, tick-geometry hit testing, damage
+  coverage, settled idle, disabled switch), `animation_pipeline` (color-only dirty domains).
+
+## 17. Composition and transition behavior (issue #1313)
+
+**`animation-composition`** (`replace`, `add`, `accumulate`, one word per `animation-name`, cycled).
+`parse_style_animations` applies the list on top of the longhand or shorthand parse, so `AnimationSpec`
+and `KeyframeTiming` carry a `Composition`. The runtime composes at sample time (`composition.cpp`):
+
+- The underlying value of a property is the latest value an earlier sample of the same target gave
+  it in the same tick, so animations stack in start order; with none, it is the computed value
+  captured when the entry started (`AnimationInput::base`, filled by `start_animation` from the
+  un-animated computed style). Capturing at start is the simplification: a computed value that
+  changes while an `add` animation runs is not re-read.
+- Numbers and lengths of one unit sum for both modes; a unit mismatch or a keyword falls back to
+  replace. Colours add on premultiplied components, clamped. `transform` differs: `add` appends the
+  effect's functions to the underlying list, `accumulate` sums matching `translate*`, `rotate*` and
+  `skew*` functions and combines `scale*` as a + b - 1 when both lists have the same functions in the
+  same order, and appends otherwise.
+- Not done: accumulating across iterations (`iteration-composite` is a keyframe-level web feature we
+  do not have), a per-keyframe `animation-composition`, and composition of filters and shadows.
+- Tests: `animation_composition`.
+
+**`transition-behavior`** (`normal`, `allow-discrete`; also a word of the `transition` shorthand, where
+the longhand wins). `TransitionSpec::allow_discrete` gates `start_style_transitions`: a change CSS
+calls discrete (a keyword to a non-colour keyword, or `auto`, `content` and the other intrinsic sizing
+keywords against a length) starts no transition under `normal`, so it applies at once, and under
+`allow-discrete` it flips at 50% like every other uninterpolable value. Values the interpolator does
+not handle yet but CSS interpolates (filter lists, multi-value shorthands) are deliberately not
+classified as discrete and keep their 50% flip (issue #1317). A `visibility` sample stays `visible`
+for the whole run when either end is visible. Tests: `transition_behavior`.
+
+**Not implemented, and why**
+
+- `@starting-style`: needs a prepared-sheet item kind (so a blob format bump and regenerated blob
+  goldens), a second cascade per node for the starting style, and a first-style baseline in
+  `StyleBridge` that today deliberately starts nothing. The block is parsed and ignored.
+- `display` and `visibility` transitions: `StyleBridge` skips nodes outside the rendered tree, so
+  a node that hides stops being tracked before an exit transition could run. Allow-discrete on those
+  two needs a retention rule in the scene (keep the node rendered until its transitions settle).
+- `interpolate-size` and `calc-size()`: needs the resolved intrinsic size from layout at transition
+  start. Until then `height: auto` to a length is discrete.
+- `offset-path`, `offset-distance`, `offset-rotate`: a motion-path model (path sampling and a
+  transform contribution) with no paint consumer yet.
+- Interpolation in `oklch`, `oklab`, `lab`, `lch` and `color-mix(in <space>)` between keyframes:
+  depends on the colour work of #1309; `interpolate_color` stays sRGB.
+- Animating custom properties (#1307) and `will-change` (parse-only decision, #967, #1014).
+
+## 18. Scroll-driven entries (issue #1721, slices 1-3)
+
+The runtime's time source is no longer only the clock. An entry bound to a `ScrollTimeline`
+(`AnimationInput::timeline`, borrowed like `property_registrations`) derives its elapsed time from
+the timeline's progress on every tick; `dt` never advances it. Slice 2 wires `scroll()`; slice 3
+adds `view()` (per-subject cover) on the same machinery. Named timelines, `timeline-scope` and
+`animation-range` remain later slices.
+
+`ScrollTimeline` is scene-free: an axis plus per-axis offset/viewport/content floats.
+`progress()` is `offset / max(0, content - viewport)` clamped to `[0, 1]` (unscrollable or
+poisoned extents yield `0`; non-finite fields sanitize to `0`). Pure stored floats — bit-identical
+progress for identical inputs — and `epoch()` increments only on an actual progress change.
+
+**The mapping rule** (one multiplication, in `runtime_scroll.cpp`): progress spans the whole
+effect, delay included.
+
+- Finite: `elapsed = progress * (delay + duration * iterations)` (0 = delay window, 1 = end;
+  a negative delay shrinks the span; a non-positive total pins at `0`).
+- Infinite: `elapsed = delay + progress * duration` (scrubs the first iteration only).
+- Poisoned timing collapses to elapsed `0`; clamped to `[0, ∞)`, never NaN.
+
+The derived elapsed feeds the unchanged `sample_keyframes_into`, so delay, direction, fill and
+easing behave exactly as for a clock-driven entry.
+
+**Tick semantics for a bound entry:**
+
+- Never finishes by clock while bound (scrubbing back must re-sample); progress `1` samples the
+  end state each tick. Unbinding is `stop()`.
+- No progress events: scrubbed entries emit no Start/Iteration/End (elapsed is not monotone).
+- Paused entries are frozen: progress changes are ignored (the cached sample re-emits, no wake);
+  on resume the next tick jumps straight to the current progress. Play-state wins, as in CSS.
+- Wake: `keep_awake` only on ticks where the derived progress actually moved (epoch crossed);
+  a settled offset lets the pacer idle (P19). `restart()` keeps the binding (re-stamps epoch).
+- Cache: a scrub entry re-samples every unfrozen tick (allocation-free per the P3 retained
+  discipline). The settled-progress cache-reuse optimization is deliberately skipped:
+  correctness first; `emit_sample` reuse interacts with composition counts.
+
+**Slice-2 wiring.** `parse_animation_longhands` accepts `none | scroll() | scroll(x) | scroll(y)`
+(list cycles over the names); named timelines and `scroll(block|inline)` reject the whole list,
+like any bad longhand. The `animation` shorthand never carries a timeline (it resets to `none`).
+`AnimationSpec::{timeline_axis,timeline_bound}` carries the binding; `start_animation` resolves it
+through the borrowed `ScrollTimelinePair` (`timeline_for_axis`), so `scroll(x)` and `scroll(y)`
+scrub in one frame. The `FramePipeline` owns one timeline per axis (`frame_scroll_timeline.hpp`),
+synced from the shallowest registered scroll container under the scene root before every tick
+(floats only, no scene walk); with no container the timelines keep their metrics (progress `0`
+fresh). A restyle whose timeline no longer matches a running entry stops and restarts that entry.
+A settled scrub sample is `held` (like a settled fill), so the pipeline does not re-dirty its node
+or call `request_frame` for it. They outlive entries because they live in the pipeline while the
+runtime lives in the host whose `Impl` declares `animations` before `pipeline` (destruction is
+reverse-order), and entry borrowing follows that contract.
+
+**Slice-3 wiring (`view()`).** Grammar adds `view() | view(x) | view(y) | view(block) |
+view(inline)`; the engine is writing-mode-free, so block/inline map to the physical Y/X axes
+(`scroll(block|inline)` grammar is unchanged and still rejected). `AnimationSpec::timeline_kind`
+(`None|Scroll|View`) rides beside `timeline_axis` (both kept for the slice-2 consumers);
+`TimelineBinding{scroll, view}` is the borrowed bundle every start/ensure/sync resolves through.
+`ViewTimeline` wraps one `ScrollTimeline` and feeds it synthetic cover metrics: with offset
+`s + v - a` (scrollport start + extent - subject start), viewport `v`, content `2v + t`, the
+wrapped rule yields cover progress `(e - a)/(v + t)` clamped to `[0, 1]` — 0 when the subject's
+start first meets the scrollport's end (A), 1 when its end leaves the scrollport's start (D).
+The pure phase algebra (`view_phase_progress`, CSS Scroll-Driven Animations 1) defines
+entry = A..B, contain = B..C, exit = C..D, entry-crossing = A..C, exit-crossing = B..D
+(B = subject end at scrollport end, C = subject start at scrollport start); an oversized subject
+collapses contain to a step at its B/C crossing, never NaN. Production binds Cover only:
+`animation-range` (needed to select entry/exit/contain ranges) stays a later slice.
+
+The `FramePipeline` owns one heap-stable ViewTimeline pair per animated node
+(`frame_view_timeline.hpp`, `unique_ptr`s so vector growth never moves a pair an entry borrows).
+The style bridge asks through a dedicated resolver (context = the pipeline); `sync_view_timelines`
+runs before the tick beside the root sync: it resolves the stored ids through the retained tree
+lookup, walks each subject's parent chain to its nearest scrollable ancestor (O(depth); none =>
+the root box as viewport in world coordinates), accumulates bounds in that ancestor's content
+space, and writes both axes. Reparenting is picked up next frame with no restyle. A node that no
+longer resolves is stopped (`stop_target`) BEFORE its pair is pruned; a parked (`!rendered()`)
+node freezes (progress and epoch untouched, samples held). Settled samples, wake and held
+discipline are identical to slice 2 (same epoch rule; pinned 0-allocation retained tick).
+
+Tests: `scroll_timeline`, `scroll_timeline_wake`, `animation_longhand`, `scroll_css`
+(slices 1-2), `view_timeline` (phase algebra) and `view_css` (pipeline scrub, rebind, removal).

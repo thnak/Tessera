@@ -235,12 +235,12 @@ bool hidden_node_holds_time() {
     scene.player.play();
     scene.figure_node->set_visible(false);
     scene.settle();
-    const auto tick = scene.host.tick(0.5);
+    const auto tick = scene.host.tick(0.5F);
     bool ok = expect(tick.advanced == 0 && tick.damaged == 0, "a hidden figure does not tick");
     ok = expect(scene.player.timeline().time() == 0.0, "hidden time is held") && ok;
 
     scene.figure_node->set_visible(true);
-    const auto resumed = scene.host.tick(0.5);
+    const auto resumed = scene.host.tick(0.5F);
     ok = expect(resumed.advanced == 1 && near(scene.player.timeline().time(), 0.5F),
                 "showing resumes from the held time") &&
          ok;
@@ -253,12 +253,12 @@ bool style_hidden_node_holds_time() {
     scene.figure_node->set_style_hidden(true);
     scene.settle();
     bool ok = expect(!scene.host.animating(), "a CSS-hidden figure reports no animation");
-    const auto tick = scene.host.tick(0.5);
+    const auto tick = scene.host.tick(0.5F);
     ok = expect(tick.advanced == 0 && tick.damaged == 0, "a CSS-hidden figure does not tick") && ok;
     ok = expect(scene.player.timeline().time() == 0.0, "CSS-hidden time is held") && ok;
 
     scene.figure_node->set_style_hidden(false);
-    const auto resumed = scene.host.tick(0.5);
+    const auto resumed = scene.host.tick(0.5F);
     ok = expect(resumed.advanced == 1 && near(scene.player.timeline().time(), 0.5F),
                 "unhiding resumes from the held time") &&
          ok;
@@ -269,7 +269,7 @@ bool style_hidden_node_holds_time() {
 bool paints_in_the_nodes_slot() {
     Scene scene;
     scene.player.play();
-    (void)scene.host.tick(0.5);
+    (void)scene.host.tick(0.5F);
     const auto rects = paint(scene);
     bool ok = expect(rects.size() > 3, "the figure emits route rects");
     // root background, figure background, route rects..., covering sibling background last:

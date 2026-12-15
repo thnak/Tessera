@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Issue #1721 slice 3: the pure `view()` phase algebra (docs/design/animation-runtime.md
+// Issue #1721 slice 3: the pure `view()` phase algebra (docs/design/animation-runtime/
 // section 18) — cover/entry/exit/contain/entry-crossing/exit-crossing boundaries at ±1px, the
 // oversized-subject collapse, degenerate extents, bit-identical agreement between the pure
 // reference (`view_phase_progress`) and the stored `ViewTimeline` setters, epoch discipline,
@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 namespace {
 
@@ -210,7 +211,7 @@ bool degenerate_extents() {
                 "both-zero cover steps at coincidence") &&
          ok;
     // Negative and non-finite extents sanitize to 0 per field — never NaN out.
-    const float nan = std::nan("");
+    const float nan = std::numeric_limits<float>::quiet_NaN();
     const float inf = INFINITY;
     ok = expect(std::isfinite(view_phase_progress(ViewPhase::Cover, 10.0F, -5.0F, 0.0F, kV)) &&
                     std::isfinite(view_phase_progress(ViewPhase::Cover, nan, kT, 0.0F, kV)) &&

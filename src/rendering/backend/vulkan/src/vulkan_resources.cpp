@@ -165,12 +165,20 @@ VulkanRenderTarget::~VulkanRenderTarget() {
         return;
     }
     if (owner_ != nullptr) {
-        const std::int64_t target_size = render_target_bytes(extent_, format_, sample_count_);
+        const std::int64_t target_size =
+            render_target_bytes(extent_, format_, sample_count_) +
+            (has_depth_ ? depth_target_bytes(extent_, sample_count_) : 0);
         owner_->account_image(-target_size, epoch_);
         owner_->account_category(rhi::MemoryCategory::RenderTarget, -target_size, epoch_);
     }
     const bool destroy_handles = owner_ == nullptr || owner_->destroyable_epoch(epoch_);
     if (destroy_handles) {
+        if (depth_view_ != VK_NULL_HANDLE) {
+            vkDestroyImageView(device_, depth_view_, nullptr);
+        }
+        if (depth_image_ != VK_NULL_HANDLE) {
+            vmaDestroyImage(allocator_, depth_image_, depth_allocation_);
+        }
         if (resolve_view_ != VK_NULL_HANDLE) {
             vkDestroyImageView(device_, resolve_view_, nullptr);
         }

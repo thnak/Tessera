@@ -5,6 +5,8 @@
 // Internal Vulkan device definition, included at the end of vulkan_internal.hpp (which supplies the
 // RHI wrapper classes, CommandResources, and InjectedDeviceFault). Do not include it directly.
 
+#include "vulkan_pipeline_wrapper.hpp"
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -17,52 +19,6 @@
 namespace tessera::rendering::vulkan {
 
 class VulkanTexture;
-
-// The pipeline wrapper. It lives here rather than in vulkan_internal.hpp because that header is at
-// its size baseline and this one has room; the split is by responsibility either way, since this
-// header is the device's own state and a pipeline is a device-owned resource.
-class VulkanPipeline final : public rhi::Pipeline {
-public:
-    VulkanPipeline(VulkanDevice* owner, std::uint32_t epoch, VkDevice device, VkPipeline pipeline,
-                   VkPipelineLayout layout, std::uint32_t sample_count,
-                   bool declares_storage_buffer = false)
-        : owner_(owner),
-          epoch_(epoch),
-          device_(device),
-          pipeline_(pipeline),
-          layout_(layout),
-          sample_count_(sample_count),
-          declares_storage_buffer_(declares_storage_buffer) {}
-
-    ~VulkanPipeline() override;
-
-    [[nodiscard]] VkPipeline handle() const {
-        return pipeline_;
-    }
-    [[nodiscard]] VkPipelineLayout layout() const {
-        return layout_;
-    }
-    [[nodiscard]] std::uint32_t epoch() const {
-        return epoch_;
-    }
-    [[nodiscard]] std::uint32_t sample_count() const override {
-        return sample_count_;
-    }
-    // True when the pipeline's layout declares the clip-record storage buffer (ADR-068 slice 3), so
-    // a caller can ask before binding one.
-    [[nodiscard]] bool declares_storage_buffer() const override {
-        return declares_storage_buffer_;
-    }
-
-private:
-    VulkanDevice* owner_ = nullptr;
-    std::uint32_t epoch_ = 0;
-    VkDevice device_ = VK_NULL_HANDLE;
-    VkPipeline pipeline_ = VK_NULL_HANDLE;
-    VkPipelineLayout layout_ = VK_NULL_HANDLE;
-    std::uint32_t sample_count_ = 1;
-    bool declares_storage_buffer_ = false;
-};
 
 class VulkanDevice final : public rhi::Device {
 public:
@@ -108,6 +64,12 @@ public:
     // generation could not create it and pipelines asking for it refuse creation.
     [[nodiscard]] bool supports_second_sampled_target() const override {
         return second_sampled_layout_ != VK_NULL_HANDLE;
+    }
+    // RHI 1.28 (ADR-099 slice 3): probed once at device creation (vulkan_draw3d.cpp) from the
+    // physical device's format features and image-format sample counts, so a recovered device
+    // reports the new device's answer. All-false on a device that cannot make a depth image.
+    [[nodiscard]] rhi::Draw3dCapabilities draw3d_capabilities() const override {
+        return draw3d_caps_;
     }
     // The RHI timestamp probe: the selected queue family's timestampValidBits, that family's
     // graphics capability, and the device's timestampPeriod (docs/design/performance.md 6.1).
@@ -344,6 +306,9 @@ private:
     // RHI 1.18 (vulkan_compute.cpp): fills `compute_caps_` once `storage_buffer_capacity_` is
     // known.
     void probe_compute_capabilities(const VkPhysicalDeviceLimits& limits);
+    // RHI 1.28 (vulkan_draw3d.cpp): fills `draw3d_caps_` from the physical device's format
+    // features and sample counts.
+    void probe_draw3d_capabilities();
     void create_allocator();
     void create_descriptor_layout();
     // The array layout (RHI 1.7, issue #480 part 2): one COMBINED_IMAGE_SAMPLER binding holding
@@ -480,6 +445,9 @@ private:
     std::uint32_t storage_buffer_capacity_ = 0;
     // RHI 1.18: the compute limits this generation reported; all zero when compute is unsupported.
     rhi::ComputeCapabilities compute_caps_{};
+    // RHI 1.28 (slice 3): what this generation can do for mesh draws, probed in
+    // probe_draw3d_capabilities(). Cleared with the rest of the device generation.
+    rhi::Draw3dCapabilities draw3d_caps_{};
 
     void account(std::int64_t& counter, std::int64_t delta, std::uint32_t epoch) {
         if (epoch == epoch_) {

@@ -242,6 +242,13 @@ struct AppHost::Impl {
     std::array<char, 32> root_height_text_{};
 
     std::unique_ptr<ui::style::SceneStyleTree> tree;
+    // Sheets attached to subtrees (ADR-141 section 2). The tree is rebuilt whenever the scene's
+    // shape changes, so the host owns the list and re-installs it on every rebuild.
+    struct StyleAttachment {
+        ui::Node* root = nullptr;
+        std::shared_ptr<const ui::style::CompiledStyleSheet> sheet;
+    };
+    std::vector<StyleAttachment> attachments;
     std::unique_ptr<ui::paint::SceneStyleProvider> provider;
     // The provider object behind `provider`, republished on every creation/replacement
     // (constructor, rebuild_style_tree, and the born-parked double rebuild). Borrowers that

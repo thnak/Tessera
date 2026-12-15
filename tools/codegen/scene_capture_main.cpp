@@ -365,14 +365,13 @@ int main(int argc, char** argv) {
             std::cerr << "tessera_preview: cannot read `" << font_path << "`\n";
             return 2;
         }
-        auto loaded = cli::PreviewTextStack::create(
+        auto stack = cli::PreviewTextStack::create(
             std::vector<std::uint8_t>(font_bytes.begin(), font_bytes.end()), *device);
-        if (!loaded) {
-            std::cerr << "tessera_preview: the font is unusable: " << loaded.error().message
-                      << "\n";
+        if (!stack) {
+            std::cerr << "tessera_preview: the font is unusable: " << stack.error().message << "\n";
             return 2;
         }
-        text = std::move(*loaded);
+        text = std::move(*stack);
     }
 
     cli::ScenePreviewOptions options;

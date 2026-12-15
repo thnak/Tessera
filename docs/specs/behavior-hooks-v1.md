@@ -1,6 +1,6 @@
 # Behavior hooks v1
 
-Status: draft, normative once accepted. Specifies the `behavior` hook kind of
+Status: Accepted, implemented (owner, 2026-12-15, #1794); normative. Specifies the `behavior` hook kind of
 [ADR-064](../../decisions/ADR-064-astryx-style-component-system.md) item 7; the rationale and the work
 order are in [`behavior-hooks.md`](../design/behavior-hooks.md). Terms: a **behavior** is an engine
 class that owns focus, keyboard, press, scroll or overflow logic for one element; a **behavior hook** is
@@ -14,18 +14,24 @@ This spec adds one lowering kind to the library hook manifest of
 [`ir-v1.md`](ir-v1.md) section 2 and the rules between them. It does not change the core hooks, the
 handler forms of `jsx-subset-v1.md` section 9 or the expression grammar.
 
-State of the code at the time of writing, which this spec must not hide:
+State of the code (updated 2026-12-15, #1794; the spec was first written before any of it existed):
 
-- The front end (`src/compiler/rules/src/hooks.cpp`) recognizes only `useState`, `useRef`,
-  `useAnimatedValue` and `useEffect`; every other `use*` is `TESSERA_REACT_UNKNOWN_HOOK` or
-  `TESSERA_REACT_UNSUPPORTED_API`.
-- The built-in hook manifest (section 7.1 of `jsx-subset-v1.md`, file
-  `src/compiler/frontend/hooks-manifest.json`) is specified and not implemented: the file and the
-  front-end reader do not exist. `environment` lowering and `useService` exist in the IR and in code
-  generation (`emit_services.cpp` is the precedent for section 9) but nothing in the front end produces
-  them from TSX.
-- Implementing this spec therefore includes the generic manifest reader and the library-hook path
-  (parse, check, lower) that `environment` hooks also need. Section 3 states it once for both kinds.
+- The built-in hook manifest is `src/compiler/analyzer/hooks-manifest.json`, read by
+  `src/compiler/analyzer/src/hook_manifest.cpp` and embedded in the rules library at build time
+  (`src/compiler/rules/CMakeLists.txt`). It declares 6 `environment` hooks (`useTheme`,
+  `useThemeState`, `useBreakpoint`, `useReducedMotion`, `useMediaQuery`, `useResource`) and 16
+  `behavior` hooks (`useFocusTrap`, `useListFocus`, `useScrollLock`, `useHotkeys`, `useClipboard`,
+  `useClipboardRead`, `useOverflow`, `useElementSize`, `useIntersection`, `useDocumentTitle`,
+  `useWindowEvent`, `useInteractiveRole`, `useAnnounce`, `useTransition`, `useDeferredValue`,
+  `usePressFeedback`).
+- The front end (`src/compiler/rules/src/hooks.cpp`) recognizes the core hooks of `jsx-subset-v1.md`
+  section 7 and every manifest hook; an unknown `use*` is `TESSERA_REACT_UNKNOWN_HOOK`.
+- Lowering (`src/compiler/lowering/src/binding_lowering.cpp`) and code generation
+  (`src/compiler/codegen/src/emit_behaviors.cpp`, `emit_behavior_options.cpp`,
+  `emit_behavior_outputs.cpp`, `emit_behavior_callbacks.cpp`, `emit_node_behavior.cpp`) implement
+  sections 3 to 9; the tests are `behavior_*_tests`, `codegen_behaviors_*_tests`,
+  `lowering_behaviors_tests` and `hook_manifest_tests`. The manifest file is the source of truth for
+  the hook list; the list above is a snapshot.
 
 ## 2. Call form
 

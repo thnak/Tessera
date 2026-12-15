@@ -12,8 +12,8 @@ This page is the map and reading order for the framework.
 
 ## 1. Architecture
 
-- [`architecture/overview.md`](architecture/overview.md) — layers, pipelines, threading,
-  determinism, status.
+- [`architecture/overview.md`](architecture/overview.md) — layers, pipelines, threading, determinism, status.
+- [`roadmap/README.md`](roadmap/README.md) — V1 milestone checklists (moved from AGENTS.md), one file per milestone, priority tracks
 - [`architecture/app-completeness-cross-check-v1.md`](architecture/app-completeness-cross-check-v1.md)
   — cross-check, canonical ownership, gap register, open questions
 - [`architecture/app-completeness-gap-resolutions-v1.md`](architecture/app-completeness-gap-resolutions-v1.md)
@@ -29,7 +29,7 @@ This page is the map and reading order for the framework.
 - [`architecture/module-map.md`](architecture/module-map.md) — source tree, build targets,
   ownership, dependency direction.
 - [`architecture/implementation-log.md`](architecture/implementation-log.md) — historical status
-  narrative (formerly AGENTS.md "Current focus"); the worklist is the milestone-mapped Big Steps.
+  narrative (formerly AGENTS.md "Current focus"); the worklist is [`roadmap/`](roadmap/README.md).
 
 ## 2. Decisions
 
@@ -252,8 +252,8 @@ This page is the map and reading order for the framework.
   locale subset, build cost, go/no-go
 - [`design/animation.md`](design/animation.md) — transitions, keyframes, springs, fixed-step
   sampling
-- [`design/animation-runtime.md`](design/animation-runtime.md) — implemented runtime: module map,
-  tick ordering, pause/fills/stop/restart, loop bridge, reduced motion, test map
+- [`design/animation-runtime/README.md`](design/animation-runtime/README.md) — implemented runtime (folder): [model and lifecycle](design/animation-runtime/model-and-lifecycle.md), [reconciliation and loop](design/animation-runtime/reconciliation-and-loop.md),
+  [reentrancy and tests](design/animation-runtime/reentrancy-and-tests.md), [interpolation, composition, scroll](design/animation-runtime/interpolation-composition-scroll.md)
 - [`design/responsive.md`](design/responsive.md) — breakpoints, safe areas, multi-window, fold
   postures
 - [`design/accessibility.md`](design/accessibility.md) — semantics tree, platform bridges,
@@ -350,7 +350,7 @@ This page is the map and reading order for the framework.
   assets, notices, SBOM (software bill of materials), release
 - [`design/component-library.md`](design/component-library.md) — tokens, accessible primitives, data grid, packaging, roadmap; [`library-farm-plan.md`](design/library-farm-plan.md) build order and parity gate; [`v1-widget-set.md`](design/v1-widget-set.md) V1 widget set decision note (#527); [`design/component-catalogue/`](design/component-catalogue/README.md) the Astryx component list and per-component named anatomy, mapped to Tessera (ADR-064)
 - [`design/media-and-export.md`](design/media-and-export.md) — video/audio seams, printing, PDF,
-  image/vector export
+  image/vector export; [`design/media-engine/`](design/media-engine/README.md) — engine design (independent `SourceSelectionPolicy` vs `PlaybackExecutionPolicy`)
 
 ## 5. Guides
 
@@ -415,7 +415,7 @@ This page is the map and reading order for the framework.
    - [Layout observation](design/layout-observation.md)
 6. [Text](design/text.md)
 7. [Animation](design/animation.md)
-8. [Animation runtime](design/animation-runtime.md)
+8. [Animation runtime](design/animation-runtime/README.md)
 9. [Responsive](design/responsive.md)
 10. [Accessibility](design/accessibility.md)
 11. [Input handler](design/input.md)

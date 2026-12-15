@@ -150,7 +150,7 @@ bool collect_stylesheets(std::span<const std::unique_ptr<detail::SourceFile>> so
                 blob_text = scan->rewritten;
             }
             sheets.push_back(
-                StylesheetSource{std::move(path), std::move(*text), std::move(blob_text)});
+                StylesheetSource{std::move(path), std::move(*text), std::move(blob_text), on_disk});
         }
     }
     return true;

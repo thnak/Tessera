@@ -2519,6 +2519,10 @@ function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::render
 header include/tessera/rendering/vulkan/blend_composite_pipeline.hpp
 function include/tessera/rendering/vulkan/blend_composite_pipeline.hpp tessera::rendering::vulkan::blend_composite_pipeline_desc
 
+header include/tessera/rendering/vulkan/draw3d_probe_pipeline.hpp
+function include/tessera/rendering/vulkan/draw3d_probe_pipeline.hpp tessera::rendering::vulkan::draw3d_probe_pipeline_desc
+constant include/tessera/rendering/vulkan/draw3d_probe_pipeline.hpp tessera::rendering::vulkan::kDraw3dProbePushConstantBytes
+
 header include/tessera/rendering/vulkan/glass_blur_pipeline.hpp
 function include/tessera/rendering/vulkan/glass_blur_pipeline.hpp tessera::rendering::vulkan::glass_blur_pipeline_desc
 
@@ -6210,6 +6214,19 @@ function include/tessera/ui/style/counters.hpp tessera::ui::style::is_supported_
 function include/tessera/ui/style/counters.hpp tessera::ui::style::parse_counter_values
 function include/tessera/ui/style/counters.hpp tessera::ui::style::resolve_content
 
+header include/tessera/ui/style/css_import.hpp
+struct include/tessera/ui/style/css_import.hpp tessera::ui::style::ImportFailure
+struct include/tessera/ui/style/css_import.hpp tessera::ui::style::ImportPrelude
+struct include/tessera/ui/style/css_import.hpp tessera::ui::style::ImportPreludeResult
+struct include/tessera/ui/style/css_import.hpp tessera::ui::style::ImportedSource
+alias include/tessera/ui/style/css_import.hpp tessera::ui::style::ImportResolver
+function include/tessera/ui/style/css_import.hpp tessera::ui::style::parse_import_prelude
+constant include/tessera/ui/style/css_import.hpp tessera::ui::style::kImportCycleCode
+constant include/tessera/ui/style/css_import.hpp tessera::ui::style::kImportInvalidCode
+constant include/tessera/ui/style/css_import.hpp tessera::ui::style::kImportLateCode
+constant include/tessera/ui/style/css_import.hpp tessera::ui::style::kImportNoResolverCode
+constant include/tessera/ui/style/css_import.hpp tessera::ui::style::kImportTooDeepCode
+
 header include/tessera/ui/style/cursor_value.hpp
 struct include/tessera/ui/style/cursor_value.hpp tessera::ui::style::StyleDiagnostic
 enum include/tessera/ui/style/cursor_value.hpp tessera::ui::style::CursorKind
@@ -6409,6 +6426,7 @@ struct include/tessera/ui/style/parser.hpp tessera::ui::style::StyleSheet
 function include/tessera/ui/style/parser.hpp tessera::ui::style::parse_stylesheet
 
 header include/tessera/ui/style/prepared_stylesheet.hpp
+struct include/tessera/ui/style/prepared_stylesheet.hpp tessera::ui::style::PrepareOptions
 struct include/tessera/ui/style/prepared_stylesheet.hpp tessera::ui::style::PreparedItem
 struct include/tessera/ui/style/prepared_stylesheet.hpp tessera::ui::style::PreparedStyleSheet
 struct include/tessera/ui/style/prepared_stylesheet.hpp tessera::ui::style::ScopeRegion

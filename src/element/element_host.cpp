@@ -39,11 +39,11 @@ std::string exception_text(const char* what) {
 class ElementSpan {
 public:
     ElementSpan(diagnostics::TraceRecorder* recorder, std::string_view name,
-                ui::perf::Counter counter, std::uint64_t frame = 0)
-        : span_(recorder != nullptr ? std::optional<diagnostics::TraceSpan>(
-                                          std::in_place, *recorder, name,
-                                          diagnostics::TraceCategory::Frame, frame, 0)
-                                    : std::nullopt) {
+                ui::perf::Counter counter, std::uint64_t frame = 0) {
+        // emplace, not a ternary: the span is not copyable and MSVC copies the optional there.
+        if (recorder != nullptr) {
+            span_.emplace(*recorder, name, diagnostics::TraceCategory::Frame, frame, 0);
+        }
         (void)counter;
         ui::perf::bump(counter);
     }

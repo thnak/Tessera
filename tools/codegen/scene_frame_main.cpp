@@ -280,14 +280,13 @@ int main(int argc, char** argv) {
             std::cerr << "tessera_scene_frame: cannot read `" << font_path << "`\n";
             return 2;
         }
-        auto loaded =
-            tessera::compiler::codegen::cli::PreviewTextStack::create(font_bytes, *device);
-        if (!loaded) {
-            std::cerr << "tessera_scene_frame: the font is unusable: " << loaded.error().message
+        auto stack = tessera::compiler::codegen::cli::PreviewTextStack::create(font_bytes, *device);
+        if (!stack) {
+            std::cerr << "tessera_scene_frame: the font is unusable: " << stack.error().message
                       << "\n";
             return 2;
         }
-        text = std::move(*loaded);
+        text = std::move(*stack);
         std::cout << "tessera_scene_frame: font=" << text->face_name()
                   << " bytes=" << font_bytes.size() << "\n";
     }

@@ -485,7 +485,7 @@ int main(int argc, char** argv) {
     if (fs::is_regular_file(executable, ignored)) {
         test_process_in_project_directory(executable, base);
     } else {
-        tessera::testing::err() << "mcp_project: no server at " << executable << "\n";
+        tessera::testing::err() << "mcp_project: no server at " << executable.string() << "\n";
         ++mcp_test::failures;
     }
 #endif

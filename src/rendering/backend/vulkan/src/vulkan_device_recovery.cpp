@@ -56,6 +56,8 @@ void VulkanDevice::destroy_device_objects() {
     timestamp_capability_ = rhi::GpuTimestampCapability{};
     // The feature belongs to the destroyed device generation; create_device() re-probes it.
     dual_source_blend_ = false;
+    // The draw-3D probe belongs to the destroyed generation too (RHI 1.28, slice 3).
+    draw3d_caps_ = {};
     destroy_descriptor_pools();
     // The array set and its layout belong to the generation too (RHI 1.7, issue #480 part 2).
     destroy_texture_array();

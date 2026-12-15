@@ -28,8 +28,9 @@ inline std::size_t bytes_per_pixel(rhi::TextureFormat format) {
     case rhi::TextureFormat::B8G8R8A8Srgb:
         return 4;
     case rhi::TextureFormat::Depth32Float:
-        // RHI 1.28: a depth texel is 4 bytes, but no color path accepts the format; the 0 below
-        // is unreachable for a created resource (every creation site refuses it first).
+        // RHI 1.28 (slice 3): a depth texel is 4 bytes. No color path accepts the format (every
+        // creation site refuses it as a color format first); the owned depth image charges the
+        // same 4 bytes per texel per sample as a color texel.
         return 4;
     }
     return 0;
@@ -53,6 +54,13 @@ inline std::int64_t render_target_bytes(rhi::Extent2D extent, rhi::TextureFormat
                                         std::uint32_t sample_count) {
     return texture_bytes(extent, format, 1) +
            (sample_count > 1 ? texture_bytes(extent, format, sample_count) : 0);
+}
+
+// The owned depth image of a target (RHI 1.28, slice 3): extent x 4 bytes x sample count, the same
+// estimate the color images use (no resolve image - depth never resolves). The target charges it
+// under the same RenderTarget category as its color images (see vulkan_device.cpp).
+inline std::int64_t depth_target_bytes(rhi::Extent2D extent, std::uint32_t sample_count) {
+    return texture_bytes(extent, rhi::TextureFormat::Depth32Float, sample_count);
 }
 
 // Records the upload of a tightly packed base level and the downsample chain behind it (RHI 1.6,
