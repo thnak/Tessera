@@ -90,7 +90,7 @@ bool inherit_from(ComputedStyle& style, const ComputedStyle& parent, std::string
 }
 
 void apply_keyword(ComputedStyle& style, std::string_view property, std::string_view value,
-                   const ComputedStyle* parent) {
+                   const ComputedStyle* parent, const ComputedValue& typed) {
     if (is_keyword(value, "inherit")) {
         if (property == "width" || property == "height") {
             ++g_inherit_size_uses;
@@ -112,6 +112,12 @@ void apply_keyword(ComputedStyle& style, std::string_view property, std::string_
         }
         style.erase(property);
         return;
+    }
+    if (typed.tag != ValueTag::None) {
+        if (const PropertyId id = property_id(property); id != PropertyId::Count) {
+            style.set_typed(id, typed, std::string(value));
+            return;
+        }
     }
     style.set(std::string(property), std::string(value));
 }
@@ -187,10 +193,11 @@ void CascadeTable::add(CascadeDeclaration declaration) {
 
 void CascadeTable::add_declarations(const std::vector<Declaration>& declarations, Origin origin,
                                     Specificity specificity, std::uint64_t& source_order,
-                                    std::uint32_t layer) {
+                                    std::uint32_t layer, bool keep_typed) {
     for (const Declaration& declaration : declarations) {
         add(CascadeDeclaration{declaration.property, declaration.value, declaration.important,
-                               origin, specificity, source_order, layer});
+                               origin, specificity, source_order, layer,
+                               keep_typed ? declaration.typed : ComputedValue{}});
         ++source_order;
     }
 }
@@ -247,7 +254,7 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
     }
 
     for (const CascadeDeclaration& declaration : cascade.winners()) {
-        apply_keyword(style, declaration.property, declaration.value, parent);
+        apply_keyword(style, declaration.property, declaration.value, parent, declaration.typed);
     }
     // `inherits: false` is a per-registration override of the custom-property default. The child
     // adopted the parent's block above; a property this element did not declare (not in the

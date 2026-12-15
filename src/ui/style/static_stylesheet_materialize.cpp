@@ -16,6 +16,12 @@ public:
     PreparedStyleSheet run() {
         PreparedStyleSheet prepared;
         prepared.source_hash = view_.source_hash;
+        for (const std::string_view keyword : view_.keywords) {
+            (void)prepared.typed_tables.keywords.intern(keyword);
+        }
+        for (const ColorRgba& color : view_.colors) {
+            (void)prepared.typed_tables.colors.intern(color);
+        }
         prepared.layers.reserve(view_.layers.size());
         for (const std::string_view layer : view_.layers) {
             prepared.layers.emplace_back(layer);
@@ -43,9 +49,10 @@ private:
         std::vector<Declaration> declarations;
         declarations.reserve(range.count);
         for (const StaticDeclaration& entry : slice(view_.declarations, range)) {
-            declarations.push_back(Declaration{std::string(entry.property),
-                                               std::string(entry.value), entry.important,
-                                               static_cast<std::size_t>(entry.offset)});
+            Declaration declaration{std::string(entry.property), std::string(entry.value),
+                                    entry.important, static_cast<std::size_t>(entry.offset)};
+            declaration.typed = entry.typed;
+            declarations.push_back(std::move(declaration));
         }
         return declarations;
     }

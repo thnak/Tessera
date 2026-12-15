@@ -69,12 +69,14 @@ payload (every element takes at least one byte), so a hostile count cannot drive
 ```text
 header (24 bytes)
   magic            4   "TSSB"
-  format_version   u32 2
+  format_version   u32 3
   engine_schema    u32 5
   source_hash      u64 FNV-1a 64 of the input CSS text (0 when prepared from a parsed tree)
   payload_size     u32 bytes after the header; must equal the remaining length exactly
 payload
   string table     u32 count, then per string: u32 length, bytes (UTF-8)
+  typed keywords   u32 count, then a string index per keyword (sheet-local, first-use order)
+  typed colours    u32 count, then per colour: f32 r, f32 g, f32 b, f32 a (exact float bits)
   layers           u32 count, then a string index per layer
   diagnostics      u32 count, then per entry: u8 kind, u64 offset, string index property, string index message
   items            u32 count, then items
@@ -97,7 +99,14 @@ while writing the body, never by hash-map iteration, so equal input gives equal 
 
 Shared structures:
 
-- *Declaration*: property, value, `u8 important`, `u64 offset`.
+- *Declaration*: property, value, `u8 important`, `u64 offset`, typed value: `u16 property_id`,
+  `u8 tag`, `u8 unit`, `u32 payload` (8 bytes; ADR-085 slice 3). `tag = None` (`0`) is an untyped
+  (raw or hole) declaration and carries `property_id = Count` (the sentinel id) with unit 0 and
+  payload 0. Any other tag carries a registered `property_id`, and a `Keyword` or `Color` payload is
+  an index into the typed keyword or colour table above; the loader checks both bounds and the enum
+  ranges. The tables are copied in order and must re-intern to the same indices (no duplicate
+  keyword or exact-bit colour). The body's string table therefore starts with the keywords in
+  table order, because they are written before the layers and items.
 - *Selector list*: `u32 count` of complex selectors; each is `u32 count` of compounds, the
   compounds, `u32 count` of combinators (`u8`, 0..3; the count must be compounds minus one).
 - *Compound*: tag, id, classes (`u32` + strings), attributes (name, `u8 op` 0..6, value,
@@ -113,7 +122,12 @@ Shared structures:
 ## 5. Versioning and compatibility
 
 - `format_version` changes when the byte layout changes. A loader rejects any version other than
-  the one it was built with (`UnsupportedFormatVersion`); there is no forward reading.
+  the one it was built with (`UnsupportedFormatVersion`); there is no forward reading. It is **3**
+  since ADR-085 slice 3: a blob carries the sheet-local typed keyword/colour tables before the
+  layers and eight typed bytes on every declaration. A format 2 blob (which predates those fields)
+  is refused with `UnsupportedFormatVersion`; blob goldens are regenerated with the layout change.
+  It was **2** since enclosing `@scope` regions (issue #622) added the scope regions to the rule
+  body; it was **1** before that.
 - `engine_schema` changes when an engine change alters what prepared data means without changing the
   layout (new selector forms, different shorthand expansion, new supported at-rules). A mismatch is
   rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **5**
@@ -145,8 +159,9 @@ They stay out of the blob on purpose:
   rule resolved from one reports offset 0 and an empty `CompiledRule::source_path`. The inspector's
   `span` is empty rather than wrong.
 - **A bump would cost every golden for no cascade change.** Adding the fields would change the byte
-  layout, so `format_version` would move to 2 and every committed blob golden would be regenerated -
-  for a field only a design-time query reads and only when the sheet came from source.
+  layout, so `format_version` would move past its current value and every committed blob golden
+  would be regenerated - for a field only a design-time query reads and only when the sheet came
+  from source.
 
 The decision is asserted in `tests/unit/stylesheet_blob_tests.cpp`
 (`provenance_survives_a_blob_as_text_only`): a source-prepared rule carries the authored text and

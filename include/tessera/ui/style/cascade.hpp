@@ -83,6 +83,9 @@ struct CascadeDeclaration {
     Specificity specificity;
     std::uint64_t source_order = 0;
     std::uint32_t layer = kUnlayeredLayer;
+    // The prepared scalar typed form (ADR-085 slice 3), with indices into the sheet's typed
+    // tables; `ValueTag::None` for hand-built declarations and untyped values.
+    ComputedValue typed{};
 };
 
 struct CascadeKey {
@@ -110,7 +113,7 @@ public:
     void add(CascadeDeclaration declaration);
     void add_declarations(const std::vector<Declaration>& declarations, Origin origin,
                           Specificity specificity, std::uint64_t& source_order,
-                          std::uint32_t layer = kUnlayeredLayer);
+                          std::uint32_t layer = kUnlayeredLayer, bool keep_typed = true);
     void clear();
 
     [[nodiscard]] const CascadeDeclaration* winner(std::string_view property) const;

@@ -212,6 +212,11 @@ public:
     [[nodiscard]] const PropertyRegistry& registry() const {
         return registry_;
     }
+    // The keyword and colour tables this sheet's typed declaration values index (ADR-085 slice 3).
+    // One table per compiled sheet: combining sheets remaps their typed values into it.
+    [[nodiscard]] const TypedTables& typed_tables() const noexcept {
+        return typed_tables_;
+    }
     // Valid `@property` registrations contributed by this sheet's sources, in source order. A
     // later registration of the same name wins. Typed computed values, the registered
     // `initial-value` fallback and `inherits: false` are applied by `compute` and by the inline
@@ -283,6 +288,7 @@ private:
 
     Origin origin_ = Origin::Author;
     PropertyRegistry registry_;
+    TypedTables typed_tables_;
     MediaContext media_;
     std::shared_ptr<const StyleEnvironment> environment_;
     // The sheet's `@property` rules; empty for a sheet that has none, which is the common case.
