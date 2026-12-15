@@ -6,7 +6,8 @@
 - Related: issue #1303 (video engine per platform; this ADR is its deliverable and widens it),
   #1301 (source lists and `can_decode`), #1302 (external texture import), #1299 and #1359 (image
   sources and per-target formats), #1787, #1788, #1789, #1790, #1791 (the decisions of sections 8
-  and 9), [ADR-012](ADR-012-static-linking.md) (static linking; item 7 no plugin ABI in V1),
+  and 9), #1793 (component props, events and controls),
+  [ADR-012](ADR-012-static-linking.md) (static linking; item 7 no plugin ABI in V1),
   [ADR-024](ADR-024-native-first-boundaries.md) (item 5 no dynamic plugin ABI),
   [ADR-050](ADR-050/README.md) (services; section 4 is amended by section 9.2 below),
   [ADR-082](ADR-082-add-on-packages-and-extension-api.md) (build-time add-ons),
@@ -277,9 +278,10 @@ because V1 has no runtime-loaded providers (section 3).
 
 ## Follow-up
 
-- Update `media-components-v1.md` (status: V1; section 3 `sources`; decision 2 superseded by
-  section 5), `media-and-export.md` sections 4 and 6.1, and `component-library.md` section 9 (Linux
-  question closed by section 3's rule).
+- `media-components-v1.md` is updated with this ADR (#1793): `sources`, `preload` semantics,
+  streaming controls (live, quality, audio renditions, rate), new events and the HTML attribute
+  mapping; decision 2 superseded by section 5. Still to update: `media-and-export.md` sections 4
+  and 6.1, and `component-library.md` section 9 (Linux question closed by section 3's rule).
 - Update `heavy-memory-v1.md` sections 7 and 10 as #1787 to #1790 land; ADR-050 section 4 points
   to section 9.2.
 - `dependencies.md`: GStreamer as an optional runtime-loaded library with its plugin set.
