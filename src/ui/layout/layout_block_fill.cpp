@@ -127,20 +127,34 @@ ParentFlex flex_factors_of(const style::ComputedStyle& style) {
     // `contains` is the style's own delta: a factor the registry merely defaults is not the node's
     // own, and travelling only on declared factors is what keeps an undeclared host transparent.
     ParentFlex flex;
-    float number = 0.0f;
-    if (style.contains("flex-grow")) {
-        if (const auto grow = computed_property(style, "flex-grow");
-            grow != nullptr && parse_number(*grow, number)) {
-            flex.grow = number;
-            flex.has_grow = true;
+    const auto read_factor = [&style](const char* name,
+                                      style::PropertyId id) -> std::optional<float> {
+        if (!style.contains(name)) {
+            return std::nullopt;
         }
+        if (const auto typed = style.effective_typed(id)) {
+            if (typed->tag == style::ValueTag::Number) {
+                return typed->as_float();
+            }
+            if (typed->tag == style::ValueTag::Integer) {
+                return static_cast<float>(static_cast<std::int32_t>(typed->payload));
+            }
+            return std::nullopt;
+        }
+        const auto text = computed_property(style, name);
+        float number = 0.0f;
+        if (text != nullptr && parse_number(*text, number)) {
+            return number;
+        }
+        return std::nullopt;
+    };
+    if (const auto grow = read_factor("flex-grow", style::PropertyId::FlexGrow)) {
+        flex.grow = *grow;
+        flex.has_grow = true;
     }
-    if (style.contains("flex-shrink")) {
-        if (const auto shrink = computed_property(style, "flex-shrink");
-            shrink != nullptr && parse_number(*shrink, number)) {
-            flex.shrink = number;
-            flex.has_shrink = true;
-        }
+    if (const auto shrink = read_factor("flex-shrink", style::PropertyId::FlexShrink)) {
+        flex.shrink = *shrink;
+        flex.has_shrink = true;
     }
     return flex;
 }
@@ -161,7 +175,7 @@ void apply_parent_flex_style(YGNodeRef node, const style::ComputedStyle& style, 
 }
 
 ParentFlex child_flex_of(const style::ComputedStyle& style, ParentFlex effective) {
-    if (!is_keyword(style.find(style::PropertyId::Display), "contents")) {
+    if (!is_property_keyword(style, style::PropertyId::Display, "contents")) {
         return {};
     }
     // A contents node forwards what it effectively declared: its own factor where it has one, the
@@ -230,8 +244,8 @@ ParentMargins margins_of(const style::ComputedStyle& style, const LayoutViewport
         if (!style.contains(kMarginNames[i])) {
             continue;
         }
-        if (const auto value = computed_property(style, kMarginNames[i]); value != nullptr) {
-            margins.edge[i] = margin_edge_of(parse_length(*value, viewport));
+        if (const auto length = typed_length(style, kMarginNames[i], viewport)) {
+            margins.edge[i] = margin_edge_of(*length);
         }
     }
     return margins;
@@ -255,7 +269,7 @@ void apply_parent_margins_style(YGNodeRef node, const style::ComputedStyle& styl
 
 ParentMargins child_margins_of(const style::ComputedStyle& style, const ParentMargins& effective,
                                const LayoutViewport& viewport) {
-    if (!is_keyword(style.find(style::PropertyId::Display), "contents")) {
+    if (!is_property_keyword(style, style::PropertyId::Display, "contents")) {
         return {};
     }
     // A contents node forwards what it effectively declared, edge for edge, so a chain of hosts

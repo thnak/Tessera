@@ -20,6 +20,8 @@ add_library(tessera_paint STATIC
     image_load.cpp
     image_media.cpp
     paint_payloads.cpp
+    paint_filter_values.cpp
+    paint_geometry.cpp
     paint_properties.cpp
     paint_clip_path.cpp
     clip_path.cpp

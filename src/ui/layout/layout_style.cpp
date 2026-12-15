@@ -32,17 +32,16 @@ namespace {
 void apply_dimension(YGNodeRef node, const ComputedStyle& style, const char* name,
                      const LayoutViewport& viewport, void (*set_points)(YGNodeRef, float),
                      void (*set_percent)(YGNodeRef, float), void (*set_auto)(YGNodeRef)) {
-    const auto value = computed_property(style, name);
-    if (value == nullptr) {
+    const std::optional<Length> length = typed_length(style, name, viewport);
+    if (!length) {
         return;
     }
-    const Length length = parse_length(*value, viewport);
-    switch (length.kind) {
+    switch (length->kind) {
     case Length::Kind::Points:
-        set_points(node, length.value);
+        set_points(node, length->value);
         break;
     case Length::Kind::Percent:
-        set_percent(node, length.value);
+        set_percent(node, length->value);
         break;
     case Length::Kind::Auto:
         if (set_auto != nullptr) {
@@ -64,17 +63,16 @@ void apply_margin(YGNodeRef node, const ComputedStyle& style, const LayoutViewpo
     constexpr YGEdge edges[] = {YGEdgeTop,  YGEdgeRight, YGEdgeBottom,
                                 YGEdgeLeft, YGEdgeStart, YGEdgeEnd};
     for (std::size_t i = 0; i < std::size(edges); ++i) {
-        const auto value = computed_property(style, names[i]);
-        if (value == nullptr) {
+        const std::optional<Length> length = typed_length(style, names[i], viewport);
+        if (!length) {
             continue;
         }
-        const Length length = parse_length(*value, viewport);
-        switch (length.kind) {
+        switch (length->kind) {
         case Length::Kind::Points:
-            YGNodeStyleSetMargin(node, edges[i], length.value);
+            YGNodeStyleSetMargin(node, edges[i], length->value);
             break;
         case Length::Kind::Percent:
-            YGNodeStyleSetMarginPercent(node, edges[i], length.value);
+            YGNodeStyleSetMarginPercent(node, edges[i], length->value);
             break;
         case Length::Kind::Auto:
             YGNodeStyleSetMarginAuto(node, edges[i]);
@@ -91,15 +89,14 @@ void apply_padding(YGNodeRef node, const ComputedStyle& style, const LayoutViewp
     constexpr YGEdge edges[] = {YGEdgeTop,  YGEdgeRight, YGEdgeBottom,
                                 YGEdgeLeft, YGEdgeStart, YGEdgeEnd};
     for (std::size_t i = 0; i < std::size(edges); ++i) {
-        const auto value = computed_property(style, names[i]);
-        if (value == nullptr) {
+        const std::optional<Length> length = typed_length(style, names[i], viewport);
+        if (!length) {
             continue;
         }
-        const Length length = parse_length(*value, viewport);
-        if (length.kind == Length::Kind::Points) {
-            YGNodeStyleSetPadding(node, edges[i], length.value);
-        } else if (length.kind == Length::Kind::Percent) {
-            YGNodeStyleSetPaddingPercent(node, edges[i], length.value);
+        if (length->kind == Length::Kind::Points) {
+            YGNodeStyleSetPadding(node, edges[i], length->value);
+        } else if (length->kind == Length::Kind::Percent) {
+            YGNodeStyleSetPaddingPercent(node, edges[i], length->value);
         }
     }
 }
@@ -110,25 +107,22 @@ void apply_padding(YGNodeRef node, const ComputedStyle& style, const LayoutViewp
 float inline_border_width(const ComputedStyle& style, const char* logical_width,
                           const char* logical_style, const char* physical_width,
                           const char* physical_style, const LayoutViewport& viewport) {
-    auto style_value = computed_property(style, logical_style);
-    if (style_value == nullptr) {
-        style_value = computed_property(style, physical_style);
-    }
-    if (!is_keyword(style_value, "solid") && !is_keyword(style_value, "dotted") &&
-        !is_keyword(style_value, "dashed") && !is_keyword(style_value, "double") &&
-        !is_keyword(style_value, "groove") && !is_keyword(style_value, "ridge") &&
-        !is_keyword(style_value, "inset") && !is_keyword(style_value, "outset")) {
+    const bool has_logical_style = computed_property(style, logical_style) != nullptr;
+    const KeywordRead border_style = has_logical_style ? read_keyword(style, logical_style)
+                                                       : read_keyword(style, physical_style);
+    if (!border_style.is("solid") && !border_style.is("dotted") && !border_style.is("dashed") &&
+        !border_style.is("double") && !border_style.is("groove") && !border_style.is("ridge") &&
+        !border_style.is("inset") && !border_style.is("outset")) {
         return 0.0f;
     }
-    auto width_value = computed_property(style, logical_width);
-    if (width_value == nullptr) {
-        width_value = computed_property(style, physical_width);
-    }
-    if (width_value == nullptr) {
+    const bool has_logical_width = computed_property(style, logical_width) != nullptr;
+    const std::optional<Length> length = has_logical_width
+                                             ? typed_length(style, logical_width, viewport)
+                                             : typed_length(style, physical_width, viewport);
+    if (!length || length->kind != Length::Kind::Points) {
         return 0.0f;
     }
-    const Length length = parse_length(*width_value, viewport);
-    return length.kind == Length::Kind::Points ? length.value : 0.0f;
+    return length->value;
 }
 
 // The width `scrollbar-gutter: stable` reserves on the inline-end edge: the thumb the container
@@ -138,11 +132,11 @@ float inline_border_width(const ComputedStyle& style, const char* logical_width,
 // gutter and the painted overlay must be the same width, or `stable` reserves space the thumb
 // never fills (a visible 4 px strip when `thin`) or the laid-out thumb overlaps the content.
 float scrollbar_gutter_width(const ComputedStyle& style) {
-    const auto width = computed_property(style, "scrollbar-width");
-    if (is_keyword(width, "none")) {
+    const KeywordRead width = read_keyword(style, style::PropertyId::ScrollbarWidth);
+    if (width.is("none")) {
         return 0.0f;
     }
-    if (is_keyword(width, "thin")) {
+    if (width.is("thin")) {
         return kScrollbarThinThumbWidth;
     }
     return kOverlayScrollbarWidth;
@@ -156,24 +150,27 @@ float scrollbar_gutter_width(const ComputedStyle& style) {
 // width); a percentage inline-end padding keeps its percentage only.
 void apply_scrollbar_gutter(YGNodeRef node, const ComputedStyle& style,
                             const LayoutViewport& viewport) {
-    if (!is_keyword(computed_property(style, "scrollbar-gutter"), "stable")) {
+    if (!read_keyword(style, style::PropertyId::ScrollbarGutter).is("stable")) {
         return;
     }
     const auto is_scroll = [&style](const char* name) {
-        return is_keyword(computed_property(style, name), "scroll") ||
-               is_keyword(computed_property(style, name), "auto");
+        const KeywordRead read = read_keyword(style, name);
+        return read.is("scroll") || read.is("auto");
     };
     if (!is_scroll("overflow-x") && !is_scroll("overflow-y")) {
         return;
     }
-    const bool rtl = is_keyword(computed_property(style, "direction"), "rtl");
+    const bool rtl = read_keyword(style, style::PropertyId::Direction).is("rtl");
     const YGEdge edge = rtl ? YGEdgeLeft : YGEdgeRight;
-    const auto inline_end = computed_property(style, rtl ? "padding-left" : "padding-right");
-    const Length length = inline_end == nullptr ? Length{} : parse_length(*inline_end, viewport);
-    if (length.kind == Length::Kind::Percent) {
+    const std::optional<Length> length =
+        typed_length(style, rtl ? "padding-left" : "padding-right", viewport);
+    if (!length) {
         return;
     }
-    const float base = length.kind == Length::Kind::Points ? length.value : 0.0f;
+    if (length->kind == Length::Kind::Percent) {
+        return;
+    }
+    const float base = length->kind == Length::Kind::Points ? length->value : 0.0f;
     YGNodeStyleSetPadding(node, edge, base + scrollbar_gutter_width(style));
 }
 
@@ -184,24 +181,20 @@ void apply_border(YGNodeRef node, const ComputedStyle& style, const LayoutViewpo
                                       "border-bottom-style", "border-left-style"};
     constexpr YGEdge edges[] = {YGEdgeTop, YGEdgeRight, YGEdgeBottom, YGEdgeLeft};
     for (std::size_t i = 0; i < std::size(edges); ++i) {
-        if (is_keyword(computed_property(style, styles[i]), "none") ||
-            is_keyword(computed_property(style, styles[i]), "hidden")) {
+        const KeywordRead border_style = read_keyword(style, styles[i]);
+        if (border_style.is("none") || border_style.is("hidden")) {
             YGNodeStyleSetBorder(node, edges[i], 0.0f);
             continue;
         }
-        const auto value = computed_property(style, widths[i]);
-        if (value == nullptr) {
-            continue;
-        }
-        const Length length = parse_length(*value, viewport);
-        if (length.kind == Length::Kind::Points) {
-            YGNodeStyleSetBorder(node, edges[i], length.value);
+        const std::optional<Length> length = typed_length(style, widths[i], viewport);
+        if (length && length->kind == Length::Kind::Points) {
+            YGNodeStyleSetBorder(node, edges[i], length->value);
         }
     }
 
     // A logical side only touches the Start/End edge when one of its longhands is declared; an
     // undeclared one leaves the physical Left/Right border applied above in charge.
-    const bool rtl = is_keyword(computed_property(style, "direction"), "rtl");
+    const bool rtl = read_keyword(style, style::PropertyId::Direction).is("rtl");
     const char* start_width = rtl ? "border-right-width" : "border-left-width";
     const char* start_style = rtl ? "border-right-style" : "border-left-style";
     const char* end_width = rtl ? "border-left-width" : "border-right-width";
@@ -228,17 +221,16 @@ void apply_position(YGNodeRef node, const ComputedStyle& style, const LayoutView
     constexpr YGEdge edges[] = {YGEdgeTop,  YGEdgeRight, YGEdgeBottom,
                                 YGEdgeLeft, YGEdgeStart, YGEdgeEnd};
     for (std::size_t i = 0; i < std::size(edges); ++i) {
-        const auto value = computed_property(style, names[i]);
-        if (value == nullptr) {
+        const std::optional<Length> length = typed_length(style, names[i], viewport);
+        if (!length) {
             continue;
         }
-        const Length length = parse_length(*value, viewport);
-        switch (length.kind) {
+        switch (length->kind) {
         case Length::Kind::Points:
-            YGNodeStyleSetPosition(node, edges[i], length.value);
+            YGNodeStyleSetPosition(node, edges[i], length->value);
             break;
         case Length::Kind::Percent:
-            YGNodeStyleSetPositionPercent(node, edges[i], length.value);
+            YGNodeStyleSetPositionPercent(node, edges[i], length->value);
             break;
         case Length::Kind::Auto:
             YGNodeStyleSetPositionAuto(node, edges[i]);
@@ -249,72 +241,66 @@ void apply_position(YGNodeRef node, const ComputedStyle& style, const LayoutView
     }
 }
 
-YGAlign align_from(style::StyleValue value) {
-    const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
-    if (keyword == "flex-start" || keyword == "start" || keyword == "left") {
+YGAlign align_from(const KeywordRead& value) {
+    if (value.is("flex-start") || value.is("start") || value.is("left")) {
         return YGAlignFlexStart;
     }
-    if (keyword == "center") {
+    if (value.is("center")) {
         return YGAlignCenter;
     }
-    if (keyword == "flex-end" || keyword == "end" || keyword == "right") {
+    if (value.is("flex-end") || value.is("end") || value.is("right")) {
         return YGAlignFlexEnd;
     }
-    if (keyword == "baseline") {
+    if (value.is("baseline")) {
         return YGAlignBaseline;
     }
-    if (keyword == "space-between") {
+    if (value.is("space-between")) {
         return YGAlignSpaceBetween;
     }
-    if (keyword == "space-around") {
+    if (value.is("space-around")) {
         return YGAlignSpaceAround;
     }
-    if (keyword == "space-evenly") {
+    if (value.is("space-evenly")) {
         return YGAlignSpaceEvenly;
-    }
-    if (keyword == "normal" || keyword == "stretch" || keyword == "auto") {
-        return YGAlignStretch;
     }
     return YGAlignStretch;
 }
 
-YGAlign align_self_from(style::StyleValue value) {
-    const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
-    if (keyword.empty() || keyword == "auto" || keyword == kInlineAlignSelf) {
+YGAlign align_self_from(const KeywordRead& value) {
+    if ((value.typed.empty() && value.text == nullptr) || value.is("auto") ||
+        value.is(kInlineAlignSelf)) {
         return YGAlignAuto;
     }
     return align_from(value);
 }
 
-YGJustify justify_from(style::StyleValue value) {
-    const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
-    if (keyword == "center") {
+YGJustify justify_from(const KeywordRead& value) {
+    if (value.is("center")) {
         return YGJustifyCenter;
     }
-    if (keyword == "flex-end" || keyword == "end" || keyword == "right") {
+    if (value.is("flex-end") || value.is("end") || value.is("right")) {
         return YGJustifyFlexEnd;
     }
-    if (keyword == "space-between") {
+    if (value.is("space-between")) {
         return YGJustifySpaceBetween;
     }
-    if (keyword == "space-around") {
+    if (value.is("space-around")) {
         return YGJustifySpaceAround;
     }
-    if (keyword == "space-evenly") {
+    if (value.is("space-evenly")) {
         return YGJustifySpaceEvenly;
     }
     return YGJustifyFlexStart;
 }
 
-YGFlexDirection flex_direction_from(style::StyleValue value) {
-    const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
-    if (keyword == "column") {
+YGFlexDirection flex_direction_from(const KeywordRead& value) {
+    if (value.is("column")) {
         return YGFlexDirectionColumn;
     }
-    if (keyword == "column-reverse") {
+    if (value.is("column-reverse")) {
         return YGFlexDirectionColumnReverse;
     }
-    if (keyword == "row-reverse") {
+    if (value.is("row-reverse")) {
         return YGFlexDirectionRowReverse;
     }
     return YGFlexDirectionRow;
@@ -323,81 +309,85 @@ YGFlexDirection flex_direction_from(style::StyleValue value) {
 } // namespace
 
 void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewport& viewport) {
-    const auto display = computed_property(style, "display");
-    const std::string display_value = display == nullptr ? std::string() : lower(trim(*display));
-    if (display_value == "none") {
+    const KeywordRead display = read_keyword(style, style::PropertyId::Display);
+    if (display.is("none")) {
         YGNodeStyleSetDisplay(node, YGDisplayNone);
-    } else if (display_value == "contents") {
+    } else if (display.is("contents")) {
         YGNodeStyleSetDisplay(node, YGDisplayContents);
     } else {
         YGNodeStyleSetDisplay(node, YGDisplayFlex);
         // A table cell or caption is a block box: its content stacks and stretches in the cell.
         // `list-item` is the same block flow; the marker is generated at paint time
         // (docs/design/counters.md).
-        if (display_value == "block" || display_value == "table-cell" ||
-            display_value == "table-caption" || display_value == "list-item") {
+        if (display.is("block") || display.is("table-cell") || display.is("table-caption") ||
+            display.is("list-item")) {
             YGNodeStyleSetFlexDirection(node, YGFlexDirectionColumn);
             YGNodeStyleSetAlignItems(node, YGAlignStretch);
         } else {
             YGNodeStyleSetFlexDirection(
-                node, flex_direction_from(computed_property(style, "flex-direction")));
+                node, flex_direction_from(read_keyword(style, style::PropertyId::FlexDirection)));
         }
     }
 
-    const auto wrap = computed_property(style, "flex-wrap");
-    if (is_keyword(wrap, "wrap")) {
+    const KeywordRead wrap = read_keyword(style, style::PropertyId::FlexWrap);
+    if (wrap.is("wrap")) {
         YGNodeStyleSetFlexWrap(node, YGWrapWrap);
-    } else if (is_keyword(wrap, "wrap-reverse")) {
+    } else if (wrap.is("wrap-reverse")) {
         YGNodeStyleSetFlexWrap(node, YGWrapWrapReverse);
     }
 
-    YGNodeStyleSetJustifyContent(node, justify_from(computed_property(style, "justify-content")));
-    if (display_value == "table-cell") {
+    const KeywordRead justify = read_keyword(style, style::PropertyId::JustifyContent);
+    YGNodeStyleSetJustifyContent(node, justify_from(justify));
+    if (display.is("table-cell")) {
         // `vertical-align` on a cell places its content in the row's height; the cell is a column
         // box, so that is the main axis (an authored `justify-content` still wins).
-        const auto aligned = computed_property(style, "vertical-align");
-        const auto justify = computed_property(style, "justify-content");
-        if (justify == nullptr || is_keyword(justify, "normal")) {
-            if (is_keyword(aligned, "middle")) {
+        const KeywordRead aligned = read_keyword(style, style::PropertyId::VerticalAlign);
+        if ((justify.text == nullptr && justify.typed.empty()) || justify.is("normal")) {
+            if (aligned.is("middle")) {
                 YGNodeStyleSetJustifyContent(node, YGJustifyCenter);
-            } else if (is_keyword(aligned, "bottom")) {
+            } else if (aligned.is("bottom")) {
                 YGNodeStyleSetJustifyContent(node, YGJustifyFlexEnd);
             }
         }
     }
-    YGNodeStyleSetAlignItems(node, align_from(computed_property(style, "align-items")));
-    YGNodeStyleSetAlignContent(node, align_from(computed_property(style, "align-content")));
-    YGNodeStyleSetAlignSelf(node, align_self_from(computed_property(style, "align-self")));
+    YGNodeStyleSetAlignItems(node, align_from(read_keyword(style, style::PropertyId::AlignItems)));
+    YGNodeStyleSetAlignContent(node,
+                               align_from(read_keyword(style, style::PropertyId::AlignContent)));
+    YGNodeStyleSetAlignSelf(node,
+                            align_self_from(read_keyword(style, style::PropertyId::AlignSelf)));
 
-    const auto position = computed_property(style, "position");
-    if (is_keyword(position, "absolute") || is_keyword(position, "fixed")) {
+    const KeywordRead position = read_keyword(style, style::PropertyId::Position);
+    if (position.is("absolute") || position.is("fixed")) {
         YGNodeStyleSetPositionType(node, YGPositionTypeAbsolute);
-    } else if (is_keyword(position, "relative") || is_keyword(position, "sticky")) {
+    } else if (position.is("relative") || position.is("sticky")) {
         YGNodeStyleSetPositionType(node, YGPositionTypeRelative);
     } else {
         YGNodeStyleSetPositionType(node, YGPositionTypeStatic);
     }
 
-    if (is_keyword(computed_property(style, "overflow-y"), "hidden") ||
-        is_keyword(computed_property(style, "overflow-y"), "clip")) {
+    const KeywordRead overflow_x = read_keyword(style, style::PropertyId::OverflowX);
+    const KeywordRead overflow_y = read_keyword(style, style::PropertyId::OverflowY);
+    const bool clip_x = overflow_x.is("hidden") || overflow_x.is("clip");
+    const bool clip_y = overflow_y.is("hidden") || overflow_y.is("clip");
+    const bool scroll_x = overflow_x.is("scroll") || overflow_x.is("auto");
+    const bool scroll_y = overflow_y.is("scroll") || overflow_y.is("auto");
+    if (clip_y) {
         YGNodeStyleSetOverflow(node, YGOverflowHidden);
-    } else if (is_keyword(computed_property(style, "overflow-y"), "scroll") ||
-               is_keyword(computed_property(style, "overflow-y"), "auto")) {
+    } else if (scroll_y) {
         YGNodeStyleSetOverflow(node, YGOverflowScroll);
-    } else if (is_keyword(computed_property(style, "overflow-x"), "hidden") ||
-               is_keyword(computed_property(style, "overflow-x"), "clip")) {
+    } else if (clip_x) {
         YGNodeStyleSetOverflow(node, YGOverflowHidden);
-    } else if (is_keyword(computed_property(style, "overflow-x"), "scroll") ||
-               is_keyword(computed_property(style, "overflow-x"), "auto")) {
+    } else if (scroll_x) {
         YGNodeStyleSetOverflow(node, YGOverflowScroll);
     }
 
-    const auto direction = computed_property(style, "direction");
-    YGNodeStyleSetDirection(node, is_keyword(direction, "rtl") ? YGDirectionRTL : YGDirectionLTR);
+    YGNodeStyleSetDirection(node, read_keyword(style, style::PropertyId::Direction).is("rtl")
+                                      ? YGDirectionRTL
+                                      : YGDirectionLTR);
 
-    const auto box_sizing = computed_property(style, "box-sizing");
-    YGNodeStyleSetBoxSizing(node, is_keyword(box_sizing, "border-box") ? YGBoxSizingBorderBox
-                                                                       : YGBoxSizingContentBox);
+    const bool border_box = read_keyword(style, style::PropertyId::BoxSizing).is("border-box");
+    const style::StyleValue box_sizing = computed_property(style, "box-sizing");
+    YGNodeStyleSetBoxSizing(node, border_box ? YGBoxSizingBorderBox : YGBoxSizingContentBox);
 
     apply_dimension(node, style, "width", viewport, YGNodeStyleSetWidth, YGNodeStyleSetWidthPercent,
                     YGNodeStyleSetWidthAuto);
@@ -420,44 +410,56 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
     apply_dimension(node, style, "flex-basis", viewport, YGNodeStyleSetFlexBasis,
                     YGNodeStyleSetFlexBasisPercent, YGNodeStyleSetFlexBasisAuto);
 
-    float number = 0.0f;
-    if (computed_property(style, "flex-grow") != nullptr &&
-        parse_number(*computed_property(style, "flex-grow"), number)) {
-        YGNodeStyleSetFlexGrow(node, number);
+    if (const auto grow = number_property(style, "flex-grow")) {
+        YGNodeStyleSetFlexGrow(node, *grow);
     }
-    if (computed_property(style, "flex-shrink") != nullptr &&
-        parse_number(*computed_property(style, "flex-shrink"), number)) {
-        YGNodeStyleSetFlexShrink(node, number);
+    if (const auto shrink = number_property(style, "flex-shrink")) {
+        YGNodeStyleSetFlexShrink(node, *shrink);
     }
 
-    const auto aspect_ratio = computed_property(style, "aspect-ratio");
     // CSS applies the ratio only while one axis is `auto`; an explicit `width` and `height` both
     // win. Yoga's flex cross-size pass lets a ratio override a definite cross size, so the ratio is
     // not installed at all when both axes are already definite (issue #215).
-    const auto is_defined_length = [](const Length& length) {
-        return length.kind == Length::Kind::Points || length.kind == Length::Kind::Percent;
+    const auto is_defined_length = [](const std::optional<Length>& length) {
+        return length &&
+               (length->kind == Length::Kind::Points || length->kind == Length::Kind::Percent);
     };
-    const bool both_axes_defined =
-        computed_property(style, "width") != nullptr &&
-        computed_property(style, "height") != nullptr &&
-        is_defined_length(parse_length(*computed_property(style, "width"), viewport)) &&
-        is_defined_length(parse_length(*computed_property(style, "height"), viewport));
-    if (aspect_ratio != nullptr && !both_axes_defined) {
-        const std::string value = trim(*aspect_ratio);
-        const std::size_t slash = value.find('/');
+    const bool both_axes_defined = is_defined_length(typed_length(style, "width", viewport)) &&
+                                   is_defined_length(typed_length(style, "height", viewport));
+    if (!both_axes_defined) {
+        bool handled = false;
         float ratio = 0.0f;
-        if (slash == std::string::npos) {
-            if (parse_number(value, ratio) && ratio > 0.0f) {
-                YGNodeStyleSetAspectRatio(node, ratio);
+        if (const auto aspect_ratio = style.effective_typed(style::PropertyId::AspectRatio)) {
+            if (aspect_ratio->tag == style::ValueTag::Number) {
+                ratio = aspect_ratio->as_float();
+                handled = true;
+            } else if (aspect_ratio->tag == style::ValueTag::Keyword) {
+                handled = true; // `auto` and other keywords install no ratio
             }
-        } else {
-            float numerator = 0.0f;
-            float denominator = 0.0f;
-            if (parse_number(std::string_view(value).substr(0, slash), numerator) &&
-                parse_number(std::string_view(value).substr(slash + 1), denominator) &&
-                denominator > 0.0f) {
-                YGNodeStyleSetAspectRatio(node, numerator / denominator);
+        }
+        if (!handled) {
+            const auto raw_ratio = computed_property(style, "aspect-ratio");
+            if (raw_ratio != nullptr) {
+                const std::string value = trim(*raw_ratio);
+                const std::size_t slash = value.find('/');
+                if (slash == std::string::npos) {
+                    if (parse_number(value, ratio) && ratio > 0.0f) {
+                        YGNodeStyleSetAspectRatio(node, ratio);
+                    }
+                } else {
+                    float numerator = 0.0f;
+                    float denominator = 0.0f;
+                    if (parse_number(std::string_view(value).substr(0, slash), numerator) &&
+                        parse_number(std::string_view(value).substr(slash + 1), denominator) &&
+                        denominator > 0.0f) {
+                        ratio = numerator / denominator;
+                    }
+                }
             }
+            handled = true;
+        }
+        if (handled && ratio > 0.0f) {
+            YGNodeStyleSetAspectRatio(node, ratio);
         }
     }
 
@@ -470,15 +472,14 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
     constexpr const char* gap_names[] = {"row-gap", "column-gap"};
     constexpr YGGutter gutters[] = {YGGutterRow, YGGutterColumn};
     for (std::size_t i = 0; i < 2; ++i) {
-        const auto gap = computed_property(style, gap_names[i]);
-        if (gap == nullptr) {
+        const std::optional<Length> length = typed_length(style, gap_names[i], viewport);
+        if (!length) {
             continue;
         }
-        const Length length = parse_length(*gap, viewport);
-        if (length.kind == Length::Kind::Points) {
-            YGNodeStyleSetGap(node, gutters[i], length.value);
-        } else if (length.kind == Length::Kind::Percent) {
-            YGNodeStyleSetGapPercent(node, gutters[i], length.value);
+        if (length->kind == Length::Kind::Points) {
+            YGNodeStyleSetGap(node, gutters[i], length->value);
+        } else if (length->kind == Length::Kind::Percent) {
+            YGNodeStyleSetGapPercent(node, gutters[i], length->value);
         }
     }
 }

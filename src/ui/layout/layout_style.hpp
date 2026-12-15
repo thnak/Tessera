@@ -8,6 +8,7 @@
 #include "tessera/ui/style/style_value.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -28,8 +29,33 @@ namespace tessera::ui::layout::detail {
 // allocated two `std::string`s per call - 64 allocations per node, per layout pass (issue #735).
 [[nodiscard]] bool is_keyword(style::StyleValue value, std::string_view keyword);
 
-// The same comparison for a value already in hand, without the null check.
 [[nodiscard]] bool equals_keyword(std::string_view value, std::string_view keyword) noexcept;
+
+// One typed keyword read per property, shared by its comparisons; `text` is the raw fallback when
+// the value is a hole or a hand-built style (ADR-085 slice 4).
+struct KeywordRead {
+    std::string_view typed;
+    style::StyleValue text;
+
+    [[nodiscard]] bool is(std::string_view keyword) const {
+        if (!typed.empty()) {
+            return typed == keyword;
+        }
+        return text != nullptr && equals_keyword(*text, keyword);
+    }
+};
+
+[[nodiscard]] KeywordRead read_keyword(const style::ComputedStyle& style, style::PropertyId id);
+[[nodiscard]] KeywordRead read_keyword(const style::ComputedStyle& style, const char* name);
+[[nodiscard]] std::optional<float> number_property(const style::ComputedStyle& style,
+                                                   const char* name);
+
+// True when `style`'s effective value for `id` is `keyword`: reads the typed keyword when the
+// cascade or registry default carries one (ADR-085 slice 4), else the text value.
+[[nodiscard]] bool is_property_keyword(const style::ComputedStyle& style, style::PropertyId id,
+                                       std::string_view keyword);
+
+// The same comparison for a value already in hand, without the null check.
 
 // Parses a finite float token; false (value untouched) on anything else.
 [[nodiscard]] bool parse_number(std::string_view text, float& value);

@@ -147,8 +147,10 @@ const ColorRgba& ColorTable::at(std::uint32_t index) const {
     return index < colors_.size() ? colors_[index] : kEmpty;
 }
 
-std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_view text,
-                                               TypedTables& tables) {
+namespace {
+
+std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::string_view text,
+                                                    TypedTables& tables, bool count) {
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
         text.remove_prefix(1);
     }
@@ -168,22 +170,32 @@ std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_
         value.payload = float_bits(number);
         if (unit.empty()) {
             value.tag = ValueTag::Number;
-            count_parse(ParseKind::Number);
+            if (count) {
+                count_parse(ParseKind::Number);
+            }
         } else if (unit == "px") {
             value.tag = ValueTag::Length;
             value.unit = Unit::Px;
-            count_parse(ParseKind::Length);
+            if (count) {
+                count_parse(ParseKind::Length);
+            }
         } else if (unit == "%") {
             value.tag = ValueTag::Percent;
-            count_parse(ParseKind::Number);
+            if (count) {
+                count_parse(ParseKind::Number);
+            }
         } else if (unit == "s") {
             value.tag = ValueTag::Time;
             value.unit = Unit::Seconds;
-            count_parse(ParseKind::Time);
+            if (count) {
+                count_parse(ParseKind::Time);
+            }
         } else if (unit == "ms") {
             value.tag = ValueTag::Time;
             value.unit = Unit::Millis;
-            count_parse(ParseKind::Time);
+            if (count) {
+                count_parse(ParseKind::Time);
+            }
         } else if (unit == "deg") {
             value.tag = ValueTag::Angle;
             value.unit = Unit::Deg;
@@ -211,6 +223,22 @@ std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_
     }
     return std::nullopt;
 }
+
+} // namespace
+
+std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_view text,
+                                               TypedTables& tables) {
+    return parse_typed_value_impl(property, text, tables, true);
+}
+
+namespace detail {
+
+std::optional<ComputedValue> parse_typed_default_value(PropertyId property, std::string_view text,
+                                                       TypedTables& tables) {
+    return parse_typed_value_impl(property, text, tables, false);
+}
+
+} // namespace detail
 
 std::string value_to_text(const ComputedValue& value, const TypedTables& tables) {
     switch (value.tag) {

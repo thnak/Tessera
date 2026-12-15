@@ -414,9 +414,9 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
     expect(typed_color && typed_color->tag == ValueTag::Color &&
                same_typed_tables(sheet.typed_tables(), loaded->typed_tables),
            "cascade stores the typed colour against the compiled sheet's tables");
-    // The computed-value colour-function pass still parses `color` to seed the context's
-    // `currentColor` (slice 4 migrates that consumer), so only count the scalar kinds the cascade
-    // itself no longer parses here.
+    // The scalar kinds are parsed at prepare only. Colour mention scanning over aggregate text
+    // (`rotate(45deg)` in `.hole`) belongs to the aggregate slices; scalar-only compute is covered
+    // by `typed_style_consumers`.
     expect(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
                parse_count(ParseKind::Time) == 0,
            (std::string("computing a typed style parses no length, number or time; got ") +

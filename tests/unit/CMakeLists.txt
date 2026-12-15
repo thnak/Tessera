@@ -2064,6 +2064,16 @@ target_link_libraries(style_delta_tests PRIVATE tessera_style)
 
 add_test(NAME style_delta COMMAND style_delta_tests)
 
+add_executable(typed_style_consumers_tests
+    typed_style_consumers_tests.cpp)
+target_link_libraries(typed_style_consumers_tests PRIVATE
+    tessera_layout
+    tessera_paint
+    tessera_style
+    tessera_text)
+target_compile_features(typed_style_consumers_tests PRIVATE cxx_std_23)
+add_test(NAME typed_style_consumers COMMAND typed_style_consumers_tests)
+
 # The custom properties of a style are one block shared with every descendant that declares none.
 add_executable(style_custom_block_tests
     style_custom_block_tests.cpp)

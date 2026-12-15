@@ -37,20 +37,30 @@ YGConfigRef unrounded_config() {
 
 bool is_grid_container(const ComputedStyle& style) {
     // A table is laid out the same way: a measured leaf over a subtree an engine positions.
-    return is_keyword(style.find(style::PropertyId::Display), "grid") ||
-           is_keyword(style.find(style::PropertyId::Display), "inline-grid") ||
+    return is_property_keyword(style, style::PropertyId::Display, "grid") ||
+           is_property_keyword(style, style::PropertyId::Display, "inline-grid") ||
            is_table_container(style);
 }
 
 int order_value(const ComputedStyle& style) {
-    const auto value = style.find(style::PropertyId::Order);
-    if (value == nullptr) {
-        return 0;
-    }
-    // `parse_number` trims and rejects a non-finite token.
     float number = 0.0f;
-    if (!parse_number(*value, number)) {
-        return 0;
+    if (const auto typed = style.effective_typed(style::PropertyId::Order)) {
+        if (typed->tag == style::ValueTag::Number) {
+            number = typed->as_float();
+        } else if (typed->tag == style::ValueTag::Integer) {
+            number = static_cast<float>(static_cast<std::int32_t>(typed->payload));
+        } else {
+            return 0;
+        }
+    } else {
+        const auto value = style.find(style::PropertyId::Order);
+        if (value == nullptr) {
+            return 0;
+        }
+        // `parse_number` trims and rejects a non-finite token.
+        if (!parse_number(*value, number)) {
+            return 0;
+        }
     }
     // CSS `order` is an `<integer>`: a fractional or out-of-range value is invalid and falls back
     // to the initial `0` rather than silently truncating.
@@ -87,6 +97,17 @@ bool child_layout_order(const LayoutInput& input, std::vector<std::size_t>& orde
 }
 
 float paint_padding_px(const ComputedStyle& style, const char* property) {
+    if (const style::PropertyId id = style::property_id(property); id != style::PropertyId::Count) {
+        if (const auto typed = style.effective_typed(id)) {
+            if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
+                return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
+            }
+            if (typed->tag == style::ValueTag::Number) {
+                return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
+            }
+            return 0.0f;
+        }
+    }
     const auto value = style.find(property);
     if (value == nullptr) {
         return 0.0f;
@@ -112,7 +133,7 @@ TextFitInputs text_fit_inputs(const LayoutInput& input, const text::TextStyle& s
     inputs.text = input.text();
     inputs.style = &style;
     inputs.text_wrap = input.text_wrap();
-    inputs.display_none = is_keyword(input.style.find(style::PropertyId::Display), "none");
+    inputs.display_none = is_property_keyword(input.style, style::PropertyId::Display, "none");
     inputs.pad_left = paint_padding_px(input.style, "padding-left");
     inputs.pad_top = paint_padding_px(input.style, "padding-top");
     inputs.pad_right = paint_padding_px(input.style, "padding-right");
@@ -275,7 +296,7 @@ YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& view
 // item's border box top (boxes are in the item's own coordinates). Negative when there is none.
 float first_baseline(const LayoutInput& input, const std::vector<LayoutBox>& boxes,
                      text::TextMeasureCache& cache) {
-    if (is_keyword(input.style.find(style::PropertyId::Display), "none")) {
+    if (is_property_keyword(input.style, style::PropertyId::Display, "none")) {
         return -1.0f;
     }
     if (!input.text().empty()) {
@@ -321,7 +342,7 @@ GridItemLayout layout_grid_item(void* raw, const LayoutInput& item, float availa
     if (!result.boxes.empty()) {
         layout.width = result.boxes.front().bounds.width;
         layout.height = result.boxes.front().bounds.height;
-        if (is_keyword(item.style.find(style::PropertyId::VerticalAlign), "baseline")) {
+        if (is_property_keyword(item.style, style::PropertyId::VerticalAlign, "baseline")) {
             layout.baseline = first_baseline(item, result.boxes, *context->cache);
         }
     }

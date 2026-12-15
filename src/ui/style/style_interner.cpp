@@ -26,6 +26,12 @@ bool StyleInterner::same_custom(const ComputedStyle::Storage& left,
 std::uint64_t StyleInterner::hash_of(const ComputedStyle& style) {
     const ComputedStyle::Storage& storage = *style.properties_;
     std::uint64_t hash = reinterpret_cast<std::uintptr_t>(storage.defaults.get());
+    // Typed indices mean nothing outside their tables; two styles with equal typed payloads over
+    // different tables are not the same style. A style with no typed entry does not depend on them.
+    if (!storage.typed.empty()) {
+        hash ^=
+            reinterpret_cast<std::uintptr_t>(storage.typed_tables.get()) * 0x9E3779B97F4A7C15ULL;
+    }
     const std::hash<std::string_view> hasher;
     for (const auto& [name, value] : storage.entries) {
         hash = (hash ^ hasher(name)) * 0x9E3779B97F4A7C15ULL;
@@ -79,6 +85,8 @@ ComputedStyle StyleInterner::intern(ComputedStyle style) {
         // Holding `held` makes its count at least two, so its owner clones before any mutation:
         // the comparison cannot race with an in-place write.
         if (held->defaults == style.properties_->defaults &&
+            (style.properties_->typed.empty() ||
+             held->typed_tables == style.properties_->typed_tables) &&
             held->entries == style.properties_->entries &&
             held->typed == style.properties_->typed && same_custom(*held, *style.properties_)) {
             style.properties_ = held;

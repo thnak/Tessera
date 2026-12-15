@@ -30,6 +30,7 @@ ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
                                                    std::span<const AttachedSheet> attached) const {
     ++compute_stats_.matches;
     CascadeTable table;
+    table.set_typed_tables(typed_tables_);
     // Inside an isolation boundary the global sheet is an outer source: only theme-origin
     // declarations and `::part()` selectors cross (ADR-141 section 3).
     for (const MatchedRule& match :
@@ -63,7 +64,7 @@ ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
         // Typed values index the sheet's own keyword/colour tables. They can be carried into the
         // computed style only when the attached sheet's tables agree with this sheet's; otherwise
         // the raw text entry is kept (the table-ownership join belongs to the consumer slices).
-        const bool keep_typed = detail::typed_tables_equal(typed_tables_, sheet->typed_tables_);
+        const bool keep_typed = detail::typed_tables_equal(*typed_tables_, *sheet->typed_tables_);
         for (const MatchedRule& match :
              sheet->matched_rules_scoped(node, containers, {}, attachment.host, attachment.outer)) {
             const std::uint32_t layer =

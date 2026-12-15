@@ -159,7 +159,7 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
 
     // A fresh resolve owns the sheet's tables: copy them in entry order so every typed index the
     // prepared declarations carry stays valid.
-    detail::copy_typed_tables(typed_tables_, prepared.typed_tables);
+    detail::copy_typed_tables(*typed_tables_, prepared.typed_tables);
     diagnostics_ = prepared.diagnostics;
     property_registrations_.insert(property_registrations_.end(),
                                    prepared.property_registrations.begin(),
@@ -250,6 +250,7 @@ CompiledStyleSheet::compute_pseudo_element(const StyleNode& node, std::string_vi
         return std::nullopt;
     }
     CascadeTable table;
+    table.set_typed_tables(typed_tables_);
     for (const MatchedRule& match : matched) {
         std::uint64_t source_order = match.rule->source_order;
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
@@ -263,6 +264,7 @@ CompiledStyleSheet::compute_pseudo_element(const StyleNode& node, std::string_vi
 CascadeTable CompiledStyleSheet::cascade(const StyleNode& node,
                                          const ContainerSizeSource* containers) const {
     CascadeTable table;
+    table.set_typed_tables(typed_tables_);
     add_to_cascade(node, table, containers);
     return table;
 }
@@ -290,6 +292,7 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
         return *hit;
     }
     CascadeTable table;
+    table.set_typed_tables(typed_tables_);
     for (const MatchedRule& match : matched) {
         std::uint64_t source_order = match.rule->source_order;
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,

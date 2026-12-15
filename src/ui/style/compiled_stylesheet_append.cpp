@@ -37,6 +37,12 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
         return; // a sheet merged into itself would read its own reallocated rule vector
     }
     memo_.clear(); // rule indices and the cascade order both change
+    // A computed style holds the table it was built on; never extend a table in use. The old table
+    // stays alive through those styles, and remapping below rebuilds this sheet's indices in the
+    // fresh copy.
+    if (!typed_tables_.unique()) {
+        typed_tables_ = std::make_shared<TypedTables>(*typed_tables_);
+    }
 
     // `tessera-ui` itself: the layer unlayered library rules land in and the parent of the
     // library's own named layers. It is created before any of them, so it always sorts below them.
@@ -85,7 +91,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
             layer = library_base;
         }
         std::vector<Declaration> declarations = rule.declarations;
-        detail::remap_declarations(declarations, sheet.typed_tables_, typed_tables_);
+        detail::remap_declarations(declarations, sheet.typed_tables(), *typed_tables_);
         rules_.push_back(CompiledRule{.declarations = std::move(declarations),
                                       .source_order = order_base + rule.source_order,
                                       .layer = layer,
@@ -108,7 +114,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
         if (!has_keyframes_named(keyframes_, block.name)) {
             KeyframeBlock adopted = block;
             for (KeyframeStep& step : adopted.steps) {
-                detail::remap_declarations(step.declarations, sheet.typed_tables_, typed_tables_);
+                detail::remap_declarations(step.declarations, sheet.typed_tables(), *typed_tables_);
             }
             keyframes_.push_back(std::move(adopted));
         }
