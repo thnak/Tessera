@@ -40,7 +40,7 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       node's computed style and calls `start_style_transitions`), `parse_style_transitions` in
       `animation_style.cpp`, the `FramePipeline::sync_style` hook, `AppHost` installing the sheet's
       `@keyframes` with `set_style_keyframes`, decision record in
-      `docs/design/animation-runtime.md` §9, tests `transition_wiring` and the app-host
+      `docs/design/animation-runtime/` §9, tests `transition_wiring` and the app-host
       `css_animation_starts_from_the_installed_keyframes` case. The five transition rows in
       `stylesheet-property-status-v1.md` §8 are `applied`.
 - [x] #158: ADR-051 accepted; #70 leftovers, one slice each: cross-file props aliases; object-literal prop defaults; stable

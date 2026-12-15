@@ -1,6 +1,6 @@
 # Custom hooks v1
 
-Status: draft, normative once accepted. Specifies the custom hooks of
+Status: Accepted, implemented (owner, 2026-12-15, #1794); normative. Specifies the custom hooks of
 [ADR-065](../../decisions/ADR-065-custom-hooks-by-compile-time-inlining.md): functions named `use...`
 that are declared in a project or package and expanded inline at each call site. Terms: a **custom
 hook** is such a function; a **call site** is one call of it inside a component or another hook;
@@ -109,11 +109,11 @@ A tuple or object return that mixes types is allowed: each element keeps its own
 
 | Hook inside | Allowed | Rule |
 |---|---|---|
-| Core (`useState`, `useRef`, `useAnimatedValue`, `useEffect`) | yes | Renamed per call site |
+| Core (the core hooks of [`jsx-subset-v1.md`](jsx-subset-v1.md) section 7: `useState`, `useReducer`, `useRef`, `useAnimatedValue`, `useEffect`, `useLayoutEffect`, `useMemo`, `useCallback`, `useContext`, `useId`) | yes | Renamed per call site |
 | Library `environment` hooks | yes | The environment entry is per call site |
 | Behavior hooks | yes | The behavior and its output ids are per call site |
 | Other custom hooks | yes | Depth 8; cycles are `TESSERA_REACT_HOOK_CYCLE` |
-| `useService<T>()` | not in V1 | `TESSERA_REACT_HOOK_SERVICE`: two expansions would require one interface twice, which the code generator refuses; a service is read in the component and passed as an argument. **Not yet emitted**: `useService` has no front-end form (no manifest entry, no core-hook entry), so the rule guards a form that cannot be written today. The code is reserved, not reachable |
+| `useService<T>()` | not in V1 | `TESSERA_REACT_HOOK_SERVICE`: two expansions would require one interface twice, which the code generator refuses; a service is read in the component and passed as an argument. **Not yet enforced**: `useService` now has a front-end form (`src/compiler/rules/src/service.cpp`, ADR-050 section 3.1), but no code emits this diagnostic yet; the gap is tracked in #1794 |
 
 ## 7. Limits
 

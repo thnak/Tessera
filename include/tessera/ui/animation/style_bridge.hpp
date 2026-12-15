@@ -47,7 +47,7 @@ struct StyleBridgeResult {
 //
 // Transitions need a "before" style, so the bridge keeps one snapshot per node that declares a
 // transition. Snapshots exist only for those nodes, which keeps a large static tree from paying a
-// full `ComputedStyle` per node; the trade-off is recorded in animation-runtime.md section 9: a
+// full `ComputedStyle` per node; the trade-off is recorded in animation-runtime/ section 9: a
 // transition declaration that appears in the *same* style change as the property change has no
 // baseline and therefore starts on the next change instead of that one.
 //

@@ -55,7 +55,7 @@ callbacks, so the tick result reflects the post-callback runtime without stale e
 state exposes active and settled counts for style reconciliation. "V1" means the first-release scope ([AGENTS.md](../../AGENTS.md), Non-negotiables rule 8).
 Decision: [ADR-034](../../decisions/ADR-034-interaction-and-overscroll-animation.md) (interaction
 animation and overscroll stretch/spring-back). Companion to
-[`animation.md`](../design/animation.md), [`animation-runtime.md`](../design/animation-runtime.md)
+[`animation.md`](../design/animation.md), [`animation-runtime/`](../design/animation-runtime/README.md)
 (runtime assembly, tick ordering, pause/fill/stop/restart, loop bridge, reduced motion),
 [`game-loop.md`](../design/game-loop.md), [`scroll-and-gestures-v1.md`](scroll-and-gestures-v1.md),
 and [`overlays-and-layers-v1.md`](overlays-and-layers-v1.md).
@@ -260,7 +260,7 @@ Reduced motion/accessibility:
 - Exact per-platform overscroll profiles/curve tuning.
 - Pull-to-refresh and custom overscroll effects (library).
 - `animation-composition` ships for numbers, lengths, colours and `transform`; see
-  [animation-runtime.md section 17](../design/animation-runtime.md#17-composition-and-transition-behavior-issue-1313)
+  [animation-runtime/ section 17](../design/animation-runtime/interpolation-composition-scroll.md#17-composition-and-transition-behavior-issue-1313)
   for what is left (`@starting-style`, discrete `display`, `interpolate-size`). Animation of layout properties is specified for bounded cases in
   [`element-transitions-v1.md`](element-transitions-v1.md) section 3.7.
 - Wide-gamut color interpolation.
