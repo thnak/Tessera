@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "selector_limits.hpp"
+#include "selector_match_helpers.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
@@ -36,219 +37,36 @@ bool has_all_part_names(const PseudoClass& pseudo, const StyleNode& node) {
     }
 }
 
-const AttributeView* find_attribute(const StyleNode& node, std::string_view name) {
-    for (const AttributeView& attribute : node.attributes()) {
-        if (attribute.name == name) {
-            return &attribute;
+const StyleNode* nearest_boundary_root(const StyleNode& node) {
+    for (const StyleNode* current = &node; current != nullptr; current = current->parent) {
+        if (current->boundary_root) {
+            return current;
         }
     }
     return nullptr;
 }
 
-bool equals(std::string_view lhs, std::string_view rhs, bool case_insensitive) {
-    if (!case_insensitive) {
-        return lhs == rhs;
-    }
-    return lower(lhs) == lower(rhs);
-}
+bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node, const StyleNode* host);
 
-bool starts_with(std::string_view value, std::string_view prefix, bool case_insensitive) {
-    if (prefix.size() > value.size()) {
-        return false;
-    }
-    return equals(value.substr(0, prefix.size()), prefix, case_insensitive);
-}
-
-bool ends_with(std::string_view value, std::string_view suffix, bool case_insensitive) {
-    if (suffix.size() > value.size()) {
-        return false;
-    }
-    return equals(value.substr(value.size() - suffix.size()), suffix, case_insensitive);
-}
-
-bool contains_word(std::string_view value, std::string_view word, bool case_insensitive) {
-    std::size_t start = 0;
-    while (start < value.size()) {
-        while (start < value.size() &&
-               std::isspace(static_cast<unsigned char>(value[start])) != 0) {
-            ++start;
-        }
-        std::size_t end = start;
-        while (end < value.size() && std::isspace(static_cast<unsigned char>(value[end])) == 0) {
-            ++end;
-        }
-        if (equals(value.substr(start, end - start), word, case_insensitive)) {
-            return true;
-        }
-        start = end;
-    }
-    return false;
-}
-
-bool match_attribute(const AttributeSelector& selector, const StyleNode& node) {
-    const AttributeView* attribute = find_attribute(node, selector.name);
-    if (selector.op == AttributeOperator::Exists) {
-        return attribute != nullptr;
-    }
-    if (attribute == nullptr) {
-        return false;
-    }
-
-    switch (selector.op) {
-    case AttributeOperator::Equals:
-        return equals(attribute->value, selector.value, selector.case_insensitive);
-    case AttributeOperator::Includes:
-        return contains_word(attribute->value, selector.value, selector.case_insensitive);
-    case AttributeOperator::Dash:
-        return equals(attribute->value, selector.value, selector.case_insensitive) ||
-               (attribute->value.size() > selector.value.size() &&
-                equals(attribute->value.substr(0, selector.value.size()), selector.value,
-                       selector.case_insensitive) &&
-                attribute->value[selector.value.size()] == '-');
-    case AttributeOperator::Prefix:
-        return starts_with(attribute->value, selector.value, selector.case_insensitive);
-    case AttributeOperator::Suffix:
-        return ends_with(attribute->value, selector.value, selector.case_insensitive);
-    case AttributeOperator::Substring:
-        if (selector.case_insensitive) {
-            return lower(attribute->value).find(lower(selector.value)) != std::string::npos;
-        }
-        return attribute->value.find(selector.value) != std::string_view::npos;
-    case AttributeOperator::Exists:
-        return true;
-    }
-    return false;
-}
-
-bool parse_int(std::string_view text, int& value) {
-    if (!text.empty() && text.front() == '+') {
-        text.remove_prefix(1);
-    }
-    if (text.empty()) {
-        return false;
-    }
-    const char* first = text.data();
-    const char* last = text.data() + text.size();
-    const auto result = std::from_chars(first, last, value);
-    return result.ec == std::errc{} && result.ptr == last;
-}
-
-bool parse_nth(std::string_view argument, int& a, int& b) {
-    std::string compact;
-    for (const char c : argument) {
-        if (std::isspace(static_cast<unsigned char>(c)) == 0) {
-            compact.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
-        }
-    }
-    if (compact.empty()) {
-        return false;
-    }
-    if (compact == "odd") {
-        a = 1;
-        b = 1;
-        return true;
-    }
-    if (compact == "even") {
-        a = 2;
-        b = 0;
-        return true;
-    }
-
-    const std::size_t n = compact.find('n');
-    if (n == std::string::npos) {
-        a = 0;
-        return parse_int(compact, b);
-    }
-
-    const std::string_view a_text(compact.data(), n);
-    if (a_text.empty() || a_text == "+") {
-        a = 1;
-    } else if (a_text == "-") {
-        a = -1;
-    } else if (!parse_int(a_text, a)) {
-        return false;
-    }
-
-    const std::string_view rest(compact.data() + n + 1, compact.size() - n - 1);
-    if (rest.empty()) {
-        b = 0;
-        return true;
-    }
-    return parse_int(rest, b);
-}
-
-bool matches_nth(int a, int b, int index) {
-    if (a == 0) {
-        return index == b;
-    }
-    const int difference = index - b;
-    if (a > 0 && difference < 0) {
-        return false;
-    }
-    if (a < 0 && difference > 0) {
-        return false;
-    }
-    return difference % a == 0;
-}
-
-int child_index(const StyleNode& node) {
-    if (node.parent == nullptr) {
-        return -1;
-    }
-    const auto& siblings = node.parent->children();
-    for (std::size_t i = 0; i < siblings.size(); ++i) {
-        if (siblings[i] == &node) {
-            return static_cast<int>(i) + 1;
-        }
-    }
-    return -1;
-}
-
-bool is_first_of_type(const StyleNode& node) {
-    if (node.parent == nullptr) {
-        return false;
-    }
-    for (const StyleNode* sibling : node.parent->children()) {
-        if (sibling == &node) {
-            return true;
-        }
-        if (sibling->tag == node.tag) {
-            return false;
-        }
-    }
-    return false;
-}
-
-bool is_last_of_type(const StyleNode& node) {
-    if (node.parent == nullptr) {
-        return false;
-    }
-    bool seen = false;
-    for (const StyleNode* sibling : node.parent->children()) {
-        if (sibling == &node) {
-            seen = true;
-        } else if (seen && sibling->tag == node.tag) {
-            return false;
-        }
-    }
-    return seen;
-}
-
-bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node);
-
-bool match_logical(const PseudoClass& pseudo, const StyleNode& node) {
+bool match_logical(const PseudoClass& pseudo, const StyleNode& node, const StyleNode* host) {
     if (pseudo.nested == nullptr) {
         return false;
     }
-    return matches(*pseudo.nested, node);
+    return matches(*pseudo.nested, node, host);
 }
 
-bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
+bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node, const StyleNode* host) {
     if (pseudo.pseudo_element) {
         return false;
     }
+    if (is_host_pseudo(pseudo)) {
+        if (host == nullptr || &node != host) {
+            return false;
+        }
+        return pseudo.nested == nullptr || matches(*pseudo.nested, node, nullptr);
+    }
     if (pseudo.name == "has") {
-        return matches_has(pseudo, node);
+        return matches_has(pseudo, node, host);
     }
     if (pseudo.name == "hover") {
         return has_state(node.state, PseudoState::Hover);
@@ -306,28 +124,28 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
         return node.parent != nullptr && node.parent->children().size() == 1;
     }
     if (pseudo.name == "first-of-type") {
-        return is_first_of_type(node);
+        return detail::is_first_of_type(node);
     }
     if (pseudo.name == "last-of-type") {
-        return is_last_of_type(node);
+        return detail::is_last_of_type(node);
     }
     if (pseudo.name == "nth-child" || pseudo.name == "nth-last-child") {
         int a = 0;
         int b = 0;
-        if (!parse_nth(pseudo.argument, a, b) || node.parent == nullptr) {
+        if (!detail::parse_nth(pseudo.argument, a, b) || node.parent == nullptr) {
             return false;
         }
-        int index = child_index(node);
+        int index = detail::child_index(node);
         if (pseudo.name == "nth-last-child") {
             index = static_cast<int>(node.parent->children().size()) - index + 1;
         }
-        return matches_nth(a, b, index);
+        return detail::matches_nth(a, b, index);
     }
     if (pseudo.name == "not") {
-        return !match_logical(pseudo, node);
+        return !match_logical(pseudo, node, host);
     }
     if (pseudo.name == "is" || pseudo.name == "where") {
-        return match_logical(pseudo, node);
+        return match_logical(pseudo, node, host);
     }
     return false;
 }
@@ -336,7 +154,7 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
 // written before the part pseudo-element all describe the component instance, not the part element.
 // `part_index` is the position of `::part()` in `selector.pseudos`.
 bool matches_host_side(const CompoundSelector& selector, const StyleNode& host,
-                       std::size_t part_index) {
+                       std::size_t part_index, const StyleNode* boundary_host) {
     if (selector.tag != Symbol::None && selector.tag != host.tag) {
         return false;
     }
@@ -349,20 +167,30 @@ bool matches_host_side(const CompoundSelector& selector, const StyleNode& host,
         }
     }
     for (const AttributeSelector& attribute : selector.attributes) {
-        if (!match_attribute(attribute, host)) {
+        if (!detail::match_attribute(attribute, host)) {
             return false;
         }
     }
     for (std::size_t i = 0; i < part_index; ++i) {
-        if (!match_pseudo(selector.pseudos[i], host)) {
+        if (!match_pseudo(selector.pseudos[i], host, boundary_host)) {
             return false;
         }
     }
     return true;
 }
 
+bool matches_slotted(const PseudoClass& pseudo, const StyleNode& node, const StyleNode* host) {
+    if (host == nullptr || !node.slotted || pseudo.nested == nullptr) {
+        return false;
+    }
+    if (nearest_boundary_root(node) != host) {
+        return false;
+    }
+    return matches(*pseudo.nested, node, nullptr);
+}
+
 bool matches_compound(const CompoundSelector& selector, const StyleNode& node,
-                      std::string_view element = {}) {
+                      std::string_view element = {}, const StyleNode* host = nullptr) {
     const std::size_t part_index = part_pseudo_index(selector);
     if (part_index != selector.pseudos.size()) {
         // Crossing the component boundary once: the node must be a part with every requested name,
@@ -371,15 +199,21 @@ bool matches_compound(const CompoundSelector& selector, const StyleNode& node,
         if (!has_all_part_names(selector.pseudos[part_index], node) || node.host == nullptr) {
             return false;
         }
-        if (!matches_host_side(selector, *node.host, part_index)) {
+        if (!matches_host_side(selector, *node.host, part_index, host)) {
             return false;
         }
         for (std::size_t i = part_index + 1; i < selector.pseudos.size(); ++i) {
-            if (!match_pseudo(selector.pseudos[i], node)) {
+            if (!match_pseudo(selector.pseudos[i], node, host)) {
                 return false;
             }
         }
         return true;
+    }
+    const auto slotted =
+        std::find_if(selector.pseudos.begin(), selector.pseudos.end(),
+                     [](const PseudoClass& pseudo) { return is_slotted_pseudo(pseudo); });
+    if (slotted != selector.pseudos.end() && !matches_slotted(*slotted, node, host)) {
+        return false;
     }
 
     if (selector.tag != Symbol::None && selector.tag != node.tag &&
@@ -395,17 +229,19 @@ bool matches_compound(const CompoundSelector& selector, const StyleNode& node,
         }
     }
     for (const AttributeSelector& attribute : selector.attributes) {
-        if (!match_attribute(attribute, node)) {
+        if (!detail::match_attribute(attribute, node)) {
             return false;
         }
     }
     for (const PseudoClass& pseudo : selector.pseudos) {
-        // The pseudo-element a pseudo-element match asks for describes a box of the node, not a
-        // condition on it, so it is skipped; any other pseudo-element still never matches.
-        if (pseudo.pseudo_element && !element.empty() && pseudo.name == element) {
+        // `::slotted()` was checked above against the host context; it styles the slotted element
+        // itself. The pseudo-element a pseudo-element match asks for describes a box of the node,
+        // not a condition on it, so it is skipped; any other pseudo-element still never matches.
+        if (is_slotted_pseudo(pseudo) ||
+            (pseudo.pseudo_element && !element.empty() && pseudo.name == element)) {
             continue;
         }
-        if (!match_pseudo(pseudo, node)) {
+        if (!match_pseudo(pseudo, node, host)) {
             return false;
         }
     }
@@ -413,9 +249,10 @@ bool matches_compound(const CompoundSelector& selector, const StyleNode& node,
 }
 
 bool match_at(const ComplexSelector& selector, std::size_t index, const StyleNode& node,
-              std::string_view element = {}) {
+              std::string_view element = {}, const StyleNode* host = nullptr) {
     if (!matches_compound(selector.compounds[index], node,
-                          index + 1 == selector.compounds.size() ? element : std::string_view{})) {
+                          index + 1 == selector.compounds.size() ? element : std::string_view{},
+                          host)) {
         return false;
     }
     if (index == 0) {
@@ -428,12 +265,12 @@ bool match_at(const ComplexSelector& selector, std::size_t index, const StyleNod
     }
 
     if (combinator == Combinator::Child) {
-        return match_at(selector, index - 1, *node.parent);
+        return match_at(selector, index - 1, *node.parent, {}, host);
     }
     if (combinator == Combinator::Descendant) {
         for (const StyleNode* ancestor = node.parent; ancestor != nullptr;
              ancestor = ancestor->parent) {
-            if (match_at(selector, index - 1, *ancestor)) {
+            if (match_at(selector, index - 1, *ancestor, {}, host)) {
                 return true;
             }
         }
@@ -446,10 +283,11 @@ bool match_at(const ComplexSelector& selector, std::size_t index, const StyleNod
         return false;
     }
     if (combinator == Combinator::AdjacentSibling) {
-        return position != siblings.begin() && match_at(selector, index - 1, **(position - 1));
+        return position != siblings.begin() &&
+               match_at(selector, index - 1, **(position - 1), {}, host);
     }
     for (auto it = siblings.begin(); it != position; ++it) {
-        if (match_at(selector, index - 1, **it)) {
+        if (match_at(selector, index - 1, **it, {}, host)) {
             return true;
         }
     }
@@ -459,10 +297,18 @@ bool match_at(const ComplexSelector& selector, std::size_t index, const StyleNod
 } // namespace
 
 bool matches(const CompoundSelector& selector, const StyleNode& node) {
-    return matches_compound(selector, node);
+    return matches_compound(selector, node, {}, nearest_boundary_root(node));
+}
+
+bool matches(const CompoundSelector& selector, const StyleNode& node, const StyleNode* host) {
+    return matches_compound(selector, node, {}, host);
 }
 
 bool matches(const ComplexSelector& selector, const StyleNode& node) {
+    return matches(selector, node, nearest_boundary_root(node));
+}
+
+bool matches(const ComplexSelector& selector, const StyleNode& node, const StyleNode* host) {
     // A selector past the compound cap is refused here too, not only in the parser: a stylesheet
     // blob reader or a hand-built `ComplexSelector` can bypass `parse_selector_list`, and
     // `match_at` recurses once per compound (issue #1510). Checks the combinators' size as well, so
@@ -471,7 +317,7 @@ bool matches(const ComplexSelector& selector, const StyleNode& node) {
         selector.combinators.size() + 1 != selector.compounds.size()) {
         return false;
     }
-    return match_at(selector, selector.compounds.size() - 1, node);
+    return match_at(selector, selector.compounds.size() - 1, node, {}, host);
 }
 
 bool matches_pseudo_element(const ComplexSelector& selector, std::string_view element,
@@ -489,8 +335,12 @@ bool matches_pseudo_element(const ComplexSelector& selector, std::string_view el
 }
 
 bool matches(const SelectorList& selectors, const StyleNode& node) {
+    return matches(selectors, node, nearest_boundary_root(node));
+}
+
+bool matches(const SelectorList& selectors, const StyleNode& node, const StyleNode* host) {
     for (const ComplexSelector& selector : selectors.selectors) {
-        if (matches(selector, node)) {
+        if (matches(selector, node, host)) {
             return true;
         }
     }

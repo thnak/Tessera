@@ -75,6 +75,13 @@ bool valid_part_argument(std::string_view argument) {
     return any && !at_token_start;
 }
 
+// `:host(<sel>)` and `::slotted(<sel>)` take a compound selector (ADR-141 section 3); a selector
+// list or a combinator inside the argument is not a valid compound form.
+bool is_single_compound(const SelectorList& list) {
+    return list.selectors.size() == 1 && list.selectors.front().compounds.size() == 1 &&
+           list.selectors.front().combinators.empty();
+}
+
 // The nesting budget for functional pseudo-classes, matching blob_io.hpp's kMaxSelectorDepth: a
 // selector blob and a selector string must not disagree about how deep a selector may be. Exceeding
 // it is a parse failure, not a crash -- `:not(:not(:not(...)))` is not something a real stylesheet
@@ -402,6 +409,17 @@ private:
                     return false;
                 }
                 pseudo.nested = std::make_shared<const SelectorList>(std::move(nested.list));
+            } else if ((!element && pseudo.name == "host") ||
+                       (element && pseudo.name == "slotted")) {
+                if (depth_ >= kMaxNestedSelectorDepth) {
+                    return false;
+                }
+                SelectorParseResult nested = parse_selector_list_at(pseudo.argument, depth_ + 1);
+                if (!nested.ok || nested.list.selectors.empty() ||
+                    !is_single_compound(nested.list)) {
+                    return false;
+                }
+                pseudo.nested = std::make_shared<const SelectorList>(std::move(nested.list));
             }
             return true;
         }
@@ -410,8 +428,8 @@ private:
         }
         pseudo.name = lower(std::string(take().value));
         pseudo.pseudo_element = element;
-        if (element && pseudo.name == "part") {
-            return false; // `::part` is functional; a bare `::part` matches nothing
+        if (element && (pseudo.name == "part" || pseudo.name == "slotted")) {
+            return false; // `::part` and `::slotted` are functional; a bare form matches nothing
         }
         return true;
     }

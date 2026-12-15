@@ -54,8 +54,10 @@ namespace {
 using tessera::ui::style::matches;
 using tessera::ui::style::parse_selector_list;
 using tessera::ui::style::PseudoState;
+using tessera::ui::style::selector_supported;
 using tessera::ui::style::SelectorIndex;
 using tessera::ui::style::SelectorMatch;
+using tessera::ui::style::specificity;
 using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const char* message) {
@@ -356,6 +358,67 @@ int main() {
         if (!expect(!matches(oversized, card),
                     "the matcher refuses a past-cap selector it is handed directly")) {
             return 22;
+        }
+    }
+
+    // `:host` / `:host(<sel>)` / `::slotted(<sel>)` across an isolation boundary (ADR-141 section
+    // 3, issue #1806): parsing, specificity, support queries and host-scoped matching.
+    {
+        StyleNode boundary;
+        boundary.set_tag("div");
+        boundary.set_classes({"unit"});
+        boundary.boundary_root = true;
+        boundary.inside_boundary = true;
+        StyleNode child;
+        child.set_tag("span");
+        child.set_classes({"label"});
+        child.parent = &boundary;
+        child.inside_boundary = true;
+        StyleNode slotted;
+        slotted.set_tag("span");
+        slotted.set_classes({"slot"});
+        slotted.parent = &boundary;
+        slotted.inside_boundary = true;
+        slotted.slotted = true;
+        boundary.children().push_back(&child);
+        boundary.children().push_back(&slotted);
+
+        const auto host = parse_selector_list(":host");
+        const auto host_sel = parse_selector_list(":host(.unit)");
+        const auto host_child = parse_selector_list(":host .label");
+        const auto slotted_sel = parse_selector_list("::slotted(.slot)");
+        const auto slotted_wrong = parse_selector_list("::slotted(.label)");
+        if (!expect(host.ok && host_sel.ok && host_child.ok && slotted_sel.ok && slotted_wrong.ok,
+                    "host and slotted selectors parse") ||
+            !expect(!parse_selector_list(":host(.a .b)").ok &&
+                        !parse_selector_list("::slotted(> .a)").ok &&
+                        !parse_selector_list("::slotted()").ok,
+                    "host and slotted arguments must be a single compound selector") ||
+            !expect(matches(host.list, boundary, &boundary), ":host matches the boundary root") ||
+            !expect(!matches(host.list, child, &boundary), ":host does not match a descendant") ||
+            !expect(matches(host_sel.list, boundary, &boundary) &&
+                        !matches(parse_selector_list(":host(.absent)").list, boundary, &boundary),
+                    ":host(<sel>) matches only when the root matches the argument") ||
+            !expect(matches(host_child.list, child, &boundary),
+                    ":host composes with a descendant selector") ||
+            !expect(
+                !matches(host.list, boundary, nullptr) && matches(host.list, boundary),
+                ":host needs an explicit host context; the default is the nearest boundary root") ||
+            !expect(matches(slotted_sel.list, slotted, &boundary) &&
+                        !matches(slotted_wrong.list, slotted, &boundary) &&
+                        !matches(slotted_sel.list, child, &boundary) &&
+                        !matches(slotted_sel.list, slotted, nullptr),
+                    "::slotted(<sel>) matches marked content with the boundary host context") ||
+            !expect(specificity(host.list) == specificity(parse_selector_list(":hover").list) &&
+                        specificity(host_sel.list) ==
+                            specificity(parse_selector_list(".a.b").list) &&
+                        specificity(slotted_sel.list) ==
+                            specificity(parse_selector_list("span.a").list),
+                    ":host / :host(sel) / ::slotted(sel) specificity") ||
+            !expect(selector_supported(":host") && selector_supported(":host(.unit)") &&
+                        selector_supported("::slotted(.slot)"),
+                    "@supports selector() knows host and slotted")) {
+            return 23;
         }
     }
 

@@ -17,10 +17,19 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
 namespace tessera::ui::style {
+
+// How an attached sheet is isolated (ADR-141 section 2-3): a scoped sheet applies only inside its
+// attachment root; a boundary sheet also stops global rules from reaching in and adds `:host` /
+// `::slotted()` matching against that root.
+enum class AttachmentKind : std::uint8_t {
+    Scoped,
+    Boundary,
+};
 
 // The depth budget of the style-tree walks (build, append, reconcile, refresh), the same cap the
 // snapshot/a11y/harness walks apply (`kMaxSnapshotDepth`). A scene deeper than this is refused
@@ -75,6 +84,17 @@ public:
     // here would run before that round starts its record).
     void attach_sheet(const Node& root, std::shared_ptr<const CompiledStyleSheet> sheet,
                       bool restyle = true);
+    // Attaches `sheet` with an explicit isolation kind: a `Boundary` attachment is an isolation
+    // boundary (ADR-141 section 3) - global rules do not match its root or descendants except
+    // inherited/custom/theme values, `:host` / `::slotted()` match inside the sheet, and outer
+    // `::part()` still styles the boundary's parts. Restyles the subtree unless `restyle` is false.
+    void attach_sheet(const Node& root, std::shared_ptr<const CompiledStyleSheet> sheet,
+                      AttachmentKind kind, bool restyle = true);
+    // Marks `node` as app-provided content placed into its nearest boundary (ADR-141 section 3),
+    // for `::slotted(<selector>)`. The mark drives matching only; the caller marks the node's
+    // subtree dirty/restyles as needed. `node` must be unmarked (or removed) before it is
+    // destroyed.
+    void set_slotted(const Node& node, bool slotted = true, bool restyle = true);
     // Removes `sheet` from `root` (every sheet attached there when `sheet` is null) and restyles
     // that subtree.
     void detach_sheet(const Node& root, const CompiledStyleSheet* sheet = nullptr,
@@ -248,13 +268,19 @@ private:
     struct Attachment {
         const Node* root = nullptr;
         std::shared_ptr<const CompiledStyleSheet> sheet;
+        AttachmentKind kind = AttachmentKind::Scoped;
     };
     // The sheets attached to subtrees, in attach order. Empty for almost every tree, which keeps
     // the global path a single branch.
     std::vector<Attachment> attachments_;
+    // Nodes marked as slotted into a boundary (see `set_slotted`). Pruned when a slot retires.
+    std::unordered_set<const Node*> slotted_;
     [[nodiscard]] bool is_attachment_root(const Node& node) const;
-    // The attached sheets that apply to `node`, outermost root first; empty when none.
-    [[nodiscard]] std::vector<const CompiledStyleSheet*> attached_for(const Node& node) const;
+    [[nodiscard]] bool is_boundary_root_node(const Node& node) const;
+    // The attached sheets that apply to `node`, outermost root first; empty when none. Each entry
+    // carries whether the sheet is outside the node's nearest boundary and the boundary host view
+    // for `:host` / `::slotted()`.
+    [[nodiscard]] std::vector<AttachedSheet> attached_for(const Node& node) const;
 
     bool memo_active_ = false;
     // Computed styles (inline declarations included) and container chains, one slot per `entries_`

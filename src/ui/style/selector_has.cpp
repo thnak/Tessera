@@ -21,24 +21,24 @@ namespace tessera::ui::style {
 // visits. The selector index still narrows the candidate rules by their subject compound first, so
 // a rule without `:has()` never walks a subtree and a rule with it is filtered before the walk
 // runs.
-bool subtree_matches(const SelectorList& list, const StyleNode& node) {
-    if (matches(list, node)) {
+bool subtree_matches(const SelectorList& list, const StyleNode& node, const StyleNode* host) {
+    if (matches(list, node, host)) {
         return true;
     }
     for (const StyleNode* child : node.children()) {
-        if (child != nullptr && subtree_matches(list, *child)) {
+        if (child != nullptr && subtree_matches(list, *child, host)) {
             return true;
         }
     }
     return false;
 }
 
-bool match_has(const PseudoClass& pseudo, const StyleNode& node) {
+bool match_has(const PseudoClass& pseudo, const StyleNode& node, const StyleNode* host) {
     if (pseudo.nested == nullptr) {
         return false;
     }
     for (const StyleNode* child : node.children()) {
-        if (child != nullptr && subtree_matches(*pseudo.nested, *child)) {
+        if (child != nullptr && subtree_matches(*pseudo.nested, *child, host)) {
             return true;
         }
     }
@@ -53,7 +53,7 @@ bool match_has(const PseudoClass& pseudo, const StyleNode& node) {
         return false;
     }
     for (auto it = position + 1; it != siblings.end(); ++it) {
-        if (*it != nullptr && subtree_matches(*pseudo.nested, **it)) {
+        if (*it != nullptr && subtree_matches(*pseudo.nested, **it, host)) {
             return true;
         }
     }
@@ -61,7 +61,11 @@ bool match_has(const PseudoClass& pseudo, const StyleNode& node) {
 }
 
 bool matches_has(const PseudoClass& pseudo, const StyleNode& node) {
-    return match_has(pseudo, node);
+    return match_has(pseudo, node, nullptr);
+}
+
+bool matches_has(const PseudoClass& pseudo, const StyleNode& node, const StyleNode* host) {
+    return match_has(pseudo, node, host);
 }
 
 } // namespace tessera::ui::style

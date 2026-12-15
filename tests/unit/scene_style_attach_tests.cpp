@@ -141,6 +141,134 @@ bool scope_root() {
     return ok;
 }
 
+// --- Isolation boundary (ADR-141 section 3, issue #1806) --------------------------------------
+// page > (unit[Card] > (inside[div.inside], part[span part=label], slot[span.slot]), outside[div])
+struct BoundaryScene {
+    Node page{10};
+    Node* unit = nullptr;
+    Node* inside = nullptr;
+    Node* part = nullptr;
+    Node* slot = nullptr;
+    Node* outside = nullptr;
+
+    BoundaryScene() {
+        page.set_element_kind("View");
+        page.set_class_name("page");
+        unit = &add(page, 11, "View", "unit");
+        unit->set_component_name("Card");
+        inside = &add(*unit, 12, "div", "inside");
+        part = &add(*unit, 13, "span", "");
+        part->set_part("label");
+        slot = &add(*unit, 14, "span", "slot");
+        outside = &add(page, 15, "div", "outside");
+    }
+
+    static Node& add(Node& parent, std::uint64_t id, const char* kind, const char* classes) {
+        Node& child = parent.add_child(std::make_unique<Node>(id));
+        child.set_element_kind(kind);
+        child.set_class_name(classes);
+        return child;
+    }
+};
+
+// Global rules stop at a boundary: they style the outer page but not the boundary root or its
+// descendants; inherited properties, custom properties and theme tokens still cross. The unit's
+// own sheet styles inside it and never leaks out; `:host`, `:host(<sel>)` and `::slotted(<sel>)`
+// match through the boundary; an outer `::part()` still styles a part inside it.
+bool isolation_boundary() {
+    BoundaryScene scene;
+    SceneStyleTree tree(scene.page);
+    const auto global = compile_stylesheet(":root { --accent: blue; font-size: 20px; }\n"
+                                           "div { color: red; padding-left: 3px; }\n"
+                                           "Card.unit.unit { padding-left: 9px; }\n"
+                                           "Card::part(label) { background-color: purple; }\n");
+    tree.attach_sheet(*scene.unit,
+                      sheet_of(":host { padding-left: 4px; }\n"
+                               ":host(.unit) { padding-left: 7px; }\n"
+                               ":host(.absent) { margin-left: 99px; }\n"
+                               "* { padding-top: 6px; }\n"
+                               "::slotted(.slot) { background-color: green; }\n"),
+                      AttachmentKind::Boundary);
+    tree.set_slotted(*scene.slot, true);
+    tree.begin_memo();
+    const ComputedStyle& unit = tree.resolve(global, *scene.unit);
+    const ComputedStyle& inside = tree.resolve(global, *scene.inside);
+    const ComputedStyle& outside = tree.resolve(global, *scene.outside);
+    const ComputedStyle& slotted = tree.resolve(global, *scene.slot);
+    const ComputedStyle& part = tree.resolve(global, *scene.part);
+    const bool ok =
+        expect(value_of(inside, "color") == "black",
+               "a global selector does not reach a node inside the boundary") &&
+        expect(value_of(inside, "padding-left") == "0",
+               "a global non-inherited declaration does not reach inside the boundary") &&
+        expect(value_of(outside, "color") == "red" && value_of(outside, "padding-left") == "3px",
+               "the same global selector still styles a node outside the boundary") &&
+        expect(value_of(outside, "padding-top") == "0",
+               "the unit's `*` rule does not leak outside the boundary") &&
+        expect(value_of(inside, "padding-top") == "6px",
+               "the unit's `*` rule styles its own content") &&
+        expect(value_of(unit, "padding-left") == "7px",
+               "`:host(<sel>)` matches the boundary root with higher specificity") &&
+        expect(value_of(unit, "padding-left") != "9px",
+               "a global selector does not match the boundary root") &&
+        expect(value_of(unit, "margin-left") == "0",
+               "`:host(<sel>)` does not match when the root lacks the argument") &&
+        expect(value_of(inside, "font-size") == "20px",
+               "an inherited property from outside crosses the boundary") &&
+        expect(value_of(inside, "--accent") == "blue",
+               "a custom property from outside crosses the boundary") &&
+        expect(value_of(slotted, "background-color") == "green",
+               "`::slotted(<sel>)` styles app-provided content marked into the boundary") &&
+        expect(value_of(inside, "background-color") == "transparent",
+               "`::slotted(<sel>)` does not match the unit's own content") &&
+        expect(value_of(part, "background-color") == "purple",
+               "an outer `::part()` still styles a boundary's named part");
+    tree.end_memo();
+    return ok;
+}
+
+// A boundary root that is an ordinary element is isolated too: the global `div` rule would match
+// it without the boundary, and must not.
+bool boundary_root_blocks_global_selector() {
+    Scene scene;
+    scene.card->set_element_kind("div");
+    SceneStyleTree tree(scene.page);
+    const auto global = compile_stylesheet("div { color: red; }");
+    tree.attach_sheet(*scene.card, sheet_of(""), AttachmentKind::Boundary);
+    tree.begin_memo();
+    const bool ok = expect(value_of(tree.resolve(global, *scene.card), "color") == "black",
+                           "a global selector does not match the boundary root itself") &&
+                    expect(value_of(tree.resolve(global, *scene.other), "color") == "black",
+                           "a sibling not matched by the selector stays default");
+    tree.end_memo();
+    return ok;
+}
+
+// Theme-origin custom-property declarations cross even when the boundary root is the tree root.
+bool theme_tokens_cross_boundary_root() {
+    Scene scene;
+    SceneStyleTree tree(scene.page);
+    tree.attach_sheet(*scene.card, sheet_of(".nothing { color: red; }"), AttachmentKind::Boundary);
+    const auto theme = compile_stylesheet(":root { --tone: teal; }", Origin::Theme);
+    tree.begin_memo();
+    const bool ok = expect(value_of(tree.resolve(theme, *scene.card), "--tone") == "teal",
+                           "a non-root boundary inherits theme tokens from its parent");
+    tree.end_memo();
+    // A boundary on the tree root still receives the theme-origin custom property directly.
+    Scene root_scene;
+    SceneStyleTree root_tree(root_scene.page);
+    root_tree.attach_sheet(root_scene.page, sheet_of(".nothing { color: red; }"),
+                           AttachmentKind::Boundary);
+    root_tree.begin_memo();
+    const bool themed =
+        expect(value_of(root_tree.resolve(theme, root_scene.page), "--tone") == "teal",
+               "theme-origin tokens cross a boundary on the tree root") &&
+        expect(value_of(root_tree.resolve(theme, *root_scene.title), "--tone") == "teal",
+               "and inherit into the bounded subtree");
+    root_tree.end_memo();
+    return ok && themed;
+}
+
 // Attaching restyles the subtree and nothing else.
 bool invalidation_is_local() {
     Scene scene;
@@ -169,7 +297,8 @@ bool invalidation_is_local() {
 
 int main() {
     return style_follows_attachment() && specificity_still_decides() && proximity() &&
-                   scope_root() && invalidation_is_local()
+                   scope_root() && invalidation_is_local() && isolation_boundary() &&
+                   boundary_root_blocks_global_selector() && theme_tokens_cross_boundary_root()
                ? 0
                : 1;
 }
