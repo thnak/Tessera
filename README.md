@@ -239,7 +239,7 @@ Start with the [documentation map](docs/README.md) and [architecture overview](d
 - [Scene graph & events](docs/design/scene-graph.md)
 - [UI model](docs/design/ui-model.md)
 - [Layout / text / animation](docs/design/layout.md), [text](docs/design/text.md),
-  [animation](docs/design/animation.md), [animation runtime](docs/design/animation-runtime.md)
+  [animation](docs/design/animation.md), [animation runtime](docs/design/animation-runtime/README.md)
 - [Responsive / accessibility](docs/design/responsive.md), [accessibility](docs/design/accessibility.md)
 - [Stylesheet engine spec](docs/specs/stylesheet-v1.md)
 - [Compiler / IR / component model](docs/design/compiler.md), [IR spec](docs/specs/ir-v1.md),

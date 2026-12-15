@@ -8,7 +8,7 @@
 namespace tessera::ui::animation {
 
 // The elapsed time a scroll-driven entry samples at for `progress`, the single mapping rule of
-// docs/design/animation-runtime.md section 18: progress spans the whole effect (delay included),
+// docs/design/animation-runtime/ section 18: progress spans the whole effect (delay included),
 // so `elapsed = progress * (delay + duration * iterations)` for a finite iteration count, and
 // `elapsed = delay + progress * duration` for an infinite one (a finite [0, 1] progress cannot
 // span infinitely many iterations, so it scrubs the first). A non-finite or negative result

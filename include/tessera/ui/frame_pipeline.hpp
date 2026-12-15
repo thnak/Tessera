@@ -127,7 +127,7 @@ public:
     // section 8 lists the longhands as applied through these two calls.
     //
     // The transition diff keeps one `ComputedStyle` snapshot per node that declares a transition
-    // (docs/design/animation-runtime.md section 9), so a stylesheet with no transitions pays a
+    // (docs/design/animation-runtime/ section 9), so a stylesheet with no transitions pays a
     // parse per node and nothing else. `keyframes` is the compiled sheet's table; pass the empty
     // vector for a sheet without animations and the animation half becomes a no-op.
     paint::SceneStyleSyncResult sync_style(Node& root, paint::StyleProvider& styles,

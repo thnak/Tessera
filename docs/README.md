@@ -252,8 +252,8 @@ This page is the map and reading order for the framework.
   locale subset, build cost, go/no-go
 - [`design/animation.md`](design/animation.md) — transitions, keyframes, springs, fixed-step
   sampling
-- [`design/animation-runtime.md`](design/animation-runtime.md) — implemented runtime: module map,
-  tick ordering, pause/fills/stop/restart, loop bridge, reduced motion, test map
+- [`design/animation-runtime/README.md`](design/animation-runtime/README.md) — implemented runtime (folder): [model and lifecycle](design/animation-runtime/model-and-lifecycle.md), [reconciliation and loop](design/animation-runtime/reconciliation-and-loop.md),
+  [reentrancy and tests](design/animation-runtime/reentrancy-and-tests.md), [interpolation, composition, scroll](design/animation-runtime/interpolation-composition-scroll.md)
 - [`design/responsive.md`](design/responsive.md) — breakpoints, safe areas, multi-window, fold
   postures
 - [`design/accessibility.md`](design/accessibility.md) — semantics tree, platform bridges,
@@ -415,7 +415,7 @@ This page is the map and reading order for the framework.
    - [Layout observation](design/layout-observation.md)
 6. [Text](design/text.md)
 7. [Animation](design/animation.md)
-8. [Animation runtime](design/animation-runtime.md)
+8. [Animation runtime](design/animation-runtime/README.md)
 9. [Responsive](design/responsive.md)
 10. [Accessibility](design/accessibility.md)
 11. [Input handler](design/input.md)
