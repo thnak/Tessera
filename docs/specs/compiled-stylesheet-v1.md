@@ -227,6 +227,8 @@ build-time failure it proves is a lexical one: an unterminated string is
 `TESSERA_CSS_SYNTAX` with `path:line:column`, and an existing stylesheet the CLI cannot read is
 `TESSERA_CSS_READ`. A missing file keeps the import's `TESSERA_IR_STYLESHEET_MISSING` error.
 
+**`@import` diagnostics** ([ADR-141](../../decisions/ADR-141-css-import-scoped-sheets-isolation.md) section 1). `prepare_stylesheet` inlines an `@import` through the `ImportResolver` of its `PrepareOptions`; the blob holds the inlined result, so nothing imports at run time. A refused import is a `StyleDiagnosticKind::ImportError` whose `property` is the code and whose message names the import chain: `TESSERA_CSS_IMPORT_INVALID` (malformed prelude), `_LATE` (after a rule other than `@charset` or an `@layer` statement, or inside a block), `_CYCLE`, `_TOO_DEEP` (more than 16 files), `_NO_RESOLVER` (prepared with no resolver: a test, Studio text), and the resolver's own `_UNRESOLVED` and `_OUTSIDE_ROOT`. A `supports()` that fails skips the file without loading it. `source_hash` covers the root text and every inlined file.
+
 ## 10. Ordered combination and `AppHost` registration
 
 Several prepared sheets become one cascade in **import-graph order** (ADR-048 decisions 5-6). The

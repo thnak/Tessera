@@ -42,6 +42,11 @@ enum class StyleDiagnosticKind : std::uint8_t {
     // (TESSERA_CSS_UNDECLARED_PART, stylesheet-v1 section 6.3). App components are not diagnosed:
     // only a library component publishes its part names (ADR-047 item 3).
     UndeclaredPart,
+    // An `@import` that was not inlined (ADR-141 section 1): a late or malformed rule, a missing
+    // resolver, an unresolved file, a cycle. `StyleDiagnostic::property` holds the stable
+    // `TESSERA_CSS_IMPORT_*` code and `message` the import chain; the build fails on it, a
+    // design-time text sheet only reports it.
+    ImportError,
 };
 
 struct StyleDiagnostic {

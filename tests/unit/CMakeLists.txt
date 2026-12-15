@@ -2258,6 +2258,14 @@ target_link_libraries(supports_tests PRIVATE tessera_style)
 
 add_test(NAME supports COMMAND supports_tests)
 
+# `@import` inlined at build time (ADR-141 section 1, issue #1804).
+add_executable(css_import_tests
+    css_import_tests.cpp)
+
+target_link_libraries(css_import_tests PRIVATE tessera_style)
+
+add_test(NAME css_import COMMAND css_import_tests)
+
 add_executable(color_tests
     color_tests.cpp)
 

@@ -20,16 +20,33 @@ std::string trim(std::string_view value) {
 
 class Preparer {
 public:
-    Preparer(const PropertyRegistry& registry, PreparedStyleSheet& out)
+    Preparer(const PropertyRegistry& registry, PreparedStyleSheet& out,
+             const PrepareOptions* options = nullptr)
         : registry_(registry),
-          out_(out) {}
+          out_(out),
+          options_(options) {
+        if (options_ != nullptr && !options_->root_id.empty()) {
+            import_stack_.push_back(options_->root_id);
+            inlined_.push_back(options_->root_id);
+        }
+    }
+
+    // Import nesting budget: a chain deeper than this is `TESSERA_CSS_IMPORT_TOO_DEEP`, so a long
+    // acyclic chain cannot exhaust the stack either.
+    static constexpr std::size_t kMaxImportDepth = 16;
+
+    [[nodiscard]] std::uint64_t import_hash() const {
+        return import_hash_;
+    }
 
     // The nesting budget for at-rules, matching the selector parser's bound in spirit: a stylesheet
     // must not be able to abort the compiler by nesting `@media` inside `@media`. Exceeding it is a
     // diagnostic, not a crash.
     static constexpr int kMaxAtRuleDepth = 32;
 
-    void rules(const StyleSheet& sheet, std::uint32_t layer, int depth = 0);
+    // `top_level` is true for the root of a file: only there may an `@import` appear, and only
+    // before any rule other than `@charset` and `@layer` statements (CSS Cascade 5).
+    void rules(const StyleSheet& sheet, std::uint32_t layer, int depth = 0, bool top_level = false);
 
 private:
     struct Item {
@@ -42,6 +59,8 @@ private:
     void at_rule(const AtRule& source, std::uint32_t layer, int depth = 0);
     void layer_at_rule(const AtRule& source, std::uint32_t layer, int depth = 0);
     void scope_at_rule(const AtRule& source, std::uint32_t layer, int depth = 0);
+    void import_at_rule(const AtRule& source, std::uint32_t layer, int depth);
+    void import_error(const AtRule& source, std::string_view code, const std::string& message);
     std::uint32_t layer_for(std::string_view name);
     void diagnose(const AtRule& source, std::string_view name, const char* message);
     PreparedItem make_item(PreparedItemKind kind) const;
@@ -51,6 +70,12 @@ private:
     std::vector<MediaQueryList> media_;
     std::vector<ContainerQuery> containers_;
     std::vector<ScopeRegion> scopes_;
+    const PrepareOptions* options_ = nullptr;
+    // Canonical ids of the files being inlined right now (the chain), and of every file inlined so
+    // far (the once-only rule).
+    std::vector<std::string> import_stack_;
+    std::vector<std::string> inlined_;
+    std::uint64_t import_hash_ = 0;
 };
 
 PreparedItem Preparer::make_item(PreparedItemKind kind) const {
@@ -77,7 +102,7 @@ std::uint32_t Preparer::layer_for(std::string_view name) {
     return static_cast<std::uint32_t>(out_.layers.size() - 1);
 }
 
-void Preparer::rules(const StyleSheet& sheet, std::uint32_t layer, int depth) {
+void Preparer::rules(const StyleSheet& sheet, std::uint32_t layer, int depth, bool top_level) {
     std::vector<Item> items;
     items.reserve(sheet.rules.size() + sheet.at_rules.size());
     for (const Rule& entry : sheet.rules) {
@@ -89,12 +114,122 @@ void Preparer::rules(const StyleSheet& sheet, std::uint32_t layer, int depth) {
     std::stable_sort(items.begin(), items.end(),
                      [](const Item& lhs, const Item& rhs) { return lhs.offset < rhs.offset; });
 
+    bool imports_allowed = top_level;
     for (const Item& item : items) {
         if (item.rule != nullptr) {
+            imports_allowed = false;
             rule(*item.rule, layer);
         } else if (item.at_rule != nullptr) {
-            at_rule(*item.at_rule, layer, depth);
+            const AtRule& entry = *item.at_rule;
+            const std::string name = lower(entry.name);
+            if (name == "import" && imports_allowed) {
+                import_at_rule(entry, layer, depth);
+                continue;
+            }
+            // `@charset` and a block-less `@layer a, b;` may precede an `@import`; anything else
+            // closes the window.
+            const bool statement_layer = name == "layer" && !entry.has_block;
+            if (name != "charset" && !statement_layer) {
+                imports_allowed = false;
+            }
+            at_rule(entry, layer, depth);
         }
+    }
+}
+
+void Preparer::import_error(const AtRule& source, std::string_view code,
+                            const std::string& message) {
+    std::string chain;
+    for (const std::string& id : import_stack_) {
+        chain += id.empty() ? std::string("<root>") : id;
+        chain += " -> ";
+    }
+    out_.diagnostics.push_back(
+        StyleDiagnostic{StyleDiagnosticKind::ImportError, source.offset, std::string(code),
+                        chain.empty() ? message : chain + "@import: " + message});
+}
+
+void Preparer::import_at_rule(const AtRule& source, std::uint32_t layer, int depth) {
+    const ImportPreludeResult parsed = parse_import_prelude(source.prelude);
+    if (!parsed.ok) {
+        import_error(source, kImportInvalidCode, parsed.error);
+        return;
+    }
+    const ImportPrelude& prelude = parsed.prelude;
+
+    MediaQueryList media;
+    if (!prelude.media.empty()) {
+        MediaQueryParseResult query = parse_media_query_list(prelude.media);
+        if (!query.ok) {
+            import_error(source, kImportInvalidCode, "invalid media query in @import");
+            return;
+        }
+        media = std::move(query.list);
+    }
+    if (prelude.has_supports) {
+        // `supports(display: grid)` takes a bare declaration; a full condition keeps its own
+        // parens.
+        const std::string text = trim(prelude.supports);
+        const bool is_condition = (!text.empty() && text.front() == '(') ||
+                                  lower(text).rfind("not", 0) == 0 ||
+                                  lower(text).rfind("selector(", 0) == 0;
+        const SupportsParseResult condition =
+            parse_supports_condition(is_condition ? text : "(" + text + ")");
+        if (!condition.ok) {
+            import_error(source, kImportInvalidCode, "invalid supports() condition in @import");
+            return;
+        }
+        // A failed condition skips the file without loading it, as a browser does.
+        if (!evaluate_supports(condition.condition, registry_)) {
+            return;
+        }
+    }
+    if (options_ == nullptr || !options_->resolver) {
+        import_error(source, kImportNoResolverCode,
+                     "no import resolver is available for \"" + prelude.specifier + "\"");
+        return;
+    }
+    if (import_stack_.size() >= kMaxImportDepth) {
+        import_error(source, kImportTooDeepCode, "imports nested more than 16 files deep");
+        return;
+    }
+
+    const std::string_view importer =
+        import_stack_.empty() ? std::string_view{} : import_stack_.back();
+    std::expected<ImportedSource, ImportFailure> resolved =
+        options_->resolver(prelude.specifier, importer);
+    if (!resolved) {
+        import_error(source, resolved.error().code, resolved.error().message);
+        return;
+    }
+    const std::string id = std::move(resolved->id);
+    if (std::find(import_stack_.begin(), import_stack_.end(), id) != import_stack_.end()) {
+        import_error(source, kImportCycleCode,
+                     "\"" + prelude.specifier + "\" (" + id + ") imports itself");
+        return;
+    }
+    if (std::find(inlined_.begin(), inlined_.end(), id) != inlined_.end()) {
+        return;
+    }
+    inlined_.push_back(id);
+    import_hash_ = (import_hash_ * 1099511628211ULL) ^ fnv1a64(resolved->text);
+
+    std::uint32_t target = layer;
+    if (prelude.has_layer) {
+        target = layer_for(prelude.layer_name);
+        PreparedItem item = make_item(PreparedItemKind::Layer);
+        item.layer_refs.push_back(target);
+        out_.items.push_back(std::move(item));
+    }
+    const bool has_media = !prelude.media.empty();
+    if (has_media) {
+        media_.push_back(std::move(media));
+    }
+    import_stack_.push_back(id);
+    rules(parse_stylesheet(resolved->text), target, depth, true);
+    import_stack_.pop_back();
+    if (has_media) {
+        media_.pop_back();
     }
 }
 
@@ -255,6 +390,13 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
         return;
     }
     const std::string name = lower(source.name);
+    if (name == "import") {
+        // Reached only when the rule is not at the top of a file's own sheet (inside a block) or
+        // follows a rule: a browser ignores it, and so do we, loudly.
+        import_error(source, kImportLateCode,
+                     "@import must come before every rule except @charset and @layer statements");
+        return;
+    }
     if (name == "media") {
         MediaQueryParseResult query = parse_media_query_list(source.prelude);
         if (!query.ok) {
@@ -349,13 +491,22 @@ std::uint64_t fnv1a64(std::string_view bytes) {
 
 PreparedStyleSheet prepare_stylesheet(const StyleSheet& sheet, const PropertyRegistry& registry) {
     PreparedStyleSheet prepared;
-    Preparer(registry, prepared).rules(sheet, kUnlayeredLayer);
+    Preparer(registry, prepared).rules(sheet, kUnlayeredLayer, 0, true);
     return prepared;
 }
 
 PreparedStyleSheet prepare_stylesheet(std::string_view source, const PropertyRegistry& registry) {
     PreparedStyleSheet prepared = prepare_stylesheet(parse_stylesheet(source), registry);
     prepared.source_hash = fnv1a64(source);
+    return prepared;
+}
+
+PreparedStyleSheet prepare_stylesheet(std::string_view source, const PropertyRegistry& registry,
+                                      const PrepareOptions& options) {
+    PreparedStyleSheet prepared;
+    Preparer preparer(registry, prepared, &options);
+    preparer.rules(parse_stylesheet(source), kUnlayeredLayer, 0, true);
+    prepared.source_hash = fnv1a64(source) ^ preparer.import_hash();
     return prepared;
 }
 
