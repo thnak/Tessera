@@ -39,10 +39,17 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME custom_element COMMAND custom_element_tests)
 
     # Host half (split at the source-size limit): lifecycle order/failure rules, park,
-    # snapshots, test commands, event recording, FakeContext determinism.
+    # snapshots, test commands, event recording. FakeContext determinism + semantics
+    # defaults live in custom_element_host_context_tests.cpp (same doubles).
     add_executable(custom_element_host_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_host_tests.cpp)
     target_include_directories(custom_element_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(custom_element_host_tests PRIVATE tessera_element tessera_runtime)
     add_test(NAME custom_element_host COMMAND custom_element_host_tests)
+    add_executable(custom_element_host_context_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_host_context_tests.cpp)
+    target_include_directories(custom_element_host_context_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(custom_element_host_context_tests PRIVATE
+        tessera_element tessera_runtime)
+    add_test(NAME custom_element_host_context COMMAND custom_element_host_context_tests)
 endif()

@@ -1442,8 +1442,14 @@ alias include/tessera/element/registry.hpp tessera::element::ElementFactory
 
 header include/tessera/element/scene/element_scene_host.hpp
 class include/tessera/element/scene/element_scene_host.hpp tessera::element::ElementSceneHost
+class include/tessera/element/scene/element_scene_host.hpp tessera::rendering::rhi::Device
+class include/tessera/element/scene/element_scene_host.hpp tessera::rendering::rhi::RenderTarget
+class include/tessera/element/scene/element_scene_host.hpp tessera::rendering::rhi::Texture
 class include/tessera/element/scene/element_scene_host.hpp tessera::ui::InputRouter
+class include/tessera/element/scene/element_scene_host.hpp tessera::ui::paint::NodePaintHook
+class include/tessera/element/scene/element_scene_host.hpp tessera::ui::paint::PaintSink
 struct include/tessera/element/scene/element_scene_host.hpp tessera::ui::Event
+constant include/tessera/element/scene/element_scene_host.hpp tessera::element::kRenderReentrantCode
 
 header include/tessera/element/snapshot.hpp
 struct include/tessera/element/snapshot.hpp tessera::element::CustomElementSnapshot

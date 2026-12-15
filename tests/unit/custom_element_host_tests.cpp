@@ -1,28 +1,17 @@
 // SPDX-License-Identifier: MIT
 //
-// Custom native element CPU core (issue #1432 slice 1), host half: lifecycle order and
-// failure rules, park, snapshots, test commands, event recording and FakeContext
-// determinism (docs/specs/custom-elements-v1.md sections 5, 8, 9, 11.1, 12). Recording
-// test doubles; no GPU, no window, no wall clock. The schema half is
-// custom_element_tests.cpp.
+// Custom native element CPU core (issue #1432 slice 1/5), host half: lifecycle order and
+// failure rules, park, snapshots, test commands and event recording
+// (docs/specs/custom-elements-v1.md sections 5, 8, 9, 11.1, 12). Doubles live in
+// custom_element_host_test_support.hpp (shared with the context suite); no GPU, no window,
+// no wall clock. The schema half is custom_element_tests.cpp.
 
-#include "custom_element_test_support.hpp"
-#include "tessera/element/custom_element.hpp"
-#include "tessera/element/element_host.hpp"
+#include "custom_element_host_test_support.hpp"
 #include "tessera/element/event.hpp"
-#include "tessera/element/manifest.hpp"
 #include "tessera/element/property_bag.hpp"
-#include "tessera/element/property_value.hpp"
-#include "tessera/element/registry.hpp"
 #include "tessera/element/snapshot.hpp"
-#include "tessera/element/testing/fake_context.hpp"
-#include "tessera/rendering/rhi/types.hpp"
-#include "tessera/testing/err_stream.hpp"
 
-#include <cmath>
-#include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -30,185 +19,7 @@
 namespace {
 
 namespace element = tessera::element;
-using namespace custom_element_test;
-
-bool near(double a, double b) {
-    return std::fabs(a - b) < 1e-9;
-}
-
-// The valid slice-1 manifest: scalar/vector/resource props, one typed event, input flags.
-element::ElementManifest sample_manifest() {
-    element::ElementManifest manifest;
-    manifest.id = "Gauge";
-    manifest.cpp_class = "app::Gauge";
-    manifest.source = "ui/elements/Gauge.cpp";
-    manifest.props = {
-        {"intensity", element::PropType::Float, element::PropertyValue::floating(0.8), 0.0, 1.0},
-        {"label", element::PropType::String, element::PropertyValue::text("main"), std::nullopt,
-         std::nullopt},
-        {"position", element::PropType::Vec3, element::PropertyValue::vec3({1.0f, 2.0f, 3.0f}),
-         std::nullopt, std::nullopt},
-        {"matrix", element::PropType::Mat4, std::nullopt, std::nullopt, std::nullopt},
-        {"overlay", element::PropType::Texture, std::nullopt, std::nullopt, std::nullopt},
-    };
-    manifest.events = {{"select", {{"id", element::PropType::Int, false}}}};
-    manifest.input = {element::InputKind::Pointer, element::InputKind::Key};
-    manifest.focusable = true;
-    manifest.semantics = {"image", "Gauge", "", "A gauge"};
-    manifest.shaders = {"gauge"};
-    manifest.pipeline_shader = "gauge";
-    manifest.pipeline_topology = "triangle_list";
-    return manifest;
-}
-
-element::PropertyBag full_props() {
-    element::PropertyBag bag;
-    bag.set_float("intensity", 0.5);
-    bag.set_string("label", "alt");
-    bag.set_vec3("position", {4.0f, 5.0f, 6.0f});
-    bag.set_mat4("matrix", element::Mat4Value{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
-    bag.set_resource("overlay", 42);
-    return bag;
-}
-
-// A recording element: logs every virtual call, with switchable failure/throw modes.
-class FakeElement final : public element::CustomElement {
-public:
-    std::vector<std::string> log;
-    bool fail_attach = false;
-    bool throw_update = false;
-    bool throw_detach = false;
-    bool throw_event = false;
-    bool emit_on_event = false;
-    double last_intensity = -1.0;
-    std::string last_label;
-
-    std::expected<void, tessera::ui::boundary::Error>
-    on_attach(element::CustomElementContext& context) override {
-        log.push_back("attach");
-        attached_manifest_id = context.manifest().id;
-        if (fail_attach) {
-            return std::unexpected(
-                tessera::ui::boundary::Error{"TEST_ATTACH_FAILED", "nope", {}, 0});
-        }
-        return {};
-    }
-
-    std::expected<void, tessera::ui::boundary::Error>
-    on_update(const element::CustomElementUpdate& update) override {
-        log.push_back("update");
-        if (throw_update) {
-            throw std::runtime_error("boom");
-        }
-        last_intensity = update.props->get_float("intensity");
-        last_label = update.props->get_string("label");
-        return {};
-    }
-
-    std::expected<void, tessera::ui::boundary::Error>
-    on_resize(tessera::rendering::rhi::Extent2D pixel_size) override {
-        log.push_back("resize:" + std::to_string(pixel_size.width) + "x" +
-                      std::to_string(pixel_size.height));
-        return {};
-    }
-
-    element::EventResult on_event(const element::ElementEvent&,
-                                  element::CustomEventDispatch& dispatch) override {
-        log.push_back("event");
-        if (throw_event) {
-            throw std::runtime_error("event boom");
-        }
-        if (emit_on_event) {
-            dispatch.emit("select", {element::PropertyValue::integer(7)});
-            dispatch.capture_pointer(3);
-            dispatch.request_focus();
-            dispatch.stop_propagation();
-            return element::EventResult::Handled;
-        }
-        return element::EventResult::Ignored;
-    }
-
-    void on_detach() override {
-        log.push_back("detach");
-        if (throw_detach) {
-            throw std::runtime_error("detach boom");
-        }
-    }
-
-    element::CustomElementSnapshot snapshot() const override {
-        element::CustomElementSnapshot snap = CustomElement::snapshot();
-        snap.fields.push_back({"intensity", "float", std::to_string(last_intensity)});
-        return snap;
-    }
-
-    bool on_test_command(std::string_view name, const element::TestArgs& args) override {
-        log.push_back("cmd:" + std::string(name));
-        if (name == "ping") {
-            saw_ping_args = element::test_arg(args, "n").has_value();
-            return true;
-        }
-        return false;
-    }
-
-    std::uint32_t hit_test_part(float, float) const override {
-        return 5;
-    }
-
-    std::string attached_manifest_id;
-    bool saw_ping_args = false;
-};
-
-std::unique_ptr<element::CustomElement> make_fake() {
-    return std::make_unique<FakeElement>();
-}
-
-std::unique_ptr<element::CustomElement> make_null() {
-    return nullptr;
-}
-
-class AttachFailElement final : public element::CustomElement {
-public:
-    std::expected<void, tessera::ui::boundary::Error>
-    on_attach(element::CustomElementContext&) override {
-        return std::unexpected(tessera::ui::boundary::Error{"TEST_ATTACH", "cannot", {}, 0});
-    }
-    std::expected<void, tessera::ui::boundary::Error>
-    on_update(const element::CustomElementUpdate&) override {
-        return {};
-    }
-    std::expected<void, tessera::ui::boundary::Error>
-    on_resize(tessera::rendering::rhi::Extent2D) override {
-        return {};
-    }
-    element::EventResult on_event(const element::ElementEvent&,
-                                  element::CustomEventDispatch&) override {
-        return element::EventResult::Ignored;
-    }
-    void on_detach() override {}
-};
-
-std::unique_ptr<element::CustomElement> make_attach_fail_element() {
-    return std::make_unique<AttachFailElement>();
-}
-
-std::unique_ptr<element::CustomElement> make_throwing() {
-    throw std::runtime_error("factory boom");
-}
-
-struct Fixture {
-    element::ElementRegistry registry;
-    element::ElementManifest manifest = sample_manifest();
-    element::testing::FakeContext fake{manifest};
-    element::ElementHost host{registry};
-
-    Fixture() {
-        registry.register_element(manifest.id, &make_fake);
-    }
-
-    bool attach_ok() {
-        return host.attach(manifest, fake.context()).has_value();
-    }
-};
+using namespace custom_element_host_test;
 
 // --- Registry -------------------------------------------------------------------
 
@@ -456,28 +267,6 @@ void test_event_recording() {
     expect(fixture.host.detach().has_value(), "detach still works");
 }
 
-// --- FakeContext determinism + semantics defaults -----------------------------------
-
-void test_fake_context_and_semantics() {
-    note_case("fake context and semantics");
-    Fixture fixture;
-    expect(fixture.fake.frame().now_seconds == 0.0, "clock starts at zero");
-    expect(fixture.fake.frame().frame_index == 0, "frame index starts at zero");
-    fixture.fake.advance(0.016);
-    fixture.fake.advance(0.016);
-    expect(near(fixture.fake.frame().now_seconds, 0.032),
-           "manual clock advances deterministically");
-    expect(fixture.fake.frame().frame_index == 2, "frame index advances");
-    expect(fixture.fake.context().manifest().id == "Gauge", "context exposes the manifest");
-
-    expect(fixture.attach_ok(), "attach succeeds");
-    auto* fake = static_cast<FakeElement*>(fixture.host.instance());
-    element::SemanticsBuilder builder;
-    fake->on_semantics(builder);
-    expect(builder.role == "image" && builder.name == "Gauge" && builder.description == "A gauge",
-           "semantics default to the manifest");
-}
-
 } // namespace
 
 int main() {
@@ -488,6 +277,5 @@ int main() {
     test_park();
     test_snapshot_and_commands();
     test_event_recording();
-    test_fake_context_and_semantics();
     return g_failures == 0 ? 0 : 1;
 }
