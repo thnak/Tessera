@@ -63,10 +63,6 @@ PreparedStyleSheet prepared(std::string_view source, const Files& files) {
     return prepare_stylesheet(source, PropertyRegistry{}, options_for(files));
 }
 
-std::string code_of(const PreparedStyleSheet& sheet, std::size_t index = 0) {
-    return index < sheet.diagnostics.size() ? sheet.diagnostics[index].property : std::string{};
-}
-
 bool has_import_error(const PreparedStyleSheet& sheet, std::string_view code) {
     for (const StyleDiagnostic& diagnostic : sheet.diagnostics) {
         if (diagnostic.kind == StyleDiagnosticKind::ImportError && diagnostic.property == code) {

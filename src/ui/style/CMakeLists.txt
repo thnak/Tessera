@@ -88,6 +88,7 @@ add_library(tessera_style STATIC
     parser.cpp
     prepared_stylesheet.cpp
     css_import.cpp
+    scope_prelude.cpp
     style_environment.cpp
     window_environment.cpp
     var_color.cpp
