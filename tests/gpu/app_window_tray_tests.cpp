@@ -258,27 +258,21 @@ void test_a_window_less_group_parks() {
 // A settled group must park like a window-less one, not spin on the pacer: with the default
 // uncapped pacer `ready()` answers "render now" forever, and before this slice
 // `next_wait_seconds()` turned that into 0 even when the loop wanted no frame, so `run_windows`
-// re-iterated without parking. Arming then draining the loop's own render request reproduces the
-// settled state a post-pump group is in (the tick consumed the request, nothing re-armed it),
-// observable without a window: the loop's own judgement says no frame is due while the pacer
+// re-iterated without parking. A real window is needed for the pacer path to be the buggy one:
+// the window-less group already forced kNoDeadline. One pumped frame consumes the startup dirt
+// and clears the loop's render-dirty flag, leaving the loop settled while the uncapped pacer
 // still says "render now". Fails before the fix (`next_wait_seconds()` returns 0), passes after.
 void test_a_settled_group_parks_with_no_frame_due() {
-    WindowDevice group(device_options());
-    if (!group.available()) {
-        tessera::testing::out() << "app_window_tray: skipped (no usable device)\n";
+    TrayWindow window(false);
+    if (!window.ready) {
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
         return;
     }
-    group.loop().mark_render_dirty();
-    group.loop().request_frame();
-    expect(group.loop().should_render(), "the armed loop wants a frame before the pump");
-    const tessera::runtime::RuntimeTick tick = group.loop().tick();
-    expect(tick.should_render, "the pump tick carries the render request");
-    expect(!group.loop().should_render(), "the tick consumed the request: the loop is settled");
-    // The loop is settled and the pacer is still "due" (nothing presented), yet the group must
-    // park instead of spinning. This is the regression the group-spin fix pins: with no window
-    // attached, no window could consume the tick, so the sequence above reproduces the loop
-    // state a post-present `pump_windows_once` leaves, without needing a surface.
-    const double wait = group.next_wait_seconds();
+    (void)window.group.pump_windows_once();
+    expect(window.host->stats().presented > 0, "the first pump presented the startup frame");
+    expect(!window.group.loop().should_render(),
+           "the presented frame consumed the request: the loop is settled");
+    const double wait = window.group.next_wait_seconds();
     expect(wait > 0.0, "a settled group parks instead of spinning on the pacer");
 }
 

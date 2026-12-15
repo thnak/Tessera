@@ -183,7 +183,7 @@ double WindowDevice::next_wait_seconds() {
         window_list_size_ == 0 ? runtime::kNoDeadline : (pace.render_now ? 0.0 : pace.wait_seconds);
     const double timer_wait =
         loop_ != nullptr ? loop_->next_timer_wait_seconds() : runtime::kNoDeadline;
-    const double wait = pacer_wait < timer_wait ? pacer_wait : timer_wait;
+    double wait = pacer_wait < timer_wait ? pacer_wait : timer_wait;
     if (!(wait > 0.0)) {
         // A pacer due by itself is not frame work: `render_now` stays true forever once the
         // pacer goes uncapped (or a capped one passes its deadline without another present),
@@ -197,11 +197,12 @@ double WindowDevice::next_wait_seconds() {
         // The ActivityGuard poll below still applies when guards are held. A timer due still
         // asks for 0 even when settled - its callback may re-arm frame work.
         const bool window_wants_frame = loop_ == nullptr || loop_->should_render();
-        if (!(timer_wait <= 0.0 || window_wants_frame)) {
-            // Fall through to the clamp below.
-        } else {
+        if (timer_wait <= 0.0 || window_wants_frame) {
             return 0.0;
         }
+        // The zero was the pacer's alone; the settled group parks on the timer (or the clamp
+        // below), not on the stale pacer-wait that produced the zero.
+        wait = timer_wait;
     }
     // An uncapped pacer has no future deadline and a loop with no timer has none either, so a
     // settled app would otherwise park forever. The clamp is the same one `idle_policy.hpp` applies
