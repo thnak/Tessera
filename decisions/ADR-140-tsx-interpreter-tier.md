@@ -1,6 +1,6 @@
 # ADR-140: A TSX interpreter tier: the evaluator becomes an opt-in production runtime that runs a superset of the compiled TSX subset, hosts compiled components, and serves generative UI, server widgets, plugins and hot reload under two trust profiles
 
-- Status: Proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the
+- Status: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the
   in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist;
   everything in sections 3 to 8 that goes beyond them is not implemented.
 - Date: 2026-12-15
