@@ -86,6 +86,9 @@ public:
     }
     std::size_t poll_events(std::span<WindowEvent> events) override;
     bool wait_for_events(double timeout_seconds) override;
+    [[nodiscard]] bool supports_infinite_wait() const noexcept override {
+        return true; // poll(display, wake, -1) blocks until readable
+    }
     void set_wake_source(WakeSource* source) override {
         wake_ = source; // read only by the owner thread's wait, like the rest of the Xlib state
     }
@@ -598,48 +601,24 @@ bool X11Window::wait_for_events(double timeout_seconds) {
     if (std::this_thread::get_id() != owner_thread_ || display_ == nullptr) {
         return false;
     }
-    const double timeout =
-        std::isfinite(timeout_seconds) && timeout_seconds > 0.0 ? timeout_seconds : 0.0;
-    const double deadline = steady_now_seconds() + timeout;
-
-    for (;;) {
-        pump(false);
-        if (has_pending_events()) {
-            return true;
-        }
-        const double remaining = seconds_until(steady_now_seconds(), deadline);
-        if (remaining <= 0.0) {
-            return false;
-        }
-        // poll() takes whole milliseconds. Round up (and never pass 0) so a sub-millisecond
-        // remainder parks once instead of spinning, and clamp so the wait stays bounded.
-        const double wait_milliseconds = std::max(1.0, std::ceil(remaining * 1000.0));
-        const int milliseconds = wait_milliseconds >= static_cast<double>(INT_MAX)
-                                     ? INT_MAX
-                                     : static_cast<int>(wait_milliseconds);
-        // The display, plus the completion wake when installed (#842): a worker's post ends the
-        // park here rather than waiting out the clamp. The wake is drained so the next park blocks.
-        const int wake_fd = wake_ != nullptr ? wake_->file_descriptor() : -1;
-        switch (detail::x11_poll_for_events(ConnectionNumber(display_), wake_fd, milliseconds)) {
-        case detail::X11PollResult::Wake:
+    // The settled park (infinite) and the budgeted loop live in x11_wake_poll.hpp beside the
+    // poll itself, so this TU keeps only the guard and the dispatch. The lambdas below are the
+    // window's own pump/pending/poll/drain operations; the semantics are byte-identical.
+    auto pump_once = [this] { pump(false); };
+    auto pending = [this] { return has_pending_events(); };
+    auto display_fd = [this] { return ConnectionNumber(display_); };
+    auto wake_fd = [this] { return wake_ != nullptr ? wake_->file_descriptor() : -1; };
+    auto drain_wake = [this] {
+        if (wake_ != nullptr) {
             wake_->drain();
-            pump(false);
-            return true; // A completion is queued: the loop drains it on this thread.
-        case detail::X11PollResult::Display:
-            continue; // Readable: drain and re-check for normalized events.
-        case detail::X11PollResult::Timeout:
-            pump(false);
-            return has_pending_events();
-        case detail::X11PollResult::Error:
-            break;
         }
-        if (errno == EINTR) {
-            continue;
-        }
-        wait_until_seconds(deadline);
-        pump(false);
-        return has_pending_events();
+    };
+    if (!std::isfinite(timeout_seconds)) {
+        return detail::x11_wait_infinite(pump_once, pending, display_fd, wake_fd, drain_wake);
     }
+    return detail::x11_wait_bounded(steady_now_seconds() + timeout_seconds, &steady_now_seconds,
+                                    &seconds_until, pump_once, pending, display_fd, wake_fd,
+                                    drain_wake, &wait_until_seconds);
 }
 
 void X11Window::show() {

@@ -100,6 +100,33 @@ idle_wait_with_activity_seconds(const runtime::PaceDecision& decision, double ti
     return idle_wait_with_timer_seconds(decision, timer_wait_seconds, park_cap);
 }
 
+// The settled park with every wake source joined: the nearer of the pacer deadline, the runtime
+// timer deadline, and the next prompt wake (the caret visibility flip, or zero while a text scale
+// step is in flight), shortened to the activity poll while an `ActivityGuard` is held. A due
+// anything still asks for no park. Unlike the older joins the default ceiling is
+// `runtime::kNoDeadline`: with an uncapped pacer, no timer, no caret, no prompt work and no guard
+// the result is infinity - the driver parks on the backend's unbounded wait
+// (`Window::supports_infinite_wait`) or falls back to `kMaxIdleWaitSeconds` there, so a settled
+// app no longer wakes on the 250 ms clamp. A caret flip dirties exactly one field, so missing it
+// would freeze the blink; `tick_caret()` still owns the flip and this only bounds the park. A
+// caret blink joins as its exact next flip (`CaretBlink::next_transition_seconds`), not as a poll
+// cadence. Extra sources join by passing the nearer of their deadlines as `caret_wait_seconds`
+// (the "next prompt wake"): a text scale step in flight is passed as a zero wait by the driver so
+// the loop keeps ticking until the step lands. `max_wait` remains as an explicit ceiling for
+// callers that need one.
+[[nodiscard]] constexpr double
+idle_wait_settled_seconds(const runtime::PaceDecision& decision, double timer_wait_seconds,
+                          double caret_wait_seconds, bool has_active,
+                          double max_wait = runtime::kNoDeadline) noexcept {
+    const double activity_wait =
+        idle_wait_with_activity_seconds(decision, timer_wait_seconds, has_active, max_wait);
+    const double caret_capped = caret_wait_seconds < max_wait ? caret_wait_seconds : max_wait;
+    if (!(caret_capped < activity_wait)) {
+        return activity_wait;
+    }
+    return caret_capped > 0.0 ? caret_capped : 0.0;
+}
+
 // True when a produced host frame must be painted and presented. A frame the runtime requested but
 // that changed nothing (a wake with no damage) is skipped so it submits no GPU work; `force` is
 // the bounded CI path (`run(max_frames > 0)`), which paints even a settled scene.

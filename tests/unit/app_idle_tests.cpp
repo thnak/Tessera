@@ -16,6 +16,7 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <utility>
@@ -25,6 +26,7 @@ namespace {
 using tessera::app::HostConfig;
 using tessera::app::HostFrame;
 using tessera::app::idle_wait_seconds;
+using tessera::app::idle_wait_settled_seconds;
 using tessera::app::idle_wait_with_timer_seconds;
 using tessera::app::kMaxIdleWaitSeconds;
 using tessera::app::LiveRecreateBudget;
@@ -81,6 +83,68 @@ public:
     int fills = 0;
     int texts = 0;
 };
+
+// --- 8. The settled join: every wake source joins by deadline, not by clamp -------------------
+// The timer join above was the first; the caret flip and the activity poll complete the set. A
+// caret due in 0.3 s shortens even a capped pacer park to that flip, a due caret asks for no
+// park, and with no extra wake (infinite prompt wait, no guard) and no deadline the park is
+// infinite (the settled backend wait) rather than the 250 ms clamp: the clamp is only the
+// driver's fallback for backends without an unbounded wait or an explicit max_wait ceiling.
+// A held ActivityGuard keeps its own poll ceiling on top of the joined deadlines.
+void settled_join_cases() {
+    FramePacer capped(FramePacerConfig{60.0});
+    capped.present(0.0);
+    const PaceDecision waiting = capped.ready(0.0); // one interval out
+    const double interval = capped.interval_seconds();
+    if (!expect(near(idle_wait_settled_seconds(waiting, tessera::runtime::kNoDeadline,
+                                               tessera::runtime::kNoDeadline, false),
+                     interval),
+                "no extra wake: the pacer deadline is the park") ||
+        !expect(
+            near(idle_wait_settled_seconds(waiting, tessera::runtime::kNoDeadline, 0.005, false),
+                 0.005),
+            "a nearer caret flip wins over the pacer deadline")) {
+        std::exit(30);
+    }
+    if (!expect(idle_wait_settled_seconds(waiting, tessera::runtime::kNoDeadline, 0.0, false) ==
+                    0.0,
+                "a due caret asks for no park")) {
+        std::exit(31);
+    }
+
+    FramePacer uncapped(FramePacerConfig{0.0});
+    const PaceDecision due = uncapped.ready(10.0);
+    if (!expect(std::isinf(idle_wait_settled_seconds(due, tessera::runtime::kNoDeadline,
+                                                     tessera::runtime::kNoDeadline, false)),
+                "a settled uncapped app has no deadline: park indefinitely") ||
+        !expect(idle_wait_settled_seconds(due, 0.0, tessera::runtime::kNoDeadline, false) == 0.0,
+                "a due timer still asks for no park") ||
+        !expect(near(idle_wait_settled_seconds(due, 0.005, tessera::runtime::kNoDeadline, false),
+                     0.005),
+                "a near timer joins as its exact deadline") ||
+        !expect(
+            near(idle_wait_settled_seconds(due, tessera::runtime::kNoDeadline, 5.0, false), 5.0),
+            "a far caret flip joins as its exact deadline, not a poll") ||
+        !expect(near(idle_wait_settled_seconds(due, tessera::runtime::kNoDeadline,
+                                               tessera::runtime::kNoDeadline, false,
+                                               kMaxIdleWaitSeconds),
+                     kMaxIdleWaitSeconds),
+                "an explicit ceiling still caps the settled park")) {
+        std::exit(32);
+    }
+
+    auto guarded = [&](double prompt) {
+        return idle_wait_settled_seconds(due, tessera::runtime::kNoDeadline, prompt, true);
+    };
+    if (!expect(near(guarded(tessera::runtime::kNoDeadline), tessera::app::kActivityPollSeconds),
+                "a held guard keeps the activity poll when nothing else is due") ||
+        !expect(near(guarded(0.5), tessera::app::kActivityPollSeconds),
+                "a far caret flip does not lengthen the guard poll") ||
+        !expect(guarded(0.0) == 0.0, "a due caret still asks for no park under a guard")) {
+        std::exit(33);
+    }
+    tessera::testing::out() << "app_idle: settled join ok\n";
+}
 
 } // namespace
 
@@ -388,6 +452,8 @@ int main() {
             return 22;
         }
     }
+
+    settled_join_cases();
 
     tessera::testing::out() << "app_idle: ok\n";
     return 0;

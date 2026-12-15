@@ -46,6 +46,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -202,10 +203,8 @@ struct WindowHost::Impl {
     void apply_appearance();
 
     // --- display capabilities (docs/specs/os-events-v1.md section 2, ADR-023 rule 4) ----------
-    // Applies a `RefreshRateChanged` (or a topology change carrying a new rate): the pacer's
-    // divisor base follows the display's current refresh through its normal rate-change path, so a
-    // mode switch or a move onto another monitor lands at the next frame boundary with no stall and
-    // no swapchain recreation. An assumption-only 60 Hz never overrides an explicit option.
+    // Applies a `RefreshRateChanged` at the next frame boundary (pacer follows display refresh;
+    // an assumption-only 60 Hz never overrides an explicit option).
     void apply_refresh_rate();
     // The display topology re-read at a topology event's tick boundary, and whether one is pending.
     // A `DisplayAdded`/`DisplayRemoved`/`DisplayChanged` says the list is stale; the loop re-reads
@@ -253,21 +252,19 @@ struct WindowHost::Impl {
     runtime::FrameTimeSample observe_frame_time(double cpu_frame_time_ms);
 
     // --- diagnostics overlay (issue #1024, window_overlay.cpp) --------------------------------
-    // `diagnosticsOverlay`: the meter reads the same frame cost the adaptive controller gets, and
-    // `draw_diagnostics_overlay` paints the panel after the scene, before the renderer ends.
     FrameRateMeter overlay_meter;
     std::optional<diagnostics::FrameBudgetRecorder> frame_budget; // P1 gauges; borrowed registry
     std::size_t overlay_scissors = 0;
     void draw_diagnostics_overlay(bool full_repaint);
 
     // --- host-owned caret blink (window_lifecycle.cpp) --------------------------------------
-    // The clock the caret ticks against: the borrowed WindowOptions::clock when set (tests inject a
-    // ManualClock), else the HAL monotonic clock. Rendering dt/pacing never use this.
     [[nodiscard]] double caret_now_seconds() const {
         const runtime::Clock* source = options.clock;
         return source != nullptr ? source->now_seconds() : runtime::SteadyClock{}.now_seconds();
     }
     void tick_caret(); // once per iteration, after the pause guard, before the frame decision
+    // Seconds until the next visibility flip, or infinity while inactive (window_idle_park.cpp).
+    [[nodiscard]] double caret_wait_seconds() const;
     // Pushes the blink result into `caret_target` (a no-op without one). Called from every path
     // that can change the blink state, including the inactive one: a field that just lost focus
     // must stop painting a caret, and the decoration is the only thing paint reads.
@@ -276,6 +273,10 @@ struct WindowHost::Impl {
     void call_frame_tick_hook(double now_s); // the per-frame behavior deadline hook (#1376)
     // Focus/editability/selection policy input; false stops ticking and requests nothing.
     void set_caret_active(bool active);
+
+    // True while a glyph scale step is still in flight (window_idle_park.cpp): the settled
+    // park must not sleep through its landing. Seen by the settled join as a zero wait.
+    [[nodiscard]] bool scale_step_pending() const noexcept;
 
     // --- device-loss recovery (window_recovery.cpp) -----------------------------------------
     // Creates the swapchain, 2D pipeline, renderer, text stack and sink on `device` at the window's

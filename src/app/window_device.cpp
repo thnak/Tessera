@@ -183,11 +183,26 @@ double WindowDevice::next_wait_seconds() {
         window_list_size_ == 0 ? runtime::kNoDeadline : (pace.render_now ? 0.0 : pace.wait_seconds);
     const double timer_wait =
         loop_ != nullptr ? loop_->next_timer_wait_seconds() : runtime::kNoDeadline;
-    const double wait = pacer_wait < timer_wait ? pacer_wait : timer_wait;
+    double wait = pacer_wait < timer_wait ? pacer_wait : timer_wait;
     if (!(wait > 0.0)) {
-        // A due present or a due timer asks for 0, so the caller re-iterates immediately instead of
-        // sleeping past the work.
-        return 0.0;
+        // A pacer due by itself is not frame work: `render_now` stays true forever once the
+        // pacer goes uncapped (or a capped one passes its deadline without another present),
+        // so a settled group would spin here instead of parking. Only a timer due (its work
+        // is real) or a frame the loop actually wants keeps the zero; the settled case falls
+        // through to the clamp, like the single-window driver does in `idle_wait_seconds`.
+        // `should_render()` is the same settled judgement the next pump will read before it
+        // ticks - and taking it costs no tick, so `pump_windows_once` still owns the one it
+        // hands to the windows. (The group always runs render-on-demand: no app-driver caller
+        // ever calls `set_continuous`, so `should_render()` is the complete judgement here.)
+        // The ActivityGuard poll below still applies when guards are held. A timer due still
+        // asks for 0 even when settled - its callback may re-arm frame work.
+        const bool window_wants_frame = loop_ == nullptr || loop_->should_render();
+        if (timer_wait <= 0.0 || window_wants_frame) {
+            return 0.0;
+        }
+        // The zero was the pacer's alone; the settled group parks on the timer (or the clamp
+        // below), not on the stale pacer-wait that produced the zero.
+        wait = timer_wait;
     }
     // An uncapped pacer has no future deadline and a loop with no timer has none either, so a
     // settled app would otherwise park forever. The clamp is the same one `idle_policy.hpp` applies
@@ -236,7 +251,10 @@ WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
             // Park on the group's own deadline. With no window there is no platform event wait to
             // join, but with a completion queue installed the wake is, so a worker's post ends the
             // park instead of the tray app waiting out the clamp (issue #842). Without a wake the
-            // wait is the plain bounded sleep it always was.
+            // wait is the plain bounded sleep it always was. An infinite wait (no pacer deadline,
+            // no timer, settled loop) without a wake has no event source of its own in the group
+            // loop, so it keeps the clamp fallback: a sleep that never ends would strand a tray
+            // activation. A wake joins the infinite wait and ends it on post.
             const double deadline = hal::steady_now_seconds() + wait;
             if (wake_ == nullptr) {
                 hal::wait_until_seconds(deadline);
