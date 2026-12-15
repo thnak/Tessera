@@ -6,6 +6,7 @@
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
+#include "typed_parse_internal.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -82,6 +83,17 @@ StyleDefaults::StyleDefaults(std::vector<StyleDefault> definitions) {
         canonical_ = slots_[i].name == property_name(static_cast<PropertyId>(i)) &&
                      slots_[i].initial == kPropertyTable[i].initial;
     }
+    typed_initials_.resize(slots_.size());
+    for (std::size_t i = 0; i < slots_.size(); ++i) {
+        const PropertyId id = property_id(slots_[i].name);
+        if (id == PropertyId::Count || slots_[i].initial.empty()) {
+            continue;
+        }
+        if (const auto typed =
+                detail::parse_typed_default_value(id, slots_[i].initial, typed_tables_)) {
+            typed_initials_[i] = *typed;
+        }
+    }
 }
 
 std::uint16_t StyleDefaults::id(std::string_view name) const {
@@ -114,6 +126,13 @@ const std::string* StyleDefaults::initial_of(std::uint16_t id) const {
     // An empty initial value means "absent until declared", not "the empty string": the animation
     // and transition names must not appear in a computed style until a rule sets them.
     return initial.empty() ? nullptr : &initial;
+}
+
+const ComputedValue* StyleDefaults::typed_initial_of(std::uint16_t id) const noexcept {
+    if (id >= typed_initials_.size() || typed_initials_[id].tag == ValueTag::None) {
+        return nullptr;
+    }
+    return &typed_initials_[id];
 }
 
 const std::string* StyleDefaults::find(std::string_view name) const {

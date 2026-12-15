@@ -308,7 +308,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
 
 ## Added 2026-12-15 (priority track, ADR-141)
 
-- [ ] Typed style values for every longhand, ADR-085 slices 2-7 — [#1807](https://github.com/thnak/Tessera/issues/1807); steady frame parses nothing, goldens byte-identical. Slices 2-3 landed (`src/ui/style/computed_style.cpp`, `cascade_properties.cpp`, `stylesheet_blob_write.cpp`, `tests/unit/stylesheet_blob_tests.cpp`); slices 4-7 remain.
+- [ ] Typed style values for every longhand, ADR-085 slices 2-7 — [#1807](https://github.com/thnak/Tessera/issues/1807); steady frame parses nothing, goldens byte-identical. Slices 2-4 landed (`src/ui/style/computed_style.cpp`, `cascade_properties.cpp`, `stylesheet_blob_write.cpp`, `src/ui/paint/paint_typed.hpp`, `src/ui/layout/layout_length.cpp`, `tests/unit/stylesheet_blob_tests.cpp`, `tests/unit/typed_style_consumers_tests.cpp`); slices 5-7 remain.
 - [x] CSS `@import` inlined at build time — [#1804](https://github.com/thnak/Tessera/issues/1804); `src/ui/style/css_import.cpp`, `tools/codegen/css_import_resolver.cpp`, `tests/unit/css_import_tests.cpp`.
 - [x] Attached stylesheets and scope proximity — [#1805](https://github.com/thnak/Tessera/issues/1805); `src/ui/style/scene_style_attach.cpp`, `scope_resolve.cpp`, `tests/unit/scene_style_attach_tests.cpp`.
 - [x] Isolation boundary, `:host`, `::slotted` — [#1806](https://github.com/thnak/Tessera/issues/1806); `src/ui/style/compiled_stylesheet_match.cpp`, `scene_style_attach.cpp`, `tests/unit/selector_match_tests.cpp`, `tests/unit/scene_style_attach_tests.cpp`.

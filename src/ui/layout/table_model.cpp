@@ -22,12 +22,8 @@ constexpr int kMaxSpan = 1000;
 
 float px_value(const style::ComputedStyle& style, const char* name,
                const LayoutViewport& viewport) {
-    const auto value = style.find(name);
-    if (value == nullptr) {
-        return 0.0f;
-    }
-    const Length length = parse_length(*value, viewport);
-    return length.kind == Length::Kind::Points ? std::max(0.0f, length.value) : 0.0f;
+    const std::optional<Length> length = typed_length(style, name, viewport);
+    return length && length->kind == Length::Kind::Points ? std::max(0.0f, length->value) : 0.0f;
 }
 
 } // namespace
@@ -37,16 +33,18 @@ float table_border_px(const style::ComputedStyle& style, int side, const LayoutV
                                       "border-bottom-width"};
     constexpr const char* styles[] = {"border-left-style", "border-top-style", "border-right-style",
                                       "border-bottom-style"};
-    if (is_keyword(style.find(styles[side]), "none") ||
-        is_keyword(style.find(styles[side]), "hidden")) {
+    const style::PropertyId style_id = style::property_id(styles[side]);
+    if (is_property_keyword(style, style_id, "none") ||
+        is_property_keyword(style, style_id, "hidden")) {
         return 0.0f;
     }
     return px_value(style, widths[side], viewport);
 }
 
 bool is_table_container(const style::ComputedStyle& style) {
-    return is_keyword(style.find(style::PropertyId::Display), "table") ||
-           is_keyword(style.find(style::PropertyId::Display), "inline-table");
+    const bool r = is_property_keyword(style, style::PropertyId::Display, "table") ||
+                   is_property_keyword(style, style::PropertyId::Display, "inline-table");
+    return r;
 }
 
 float table_declared_content_height(const style::ComputedStyle& style,
@@ -54,17 +52,13 @@ float table_declared_content_height(const style::ComputedStyle& style,
     if (!is_table_container(style)) {
         return -1.0f;
     }
-    const auto value = computed_property(style, "height");
-    if (value == nullptr) {
-        return -1.0f;
-    }
     const LayoutViewport element = with_element_font_size(viewport, style);
-    const Length length = parse_length(*value, element);
-    if (length.kind != Length::Kind::Points) {
+    const std::optional<Length> length = typed_length(style, "height", element);
+    if (!length || length->kind != Length::Kind::Points) {
         return -1.0f;
     }
-    float height = std::max(0.0f, length.value);
-    if (is_keyword(computed_property(style, "box-sizing"), "border-box")) {
+    float height = std::max(0.0f, length->value);
+    if (is_property_keyword(style, style::PropertyId::BoxSizing, "border-box")) {
         height -= px_value(style, "padding-top", element) +
                   px_value(style, "padding-bottom", element) + table_border_px(style, 1, element) +
                   table_border_px(style, 3, element);
@@ -83,21 +77,20 @@ TableEngine::TableEngine(const LayoutInput& container, const LayoutViewport& vie
 
 void TableEngine::read_style(float containing_width) {
     const style::ComputedStyle& style = container_.style;
-    collapse_ = is_keyword(style.find(style::PropertyId::BorderCollapse), "collapse");
-    fixed_layout_ = is_keyword(style.find(style::PropertyId::TableLayout), "fixed");
-    rtl_ = is_keyword(style.find(style::PropertyId::Direction), "rtl");
+    collapse_ = is_property_keyword(style, style::PropertyId::BorderCollapse, "collapse");
+    fixed_layout_ = is_property_keyword(style, style::PropertyId::TableLayout, "fixed");
+    rtl_ = is_property_keyword(style, style::PropertyId::Direction, "rtl");
     constexpr const char* paddings[] = {"padding-left", "padding-top", "padding-right",
                                         "padding-bottom"};
     for (int side = 0; side < 4; ++side) {
         // Padding percentages resolve against the containing block's width (CSS 2.1 8.4), for the
         // top and bottom sides too, and the caption spans the padded table box.
         float padding = 0.0f;
-        if (const auto value = style.find(paddings[side]); value != nullptr) {
-            const Length length = parse_length(*value, viewport_);
-            if (length.kind == Length::Kind::Points) {
-                padding = std::max(0.0f, length.value);
-            } else if (length.kind == Length::Kind::Percent && containing_width >= 0.0f) {
-                padding = std::max(0.0f, containing_width * length.value / 100.0f);
+        if (const auto length = typed_length(style, paddings[side], viewport_)) {
+            if (length->kind == Length::Kind::Points) {
+                padding = std::max(0.0f, length->value);
+            } else if (length->kind == Length::Kind::Percent && containing_width >= 0.0f) {
+                padding = std::max(0.0f, containing_width * length->value / 100.0f);
             }
         }
         inset_[side] = padding + table_border_px(style, side, viewport_);
@@ -125,10 +118,6 @@ void TableEngine::read_style(float containing_width) {
 }
 
 TableEngine::Kind TableEngine::classify(const LayoutInput& input) {
-    const auto display = input.style.find(style::PropertyId::Display);
-    if (display == nullptr) {
-        return Kind::Other;
-    }
     struct Entry {
         std::string_view keyword;
         Kind kind;
@@ -144,6 +133,19 @@ TableEngine::Kind TableEngine::classify(const LayoutInput& input) {
         {"table-row", Kind::Row},
         {"table-cell", Kind::Cell},
     };
+    const std::string_view typed = input.style.typed_keyword(style::PropertyId::Display);
+    if (!typed.empty()) {
+        for (const Entry& entry : kEntries) {
+            if (typed == entry.keyword) {
+                return entry.kind;
+            }
+        }
+        return Kind::Other;
+    }
+    const auto display = input.style.find(style::PropertyId::Display);
+    if (display == nullptr) {
+        return Kind::Other;
+    }
     for (const Entry& entry : kEntries) {
         if (equals_keyword(trim(*display), entry.keyword)) {
             return entry.kind;
@@ -158,9 +160,8 @@ int TableEngine::add_row(const LayoutInput* input, int group, int bucket) {
     row.group = group;
     row.bucket = bucket;
     if (input != nullptr) {
-        if (const auto value = input->style.find(style::PropertyId::Height); value != nullptr) {
-            const Length length = parse_length(*value, viewport_);
-            row.specified_height = length.kind == Length::Kind::Points ? length.value : 0.0f;
+        if (const auto length = typed_length(input->style, "height", viewport_)) {
+            row.specified_height = length->kind == Length::Kind::Points ? length->value : 0.0f;
         }
     }
     rows_.push_back(std::move(row));
@@ -173,12 +174,11 @@ void TableEngine::add_cell(const LayoutInput& input, int row) {
     cell.row = row;
     cell.column_span = std::clamp<int>(input.col_span(), 1, kMaxSpan);
     cell.row_span = std::min<int>(input.row_span(), kMaxSpan); // 0 spans to the end of the group
-    if (const auto value = input.style.find(style::PropertyId::Width); value != nullptr) {
-        const Length length = parse_length(*value, viewport_);
-        if (length.kind == Length::Kind::Points) {
-            cell.fixed_width = std::max(0.0f, length.value);
-        } else if (length.kind == Length::Kind::Percent) {
-            cell.percent_width = std::max(0.0f, length.value);
+    if (const auto length = typed_length(input.style, "width", viewport_)) {
+        if (length->kind == Length::Kind::Points) {
+            cell.fixed_width = std::max(0.0f, length->value);
+        } else if (length->kind == Length::Kind::Percent) {
+            cell.percent_width = std::max(0.0f, length->value);
         }
     }
     cells_.push_back(cell);
@@ -226,12 +226,11 @@ void TableEngine::add_columns(const LayoutInput& input, Kind kind) {
     hidden_.push_back({&input, true, static_cast<int>(column_specs_.size())});
     const auto spec_of = [this](const LayoutInput& source) {
         ColumnSpec spec;
-        if (const auto value = source.style.find(style::PropertyId::Width); value != nullptr) {
-            const Length length = parse_length(*value, viewport_);
-            if (length.kind == Length::Kind::Points) {
-                spec.fixed = std::max(0.0f, length.value);
-            } else if (length.kind == Length::Kind::Percent) {
-                spec.percent = std::max(0.0f, length.value);
+        if (const auto length = typed_length(source.style, "width", viewport_)) {
+            if (length->kind == Length::Kind::Points) {
+                spec.fixed = std::max(0.0f, length->value);
+            } else if (length->kind == Length::Kind::Percent) {
+                spec.percent = std::max(0.0f, length->value);
             }
         }
         return spec;
@@ -295,7 +294,7 @@ void TableEngine::build_model() {
             break;
         case Kind::Caption:
             captions_.push_back(
-                {&child, is_keyword(child.style.find(style::PropertyId::CaptionSide), "bottom"),
+                {&child, is_property_keyword(child.style, style::PropertyId::CaptionSide, "bottom"),
                  0.0f});
             break;
         case Kind::ColumnGroup:

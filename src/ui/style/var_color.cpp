@@ -49,6 +49,13 @@ ColorContext color_context_for(const ComputedStyle& style, const ComputedStyle* 
     // `color: oklch(from currentColor ...)` itself, whose own value is still the relative call:
     // that is the CSS self-reference, which reads the *inherited* colour instead.
     static thread_local ColorRgba current_storage;
+    // A prepared typed colour needs no text parse; a var()/colour-function/current-color value
+    // remains a raw hole and falls back to the text path below.
+    if (const auto typed = style.typed_color(style::PropertyId::Color)) {
+        current_storage = *typed;
+        context.current_color = &current_storage;
+        return context;
+    }
     if (const style::StyleValue text = style.find("color")) {
         const ColorParseResult parsed = parse_color(*text, context);
         if (parsed.ok) {

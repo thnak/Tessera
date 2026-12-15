@@ -317,3 +317,21 @@ slimmer retained layout node attack, not this ADR.
   after load, typed cascade, prepare-time counters and no length/number/time parse in compute;
   colour's computed-value `currentColor` context parse remains a slice-4 consumer), `computed_value`,
   `static_stylesheet` and the existing cascade/import/host style tests.
+
+- **Slice 4 (done, 2026-12-15).** `ComputedStyle::Storage` carries a shared pointer to the sheet's
+  `TypedTables` (owned by `CompiledStyleSheet`; `append_sheet` copies before extending, so styles
+  keep an immutable table). `CascadeTable::set_typed_tables` carries it through `compute_style`,
+  which attaches it before `resolve_variables` (so the colour-function context reads a typed
+  `color`). `StyleDefaults` parses the canonical initial values once at registry construction
+  without incrementing the author-text counters; `ComputedStyle` exposes `typed_color`,
+  `typed_keyword` and `effective_typed` (typed delta entry, else the typed initial; raw delta entries
+  return null so the text fallback still handles `var()`, `currentColor` and holes). `ComputedStyle`
+  equality and the interner key typed styles by their table identity. Migrated consumers: paint
+  colours/opacity/lengths/border keywords (`src/ui/paint/paint_properties.cpp`,
+  `paint_typed.hpp`), layout lengths/percent/keywords/numbers (`layout_length.cpp`,
+  `layout_style.cpp`, `layout_tokens.cpp`, `layout_block_fill.cpp`, `layout_font_size.cpp`,
+  `layout_measure.cpp`, `table_model.cpp`), text metrics/keywords (`text_measure.cpp`), a11y
+  display/visibility (`a11y_tree.cpp`), and the computed-value `color` context (`var_color.cpp`).
+  Tests: `typed_style_consumers` (typed colour/keyword/default reads, zero length/number/colour
+  parses in paint, text and layout, and raw `var()` fallback), `style_delta`, `stylesheet_blob`,
+  `layout`, `table_layout`, `text_measure`, `a11y_tree`.

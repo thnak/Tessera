@@ -215,7 +215,7 @@ public:
     // The keyword and colour tables this sheet's typed declaration values index (ADR-085 slice 3).
     // One table per compiled sheet: combining sheets remaps their typed values into it.
     [[nodiscard]] const TypedTables& typed_tables() const noexcept {
-        return typed_tables_;
+        return *typed_tables_;
     }
     // Valid `@property` registrations contributed by this sheet's sources, in source order. A
     // later registration of the same name wins. Typed computed values, the registered
@@ -288,7 +288,9 @@ private:
 
     Origin origin_ = Origin::Author;
     PropertyRegistry registry_;
-    TypedTables typed_tables_;
+    // Shared with every computed style whose typed delta indexes it (ADR-085 slice 4); append_sheet
+    // copies the table before extending it, so styles keep the immutable table they were built on.
+    std::shared_ptr<TypedTables> typed_tables_ = std::make_shared<TypedTables>();
     MediaContext media_;
     std::shared_ptr<const StyleEnvironment> environment_;
     // The sheet's `@property` rules; empty for a sheet that has none, which is the common case.

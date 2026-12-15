@@ -16,6 +16,7 @@
 #include "tessera/ui/style/style_value.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -40,6 +41,12 @@ struct Length {
 // The computed value of `name`, or null when the property was not declared.
 [[nodiscard]] style::StyleValue computed_property(const style::ComputedStyle& style,
                                                   const char* name);
+
+// Reads a registered length property from the typed style delta when it is settled (ADR-085 slice
+// 4), falling back to `parse_length` for holes (var(), relative/container units) and hand-built
+// styles. `nullopt` means the property is absent (an empty logical longhand).
+[[nodiscard]] std::optional<Length> typed_length(const style::ComputedStyle& style,
+                                                 const char* name, const LayoutViewport& viewport);
 
 // Parses `text` as a length in the CSS units layout supports: `px`, `%`, `auto`, `em`/`rem`
 // (against the viewport's font size), the viewport units the shared table names (issue #691), and

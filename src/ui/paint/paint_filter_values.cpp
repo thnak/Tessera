@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MIT
+//
+// Filter list readers split out of paint_properties.cpp (source-size budget).
+
+#include "paint_properties.hpp"
+
+#include <optional>
+#include <string_view>
+
+namespace tessera::ui::paint::detail {
+
+std::optional<style::BackdropFilter> backdrop_filter_value(const style::ComputedStyle& style) {
+    if (!parsed_paint_style(style).has_backdrop_filter) {
+        return std::nullopt;
+    }
+    const auto read = [&style](style::PropertyId id) -> std::optional<style::BackdropFilter> {
+        const auto text = style.find(id);
+        if (text == nullptr) {
+            return std::nullopt;
+        }
+        const style::BackdropFilterParseResult parsed = style::parse_backdrop_filter(*text);
+        // The registry drops an unsupported declaration before the cascade, so an unparseable
+        // computed value can only come from a hand-built style; paint treats it as `none`.
+        if (!parsed.ok() || parsed.filter.none()) {
+            return std::nullopt;
+        }
+        return parsed.filter;
+    };
+    if (auto parsed = read(style::PropertyId::BackdropFilter)) {
+        return parsed;
+    }
+    return read(style::PropertyId::WebkitBackdropFilter);
+}
+
+std::optional<style::Filter> filter_value(const style::ComputedStyle& style) {
+    if (!parsed_paint_style(style).has_filter) {
+        return std::nullopt;
+    }
+    const auto text = style.find(style::PropertyId::Filter);
+    if (text == nullptr) {
+        return std::nullopt;
+    }
+    const style::FilterParseResult parsed = style::parse_filter(*text);
+    if (!parsed.ok() || parsed.filter.none()) {
+        return std::nullopt;
+    }
+    return parsed.filter;
+}
+
+} // namespace tessera::ui::paint::detail

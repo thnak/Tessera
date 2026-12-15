@@ -49,13 +49,21 @@ bool is_ancestor(const Node& ancestor, const Node& node) {
 // display:none removes the node and its subtree; visibility:hidden/collapse does the same for this
 // slice (the semantics model has no hidden-but-laid-out entry yet).
 bool style_hidden(const style::ComputedStyle& style) {
-    if (const auto display = style.find(style::PropertyId::Display)) {
-        if (detail::equal_ci(detail::trim(*display), "none")) {
+    const std::string_view display = style.typed_keyword(style::PropertyId::Display);
+    if (!display.empty()) {
+        if (display == "none") {
             return true;
         }
+    } else if (const auto text = style.find(style::PropertyId::Display);
+               text != nullptr && detail::equal_ci(detail::trim(*text), "none")) {
+        return true;
     }
-    if (const auto visibility = style.find(style::PropertyId::Visibility)) {
-        const std::string_view value = detail::trim(*visibility);
+    const std::string_view visibility = style.typed_keyword(style::PropertyId::Visibility);
+    if (!visibility.empty()) {
+        return visibility == "hidden" || visibility == "collapse";
+    }
+    if (const auto text = style.find(style::PropertyId::Visibility)) {
+        const std::string_view value = detail::trim(*text);
         if (detail::equal_ci(value, "hidden") || detail::equal_ci(value, "collapse")) {
             return true;
         }

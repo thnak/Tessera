@@ -116,6 +116,10 @@ public:
                           std::uint32_t layer = kUnlayeredLayer, bool keep_typed = true);
     void clear();
 
+    // The sheet-local keyword/colour tables the typed declarations index (ADR-085 slice 4).
+    void set_typed_tables(std::shared_ptr<const TypedTables> tables);
+    [[nodiscard]] const std::shared_ptr<const TypedTables>& typed_tables() const noexcept;
+
     [[nodiscard]] const CascadeDeclaration* winner(std::string_view property) const;
     [[nodiscard]] std::vector<CascadeDeclaration> winners() const;
     [[nodiscard]] std::size_t size() const {
@@ -124,6 +128,7 @@ public:
 
 private:
     std::map<std::string, CascadeDeclaration> winners_;
+    std::shared_ptr<const TypedTables> typed_tables_;
 };
 
 class ComputedStyle {
@@ -145,7 +150,6 @@ public:
     // happen together, after any `set` the caller has already made; a name in both is not a
     // supported mix.
     void erase_all(std::vector<std::string> properties);
-
     // The effective value: the entry this style holds itself, else the registry default it was
     // computed against. A pointer stays valid while any holder of the style lives.
     [[nodiscard]] StyleValue find(std::string_view property) const;
@@ -159,8 +163,16 @@ public:
     // The typed entries this style holds itself, sorted by `PropertyId` (ADR-085 slice 2). The text
     // delta remains alongside them as the raw fallback/compatibility projection.
     [[nodiscard]] std::span<const ComputedValue> typed_delta() const noexcept;
+    // Typed readers for migrated consumers (ADR-085 slice 4); raw/unsettled values stay null/empty.
+    [[nodiscard]] std::optional<ColorRgba> typed_color(PropertyId property) const noexcept;
+    [[nodiscard]] std::string_view typed_keyword(PropertyId property) const noexcept;
+    // Effective typed value: delta entry, else the registry's typed initial (non-table kinds).
+    [[nodiscard]] std::optional<ComputedValue> effective_typed(PropertyId property) const noexcept;
+    // Keeps the typed tables alive with the storage (compute_style); inherited typed entries carry
+    // the parent's tables when a bare cascade has none. Implementation hooks for the style module.
+    void attach_typed_tables(std::shared_ptr<const TypedTables> tables);
+    [[nodiscard]] const std::shared_ptr<const TypedTables>& typed_tables_ptr() const noexcept;
     [[nodiscard]] bool contains(std::string_view property) const;
-
     // The entries this style holds *itself*, sorted by property name (byte order): a delta over the
     // registry's initial values, not the ~100-entry effective style (issue #735, slice F). A copy
     // is one allocation instead of one per property, and a lookup is a binary search with no key
@@ -170,7 +182,6 @@ public:
     // One (name, value) pair of the effective style. Views, not copies: the name points into the
     // delta or the shared defaults table, both of which outlive the view.
     using Entry = std::pair<std::string_view, std::string_view>;
-
     // The effective style: this style's delta merged with the defaults, sorted by name - the
     // iteration order `properties()` always gave. A view: reading the ~100-entry effective style
     // allocates nothing and touches only the delta plus the defaults table (issue #735, slice F).
@@ -206,7 +217,6 @@ public:
             // Merges the two sorted ranges: the delta wins on a name it holds, and a default with
             // no initial value (absent until declared) is skipped.
             void advance();
-
             // `di_` walks the custom block first and then the delta as one sequence: every custom
             // name (`--x`) sorts before every other name, so the two are already in name order.
             const Entries* delta_ = nullptr;
@@ -217,7 +227,6 @@ public:
             Entry current_{};
             bool done_ = true;
         };
-
         Properties(const Entries* delta, const Entries* custom, const StyleDefaults* defaults)
             : delta_(delta),
               custom_(custom),
@@ -252,7 +261,6 @@ public:
                           &custom_entries(),
                           properties_ != nullptr ? properties_->defaults.get() : nullptr);
     }
-
     // The delta itself: the ordinary entries this style holds, without the defaults and without the
     // custom properties (`custom_delta`). A writer that rewrites values in place wants this - the
     // defaults are literal CSS initial values, so they can never contain a `var()` reference or
@@ -260,7 +268,6 @@ public:
     [[nodiscard]] const Entries& delta() const {
         return entries();
     }
-
     // The custom properties (`--name`) this style carries, sorted by name. They are held apart
     // from the ordinary delta because a theme declares a hundred of them on the root and every
     // descendant inherits all of them: a child starts from its parent's block by sharing it
@@ -281,7 +288,6 @@ public:
     // not scanned and re-resolved by every descendant.
     [[nodiscard]] bool custom_properties_resolved() const noexcept;
     void mark_custom_properties_resolved() const noexcept;
-
     // The registry's initial values this style is a delta over. A style with none (a bare
     // `ComputedStyle`, as `compute_style` returns) holds every entry itself, which is what the
     // cascade tests pin. Attaching is idempotent and drops the cached digest, because the effective
@@ -292,7 +298,6 @@ public:
     [[nodiscard]] const StyleDefaults* defaults() const noexcept {
         return properties_ != nullptr ? properties_->defaults.get() : nullptr;
     }
-
     // Two styles that share their entries are equal without comparing them (`equals` takes that
     // shortcut first). `identity` keeps the entries alive, so a holder can recognise the same
     // style without the address being reused.
@@ -324,7 +329,6 @@ public:
     [[nodiscard]] bool has_identity(const std::shared_ptr<const void>& held) const noexcept {
         return properties_ == held;
     }
-
     // One cached 64-bit digest of the effective style, for a reader that folds the style into a
     // hash (the layout signature). It lives with the shared entries, so every copy of an unchanged
     // style
@@ -359,7 +363,6 @@ public:
         return *static_cast<const T*>(
             derived_publish(slot, made, [](void* value) { delete static_cast<T*>(value); }));
     }
-
     // The derived value itself (const_cast away), for the paint pass's one deferred verdict
     // (`ParsedPaintStyle::has_mask_image` through the layer cache). Null when the slot was
     // never built or the style has no storage; the caller decides.
@@ -373,7 +376,6 @@ public:
     // Adds every `defaults` entry whose name this style does not already hold. `defaults` must be
     // sorted by name; one merge pass instead of a lookup and an insert per entry.
     void merge_missing(const Entries& defaults);
-
     // The same two operations for a caller that already holds a *normalized* name (lower case, the
     // form `normalize_property` produces). The registry's own longhand names are normalized by
     // construction, so the initial-value pass can skip the per-lookup `std::string` that
@@ -401,7 +403,6 @@ private:
     friend class StyleInterner;
 
     struct Storage;
-
     // The custom properties, shared between a style and every descendant that declares none of its
     // own. Immutable while shared (`use_count() > 1`); a writer clones it first.
     struct CustomBlock {
@@ -411,7 +412,6 @@ private:
         mutable std::atomic<std::uint64_t> hash{0};
         // Set once `resolve_variables` has substituted every `var()` in the block.
         mutable std::atomic<bool> resolved{false};
-
         CustomBlock() = default;
         explicit CustomBlock(const Entries& values)
             : entries(values) {}
@@ -442,7 +442,6 @@ private:
     // Stores `value` unless another thread got there first; returns the stored one and frees the
     // loser with `release`.
     const void* derived_publish(DerivedSlot slot, void* value, void (*release)(void*)) const;
-
     struct Storage {
         Entries entries;
         // The typed delta: registered longhands whose value parsed to a scalar, sorted by
@@ -453,6 +452,8 @@ private:
         // The initial values this delta is over. Shared, immutable and never reset by a mutation:
         // only the entries change.
         std::shared_ptr<const StyleDefaults> defaults;
+        // The typed tables the typed delta indexes (shared, immutable; ADR-085 slice 4).
+        std::shared_ptr<const TypedTables> typed_tables;
         // The digest and derived values share one lazily allocated block, so a style nobody asks
         // about costs one pointer (per-style budget `computed_style_one_property_bytes`).
         mutable std::atomic<Derived*> derived{nullptr};

@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/ui/style/computed_value.hpp"
+
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -49,6 +51,18 @@ public:
     [[nodiscard]] std::string_view name_of(std::uint16_t id) const;
     [[nodiscard]] const std::string* initial_of(std::uint16_t id) const;
 
+    // The typed form of the initial value (ADR-085 slice 4), parsed once when the registry's table
+    // is built: `typed_initial_of` returns the stored eight-byte value (its keyword/colour payload
+    // indexes `typed_tables()`), or null when the property is absent or its initial is a hole.
+    [[nodiscard]] const ComputedValue* typed_initial_of(std::uint16_t id) const noexcept;
+    [[nodiscard]] const TypedTables& typed_tables() const noexcept {
+        return typed_tables_;
+    }
+    // The typed initial for a canonical property id (table implements the full property list).
+    [[nodiscard]] const ComputedValue* typed_initial_for(PropertyId property) const noexcept {
+        return canonical_ ? typed_initial_of(static_cast<std::uint16_t>(property)) : nullptr;
+    }
+
     // How many longhands carry an initial value: the size of the effective style a delta expands
     // to.
     [[nodiscard]] std::size_t size() const {
@@ -89,6 +103,10 @@ private:
     // probe rather than a binary search over every registered longhand. The keys view `slots_`,
     // which is stable once the constructor returns.
     std::vector<std::pair<std::string_view, std::uint16_t>> index_;
+    // The initial values' scalar typed forms (ADR-085 slice 4); defaults themselves are parsed once
+    // here, so consumers of an undeclared property do not parse its text per read.
+    TypedTables typed_tables_;
+    std::vector<ComputedValue> typed_initials_;
     mutable std::atomic<std::uint64_t> layout_base_{0};
     bool canonical_ = false;
 };

@@ -30,6 +30,38 @@ std::uint64_t viewport_unit_reads() noexcept {
     return g_viewport_unit_reads;
 }
 
+std::optional<Length> typed_length(const style::ComputedStyle& style, const char* name,
+                                   const LayoutViewport& viewport) {
+    const style::PropertyId id = style::property_id(name);
+    if (id != style::PropertyId::Count) {
+        if (const auto typed = style.effective_typed(id)) {
+            switch (typed->tag) {
+            case style::ValueTag::Length:
+                if (typed->unit == style::Unit::Px) {
+                    return Length{Length::Kind::Points, typed->as_float()};
+                }
+                break;
+            case style::ValueTag::Percent:
+                return Length{Length::Kind::Percent, typed->as_float()};
+            case style::ValueTag::Number:
+                return Length{Length::Kind::Points, typed->as_float()};
+            case style::ValueTag::Keyword:
+                return style.typed_keyword(id) == "auto"
+                           ? std::optional<Length>{Length{Length::Kind::Auto, 0.0f}}
+                           : std::optional<Length>{};
+            default:
+                break;
+            }
+            return std::nullopt;
+        }
+    }
+    const style::StyleValue value = computed_property(style, name);
+    if (value == nullptr) {
+        return std::nullopt;
+    }
+    return parse_length(*value, viewport);
+}
+
 Length parse_length(std::string_view text, const LayoutViewport& viewport) {
     tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     const std::string token = lower(trim(text));
@@ -127,11 +159,15 @@ bool is_auto_dimension(style::StyleValue value) {
 } // namespace
 
 bool contains_inline_size(const style::ComputedStyle& style) {
-    const auto container_type = computed_property(style, "container-type");
-    return is_keyword(container_type, "inline-size") || is_keyword(container_type, "size");
+    return detail::is_property_keyword(style, style::PropertyId::ContainerType, "inline-size") ||
+           detail::is_property_keyword(style, style::PropertyId::ContainerType, "size");
 }
 
 bool has_auto_width(const style::ComputedStyle& style) {
+    const std::string_view typed = style.typed_keyword(style::PropertyId::Width);
+    if (!typed.empty()) {
+        return typed == "auto";
+    }
     return is_auto_dimension(computed_property(style, "width"));
 }
 

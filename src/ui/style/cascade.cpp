@@ -182,6 +182,14 @@ std::string normalize_property(std::string_view property) {
     return result;
 }
 
+void CascadeTable::set_typed_tables(std::shared_ptr<const TypedTables> tables) {
+    typed_tables_ = std::move(tables);
+}
+
+const std::shared_ptr<const TypedTables>& CascadeTable::typed_tables() const noexcept {
+    return typed_tables_;
+}
+
 void CascadeTable::add(CascadeDeclaration declaration) {
     const std::string property = normalize_property(declaration.property);
     declaration.property = property;
@@ -307,6 +315,18 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
         } else if (held != nullptr) {
             style.erase(kAccentSignal);
         }
+    }
+    // Keep the keyword/colour tables with the typed delta before computed-value resolution
+    // (ADR-085 slice 4): the colour-function pass reads the element's typed `color`. A bare cascade
+    // over an inherited typed parent keeps the parent's tables, so an inherited colour still
+    // resolves.
+    const std::shared_ptr<const TypedTables>& tables =
+        cascade.typed_tables() != nullptr
+            ? cascade.typed_tables()
+            : (parent != nullptr ? parent->typed_tables_ptr()
+                                 : std::shared_ptr<const TypedTables>{});
+    if (tables != nullptr && !style.typed_delta().empty()) {
+        style.attach_typed_tables(tables);
     }
     // var() is resolved at computed-value time (stylesheet-v1 section 9), after inheritance and
     // the cascade so custom properties from both are visible to every dependent declaration.

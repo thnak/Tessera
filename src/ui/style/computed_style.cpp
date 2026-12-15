@@ -140,6 +140,7 @@ std::shared_ptr<ComputedStyle::Storage> ComputedStyle::clone_storage(const Stora
     fresh->typed = from.typed;
     fresh->custom = from.custom;
     fresh->defaults = from.defaults;
+    fresh->typed_tables = from.typed_tables;
     return fresh;
 }
 
