@@ -74,13 +74,13 @@ nightly-only). No ARM or macOS perf claim is made anywhere in this campaign.
   fix (new, from list-churn evidence) slotted into P8.
 - **Cold-path fences (Phase 2):** `tests/benchmarks/memory/cold_path_probe.cpp`
   pins the four paths steady-state probes cannot see, on the 12 001-node
-  frame_alloc scene — `cold_first_frame` (the first presented frame: 169 106
-  allocs / 28.02 MB, ~14 allocs/node — the headline cold finding: wall time
+  frame_alloc scene — `cold_first_frame` (the first presented frame: 168 994
+  allocs / 28.00 MB, ~14 allocs/node — the headline cold finding: wall time
   tracks the cpu_benchmark first-frame class, allocations do not),
   `structural_churn_insert`/`_remove` (9-node shape change at 3× the
-  structural-toggle row: 391 allocs but 4.22 MB — few, large blocks),
-  `theme_switch` (41 138 allocs / 8.49 MB for one generation bump) and
-  `cache_cold_paint` (the paint window of that frame: 2 507 allocs / 180
+  structural-toggle row: 400 allocs but 4.22 MB — few, large blocks),
+  `theme_switch` (41 254 allocs / 8.48 MB for one generation bump) and
+  `cache_cold_paint` (the paint window of that frame: 2 388 allocs / 180
   cache misses). Budgets live in `tests/golden/perf/cold_path_budget.json`
   (the probe reads them; `_msvc_*` keys are a provisional 1.25× allowance
   until the first MSVC run re-pins them). Rule: a Phase 2+ slice that moves
@@ -94,6 +94,10 @@ nightly-only). No ARM or macOS perf claim is made anywhere in this campaign.
   9→4 allocs/repaint, cache hits 219→329 in the measured window) — a
   one-time cold cost for a recurring steady win; JSON re-pinned with this
   justification.
+  Second exercise (ADR-085 typed style values, slice 3): prepared scalar typed
+  entries now populate the per-style typed delta, adding one `std::vector`
+  growth per styled node (+116 allocs on `theme_switch`; bytes fall slightly)
+  and re-pinning the merged-main decreases in the same JSON.
 
 ## Remaining Phase 1 gaps (explicit, not silent)
 
