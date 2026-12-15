@@ -68,11 +68,13 @@ enum class AliasKind : std::uint8_t { Element, Rewrite, RewriteRoot };
 
 // Attribute rewrites of an alias (html-aliases.md section 3).
 enum class AliasAttrKind : std::uint8_t {
-    Keep,    // unchanged; the target's table applies
-    Rename,  // `rename` is the intrinsic attribute name
-    Reject,  // no V1 meaning; `suggestion` is the alternative
-    ToStyle, // becomes `style.<rename>` (numeric or numeric-string value)
-    ValueMap // `values` maps the HTML literal to a replacement or a rejection
+    Keep,                 // unchanged; the target's table applies
+    Rename,               // `rename` is the intrinsic attribute name
+    Reject,               // no V1 meaning; `suggestion` is the alternative
+    ToStyle,              // becomes `style.<rename>` (numeric or numeric-string value)
+    ValueMap,             // `values` maps the HTML literal to a replacement or a rejection
+    DropWithPosterWarning // accepted and dropped with one TESSERA_JSX_VIDEO_POSTER_ONLY warning
+                          // per element (`<video>` playback attributes: no decoder yet, #1158)
 };
 
 // Kind of a style property (machine-readable.md section 5): a number in an inline `style` object

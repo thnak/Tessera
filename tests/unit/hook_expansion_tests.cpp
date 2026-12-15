@@ -436,6 +436,33 @@ void test_state_ids_are_stable_across_an_edit() {
           "the ordinal follows the call order, not the variable name");
 }
 
+// The record spread base (`{ ...size, w: 3 }`) is a child of the literal: the expansion must carry
+// it through the argument clone and the parameter rename, or the spread base would name a state
+// variable that no longer exists (or the spread would disappear from the cloned value entirely).
+void test_a_record_spread_survives_expansion() {
+    const std::string source = "type Size = { w: int; h: int };\n"
+                               "function useGrow(start: Size) {\n"
+                               "  const [size, setSize] = useState<Size>(start);\n"
+                               "  const grow = () => setSize({ ...size, w: 3 });\n"
+                               "  return { size, grow };\n"
+                               "}\n"
+                               "function A(props: P) {\n"
+                               "  const t = useGrow({ ...props.size, w: 1 });\n"
+                               "  return <View onClick={t.grow}>{t.size.w}</View>;\n"
+                               "}\n";
+    const std::string dump = expanded_body(source);
+    check(dump.find("(spread (member size (id props)))") != std::string::npos,
+          "the cloned argument keeps its spread base");
+    check(dump.find("(spread (id useGrow_1__size))") != std::string::npos,
+          "the state name inside the spread base is renamed");
+    // The hook definition itself keeps its source name; only the expanded component copy is
+    // renamed, so the renamed spread base appears exactly once (in the component).
+    const std::size_t renamed = dump.find("(spread (id useGrow_1__size))");
+    check(renamed != std::string::npos &&
+              dump.find("(spread (id useGrow_1__size))", renamed + 1) == std::string::npos,
+          "the expanded copy carries the renamed spread base exactly once");
+}
+
 int main() {
     test_renaming_uses_the_call_site_prefix();
     test_two_calls_get_two_ordinals();
@@ -454,5 +481,6 @@ int main() {
     test_the_production_pipeline_expands();
     test_a_hook_used_by_no_component_is_not_expanded();
     test_state_ids_are_stable_across_an_edit();
+    test_a_record_spread_survives_expansion();
     return finish("hook expansion tests");
 }

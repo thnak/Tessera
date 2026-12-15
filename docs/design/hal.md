@@ -68,8 +68,11 @@ Measured wake-to-return latency of a parked window wait under Xvfb (`window_x11`
 
 `hal::Window::wait_for_events(timeout_seconds)` idles on the owning thread while pumping OS
 messages and returns `true` when at least one normalized `WindowEvent` is queued (or a close or
-coalesced redraw wake is pending), `false` on timeout. Negative or non-finite timeouts are clamped
-to zero and every wait is bounded. On Windows the wait also returns `true` while the application's
+coalesced redraw wake is pending), `false` on timeout. Negative timeouts are clamped to zero; a
+finite wait is bounded. A non-finite timeout is the settled park: backends override
+`Window::supports_infinite_wait()` when they can block until an event arrives (Win32
+`MsgWaitForMultipleObjectsEx(INFINITE)`, X11 `poll(-1)`, Android's wake condition variable), and
+the driver falls back to the 250 ms clamp for backends that cannot (Wayland, stubs). On Windows the wait also returns `true` while the application's
 input queue (`set_input_queue`, see [`input.md`](input.md) section 2.1) holds unconsumed input.
 The Win32 implementation (`src/platform/windows/window.cpp`)
 waits with `MsgWaitForMultipleObjectsEx` (`QS_ALLINPUT`, bounded millisecond timeout) and then
@@ -83,9 +86,10 @@ Platforms without an event source (macOS until its backend lands, and Linux conf
 X11) keep the bounded `wait_until_seconds` fallback that returns `false`.
 
 [`include/tessera/hal/window_wait.hpp`](../../include/tessera/hal/window_wait.hpp) adds
-`wait_for_events_until(window, deadline_seconds)`: it slices the platform wait so a wakeup cannot
-overshoot `deadline_seconds` and returns `WaitOutcome::Event` as soon as the window reports an
-event, or `WaitOutcome::Deadline` otherwise (a past deadline returns immediately). Runtime
+`wait_for_events_until(window, deadline_seconds)`: it slices a finite platform wait so a wakeup
+cannot overshoot `deadline_seconds` and returns `WaitOutcome::Event` as soon as the window reports
+an event, or `WaitOutcome::Deadline` otherwise (a past deadline returns immediately); a non-finite
+deadline is one unbounded `wait_for_events(infinity)` call. Runtime
 integration should idle between ticks by computing the next `FramePacer` deadline and calling
 `wait_for_events_until(window, deadline)`; `RuntimeLoop::tick()` behavior is unchanged until that
 runtime slice lands.

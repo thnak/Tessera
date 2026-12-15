@@ -316,10 +316,10 @@ void validate_record_position(ValidationContext& context, const ComponentScope& 
         validate_expr(context, scope, {}, expr, where);
         return;
     }
-    // Only a project record has a value form: a framework payload's values come from the runtime,
-    // so a payload-typed position takes any ordinary expression and never a `record` value.
+    // Only a project record has a value form (`record` or spread `recordUpdate`): a framework
+    // payload's values come from the runtime, so a payload position takes any ordinary expression.
     if (find_declared_type(context, innermost_type(declared_type)) != nullptr) {
-        if (expr->kind != ExprKind::Record) {
+        if (expr->kind != ExprKind::Record && expr->kind != ExprKind::RecordUpdate) {
             context.report("TESSERA_IR_RECORD_VALUE",
                            "an initial value of record type `" + declared_type +
                                "` must be a record value",

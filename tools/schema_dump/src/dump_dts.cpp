@@ -229,6 +229,7 @@ void append_alias_interface(std::string& out, const AliasRow& alias) {
         }
         case AliasAttrKind::Keep:
         case AliasAttrKind::Reject:
+        case AliasAttrKind::DropWithPosterWarning:
             break;
         }
     }

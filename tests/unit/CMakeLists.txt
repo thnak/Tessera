@@ -3495,7 +3495,8 @@ add_test(NAME lowering_props COMMAND lowering_props_tests)
 add_executable(lowering_record_value_tests
     lowering_record_value_tests.cpp)
 
-target_link_libraries(lowering_record_value_tests PRIVATE tessera_lowering)
+target_link_libraries(lowering_record_value_tests PRIVATE tessera_lowering tessera_ir
+                                                             tessera_ir_ids)
 
 add_test(NAME lowering_record_value COMMAND lowering_record_value_tests)
 # Issue #804: an anonymous record type in a props value position (`{ rows: { id: string }[] }`)
@@ -3659,6 +3660,13 @@ add_executable(lowering_nodes_tests
 target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
+
+add_executable(lowering_video_poster_tests
+    lowering_video_poster_tests.cpp)
+
+target_link_libraries(lowering_video_poster_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_video_poster COMMAND lowering_video_poster_tests)
 
 add_executable(lowering_canvas_tests
     lowering_canvas_tests.cpp)

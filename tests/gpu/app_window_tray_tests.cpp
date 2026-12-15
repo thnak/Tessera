@@ -255,6 +255,27 @@ void test_a_window_less_group_parks() {
     expect(stopped.presented == 0, "the stopped run presented nothing");
 }
 
+// A settled group must park like a window-less one, not spin on the pacer: with the default
+// uncapped pacer `ready()` answers "render now" forever, and before this slice
+// `next_wait_seconds()` turned that into 0 even when the loop wanted no frame, so `run_windows`
+// re-iterated without parking. A real window is needed for the pacer path to be the buggy one:
+// the window-less group already forced kNoDeadline. One pumped frame consumes the startup dirt
+// and clears the loop's render-dirty flag, leaving the loop settled while the uncapped pacer
+// still says "render now". Fails before the fix (`next_wait_seconds()` returns 0), passes after.
+void test_a_settled_group_parks_with_no_frame_due() {
+    TrayWindow window(false);
+    if (!window.ready) {
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
+        return;
+    }
+    (void)window.group.pump_windows_once();
+    expect(window.host->stats().presented > 0, "the first pump presented the startup frame");
+    expect(!window.group.loop().should_render(),
+           "the presented frame consumed the request: the loop is settled");
+    const double wait = window.group.next_wait_seconds();
+    expect(wait > 0.0, "a settled group parks instead of spinning on the pacer");
+}
+
 void test_a_worker_completion_wakes_a_parked_window_less_group() {
     // Issue #842 on the tray path: an idle group with no timer parks at the idle clamp (250 ms).
     // A worker's completion has to end that park, or every async result in a tray app is late.
@@ -368,6 +389,7 @@ int main() {
     test_showing_the_window_paints_it();
     test_hiding_again_stops_presenting();
     test_a_window_less_group_parks();
+    test_a_settled_group_parks_with_no_frame_due();
     test_a_worker_completion_wakes_a_parked_window_less_group();
     test_a_single_window_host_drains_an_attached_completion_queue();
     test_a_host_destroyed_while_attached_leaves_the_queue_safe();

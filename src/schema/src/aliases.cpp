@@ -240,6 +240,18 @@ constexpr AliasRow kAliases[] = {
      "`type` must be a string literal and is removed; [Q19] `autoComplete` tokens"},
     {"textarea", "TextArea", AliasStatus::Mapped, {}, rows(kTextAreaAttrs), {}, false, "", ""},
     {"img", "Image", AliasStatus::Mapped, {}, rows(kImgAttrs), {}, false, "", ""},
+    // `<video>` poster-only (no decoder yet, #1158): the poster path becomes the `Image src`,
+    // the declared `src` is kept for the future decoder, playback attributes warn once per
+    // element (TESSERA_JSX_VIDEO_POSTER_ONLY) and drop. See html-aliases.md section 3.9.
+    {"video",
+     "Image",
+     AliasStatus::Mapped,
+     {},
+     rows(kVideoAttrs),
+     {},
+     false,
+     "",
+     "poster-only: the poster paints as an `Image`; playback waits for the media ADR (#1158)"},
     plain("u", "Text", AliasStatus::Mapped, "inline span; injects text-decoration-line: underline"),
     plain("s", "Text", AliasStatus::Mapped,
           "inline span; injects text-decoration-line: line-through"),
@@ -330,7 +342,6 @@ constexpr AliasRow kAliases[] = {
     {"defs", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
     {"use", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
     {"canvas", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
-    {"video", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
     {"audio", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
     {"iframe", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"embed", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
@@ -419,9 +430,10 @@ constexpr bool alias_rows_are_valid(std::span<const AliasRow> list) {
 }
 
 static_assert(alias_rows_are_valid(kAliases), "alias rows are unique and well-formed");
-// html-aliases.md section 2 (61 mapped or partial tags, 9 of them the svg rewrite; `menu` joined
-// at #1210) and section 5 (40 unmapped tags, 31 after the svg rewrite rows above).
-static_assert(std::size(kAliases) == 101, "61 mapped or partial tags plus 40 unmapped tags");
+// html-aliases.md section 2 (62 mapped or partial tags, 9 of them the svg rewrite; `menu` joined
+// at #1210; `video` poster-only at #1158) and section 5 (39 unmapped tags, 30 after the svg
+// rewrite rows above).
+static_assert(std::size(kAliases) == 101, "62 mapped or partial tags plus 39 unmapped tags");
 
 constexpr bool alias_styles_are_grouped(std::span<const AliasStyle> list) {
     for (std::size_t i = 1; i < list.size(); ++i) {

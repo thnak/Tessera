@@ -23,12 +23,24 @@ namespace tessera::app {
 namespace hal = tessera::hal;
 namespace rhi = tessera::rendering::rhi;
 
-// Parks on the bounded platform wait for at most `seconds` (already clamped by the caller). Returns
-// as soon as the window has an event and never sleeps past the deadline: the HAL wait slices at
-// 50 ms and re-checks. A zero budget still pumps the message queue without sleeping so a close
-// queued during a long idle is never missed.
+// Parks on the bounded platform wait for at most `seconds` (already clamped by the caller), or
+// indefinitely when the caller passes infinity and the backend supports it (see
+// `Window::supports_infinite_wait`): the settled park with no deadline is then one unbounded
+// platform wait, so a settled app costs zero wakes until a real event arrives. Backends without
+// a real unbounded wait keep the idle clamp, so the park degrades to waking (at most) four
+// times a second - the pre-slice behaviour - rather than stranding a wake. Returns as soon as
+// the window has an event and never sleeps past a finite deadline: the HAL wait slices at 50 ms
+// and re-checks. A zero budget still pumps the message queue without sleeping so a close queued
+// during a long idle is never missed.
 void WindowHost::Impl::idle(double seconds) {
-    if (!(seconds > 0.0) || !std::isfinite(seconds)) {
+    if (std::isinf(seconds)) {
+        if (window->supports_infinite_wait()) {
+            (void)hal::wait_for_events_until(*window, std::numeric_limits<double>::infinity());
+            return;
+        }
+        seconds = kMaxIdleWaitSeconds;
+    }
+    if (!(seconds > 0.0)) {
         (void)window->wait_for_events(0.0);
         return;
     }
@@ -132,9 +144,11 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             // Drop the paused wall time so the first frame after resume gets a normal dt instead
             // of the whole pause duration.
             last_tick_seconds_ = hal::steady_now_seconds();
-            idle(idle_wait_with_activity_seconds(pacer->ready(last_tick_seconds_),
-                                                 loop->next_timer_wait_seconds(),
-                                                 group->activity_registry().has_active()));
+            // A paused window does not tick the caret, so its flip must not join the park: a
+            // pending flip whose deadline already passed would ask for no park and spin.
+            idle(idle_wait_settled_seconds(pacer->ready(last_tick_seconds_),
+                                           loop->next_timer_wait_seconds(), runtime::kNoDeadline,
+                                           group->activity_registry().has_active()));
             continue;
         }
 
@@ -174,9 +188,16 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             ++stats.idle_waits;
             trim_idle_offscreen(hal::steady_now_seconds());
             trim_idle_heap(hal::steady_now_seconds());
-            idle(idle_wait_with_activity_seconds(pacer->ready(hal::steady_now_seconds()),
-                                                 loop->next_timer_wait_seconds(),
-                                                 group->activity_registry().has_active()));
+            // An in-flight scale step keeps the loop ticking (see `tick_text_scale`): join it as
+            // a zero wait so the poll above keeps draining the worker's completion instead of
+            // parking through the landing. The caret flip joins as its real deadline; with
+            // nothing due this reduces to the timer/pacer budget.
+            const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
+            const double caret_wait = caret_wait_seconds();
+            const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+            idle(idle_wait_settled_seconds(pacer->ready(hal::steady_now_seconds()),
+                                           loop->next_timer_wait_seconds(), prompt_wait,
+                                           group->activity_registry().has_active()));
             continue;
         }
 
@@ -204,9 +225,12 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             host->end_frame();
             loop->clear_render_dirty();
             ++stats.idle_waits;
-            idle(idle_wait_with_activity_seconds(pacer->ready(hal::steady_now_seconds()),
-                                                 loop->next_timer_wait_seconds(),
-                                                 group->activity_registry().has_active()));
+            const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
+            const double caret_wait = caret_wait_seconds();
+            const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+            idle(idle_wait_settled_seconds(pacer->ready(hal::steady_now_seconds()),
+                                           loop->next_timer_wait_seconds(), prompt_wait,
+                                           group->activity_registry().has_active()));
             continue;
         }
 

@@ -78,6 +78,9 @@ public:
     }
     std::size_t poll_events(std::span<WindowEvent> events) override;
     bool wait_for_events(double timeout_seconds) override;
+    [[nodiscard]] bool supports_infinite_wait() const noexcept override {
+        return true;
+    }
     // The completion wake the idle wait joins (issue #842); borrowed from the host.
     void set_wake_source(WakeSource* source) override {
         wake_ = source;
@@ -356,36 +359,31 @@ bool Win32Window::wait_for_events(double timeout_seconds) {
     if (GetCurrentThreadId() != owner_thread_) {
         return false;
     }
-    const double timeout =
-        std::isfinite(timeout_seconds) && timeout_seconds > 0.0 ? timeout_seconds : 0.0;
-    const double deadline = steady_now_seconds() + timeout;
-
-    for (;;) {
-        pump_messages();
-        if (has_pending_events()) {
-            return true;
-        }
-        const double remaining = seconds_until(steady_now_seconds(), deadline);
-        if (remaining <= 0.0) {
-            return false;
-        }
-        const detail::ParkOutcome parked = parker_.park(remaining, wake_);
-        if (parked == detail::ParkOutcome::Wake) {
-            wake_->drain();
+    if (!std::isfinite(timeout_seconds)) { // settled park: MsgWait forever, timer unarmed
+        for (;;) {
             pump_messages();
-            return true; // A completion is queued: the loop drains it on this thread.
+            if (has_pending_events()) {
+                return true;
+            }
+            const detail::ParkOutcome parked = parker_.park_infinite(wake_);
+            if (parked == detail::ParkOutcome::Wake) {
+                wake_->drain();
+                pump_messages();
+                return true;
+            }
+            if (parked == detail::ParkOutcome::Failed) {
+                return has_pending_events();
+            }
         }
-        if (parked == detail::ParkOutcome::Failed) {
-            // A broken message queue must not spin; idle out the remaining budget once.
-            wait_until_seconds(deadline);
-            return has_pending_events();
-        }
-        if (parked == detail::ParkOutcome::Timeout) {
-            pump_messages();
-            return has_pending_events();
-        }
-        // Otherwise input is available; loop to drain and re-check for events.
     }
+    return detail::win32_wait_bounded(
+        timeout_seconds, [this] { pump_messages(); }, [this] { return has_pending_events(); },
+        [this](double remaining) { return parker_.park(remaining, wake_); },
+        [this] {
+            if (wake_ != nullptr) {
+                wake_->drain();
+            }
+        });
 }
 
 void Win32Window::show() {
