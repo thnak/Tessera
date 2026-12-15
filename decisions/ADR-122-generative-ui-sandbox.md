@@ -1,7 +1,7 @@
 # ADR-122: Generative UI: a sandbox that evaluates model-written TSX
 
 - Status: **Proposed** (issue #1566; the first slice is owner approved 2026-12-09: TSX, not a JSON spec).
-  Decisions 2, 7 and 10 are amended by [ADR-140](ADR-140-tsx-interpreter-tier.md) section 9 (Proposed,
+  Decisions 2, 7 and 10 are amended by [ADR-140](ADR-140-tsx-interpreter-tier.md) section 9 (Accepted,
   2026-12-15): the sandbox runs the interpreted-tier superset under the untrusted profile, and compiled
   components come from a registry
 - Date: 2026-12-09
