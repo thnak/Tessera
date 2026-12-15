@@ -24,6 +24,7 @@
 #include <cmath>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -162,20 +163,20 @@ bool near(float left, float right) {
 float token_px(const std::string& theme_json, std::string_view token) {
     const auto asset = ui::style::parse_theme_asset(theme_json);
     if (!asset) {
-        return std::nan("");
+        return std::numeric_limits<float>::quiet_NaN();
     }
     const ui::style::Theme* theme = asset->find("instrument-light");
     if (theme == nullptr) {
-        return std::nan("");
+        return std::numeric_limits<float>::quiet_NaN();
     }
     const ui::style::ThemeToken* token_found = theme->find(token);
     if (token_found == nullptr) {
-        return std::nan("");
+        return std::numeric_limits<float>::quiet_NaN();
     }
     const std::string& value = token_found->value;
     const std::size_t digits = value.find_first_not_of("0123456789.");
     if (digits == std::string::npos || value.substr(digits) != "px") {
-        return std::nan("");
+        return std::numeric_limits<float>::quiet_NaN();
     }
     return std::stof(value);
 }

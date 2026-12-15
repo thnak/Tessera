@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 namespace {
 
@@ -210,7 +211,7 @@ bool degenerate_extents() {
                 "both-zero cover steps at coincidence") &&
          ok;
     // Negative and non-finite extents sanitize to 0 per field — never NaN out.
-    const float nan = std::nan("");
+    const float nan = std::numeric_limits<float>::quiet_NaN();
     const float inf = INFINITY;
     ok = expect(std::isfinite(view_phase_progress(ViewPhase::Cover, 10.0F, -5.0F, 0.0F, kV)) &&
                     std::isfinite(view_phase_progress(ViewPhase::Cover, nan, kT, 0.0F, kV)) &&
