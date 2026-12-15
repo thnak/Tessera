@@ -130,6 +130,11 @@ public:
         return next_result;
     }
 
+    std::expected<void, tessera::ui::boundary::Error>
+    on_render(element::CustomElementRenderContext&) override {
+        return {};
+    }
+
     void on_detach() override {}
 
     std::uint32_t hit_test_part(float local_x, float local_y) const override {

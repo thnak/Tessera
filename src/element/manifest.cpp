@@ -420,8 +420,29 @@ std::expected<void, ui::boundary::Error> validate_manifest(const ElementManifest
                                                    manifest.pipeline_topology +
                                                    "` must be an identifier");
     }
-    if (manifest.samples == 0) {
-        return fail_with(std::string(kSyntax), who + ": `render.samples` must be at least 1");
+    // Slice 5 render-field validation (spec sections 3, 12): the offscreen renderer only
+    // implements the subset below; anything else refuses by name at registration, so the node
+    // hosts nothing (the slice-2 contract). `composition` is `offscreen` only (`inline` is a
+    // later slice — spec §7.1 pointer in the message). Formats and sample counts name exactly
+    // the RHI-supported set; `depthFormat` empty means no depth attachment.
+    if (manifest.composition != RenderComposition::Offscreen) {
+        return fail_with("TESSERA_ELEMENT_MANIFEST_TYPE",
+                         who + ": `render.composition` must be `offscreen` (`inline` is not "
+                               "implemented yet — spec section 7.1)");
+    }
+    if (manifest.samples != 1 && manifest.samples != 4) {
+        return fail_with(std::string(kSyntax), who + ": `render.samples` must be 1 or 4, not `" +
+                                                   std::to_string(manifest.samples) + "`");
+    }
+    if (manifest.color_format != "rgba8_unorm") {
+        return fail_with("TESSERA_ELEMENT_MANIFEST_TYPE", who + ": `render.colorFormat` must be " +
+                                                              "`rgba8_unorm`, not `" +
+                                                              manifest.color_format + "`");
+    }
+    if (!manifest.depth_format.empty() && manifest.depth_format != "d32_float") {
+        return fail_with("TESSERA_ELEMENT_MANIFEST_TYPE", who + ": `render.depthFormat` must be " +
+                                                              "empty or `d32_float`, not `" +
+                                                              manifest.depth_format + "`");
     }
     if (manifest.max_pixel_width == 0 || manifest.max_pixel_height == 0) {
         return fail_with(std::string(kSyntax),

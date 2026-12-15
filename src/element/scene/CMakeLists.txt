@@ -1,18 +1,21 @@
 # SPDX-License-Identifier: MIT
 
-# The scene bridge of the custom-element core (issue #1432 slices 2-4): ElementSceneHost gives one
+# The scene bridge of the custom-element core (issue #1432 slices 2-5): ElementSceneHost gives one
 # ElementHost a scene-node home (register/update/resize/detach driven from node facts), routes
 # normalized scene input into it (forwarding bindings, capture/focus wiring, typed custom-event
-# delivery), and answers the semantics/test-command queries (slice 4: `semantics_for`,
-# `test_command`, the a11y builder's source), mirroring tessera_canvas's CanvasHost. Its own
-# target so tessera_element stays scene-free: this one links the scene (Node, dirty, input
-# routing), the element core and the accessibility builder's public header (the `NodeSemantics`
-# carrier + source alias only), nothing else - no renderer (slice 5). The dependency direction is
-# one-way: the a11y layer never learns about elements; this bridge hands it borrowed views during
-# the build.
+# delivery), answers the semantics/test-command queries (slice 4: `semantics_for`,
+# `test_command`, the a11y builder's source), and renders hosted nodes offscreen (slice 5:
+# `render_tick` + `paint_node_content` pure composite), mirroring tessera_canvas's CanvasHost.
+# Its own target so tessera_element stays scene-free: this one links the scene (Node, dirty,
+# input routing), the element core, the accessibility builder's public header (the
+# `NodeSemantics` carrier + source alias only), the RHI public API (device/targets/textures)
+# and the paint sink/shape headers for the composite, nothing else. The dependency direction
+# stays one-way: no backend headers, no renderer internals; the bridge renders through the
+# borrowed `rhi::Device` only.
 add_library(tessera_element_scene STATIC
     element_scene_host.cpp
     element_scene_input.cpp
+    element_scene_render.cpp
     element_scene_semantics.cpp)
 
 target_include_directories(tessera_element_scene PUBLIC
@@ -20,7 +23,7 @@ target_include_directories(tessera_element_scene PUBLIC
 
 target_compile_features(tessera_element_scene PUBLIC cxx_std_23)
 
-target_link_libraries(tessera_element_scene PUBLIC tessera_element tessera_scene tessera_accessibility)
+target_link_libraries(tessera_element_scene PUBLIC tessera_element tessera_scene tessera_accessibility tessera_rhi)
 
 if (TESSERA_BUILD_TESTS)
     enable_testing()
@@ -80,4 +83,15 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(custom_element_semantics_tests PRIVATE
         tessera_element_scene tessera_element tessera_runtime tessera_diagnostics)
     add_test(NAME custom_element_semantics COMMAND custom_element_semantics_tests)
+
+    # Offscreen rendering (issue #1432 slice 5): onDemand once/reuse, continuous perpetuate +
+    # hidden/park stop, request_render, resize recreate, oversize clamp, zero-size skip,
+    # error/throw → disabled + magenta/black fallback, in-render contract, manifest render
+    # validation. Null device (structural), never pixels.
+    add_executable(custom_element_render_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_render_tests.cpp)
+    target_include_directories(custom_element_render_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(custom_element_render_tests PRIVATE
+        tessera_element_scene tessera_element tessera_runtime tessera_rhi_null tessera_diagnostics)
+    add_test(NAME custom_element_render COMMAND custom_element_render_tests)
 endif()

@@ -121,6 +121,25 @@ public:
         return trace_recorder_;
     }
 
+    // Render the element into an already-open offscreen pass (section 6, slice 5 as built):
+    // `context` carries the pass's `commands` plus the logical viewport, pixel size, frame and an
+    // idempotent `request_render` the bridge wires. The host opens and closes nothing: the bridge
+    // owns the target, the pass, the submission, the readback and the upload texture. Suppressed
+    // while parked (like update/resize/event); Detached/Disabled refuse with the gate code.
+    // Reentrancy: `on_render` runs with the host's render guard held, so `update`, `resize` and
+    // `detach` from inside it refuse with `TESSERA_ELEMENT_RENDER_REENTRANT` (counted on the
+    // bridge, never a throw, never disabling); `request_render` on the context stays safe
+    // (idempotent flag). A throw or an `Error` return disables the element with
+    // `TESSERA_ELEMENT_EXCEPTION`/the returned code, like every other virtual boundary.
+    [[nodiscard]] std::expected<void, ui::boundary::Error>
+    render(CustomElementRenderContext& context);
+
+    // The render reentrancy guard (see `render`): true while `on_render` is in flight on this
+    // host. The bridge refuses mutating routes while held.
+    [[nodiscard]] bool in_render() const noexcept {
+        return render_depth_ > 0;
+    }
+
     // Host-authoritative snapshot (state/error/part) over the element's own fields; safe in every
     // state, including after detach (last state, empty fields) and while disabled.
     [[nodiscard]] CustomElementSnapshot snapshot() const;
@@ -175,6 +194,8 @@ private:
     // The borrowed span recorder (null = spans record nothing). Cleared by the caller before the
     // recorder dies, exactly like the scene bridge's borrowed `InputRouter`.
     diagnostics::TraceRecorder* trace_recorder_ = nullptr;
+    // Reentrancy depth of `on_render` (see `render`): the bridge's mutating routes check it.
+    int render_depth_ = 0;
 };
 
 } // namespace tessera::element
