@@ -1,7 +1,7 @@
 # Media components v1: Video and AudioPlayer
 
 Status: proposed (component library stage 5, [`component-library.md`](../design/component-library.md)
-section 8; planned after V1, but [ADR-138](../../decisions/ADR-138-media-engine.md), Proposed
+section 8; planned after V1, but [ADR-138](../../decisions/ADR-138-media-engine.md), Accepted
 2026-12-15, moves these components into V1 and supersedes decision 2: HLS and DASH with ABR are in
 V1). Builds on the ownership table and `MediaService` contract of
 [`media-and-export.md`](../design/media-and-export.md) section 6.1, on
