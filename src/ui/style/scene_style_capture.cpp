@@ -63,6 +63,7 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     // text was first set, so a restyle points at them: no tokenizing, no hashing, no copy.
     view.classes = class_lists().symbols_of(node.class_list());
     view.parent = parent;
+    view.scope_root = !attachments_.empty() && is_attachment_root(node);
 }
 
 void SceneStyleTree::build(const Node& node, StyleNode* parent) {
