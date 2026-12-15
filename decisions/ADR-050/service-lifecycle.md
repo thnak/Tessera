@@ -7,6 +7,10 @@ heading. Each part is a verbatim slice of the former single file; the shared fro
 
 ### 4. Service lifecycle
 
+> Amended by [ADR-138](../ADR-138-media-engine.md) section 9.2 (Proposed, 2026-12-15): per-service
+> `stop_service`/`restart_service` for `required == false`, `restartable` services, app-driven
+> restart, and P4 only for services with no dependents.
+
 ```cpp
 class Service {                       // virtual dispatch: tens of objects, rare calls (measured, appendix)
 public:
