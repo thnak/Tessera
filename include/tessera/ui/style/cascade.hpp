@@ -54,6 +54,9 @@ struct StyleDiagnostic {
     std::size_t offset = 0;
     std::string property;
     std::string message;
+    // The file `offset` is relative to, when it is not the sheet being prepared: set for an
+    // `ImportError` raised inside an imported file (its `ImportResolver` id), empty otherwise.
+    std::string file;
 };
 
 enum class Origin : std::uint8_t {

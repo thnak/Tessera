@@ -151,6 +151,7 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
@@ -2791,6 +2792,20 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME codegen_stylesheet_embed_cli
         COMMAND codegen_stylesheet_embed_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
 
+    # `@import` inlined at build time through the project root and package roots (ADR-141 section
+    # 1, issue #1804): the CLI embeds the inlined sheet and fails loudly on a bad import.
+    add_executable(codegen_css_import_cli_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_css_import_cli_tests.cpp)
+    target_include_directories(codegen_css_import_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+    target_link_libraries(codegen_css_import_cli_tests PRIVATE
+        tessera_codegen
+        tessera_style)
+    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
+        target_compile_definitions(codegen_css_import_cli_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
+    endif ()
+    add_test(NAME codegen_css_import_cli
+        COMMAND codegen_css_import_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
+
     # CSS module scoping of the embedded blob (issue #463): a `*.module.css` must compile into the
     # blob as its scoped rewrite, while a plain sheet in the same run keeps its authored bytes. Its
     # own executable because `codegen_stylesheet_embed_tests` is at the 500-line file size limit; the
@@ -4072,6 +4087,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
@@ -4142,6 +4158,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp

@@ -146,7 +146,8 @@ void Preparer::import_error(const AtRule& source, std::string_view code,
     }
     out_.diagnostics.push_back(
         StyleDiagnostic{StyleDiagnosticKind::ImportError, source.offset, std::string(code),
-                        chain.empty() ? message : chain + "@import: " + message});
+                        chain.empty() ? message : chain + "@import: " + message,
+                        import_stack_.empty() ? std::string{} : import_stack_.back()});
 }
 
 void Preparer::import_at_rule(const AtRule& source, std::uint32_t layer, int depth) {
