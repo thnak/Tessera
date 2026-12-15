@@ -70,17 +70,33 @@ bool is_unset_keyword(std::string_view value) {
 
 thread_local std::uint64_t g_inherit_size_uses = 0;
 
+// Copies the parent's effective value for `property` into `style`, carrying its typed delta entry
+// when the parent has one (ADR-085 slice 2). Returns false when the parent has no value for it.
+bool inherit_from(ComputedStyle& style, const ComputedStyle& parent, std::string_view property) {
+    const StyleValue inherited = parent.find(property);
+    if (inherited == nullptr) {
+        return false;
+    }
+    const std::string normalized = normalize_property(property);
+    const PropertyId id = property_id(normalized);
+    if (id != PropertyId::Count) {
+        if (const auto typed = parent.find_typed(id); typed) {
+            style.set_typed(id, *typed, std::string(*inherited));
+            return true;
+        }
+    }
+    style.set_normalized(normalized, std::string(*inherited));
+    return true;
+}
+
 void apply_keyword(ComputedStyle& style, std::string_view property, std::string_view value,
                    const ComputedStyle* parent) {
     if (is_keyword(value, "inherit")) {
         if (property == "width" || property == "height") {
             ++g_inherit_size_uses;
         }
-        if (parent != nullptr) {
-            if (const auto inherited = parent->find(property); inherited != nullptr) {
-                style.set(std::string(property), std::string(*inherited));
-                return;
-            }
+        if (parent != nullptr && inherit_from(style, *parent, property)) {
+            return;
         }
         style.erase(property);
         return;
@@ -90,11 +106,9 @@ void apply_keyword(ComputedStyle& style, std::string_view property, std::string_
         return;
     }
     if (is_unset_keyword(value)) {
-        if (is_inherited_property(property) && parent != nullptr) {
-            if (const auto inherited = parent->find(property); inherited != nullptr) {
-                style.set(std::string(property), std::string(*inherited));
-                return;
-            }
+        if (is_inherited_property(property) && parent != nullptr &&
+            inherit_from(style, *parent, property)) {
+            return;
         }
         style.erase(property);
         return;
@@ -215,9 +229,17 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
         // parent with no defaults attached holds everything itself, so its delta is its whole
         // style.
         for (const auto& [property, value] : parent->delta()) {
-            if (is_inherited_property(property)) {
-                style.set_normalized(property, value);
+            if (!is_inherited_property(property)) {
+                continue;
             }
+            const PropertyId id = property_id(property);
+            if (id != PropertyId::Count) {
+                if (const auto typed = parent->find_typed(id); typed) {
+                    style.set_typed(id, *typed, value);
+                    continue;
+                }
+            }
+            style.set_normalized(property, value);
         }
         // Custom properties always inherit, and a theme declares a hundred of them on the root:
         // share the parent's block instead of copying every entry into every node.

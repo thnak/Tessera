@@ -32,6 +32,14 @@ std::uint64_t StyleInterner::hash_of(const ComputedStyle& style) {
         hash = (hash ^ hasher(value)) * 0xBF58476D1CE4E5B9ULL;
         hash ^= hash >> 29;
     }
+    for (const ComputedValue& value : storage.typed) {
+        hash = (hash ^ static_cast<std::uint64_t>(value.id)) * 0x9E3779B97F4A7C15ULL;
+        hash = (hash ^ ((static_cast<std::uint64_t>(value.tag) << 8U) |
+                        static_cast<std::uint64_t>(value.unit))) *
+               0xBF58476D1CE4E5B9ULL;
+        hash = (hash ^ value.payload) * 0x94D049BB133111EBULL;
+        hash ^= hash >> 29;
+    }
     // The custom block is hashed once and the result kept with the block: a hundred-entry theme
     // shared by every node is not re-read for each of them.
     if (const ComputedStyle::CustomBlock* block = storage.custom.get();
@@ -71,7 +79,8 @@ ComputedStyle StyleInterner::intern(ComputedStyle style) {
         // Holding `held` makes its count at least two, so its owner clones before any mutation:
         // the comparison cannot race with an in-place write.
         if (held->defaults == style.properties_->defaults &&
-            held->entries == style.properties_->entries && same_custom(*held, *style.properties_)) {
+            held->entries == style.properties_->entries &&
+            held->typed == style.properties_->typed && same_custom(*held, *style.properties_)) {
             style.properties_ = held;
             return style;
         }
