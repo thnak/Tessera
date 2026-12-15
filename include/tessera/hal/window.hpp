@@ -57,9 +57,8 @@ struct WindowMetrics {
     // engine sees only this resolved value; no DWM, X11 or Wayland call crosses this boundary.
     BackdropMaterial backdrop = BackdropMaterial::NoMaterial;
     // True when the window is presented with a translucent client area. The swapchain's composite
-    // alpha is the final gate on a backend that cannot present per-pixel alpha; the platform sets
-    // this from its own capability (DWM composition, an X11 compositing manager and 32-bit visual,
-    // intrinsic on Wayland), and a false value here is the opaque fallback.
+    // alpha is the final gate on a backend that cannot present per-pixel alpha; a false value
+    // here is the opaque fallback.
     bool transparent = false;
     // True when the requested backdrop or translucency could not be honored: the platform resolved
     // to the opaque fallback, and the driver reports TESSERA_GLASS_WINDOW_UNSUPPORTED once.
@@ -71,8 +70,7 @@ struct WindowMetrics {
     bool maximized = false;
     std::uint8_t caption_hot = 0;
     // Interactive client regions of the custom title bar, in logical pixels. Empty by default,
-    // which is the system-chrome answer: every point is client area. The HAL resolves WM_NCHITTEST
-    // against this list before app routing (window-chrome-v1.md section 8.1).
+    // which is the system-chrome answer: every point is client area.
     std::array<CaptionRegion, kMaxCaptionRegions> caption_regions{};
     std::uint8_t caption_region_count = 0;
     // The pointer shape the platform resolved (section 8.5, issue #191), not the last request.
@@ -93,12 +91,10 @@ struct WindowMetrics {
     // The window's aspect orientation, derived from its logical size when the platform has no
     // rotation source (which is every desktop backend).
     Orientation orientation = Orientation::Landscape;
-    // The display's subpixel layout. `Unknown` when the platform has no query (a macOS/Android/iOS
-    // build, an X11 server without RandR) and when the OS does not answer (Win32 failing its
-    // ClearType queries, a Wayland output reporting `unknown`); there is no "assumed" bit because
-    // `Unknown` already says so, like `ColorGamut::Unknown`. Win32 reports the user's desktop-wide
-    // ClearType configuration, which is not a per-monitor measurement - see
-    // `hal::clear_type_geometry`.
+    // The display's subpixel layout. `Unknown` when the platform has no query and when the
+    // OS does not answer; there is no "assumed" bit because `Unknown` already says so, like
+    // `ColorGamut::Unknown`. Win32 reports the desktop-wide ClearType configuration, not a
+    // per-monitor measurement - see `hal::clear_type_geometry`.
     PixelGeometry pixel_geometry = PixelGeometry::Unknown;
     // ADR-023 rule 7: an "assumed" bit per capability the platform may not measure, packed into one
     // byte because the metrics are copied into every event.
@@ -151,9 +147,9 @@ enum class WindowEventType : std::uint8_t {
     // The fold state or hinge rectangle changed; the metrics carry `fold`. Consecutive ones
     // coalesce into the newest.
     FoldChanged,
-    // The hinge ANGLE changed without the posture or the hinge rectangle changing (issue #189): the
-    // user is part-way through folding. The metrics carry `fold.hinge_angle_degrees`. Separate from
-    // `FoldChanged` because the angle is continuous where a posture change is a discrete relayout.
+    // The hinge ANGLE changed without the posture or the hinge rectangle changing (issue #189).
+    // Separate from `FoldChanged` because the angle is continuous where a posture change is
+    // a discrete relayout.
     HingeAngleChanged,
     // --- display capabilities (docs/specs/os-events-v1.md section 2) --------------------------
     // The display's refresh rate changed (a mode change, a move to another monitor, a VRR
@@ -177,10 +173,8 @@ enum class WindowEventType : std::uint8_t {
     // `ThemeChanged`). Like `SystemSettingsChanged` it carries no value: the owner re-reads
     // `Window::appearance()` at the tick boundary.
     ThemeChanged,
-    // The OS reports memory pressure (the normalized taxonomy's `MemoryPressure`,
-    // os-events-v1 section 2). Like `ThemeChanged` it carries no value: the owner maps the
-    // hint to a policy level (appfw `PressureDetector` -> Advisory). State only per ADR-023
-    // (`os_event_requests_frame` is false), does not coalesce, and requests no frame.
+    // The OS reports memory pressure. Like `ThemeChanged` it carries no value: the owner maps
+    // the hint to a policy level. State only per ADR-023, does not coalesce, requests no frame.
     MemoryPressure,
 };
 
@@ -237,12 +231,9 @@ struct WindowEvent {
     std::uint64_t sequence = 0;
 };
 
-// Answers one WM_GETOBJECT (or the platform equivalent) for the window. `object_id` is the OS
-// object id; `raw_provider` receives the opaque raw UI Automation root provider the platform hands
-// to its OS call (UiaReturnRawElementProvider on Windows). The callback runs on the window's thread
-// inside message dispatch and must never block or call UIA: it only reads a pointer another thread
-// published. Returning false means "no root ready yet", and the platform falls back to its default
-// handling (DefWindowProc, the MSAA default bridge) so a starting or failed bridge never stalls.
+// Answers one WM_GETOBJECT (or the platform equivalent) for the window. The callback runs on
+// the window's thread inside message dispatch and must never block or call UIA. Returning
+// false means "no root ready yet", and the platform falls back to its default handling.
 struct AccessibilityRoot {
     void* context = nullptr;
     bool (*answer)(void* context, std::intptr_t object_id, void*& raw_provider) = nullptr;
@@ -305,11 +296,20 @@ public:
 
     // Idles for at most `timeout_seconds` while pumping the platform message queue, then returns
     // true if at least one WindowEvent is queued (or a Close is pending) and false on timeout.
-    // Negative or non-finite timeouts are clamped to zero, so the call degrades to a poll. Only
-    // normalized events are recorded; no user code runs from the wait. Must be called on the
-    // thread that created the window. The default is a bounded idle sleep that reports no event,
-    // for platforms without an event source.
+    // An infinite timeout is the settled idle park: backends with a real event source block
+    // until an event arrives and contribute zero wakes; backends with no event source keep
+    // their bounded fallback. Backends that only wait indefinitely when a wake is joined
+    // (Android) say so in `supports_infinite_wait`. Only normalized events are recorded; no
+    // user code runs from the wait. Must be called on the thread that created the window. The
+    // default is a bounded idle sleep that reports no event, for platforms with no source.
     virtual bool wait_for_events(double timeout_seconds);
+
+    // True when `wait_for_events(infinity)` blocks until an event arrives instead of degrading
+    // to a bounded wait. The settled driver parks indefinitely only when this holds; otherwise
+    // it keeps the idle clamp, so a backend with no unbounded wait never strands a wake.
+    [[nodiscard]] virtual bool supports_infinite_wait() const noexcept {
+        return false;
+    }
 
     // The cross-thread wake this window's idle wait joins (issue #842). The host installs the
     // primitive its completion queue signals, so a worker post ends the park instead of waiting out

@@ -6,9 +6,11 @@
 
 #pragma once
 
+#include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <windows.h>
 
 namespace tessera::hal::detail {
@@ -32,6 +34,9 @@ public:
     // Parks for at most `remaining_seconds` (> 0). `wake` may be null; it is only read here, so
     // the caller drains it on `ParkOutcome::Wake`.
     [[nodiscard]] ParkOutcome park(double remaining_seconds, const WakeSource* wake);
+    // Parks with no deadline: the timer stays unarmed, so the wait ends only on input or the
+    // completion wake (the settled idle park). Never returns Timeout.
+    [[nodiscard]] ParkOutcome park_infinite(const WakeSource* wake);
 
 private:
     // Null when the OS has no high-resolution timers.
@@ -40,5 +45,16 @@ private:
     HANDLE timer_ = nullptr;
     bool timer_failed_ = false;
 };
+
+// The bounded half of a Win32 event wait, as a free function so window.cpp - which is over its
+// size budget - keeps only the owner-thread guard and the unbounded settled park. The four
+// callables are the owning window's own operations (pump, pending check, park, wake drain), so
+// no class internals cross the TU boundary; the semantics are byte-identical to the loop that
+// lived in window.cpp.
+[[nodiscard]] bool win32_wait_bounded(double timeout_seconds,
+                                      const std::function<void()>& pump_messages,
+                                      const std::function<bool()>& has_pending_events,
+                                      const std::function<ParkOutcome(double)>& park,
+                                      const std::function<void()>& drain_wake);
 
 } // namespace tessera::hal::detail

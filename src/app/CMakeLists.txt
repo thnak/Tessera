@@ -212,6 +212,9 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_impl_constants.hpp
         window_internal.hpp
         window_caret.cpp
+        # The settled park's prompt wakes (caret flip deadline, scale step in flight),
+        # beside the tickers that own them but out of window_impl.hpp's size budget.
+        window_idle_park.cpp
         window_lifecycle.cpp
         window_lifecycle_seam.cpp
         window_host_services.cpp

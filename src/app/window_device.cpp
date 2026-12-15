@@ -250,7 +250,10 @@ WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
             // Park on the group's own deadline. With no window there is no platform event wait to
             // join, but with a completion queue installed the wake is, so a worker's post ends the
             // park instead of the tray app waiting out the clamp (issue #842). Without a wake the
-            // wait is the plain bounded sleep it always was.
+            // wait is the plain bounded sleep it always was. An infinite wait (no pacer deadline,
+            // no timer, settled loop) without a wake has no event source of its own in the group
+            // loop, so it keeps the clamp fallback: a sleep that never ends would strand a tray
+            // activation. A wake joins the infinite wait and ends it on post.
             const double deadline = hal::steady_now_seconds() + wait;
             if (wake_ == nullptr) {
                 hal::wait_until_seconds(deadline);
