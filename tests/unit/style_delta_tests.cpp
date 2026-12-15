@@ -8,10 +8,13 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/layout_digest.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
+#include "tessera/ui/style/style_interner.hpp"
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -243,6 +246,198 @@ void test_bare_style_holds_everything() {
           "erasing a bare style leaves nothing");
 }
 
+// Slice 2: the typed delta is a PropertyId-sorted vector of ComputedValue entries stored behind
+// the existing text API. Raw/unsettled values have no typed entry; typed writes keep the text that
+// `find` returns, drop a write equal to the default, and follow the same copy-on-write rules.
+void test_typed_delta_round_trip() {
+    style::TypedTables tables;
+    const auto width = style::parse_typed_value(style::PropertyId::Width, "12px", tables);
+    const auto display = style::parse_typed_value(style::PropertyId::Display, "flex", tables);
+    const auto color =
+        style::parse_typed_value(style::PropertyId::BackgroundColor, "#1e293b", tables);
+    if (!width || !display || !color) {
+        check(false, "the scalar fixtures parse as typed values");
+        return;
+    }
+    style::ComputedStyle style;
+    style.set_typed(style::PropertyId::Width, *width, "12px");
+    style.set_typed(style::PropertyId::BackgroundColor, *color, "#1e293b");
+    style.set_typed(style::PropertyId::Display, *display, "flex");
+    style.set("font-size", "1.5em"); // a relative unit is a hole: raw text only
+    style.set("token-a", "v");       // an unregistered name: raw text only
+    style.set("--accent", "purple"); // a custom property: never typed
+    check_value(style, "width", "12px", "a typed write is visible through find");
+    check_value(style, "display", "flex", "a typed keyword keeps its text");
+    check_value(style, "font-size", "1.5em", "a raw fallback keeps its text");
+    const auto typed_width = style.find_typed(style::PropertyId::Width);
+    const auto typed_display = style.find_typed(style::PropertyId::Display);
+    const auto typed_color = style.find_typed(style::PropertyId::BackgroundColor);
+    check(typed_width && *typed_width == *width, "find_typed returns the typed length");
+    check(typed_display && *typed_display == *display, "find_typed returns the typed keyword");
+    check(typed_color && *typed_color == *color, "find_typed returns the typed colour");
+    check(!style.find_typed(style::PropertyId::FontSize),
+          "an unsettled raw value has no typed entry");
+    check(!style.find_typed(style::PropertyId::ColumnGap), "an absent property has no typed entry");
+    const std::span<const style::ComputedValue> typed = style.typed_delta();
+    check(typed.size() == 3, "the typed delta holds only the three compatible scalar entries");
+    check(typed.size() == 3 && typed[0].id < typed[1].id && typed[1].id < typed[2].id,
+          "the typed delta is sorted by PropertyId");
+    bool found_raw = false;
+    bool found_registered = false;
+    for (const auto& entry : style.delta()) {
+        if (entry.first == "font-size") {
+            found_raw = true;
+        }
+        for (const style::ComputedValue& value : typed) {
+            found_registered = found_registered || value.id == style::property_id(entry.first);
+        }
+    }
+    check(found_raw, "the ordinary text delta still carries the raw entry");
+    check(found_registered, "the text delta and typed delta name the same registered properties");
+}
+
+void test_typed_defaults_raw_writes_and_erases() {
+    const style::PropertyRegistry registry;
+    style::TypedTables tables;
+    const auto flex = style::parse_typed_value(style::PropertyId::Display, "flex", tables);
+    const auto inline_kw = style::parse_typed_value(style::PropertyId::Display, "inline", tables);
+    const auto auto_width = style::parse_typed_value(style::PropertyId::Width, "auto", tables);
+    if (!flex || !inline_kw || !auto_width) {
+        check(false, "the keyword fixtures parse");
+        return;
+    }
+    style::ComputedStyle style = registry.initial_style();
+    style.set_typed(style::PropertyId::Display, *inline_kw, "inline");
+    check(style.delta().empty() && style.typed_delta().empty(),
+          "a typed write equal to the default stores neither text nor typed entry");
+    check(!style.find_typed(style::PropertyId::Display),
+          "the dropped default has no typed delta entry");
+    style.set_typed(style::PropertyId::Width, *auto_width, "auto");
+    check(style.delta().empty() && style.typed_delta().empty(),
+          "a typed dimension equal to the default is dropped too");
+
+    style.set_typed(style::PropertyId::Display, *flex, "flex");
+    check(style.find_typed(style::PropertyId::Display) &&
+              *style.find_typed(style::PropertyId::Display) == *flex,
+          "a differing typed value is stored");
+    style.set("display", "flex");
+    check(style.find_normalized("display") != nullptr &&
+              *style.find_normalized("display") == "flex",
+          "a raw write over a typed entry keeps the text");
+    check(!style.find_typed(style::PropertyId::Display),
+          "a raw write clears the typed entry for that property");
+    check(style.typed_delta().empty(), "the typed delta is empty after a raw overwrite");
+
+    const auto forty = style::parse_typed_value(style::PropertyId::Width, "44px", tables);
+    if (!forty) {
+        check(false, "the width fixture parses");
+        return;
+    }
+    style.set_typed(style::PropertyId::Display, *flex, "flex");
+    style.set_typed(style::PropertyId::Width, *forty, "44px");
+    check(style.typed_delta().size() == 2, "two typed entries are held");
+    style.erase("display");
+    check(!style.find_typed(style::PropertyId::Display), "erase drops the typed entry");
+    check(style.typed_delta().size() == 1, "the other typed entry survives an erase");
+    style.erase_all({"display", "width"});
+    check(style.typed_delta().empty(), "erase_all drops typed entries too");
+    check_value(style, "display", "inline", "erase_all restores the default text view");
+}
+
+void test_typed_copy_on_write_and_merge() {
+    style::TypedTables tables;
+    const auto ten = style::parse_typed_value(style::PropertyId::Width, "10px", tables);
+    const auto twenty = style::parse_typed_value(style::PropertyId::Width, "20px", tables);
+    if (!ten || !twenty) {
+        check(false, "the width fixtures parse");
+        return;
+    }
+    style::ComputedStyle original;
+    original.set_typed(style::PropertyId::Width, *ten, "10px");
+    style::ComputedStyle copy = original;
+    check(copy.same_entries(original) && copy.find_typed(style::PropertyId::Width) == ten,
+          "a copy shares the typed storage");
+    copy.set_typed(style::PropertyId::Width, *twenty, "20px");
+    check(!copy.same_entries(original), "a typed write clones shared storage");
+    check(original.find_typed(style::PropertyId::Width) == ten,
+          "the original keeps its typed value");
+    check(copy.find_typed(style::PropertyId::Width) == twenty,
+          "the clone holds the new typed value");
+
+    const auto height_twenty = style::parse_typed_value(style::PropertyId::Height, "20px", tables);
+    if (!height_twenty) {
+        check(false, "the height fixture parses");
+        return;
+    }
+    style::ComputedStyle reserved = original;
+    reserved.reserve_for_set(2);
+    reserved.set_typed(style::PropertyId::Height, *height_twenty, "20px");
+    check(original.find_typed(style::PropertyId::Height) == std::nullopt,
+          "reserving a clone leaves the original's typed delta alone");
+    check(reserved.find_typed(style::PropertyId::Width) == ten &&
+              reserved.find_typed(style::PropertyId::Height) == height_twenty,
+          "reserve_for_set keeps the typed entries");
+
+    style::ComputedStyle::Entries defaults{{"column-gap", "normal"}, {"width", "99px"}};
+    reserved.merge_missing(defaults);
+    check_value(reserved, "column-gap", "normal", "merge_missing adds the missing text default");
+    check_value(reserved, "width", "10px", "merge_missing keeps an existing value");
+    check(reserved.find_typed(style::PropertyId::Width) == ten &&
+              reserved.find_typed(style::PropertyId::Height) == height_twenty,
+          "merge_missing keeps the typed delta");
+}
+
+void test_typed_inheritance() {
+    style::TypedTables tables;
+    const auto red = style::parse_typed_value(style::PropertyId::Color, "red", tables);
+    if (!red) {
+        check(false, "the colour fixture parses");
+        return;
+    }
+    style::ComputedStyle parent;
+    parent.set_typed(style::PropertyId::Color, *red, "red");
+    style::CascadeTable empty;
+    const style::ComputedStyle child = style::compute_style(&parent, empty);
+    check_value(child, "color", "red", "an inherited property keeps its text");
+    check(child.find_typed(style::PropertyId::Color) == red,
+          "an inherited property keeps its typed delta entry");
+
+    style::CascadeTable inherit;
+    inherit.add(style::CascadeDeclaration{"color", "inherit", false, style::Origin::Author, {}, 1});
+    const style::ComputedStyle explicit_child = style::compute_style(&parent, inherit);
+    check(explicit_child.find_typed(style::PropertyId::Color) == red,
+          "`inherit` carries the typed delta entry too");
+}
+
+void test_typed_equality_and_interner() {
+    style::TypedTables tables;
+    const auto ten = style::parse_typed_value(style::PropertyId::Width, "10px", tables);
+    if (!ten) {
+        check(false, "the width fixture parses");
+        return;
+    }
+    style::ComputedStyle typed_a;
+    typed_a.set_typed(style::PropertyId::Width, *ten, "10px");
+    style::ComputedStyle typed_b;
+    typed_b.set_typed(style::PropertyId::Width, *ten, "10px");
+    style::ComputedStyle raw;
+    raw.set("width", "10px");
+    check(typed_a.equals(typed_b), "equal typed styles compare equal");
+    check(!typed_a.equals(raw), "a typed entry and a raw entry with the same text are not equal");
+
+    style::StyleInterner interner;
+    style::ComputedStyle interned_a = interner.intern(typed_a);
+    style::ComputedStyle interned_b = interner.intern(typed_b);
+    style::ComputedStyle interned_raw = interner.intern(raw);
+    check(interned_a.same_entries(interned_b), "interner merges equal typed styles");
+    check(!interned_a.same_entries(interned_raw),
+          "interner does not merge a typed style with a raw one of the same text");
+    check(interner.intern(typed_a).same_entries(interned_a),
+          "interning a typed style again is a no-op");
+    check(!interner.intern(style::ComputedStyle{}).same_entries(interned_a),
+          "an empty style stays distinct from a typed one");
+}
+
 } // namespace
 
 int main() {
@@ -254,6 +449,11 @@ int main() {
     test_copy_on_write_with_defaults();
     test_ids_are_stable();
     test_bare_style_holds_everything();
+    test_typed_delta_round_trip();
+    test_typed_defaults_raw_writes_and_erases();
+    test_typed_copy_on_write_and_merge();
+    test_typed_inheritance();
+    test_typed_equality_and_interner();
     if (failures != 0) {
         tessera::testing::err() << "style_delta: " << failures << " failure(s)\n";
         return 1;

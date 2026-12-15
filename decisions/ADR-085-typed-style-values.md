@@ -278,6 +278,17 @@ re-examined before starting, as the notes above required:
 first read, dropped with the other derived values on a write) makes `find(PropertyId)` one array read instead of a
 binary search over name strings, with no change to the entries or the API. Pinned guibench, 3,000 rows, UI-thread
 ms: filter 3.19 to 3.12, sort 3.31 to 3.25, idle 0.68 to 0.67 (about 2%, the ceiling this section predicted).
+
+- **Slice 2, typed delta storage (done, 2026-12-15).** `ComputedStyle::Storage` now carries the typed
+  delta as a `PropertyId`-sorted `std::vector<ComputedValue>` behind the existing text API
+  (`find`, `delta()`, `properties()`, `Entries` stay source-compatible). `set_typed(PropertyId,
+  ComputedValue, text)` writes a typed entry alongside the text that `find` returns; a raw write
+  clears the typed entry for that property; writing the default drops both. `find_typed(PropertyId)`
+  and `typed_delta()` read the typed entries; raw/unsettled values (holes, relative units,
+  aggregates, unregistered/custom names) simply have no typed entry, so the text fallback keeps
+  working. Copy-on-write, the interner hash/equality, `equals`, `erase`, `erase_all`, `merge_missing`
+  and inherited-property copies carry the typed entries. Tests: `style_delta`. The text projection
+  remains until the consumer slices (#1807 slices 4-7) migrate and delete it.
 With the paint-side fixes in [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md) the
 string-keyed reads left in the profile are each under 1%, which is the evidence for keeping the storage as it is.
 
