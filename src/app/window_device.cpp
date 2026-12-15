@@ -185,9 +185,23 @@ double WindowDevice::next_wait_seconds() {
         loop_ != nullptr ? loop_->next_timer_wait_seconds() : runtime::kNoDeadline;
     const double wait = pacer_wait < timer_wait ? pacer_wait : timer_wait;
     if (!(wait > 0.0)) {
-        // A due present or a due timer asks for 0, so the caller re-iterates immediately instead of
-        // sleeping past the work.
-        return 0.0;
+        // A pacer due by itself is not frame work: `render_now` stays true forever once the
+        // pacer goes uncapped (or a capped one passes its deadline without another present),
+        // so a settled group would spin here instead of parking. Only a timer due (its work
+        // is real) or a frame the loop actually wants keeps the zero; the settled case falls
+        // through to the clamp, like the single-window driver does in `idle_wait_seconds`.
+        // `should_render()` is the same settled judgement the next pump will read before it
+        // ticks - and taking it costs no tick, so `pump_windows_once` still owns the one it
+        // hands to the windows. (The group always runs render-on-demand: no app-driver caller
+        // ever calls `set_continuous`, so `should_render()` is the complete judgement here.)
+        // The ActivityGuard poll below still applies when guards are held. A timer due still
+        // asks for 0 even when settled - its callback may re-arm frame work.
+        const bool window_wants_frame = loop_ == nullptr || loop_->should_render();
+        if (!(timer_wait <= 0.0 || window_wants_frame)) {
+            // Fall through to the clamp below.
+        } else {
+            return 0.0;
+        }
     }
     // An uncapped pacer has no future deadline and a loop with no timer has none either, so a
     // settled app would otherwise park forever. The clamp is the same one `idle_policy.hpp` applies

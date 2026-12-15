@@ -255,6 +255,33 @@ void test_a_window_less_group_parks() {
     expect(stopped.presented == 0, "the stopped run presented nothing");
 }
 
+// A settled group must park like a window-less one, not spin on the pacer: with the default
+// uncapped pacer `ready()` answers "render now" forever, and before this slice
+// `next_wait_seconds()` turned that into 0 even when the loop wanted no frame, so `run_windows`
+// re-iterated without parking. Arming then draining the loop's own render request reproduces the
+// settled state a post-pump group is in (the tick consumed the request, nothing re-armed it),
+// observable without a window: the loop's own judgement says no frame is due while the pacer
+// still says "render now". Fails before the fix (`next_wait_seconds()` returns 0), passes after.
+void test_a_settled_group_parks_with_no_frame_due() {
+    WindowDevice group(device_options());
+    if (!group.available()) {
+        tessera::testing::out() << "app_window_tray: skipped (no usable device)\n";
+        return;
+    }
+    group.loop().mark_render_dirty();
+    group.loop().request_frame();
+    expect(group.loop().should_render(), "the armed loop wants a frame before the pump");
+    const tessera::runtime::RuntimeTick tick = group.loop().tick();
+    expect(tick.should_render, "the pump tick carries the render request");
+    expect(!group.loop().should_render(), "the tick consumed the request: the loop is settled");
+    // The loop is settled and the pacer is still "due" (nothing presented), yet the group must
+    // park instead of spinning. This is the regression the group-spin fix pins: with no window
+    // attached, no window could consume the tick, so the sequence above reproduces the loop
+    // state a post-present `pump_windows_once` leaves, without needing a surface.
+    const double wait = group.next_wait_seconds();
+    expect(wait > 0.0, "a settled group parks instead of spinning on the pacer");
+}
+
 void test_a_worker_completion_wakes_a_parked_window_less_group() {
     // Issue #842 on the tray path: an idle group with no timer parks at the idle clamp (250 ms).
     // A worker's completion has to end that park, or every async result in a tray app is late.
@@ -368,6 +395,7 @@ int main() {
     test_showing_the_window_paints_it();
     test_hiding_again_stops_presenting();
     test_a_window_less_group_parks();
+    test_a_settled_group_parks_with_no_frame_due();
     test_a_worker_completion_wakes_a_parked_window_less_group();
     test_a_single_window_host_drains_an_attached_completion_queue();
     test_a_host_destroyed_while_attached_leaves_the_queue_safe();
