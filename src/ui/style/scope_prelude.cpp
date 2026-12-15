@@ -25,6 +25,9 @@ bool parse_scope_prelude(std::string_view prelude, ScopeRegion& region) {
     // temporary would leave `text` dangling before the first group is read. The same applies to the
     // two re-trims below, which is why they assign to `owned` first.
     std::string owned = trim(prelude);
+    if (owned.empty()) {
+        return true; // prelude-less `@scope { }`: the whole sheet is the scope
+    }
     std::string_view text = owned;
     const auto take_group = [&text, &owned](SelectorList& out) {
         if (text.empty() || text.front() != '(') {

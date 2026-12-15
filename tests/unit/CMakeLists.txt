@@ -2266,6 +2266,14 @@ target_link_libraries(css_import_tests PRIVATE tessera_style)
 
 add_test(NAME css_import COMMAND css_import_tests)
 
+# `:scope` and the prelude-less `@scope { }` (ADR-141 section 2, issue #1805).
+add_executable(scope_pseudo_tests
+    scope_pseudo_tests.cpp)
+
+target_link_libraries(scope_pseudo_tests PRIVATE tessera_style)
+
+add_test(NAME scope_pseudo COMMAND scope_pseudo_tests)
+
 add_executable(color_tests
     color_tests.cpp)
 

@@ -286,6 +286,11 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
     if (pseudo.name == "root") {
         return node.parent == nullptr;
     }
+    if (pseudo.name == "scope") {
+        // Inside `@scope (<start>)` the cascade rewrites `:scope` to `:is(<start>)` before a rule
+        // reaches the index (`resolve_scope_pseudo`); what is left is the implicit scope.
+        return node.scope_root || node.parent == nullptr;
+    }
     if (pseudo.name == "empty") {
         return node.children().empty() && !node.has_text;
     }
