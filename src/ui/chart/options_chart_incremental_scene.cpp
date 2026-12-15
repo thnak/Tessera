@@ -9,6 +9,7 @@
 #include "tessera/ui/chart/chart_shape.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -156,7 +157,7 @@ bool append_bars_into_scene(OptionsChartScene& scene, const ChartSpec& spec,
     }
     std::size_t expect_shapes = 0;
     for (const std::uint64_t w : has_rect_words) {
-        expect_shapes += static_cast<std::size_t>(__builtin_popcountll(w));
+        expect_shapes += static_cast<std::size_t>(std::popcount(w));
     }
     if (expect_shapes == 0 || shapes_tail + expect_shapes != scene.shapes.size()) {
         return false;

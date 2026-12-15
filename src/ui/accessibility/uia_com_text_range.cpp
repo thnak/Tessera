@@ -228,7 +228,7 @@ HRESULT STDMETHODCALLTYPE UiaComTextRange::GetText(int max_length, BSTR* out) {
         const std::int32_t start = std::clamp(start_, 0, length);
         std::int32_t end = std::clamp(end_, start, length);
         if (max_length >= 0) {
-            end = std::min(end, start + max_length);
+            end = (std::min)(end, start + max_length);
         }
         result.assign(uia_text_slice(text, start, end));
         return S_OK;
