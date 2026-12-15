@@ -32,8 +32,7 @@ public:
         }
     }
 
-    // Import nesting budget: a chain deeper than this is `TESSERA_CSS_IMPORT_TOO_DEEP`, so a long
-    // acyclic chain cannot exhaust the stack either.
+    // A chain deeper than this is `TESSERA_CSS_IMPORT_TOO_DEEP`.
     static constexpr std::size_t kMaxImportDepth = 16;
 
     [[nodiscard]] std::uint64_t import_hash() const {
@@ -72,8 +71,7 @@ private:
     std::vector<ContainerQuery> containers_;
     std::vector<ScopeRegion> scopes_;
     const PrepareOptions* options_ = nullptr;
-    // Canonical ids of the files being inlined right now (the chain), and of every file inlined so
-    // far (the once-only rule).
+    // The files being inlined now (the chain) and every file inlined so far (the once-only rule).
     std::vector<std::string> import_stack_;
     std::vector<std::string> inlined_;
     std::uint64_t import_hash_ = 0;
@@ -318,9 +316,15 @@ void Preparer::scope_at_rule(const AtRule& source, std::uint32_t layer, int dept
         diagnose(source, "scope", "invalid @scope prelude; expected `(<start>) [to (<end>)]`");
         return;
     }
-    scopes_.push_back(std::move(region));
+    // Prelude-less `@scope { }`: the scope is the whole sheet, so the block is transparent.
+    const bool whole_sheet = region.start.selectors.empty();
+    if (!whole_sheet) {
+        scopes_.push_back(std::move(region));
+    }
     rules(parse_stylesheet(source.block), layer, depth + 1);
-    scopes_.pop_back();
+    if (!whole_sheet) {
+        scopes_.pop_back();
+    }
 }
 
 void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {

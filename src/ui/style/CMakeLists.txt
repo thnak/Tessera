@@ -89,6 +89,9 @@ add_library(tessera_style STATIC
     prepared_stylesheet.cpp
     css_import.cpp
     scope_prelude.cpp
+    scope_resolve.cpp
+    compiled_stylesheet_attached.cpp
+    scene_style_attach.cpp
     style_environment.cpp
     window_environment.cpp
     var_color.cpp
