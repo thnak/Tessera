@@ -40,7 +40,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
     // A computed style holds the table it was built on; never extend a table in use. The old table
     // stays alive through those styles, and remapping below rebuilds this sheet's indices in the
     // fresh copy.
-    if (!typed_tables_.unique()) {
+    if (typed_tables_.use_count() != 1) {
         typed_tables_ = std::make_shared<TypedTables>(*typed_tables_);
     }
 
