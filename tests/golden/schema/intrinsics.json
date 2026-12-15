@@ -733,6 +733,67 @@
       "target": "Image"
     },
     {
+      "attrs": [
+        {
+          "kind": "rename",
+          "name": "poster",
+          "note": "the poster image: a project-relative asset path like `Image src`",
+          "rename": "src"
+        },
+        {
+          "kind": "keep",
+          "name": "src",
+          "note": "the declared media source, kept for the future decoder; not fetched in V1"
+        },
+        {
+          "kind": "toStyle",
+          "name": "width",
+          "note": "a number or numeric string is dp; with `style.width` it is TESSERA_JSX_PROP_CONFLICT",
+          "rename": "width"
+        },
+        {
+          "kind": "toStyle",
+          "name": "height",
+          "note": "a number or numeric string is dp; with `style.height` it is TESSERA_JSX_PROP_CONFLICT",
+          "rename": "height"
+        },
+        {
+          "kind": "dropWithPosterWarning",
+          "name": "autoplay",
+          "note": "no playback in V1: the poster paints, nothing plays"
+        },
+        {
+          "kind": "dropWithPosterWarning",
+          "name": "controls",
+          "note": "no playback in V1: the poster paints, nothing plays"
+        },
+        {
+          "kind": "dropWithPosterWarning",
+          "name": "loop",
+          "note": "no playback in V1: the poster paints, nothing plays"
+        },
+        {
+          "kind": "dropWithPosterWarning",
+          "name": "muted",
+          "note": "no playback in V1: the poster paints, nothing plays"
+        },
+        {
+          "kind": "dropWithPosterWarning",
+          "name": "playsInline",
+          "note": "no playback in V1: the poster paints, nothing plays"
+        },
+        {
+          "kind": "reject",
+          "name": "preload",
+          "suggestion": "no V1 meaning"
+        }
+      ],
+      "note": "poster-only: the poster paints as an `Image`; playback waits for the media ADR (#1158)",
+      "status": "mapped",
+      "tag": "video",
+      "target": "Image"
+    },
+    {
       "note": "inline span; injects text-decoration-line: underline",
       "status": "mapped",
       "tag": "u",
@@ -1785,12 +1846,6 @@
       "issue": 1158,
       "status": "planned",
       "tag": "canvas"
-    },
-    {
-      "alternative": "`CustomElement`",
-      "issue": 1158,
-      "status": "planned",
-      "tag": "video"
     },
     {
       "alternative": "`CustomElement`",

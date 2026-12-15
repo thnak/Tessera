@@ -179,6 +179,138 @@ bool lower_button_type(NodeState& state, const ElementInfo& element,
 
 } // namespace
 
+// `<video>` poster-only (html-aliases.md section 3.9, #1158): the element resolves to `Image` and
+// this hook owns the attributes the `Image` table does not. `poster` becomes the `Image src`,
+// the declared media `src` is kept verbatim for the future decoder, `width`/`height` become
+// `style` lengths (a number or numeric string is dp, like `img`), and the playback attributes
+// warn `TESSERA_JSX_VIDEO_POSTER_ONLY` once per element and drop. Returns nullopt when the
+// attribute is not a video rewrite, true or false when it was handled.
+namespace video_poster {
+
+constexpr std::string_view kVideoPosterOnlyCode = "TESSERA_JSX_VIDEO_POSTER_ONLY";
+
+void note_video_poster_only(NodeState& state, jsx::Span span) {
+    for (const jsx::Diagnostic& seen : state.warnings) {
+        if (seen.code == kVideoPosterOnlyCode && seen.span.span.offset == span.offset) {
+            return; // one warning per `<video>` element, however many playback attributes it has
+        }
+    }
+    state.warnings.push_back(jsx::Diagnostic{
+        kVideoPosterOnlyCode, jsx::Severity::Warning,
+        "`<video>` is poster-only in V1: the poster paints as an `Image`, nothing plays (#1158)",
+        state.context.source_map.resolve(span),
+        "keep `poster` for the still; playback waits for the media ADR", std::nullopt,
+        std::string(state.context.file)});
+}
+
+bool lower_video_length(NodeState& state, const ElementInfo& element,
+                        const jsx::JsxAttribute& attribute, std::string_view style_name,
+                        ir::Node& node) {
+    std::optional<std::string> text;
+    if (attribute.kind == jsx::JsxAttrKind::String) {
+        text = attribute.string_value;
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::Number) {
+        text = px_text(attribute.expr->number);
+        if (!text) {
+            fail_node(state, "TESSERA_IR_LITERAL", "the style number is not finite",
+                      attribute.span);
+            return false;
+        }
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::String) {
+        text = attribute.expr->text;
+    }
+    if (!text) {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + attribute.name + "` on `<video>` takes a number or a string",
+                  attribute.span, "write `width={320}` or `width=\"320\"`");
+        return false;
+    }
+    // A `style` entry of the same key wins (html-aliases.md section 3.4 `TESSERA_JSX_PROP_CONFLICT`
+    // rule); like `img`, the attribute form is the error, so an author moves it into `style`.
+    if (const auto existing = node.style.find(std::string(style_name));
+        existing != node.style.end()) {
+        fail_node(state, "TESSERA_JSX_PROP_CONFLICT",
+                  "`" + attribute.name + "` on `<video>` conflicts with `style." +
+                      std::string(style_name) + "`",
+                  attribute.span, "keep one: `style={{ " + std::string(style_name) + ": ... }}`");
+        return false;
+    }
+    node.style[std::string(style_name)] = ir::make_literal(std::move(*text) + "px");
+    static_cast<void>(element);
+    return true;
+}
+
+std::optional<bool> lower_video_attribute(NodeState& state, const ElementInfo& element,
+                                          const jsx::JsxAttribute& attribute, ir::Node& node,
+                                          jsx::Span tag_span) {
+    if (attribute.name == "poster") {
+        if (attribute.kind != jsx::JsxAttrKind::String || attribute.string_value.empty()) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "`poster` on `<video>` takes a non-empty string literal", attribute.span,
+                      "write `poster=\"thumbnails/hero.png\"` like an `Image src`");
+            return false;
+        }
+        node.props["src"] = ir::make_literal(attribute.string_value);
+        return true;
+    }
+    if (attribute.name == "src") {
+        if (attribute.kind == jsx::JsxAttrKind::String) {
+            node.props["src"] = ir::make_literal(attribute.string_value);
+            return true;
+        }
+        if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr) {
+            ir::ExprPtr lowered = lower_node_expression(state, *attribute.expr);
+            if (!lowered) {
+                return false;
+            }
+            node.props["src"] = std::move(lowered);
+            return true;
+        }
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  "`src` on `<video>` takes the declared media source", attribute.span,
+                  "write `src=\"clips/hero.mp4\"`; it is kept for the future decoder");
+        return false;
+    }
+    if (attribute.name == "width" || attribute.name == "height") {
+        return lower_video_length(state, element, attribute, attribute.name, node);
+    }
+    if (attribute.name == "autoplay" || attribute.name == "controls" || attribute.name == "loop" ||
+        attribute.name == "muted" || attribute.name == "playsInline") {
+        note_video_poster_only(state, tag_span);
+        return true;
+    }
+    if (attribute.name == "preload") {
+        fail_node(state, "TESSERA_JSX_SUBSET_HTML_ATTR", "`preload` on `<video>` has no V1 meaning",
+                  attribute.span, "drop it: nothing buffers before the decoder lands");
+        return false;
+    }
+    return std::nullopt;
+}
+
+} // namespace video_poster
+
+using video_poster::lower_video_attribute;
+
+// `<video>` poster-only (html-aliases.md section 3.9, #1158): the `Image` target takes no
+// children, so any child — `<source>`, `<track>`, anything — is rejected with the poster-only
+// code and a hint to put the still on `poster`, never the generic no-children error (a
+// `<source>` would otherwise read as a typo instead of a media-engine future). Multi-source
+// selection waits for the `SourceSelectionPolicy` phase.
+bool reject_video_children(NodeState& state, const ElementInfo& element,
+                           const std::vector<ChildItem>& items) {
+    if (element.alias_tag != "video" || items.empty()) {
+        return false;
+    }
+    fail_node(state, "TESSERA_JSX_VIDEO_POSTER_ONLY",
+              "`<video>` takes no children in V1: put the still on `poster`",
+              items.front().node->span,
+              "write `<video poster=\"thumbnails/hero.png\" ... />`; `<source>` selection waits "
+              "for the media engine");
+    return true;
+}
+
 // #1210: the browser popover attribute family (`popover`, `popovertarget`,
 // `popovertargetaction`, `showPopover`, `hidePopover`, `togglePopover`) names top-layer behavior
 // Tessera does not have; the library `Popover`/`Menu` components over `<Overlay>` are the mapping.
@@ -209,9 +341,17 @@ bool reject_popover_family_attribute(NodeState& state, const jsx::JsxAttribute& 
 // once. Returns nullopt when the attribute is not such a rewrite, true or false when it was
 // handled.
 std::optional<bool> lower_alias_attribute(NodeState& state, const ElementInfo& element,
-                                          const jsx::JsxAttribute& attribute, ir::Node& node) {
+                                          const jsx::JsxAttribute& attribute, ir::Node& node,
+                                          jsx::Span tag_span) {
     if (reject_popover_family_attribute(state, attribute)) {
         return false;
+    }
+    if (!element.alias_tag.empty() && element.alias_tag == "video") {
+        if (std::optional<bool> video =
+                lower_video_attribute(state, element, attribute, node, tag_span);
+            video) {
+            return video;
+        }
     }
     if (element.alias_tag.empty()) {
         return std::nullopt;

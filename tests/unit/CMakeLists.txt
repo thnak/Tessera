@@ -3629,6 +3629,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_video_poster_tests
+    lowering_video_poster_tests.cpp)
+
+target_link_libraries(lowering_video_poster_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_video_poster COMMAND lowering_video_poster_tests)
+
 add_executable(lowering_canvas_tests
     lowering_canvas_tests.cpp)
 
