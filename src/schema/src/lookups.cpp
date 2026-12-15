@@ -115,6 +115,8 @@ std::string_view to_string(AliasAttrKind kind) {
         return "toStyle";
     case AliasAttrKind::ValueMap:
         return "valueMap";
+    case AliasAttrKind::DropWithPosterWarning:
+        return "dropWithPosterWarning";
     }
     return "keep";
 }
