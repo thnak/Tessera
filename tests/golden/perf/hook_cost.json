@@ -3,7 +3,7 @@
   "note": "Hook cost ledger (issue #1559; docs/design/hook-cost-ledger.md). Checked by scripts/check_hook_cost.py: --coverage (no build) requires a row here for every hook the front end accepts, so a new hook cannot land without a declared cost or a written reason it has none yet; --check runs tests/benchmarks/memory/hook_cost_probe and compares. A probe is a component that adds exactly one hook and the one binding that reads it to the baseline `Plain` (no hook). bytes = sizeof(generated base) minus the baseline; allocs = operator new calls of constructing and building it minus the baseline. Two-sided like memory_budget.json: a rise fails, and so does a fall that left the pin stale (lower it with --update, which refuses to raise a pin). GCC 15 x86-64 Release (libstdc++); sizeof depends on the standard library, so the CTest is not registered on Apple (libc++).",
   "baseline": {
     "probe": "Plain",
-    "bytes": 96,
+    "bytes": 104,
     "allocs": 8
   },
   "probes": {

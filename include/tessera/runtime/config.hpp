@@ -101,6 +101,11 @@ struct RuntimeConfig {
     // default: only frames with a partial plan go through it. Off paints every frame straight into
     // the image, the switch for tracing the direct path. Last in the struct.
     FrameTargetMode frame_target = FrameTargetMode::Hybrid;
+    // Element-transitions-v1 section 3.6 and 10 (ADR-139): the exit lifetime cap and the exiting
+    // count per presence. Last in the struct so positional aggregate initialization of the older
+    // fields keeps its meaning.
+    std::uint32_t presence_exit_timeout_ms = 1000;
+    std::uint32_t presence_max_exiting = 32;
 
     [[nodiscard]] bool operator==(const RuntimeConfig&) const = default;
 };

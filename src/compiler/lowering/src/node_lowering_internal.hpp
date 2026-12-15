@@ -66,6 +66,8 @@ struct NodeState {
     // Issue #1140 item 1: while the widget of a synthesized Field is lowered, its form attributes
     // (`name`/`required`/`pattern`) are dropped instead of rejected -- they ride the Field props.
     bool native_field_widget = false;
+    // ADR-139: depth inside an `AnimatePresence` wrapper; a nested one is rejected.
+    unsigned presence_depth = 0;
 };
 
 // Issue #1209: reports TESSERA_JSX_HTML_DOCUMENT_TAG once per element when `element` is a document
@@ -267,6 +269,9 @@ struct ChildItem {
     // entry index expression.
     std::string slot_name = {};
     const jsx::Expr* slot_index = nullptr;
+    // ADR-139: the enclosing `<AnimatePresence>` options applied when this item becomes a
+    // conditional or keyed-loop node.
+    std::optional<ir::Presence> presence = {};
 };
 
 [[nodiscard]] bool is_run_item(const ChildItem& item);
@@ -274,6 +279,14 @@ struct ChildItem {
 [[nodiscard]] bool is_passthrough_element(const jsx::JsxNode& element);
 [[nodiscard]] bool flatten_children(NodeState& state, const jsx::JsxNode& parent,
                                     std::vector<ChildItem>& items, bool reject_fragments);
+// ADR-139: `<AnimatePresence>` is a compiler-recognized wrapper with no node
+// (presence_lowering.cpp).
+[[nodiscard]] bool is_presence_wrapper(const jsx::JsxNode& element);
+[[nodiscard]] bool flatten_presence_children(NodeState& state, const jsx::JsxNode& element,
+                                             std::vector<ChildItem>& items, bool reject_fragments);
+// A returned `<AnimatePresence>` root lowers to the multi-root Fragment it wraps.
+[[nodiscard]] std::optional<ir::Node> lower_presence_root(NodeState& state,
+                                                          const jsx::JsxNode& element);
 [[nodiscard]] jsx::Span run_span(const std::vector<const ChildItem*>& run);
 // One run as an IR expression: a literal string, or a template when an expression part exists.
 [[nodiscard]] ir::ExprPtr build_run(NodeState& state, const std::vector<const ChildItem*>& run,

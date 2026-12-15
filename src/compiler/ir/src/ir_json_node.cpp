@@ -348,6 +348,19 @@ JsonValue to_json(const Node& node) {
         loop.set("source", expr_to_json(node.loop->source.get()));
         json.set("loop", std::move(loop));
     }
+    if (node.presence) {
+        // ADR-139: absent on every node not inside `AnimatePresence`, so a module without one
+        // writes the bytes it wrote before. `wait` is written only when true (`mode="sync"` keeps
+        // the documented `{layout, initial}` pair).
+        JsonValue presence = JsonValue::object();
+        presence.set("layout", JsonValue::string(
+                                   node.presence->layout == PresenceLayout::Pop ? "pop" : "keep"));
+        presence.set("initial", JsonValue::boolean(node.presence->initial));
+        if (node.presence->wait) {
+            presence.set("wait", JsonValue::boolean(true));
+        }
+        json.set("presence", std::move(presence));
+    }
     if (node.fallback) {
         json.set("fallback", to_json(*node.fallback));
     }

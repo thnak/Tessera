@@ -354,8 +354,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     }
     const jsx::JsxNode& returned = *context.component.returned;
     // ADR-066 item 1: a `StrictMode`/`Profiler` root is a pass-through wrapper, so the component
-    // returns its single child instead. More than one child has no single root, which is the same
-    // rule a fragment root gets.
+    // returns its single child instead (a multi-child wrapper has the fragment-root rule).
     const jsx::JsxNode* root_element = &returned;
     while (internal::is_passthrough_element(*root_element)) {
         internal::note_document_tag(state, *root_element);
@@ -371,7 +370,12 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
         root_element = root_element->children.front().get();
     }
     std::optional<ir::Node> root;
-    if (root_element->kind == jsx::JsxKind::Fragment) {
+    if (internal::is_presence_wrapper(*root_element)) {
+        root = internal::lower_presence_root(state, *root_element);
+        if (!root) {
+            return std::unexpected(single_error(*state.error));
+        }
+    } else if (root_element->kind == jsx::JsxKind::Fragment) {
         // ADR-133: a returned fragment is a multi-root component. Its roots follow the View child
         // rules (text runs become Text nodes, conditionals and lists stay in place, a nested
         // fragment splices), and an instance places them in the caller's parent, unwrapped.

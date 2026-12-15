@@ -64,7 +64,7 @@ void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
 }
 
 bool list_parks_rows(const ListTemplate& list) {
-    return !list.is_virtual && !list_is_windowed(list);
+    return !list.is_virtual && !list_is_windowed(list) && !list.presence;
 }
 
 void emit_item_revive(CppWriter& writer, const ListTemplate& list,

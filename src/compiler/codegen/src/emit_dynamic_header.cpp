@@ -111,11 +111,26 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
                 writer.line("std::uint64_t branch_" + ordinal + "_hash = 0;");
                 writer.line("bool branch_" + ordinal + "_set = false;");
                 writer.line("bool branch_" + ordinal + "_present = false;");
+                if (child.node != nullptr && child.node->presence.has_value()) {
+                    writer.line("tessera::ui::PresenceSlot branch_" + ordinal + "_presence;");
+                }
             }
             writer.line("// Dynamic child set of `node::" + ordinal_text(group.parent_ordinal) +
                         "` inside this item.");
             writer.line("tessera::ui::Node* group_parent_" + ordinal_text(group.parent_ordinal) +
                         " = nullptr;");
+        }
+        bool item_presence = false;
+        for (const PresenceGroup& group : plan.presence_groups) {
+            if (group.template_ordinal == list.ordinal) {
+                item_presence = true;
+            }
+        }
+        if (item_presence) {
+            writer.line("std::uint64_t presence_exit_seq = 0;");
+        }
+        if (list.presence) {
+            writer.line("tessera::ui::PresenceSlot presence;");
         }
         // Issue #1191: one retained inner-list table per outer item. It lives and dies with this
         // record, exactly like the per-item instance whose slot it fills, so a removed outer key
@@ -152,6 +167,21 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         }
         --writer.indent;
         writer.line("};");
+        if (list.presence) {
+            writer.line("// ADR-139: one exiting row of `node::" + ordinal_text(list.ordinal) +
+                        "` (kept attached/painted while its exit animation runs).");
+            writer.line("struct Exiting_" + ordinal_text(list.ordinal) + " {");
+            ++writer.indent;
+            writer.line("tessera::ui::PresenceSlot slot;");
+            writer.line("std::string key;");
+            writer.line("std::uint64_t hash = 0;");
+            writer.line("bool set = false;");
+            writer.line("Item_" + ordinal_text(list.ordinal) + " item{};");
+            writer.line(
+                "std::unique_ptr<tessera::ui::Node> node; // null while attached to parent");
+            --writer.indent;
+            writer.line("};");
+        }
         if (list_parks_rows(list)) {
             const std::string item = "Item_" + ordinal_text(list.ordinal);
             writer.line(
@@ -191,6 +221,9 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
             writer.line("std::uint64_t branch_" + ordinal + "_hash_ = 0;");
             writer.line("bool branch_" + ordinal + "_set_ = false;");
             writer.line("bool branch_" + ordinal + "_present_ = false;");
+            if (child.node != nullptr && child.node->presence.has_value()) {
+                writer.line("tessera::ui::PresenceSlot branch_" + ordinal + "_presence_;");
+            }
             if (child.lazy) {
                 writer.line("// Built by build_branch_" + ordinal +
                             "() on the first show, not by build().");
@@ -258,6 +291,10 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("std::size_t list_" + ordinal + "_count_ = 0;");
         writer.line("std::uint64_t list_" + ordinal + "_order_hash_ = 0;");
         writer.line("bool list_" + ordinal + "_order_set_ = false;");
+        if (list.presence) {
+            writer.line("// ADR-139: exiting rows of this presence-controlled keyed list.");
+            writer.line("std::vector<Exiting_" + ordinal + "> list_" + ordinal + "_exiting_{};");
+        }
         if (list_parks_rows(list)) {
             writer.line("// Rows the filter removed, kept (unmounted) until their key returns.");
             writer.line("tessera::ui::ParkedRows<Parked_" + ordinal + "> list_" + ordinal +
@@ -287,13 +324,24 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
     if (item_instances || plan.has_lazy_branches()) {
         writer.line("// The owner's lifecycle and scheduler, so an item created later joins them.");
         writer.line("bool mounted_ = false;");
+    }
+    if (item_instances || plan.has_lazy_branches() || plan_has_presence(plan)) {
+        writer.line("// The owner's scheduler, so late items and presence transitions join it.");
         writer.line("tessera::ui::UpdateScheduler* scheduler_ = nullptr;");
+    }
+    if (plan_has_presence(plan)) {
+        writer.line("// ADR-139 monotonic exit order for the presenceMaxExiting cap.");
+        writer.line("std::uint64_t presence_exit_seq_ = 0;");
     }
 }
 
 void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
     writer.line("// Generated dynamic child paths: deterministic child positions and bounded keyed "
                 "lists.");
+    if (plan_has_presence(plan)) {
+        writer.line("// ADR-139 presence state machine: one step per tick / post-style pass.");
+        writer.line("bool tick_presence(double dt, bool style_synced);");
+    }
     for (const DynamicGroup& group : plan.groups) {
         if (!group.in_template()) {
             writer.line("void apply_children_" + ordinal_text(group.parent_ordinal) + "();");
@@ -319,6 +367,11 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("void apply_item_children_" + ordinal_text(group.parent_ordinal) + "(Item_" +
                     ordinal_text(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
                     "& " + owner->item + ", std::size_t tessera_index);");
+        if (plan_has_presence_children(plan, group.parent_ordinal)) {
+            writer.line("bool tick_item_presence_" + ordinal_text(group.parent_ordinal) + "(Item_" +
+                        ordinal_text(owner->ordinal) +
+                        "& tessera_out, double dt, bool style_synced);");
+        }
         if (group.slot_list) {
             // Issue #1191: the retained reconcile for this host's inner list, called from the
             // host's per-item walk at the List entry.
@@ -405,93 +458,6 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
     }
     emit_stage_declarations(writer, plan);
     emit_flow_figure_declarations(writer, plan);
-}
-
-void emit_dynamic_helpers(CppWriter& writer, const DynamicPlan& plan) {
-    if (plan.groups.empty() && plan.lists.empty()) {
-        return;
-    }
-    writer.open("namespace");
-    if (plan.has_lists) {
-        // Item node ids: the template's pre-order ids offset by the item index, so one template
-        // producing many instances keeps every generated NodeId unique (damage tracking and
-        // automation key on it). One past the last pre-order id is the stride.
-        writer.line("// Item nodes of a list template use `template id + item index * "
-                    "kItemIdStride`.");
-        writer.line("constexpr std::uint64_t kItemIdStride = " +
-                    std::to_string(plan.max_ordinal + 1) + "ull;");
-        bool has_slot_lists = false;
-        for (const ListTemplate& list : plan.lists) {
-            has_slot_lists = has_slot_lists || !list.slot_lists.empty();
-        }
-        if (has_slot_lists) {
-            // Issue #1191: a retained inner row's id is `uiId + node_id_base_ + outer_slot *
-            // kItemIdStride + inner_slot * kInnerItemIdStride`. Both strides are `max_ordinal + 1`
-            // blocks, but slot counts are unbounded, so the inner multiplier is a wide odd
-            // constant: `outer * stride + inner * wide` is injective in the pair for any slots
-            // that fit a NodeId, where two equal small strides would alias (outer 1, inner 0) with
-            // (outer 0, inner 1). The odd wide factor matches `kNodeIdBaseStride`'s rationale.
-            writer.line("constexpr std::uint64_t kInnerItemIdStride = " +
-                        std::to_string(plan.max_ordinal + 1) + "ull * 0x9E3779B97F4A7C15ull;");
-        }
-        writer.line("");
-    }
-    if (plan.has_conditionals || plan_has_windowed_lists(plan)) {
-        // A conditional branch lives in its ownership slot while detached and in the parent while
-        // attached; `live` is non-null only in the attached state, so a repeated update is a no-op.
-        writer.line("// Attach (or reposition) a conditional branch at its deterministic child "
-                    "position.");
-        writer.line("void attach_child_at(tessera::ui::Node& parent, std::size_t index,");
-        writer.line("                     std::unique_ptr<tessera::ui::Node>& slot,");
-        writer.line("                     tessera::ui::Node*& live) {");
-        ++writer.indent;
-        writer.line("if (live == nullptr) {");
-        ++writer.indent;
-        writer.line("if (!slot) {");
-        ++writer.indent;
-        writer.line("return;");
-        --writer.indent;
-        writer.line("}");
-        writer.line("const std::size_t at =");
-        writer.line("    index < parent.children().size() ? index : parent.children().size();");
-        writer.line("parent.insert_child(at, std::move(slot));");
-        writer.line("live = parent.children()[at].get();");
-        writer.line("return;");
-        --writer.indent;
-        writer.line("}");
-        writer.line(
-            "if (index < parent.children().size() && parent.children()[index].get() == live) {");
-        ++writer.indent;
-        writer.line("return;");
-        --writer.indent;
-        writer.line("}");
-        writer.line("std::unique_ptr<tessera::ui::Node> moved = parent.remove_child(*live);");
-        writer.line("parent.insert_child(index, std::move(moved));");
-        --writer.indent;
-        writer.line("}");
-        writer.line("");
-        writer.line(
-            "// Detach a conditional branch, keeping its subtree alive for a later re-attach.");
-        writer.line("void detach_child(tessera::ui::Node& parent,");
-        writer.line("                  std::unique_ptr<tessera::ui::Node>& slot,");
-        writer.line("                  tessera::ui::Node*& live) {");
-        ++writer.indent;
-        writer.line("if (live == nullptr) {");
-        ++writer.indent;
-        writer.line("return;");
-        --writer.indent;
-        writer.line("}");
-        writer.line("slot = parent.remove_child(*live);");
-        writer.line("live = nullptr;");
-        --writer.indent;
-        writer.line("}");
-        writer.line("");
-    }
-    if (plan_has_windowed_lists(plan)) {
-        emit_window_helper(writer);
-    }
-    writer.close("");
-    writer.line("");
 }
 
 } // namespace tessera::compiler::codegen::internal

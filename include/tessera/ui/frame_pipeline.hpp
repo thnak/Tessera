@@ -248,6 +248,11 @@ public:
     // handlers or async completions is applied before animation, style and layout of that tick.
     // Pass nullptr to uninstall. The scheduler must outlive the pipeline or be uninstalled first.
     void set_update_scheduler(UpdateScheduler* scheduler);
+    // ADR-139: runs the presence state machines after a style pass (their animations have just
+    // started) and flushes a state change. True when a component scheduled an update, so the host
+    // restyles/relayouts and calls again for a state that had no animations. False without a
+    // scheduler or when nothing changed.
+    [[nodiscard]] bool resolve_presence();
     [[nodiscard]] UpdateScheduler* update_scheduler() const {
         return scheduler_;
     }

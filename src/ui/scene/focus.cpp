@@ -20,7 +20,7 @@ void dispatch_focus_event(Node& target, EventType type) {
 }
 
 void collect_focusable(Node& node, std::vector<Node*>& tree_order) {
-    if (!node.rendered()) {
+    if (!node.rendered() || node.presence_exiting()) {
         return;
     }
     if (node.focusable()) {
@@ -108,7 +108,7 @@ std::vector<Node*> tab_order(Node& root, const std::unordered_map<NodeId, NodeId
 
 bool visible_chain(const Node& node) {
     for (const Node* current = &node; current != nullptr; current = current->parent()) {
-        if (!current->rendered()) {
+        if (!current->rendered() || current->presence_exiting()) {
             return false;
         }
     }

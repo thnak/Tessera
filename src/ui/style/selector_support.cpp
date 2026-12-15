@@ -22,6 +22,8 @@ bool is_supported_pseudo_class(std::string_view name) {
            name == "where" ||
            // `:has()` is matched (issue #622), so `@supports selector(:has(a))` answers true.
            name == "has" ||
+           // Element-transitions presence states (ADR-139; element-transitions-v1 section 3.3).
+           name == "entering" || name == "exiting" ||
            // `:host` / `:host(<compound-selector>)` matches the boundary root (ADR-141 section 3).
            name == "host";
 }

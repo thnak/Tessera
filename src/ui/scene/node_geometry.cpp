@@ -276,7 +276,7 @@ rhi::Rect NodeGeometryApi::world_bounds() const {
 }
 
 bool Node::hit_test(float x, float y) const {
-    if (!rendered()) {
+    if (!rendered() || presence_exiting()) {
         return false;
     }
 
@@ -310,7 +310,7 @@ constexpr float kPruneSlack = 0.5f;
 } // namespace
 
 Node* Node::hit_test_deep(float x, float y) {
-    if (!rendered()) {
+    if (!rendered() || presence_exiting()) {
         return nullptr;
     }
     // The one full inversion of the call: the entry node may sit anywhere in the tree, so its point
@@ -378,6 +378,11 @@ bool Node::hit_test_indexed(float x, float y, Node*& hit) {
 }
 
 Node* Node::hit_test_local(float local_x, float local_y) {
+    // An exiting presence node and its whole subtree are not hit-testable (element-transitions-v1
+    // section 3.4): the early return also covers descendants reached through this node.
+    if (presence_exiting()) {
+        return nullptr;
+    }
     // `clip-path` (issue #615) clips the whole subtree, like the paint pass clips the whole
     // rendering: a point outside the shape hits neither this node nor any descendant.
     if (has_clip_shape() && !clip_shape().contains(local_x, local_y)) {

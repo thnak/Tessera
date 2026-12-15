@@ -95,6 +95,7 @@ namespace livelist {
       tessera::ui::ParkedRows<Gate_detail::Parked_5> list_5_parked_;
       // The owner's lifecycle and scheduler, so an item created later joins them.
       bool mounted_ = false;
+      // The owner's scheduler, so late items and presence transitions join it.
       tessera::ui::UpdateScheduler* scheduler_ = nullptr;
     public:
       void build(tessera::ui::Node& parent);

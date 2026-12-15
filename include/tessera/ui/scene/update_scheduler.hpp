@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/ui/presence.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <thread>
@@ -9,6 +11,7 @@
 
 namespace tessera::ui {
 
+class Node;
 class UpdateScheduler;
 
 // One per generated component. A setter marks its ticket; the scheduler runs the component's
@@ -29,6 +32,10 @@ struct UpdateTicket {
     // Deferred work for a quiet scene (ADR-087 slice 6, `mount="idle"`): does ONE unit of it and
     // returns true when it did, so the host calls again. Optional; null costs nothing.
     using IdleFn = bool (*)(void* context);
+    // Presence state-machine step (ADR-139): `dt` advances exit timeouts; `style_synced` is true
+    // for the post-style pass that clears the "awaiting first style" mark and can retire a state
+    // whose animations did not start. Returns true when the component scheduled an update.
+    using PresenceFn = bool (*)(void* context, double dt, bool style_synced);
 
     UpdateFn update = nullptr;
     void* context = nullptr;
@@ -37,6 +44,7 @@ struct UpdateTicket {
     MotionFn motion = nullptr;
     SyncFn sync = nullptr;
     IdleFn idle = nullptr;
+    PresenceFn presence = nullptr;
 
     // Marks the owner dirty. A no-op while detached, so headless tests that call `update()`
     // by hand keep working. UI-thread only (asserted in debug builds).
@@ -123,6 +131,48 @@ public:
     // waiting, so the host polls its input and calls again.
     bool run_idle();
 
+    // Steps every attached presence state machine (ADR-139). The frame pipeline calls it after the
+    // animation tick (animations have finished for this tick) and the host calls the style-synced
+    // form after a style pass (animations for the new states have just started). Returns true when
+    // a state changed and queued its owner; the caller flushes the scheduler.
+    bool tick_presence(double dt, bool style_synced);
+
+    // Runtime-config caps and host facts the generated presence state machine reads.
+    void set_presence_limits(PresenceLimits limits) {
+        presence_limits_ = limits;
+    }
+    [[nodiscard]] PresenceLimits presence_limits() const {
+        return presence_limits_;
+    }
+    void set_skip_animations(bool skip) {
+        skip_animations_ = skip;
+    }
+    [[nodiscard]] bool skip_animations() const {
+        return skip_animations_;
+    }
+    // Whether the subtree rooted at `root` has any running animation in the host's animation
+    // runtime. Installed by AppHost; false (no animations) for a scheduler without a host.
+    using PresenceAnimatingFn = bool (*)(void* context, const Node& root);
+    void set_presence_animating(PresenceAnimatingFn fn, void* context) {
+        presence_animating_ = fn;
+        presence_animating_context_ = context;
+    }
+    [[nodiscard]] bool presence_animating(const Node& root) const {
+        return presence_animating_ != nullptr &&
+               presence_animating_(presence_animating_context_, root);
+    }
+    // Diagnostic sink (`TESSERA_PRESENCE_TIMEOUT`, generated at runtime), installed by AppHost.
+    using DiagnosticFn = void (*)(void* context, const char* code);
+    void set_diagnostic_sink(void* context, DiagnosticFn fn) {
+        diagnostic_context_ = context;
+        diagnostic_fn_ = fn;
+    }
+    void report_diagnostic(const char* code) const {
+        if (diagnostic_fn_ != nullptr) {
+            diagnostic_fn_(diagnostic_context_, code);
+        }
+    }
+
     // Runs each queued ticket's `update()` in attach order, repeating while updates re-dirty
     // tickets, up to the pass budget.
     UpdateFlushStats flush();
@@ -155,6 +205,7 @@ private:
     std::vector<UpdateTicket*> tick_list_;
     std::vector<UpdateTicket*> sync_list_;
     std::vector<UpdateTicket*> idle_list_;
+    std::vector<UpdateTicket*> presence_list_;
     std::size_t holes_ = 0;
     bool lists_stale_ = false;
     std::uint32_t max_passes_ = kDefaultMaxPasses;
@@ -167,6 +218,12 @@ private:
     void* wake_context_ = nullptr;
     UpdateFlushStats total_;
     std::uint64_t pass_limit_hits_ = 0;
+    PresenceLimits presence_limits_{};
+    bool skip_animations_ = false;
+    PresenceAnimatingFn presence_animating_ = nullptr;
+    void* presence_animating_context_ = nullptr;
+    DiagnosticFn diagnostic_fn_ = nullptr;
+    void* diagnostic_context_ = nullptr;
     std::thread::id owner_ = std::this_thread::get_id();
 };
 

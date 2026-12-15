@@ -57,8 +57,9 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
 
 ## 4. Pay-for-use, what is verified
 
-- **Generated code.** The baseline carries no hook member, include or method of any hook it does not call: the 96 bytes
-  are what every generated component carries (dirty mask, update ticket and node pointers). The rows above are differences over it,
+- **Generated code.** The baseline carries no hook member, include or method of any hook it does not call: the 104 bytes
+  are what every generated component carries (dirty mask, update ticket and node pointers; the
+  update ticket grew by one presence callback pointer in ADR-139). The rows above are differences over it,
   so a component that uses no hook adds 0 bytes and 0 allocations by construction (`Plain` is the zero row).
 - **Engine link audit (one data point).** `hook_cost_probe` links all seven probe components and no behavior hook.
   `nm` finds **0 defined symbols** in `tessera::ui::behavior` in it (54 in `tessera::ui::animation`, which the

@@ -228,6 +228,15 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
         info.passthrough = true;
         return info;
     }
+    // ADR-139: `AnimatePresence` is recognized by the child walker (presence_lowering.cpp), which
+    // gives it no node; reaching element resolution means it was placed somewhere a wrapper has no
+    // position (as an attribute value or a single-child-only element child).
+    if (element.tag == "AnimatePresence") {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  "`<AnimatePresence>` has no node; place it directly in an element's children",
+                  element.tag_span);
+        return std::nullopt;
+    }
     // An imported component shadows an intrinsic of the same name in this file (issue #291), so the
     // library `Button` is reachable as `<Button>`; a file without the import keeps the intrinsic.
     for (const ComponentRef& reference : state.context.component_refs) {

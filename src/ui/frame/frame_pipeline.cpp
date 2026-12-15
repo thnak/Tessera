@@ -167,6 +167,12 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
         }
     }
 
+    // Presence completion runs after the animation tick, at the tick boundary: an exit whose
+    // animations just finished (or a no-animation transition) is retired before this frame's dirty
+    // collection, so the removal and its reflow land in the same frame (ADR-139).
+    if (scheduler_ != nullptr && scheduler_->tick_presence(dt, false)) {
+        (void)scheduler_->flush();
+    }
     // One lookup answers both halves of the animation stage (the dirty marks and the paint
     // samples), so a tick resolves its targets once, not once per half.
     detail::NodeLookup lookup(node_lookup_buffer_);
@@ -238,6 +244,17 @@ InterpolationPaintView FramePipeline::interpolation_view() const {
         interpolated_valid_ = true;
     }
     return InterpolationPaintView(&interpolated_samples_);
+}
+
+bool FramePipeline::resolve_presence() {
+    if (scheduler_ == nullptr) {
+        return false;
+    }
+    if (!scheduler_->tick_presence(0.0, true)) {
+        return false;
+    }
+    (void)scheduler_->flush();
+    return true;
 }
 
 void FramePipeline::invalidate_paint_cache() {

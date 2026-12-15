@@ -172,6 +172,22 @@ int main() {
         return 3;
     }
 
+    // ADR-139: `:entering` and `:exiting` match the presence-controlled node and its descendants.
+    {
+        StyleNode presence;
+        presence.set_tag("div");
+        presence.state = PseudoState::Exiting;
+        attach(presence, title);
+        if (!expect(matches_text("div:exiting", presence), "exiting on the root") ||
+            !expect(matches_text("span:exiting", title), "exiting reaches a descendant") ||
+            !expect(!matches_text("span:entering", title), "entering does not match exiting") ||
+            !expect(selector_supported("div:entering"), "@supports selector(:entering)") ||
+            !expect(selector_supported("div:exiting"), "@supports selector(:exiting)")) {
+            return 4;
+        }
+        title.parent = &card; // restore the shared fixture tree
+    }
+
     if (!expect(matches_text("button:hover", button), "hover") ||
         !expect(!matches_text("button:active", button), "active false") ||
         !expect(matches_text("button:focus", button), "focus") ||

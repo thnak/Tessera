@@ -48,6 +48,22 @@ struct DynamicChild {
     // The nodes a Static entry puts in the parent: 1, or the fixed root count of a multi-root
     // instance (ADR-133).
     std::size_t roots = 1;
+    // ADR-139: the enclosing `<AnimatePresence>` group of a conditional child (0: no presence).
+    unsigned presence_group = 0;
+};
+
+// One `<AnimatePresence>`-controlled sibling set (ADR-139). Consecutive conditional children of
+// one parent with a `presence` field share a group for mode="wait" sequencing and the
+// `presenceMaxExiting` cap; a keyed list with presence gets its own group for the cap and exiting
+// row table. `template_ordinal` is non-zero for a conditional group inside a list item, whose
+// state lives in the item record.
+struct PresenceGroup {
+    unsigned id = 0;
+    unsigned parent_ordinal = 0;
+    unsigned template_ordinal = 0;
+    unsigned list_ordinal = 0; // non-zero for a presence-controlled keyed list
+    bool wait = false;
+    std::vector<unsigned> children; // conditional branch ordinals in source order
 };
 
 // A parent node whose child set is dynamic. `children` lists every child in IR order so the
@@ -170,6 +186,10 @@ struct ListTemplate {
     // Ordinals of the `Component` nodes in this template subtree: one owned instance per item
     // (docs/design/compiler-node-state.md section 3).
     std::vector<unsigned> instance_ordinals;
+    // ADR-139: this keyed-list template carries `presence` (exiting rows stay until their exit
+    // animations finish). `presence_group` names its PresenceGroup entry.
+    bool presence = false;
+    unsigned presence_group = 0;
     // Issue #1191: a list directly in the slot content of a per-item instance of this template.
     // Its table lives inside this template's `Item_<n>` record (one table per outer item, the same
     // ownership the callee instance and its branch slots have) instead of on the component struct,
@@ -221,12 +241,14 @@ struct FlowFigureSite {
 };
 
 struct DynamicPlan {
-    std::vector<OverlaySite> overlays;        // ascending ordinal
-    std::vector<StageSite> stages;            // ascending ordinal
-    std::vector<FlowFigureSite> flow_figures; // ascending ordinal (ADR-135)
-    std::vector<DynamicGroup> groups;         // ascending parent ordinal (IR walk order)
-    std::vector<ListTemplate> lists;          // ascending template ordinal
-    std::vector<SuspenseSite> suspenses;      // ascending boundary ordinal
+    std::vector<OverlaySite> overlays;          // ascending ordinal
+    std::vector<StageSite> stages;              // ascending ordinal
+    std::vector<FlowFigureSite> flow_figures;   // ascending ordinal (ADR-135)
+    std::vector<DynamicGroup> groups;           // ascending parent ordinal (IR walk order)
+    std::vector<ListTemplate> lists;            // ascending template ordinal
+    std::vector<SuspenseSite> suspenses;        // ascending boundary ordinal
+    std::vector<PresenceGroup> presence_groups; // ADR-139 groups, ascending id
+    bool has_presence = false;
     unsigned max_ordinal = 0; // last pre-order ordinal (item ids use max_ordinal + 1)
     bool has_conditionals = false;
     bool has_lists = false;
@@ -238,6 +260,8 @@ struct DynamicPlan {
     [[nodiscard]] const ListTemplate* list(unsigned ordinal) const;
     // The item template owned by a virtual collection node with `container_ordinal`.
     [[nodiscard]] const ListTemplate* virtual_collection(unsigned container_ordinal) const;
+    // ADR-139: the presence group with this id, or nullptr.
+    [[nodiscard]] const PresenceGroup* presence_group(unsigned id) const;
     // The kind of `child_ordinal` among the children of `parent_ordinal`.
     [[nodiscard]] DynamicChildKind child_kind(unsigned parent_ordinal,
                                               unsigned child_ordinal) const;
@@ -387,6 +411,18 @@ void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
 
 // Emits the loop that parks every item record a reconcile dropped (after emit_item_teardown).
 void emit_item_park(CppWriter& writer, const ListTemplate& list);
+
+// ADR-139: true when the component has an `<AnimatePresence>`-controlled dynamic child or list.
+[[nodiscard]] bool plan_has_presence(const DynamicPlan& plan);
+// True when this parent's dynamic group has a presence-controlled conditional branch.
+[[nodiscard]] bool plan_has_presence_children(const DynamicPlan& plan, unsigned parent_ordinal);
+
+// Emits `<Name>::tick_presence(double, bool)` and per-item presence tick helpers
+// (emit_presence.cpp).
+[[nodiscard]] bool emit_presence_sources(CppWriter& writer, const ir::Component& component,
+                                         const DynamicPlan& plan,
+                                         const std::vector<ComponentInstance>& instances,
+                                         std::string& error);
 
 // True when the plan holds a VirtualList/VirtualGrid collection: the component then gets a
 // `sync_virtual_lists()` the host's UpdateScheduler calls after layout (issue #1218).

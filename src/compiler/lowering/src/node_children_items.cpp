@@ -198,6 +198,14 @@ bool flatten_children(NodeState& state, const jsx::JsxNode& parent, std::vector<
             break;
         }
         case jsx::JsxKind::Element:
+            // ADR-139: `AnimatePresence` owns no node and marks its conditional/keyed-loop direct
+            // children with the IR `presence` field (presence_lowering.cpp).
+            if (is_presence_wrapper(*child)) {
+                if (!flatten_presence_children(state, *child, items, reject_fragments)) {
+                    return false;
+                }
+                break;
+            }
             // ADR-066 item 1: `StrictMode`/`Profiler` contribute no node, so their children are
             // spliced where the element stood, exactly as a fragment's are.
             if (is_passthrough_element(*child)) {
@@ -384,6 +392,9 @@ bool append_node_item(NodeState& state, const ChildItem& item, ir::Node& parent)
         if (item.activity != nullptr && !guard_with_activity(state, *item.activity, *child)) {
             return false;
         }
+        if (item.presence && (child->condition || child->loop)) {
+            child->presence = item.presence;
+        }
         parent.children.push_back(std::move(*child));
         return true;
     }
@@ -392,6 +403,9 @@ bool append_node_item(NodeState& state, const ChildItem& item, ir::Node& parent)
         return false;
     }
     for (ir::Node& node : produced) {
+        if (item.presence && (node.condition || node.loop)) {
+            node.presence = item.presence;
+        }
         parent.children.push_back(std::move(node));
     }
     return true;

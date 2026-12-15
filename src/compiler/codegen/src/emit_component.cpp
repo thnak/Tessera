@@ -314,6 +314,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                               dynamic_metadata, controlled_inputs, instances, error)) {
         return false;
     }
+    if (!emit_presence_sources(writer, component, plan, instances, error)) {
+        return false;
+    }
     if (!emit_stage_sources(writer, component, module, plan, error)) {
         return false;
     }

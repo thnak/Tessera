@@ -55,6 +55,7 @@ set(_tessera_lowering_core_sources
     src/optimize_stage.cpp
     src/node_children_items.cpp
     src/node_lowering.cpp
+    src/presence_lowering.cpp
     src/observable_lowering.cpp
     src/project_path.cpp
     src/prop_records.cpp

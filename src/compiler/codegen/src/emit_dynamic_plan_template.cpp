@@ -263,6 +263,7 @@ bool PlanWalk::collect_template(const ir::Node& node, unsigned node_ordinal,
     list.node = &node;
     list.item = loop.item;
     list.index = loop.index;
+    list.presence = node.presence.has_value();
     if (!validate_template_loop(node, loop, list.element_type, list.element_cpp)) {
         return false;
     }

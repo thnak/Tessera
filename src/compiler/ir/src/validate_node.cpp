@@ -162,6 +162,15 @@ void NodeWalker::check_shape(const Node& node) {
     if (node.text && !traits.has_text) {
         context.report("TESSERA_IR_MALFORMED", "only a Text node has `text`", node.source);
     }
+    if (node.presence && !node.condition && !node.loop) {
+        context.report("TESSERA_IR_MALFORMED",
+                       "`presence` applies to a node with a `condition` or a `loop`", node.source);
+    }
+    if (node.presence && node.presence->wait && node.loop) {
+        context.report("TESSERA_IR_MALFORMED",
+                       "`presence.wait` applies to a conditional presence, not a looped node",
+                       node.source);
+    }
     // A CustomElement, TextInput and TextArea are leaves; a Component node may carry the caller's
     // slot children (section 3.4), validated against the target props by the type pass.
     const bool leaf = traits.is_leaf;
@@ -253,8 +262,8 @@ void NodeWalker::check_spans(const Node& node) {
         if (!child.children.empty()) {
             context.report("TESSERA_IR_SPAN", "a span may not contain another span", child.source);
         }
-        if (child.condition || child.loop || child.key || child.fallback || child.item_template ||
-            !child.component.empty() || !child.element.empty()) {
+        if (child.condition || child.loop || child.presence || child.key || child.fallback ||
+            child.item_template || !child.component.empty() || !child.element.empty()) {
             context.report("TESSERA_IR_SPAN",
                            "a span is a static run: it has no condition, loop, key, fallback, item "
                            "template, component or element",

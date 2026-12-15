@@ -34,6 +34,7 @@ void append_subtree(const SnapshotSourceNode& node, std::size_t parent, std::uin
     entry.enabled = node.enabled;
     entry.focused = node.focused;
     entry.selected = node.selected;
+    entry.presence = node.presence;
     const std::size_t index = out.nodes.size();
     out.nodes.push_back(std::move(entry));
 
