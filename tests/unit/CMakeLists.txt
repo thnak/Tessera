@@ -2274,6 +2274,14 @@ target_link_libraries(scope_pseudo_tests PRIVATE tessera_style)
 
 add_test(NAME scope_pseudo COMMAND scope_pseudo_tests)
 
+# Attached stylesheets (ADR-141 section 2, issue #1805).
+add_executable(scene_style_attach_tests
+    scene_style_attach_tests.cpp)
+
+target_link_libraries(scene_style_attach_tests PRIVATE tessera_style)
+
+add_test(NAME scene_style_attach COMMAND scene_style_attach_tests)
+
 add_executable(color_tests
     color_tests.cpp)
 
