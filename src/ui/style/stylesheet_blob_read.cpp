@@ -30,9 +30,12 @@ constexpr std::uint8_t kMaxContainerOp = static_cast<std::uint8_t>(ContainerOp::
 constexpr std::uint8_t kMaxPreparedItemKind =
     static_cast<std::uint8_t>(PreparedItemKind::Keyframes);
 constexpr std::uint8_t kMaxStyleDiagnosticKind =
-    static_cast<std::uint8_t>(StyleDiagnosticKind::UndeclaredPart);
+    static_cast<std::uint8_t>(StyleDiagnosticKind::ImportError);
+constexpr std::uint8_t kMaxValueTag = static_cast<std::uint8_t>(ValueTag::Ref);
+constexpr std::uint8_t kMaxUnit = static_cast<std::uint8_t>(Unit::Millis);
 
-std::vector<Declaration> read_declarations(Reader& in) {
+std::vector<Declaration> read_declarations(Reader& in, std::size_t keyword_count,
+                                           std::size_t color_count) {
     std::vector<Declaration> declarations;
     const std::size_t n = in.count();
     for (std::size_t i = 0; i < n && !in.failed(); ++i) {
@@ -41,6 +44,37 @@ std::vector<Declaration> read_declarations(Reader& in) {
         declaration.value = in.str();
         declaration.important = in.boolean();
         declaration.offset = static_cast<std::size_t>(in.u64());
+        const std::uint16_t raw_id = in.u16();
+        const std::uint8_t tag_byte = in.enumeration(kMaxValueTag);
+        const std::uint8_t unit_byte = in.enumeration(kMaxUnit);
+        const std::uint32_t payload = in.u32();
+        if (raw_id > static_cast<std::uint16_t>(PropertyId::Count)) {
+            in.fail();
+        }
+        ComputedValue typed;
+        if (tag_byte == static_cast<std::uint8_t>(ValueTag::None)) {
+            // An untyped value carries the default zero shape.
+            if (raw_id != static_cast<std::uint16_t>(PropertyId::Count) || unit_byte != 0 ||
+                payload != 0) {
+                in.fail();
+            }
+        } else {
+            if (raw_id >= static_cast<std::uint16_t>(PropertyId::Count)) {
+                in.fail();
+            }
+            if (tag_byte == static_cast<std::uint8_t>(ValueTag::Keyword) &&
+                payload >= keyword_count) {
+                in.fail();
+            }
+            if (tag_byte == static_cast<std::uint8_t>(ValueTag::Color) && payload >= color_count) {
+                in.fail();
+            }
+            typed.id = static_cast<PropertyId>(raw_id);
+            typed.tag = static_cast<ValueTag>(tag_byte);
+            typed.unit = static_cast<Unit>(unit_byte);
+            typed.payload = payload;
+        }
+        declaration.typed = typed;
         declarations.push_back(std::move(declaration));
     }
     return declarations;
@@ -154,7 +188,8 @@ ContainerQuery read_container(Reader& in) {
     return query;
 }
 
-PreparedItem read_item(Reader& in, std::size_t layer_count) {
+PreparedItem read_item(Reader& in, std::size_t layer_count, std::size_t keyword_count,
+                       std::size_t color_count) {
     PreparedItem item;
     item.kind = static_cast<PreparedItemKind>(in.enumeration(kMaxPreparedItemKind));
     const std::size_t media = in.count();
@@ -164,7 +199,7 @@ PreparedItem read_item(Reader& in, std::size_t layer_count) {
     switch (item.kind) {
     case PreparedItemKind::Rule: {
         item.selectors = read_selector_list(in, 0);
-        item.declarations = read_declarations(in);
+        item.declarations = read_declarations(in, keyword_count, color_count);
         item.layer = in.index(layer_count, true);
         const std::size_t containers = in.count();
         for (std::size_t i = 0; i < containers && !in.failed(); ++i) {
@@ -199,7 +234,7 @@ PreparedItem read_item(Reader& in, std::size_t layer_count) {
         for (std::size_t i = 0; i < steps && !in.failed(); ++i) {
             KeyframeStep step;
             step.offset = in.f64();
-            step.declarations = read_declarations(in);
+            step.declarations = read_declarations(in, keyword_count, color_count);
             item.keyframes.steps.push_back(std::move(step));
         }
         break;
@@ -259,6 +294,28 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
 
     PreparedStyleSheet prepared;
     prepared.source_hash = hash;
+    // The sheet-local typed tables precede the items. Re-interning must reproduce the indices or
+    // the table is corrupt (duplicate keywords or colours).
+    const std::size_t keywords = in.count();
+    for (std::size_t i = 0; i < keywords && !in.failed(); ++i) {
+        const std::string keyword = in.str();
+        if (in.failed() ||
+            prepared.typed_tables.keywords.intern(keyword) != static_cast<std::uint32_t>(i)) {
+            in.fail();
+        }
+    }
+    const std::size_t colors = in.count();
+    for (std::size_t i = 0; i < colors && !in.failed(); ++i) {
+        ColorRgba color;
+        color.r = in.f32();
+        color.g = in.f32();
+        color.b = in.f32();
+        color.a = in.f32();
+        if (in.failed() ||
+            prepared.typed_tables.colors.intern(color) != static_cast<std::uint32_t>(i)) {
+            in.fail();
+        }
+    }
     const std::size_t layers = in.count();
     for (std::size_t i = 0; i < layers && !in.failed(); ++i) {
         prepared.layers.push_back(in.str());
@@ -274,7 +331,9 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
     }
     const std::size_t items = in.count();
     for (std::size_t i = 0; i < items && !in.failed(); ++i) {
-        prepared.items.push_back(read_item(in, prepared.layers.size()));
+        prepared.items.push_back(read_item(in, prepared.layers.size(),
+                                           prepared.typed_tables.keywords.size(),
+                                           prepared.typed_tables.colors.size()));
     }
     if (in.failed()) {
         return error(BlobErrorCode::Corrupt, "stylesheet blob is truncated or malformed");

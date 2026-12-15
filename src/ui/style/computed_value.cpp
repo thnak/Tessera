@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -167,17 +168,22 @@ std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_
         value.payload = float_bits(number);
         if (unit.empty()) {
             value.tag = ValueTag::Number;
+            count_parse(ParseKind::Number);
         } else if (unit == "px") {
             value.tag = ValueTag::Length;
             value.unit = Unit::Px;
+            count_parse(ParseKind::Length);
         } else if (unit == "%") {
             value.tag = ValueTag::Percent;
+            count_parse(ParseKind::Number);
         } else if (unit == "s") {
             value.tag = ValueTag::Time;
             value.unit = Unit::Seconds;
+            count_parse(ParseKind::Time);
         } else if (unit == "ms") {
             value.tag = ValueTag::Time;
             value.unit = Unit::Millis;
+            count_parse(ParseKind::Time);
         } else if (unit == "deg") {
             value.tag = ValueTag::Angle;
             value.unit = Unit::Deg;

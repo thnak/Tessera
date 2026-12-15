@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <cstddef>
 #include <string>
@@ -16,6 +17,11 @@ struct Declaration {
     std::string value;
     bool important = false;
     std::size_t offset = 0;
+    // The scalar typed form `prepare` parsed once for this declaration (ADR-085 slice 3), with
+    // indices into `PreparedStyleSheet::typed_tables`; `ValueTag::None` when the value is a hole,
+    // an aggregate, a custom property or not prepared yet. The text above remains what
+    // `ComputedStyle::find` returns until the consumer slices migrate.
+    ComputedValue typed{};
 };
 
 // `alignas(64)` (issue #732): `std::string` (32) + `std::vector` (24) + `std::size_t` (8) is

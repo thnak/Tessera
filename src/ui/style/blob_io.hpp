@@ -27,6 +27,11 @@ public:
     void boolean(bool value) {
         u8(value ? 1 : 0);
     }
+    void u16(std::uint16_t value) {
+        for (int i = 0; i < 2; ++i) {
+            body_.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+        }
+    }
     void u32(std::uint32_t value) {
         for (int i = 0; i < 4; ++i) {
             body_.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
@@ -36,6 +41,11 @@ public:
         for (int i = 0; i < 8; ++i) {
             body_.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
         }
+    }
+    void f32(float value) {
+        std::uint32_t bits = 0;
+        std::memcpy(&bits, &value, sizeof bits);
+        u32(bits);
     }
     void f64(double value) {
         std::uint64_t bits = 0;
@@ -105,6 +115,16 @@ public:
         }
         return value == 1;
     }
+    std::uint16_t u16() {
+        if (!need(2)) {
+            return 0;
+        }
+        std::uint16_t value = 0;
+        for (int i = 0; i < 2; ++i) {
+            value |= static_cast<std::uint16_t>(data_[pos_++]) << (8 * i);
+        }
+        return value;
+    }
     std::uint32_t u32() {
         if (!need(4)) {
             return 0;
@@ -123,6 +143,12 @@ public:
         for (int i = 0; i < 8; ++i) {
             value |= static_cast<std::uint64_t>(data_[pos_++]) << (8 * i);
         }
+        return value;
+    }
+    float f32() {
+        const std::uint32_t bits = u32();
+        float value = 0.0f;
+        std::memcpy(&value, &bits, sizeof value);
         return value;
     }
     double f64() {

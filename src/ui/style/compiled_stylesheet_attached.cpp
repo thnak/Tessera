@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "typed_tables_internal.hpp"
 
 #include <limits>
 #include <utility>
@@ -59,6 +60,10 @@ ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
                 layer_map[slot] = found->second;
             }
         }
+        // Typed values index the sheet's own keyword/colour tables. They can be carried into the
+        // computed style only when the attached sheet's tables agree with this sheet's; otherwise
+        // the raw text entry is kept (the table-ownership join belongs to the consumer slices).
+        const bool keep_typed = detail::typed_tables_equal(typed_tables_, sheet->typed_tables_);
         for (const MatchedRule& match :
              sheet->matched_rules_scoped(node, containers, {}, attachment.host, attachment.outer)) {
             const std::uint32_t layer =
@@ -67,7 +72,7 @@ ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
                     : layer_map[match.rule->layer];
             std::uint64_t source_order = order_base + match.rule->source_order;
             table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
-                                   source_order, layer);
+                                   source_order, layer, keep_typed);
         }
         order_base += sheet->next_source_order_;
     }

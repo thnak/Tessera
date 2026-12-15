@@ -296,3 +296,24 @@ So the storage change is deferred until something needs it for correctness (type
 value at prepare time, a typed `style.info`), not for speed or memory. The per-node memory that
 matters is `RetainedNode`, `Node` and `StyleNode`, which ADR-088 (resolution at build time) and a
 slimmer retained layout node attack, not this ADR.
+
+- **Slice 3 (done, 2026-12-15).** `Declaration::typed` carries the eight-byte `ComputedValue` with
+  indices into `PreparedStyleSheet::typed_tables`; `Preparer` calls `parse_typed_value` once per
+  expanded declaration (and per keyframe step) and stores the result. Holes (`var()`, `calc()`,
+  relative units, colour functions), aggregates and custom properties keep `ValueTag::None` and
+  stay raw. The scalar parse counters cover length/number/time as well as colour. Blob
+  `format_version` is **3**: the keyword and colour tables precede the layers and every declaration
+  gains the eight typed bytes; the loader validates id/tag/unit/table bounds and rejects older v2
+  blobs with `UnsupportedFormatVersion` (the compatibility rule of
+  `docs/specs/compiled-stylesheet-v1.md` section 5). `CompiledStyleSheet` owns one table per resolved
+  sheet, remaps declarations and keyframes when `append_sheet` combines sheets, and an attached
+  sheet keeps typed values only when its tables are content-equal to the host's (otherwise its
+  declarations keep the text path until slice 4 resolves table ownership). `CascadeDeclaration`
+  carries the typed value; `CascadeTable::add_declarations` takes `keep_typed` (false for that
+  attached-sheet fallback); `compute_style` feeds typed declarations through `set_typed` while CSS
+  wide keywords keep their cascade handling and the text projection is unchanged. `flatten` and
+  `materialize` copy tables and typed values so the static-table model still serializes byte-equal
+  to a prepared sheet. Tests: `stylesheet_blob` (typed scalar round-trip per kind, tables equal
+  after load, typed cascade, prepare-time counters and no length/number/time parse in compute;
+  colour's computed-value `currentColor` context parse remains a slice-4 consumer), `computed_value`,
+  `static_stylesheet` and the existing cascade/import/host style tests.

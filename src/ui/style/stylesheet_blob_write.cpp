@@ -17,6 +17,27 @@ void write_declarations(Writer& out, const std::vector<Declaration>& declaration
         out.str(declaration.value);
         out.boolean(declaration.important);
         out.u64(declaration.offset);
+        // The prepared typed scalar (ADR-085 slice 3): property id, tag, unit and payload, always
+        // eight bytes; `ValueTag::None` marks an untyped/raw value.
+        out.u16(static_cast<std::uint16_t>(declaration.typed.id));
+        out.u8(static_cast<std::uint8_t>(declaration.typed.tag));
+        out.u8(static_cast<std::uint8_t>(declaration.typed.unit));
+        out.u32(declaration.typed.payload);
+    }
+}
+
+void write_typed_tables(Writer& out, const TypedTables& tables) {
+    out.count(tables.keywords.size());
+    for (std::uint32_t i = 0; i < tables.keywords.size(); ++i) {
+        out.str(std::string(tables.keywords.text(i)));
+    }
+    out.count(tables.colors.size());
+    for (std::uint32_t i = 0; i < tables.colors.size(); ++i) {
+        const ColorRgba& color = tables.colors.at(i);
+        out.f32(color.r);
+        out.f32(color.g);
+        out.f32(color.b);
+        out.f32(color.a);
     }
 }
 
@@ -157,6 +178,7 @@ std::vector<std::uint8_t> serialize_stylesheet(const PreparedStyleSheet& prepare
     // The body is written first so the string table fills in order of first use; the table is then
     // emitted ahead of it.
     Writer out;
+    write_typed_tables(out, prepared.typed_tables);
     out.count(prepared.layers.size());
     for (const std::string& layer : prepared.layers) {
         out.str(layer);
