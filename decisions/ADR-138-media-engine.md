@@ -1,6 +1,6 @@
 # ADR-138: Media engine: framework-owned orchestration over two levels of providers (platform media providers and fine-grained codec providers), build-time extension, open image decoders, and the pressure recovery path for optional heavy services
 
-- Status: Proposed (owner decisions recorded 2026-12-15; owner review pending). Nothing in
+- Status: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). Nothing in
   sections 2 to 10 is implemented; what exists today is named where it is reused.
 - Date: 2026-12-15
 - Related: issue #1303 (video engine per platform; this ADR is its deliverable and widens it),
