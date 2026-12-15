@@ -7,7 +7,7 @@
   [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (precompiled blobs, ordered combination;
   amended by sections 1 and 2), [ADR-085](ADR-085-typed-style-values.md) (typed values; its
   measurement gate is replaced by section 5), [ADR-086](ADR-086-symbols-not-strings.md) (symbols),
-  [ADR-140](ADR-140-tsx-interpreter-tier.md) (the TSX interpreter tier: run-time CSS, trust profiles),
+  ADR-140 (PR #1803) (the TSX interpreter tier: run-time CSS, trust profiles),
   [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI),
   [`stylesheet-v1.md`](../docs/specs/stylesheet-v1.md) sections 7 and 10,
   [`compiled-stylesheet-v1.md`](../docs/specs/compiled-stylesheet-v1.md) section 10,

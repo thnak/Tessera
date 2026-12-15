@@ -13,7 +13,7 @@ Pre-alpha. Big Step B1 (RHI = render hardware interface, Vulkan batched 2D, scen
 Work continuously, not stop-and-wait. A parallel clone can ship the same idea; keep a green `main`
 and land verified increments.
 
-- **One Big Goal per cycle**, normally the next unblocked B2 slice.
+- **One Big Goal per cycle**, picked by [AGENTS.md, Implementation priority](AGENTS.md#implementation-priority): milestone order, priority tracks first; checklists in [`docs/roadmap/`](docs/roadmap/README.md). Implementation comes before new design documents.
 - **Split into testable slices**; each slice = behavior + tests + docs.
 - **Commit every green slice locally** (model → algorithm → integration → tests/docs) and never leave
   green work uncommitted, but **push once per complete landing**: a whole issue or family, verified
