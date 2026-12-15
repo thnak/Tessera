@@ -121,6 +121,8 @@ constexpr double (*kNumericReaders[])(const RuntimeConfig&) = {
     [](const RuntimeConfig& c) { return static_cast<double>(c.view_transition_max_mb); },
     [](const RuntimeConfig& c) { return static_cast<double>(c.gpu_frames_in_flight); },
     [](const RuntimeConfig& c) { return static_cast<double>(c.interpolation_epsilon_px); },
+    [](const RuntimeConfig& c) { return static_cast<double>(c.presence_exit_timeout_ms); },
+    [](const RuntimeConfig& c) { return static_cast<double>(c.presence_max_exiting); },
 };
 
 double numeric_field(const RuntimeConfig& config, std::size_t index) {
@@ -136,9 +138,8 @@ struct NumericBoundary {
     double min_value;
     double max_value;
     bool clamps;
-    // Extra `"key":value` members needed to satisfy a cross-field invariant (`minRenderScale <=
-    // renderScale`): a config that lowers renderScale below the default 0.6 must lower
-    // minRenderScale too, or it is a CrossField error by design.
+    // Extra `"key":value` members for cross-field invariants: lowering renderScale below the
+    // default 0.6 must also lower minRenderScale or it is a CrossField error by design.
     const char* companion = nullptr;
 };
 
@@ -171,6 +172,8 @@ constexpr NumericBoundary kNumericBoundaries[] = {
     {"viewTransitionMaxMb", "0", "4096", "-1", "4097", 0.0, 4096.0, false},
     {"gpuFramesInFlight", "1", "3", "0", "4", 1.0, 3.0, false},
     {"interpolationEpsilonPx", "0", "4", "-0.5", "4.5", 0.0, 4.0, false},
+    {"presenceExitTimeoutMs", "0", "10000", "-1", "10001", 0.0, 10000.0, false},
+    {"presenceMaxExiting", "1", "1024", "0", "1025", 1.0, 1024.0, false},
 };
 
 std::expected<RuntimeConfig, RuntimeConfigError> parse_boundary(const NumericBoundary& boundary,
@@ -323,8 +326,7 @@ bool check_section_2_sample() {
                 "an explicit value overrides the default")) {
         return false;
     }
-    // `cullDraws` (issue #474) is the renderer's CPU cull switch: on by default, and an explicit
-    // `false` must read through so the two can be compared.
+    // `cullDraws` (issue #474): the renderer's CPU cull switch, on by default.
     const auto cull_off = parse_one("cullDraws", "false");
     const auto promo_on = parse_one("layerPromotion", "true");
     const auto overlay_on = parse_one("diagnosticsOverlay", "true");

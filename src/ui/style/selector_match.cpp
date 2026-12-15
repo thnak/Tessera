@@ -234,13 +234,8 @@ bool is_last_of_type(const StyleNode& node) {
     return seen;
 }
 
-bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node);
-
 bool match_logical(const PseudoClass& pseudo, const StyleNode& node) {
-    if (pseudo.nested == nullptr) {
-        return false;
-    }
-    return matches(*pseudo.nested, node);
+    return pseudo.nested != nullptr && matches(*pseudo.nested, node);
 }
 
 bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
@@ -250,32 +245,37 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
     if (pseudo.name == "has") {
         return matches_has(pseudo, node);
     }
-    if (pseudo.name == "hover") {
-        return has_state(node.state, PseudoState::Hover);
-    }
-    if (pseudo.name == "active") {
-        return has_state(node.state, PseudoState::Active);
-    }
-    if (pseudo.name == "focus") {
-        return has_state(node.state, PseudoState::Focus);
-    }
-    if (pseudo.name == "focus-visible") {
-        return has_state(node.state, PseudoState::FocusVisible);
-    }
-    if (pseudo.name == "focus-within") {
-        return has_state(node.state, PseudoState::FocusWithin);
-    }
-    if (pseudo.name == "disabled") {
-        return has_state(node.state, PseudoState::Disabled);
+    // ADR-139: `:entering`/`:exiting` match the presence-controlled node and its descendants.
+    constexpr struct {
+        std::string_view name;
+        PseudoState flag;
+        bool ancestors;
+    } kFlags[] = {{"hover", PseudoState::Hover, false},
+                  {"active", PseudoState::Active, false},
+                  {"focus", PseudoState::Focus, false},
+                  {"focus-visible", PseudoState::FocusVisible, false},
+                  {"focus-within", PseudoState::FocusWithin, false},
+                  {"disabled", PseudoState::Disabled, false},
+                  {"checked", PseudoState::Checked, false},
+                  {"required", PseudoState::Required, false},
+                  {"entering", PseudoState::Entering, true},
+                  {"exiting", PseudoState::Exiting, true}};
+    for (const auto& [name, flag, ancestors] : kFlags) {
+        if (pseudo.name != name) {
+            continue;
+        }
+        for (const StyleNode* up = &node; up != nullptr; up = up->parent) {
+            if (has_state(up->state, flag)) {
+                return true;
+            }
+            if (!ancestors) {
+                break;
+            }
+        }
+        return false;
     }
     if (pseudo.name == "enabled") {
         return !has_state(node.state, PseudoState::Disabled);
-    }
-    if (pseudo.name == "checked") {
-        return has_state(node.state, PseudoState::Checked);
-    }
-    if (pseudo.name == "required") {
-        return has_state(node.state, PseudoState::Required);
     }
     if (pseudo.name == "optional") {
         return !has_state(node.state, PseudoState::Required);
@@ -287,8 +287,7 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
         return node.parent == nullptr;
     }
     if (pseudo.name == "scope") {
-        // Inside `@scope (<start>)` the cascade rewrites `:scope` to `:is(<start>)` before a rule
-        // reaches the index (`resolve_scope_pseudo`); what is left is the implicit scope.
+        // The cascade rewrites `:scope` inside `@scope` to `:is(<start>)`; this is implicit scope.
         return node.scope_root || node.parent == nullptr;
     }
     if (pseudo.name == "empty") {

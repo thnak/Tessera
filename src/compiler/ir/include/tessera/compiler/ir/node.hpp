@@ -88,6 +88,19 @@ struct Loop {
     std::string windowing = {};
 };
 
+// ADR-139 / element-transitions-v1 section 3.2: how a presence-controlled node (one that carries
+// a `condition` or `loop`) enters and leaves. `layout` is what an exiting node does to layout
+// (`keep` keeps its box, `pop` leaves the flow); `initial` suppresses `:entering` for nodes
+// already present when the presence first mounts; `wait` is `mode="wait"` (visual wait, optional
+// and written only when true so the sync form keeps the `{layout, initial}` shape).
+enum class PresenceLayout : std::uint8_t { Keep, Pop };
+
+struct Presence {
+    PresenceLayout layout = PresenceLayout::Keep;
+    bool initial = false;
+    bool wait = false;
+};
+
 struct Node {
     NodeKind kind = NodeKind::View;
     std::string id;
@@ -127,6 +140,9 @@ struct Node {
     std::vector<Node> children;
     ExprPtr condition;
     std::optional<Loop> loop;
+    // ADR-139 (element-transitions-v1 section 3.2): present only on a child of `AnimatePresence`
+    // that carries a `condition` or `loop`; additive, so `irVersion` stays `1`.
+    std::optional<Presence> presence;
     std::unique_ptr<Node> fallback; // ErrorBoundary, Suspense
     // VirtualList/VirtualGrid: the static item template. It carries the `loop` (item/index names
     // and the item data source) and the item `key`, but is realized lazily, not repeated eagerly

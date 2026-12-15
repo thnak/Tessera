@@ -3718,6 +3718,16 @@ target_link_libraries(lowering_control_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_control COMMAND lowering_control_tests)
 
+add_executable(lowering_presence_tests
+    lowering_presence_tests.cpp)
+
+target_link_libraries(lowering_presence_tests PRIVATE tessera_lowering)
+
+target_compile_definitions(lowering_presence_tests PRIVATE
+    TESSERA_LOWERING_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/lowering")
+
+add_test(NAME lowering_presence COMMAND lowering_presence_tests)
+
 # ADR-111 item 2: block-body `useMemo` folded before lowering.
 add_executable(lowering_block_memo_tests
     lowering_block_memo_tests.cpp)

@@ -339,6 +339,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `children` | Node[] | no | Paint order. A `Text` node's children are its inline spans (section 3.6) |
 | `condition` | Expr/null | no | Static conditional; V1 bool expression (never a template or a non-bool literal) |
 | `loop` | Loop/null | no | Static list loop; this node is the repeated template (section 5) |
+| `presence` | Presence/null | no | ADR-139 / [`element-transitions-v1.md`](element-transitions-v1.md) section 3.2: on a node that carries `condition` or `loop`, the enclosing `<AnimatePresence>` options `{ layout: "keep"\|"pop", initial: bool, wait?: true }` (`wait` omitted unless `mode="wait"`). Additive, `irVersion` stays `1` |
 | `itemTemplate` | Node/null | for `VirtualList`/`VirtualGrid` | The static item template of a virtual collection (section 3.5) |
 | `provider` | string | no | ADR-066 item 5 (issue #802): the module-scope context a `<Ctx.Provider>` provides. The node is a wrapper whose children are the provided subtree |
 | `providerValue` | Expr/null | only with `provider` | The provided value, a pure expression of its component's props and state. A record-typed context makes this a record value (section 4.3) |
@@ -346,8 +347,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 
 Node kinds are closed in V1; the list above, with `Component` and `Slot` (section 3.4), is the complete list.
 A reference to a project or library component is a `Component` node; there is no dynamic
-component type. `CustomElement` is an intrinsic native-render node, not a dynamic
-component type; see [`custom-elements-v1.md`](custom-elements-v1.md).
+component type. `CustomElement` is an intrinsic native-render node, not a dynamic component type; see [`custom-elements-v1.md`](custom-elements-v1.md).
 
 `VirtualList` and `VirtualGrid` are collection nodes defined in
 [`virtualization-v1.md`](virtualization-v1.md). They carry a data-source ref/list, a static item
