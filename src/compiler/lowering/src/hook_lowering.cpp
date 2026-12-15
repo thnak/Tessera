@@ -177,8 +177,10 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
         }
     }
     if (record != nullptr && call.operands[1]->kind == jsx::ExprKind::Object) {
+        // The initial's fields stay literal forms (no expression resolver), but a spread update's
+        // base (`{ ...props.size, w: 3 }`) is a reference chain the component's names resolve.
         internal::RecordLoweringState record_state{state.context.source_map, state.context.file,
-                                                   std::nullopt};
+                                                   std::nullopt, nullptr, &names};
         initial = internal::lower_record_value(record_state, *call.operands[1], *record,
                                                *state.context.records);
         if (!initial) {

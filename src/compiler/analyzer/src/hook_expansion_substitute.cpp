@@ -45,6 +45,13 @@ void substitute_children(Expr& expr, const Substitutions& subs,
             substitute(property.value, subs, whole_value_uses);
         }
     }
+    // The spread base is a child: a hook parameter read as `{ ...p, w: 1 }` substitutes like one
+    // in a written member. Computed keys are children for the same reason: a key naming a hook
+    // parameter renames and re-checks with the rest of the literal.
+    substitute(expr.spread_base, subs, whole_value_uses);
+    for (ExprPtr& key : expr.computed_keys) {
+        substitute(key, subs, whole_value_uses);
+    }
     if (expr.jsx) {
         substitute(*expr.jsx, subs, whole_value_uses);
     }
@@ -107,6 +114,16 @@ void rename_children(Expr& expr, const std::map<std::string, std::string>& names
     for (ObjectProperty& property : expr.properties) {
         if (property.value) {
             rename(*property.value, names);
+        }
+    }
+    // The spread base and computed keys are renamed like any written member: leaving either
+    // behind would keep a use-site name the rename was meant to replace.
+    if (expr.spread_base) {
+        rename(*expr.spread_base, names);
+    }
+    for (ExprPtr& key : expr.computed_keys) {
+        if (key) {
+            rename(*key, names);
         }
     }
     if (expr.jsx) {
@@ -175,6 +192,14 @@ void collect_from(const Expr& expr, std::vector<const Expr*>& out) {
     for (const ObjectProperty& property : expr.properties) {
         if (property.value) {
             collect_from(*property.value, out);
+        }
+    }
+    if (expr.spread_base) {
+        collect_from(*expr.spread_base, out);
+    }
+    for (const ExprPtr& key : expr.computed_keys) {
+        if (key) {
+            collect_from(*key, out);
         }
     }
     if (expr.jsx) {

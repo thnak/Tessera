@@ -269,11 +269,11 @@ void test_unmapped_tag_diagnostic() {
              "HTML tag `<iframe>` is not supported: it needs a web engine or a JavaScript runtime "
              "(ADR-024, ADR-059)",
              "a rejected tag names its reason");
-    const auto planned_tag = parse(component("", "<video/>", "props: P"));
+    const auto planned_tag = parse(component("", "<audio/>", "props: P"));
     const auto planned_result = lower(*planned_tag);
     check(!planned_result.has_value() && !planned_result.error().empty() &&
               planned_result.error().front().message ==
-                  "HTML tag `<video>` is not supported yet (planned, #1158)",
+                  "HTML tag `<audio>` is not supported yet (planned, #1158)",
           "a planned tag names its issue");
     check_eq(std::string(section_five->map.slice(unsupported.span.span)), "iframe", "the span");
 

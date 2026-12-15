@@ -89,4 +89,39 @@ ParkOutcome Win32Parker::park(double remaining_seconds, const WakeSource* wake) 
     return ParkOutcome::Input;
 }
 
+bool win32_wait_bounded(double timeout_seconds, const std::function<void()>& pump_messages,
+                        const std::function<bool()>& has_pending_events,
+                        const std::function<ParkOutcome(double)>& park,
+                        const std::function<void()>& drain_wake) {
+    const double timeout = timeout_seconds > 0.0 ? timeout_seconds : 0.0;
+    const double deadline = steady_now_seconds() + timeout;
+
+    for (;;) {
+        pump_messages();
+        if (has_pending_events()) {
+            return true;
+        }
+        const double remaining = seconds_until(steady_now_seconds(), deadline);
+        if (remaining <= 0.0) {
+            return false;
+        }
+        const ParkOutcome parked = park(remaining);
+        if (parked == ParkOutcome::Wake) {
+            drain_wake();
+            pump_messages();
+            return true; // A completion is queued: the loop drains it on this thread.
+        }
+        if (parked == ParkOutcome::Failed) {
+            // A broken message queue must not spin; idle out the remaining budget once.
+            wait_until_seconds(deadline);
+            return has_pending_events();
+        }
+        if (parked == ParkOutcome::Timeout) {
+            pump_messages();
+            return has_pending_events();
+        }
+        // Otherwise input is available; loop to drain and re-check for events.
+    }
+}
+
 } // namespace tessera::hal::detail

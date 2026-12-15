@@ -24,6 +24,7 @@ ir::IrModule to_module(lowering::LoweredModule& lowered) {
     module.components = std::move(lowered.components);
     module.bindings = std::move(lowered.bindings);
     module.stylesheets = std::move(lowered.stylesheets);
+    module.types = std::move(lowered.types);
     return module;
 }
 
@@ -73,10 +74,36 @@ void test_size_observing_root_needs_no_exemption() {
           "a size-observing root's host carries no display exemption (ADR-136)");
 }
 
+// Issue #1533: a record spread initial (`{ ...props.initial, w: 3 }`) lowers to a `recordUpdate`
+// in the state initial; the generated base builds it from the prop and re-seeds the state from the
+// prop the caller really passed, exactly as a written `props.initial` initial does.
+void test_spread_state_initial_reseeds_from_prop() {
+    const auto fixture = parse_file(
+        "ui/Box.tsx", "type Size = { w: int; h: int };\n"
+                      "type Props = { initial: Size };\n"
+                      "function Box(props: Props) {\n"
+                      "  const [size, setSize] = useState<Size>({ ...props.initial, w: 3 });\n"
+                      "  return <View><Text>{size.w}</Text></View>;\n"
+                      "}\n");
+    auto lowered = lowering::lower_module(fixture->module_source(), "m");
+    check(lowered.has_value(), "the spread-initial module lowers");
+    if (!lowered) {
+        return;
+    }
+    const std::string page = generated("Box.g.hpp", to_module(*lowered));
+    check(page.find("auto updated = prop_initial_; updated.w = 3;") != std::string::npos,
+          "the initial is the spread update over the prop");
+    check(page.find("bool state_size_seeded_ = false;") != std::string::npos,
+          "the state re-seeds from the prop (the update base is a prop read)");
+    check(page.find("if (!state_size_seeded_)") != std::string::npos,
+          "build() re-seeds once from the passed prop");
+}
+
 } // namespace
 
 int main() {
     test_plain_host_carries_no_display();
     test_size_observing_root_needs_no_exemption();
+    test_spread_state_initial_reseeds_from_prop();
     return finish("component_host_codegen");
 }

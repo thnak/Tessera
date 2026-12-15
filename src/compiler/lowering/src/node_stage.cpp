@@ -248,7 +248,7 @@ bool lower_attributes_of(NodeState& state, const jsx::JsxNode& element,
             // The box props of the Stage element: className, style, id, aria-*, and so on.
             const schema::ElementRow* view = schema::find_element("View");
             ElementInfo info{view, ir::NodeKind::Stage, false, {}, {}, {}, {}, {}};
-            if (!lower_box_attribute(state, info, attribute, node)) {
+            if (!lower_box_attribute(state, info, attribute, node, element.span)) {
                 return false;
             }
             continue;

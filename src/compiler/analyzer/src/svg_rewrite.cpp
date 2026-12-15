@@ -104,6 +104,11 @@ public:
         if (value.spread_base) {
             expr(*value.spread_base);
         }
+        for (ExprPtr& key : value.computed_keys) {
+            if (key) {
+                expr(*key);
+            }
+        }
         if (value.jsx) {
             jsx(*value.jsx);
         }
