@@ -41,6 +41,12 @@ std::optional<TextureCreateTimings> texture_create_timings(const rhi::Device& de
 
 std::unique_ptr<rhi::Texture> VulkanDevice::create_texture(const rhi::TextureDesc& desc) {
     require_ready("create_texture");
+    // Depth32Float is a render target's owned attachment, never a created Texture (RHI 1.28):
+    // refusing it here keeps the D32 mapping from ever posing as a color image.
+    if (desc.format == rhi::TextureFormat::Depth32Float) {
+        throw std::invalid_argument(
+            "create_texture: Depth32Float is a depth attachment, never a texture");
+    }
     const std::uint32_t sample_count = checked_sample_count(desc.sample_count, "create_texture");
     if (sample_count > 1 && desc.pixels != nullptr) {
         throw std::invalid_argument(

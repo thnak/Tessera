@@ -2518,6 +2518,10 @@ function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::render
 header include/tessera/rendering/vulkan/blend_composite_pipeline.hpp
 function include/tessera/rendering/vulkan/blend_composite_pipeline.hpp tessera::rendering::vulkan::blend_composite_pipeline_desc
 
+header include/tessera/rendering/vulkan/draw3d_probe_pipeline.hpp
+function include/tessera/rendering/vulkan/draw3d_probe_pipeline.hpp tessera::rendering::vulkan::draw3d_probe_pipeline_desc
+constant include/tessera/rendering/vulkan/draw3d_probe_pipeline.hpp tessera::rendering::vulkan::kDraw3dProbePushConstantBytes
+
 header include/tessera/rendering/vulkan/glass_blur_pipeline.hpp
 function include/tessera/rendering/vulkan/glass_blur_pipeline.hpp tessera::rendering::vulkan::glass_blur_pipeline_desc
 

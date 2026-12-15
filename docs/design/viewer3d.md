@@ -1,6 +1,6 @@
 # 3D viewer: glTF static models in the 2D scene
 
-Status: proposal (ADR-099, Proposed). Slices 0 (camera math, section 13), 1 (vendored cgltf loader, `Model`, `gltf_validate`) and 2 (RHI 1.28 seam, section 15) are implemented; slices 3+ remain design. The decision and its reasons are in
+Status: proposal (ADR-099, Proposed). Slices 0 (camera math, section 13), 1 (vendored cgltf loader, `Model`, `gltf_validate`), 2 (RHI 1.28 seam, section 15) and 3 (Vulkan draw 3D on lavapipe, section 16) are implemented; slices 4+ remain design. The decision and its reasons are in
 [ADR-099](../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md); this note carries the design
 detail. The owner ordered the viewer after the Map component.
 
@@ -374,7 +374,7 @@ Each slice is behavior plus tests plus docs and lands green on its own.
 | 0 | **Done.** Orbit camera, matrices, picking ray, ray/box and ray/triangle (`camera.hpp`) | `viewer3d_camera` (pure math, exact) |
 | 1 | **Done.** Vendor cgltf (`dependencies.md` row to V1 optional, `THIRD_PARTY_NOTICES.md` entry, pin and hash), `Model` and `gltf_validate`, extension table, limits, flatten, bounds | loader unit tests: valid fixtures, every corrupt-input case of section 6, limits, extension handling |
 | 2 | **Done.** RHI 1.28 (1.27 was taken by the mix-blend composite on main): types, commands, capability, null-backend recording and validation, `version.hpp` entry, public-API baseline update | null-backend command-stream and rejection tests; `check_public_api` |
-| 3 | Vulkan: depth target, depth/cull state, indexed draw, MSAA depth; `Model3D` memory category | lavapipe goldens: cube, depth order, MSAA |
+| 3 | **Done.** Vulkan: depth target, depth/cull state, indexed draw, MSAA depth (depth charged under `RenderTarget`; `Model3D` is for slice 4's model buffers) | lavapipe goldens: cube, depth order, MSAA |
 | 4 | Renderer: shaders (GLSL), pipelines, upload slices, material storage buffer and texture array, blend ordering, target sizing | PBR and fixture goldens; budget and idle tests |
 | 5 | `Viewer3DSurface`, `Viewer3DHost`, in-pass paint hook, input mapping, pick, a11y, loss recovery, dormancy release | composition golden, input tests with `ManualClock`, recovery test, a11y snapshot |
 | 6 | TSX `<Viewer3D>`: library component, compile diagnostics (`alt`, `src`), spec `docs/specs/components/viewer3d.md`, gallery page | codegen tests like `library_menu_select`, gallery golden |
@@ -426,7 +426,46 @@ a backend without 3D refuses it at creation), `IndexType`, `CompareOp`, `CullMod
 (all-false default), plus the `draw3d.hpp` predicates. The null backend records and validates
 through the opt-in `create_null_3d_device` (the `create_null_compute_device` precedent); the default
 null device refuses every 3D request, and Vulkan/WebGPU/Metal/D3D12 refuse depth targets and depth
-pipelines at creation - no real 3D pass lands here (slice 3). One deviation from section 4.3 as
+pipelines at creation - no real 3D pass lands here (Vulkan landed in slice 3; WebGPU/Metal/D3D12
+still refuse). One deviation from section 4.3 as
 written: `LoadOp::Load` is rejected for a depth pass but `DontCare` is accepted (it clears nothing
 and reads nothing; the null backend records it like `Clear`). Tests are `draw3d_null` (capability
 pins, the recorded MSAA-4 depth sequence, one rejection per rule) and the `rhi_null` version pin.
+
+## 16. Slice 3 as built
+
+**Vulkan only**, per the section 4.4 mapping; the other backends keep the slice-2 refusals
+(WebGPU/Metal/D3D12 land in later slices). The Vulkan backend already used dynamic rendering, so
+the pass structure needed no renderpass objects: a depth pipeline declares
+`VkPipelineRenderingCreateInfo::depthAttachmentFormat = D32_SFLOAT` (a pipeline without depth
+keeps the exact pre-1.28 rendering info), and `begin_render_pass` binds the target's owned depth
+image as a `VkRenderingAttachmentInfo` with `LOAD_OP_CLEAR` (to `depth_clear`) or
+`LOAD_OP_DONT_CARE`, `STORE_OP_DONT_CARE` (depth is never read back in V1 - the same discard the
+WebGPU mapping specifies). At 4x only color resolves, as before; the depth image is allocated at
+the color's sample count.
+
+**Capability, probed once at device creation** (like the compute limits, re-probed on recovery,
+never inferred from the backend name): `depth_attachment` needs `DEPTH_STENCIL_ATTACHMENT` on
+`VK_FORMAT_D32_SFLOAT` plus a 1-sample depth image format; `indexed_draw` and `uint32_indices`
+are core Vulkan 1.3 given a depth-capable device; `depth_with_msaa4` additionally needs a
+4-sample D32 image and a 4-sample `R8G8B8A8Unorm` color image (the joint support the viewer
+pairs). No `SAMPLED` usage is claimed for depth (sampling is the shadow-map follow-up), so the
+probe never asks for it. On lavapipe all four are true (pinned by `draw3d_vulkan`).
+
+**Memory accounting.** The row in section 11 named `Model3D`; that category is for slice 4's
+model buffers (vertex/index/material uploads), so the depth image is charged like every other
+target image - extent x 4 bytes x samples under `MemoryCategory::RenderTarget` and `image_bytes`,
+released with the target on all paths. No budget pin moved (the probe's resource set is unchanged).
+
+**Validation** mirrors the null backend exactly (section 4.3): capability refusals are
+`std::runtime_error`, malformed requests `std::invalid_argument` before device support - bad
+`depth_clear`, `Depth32Float` as a color format or as a texture, `LoadOp::Load` on a depth pass,
+a depth pipeline into a depthless pass (enforced in `draw_indexed` and in `draw`), index bounds,
+usage and size-multiple, the `LineList` even count, and the `vertex_offset` floor (the smallest
+index is read from the host-mapped index buffer at bind). Creation failures release exactly what
+exists (the existing `release_all` pattern, extended to the depth view/image/allocation).
+
+**Deferred**: scene sampling of depth (shadow maps), the PBR renderer and model uploads
+(slice 4), and the other backends. Tests: `draw3d_vulkan` (capability derivation, refusal matrix,
+accounting), `draw3d_golden` (cube/depth-order/MSAA lavapipe goldens in `tests/golden/gpu/draw3d/`,
+bit-exact), plus the slice-2 `draw3d_null` unchanged.
