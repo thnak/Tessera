@@ -42,6 +42,19 @@
 
 namespace {
 
+// setenv/unsetenv do not exist on MSVC; a null value unsets.
+void set_env(const char* name, const char* value) {
+#ifdef _WIN32
+    _putenv_s(name, value != nullptr ? value : "");
+#else
+    if (value != nullptr) {
+        setenv(name, value, 1);
+    } else {
+        unsetenv(name);
+    }
+#endif
+}
+
 using tessera::app::WindowDevice;
 using tessera::app::WindowDeviceOptions;
 using tessera::app::WindowHost;
@@ -332,15 +345,15 @@ void test_unavailable_group_device_is_null() {
     // a falsehood.
     const char* saved = std::getenv("VK_ICD_FILENAMES");
     const std::string saved_value = saved != nullptr ? saved : "";
-    setenv("VK_ICD_FILENAMES", "/nonexistent/tessera-no-such-icd.json", 1);
+    set_env("VK_ICD_FILENAMES", "/nonexistent/tessera-no-such-icd.json");
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
     device_options.backend = tessera::rendering::rhi::Backend::Vulkan;
     WindowDevice group(device_options);
     if (saved != nullptr) {
-        setenv("VK_ICD_FILENAMES", saved_value.c_str(), 1);
+        set_env("VK_ICD_FILENAMES", saved_value.c_str());
     } else {
-        unsetenv("VK_ICD_FILENAMES");
+        set_env("VK_ICD_FILENAMES", nullptr);
     }
     if (group.available()) {
         tessera::testing::out()
