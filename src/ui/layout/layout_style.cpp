@@ -164,13 +164,11 @@ void apply_scrollbar_gutter(YGNodeRef node, const ComputedStyle& style,
     const YGEdge edge = rtl ? YGEdgeLeft : YGEdgeRight;
     const std::optional<Length> length =
         typed_length(style, rtl ? "padding-left" : "padding-right", viewport);
-    if (!length) {
+    if (length && length->kind == Length::Kind::Percent) {
         return;
     }
-    if (length->kind == Length::Kind::Percent) {
-        return;
-    }
-    const float base = length->kind == Length::Kind::Points ? length->value : 0.0f;
+    const float base =
+        length && length->kind == Length::Kind::Points ? length->value : 0.0f;
     YGNodeStyleSetPadding(node, edge, base + scrollbar_gutter_width(style));
 }
 
