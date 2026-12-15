@@ -12,8 +12,8 @@ This page is the map and reading order for the framework.
 
 ## 1. Architecture
 
-- [`architecture/overview.md`](architecture/overview.md) — layers, pipelines, threading,
-  determinism, status.
+- [`architecture/overview.md`](architecture/overview.md) — layers, pipelines, threading, determinism, status.
+- [`roadmap/README.md`](roadmap/README.md) — V1 milestone checklists (moved from AGENTS.md), one file per milestone, priority tracks
 - [`architecture/app-completeness-cross-check-v1.md`](architecture/app-completeness-cross-check-v1.md)
   — cross-check, canonical ownership, gap register, open questions
 - [`architecture/app-completeness-gap-resolutions-v1.md`](architecture/app-completeness-gap-resolutions-v1.md)
@@ -29,7 +29,7 @@ This page is the map and reading order for the framework.
 - [`architecture/module-map.md`](architecture/module-map.md) — source tree, build targets,
   ownership, dependency direction.
 - [`architecture/implementation-log.md`](architecture/implementation-log.md) — historical status
-  narrative (formerly AGENTS.md "Current focus"); the worklist is the milestone-mapped Big Steps.
+  narrative (formerly AGENTS.md "Current focus"); the worklist is [`roadmap/`](roadmap/README.md).
 
 ## 2. Decisions
 
