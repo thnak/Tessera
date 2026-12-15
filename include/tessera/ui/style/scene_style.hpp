@@ -69,11 +69,16 @@ public:
     // wrapped in `@scope (<root>)` and sort after the global sheet's, with the nearer attachment
     // winning a tie. The root's view is flagged for `:scope`. Only that subtree restyles; every
     // other node keeps its memoised style. `root` must outlive the attachment: the host detaches
-    // before it destroys the node. Ignored for a node outside the captured tree.
-    void attach_sheet(const Node& root, std::shared_ptr<const CompiledStyleSheet> sheet);
+    // before it destroys the node. Ignored for a node outside the captured tree. `restyle = false`
+    // only records the attachment: the caller marks `Dirty::Style` on the root and the frame's
+    // restyle round does the work, so the layout-unchanged gate sees the change (a restyle done
+    // here would run before that round starts its record).
+    void attach_sheet(const Node& root, std::shared_ptr<const CompiledStyleSheet> sheet,
+                      bool restyle = true);
     // Removes `sheet` from `root` (every sheet attached there when `sheet` is null) and restyles
     // that subtree.
-    void detach_sheet(const Node& root, const CompiledStyleSheet* sheet = nullptr);
+    void detach_sheet(const Node& root, const CompiledStyleSheet* sheet = nullptr,
+                      bool restyle = true);
     [[nodiscard]] std::size_t attached_sheet_count() const {
         return attachments_.size();
     }

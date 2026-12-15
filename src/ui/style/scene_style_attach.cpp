@@ -10,17 +10,19 @@
 
 namespace tessera::ui::style {
 
-void SceneStyleTree::attach_sheet(const Node& root,
-                                  std::shared_ptr<const CompiledStyleSheet> sheet) {
+void SceneStyleTree::attach_sheet(const Node& root, std::shared_ptr<const CompiledStyleSheet> sheet,
+                                  bool restyle) {
     if (sheet == nullptr || slots_.find(&root) == kNoSlot) {
         return;
     }
     attachments_.push_back(Attachment{&root, std::move(sheet)});
     // Re-reads the views of the subtree (the root is flagged for `:scope`) and drops its memo.
-    restyle_subtree(root);
+    if (restyle) {
+        restyle_subtree(root);
+    }
 }
 
-void SceneStyleTree::detach_sheet(const Node& root, const CompiledStyleSheet* sheet) {
+void SceneStyleTree::detach_sheet(const Node& root, const CompiledStyleSheet* sheet, bool restyle) {
     const auto removed =
         std::remove_if(attachments_.begin(), attachments_.end(), [&](const Attachment& attachment) {
             return attachment.root == &root &&
@@ -30,7 +32,9 @@ void SceneStyleTree::detach_sheet(const Node& root, const CompiledStyleSheet* sh
         return;
     }
     attachments_.erase(removed, attachments_.end());
-    restyle_subtree(root);
+    if (restyle) {
+        restyle_subtree(root);
+    }
 }
 
 bool SceneStyleTree::is_attachment_root(const Node& node) const {
