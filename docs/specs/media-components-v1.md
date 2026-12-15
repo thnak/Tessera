@@ -5,7 +5,11 @@ section 8; ships after V1). Builds on the ownership table and `MediaService` con
 [`media-and-export.md`](../design/media-and-export.md) section 6.1, on
 [`custom-elements-v1.md`](custom-elements-v1.md) (the video surface),
 [`resource-lifecycle-v1.md`](resource-lifecycle-v1.md) and
-[`accessibility-v1.md`](accessibility-v1.md).
+[`accessibility-v1.md`](accessibility-v1.md). The engine design underneath this contract is
+[`../design/media-engine/`](../design/media-engine/README.md) (source selection,
+`SourceSelectionPolicy` vs `PlaybackExecutionPolicy` as independent policies, processing/ML
+via the appfw service registry, resources; until engine Phase 2 lands a `<video>` renders its
+poster only).
 
 Terms: **external texture** is a GPU texture whose pixels come from a platform decoder, not from
 Tessera's own draw calls. **Surface** is the element that shows the decoded frames. **Handle** is
