@@ -311,7 +311,7 @@ tests are exact pure math and already run on every lane.
   load success or failure.
 - Optional `parts`: a bounded (at most 64) list of the model's named nodes exposed as a `list` of `listitem`s
   with the node name, so a screen reader can enumerate what the picture contains; a pick selects the entry.
-- Reduced motion ([animation-runtime.md](animation-runtime.md) reduced-motion clamping): no inertia on
+- Reduced motion ([animation-runtime/](animation-runtime/README.md) reduced-motion clamping): no inertia on
   release, `autoRotate` ignored, reframing jumps instead of easing.
 - High contrast and forced colors do not recolor the 3D image; the focus ring is the node's normal outline.
 - Fallback: a device with all-false `draw3d_capabilities()`, a failed load or a budget refusal renders a

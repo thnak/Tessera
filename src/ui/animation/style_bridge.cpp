@@ -18,7 +18,7 @@ namespace {
 // The value a running transition on `property` currently displays, or an empty string when nothing
 // is running for it. This is the "from" side of an interrupted transition: retargeting a property
 // mid-flight continues from what is on screen instead of snapping back to the value the previous
-// transition started from (animation-runtime.md section 9).
+// transition started from (animation-runtime/ section 9).
 std::string displayed_value(const AnimationRuntime& runtime, std::uint64_t target,
                             std::string_view property) {
     for (const AnimationEntry& entry : runtime.entries()) {

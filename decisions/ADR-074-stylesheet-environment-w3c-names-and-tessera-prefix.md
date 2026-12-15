@@ -8,7 +8,7 @@
   [os-events-v1](../docs/specs/os-events-v1.md) section 2, [safe-area-v1](../docs/specs/safe-area-v1.md),
   [responsive](../docs/design/responsive.md) section 2.1 (re-resolve only when an answer can change),
   [use-media-query-v1](../docs/specs/use-media-query-v1.md),
-  [animation-runtime](../docs/design/animation-runtime.md) (paint-only frames),
+  [animation-runtime](../docs/design/animation-runtime/README.md) (paint-only frames),
   [permissions-v1](../docs/specs/permissions-v1.md).
 - Terms: an **environment variable** is a document-global value read with `env()`. A **segment** is one
   of the logical regions a separating fold divides the viewport into. A **discrete** value changes

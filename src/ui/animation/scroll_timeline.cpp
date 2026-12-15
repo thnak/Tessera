@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The scene-free scroll source of issue #1721 (docs/design/animation-runtime.md section 18). The
+// The scene-free scroll source of issue #1721 (docs/design/animation-runtime/ section 18). The
 // header carries the contract; this file carries only the progress rule, so the metric setters
 // stay inline in the header.
 

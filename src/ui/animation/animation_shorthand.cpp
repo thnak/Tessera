@@ -126,7 +126,7 @@ bool collect_list(std::string_view text, std::vector<std::string>& values) {
 // case-insensitive, whitespace tolerated around the argument. `scroll(block|inline)` keeps
 // rejecting (slice 2 grammar, unchanged here); for `view()` the engine is writing-mode-free, so
 // block/inline map to the physical Y/X axes the producer reads — documented in
-// docs/design/animation-runtime.md section 18. Every other form (a named timeline, malformed
+// docs/design/animation-runtime/ section 18. Every other form (a named timeline, malformed
 // arguments) fails: the caller invalidates the whole animation list, mirroring every other bad
 // longhand value.
 bool parse_timeline_item(std::string_view text, ScrollAxis& axis, bool& bound, TimelineKind& kind) {

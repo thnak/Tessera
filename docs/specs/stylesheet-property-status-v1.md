@@ -266,7 +266,7 @@ computed style changed, and the animation half calls `sync_style_animations`. Bo
 `AppHost` installs it with `FramePipeline::set_style_keyframes` (`src/app/host.cpp`, at construction
 and after every cascade rebuild, because the pipeline borrows the vector), so both halves run in the
 app; a pipeline built without that call runs the transition half only, which is what the
-`transition_wiring` animation case constructs on purpose. `docs/design/animation-runtime.md`
+`transition_wiring` animation case constructs on purpose. `docs/design/animation-runtime/`
 section 9 records the rules: which change starts a transition, what an interrupted transition does,
 and the baseline/retention trade-offs.
 
@@ -275,13 +275,13 @@ and the baseline/retention trade-offs.
 | `animation-name` | applied | `parse_style_animations` reads it and `sync_style_animations` starts the runtime animations; `FramePipeline::sync_style` drives that per node through `StyleBridge` (`style_bridge.cpp`) on every style stage; `animation_sync`, `transition_wiring` |
 | `animation-duration` | applied | `parse_style_animations` → `parse_animation_longhands`; `FramePipeline::sync_style` → `StyleBridge`; `animation_sync`, `transition_wiring` |
 | `animation-timing-function` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
-| `animation-composition` | applied | `parse_animation_longhands` reads the list (cycled over the names); the runtime composes an `add` or `accumulate` sample onto the property's underlying value (animation-runtime.md section 17); `animation_composition` |
+| `animation-composition` | applied | `parse_animation_longhands` reads the list (cycled over the names); the runtime composes an `add` or `accumulate` sample onto the property's underlying value (animation-runtime/ section 17); `animation_composition` |
 | `animation-delay` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-iteration-count` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-direction` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-fill-mode` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-play-state` | applied | `parse_style_animations` → `parse_animation_longhands`; `ensure_style_animations` pauses/resumes the matching entries (reached through `StyleBridge`); `animation_sync`, `transition_wiring` |
-| `animation-timeline` | applied (subset) | `parse_animation_longhands` accepts `none`, `scroll()`, `scroll(x)`, `scroll(y)` against the frame pipeline's root scroller and `view()`, `view(x)`, `view(y)`, `view(block)`, `view(inline)` (cover range, per-subject) against the nearest scrollport (animation-runtime.md section 18); named timelines, `timeline-scope`, `animation-range` and `scroll(block|inline)` reject the whole list; the `animation` shorthand resets it to `none`; `animation_longhand`, `scroll_css`, `view_timeline`, `view_css` |
+| `animation-timeline` | applied (subset) | `parse_animation_longhands` accepts `none`, `scroll()`, `scroll(x)`, `scroll(y)` against the frame pipeline's root scroller and `view()`, `view(x)`, `view(y)`, `view(block)`, `view(inline)` (cover range, per-subject) against the nearest scrollport (animation-runtime/ section 18); named timelines, `timeline-scope`, `animation-range` and `scroll(block|inline)` reject the whole list; the `animation` shorthand resets it to `none`; `animation_longhand`, `scroll_css`, `view_timeline`, `view_css` |
 | `animation` | applied | `parse_style_animations` falls back to the shorthand when `animation-name` is absent (the shorthand never carries a timeline); `animation_shorthand`, `transition_wiring` |
 | `transition-property` | applied | `parse_style_transitions` reads it (falling back to the shorthand) and `FramePipeline::sync_style` calls `start_style_transitions` per node when the computed value changes; `transition_wiring` |
 | `transition-duration` | applied | `parse_style_transitions` → `parse_transition_longhands`; the diff starts an entry only for a non-zero duration; `transition_wiring` |
@@ -312,7 +312,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 
 | Property | Animatable | Kind | Rule | Test |
 |---|---|---|---|---|
-| `display` | no | - | CSS animates it as discrete (`transition-behavior: allow-discrete`); here a change leaves or enters the rendered tree and `StyleBridge` re-baselines instead of animating (animation-runtime.md section 17) | - |
+| `display` | no | - | CSS animates it as discrete (`transition-behavior: allow-discrete`); here a change leaves or enters the rendered tree and `StyleBridge` re-baselines instead of animating (animation-runtime/ section 17) | - |
 | `position` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `box-sizing` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
