@@ -6113,6 +6113,20 @@ function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::subtree_holds
 header include/tessera/ui/scene/z_order.hpp
 function include/tessera/ui/scene/z_order.hpp tessera::ui::for_each_by_z
 
+header include/tessera/ui/style/aggregate_values.hpp
+struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::BoxShadowListValue
+struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::BoxShadowValue
+struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::TextShadowListValue
+struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::TextShadowValue
+enum include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::AggregateKind
+alias include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::AggregateValue
+function include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::aggregate_kind_for
+function include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::parse_aggregate_value
+function include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::parse_box_shadow_list
+function include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::parse_text_shadow_list
+constant include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::kMaxTypedBoxShadows
+constant include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::kMaxTypedTextShadows
+
 header include/tessera/ui/style/backdrop_filter.hpp
 struct include/tessera/ui/style/backdrop_filter.hpp tessera::ui::style::BackdropFilter
 struct include/tessera/ui/style/backdrop_filter.hpp tessera::ui::style::BackdropFilterParseResult
@@ -6193,6 +6207,7 @@ struct include/tessera/ui/style/component_parts.hpp tessera::ui::style::Componen
 function include/tessera/ui/style/component_parts.hpp tessera::ui::style::check_part_selectors
 
 header include/tessera/ui/style/computed_value.hpp
+class include/tessera/ui/style/computed_value.hpp tessera::ui::style::AggregateTable
 class include/tessera/ui/style/computed_value.hpp tessera::ui::style::ColorTable
 class include/tessera/ui/style/computed_value.hpp tessera::ui::style::KeywordTable
 struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::ComputedValue
@@ -6584,6 +6599,7 @@ constant include/tessera/ui/style/static_names.hpp tessera::ui::style::kSymbol
 
 header include/tessera/ui/style/static_stylesheet.hpp
 struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::FlatStyleSheet
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticAggregate
 struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticAttribute
 struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticComplex
 struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticCompound
@@ -6746,8 +6762,22 @@ constant include/tessera/ui/style/touch_action.hpp tessera::ui::style::kTouchAct
 
 header include/tessera/ui/style/transform.hpp
 struct include/tessera/ui/style/transform.hpp tessera::ui::style::IndividualTransforms
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::RotateValue
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::ScaleValue
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::TransformOp
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::TransformOriginComponent
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::TransformOriginValue
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::TransformValue
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::TranslateValue
 function include/tessera/ui/style/transform.hpp tessera::ui::style::compute_transform
+function include/tessera/ui/style/transform.hpp tessera::ui::style::parse_rotate_value
+function include/tessera/ui/style/transform.hpp tessera::ui::style::parse_scale_value
+function include/tessera/ui/style/transform.hpp tessera::ui::style::parse_transform_origin_value
+function include/tessera/ui/style/transform.hpp tessera::ui::style::parse_transform_value
+function include/tessera/ui/style/transform.hpp tessera::ui::style::parse_translate_value
 function include/tessera/ui/style/transform.hpp tessera::ui::style::valid_individual_transform
+constant include/tessera/ui/style/transform.hpp tessera::ui::style::kMaxTransformFunctions
+constant include/tessera/ui/style/transform.hpp tessera::ui::style::kMaxTransformOps
 
 header include/tessera/ui/style/ua_stylesheet.hpp
 function include/tessera/ui/style/ua_stylesheet.hpp tessera::ui::style::ua_prepared_stylesheet

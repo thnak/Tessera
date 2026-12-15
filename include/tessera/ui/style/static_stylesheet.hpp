@@ -48,6 +48,11 @@ struct StaticDeclaration {
     ComputedValue typed;
 };
 
+struct StaticAggregate {
+    std::uint8_t kind = 0; // AggregateKind
+    std::string_view text;
+};
+
 struct StaticAttribute {
     std::string_view name;
     std::string_view value;
@@ -158,6 +163,7 @@ struct StaticStyleSheetView {
     // The sheet-local tables the typed values index.
     std::span<const std::string_view> keywords;
     std::span<const ColorRgba> colors;
+    std::span<const StaticAggregate> aggregates;
 };
 
 // One embedded sheet as the generated `<module>_style_tables.hpp` lists it.
@@ -191,6 +197,7 @@ struct FlatStyleSheet {
     std::vector<std::uint32_t> refs;
     std::vector<std::string_view> keywords;
     std::vector<ColorRgba> colors;
+    std::vector<StaticAggregate> aggregates;
     // The characters the entries above view. A deque never moves its elements, so the views stay
     // valid while the table is moved; the table is not copyable for the same reason.
     std::deque<std::string> text;

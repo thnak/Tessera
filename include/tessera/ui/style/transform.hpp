@@ -4,6 +4,9 @@
 
 #include "tessera/rendering/rhi/types.hpp"
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
@@ -39,5 +42,73 @@ compute_transform(std::string_view transform, std::string_view origin,
 // True when `value` is a valid value of `property` (`translate`, `rotate` or `scale`); false for
 // any other property name. Shared by the declaration validator and `@supports`.
 [[nodiscard]] bool valid_individual_transform(std::string_view property, std::string_view value);
+
+// The parsed form of the transform family (ADR-085 slice 5): a transform list is stored as a
+// small fixed array of typed operations, so a consumer resolves the matrix against the box size
+// without re-parsing the declaration text. Percentages stay percentages until `width`/`height`
+// are known; relative lengths and `var()` are holes and stay on the text path.
+struct TransformOp {
+    enum class Kind : std::uint8_t { Translate, Scale, Rotate, Skew, Matrix };
+    Kind kind = Kind::Translate;
+    // Translate: x, y (px or percent per `percent_mask`); Scale: sx, sy; Rotate: radians;
+    // Skew: x and y radians; Matrix: a, b, c, d, e, f.
+    std::array<float, 6> args{};
+    // Bit 0 = first argument is a percentage, bit 1 = second (Translate only).
+    std::uint8_t percent_mask = 0;
+};
+
+inline constexpr std::size_t kMaxTransformOps = 16;
+inline constexpr std::size_t kMaxTransformFunctions = 16;
+
+struct TransformValue {
+    std::array<TransformOp, kMaxTransformOps> ops{};
+    std::size_t count = 0;
+};
+
+// A transform-origin component: a length (`percent` distinguishes % from px) or a box keyword.
+struct TransformOriginComponent {
+    enum class Kind : std::uint8_t { Value, Start, Center, End };
+    Kind kind = Kind::Center;
+    float value = 50.0f;
+    bool percent = true;
+};
+
+struct TransformOriginValue {
+    TransformOriginComponent x;
+    TransformOriginComponent y;
+};
+
+// Individual `translate`, `rotate` and `scale` property values, parsed without a box.
+struct TranslateValue {
+    float x = 0.0f;
+    float y = 0.0f;
+    bool x_percent = false;
+    bool y_percent = false;
+};
+
+struct RotateValue {
+    float radians = 0.0f;
+};
+
+struct ScaleValue {
+    float x = 1.0f;
+    float y = 1.0f;
+};
+
+[[nodiscard]] std::optional<TransformValue> parse_transform_value(std::string_view transform,
+                                                                  bool count = true);
+[[nodiscard]] std::optional<TransformOriginValue>
+parse_transform_origin_value(std::string_view origin, bool count = true);
+[[nodiscard]] std::optional<TranslateValue> parse_translate_value(std::string_view value,
+                                                                  bool count = true);
+[[nodiscard]] std::optional<RotateValue> parse_rotate_value(std::string_view value);
+[[nodiscard]] std::optional<ScaleValue> parse_scale_value(std::string_view value);
+
+// Evaluates parsed transform specs for a border box of `width`/`height` px, with the same
+// composition order and origin handling as the text overloads above.
+[[nodiscard]] rendering::rhi::Mat3
+compute_transform(const TransformValue* transform, const TransformOriginValue* origin,
+                  const TranslateValue* translate, const RotateValue* rotate,
+                  const ScaleValue* scale, float width, float height);
 
 } // namespace tessera::ui::style

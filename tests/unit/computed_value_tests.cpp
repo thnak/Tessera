@@ -32,6 +32,7 @@ bool scalar_forms() {
     const auto zero = parse_typed_value(PropertyId::Order, "0", tables);
     const auto neg = parse_typed_value(PropertyId::ZIndex, "-3", tables);
     const auto angle = parse_typed_value(PropertyId::Transform, "45deg", tables);
+    const auto origin = parse_typed_value(PropertyId::TransformOrigin, "50% 50%", tables);
     return expect(width && width->tag == ValueTag::Length && width->unit == Unit::Px &&
                       width->as_float() == 12.0f,
                   "a px length") &&
@@ -45,6 +46,9 @@ bool scalar_forms() {
            expect(zero && zero->tag == ValueTag::Number && zero->as_float() == 0.0f, "a number") &&
            expect(neg && neg->as_float() == -3.0f, "a signed number") &&
            expect(angle && angle->tag == ValueTag::Angle, "an angle") &&
+           expect(origin && origin->tag == ValueTag::Ref &&
+                      tables.aggregates.at(origin->payload).kind == AggregateKind::TransformOrigin,
+                  "an aggregate is a Ref into the aggregate table") &&
            expect(sizeof(ComputedValue) == 8, "eight bytes");
 }
 
@@ -55,7 +59,7 @@ bool not_scalar_is_refused() {
            expect(!parse_typed_value(PropertyId::Width, "var(--w)", tables), "var() is a hole") &&
            expect(!parse_typed_value(PropertyId::Width, "calc(1px + 2px)", tables),
                   "calc() is a hole") &&
-           expect(!parse_typed_value(PropertyId::TransformOrigin, "50% 50%", tables),
+           expect(!parse_typed_value(PropertyId::FontFamily, "Arial, sans-serif", tables),
                   "a list is not a scalar") &&
            expect(!parse_typed_value(PropertyId::Count, "1px", tables), "no id, no value") &&
            expect(!parse_typed_value(PropertyId::Width, "", tables), "empty is refused");
@@ -113,7 +117,7 @@ bool initial_values_round_trip() {
         }
     }
     tessera::testing::out() << "computed_value: " << typed << " of " << scalar_total
-                            << " initial values type as scalars\n";
+                            << " initial values are typed (scalars and aggregates)\n";
     return expect(typed * 10 >= scalar_total * 8,
                   "at least 80 percent of initial values are scalars");
 }

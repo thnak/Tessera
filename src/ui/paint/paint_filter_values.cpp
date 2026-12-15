@@ -14,6 +14,14 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
         return std::nullopt;
     }
     const auto read = [&style](style::PropertyId id) -> std::optional<style::BackdropFilter> {
+        if (const auto* aggregate = style.aggregate(id)) {
+            if (const auto* typed = std::get_if<style::BackdropFilter>(aggregate)) {
+                if (!typed->none()) {
+                    return *typed;
+                }
+            }
+            return std::nullopt;
+        }
         const auto text = style.find(id);
         if (text == nullptr) {
             return std::nullopt;
@@ -34,6 +42,14 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
 
 std::optional<style::Filter> filter_value(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).has_filter) {
+        return std::nullopt;
+    }
+    if (const auto* aggregate = style.aggregate(style::PropertyId::Filter)) {
+        if (const auto* typed = std::get_if<style::Filter>(aggregate)) {
+            if (!typed->none()) {
+                return *typed;
+            }
+        }
         return std::nullopt;
     }
     const auto text = style.find(style::PropertyId::Filter);

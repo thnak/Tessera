@@ -32,10 +32,11 @@ constexpr std::uint8_t kMaxPreparedItemKind =
 constexpr std::uint8_t kMaxStyleDiagnosticKind =
     static_cast<std::uint8_t>(StyleDiagnosticKind::ImportError);
 constexpr std::uint8_t kMaxValueTag = static_cast<std::uint8_t>(ValueTag::Ref);
+constexpr std::uint8_t kMaxAggregateKind = static_cast<std::uint8_t>(AggregateKind::Scale);
 constexpr std::uint8_t kMaxUnit = static_cast<std::uint8_t>(Unit::Millis);
 
 std::vector<Declaration> read_declarations(Reader& in, std::size_t keyword_count,
-                                           std::size_t color_count) {
+                                           std::size_t color_count, std::size_t aggregate_count) {
     std::vector<Declaration> declarations;
     const std::size_t n = in.count();
     for (std::size_t i = 0; i < n && !in.failed(); ++i) {
@@ -67,6 +68,10 @@ std::vector<Declaration> read_declarations(Reader& in, std::size_t keyword_count
                 in.fail();
             }
             if (tag_byte == static_cast<std::uint8_t>(ValueTag::Color) && payload >= color_count) {
+                in.fail();
+            }
+            if (tag_byte == static_cast<std::uint8_t>(ValueTag::Ref) &&
+                payload >= aggregate_count) {
                 in.fail();
             }
             typed.id = static_cast<PropertyId>(raw_id);
@@ -189,7 +194,7 @@ ContainerQuery read_container(Reader& in) {
 }
 
 PreparedItem read_item(Reader& in, std::size_t layer_count, std::size_t keyword_count,
-                       std::size_t color_count) {
+                       std::size_t color_count, std::size_t aggregate_count) {
     PreparedItem item;
     item.kind = static_cast<PreparedItemKind>(in.enumeration(kMaxPreparedItemKind));
     const std::size_t media = in.count();
@@ -199,7 +204,7 @@ PreparedItem read_item(Reader& in, std::size_t layer_count, std::size_t keyword_
     switch (item.kind) {
     case PreparedItemKind::Rule: {
         item.selectors = read_selector_list(in, 0);
-        item.declarations = read_declarations(in, keyword_count, color_count);
+        item.declarations = read_declarations(in, keyword_count, color_count, aggregate_count);
         item.layer = in.index(layer_count, true);
         const std::size_t containers = in.count();
         for (std::size_t i = 0; i < containers && !in.failed(); ++i) {
@@ -234,7 +239,7 @@ PreparedItem read_item(Reader& in, std::size_t layer_count, std::size_t keyword_
         for (std::size_t i = 0; i < steps && !in.failed(); ++i) {
             KeyframeStep step;
             step.offset = in.f64();
-            step.declarations = read_declarations(in, keyword_count, color_count);
+            step.declarations = read_declarations(in, keyword_count, color_count, aggregate_count);
             item.keyframes.steps.push_back(std::move(step));
         }
         break;
@@ -316,6 +321,19 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
             in.fail();
         }
     }
+    const std::size_t aggregates = in.count();
+    for (std::size_t i = 0; i < aggregates && !in.failed(); ++i) {
+        const AggregateKind kind = static_cast<AggregateKind>(in.enumeration(kMaxAggregateKind));
+        const std::string text = in.str();
+        if (in.failed()) {
+            in.fail();
+            break;
+        }
+        if (const auto index = prepared.typed_tables.aggregates.parse_and_intern(kind, text, false);
+            !index || *index != static_cast<std::uint32_t>(i)) {
+            in.fail();
+        }
+    }
     const std::size_t layers = in.count();
     for (std::size_t i = 0; i < layers && !in.failed(); ++i) {
         prepared.layers.push_back(in.str());
@@ -331,9 +349,9 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
     }
     const std::size_t items = in.count();
     for (std::size_t i = 0; i < items && !in.failed(); ++i) {
-        prepared.items.push_back(read_item(in, prepared.layers.size(),
-                                           prepared.typed_tables.keywords.size(),
-                                           prepared.typed_tables.colors.size()));
+        prepared.items.push_back(read_item(
+            in, prepared.layers.size(), prepared.typed_tables.keywords.size(),
+            prepared.typed_tables.colors.size(), prepared.typed_tables.aggregates.size()));
     }
     if (in.failed()) {
         return error(BlobErrorCode::Corrupt, "stylesheet blob is truncated or malformed");

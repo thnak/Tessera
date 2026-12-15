@@ -176,19 +176,57 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     // No `transform` is the identity; the lookups and the parse only run for a node that has one.
     rendering::rhi::Mat3 next = rendering::rhi::Mat3::identity();
     if (detail::parsed_paint_style(style).has_transform) {
-        const auto transform = style.find(style::PropertyId::Transform);
-        const auto origin = style.find(style::PropertyId::TransformOrigin);
-        const auto translate = style.find(style::PropertyId::Translate);
-        const auto rotate = style.find(style::PropertyId::Rotate);
-        const auto scale = style.find(style::PropertyId::Scale);
-        const style::IndividualTransforms individual{translate != nullptr ? *translate : "none",
-                                                     rotate != nullptr ? *rotate : "none",
-                                                     scale != nullptr ? *scale : "none"};
         const rendering::rhi::Rect& bounds = node.bounds();
-        next = style::compute_transform(transform != nullptr ? *transform : "none",
-                                        origin != nullptr ? *origin : "50% 50%", individual,
-                                        bounds.width, bounds.height)
-                   .value_or(rendering::rhi::Mat3::identity());
+        // The typed aggregate path (ADR-085 slice 5) resolves the matrix from prepared specs;
+        // raw/hole values keep the text overload.
+        bool typed_ready = true;
+        const auto aggregate_of = [&style, &typed_ready](style::PropertyId id) {
+            const auto effective = style.effective_typed(id);
+            if (!effective) {
+                typed_ready = false;
+                return static_cast<const style::AggregateValue*>(nullptr);
+            }
+            if (effective->tag == style::ValueTag::Ref) {
+                const auto* aggregate = style.aggregate(id);
+                if (aggregate == nullptr) {
+                    typed_ready = false;
+                }
+                return aggregate;
+            }
+            if (effective->tag == style::ValueTag::Keyword && style.typed_keyword(id) == "none") {
+                return static_cast<const style::AggregateValue*>(nullptr);
+            }
+            typed_ready = false;
+            return static_cast<const style::AggregateValue*>(nullptr);
+        };
+        const auto* transform = aggregate_of(style::PropertyId::Transform);
+        const auto* origin = aggregate_of(style::PropertyId::TransformOrigin);
+        const auto* translate = aggregate_of(style::PropertyId::Translate);
+        const auto* rotate = aggregate_of(style::PropertyId::Rotate);
+        const auto* scale = aggregate_of(style::PropertyId::Scale);
+        if (typed_ready) {
+            next = style::compute_transform(
+                transform != nullptr ? std::get_if<style::TransformValue>(transform) : nullptr,
+                origin != nullptr ? std::get_if<style::TransformOriginValue>(origin) : nullptr,
+                translate != nullptr ? std::get_if<style::TranslateValue>(translate) : nullptr,
+                rotate != nullptr ? std::get_if<style::RotateValue>(rotate) : nullptr,
+                scale != nullptr ? std::get_if<style::ScaleValue>(scale) : nullptr, bounds.width,
+                bounds.height);
+        } else {
+            const auto transform_text = style.find(style::PropertyId::Transform);
+            const auto origin_text = style.find(style::PropertyId::TransformOrigin);
+            const auto translate_text = style.find(style::PropertyId::Translate);
+            const auto rotate_text = style.find(style::PropertyId::Rotate);
+            const auto scale_text = style.find(style::PropertyId::Scale);
+            const style::IndividualTransforms individual{
+                translate_text != nullptr ? *translate_text : "none",
+                rotate_text != nullptr ? *rotate_text : "none",
+                scale_text != nullptr ? *scale_text : "none"};
+            next = style::compute_transform(transform_text != nullptr ? *transform_text : "none",
+                                            origin_text != nullptr ? *origin_text : "50% 50%",
+                                            individual, bounds.width, bounds.height)
+                       .value_or(rendering::rhi::Mat3::identity());
+        }
     }
     if (!std::equal(next.m, next.m + 9, node.transform().m)) {
         node.set_transform(next);

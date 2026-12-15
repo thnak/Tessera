@@ -168,8 +168,9 @@ public:
     [[nodiscard]] std::string_view typed_keyword(PropertyId property) const noexcept;
     // Effective typed value: delta entry, else the registry's typed initial (non-table kinds).
     [[nodiscard]] std::optional<ComputedValue> effective_typed(PropertyId property) const noexcept;
-    // Keeps the typed tables alive with the storage (compute_style); inherited typed entries carry
-    // the parent's tables when a bare cascade has none. Implementation hooks for the style module.
+    // Parsed aggregate when the typed delta/initial carries a Ref (ADR-085 slice 5); else null.
+    [[nodiscard]] const AggregateValue* aggregate(PropertyId property) const noexcept;
+    // Keeps the typed tables alive with the storage; inherited entries carry parent tables.
     void attach_typed_tables(std::shared_ptr<const TypedTables> tables);
     [[nodiscard]] const std::shared_ptr<const TypedTables>& typed_tables_ptr() const noexcept;
     [[nodiscard]] bool contains(std::string_view property) const;
@@ -178,7 +179,6 @@ public:
     // is one allocation instead of one per property, and a lookup is a binary search with no key
     // materialised (issue #711).
     using Entries = std::vector<std::pair<std::string, std::string>>;
-
     // One (name, value) pair of the effective style. Views, not copies: the name points into the
     // delta or the shared defaults table, both of which outlive the view.
     using Entry = std::pair<std::string_view, std::string_view>;

@@ -21,10 +21,15 @@ inline void copy_typed_tables(TypedTables& destination, const TypedTables& sourc
     for (std::uint32_t i = 0; i < source.colors.size(); ++i) {
         (void)destination.colors.intern(source.colors.at(i));
     }
+    for (std::uint32_t i = 0; i < source.aggregates.size(); ++i) {
+        const AggregateTable::Entry& entry = source.aggregates.at(i);
+        (void)destination.aggregates.intern(entry.kind, entry.text, entry.value);
+    }
 }
 
 [[nodiscard]] inline bool typed_tables_equal(const TypedTables& lhs, const TypedTables& rhs) {
-    if (lhs.keywords.size() != rhs.keywords.size() || lhs.colors.size() != rhs.colors.size()) {
+    if (lhs.keywords.size() != rhs.keywords.size() || lhs.colors.size() != rhs.colors.size() ||
+        lhs.aggregates.size() != rhs.aggregates.size()) {
         return false;
     }
     for (std::uint32_t i = 0; i < lhs.keywords.size(); ++i) {
@@ -37,7 +42,7 @@ inline void copy_typed_tables(TypedTables& destination, const TypedTables& sourc
             return false;
         }
     }
-    return true;
+    return lhs.aggregates.equals(rhs.aggregates);
 }
 
 // Re-expresses a typed value in `destination`'s tables above `source`, returning an untyped value
@@ -58,6 +63,12 @@ remap_typed_value(const ComputedValue& value, const TypedTables& source, TypedTa
             return ComputedValue{};
         }
         remapped.payload = destination.colors.intern(source.colors.at(value.payload));
+    } else if (value.tag == ValueTag::Ref) {
+        if (value.payload >= source.aggregates.size()) {
+            return ComputedValue{};
+        }
+        const AggregateTable::Entry& entry = source.aggregates.at(value.payload);
+        remapped.payload = destination.aggregates.intern(entry.kind, entry.text, entry.value);
     }
     return remapped;
 }

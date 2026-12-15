@@ -128,11 +128,12 @@ void output_is_deterministic() {
     for (const std::string_view css : kCorpus) {
         expect(blob_of(css) == blob_of(css), "two serializations are identical");
     }
-    // Byte-level regression guard for the v3 layout of a small sheet. Format 3 added the typed
+    // Byte-level regression guard for the v4 layout of a small sheet. Format 3 added the typed
     // keyword/colour tables ahead of the layers (two empty/one-entry counts here) and eight typed
-    // bytes to every declaration (ADR-085 slice 3).
+    // bytes to every declaration (ADR-085 slice 3); format 4 adds the aggregate table count
+    // (ADR-085 slice 5).
     const std::vector<std::uint8_t> bytes = blob_of(".a { color: red }");
-    expect(bytes.size() == 171, "v3 layout size of the reference sheet is 171 bytes, got " +
+    expect(bytes.size() == 175, "v4 layout size of the reference sheet is 175 bytes, got " +
                                     std::to_string(bytes.size()));
     expect(std::string_view(reinterpret_cast<const char*>(bytes.data()), 4) == "TSSB",
            "blob starts with the magic");
@@ -287,7 +288,8 @@ void provenance_survives_a_blob_as_text_only() {
 }
 
 bool same_typed_tables(const TypedTables& lhs, const TypedTables& rhs) {
-    if (lhs.keywords.size() != rhs.keywords.size() || lhs.colors.size() != rhs.colors.size()) {
+    if (lhs.keywords.size() != rhs.keywords.size() || lhs.colors.size() != rhs.colors.size() ||
+        lhs.aggregates.size() != rhs.aggregates.size()) {
         return false;
     }
     for (std::uint32_t i = 0; i < lhs.keywords.size(); ++i) {
@@ -302,7 +304,7 @@ bool same_typed_tables(const TypedTables& lhs, const TypedTables& rhs) {
             return false;
         }
     }
-    return true;
+    return lhs.aggregates.equals(rhs.aggregates);
 }
 
 // ADR-085 slice 3: prepare parses each scalar once into the sheet-local tables and stores the
@@ -312,7 +314,7 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
     constexpr std::string_view kCss =
         ".t { color: #1e293b; width: 12px; height: 50%; opacity: 0.5; z-index: 3; "
         "transition-duration: 150ms; rotate: 45deg; display: flex; }\n"
-        ".hole { width: var(--w); transform: rotate(45deg); }\n";
+        ".hole { width: var(--w); transform: rotate(45deg); mask-image: var(--m); }\n";
     const PreparedStyleSheet prepared = prepare_stylesheet(kCss);
     expect(prepared.items.size() == 2, "two rules prepared");
     if (prepared.items.size() != 2) {
@@ -320,6 +322,7 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
     }
     expect(prepared.typed_tables.keywords.size() >= 1, "the keyword table is populated");
     expect(prepared.typed_tables.colors.size() >= 1, "the colour table is populated");
+    expect(prepared.typed_tables.aggregates.size() >= 1, "the aggregate table is populated");
 
     auto declaration_of = [](const PreparedItem& item,
                              std::string_view name) -> const Declaration* {
@@ -354,22 +357,28 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
     expect(duration != nullptr && duration->typed.tag == ValueTag::Time &&
                duration->typed.unit == Unit::Millis && duration->typed.as_float() == 150.0f,
            "time is typed at prepare");
-    expect(rotate != nullptr && rotate->typed.tag == ValueTag::Angle &&
-               rotate->typed.unit == Unit::Deg && rotate->typed.as_float() == 45.0f,
-           "angle is typed at prepare");
+    expect(rotate != nullptr && rotate->typed.tag == ValueTag::Ref &&
+               prepared.typed_tables.aggregates.at(rotate->typed.payload).kind ==
+                   AggregateKind::Rotate,
+           "rotate is a typed aggregate at prepare");
     expect(display != nullptr && display->typed.tag == ValueTag::Keyword &&
                prepared.typed_tables.keywords.text(display->typed.payload) == "flex",
            "keyword is typed at prepare");
     const Declaration* hole_width = declaration_of(prepared.items[1], "width");
     const Declaration* hole_transform = declaration_of(prepared.items[1], "transform");
+    const Declaration* hole_mask = declaration_of(prepared.items[1], "mask-image");
     expect(hole_width != nullptr && hole_width->typed.tag == ValueTag::None,
            "var() stays an untyped hole");
-    expect(hole_transform != nullptr && hole_transform->typed.tag == ValueTag::None,
-           "an aggregate stays an untyped hole");
+    expect(hole_mask != nullptr && hole_mask->typed.tag == ValueTag::None,
+           "a var() aggregate stays an untyped hole");
+    expect(hole_transform != nullptr && hole_transform->typed.tag == ValueTag::Ref &&
+               prepared.typed_tables.aggregates.at(hole_transform->typed.payload).kind ==
+                   AggregateKind::Transform,
+           "transform is typed at prepare");
 
     const std::vector<std::uint8_t> bytes = serialize_stylesheet(prepared);
     const auto loaded = load_stylesheet_blob(bytes);
-    expect(loaded.has_value(), "v3 typed blob loads");
+    expect(loaded.has_value(), "v4 typed blob loads");
     if (!loaded) {
         return;
     }
