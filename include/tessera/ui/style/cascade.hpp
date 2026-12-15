@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registration.hpp"
@@ -16,6 +17,8 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -123,6 +126,10 @@ private:
 class ComputedStyle {
 public:
     void set(std::string property, std::string value);
+    // Stores a typed scalar with its readable text (ADR-085 slice 2): `text` stays what `find`
+    // returns while consumers read text; `typed` is what migrated readers use. Sets `value.id` to
+    // `property`; `ValueTag::None` is a raw set; a value equal to the default drops the entry.
+    void set_typed(PropertyId property, ComputedValue value, std::string text);
     // Makes room for `count` more entries in this style's own delta. A style that shares its
     // storage is cloned at exactly `size() + count` capacity, so a writer that knows how many
     // entries it is about to add pays for one allocation of the right size instead of a clone
@@ -143,6 +150,12 @@ public:
     // computed against the registry's defaults, the default is one array read instead of a hash of
     // the name. Same answer as `find(property_name(id))`.
     [[nodiscard]] StyleValue find(PropertyId property) const;
+    // The typed delta entry for `property`, or nullopt when the entry is raw/unsettled or absent.
+    // The entries are sorted by `PropertyId`: one binary search, no name normalisation.
+    [[nodiscard]] std::optional<ComputedValue> find_typed(PropertyId property) const;
+    // The typed entries this style holds itself, sorted by `PropertyId` (ADR-085 slice 2). The text
+    // delta remains alongside them as the raw fallback/compatibility projection.
+    [[nodiscard]] std::span<const ComputedValue> typed_delta() const noexcept;
     [[nodiscard]] bool contains(std::string_view property) const;
 
     // The entries this style holds *itself*, sorted by property name (byte order): a delta over the
@@ -155,10 +168,9 @@ public:
     // delta or the shared defaults table, both of which outlive the view.
     using Entry = std::pair<std::string_view, std::string_view>;
 
-    // The effective style: this style's delta merged with the defaults it was computed against,
-    // sorted by name - the iteration order `properties()` always gave. A view, so reading the
-    // ~100-entry effective style allocates nothing and touches only the delta plus the defaults
-    // table (issue #735, slice F).
+    // The effective style: this style's delta merged with the defaults, sorted by name - the
+    // iteration order `properties()` always gave. A view: reading the ~100-entry effective style
+    // allocates nothing and touches only the delta plus the defaults table (issue #735, slice F).
     class Properties {
     public:
         class const_iterator {
@@ -278,18 +290,16 @@ public:
         return properties_ != nullptr ? properties_->defaults.get() : nullptr;
     }
 
-    // Two styles that share their entries are equal without comparing them; `equals` takes that
-    // shortcut first. `identity` keeps the entries alive, so a holder can recognise "the very same
-    // style as last time" without the address being reused by a different one.
+    // Two styles that share their entries are equal without comparing them (`equals` takes that
+    // shortcut first). `identity` keeps the entries alive, so a holder can recognise the same
+    // style without the address being reused.
     [[nodiscard]] bool same_entries(const ComputedStyle& other) const noexcept {
         return properties_ == other.properties_;
     }
-    // Equality of the EFFECTIVE style. Two styles computed against the same defaults are equal
-    // exactly when their deltas are equal, so this compares the deltas - a handful of entries -
-    // instead of walking the ~100-entry merged view. That matters: `DiffingStyleProvider` calls
-    // this once per node per frame, and a merged walk there cost 45% of a size-change frame
-    // (issue #735). Styles with different (or absent) defaults fall back to the full comparison,
-    // because their effective styles can differ even with equal deltas.
+    // Equality of the EFFECTIVE style: over the same defaults, equal exactly when the deltas (text
+    // and typed) are equal - a handful of entries instead of a ~100-entry merged walk, which cost
+    // 45% of a size-change frame in `DiffingStyleProvider` (issue #735). Different defaults fall
+    // back to the full comparison.
     [[nodiscard]] bool equals(const ComputedStyle& other) const {
         if (same_entries(other)) {
             return true;
@@ -298,9 +308,10 @@ public:
         const StyleDefaults* theirs =
             other.properties_ != nullptr ? other.properties_->defaults.get() : nullptr;
         if (mine == theirs) {
-            return entries() == other.entries() && custom_entries_equal(other);
+            return entries() == other.entries() && same_typed_entries(other) &&
+                   custom_entries_equal(other);
         }
-        return properties() == other.properties();
+        return properties() == other.properties() && same_typed_entries(other);
     }
     [[nodiscard]] std::shared_ptr<const void> identity() const {
         return properties_;
@@ -412,6 +423,9 @@ private:
         return block != nullptr ? block->entries : empty_entries();
     }
     [[nodiscard]] bool custom_entries_equal(const ComputedStyle& other) const;
+    [[nodiscard]] bool same_typed_entries(const ComputedStyle& other) const noexcept;
+    [[nodiscard]] const std::vector<ComputedValue>& typed_entries() const;
+    void set_entry(std::string_view normalized, std::string value, const ComputedValue* typed);
     // Copy-on-write, like `mutable_entries`, for the custom block: makes the storage and the block
     // unique to this style and drops the cached digest, the block's hash and its resolved mark.
     [[nodiscard]] Entries& mutable_custom();
@@ -428,14 +442,16 @@ private:
 
     struct Storage {
         Entries entries;
+        // The typed delta: registered longhands whose value parsed to a scalar, sorted by
+        // `PropertyId`. Raw/unsettled values have a text entry only (ADR-085 slice 2).
+        std::vector<ComputedValue> typed;
         // The custom properties; null when the style has none. Shared with the parent's style.
         std::shared_ptr<CustomBlock> custom;
         // The initial values this delta is over. Shared, immutable and never reset by a mutation:
         // only the entries change.
         std::shared_ptr<const StyleDefaults> defaults;
-        // The digest and the derived values share one lazily allocated block, so a style nobody
-        // has asked either of costs one pointer: the recorded per-style budget
-        // (`computed_style_one_property_bytes`) holds.
+        // The digest and derived values share one lazily allocated block, so a style nobody asks
+        // about costs one pointer (per-style budget `computed_style_one_property_bytes`).
         mutable std::atomic<Derived*> derived{nullptr};
 
         Storage() = default;
@@ -448,20 +464,13 @@ private:
     std::shared_ptr<Storage> properties_;
 };
 
-// Computed-value time resolution of `var()` (stylesheet-v1 section 9): custom properties are
-// resolved first (cycles become invalid), then every other property substitutes its references and
-// falls back to the declared fallback. A reference that resolves to nothing follows `unset`
-// semantics, so an inherited property keeps the parent's value and every other property is dropped
-// for the registry's initial-value pass.
-//
-// `env()` (ADR-074) substitutes in the same pass, from `environment`; null is an environment with
-// no variables, so every `env()` takes its fallback.
-//
-// `registrations` are the sheet's `@property` rules (stylesheet-v1 section 10). A non-universal
-// registration validates and canonically serializes its property's computed value; an absent or
-// invalid value is the guaranteed-invalid value, and `var()` then falls back to an inline fallback
-// when one exists or else to the registration's `initial-value`. Null keeps every custom property
-// an untyped token stream, byte for byte as before.
+// Computed-value time resolution of `var()` (stylesheet-v1 section 9): custom properties first
+// (cycles become invalid), then every other property substitutes references and falls back; an
+// unresolved reference follows `unset` semantics. `env()` (ADR-074) substitutes in the same pass
+// from `environment` (null = no variables, every `env()` takes its fallback).
+// `registrations` are the sheet's `@property` rules (section 10): non-universal ones validate and
+// canonically serialize, and supply `initial-value` as the last-resort `var()` fallback; null keeps
+// custom properties an untyped token stream.
 void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        std::vector<StyleDiagnostic>* diagnostics = nullptr,
                        const StyleEnvironment* environment = nullptr,
