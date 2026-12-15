@@ -98,6 +98,17 @@ SelectorParseResult parse_selector_list(std::string_view text);
 // pseudo-classes written after it match the part element itself.
 [[nodiscard]] bool is_part_pseudo(const PseudoClass& pseudo) noexcept;
 
+// `:host` / `:host(<compound-selector>)` and `::slotted(<compound-selector>)` (ADR-141 section 3):
+// the selectors that cross an isolation boundary from its attached sheet. `:host` is a pseudo-class
+// on the boundary root; `::slotted` is a pseudo-element matching app-provided content placed into
+// the boundary.
+[[nodiscard]] inline bool is_host_pseudo(const PseudoClass& pseudo) noexcept {
+    return !pseudo.pseudo_element && pseudo.name == "host";
+}
+[[nodiscard]] inline bool is_slotted_pseudo(const PseudoClass& pseudo) noexcept {
+    return pseudo.pseudo_element && pseudo.name == "slotted";
+}
+
 // The `index`-th name of a parsed `::part()` argument, or an empty view past the end.
 // Allocation-free so both the selector index and the matcher walk the names without building a
 // list.

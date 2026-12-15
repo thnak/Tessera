@@ -27,10 +27,15 @@
 
 namespace tessera::ui::style {
 
+class CompiledStyleSheet;
+
 struct CompiledRule {
     std::vector<Declaration> declarations;
     std::uint64_t source_order = 0;
     std::uint32_t layer = kUnlayeredLayer;
+    // True when any selector of the rule has a `::part()` subject: an outer sheet may still style a
+    // boundary's named parts from outside even when global rules are isolated (ADR-141 section 3).
+    bool part_crossing = false;
     // Enclosing `@container` queries, all of which must hold (nesting is a conjunction).
     std::vector<ContainerQuery> containers;
     // Enclosing `@scope` regions, outermost first (issue #622). All of them must hold: the node
@@ -58,6 +63,16 @@ struct CompiledRule {
 // (its named layers nested under it, `@layer base` -> `tessera-ui.base`), so unlayered app CSS wins
 // regardless of specificity. The cascade keeps working unchanged for single-sheet callers, which
 // never set it.
+// One attached sheet as seen from a node (ADR-141 section 2-3): `outer` marks a sheet attached
+// outside the node's isolation boundary, so only its `::part()` and theme rules cross; `host` is
+// the boundary root view when the sheet is itself attached as a boundary (for `:host` /
+// `::slotted`).
+struct AttachedSheet {
+    const CompiledStyleSheet* sheet = nullptr;
+    const StyleNode* host = nullptr;
+    bool outer = false;
+};
+
 struct StylesheetSource {
     std::string_view path;
     const PreparedStyleSheet* prepared = nullptr;
@@ -150,6 +165,14 @@ public:
                      const ContainerSizeSource* containers,
                      const std::vector<Declaration>* inline_customs,
                      std::span<const CompiledStyleSheet* const> attached) const;
+    // Boundary-aware form of `compute_attached` (ADR-141 section 3): global rules stop at a node
+    // inside a boundary except theme-origin declarations and `::part()` selectors, and outer
+    // attached sheets are filtered the same way. `AttachedSheet::host` supplies the host context
+    // for `:host` / `::slotted()`.
+    [[nodiscard]] ComputedStyle compute_attached(const StyleNode& node, const ComputedStyle* parent,
+                                                 const ContainerSizeSource* containers,
+                                                 const std::vector<Declaration>* inline_customs,
+                                                 std::span<const AttachedSheet> attached) const;
     // Every `@container` query of the sheet, in source order, for the container-query tracker.
     [[nodiscard]] const std::vector<ContainerQuery>& container_queries() const {
         return container_queries_;
@@ -250,6 +273,13 @@ public:
 
 private:
     void resolve(const PreparedStyleSheet& prepared);
+    // Every rule that matches `node` under the given host context; when `outer_only` is true the
+    // sheet is outside the node's isolation boundary, so only theme-origin declarations and
+    // `::part()` rules cross (ADR-141 section 3).
+    [[nodiscard]] std::vector<MatchedRule>
+    matched_rules_scoped(const StyleNode& node, const ContainerSizeSource* containers,
+                         std::string_view pseudo_element, const StyleNode* host,
+                         bool outer_only) const;
     // The component-host `display: contents` default (issue #1237, ADR-136): a user-agent-origin
     // declaration fed into `cascade` for a host node, below every author declaration.
     void add_host_display(const StyleNode& node, CascadeTable& cascade) const;

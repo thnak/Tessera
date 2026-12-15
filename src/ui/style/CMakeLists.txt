@@ -66,6 +66,7 @@ add_library(tessera_style STATIC
     component_parts.cpp
     compiled_stylesheet.cpp
     compiled_stylesheet_append.cpp
+    compiled_stylesheet_match.cpp
     # The component-host `display: contents` default (issue #1237, ADR-136), split out so the
     # cascade file stays under the source-size gate.
     host_display.cpp
@@ -134,6 +135,7 @@ add_library(tessera_style STATIC
     selector_specificity.cpp
     selector_index.cpp
     selector_match.cpp
+    selector_match_helpers.cpp
     selector_has.cpp
     selector_parts.cpp
     # The selector list printed back from its parsed form: the fallback for a sheet that arrived as

@@ -53,6 +53,8 @@ constexpr std::string_view kCorpus[] = {
     "@scope (.card) { .title { color: red } }\n"
     "@scope (.card) to (.stop) { .body { color: blue } }\n"
     "@scope (.a) { @scope (.b) { .nested { color: green } } }\n",
+    // Isolation-boundary selectors (ADR-141 section 3): nested host/slotted arguments survive.
+    ":host(.unit) .label { color: red } ::slotted(.item) { color: blue }\n",
     "",
 };
 
@@ -74,7 +76,7 @@ bool same_rules(const CompiledStyleSheet& lhs, const CompiledStyleSheet& rhs) {
         const CompiledRule& a = lhs.rules()[i];
         const CompiledRule& b = rhs.rules()[i];
         if (a.source_order != b.source_order || a.layer != b.layer ||
-            a.declarations.size() != b.declarations.size() ||
+            a.part_crossing != b.part_crossing || a.declarations.size() != b.declarations.size() ||
             a.containers.size() != b.containers.size() || a.scopes.size() != b.scopes.size()) {
             return false;
         }

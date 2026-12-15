@@ -14,9 +14,26 @@ CompiledStyleSheet::compute_attached(const StyleNode& node, const ComputedStyle*
                                      const ContainerSizeSource* containers,
                                      const std::vector<Declaration>* inline_customs,
                                      std::span<const CompiledStyleSheet* const> attached) const {
+    std::vector<AttachedSheet> sheets;
+    sheets.reserve(attached.size());
+    for (const CompiledStyleSheet* sheet : attached) {
+        sheets.push_back(AttachedSheet{sheet, nullptr, false});
+    }
+    return compute_attached(node, parent, containers, inline_customs,
+                            std::span<const AttachedSheet>(sheets));
+}
+
+ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
+                                                   const ComputedStyle* parent,
+                                                   const ContainerSizeSource* containers,
+                                                   const std::vector<Declaration>* inline_customs,
+                                                   std::span<const AttachedSheet> attached) const {
     ++compute_stats_.matches;
     CascadeTable table;
-    for (const MatchedRule& match : matched_rules(node, containers)) {
+    // Inside an isolation boundary the global sheet is an outer source: only theme-origin
+    // declarations and `::part()` selectors cross (ADR-141 section 3).
+    for (const MatchedRule& match :
+         matched_rules_scoped(node, containers, {}, nullptr, node.inside_boundary)) {
         std::uint64_t source_order = match.rule->source_order;
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
                                source_order, match.rule->layer);
@@ -26,7 +43,11 @@ CompiledStyleSheet::compute_attached(const StyleNode& node, const ComputedStyle*
     // Attached rules continue this sheet's source order, one sheet after another, so a later
     // (nearer) attachment wins an otherwise equal key.
     std::uint64_t order_base = next_source_order_;
-    for (const CompiledStyleSheet* sheet : attached) {
+    for (const AttachedSheet& attachment : attached) {
+        const CompiledStyleSheet* sheet = attachment.sheet;
+        if (sheet == nullptr) {
+            continue;
+        }
         // The attached sheet's layer slots in this sheet's table: by name when this sheet has the
         // layer, else after every global layer, keeping the attached sheet's own relative order.
         std::vector<std::uint32_t> layer_map(sheet->next_layer_);
@@ -43,7 +64,8 @@ CompiledStyleSheet::compute_attached(const StyleNode& node, const ComputedStyle*
         // computed style only when the attached sheet's tables agree with this sheet's; otherwise
         // the raw text entry is kept (the table-ownership join belongs to the consumer slices).
         const bool keep_typed = detail::typed_tables_equal(typed_tables_, sheet->typed_tables_);
-        for (const MatchedRule& match : sheet->matched_rules(node, containers)) {
+        for (const MatchedRule& match :
+             sheet->matched_rules_scoped(node, containers, {}, attachment.host, attachment.outer)) {
             const std::uint32_t layer =
                 match.rule->layer == kUnlayeredLayer || match.rule->layer >= layer_map.size()
                     ? kUnlayeredLayer

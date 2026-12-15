@@ -89,6 +89,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
         rules_.push_back(CompiledRule{.declarations = std::move(declarations),
                                       .source_order = order_base + rule.source_order,
                                       .layer = layer,
+                                      .part_crossing = rule.part_crossing,
                                       .containers = rule.containers,
                                       .scopes = rule.scopes,
                                       .origin = rule.origin,

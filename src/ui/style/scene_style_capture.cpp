@@ -64,6 +64,9 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     view.classes = class_lists().symbols_of(node.class_list());
     view.parent = parent;
     view.scope_root = !attachments_.empty() && is_attachment_root(node);
+    view.boundary_root = !attachments_.empty() && is_boundary_root_node(node);
+    view.inside_boundary = view.boundary_root || (parent != nullptr && parent->inside_boundary);
+    view.slotted = !slotted_.empty() && slotted_.contains(&node);
 }
 
 void SceneStyleTree::build(const Node& node, StyleNode* parent) {
@@ -138,8 +141,12 @@ void SceneStyleTree::retire_subtree(std::size_t slot) {
     while (!pending.empty()) {
         const std::size_t current = pending.back();
         pending.pop_back();
+        const Node* const node = slots_.node(current);
         if (!slots_.retire(current)) {
             continue;
+        }
+        if (node != nullptr) {
+            slotted_.erase(node);
         }
         drop_style(current);
         memo_.clear_chain(current);

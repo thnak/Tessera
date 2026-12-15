@@ -63,6 +63,13 @@ struct StyleNode {
     // scene capture sets it; a hand-built view leaves it false, and `:scope` then falls back to the
     // tree root, as it does outside any `@scope`.
     bool scope_root = false;
+    // Isolation boundary state (ADR-141 section 3): this node is the root of a boundary attachment,
+    // it is inside a boundary (the root itself or a descendant), and it is marked as app-provided
+    // content slotted into its nearest boundary for `::slotted()`. Captured by the style tree
+    // from its attachments; hand-built views default false.
+    bool boundary_root = false;
+    bool inside_boundary = false;
+    bool slotted = false;
     std::unique_ptr<StyleLinks> links_;
 
     [[nodiscard]] std::string_view part_text() const {
@@ -144,6 +151,13 @@ struct SelectorMatch {
 bool matches(const CompoundSelector& selector, const StyleNode& node);
 bool matches(const ComplexSelector& selector, const StyleNode& node);
 bool matches(const SelectorList& selectors, const StyleNode& node);
+// Host-scoped matching for a boundary's attached sheet (`host` is the boundary root view):
+// `:host` and `::slotted()` match against that host. `host == nullptr` means no host context, so
+// neither pseudo matches. The three-argument forms above default `host` to the node's nearest
+// boundary root (or null), which is what direct matcher tests expect.
+bool matches(const CompoundSelector& selector, const StyleNode& node, const StyleNode* host);
+bool matches(const ComplexSelector& selector, const StyleNode& node, const StyleNode* host);
+bool matches(const SelectorList& selectors, const StyleNode& node, const StyleNode* host);
 
 // Whether the pseudo-element `::<element>` of `node` is the subject of `selector`: the subject
 // compound must name that pseudo-element, and everything else in it (and the rest of the selector)
@@ -155,6 +169,8 @@ bool matches(const SelectorList& selectors, const StyleNode& node);
 // siblings (and their descendants) match the argument. Split into selector_has.cpp because it is
 // the one selector form that looks *down*, so its walk and its cost bound live together.
 [[nodiscard]] bool matches_has(const PseudoClass& pseudo, const StyleNode& node);
+[[nodiscard]] bool matches_has(const PseudoClass& pseudo, const StyleNode& node,
+                               const StyleNode* host);
 
 // Keys the `::part()` bucket, the one index that still hashes text: a part list holds several
 // names, so it is not a symbol. A `string_view` hashes with the same function as the `std::string`
@@ -190,6 +206,10 @@ public:
     // `node` instead of the ones that style `node` itself.
     void match(const StyleNode& node, std::vector<SelectorMatch>& out,
                std::string_view pseudo_element = {}) const;
+    // Host-scoped match: every selector is matched with `host` as the boundary root for
+    // `:host` / `::slotted()`. `host == nullptr` is no host context.
+    void match(const StyleNode& node, std::vector<SelectorMatch>& out,
+               std::string_view pseudo_element, const StyleNode* host) const;
 
     // Convenience overload for a one-off match; allocates the result vector.
     [[nodiscard]] std::vector<SelectorMatch> match(const StyleNode& node) const;

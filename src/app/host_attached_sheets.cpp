@@ -12,15 +12,16 @@
 namespace tessera::app {
 
 void AppHost::attach_stylesheet(ui::Node& root,
-                                std::shared_ptr<const ui::style::CompiledStyleSheet> sheet) {
+                                std::shared_ptr<const ui::style::CompiledStyleSheet> sheet,
+                                ui::style::AttachmentKind kind) {
     if (sheet == nullptr) {
         return;
     }
-    impl_->attachments.push_back(Impl::StyleAttachment{&root, sheet});
+    impl_->attachments.push_back(Impl::StyleAttachment{&root, sheet, kind});
     if (impl_->tree != nullptr) {
         // Record only: the Style mark below makes the frame's restyle round recompute the subtree,
         // so the layout gate compares before and after of the same round.
-        impl_->tree->attach_sheet(root, std::move(sheet), false);
+        impl_->tree->attach_sheet(root, std::move(sheet), kind, false);
     }
     detail::mark_subtree(root, ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint |
                                    ui::Dirty::Render);

@@ -161,7 +161,7 @@ Must handle:
 - `:root` matches the scene root.
 - `:hover`/`:active`/`:focus` are driven by the input pseudo-state dispatcher (section 12, Input). `:focus-within` matches the focused node and every ancestor of it; the focus manager sets and clears the bit on exactly the nodes whose answer changed, so a focus move restyles only the branch below the common ancestor. `@supports selector(:focus-within)` is true.
 - Sibling combinators use the scene-graph child order (paint order).
-- No shadow DOM, no slots, no `:host` in V1. `::part(<ident>+)` is the only selector form that crosses a component boundary ([`component-parts-v1.md`](component-parts-v1.md), ADR-047 item 3).
+- No shadow DOM and no slot tree in V1. `::part(<ident>+)` crosses a component boundary ([`component-parts-v1.md`](component-parts-v1.md), ADR-047 item 3); an isolation boundary (ADR-141 section 3) stops global rules from matching inside it and enables `:host`, `:host(<compound-selector>)` and `::slotted(<compound-selector>)` on its root and marked app-provided content.
 ## 7. Cascade
 
 ### 7.1 Origins
@@ -376,7 +376,7 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 | Colors | named/hex/rgb/hsl/hwb/lab/lch/oklab/oklch/`color()` (converted to sRGB, chroma-reduced gamut map)/currentColor/transparent, relative colour syntax (`from <color>`, section 8.2), `light-dark()`, `color-mix()` in `srgb`/`srgb-linear`/`oklab`/`oklch`/`lab`/`lch`/`hwb` | wide-gamut output, `color-mix()` in `hsl`/`xyz`/predefined spaces, explicit hue methods and `in <space> relative` |
 | Custom properties | `var()`, `env()` (standard and `--tessera-` names, ADR-074; the hinge angle only in paint properties), inheritance, fallback, cycles, `@property` typed values, `initial-value` fallback, `inherits: false`, typed animation/transition of non-universal registered properties (section 9) | `calc()` interpolation across different units |
 | Layout direction | `direction` (`ltr`/`rtl`, inherited, per node); physical properties (`left`, `right`, `margin-left`, ...) stay physical; the logical inline-axis properties `margin-inline-*`, `padding-inline-*`, `inset-inline-*`, `border-inline-*` and `text-align: start/end` mirror with the computed direction (section 11.1); the cascade publishes `--tessera-dir-sign` (`-1` where `direction` is `rtl`, absent otherwise; engine-owned, a declaration of it is overwritten) so a glyph can mirror by `scaleX(var(--tessera-dir-sign,1))` | scroll and overscroll mirroring (offsets, scrollbars, overscroll effects stay physical) |
-| Component parts | `part` attribute, `::part(<ident>+)` with the pre-`::part` compound matching the component instance, `@supports selector()` (section 6.3) | shadow DOM, `exportparts`, `::slotted()`, `:host`/`:host-context()` |
+| Component parts | `part` attribute, `::part(<ident>+)` with the pre-`::part` compound matching the component instance, `@supports selector()` (section 6.3); isolation boundary (ADR-141 section 3) blocking global rules and supporting `:host`/`:host()`/`::slotted()` on marked content | shadow DOM, `exportparts`, `:host-context()` |
 
 **V1 decisions for the Scrolling row (decided 2026-11-13 with issue #248; the code matches):**
 
