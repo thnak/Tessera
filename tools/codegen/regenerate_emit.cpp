@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "css_import_resolver.hpp"
 #include "emit_library_components.hpp"
 #include "regenerate_emit.hpp"
 #include "style_coverage.hpp"
@@ -19,12 +20,16 @@ namespace fs = std::filesystem;
 
 namespace {
 
-std::string style_coverage_text(const Options& options, const ir::IrModule& module,
+std::string style_coverage_text(const Options& options, const ProjectIdentity& identity,
+                                const ir::IrModule& module,
                                 std::span<const StylesheetSource> stylesheets) {
     std::vector<ui::style::PreparedStyleSheet> prepared;
     prepared.reserve(stylesheets.size() + options.coverage_css_paths.size());
     for (const StylesheetSource& sheet : stylesheets) {
-        prepared.push_back(ui::style::prepare_stylesheet(sheet.blob_text));
+        // Coverage reads what the blob holds, so a sheet's `@import`s are inlined here too.
+        CssImportResolver imports(identity);
+        prepared.push_back(ui::style::prepare_stylesheet(
+            sheet.blob_text, ui::style::PropertyRegistry{}, imports.options_for(sheet.on_disk)));
     }
     for (const std::string& path : options.coverage_css_paths) {
         std::ifstream in(path, std::ios::binary);
@@ -37,8 +42,9 @@ std::string style_coverage_text(const Options& options, const ir::IrModule& modu
 
 } // namespace
 
-void emit_single_output(const Options& options, const ir::IrModule& module,
-                        std::span<const StylesheetSource> stylesheets, Outcome& outcome) {
+void emit_single_output(const Options& options, const ProjectIdentity& identity,
+                        const ir::IrModule& module, std::span<const StylesheetSource> stylesheets,
+                        Outcome& outcome) {
     const std::string& target_path =
         !options.emit_library_cpp_path.empty() ? options.emit_library_cpp_path
         : !options.style_coverage_path.empty() ? options.style_coverage_path
@@ -57,8 +63,9 @@ void emit_single_output(const Options& options, const ir::IrModule& module,
     }
     if (!options.emit_ir_path.empty() || !options.style_coverage_path.empty()) {
         std::ofstream out(target, std::ios::binary | std::ios::trunc);
-        out << (!options.emit_ir_path.empty() ? ir::write_ir_json(module)
-                                              : style_coverage_text(options, module, stylesheets));
+        out << (!options.emit_ir_path.empty()
+                    ? ir::write_ir_json(module)
+                    : style_coverage_text(options, identity, module, stylesheets));
         if (!out) {
             report(outcome, true, "tessera_codegen: cannot write `" + target.string() + "`");
             outcome.exit_code = 2;

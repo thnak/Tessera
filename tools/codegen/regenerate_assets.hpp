@@ -27,7 +27,8 @@ namespace tessera::compiler::codegen::cli::internal {
 // lexical error reports it and returns nullopt; a `::part(name)` selector naming a part no library
 // component declares is a warning, not an error (stylesheet-v1 section 6.3).
 [[nodiscard]] std::optional<std::vector<StylesheetEmbed>>
-build_stylesheet_embeds(std::span<const StylesheetSource> sheets, Outcome& outcome);
+build_stylesheet_embeds(std::span<const StylesheetSource> sheets, const ProjectIdentity& identity,
+                        Outcome& outcome);
 
 // The embedded theme asset: a project without `assets.theme` has no asset and therefore no
 // generated theme file. A configured asset is parsed, its `assets.themePins` checked and serialized

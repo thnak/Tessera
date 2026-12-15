@@ -246,7 +246,7 @@ Outcome run_impl(const Options& options) {
         return outcome;
     }
     std::optional<std::vector<StylesheetEmbed>> embeds =
-        build_stylesheet_embeds(stylesheets, outcome);
+        build_stylesheet_embeds(stylesheets, *identity, outcome);
     if (!embeds) {
         return outcome;
     }
@@ -363,7 +363,7 @@ Outcome run_impl(const Options& options) {
     // the TSX sources are the single source of truth, so a source that does not lower cleanly
     // stops the run here (the build fails rather than falling back to hand-built data).
     if (emits) {
-        internal::emit_single_output(options, module, stylesheets, outcome);
+        internal::emit_single_output(options, *identity, module, stylesheets, outcome);
         return outcome;
     }
 
