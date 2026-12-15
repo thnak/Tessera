@@ -60,8 +60,8 @@ std::unexpected<SceneSnapshotError> fail(SceneSnapshotErrorCode code, std::size_
 // Builds one source node and its subtree. `count` is the running node count, shared across the
 // whole walk so the cap is a total, not a per-branch limit.
 std::expected<SnapshotSourceNode, SceneSnapshotError>
-build_source_node(const Node& node, std::string_view path, bool parent_visible, std::size_t depth,
-                  const SceneSnapshotOptions& options, std::size_t& count) {
+build_source_node(const Node& node, std::string_view path, bool parent_visible, bool parent_exiting,
+                  std::size_t depth, const SceneSnapshotOptions& options, std::size_t& count) {
     if (depth > options.max_depth) {
         return fail(SceneSnapshotErrorCode::TooDeep, options.max_depth, depth);
     }
@@ -97,14 +97,21 @@ build_source_node(const Node& node, std::string_view path, bool parent_visible, 
         source.bounds = SnapshotBounds{bounds.x, bounds.y, bounds.width, bounds.height};
     }
     source.visible = parent_visible && node.rendered();
-    source.enabled = !style::has_state(node.pseudo_state(), style::PseudoState::Disabled);
+    const bool exiting = parent_exiting || node.presence_exiting();
+    // An exiting presence node stays in the snapshot with its original ids, non-actionable, so a
+    // test can wait for it to disappear (element-transitions-v1 section 3.4).
+    source.enabled =
+        !exiting && !style::has_state(node.pseudo_state(), style::PseudoState::Disabled);
     source.focused = style::has_state(node.pseudo_state(), style::PseudoState::Focus);
     source.selected = style::has_state(node.pseudo_state(), style::PseudoState::Checked);
+    if (exiting) {
+        source.presence = "exiting";
+    }
 
     source.children.reserve(node.children().size());
     for (std::size_t index = 0; index < node.children().size(); ++index) {
         const Node& child = *node.children()[index];
-        auto built = build_source_node(child, path_for(path, child, index), source.visible,
+        auto built = build_source_node(child, path_for(path, child, index), source.visible, exiting,
                                        depth + 1, options, count);
         if (!built.has_value()) {
             return std::unexpected(std::move(built.error()));
@@ -129,7 +136,7 @@ std::expected<UiSnapshot, SceneSnapshotError> snapshot_scene(const Node& root,
     }
 
     std::size_t count = 0;
-    auto source = build_source_node(root, "root", true, 0, effective, count);
+    auto source = build_source_node(root, "root", true, false, 0, effective, count);
     if (!source.has_value()) {
         return std::unexpected(std::move(source.error()));
     }

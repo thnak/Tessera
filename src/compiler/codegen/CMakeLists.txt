@@ -20,9 +20,14 @@ add_library(tessera_codegen STATIC
     src/emit_lazy_branches.cpp
     src/emit_composition_graph.cpp
     src/emit_conditional.cpp
+    src/emit_presence.cpp
+    src/emit_presence_conditional.cpp
+    src/emit_presence_list.cpp
+    src/emit_presence_list_tick.cpp
     src/emit_controlled.cpp
     src/emit_dirty.cpp
     src/emit_dynamic_header.cpp
+    src/emit_dynamic_helpers.cpp
     src/emit_dynamic_plan.cpp
     src/emit_dynamic_plan_template.cpp
     src/emit_dynamic_plan_query.cpp
@@ -2044,6 +2049,27 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_dynamic_tests.cpp
         LIBS tessera_codegen
         DEFS TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
+
+    # ADR-139: AnimatePresence codegen (element-transitions-v1 section 3): the branch state
+    # machine, list exiting rows and the tick emission, against the committed `Presence.g.hpp`.
+    tessera_codegen_test(codegen_presence_tests
+        TEST codegen_presence
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_presence_tests.cpp
+        LIBS tessera_codegen
+        DEFS TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
+
+    # ADR-139 runtime proof over the committed Presence.g.hpp generated base.
+    if (EXISTS ${_tessera_codegen_golden_dir}/Presence.g.hpp)
+        tessera_codegen_test(codegen_presence_runtime_tests
+            TEST codegen_presence_runtime
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_presence_runtime_tests.cpp
+            LIBS tessera_scene tessera_automation_scene tessera_accessibility tessera_app
+                 tessera_runtime
+            INCLUDES ${_tessera_codegen_golden_dir}
+                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+                     ${PROJECT_SOURCE_DIR}/tests/unit
+            FEATURES cxx_std_23)
+    endif ()
 
     # Issue #1252: a TextArea's `rows`/`wrap` reach the generated base, split from
     # `codegen_dynamic_tests` when that file reached the 500-line limit.

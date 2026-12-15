@@ -126,6 +126,10 @@ void append_node(std::string& out, const UiSnapshotNode& node) {
     out += node.focused ? "true" : "false";
     out += ",\"selected\":";
     out += node.selected ? "true" : "false";
+    if (!node.presence.empty()) {
+        out += ",\"presence\":";
+        append_quoted(out, node.presence);
+    }
     out.push_back('}');
 }
 

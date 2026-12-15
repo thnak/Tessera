@@ -27,8 +27,10 @@ constexpr const char* kSmall =
 } // namespace
 
 bool list_is_windowed(const ListTemplate& list) {
-    return !list.is_virtual && list.node != nullptr && list.node->loop.has_value() &&
-           !list.node->loop->windowing.empty();
+    // ADR-139: a presence-controlled keyed list keeps its exiting rows in the eager table; the
+    // windowed row-recycling emit is a separate shape.
+    return !list.is_virtual && !list.presence && list.node != nullptr &&
+           list.node->loop.has_value() && !list.node->loop->windowing.empty();
 }
 
 bool plan_has_windowed_lists(const DynamicPlan& plan) {

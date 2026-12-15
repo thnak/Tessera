@@ -163,6 +163,14 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         --writer.indent;
         writer.line("};");
     }
+    if (plan_has_presence(plan)) {
+        writer.line("update_ticket_.presence = [](void* context, double dt, bool style_synced) {");
+        ++writer.indent;
+        writer.line("return static_cast<" + component.name +
+                    "*>(context)->tick_presence(dt, style_synced);");
+        --writer.indent;
+        writer.line("};");
+    }
     writer.line("scheduler.attach(update_ticket_);");
     for (const ComponentInstance& instance : instances) {
         if (instance.in_template()) {
@@ -176,10 +184,13 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         }
         writer.line(instance_member(instance.ordinal) + ".attach_scheduler(scheduler);");
     }
-    if (item_instances || plan.has_lazy_branches()) {
+    if (item_instances || plan.has_lazy_branches() || plan_has_presence(plan)) {
         // Live item instances join here, and a late-created item joins through the stored pointer
-        // (docs/design/compiler-node-state.md section 3).
+        // (docs/design/compiler-node-state.md section 3). Presence transitions read the caps and
+        // animation query through the same pointer.
         writer.line("scheduler_ = &scheduler;");
+    }
+    if (item_instances || plan.has_lazy_branches()) {
         emit_item_instance_calls(writer, plan, "attach_scheduler", "scheduler");
     }
     writer.close("");
@@ -200,6 +211,8 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
     }
     if (item_instances || plan.has_lazy_branches()) {
         emit_item_instance_calls(writer, plan, "detach_scheduler", "scheduler", true);
+    }
+    if (item_instances || plan.has_lazy_branches() || plan_has_presence(plan)) {
         writer.line("scheduler_ = nullptr;");
     }
     writer.line("scheduler.detach(update_ticket_);");

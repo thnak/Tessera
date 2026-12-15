@@ -49,6 +49,9 @@ struct SnapshotSourceNode {
     bool enabled = true;
     bool focused = false;
     bool selected = false;
+    // ADR-139: "exiting" while an Unmount-controlled node is kept only for its exit animation.
+    // Empty for every ordinary node, so existing snapshots keep their exact JSON shape.
+    std::string presence;
     std::vector<SnapshotSourceNode> children;
 };
 
@@ -70,6 +73,7 @@ struct UiSnapshotNode {
     bool enabled = true;
     bool focused = false;
     bool selected = false;
+    std::string presence;
 
     friend bool operator==(const UiSnapshotNode&, const UiSnapshotNode&) = default;
 };

@@ -64,6 +64,8 @@ add_library(tessera_app STATIC
     # The ADR-041 settle loop's host half (issue #693): the shared restyle-and-layout sequence, the
     # publish-and-run step and the loop's two hooks. Split out of host.cpp, which is at its budget.
     host_settle.cpp
+    # ADR-139 presence host glue (caps/query/diagnostic callbacks, settle rounds, focus recovery).
+    host_presence.cpp
     # The `useBreakpoint()` half of issue #692: the size class from the media context, pushed to the
     # registered consumers after a size change.
     host_environment.cpp

@@ -63,6 +63,11 @@ void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
             if (text_paint != nullptr && text_paint->has_span(child->id())) {
                 continue;
             }
+            // An exiting layout="pop" node keeps its last box out of flow (element-transitions-v1
+            // section 3.4); it is not a layout input child.
+            if (child->presence_out_of_flow()) {
+                continue;
+            }
             if (at == input.children.size() || input.children[at].id != child->id()) {
                 aligned = false;
                 break;
@@ -82,6 +87,9 @@ void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
     next.reserve(node.live_children().size());
     for (const auto& child : node.live_children()) {
         if (text_paint != nullptr && text_paint->has_span(child->id())) {
+            continue;
+        }
+        if (child->presence_out_of_flow()) {
             continue;
         }
         const std::size_t found = old_index.find(child->id());
@@ -215,6 +223,10 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
     for (const auto& child : node.live_children()) {
         // Inline spans are runs of this text, not boxes (issue #229, elements-basic.md 2.1).
         if (text_payload && paint->has_span(child->id())) {
+            continue;
+        }
+        // layout="pop": the exiting node left the flow at its commit and keeps its last bounds.
+        if (child->presence_out_of_flow()) {
             continue;
         }
         if (used == input.children.size()) {

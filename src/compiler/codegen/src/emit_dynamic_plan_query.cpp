@@ -27,6 +27,15 @@ const ListTemplate* DynamicPlan::list(unsigned ordinal) const {
     return nullptr;
 }
 
+const PresenceGroup* DynamicPlan::presence_group(unsigned id) const {
+    for (const PresenceGroup& entry : presence_groups) {
+        if (entry.id == id) {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
 const ListTemplate* DynamicPlan::virtual_collection(unsigned container_ordinal) const {
     for (const ListTemplate& list : lists) {
         if (list.is_virtual && list.container_ordinal == container_ordinal) {
@@ -77,6 +86,19 @@ bool DynamicPlan::has_lazy_branches() const {
             if (child.lazy) {
                 return true;
             }
+        }
+    }
+    return false;
+}
+
+bool plan_has_presence(const DynamicPlan& plan) {
+    return plan.has_presence;
+}
+
+bool plan_has_presence_children(const DynamicPlan& plan, unsigned parent_ordinal) {
+    for (const PresenceGroup& group : plan.presence_groups) {
+        if (group.parent_ordinal == parent_ordinal && group.list_ordinal == 0) {
+            return true;
         }
     }
     return false;

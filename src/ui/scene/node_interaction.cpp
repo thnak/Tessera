@@ -100,4 +100,43 @@ void NodeInteractionApi::set_pseudo_state(style::PseudoState state, bool enabled
     set_pseudo_state(next);
 }
 
+void NodeInteractionApi::set_presence_exiting(bool exiting) {
+    Node& self = node();
+    NodePresence& presence = self.slot<NodePresence>();
+    if (presence.exiting() == exiting) {
+        return;
+    }
+    presence.set_exiting(exiting);
+    self.mark_dirty(Dirty::Style | Dirty::Paint | Dirty::Render);
+}
+
+void NodeInteractionApi::set_presence_out_of_flow(bool out_of_flow) {
+    Node& self = node();
+    NodePresence& presence = self.slot<NodePresence>();
+    if (presence.out_of_flow() == out_of_flow) {
+        return;
+    }
+    presence.set_out_of_flow(out_of_flow);
+    // The node leaves or rejoins the parent's layout flow: siblings reflow.
+    self.mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render);
+}
+
+void NodeInteractionApi::set_presence_wait_hidden(bool hidden) {
+    Node& self = node();
+    NodePresence& presence = self.slot<NodePresence>();
+    if (presence.wait_hidden() == hidden) {
+        return;
+    }
+    presence.set_wait_hidden(hidden);
+    (void)self.input_.set_style_hidden(hidden);
+    // The style pass re-evaluates the node once its wait-hidden style gate flips.
+    self.mark_dirty(Dirty::Style | Dirty::Paint | Dirty::Render);
+}
+
+void NodeInteractionApi::set_presence_focus_handled(bool handled) {
+    Node& self = node();
+    NodePresence& presence = self.slot<NodePresence>();
+    presence.set_focus_handled(handled);
+}
+
 } // namespace tessera::ui

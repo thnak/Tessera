@@ -57,7 +57,7 @@ ui::Node* find_visible(ui::Node& node, harness::UiId ui_id, std::size_t depth = 
     if (depth > ui::automation::kMaxSnapshotDepth) {
         return nullptr;
     }
-    if (!node.rendered()) {
+    if (!node.rendered() || node.presence_exiting()) {
         return nullptr;
     }
     if (node.automation_id() == ui_id) {

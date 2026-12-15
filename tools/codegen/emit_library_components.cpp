@@ -235,6 +235,17 @@ bool emit_node(Emitter& emitter, const ir::Node& node) {
         }
         out += "    node.loop->source = " + source + ";\n";
     }
+    if (node.presence) {
+        out += "    node.presence.emplace();\n";
+        out += "    node.presence->layout = ir::PresenceLayout::" +
+               std::string(node.presence->layout == ir::PresenceLayout::Pop ? "Pop" : "Keep") +
+               ";\n";
+        out += "    node.presence->initial = " +
+               std::string(node.presence->initial ? "true" : "false") + ";\n";
+        if (node.presence->wait) {
+            out += "    node.presence->wait = true;\n";
+        }
+    }
     out += "    return node;\n";
     out += "}\n\n";
     return true;

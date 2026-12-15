@@ -90,6 +90,7 @@ void UpdateScheduler::refresh_lists() {
     tick_list_.clear();
     sync_list_.clear();
     idle_list_.clear();
+    presence_list_.clear();
     for (UpdateTicket* ticket : tickets_) {
         if (ticket->tick != nullptr) {
             tick_list_.push_back(ticket);
@@ -99,6 +100,9 @@ void UpdateScheduler::refresh_lists() {
         }
         if (ticket->idle != nullptr) {
             idle_list_.push_back(ticket);
+        }
+        if (ticket->presence != nullptr) {
+            presence_list_.push_back(ticket);
         }
     }
     lists_stale_ = false;
@@ -156,6 +160,20 @@ bool UpdateScheduler::tick(double dt) {
         wake_(wake_context_);
     }
     return animating;
+}
+
+bool UpdateScheduler::tick_presence(double dt, bool style_synced) {
+    assert(on_owner_thread() && "UpdateScheduler::tick_presence must run on the UI thread");
+    if (!(dt >= 0.0) || flushing_) {
+        return false;
+    }
+    bool changed = false;
+    refresh_lists();
+    for (std::size_t i = 0; i < presence_list_.size() && !lists_stale_; ++i) {
+        const UpdateTicket* ticket = presence_list_[i];
+        changed = ticket->presence(ticket->context, dt, style_synced) || changed;
+    }
+    return changed;
 }
 
 bool UpdateScheduler::sync_layout() {

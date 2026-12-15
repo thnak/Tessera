@@ -99,6 +99,18 @@ public:
     void set_pseudo_state(style::PseudoState state, bool enabled);
     [[nodiscard]] style::PseudoState pseudo_state() const;
 
+    // Presence lifecycle state (ADR-139, element-transitions-v1.md section 3.4). Exiting nodes keep
+    // painting but are skipped by hit testing, accessibility and focus; out-of-flow is
+    // layout="pop"; wait-hidden hides a newly created child until the exiting sibling finishes.
+    void set_presence_exiting(bool exiting);
+    [[nodiscard]] bool presence_exiting() const;
+    void set_presence_out_of_flow(bool out_of_flow);
+    [[nodiscard]] bool presence_out_of_flow() const;
+    void set_presence_wait_hidden(bool hidden);
+    [[nodiscard]] bool presence_wait_hidden() const;
+    void set_presence_focus_handled(bool handled);
+    [[nodiscard]] bool presence_focus_handled() const;
+
 protected:
     // Not constructible or destroyed through the interface: only `Node` derives from it.
     NodeInteractionApi() = default;
