@@ -17,6 +17,14 @@ public:
 
     void run(const PreparedStyleSheet& prepared) {
         out_.source_hash = prepared.source_hash;
+        // The prepared sheet already parsed its scalar values once; adopt its tables and values
+        // (ADR-085 slice 3) so flattening parses nothing and the indices agree with the blob.
+        for (std::uint32_t i = 0; i < prepared.typed_tables.keywords.size(); ++i) {
+            (void)tables_.keywords.intern(prepared.typed_tables.keywords.text(i));
+        }
+        for (std::uint32_t i = 0; i < prepared.typed_tables.colors.size(); ++i) {
+            (void)tables_.colors.intern(prepared.typed_tables.colors.at(i));
+        }
         for (const std::string& layer : prepared.layers) {
             out_.layers.push_back(keep(layer));
         }
@@ -69,10 +77,15 @@ private:
             entry.value = keep(declaration.value);
             entry.offset = declaration.offset;
             entry.important = declaration.important;
-            const PropertyId id = property_id(declaration.property);
-            if (id != PropertyId::Count) {
-                if (const auto typed = parse_typed_value(id, declaration.value, tables_)) {
-                    entry.typed = *typed;
+            entry.typed = declaration.typed;
+            if (entry.typed.tag == ValueTag::None) {
+                // A hand-built PreparedStyleSheet may not have been through `prepare`'s typing
+                // pass; keep the old build-time parse fallback for it.
+                const PropertyId id = property_id(declaration.property);
+                if (id != PropertyId::Count) {
+                    if (const auto typed = parse_typed_value(id, declaration.value, tables_)) {
+                        entry.typed = *typed;
+                    }
                 }
             }
             out_.declarations.push_back(entry);

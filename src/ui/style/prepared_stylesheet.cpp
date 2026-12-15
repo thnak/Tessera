@@ -85,6 +85,21 @@ PreparedItem Preparer::make_item(PreparedItemKind kind) const {
     return item;
 }
 
+// Parses each declaration's scalar value once, here at prepare (ADR-085 slice 3), into the
+// sheet-local typed tables. Holes, aggregates and custom properties keep `ValueTag::None` and stay
+// on the text path until the later slices.
+void type_declarations(std::vector<Declaration>& declarations, TypedTables& tables) {
+    for (Declaration& declaration : declarations) {
+        const PropertyId id = property_id(declaration.property);
+        if (id == PropertyId::Count) {
+            continue;
+        }
+        if (const auto typed = parse_typed_value(id, declaration.value, tables)) {
+            declaration.typed = *typed;
+        }
+    }
+}
+
 void Preparer::diagnose(const AtRule& source, std::string_view name, const char* message) {
     out_.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::InvalidAtRule, source.offset,
                                                std::string(name), message});
@@ -248,6 +263,7 @@ void Preparer::rule(const Rule& source, std::uint32_t layer) {
     if (expanded.declarations.empty()) {
         return;
     }
+    type_declarations(expanded.declarations, out_.typed_tables);
     PreparedItem item = make_item(PreparedItemKind::Rule);
     item.selectors = std::move(parsed.list);
     // The authored text and the rule's offset, kept for the designer's `style.info`
@@ -416,6 +432,9 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
             diagnose(source, name, "invalid keyframes");
         }
         if (!keyframes.keyframes.steps.empty()) {
+            for (KeyframeStep& step : keyframes.keyframes.steps) {
+                type_declarations(step.declarations, out_.typed_tables);
+            }
             PreparedItem item = make_item(PreparedItemKind::Keyframes);
             item.keyframes = std::move(keyframes.keyframes);
             out_.items.push_back(std::move(item));
@@ -453,48 +472,6 @@ PreparedStyleSheet prepare_stylesheet(std::string_view source, const PropertyReg
     preparer.rules(parse_stylesheet(source), kUnlayeredLayer, 0, true);
     prepared.source_hash = fnv1a64(source) ^ preparer.import_hash();
     return prepared;
-}
-
-bool PreparedStyleSheet::media_answer_can_change(const MediaContext& before,
-                                                 const MediaContext& after) const {
-    // The same `evaluate(list, context)` call the resolve step (`CompiledStyleSheet::resolve`)
-    // makes, so this cannot disagree with the cascade about which rules apply: an item's
-    // participation is determined by that boolean alone. Two contexts that agree on every list
-    // produce the same cascade, so a resize between them is a layout pass and nothing more.
-    for (const PreparedItem& item : items) {
-        for (const MediaQueryList& list : item.media) {
-            if (evaluate(list, before) != evaluate(list, after)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-bool PreparedStyleSheet::environment_answer_can_change(const StyleEnvironment& before,
-                                                       const StyleEnvironment& after) const {
-    if (before == after) {
-        return false;
-    }
-    std::vector<std::string> names;
-    for (const PreparedItem& item : items) {
-        for (const Declaration& declaration : item.declarations) {
-            if (declaration.value.find('(') == std::string::npos) {
-                continue;
-            }
-            names.clear();
-            collect_env_references(declaration.value, names);
-            for (const std::string& name : names) {
-                const std::string* old_value = before.find(name);
-                const std::string* new_value = after.find(name);
-                if ((old_value == nullptr) != (new_value == nullptr) ||
-                    (old_value != nullptr && *old_value != *new_value)) {
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
 }
 
 } // namespace tessera::ui::style

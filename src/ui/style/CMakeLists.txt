@@ -65,6 +65,7 @@ add_library(tessera_style STATIC
     color_oklch.cpp
     component_parts.cpp
     compiled_stylesheet.cpp
+    compiled_stylesheet_append.cpp
     # The component-host `display: contents` default (issue #1237, ADR-136), split out so the
     # cascade file stays under the source-size gate.
     host_display.cpp
@@ -87,6 +88,7 @@ add_library(tessera_style STATIC
     viewport_units.cpp
     parser.cpp
     prepared_stylesheet.cpp
+    prepared_stylesheet_media.cpp
     css_import.cpp
     scope_prelude.cpp
     scope_resolve.cpp

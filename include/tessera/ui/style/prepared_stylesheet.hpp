@@ -82,6 +82,10 @@ struct PreparedItem {
 struct PreparedStyleSheet {
     // Content hash of the inputs (FNV-1a 64 of the CSS text); 0 when prepared from a parsed tree.
     std::uint64_t source_hash = 0;
+    // The keyword and colour tables this sheet's typed declaration values index (ADR-085 slice 3).
+    // Sheet-local and ordered by first use while preparing; the blob carries them and a resolved
+    // `CompiledStyleSheet` adopts them into one table for every combined sheet.
+    TypedTables typed_tables;
     // Layer names by first use; an empty name is an anonymous layer.
     std::vector<std::string> layers;
     std::vector<PreparedItem> items;

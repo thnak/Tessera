@@ -26,7 +26,9 @@ struct EmbeddedStylesheet {
 // Serialized prepared stylesheet (ADR-048, docs/specs/compiled-stylesheet-v1.md). The bytes are
 // deterministic: identical prepared data always serializes to identical bytes.
 // 2: a rule carries its enclosing `@scope` regions (issue #622), so the item body gained a field.
-inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 2;
+// 3: the sheet-local typed keyword/colour tables and each declaration's typed scalar value
+// (ADR-085 slice 3), so the payload begins with the tables and every declaration gained 8 bytes.
+inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 3;
 // Bumped whenever a change to the engine alters what prepared data means (selector forms, property
 // expansion, supported at-rules) without changing the layout of the blob. 2: `::part()` selectors
 // now match a part element across the component boundary (issue #235), so a blob that carries one

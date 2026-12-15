@@ -2,6 +2,7 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
 
 #include <cstdint>
@@ -87,7 +88,8 @@ bool same_rules(const CompiledStyleSheet& lhs, const CompiledStyleSheet& rhs) {
         for (std::size_t d = 0; d < a.declarations.size(); ++d) {
             if (a.declarations[d].property != b.declarations[d].property ||
                 a.declarations[d].value != b.declarations[d].value ||
-                a.declarations[d].important != b.declarations[d].important) {
+                a.declarations[d].important != b.declarations[d].important ||
+                !(a.declarations[d].typed == b.declarations[d].typed)) {
                 return false;
             }
         }
@@ -124,11 +126,11 @@ void output_is_deterministic() {
     for (const std::string_view css : kCorpus) {
         expect(blob_of(css) == blob_of(css), "two serializations are identical");
     }
-    // Byte-level regression guard for the v2 layout of a small sheet. Format 2 added the enclosing
-    // `@scope` regions to the rule body (issue #622), so the reference sheet grew by the four bytes
-    // of an empty scope count.
+    // Byte-level regression guard for the v3 layout of a small sheet. Format 3 added the typed
+    // keyword/colour tables ahead of the layers (two empty/one-entry counts here) and eight typed
+    // bytes to every declaration (ADR-085 slice 3).
     const std::vector<std::uint8_t> bytes = blob_of(".a { color: red }");
-    expect(bytes.size() == 139, "v2 layout size of the reference sheet is 139 bytes, got " +
+    expect(bytes.size() == 171, "v3 layout size of the reference sheet is 171 bytes, got " +
                                     std::to_string(bytes.size()));
     expect(std::string_view(reinterpret_cast<const char*>(bytes.data()), 4) == "TSSB",
            "blob starts with the magic");
@@ -282,6 +284,166 @@ void provenance_survives_a_blob_as_text_only() {
     expect(from_blob.rules().front().offset == 0, "a blob-loaded rule reports offset 0");
 }
 
+bool same_typed_tables(const TypedTables& lhs, const TypedTables& rhs) {
+    if (lhs.keywords.size() != rhs.keywords.size() || lhs.colors.size() != rhs.colors.size()) {
+        return false;
+    }
+    for (std::uint32_t i = 0; i < lhs.keywords.size(); ++i) {
+        if (lhs.keywords.text(i) != rhs.keywords.text(i)) {
+            return false;
+        }
+    }
+    for (std::uint32_t i = 0; i < lhs.colors.size(); ++i) {
+        const ColorRgba& a = lhs.colors.at(i);
+        const ColorRgba& b = rhs.colors.at(i);
+        if (a.r != b.r || a.g != b.g || a.b != b.b || a.a != b.a) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// ADR-085 slice 3: prepare parses each scalar once into the sheet-local tables and stores the
+// typed value on the declaration; the blob v3 carries both tables and values, and resolving the
+// loaded sheet feeds them into ComputedStyle without parsing the text again.
+void typed_scalars_survive_prepare_blob_and_cascade() {
+    constexpr std::string_view kCss =
+        ".t { color: #1e293b; width: 12px; height: 50%; opacity: 0.5; z-index: 3; "
+        "transition-duration: 150ms; rotate: 45deg; display: flex; }\n"
+        ".hole { width: var(--w); transform: rotate(45deg); }\n";
+    const PreparedStyleSheet prepared = prepare_stylesheet(kCss);
+    expect(prepared.items.size() == 2, "two rules prepared");
+    if (prepared.items.size() != 2) {
+        return;
+    }
+    expect(prepared.typed_tables.keywords.size() >= 1, "the keyword table is populated");
+    expect(prepared.typed_tables.colors.size() >= 1, "the colour table is populated");
+
+    auto declaration_of = [](const PreparedItem& item,
+                             std::string_view name) -> const Declaration* {
+        for (const Declaration& declaration : item.declarations) {
+            if (declaration.property == name) {
+                return &declaration;
+            }
+        }
+        return nullptr;
+    };
+    const Declaration* color = declaration_of(prepared.items[0], "color");
+    const Declaration* width = declaration_of(prepared.items[0], "width");
+    const Declaration* height = declaration_of(prepared.items[0], "height");
+    const Declaration* opacity = declaration_of(prepared.items[0], "opacity");
+    const Declaration* z_index = declaration_of(prepared.items[0], "z-index");
+    const Declaration* duration = declaration_of(prepared.items[0], "transition-duration");
+    const Declaration* rotate = declaration_of(prepared.items[0], "rotate");
+    const Declaration* display = declaration_of(prepared.items[0], "display");
+    expect(color != nullptr && color->typed.tag == ValueTag::Color, "colour is typed at prepare");
+    expect(width != nullptr && width->typed.tag == ValueTag::Length &&
+               width->typed.unit == Unit::Px && width->typed.as_float() == 12.0f,
+           "px length is typed at prepare");
+    expect(height != nullptr && height->typed.tag == ValueTag::Percent &&
+               height->typed.as_float() == 50.0f,
+           "percentage is typed at prepare");
+    expect(opacity != nullptr && opacity->typed.tag == ValueTag::Number &&
+               opacity->typed.as_float() == 0.5f,
+           "number is typed at prepare");
+    expect(z_index != nullptr && z_index->typed.tag == ValueTag::Number &&
+               z_index->typed.as_float() == 3.0f,
+           "integer-as-number is typed at prepare");
+    expect(duration != nullptr && duration->typed.tag == ValueTag::Time &&
+               duration->typed.unit == Unit::Millis && duration->typed.as_float() == 150.0f,
+           "time is typed at prepare");
+    expect(rotate != nullptr && rotate->typed.tag == ValueTag::Angle &&
+               rotate->typed.unit == Unit::Deg && rotate->typed.as_float() == 45.0f,
+           "angle is typed at prepare");
+    expect(display != nullptr && display->typed.tag == ValueTag::Keyword &&
+               prepared.typed_tables.keywords.text(display->typed.payload) == "flex",
+           "keyword is typed at prepare");
+    const Declaration* hole_width = declaration_of(prepared.items[1], "width");
+    const Declaration* hole_transform = declaration_of(prepared.items[1], "transform");
+    expect(hole_width != nullptr && hole_width->typed.tag == ValueTag::None,
+           "var() stays an untyped hole");
+    expect(hole_transform != nullptr && hole_transform->typed.tag == ValueTag::None,
+           "an aggregate stays an untyped hole");
+
+    const std::vector<std::uint8_t> bytes = serialize_stylesheet(prepared);
+    const auto loaded = load_stylesheet_blob(bytes);
+    expect(loaded.has_value(), "v3 typed blob loads");
+    if (!loaded) {
+        return;
+    }
+    expect(same_typed_tables(prepared.typed_tables, loaded->typed_tables),
+           "the typed tables round-trip exactly");
+    expect(loaded->items.size() == prepared.items.size(), "declarations round-trip");
+    for (std::size_t i = 0; i < loaded->items.size() && i < prepared.items.size(); ++i) {
+        expect(loaded->items[i].declarations.size() == prepared.items[i].declarations.size(),
+               "declaration count round-trips");
+        for (std::size_t d = 0;
+             d < loaded->items[i].declarations.size() && d < prepared.items[i].declarations.size();
+             ++d) {
+            expect(loaded->items[i].declarations[d].typed ==
+                       prepared.items[i].declarations[d].typed,
+                   "a declaration's typed value round-trips");
+        }
+    }
+
+    // Resolving and computing from the blob feeds the typed values into ComputedStyle and parses
+    // nothing: the tables and the values were carried, not reparsed.
+    reset_parse_counts();
+    const CompiledStyleSheet sheet(*loaded);
+    StyleNode node;
+    node.set_tag("div");
+    node.set_class_text("t");
+    const ComputedStyle style = sheet.compute(node, nullptr);
+    const auto typed_width = style.find_typed(PropertyId::Width);
+    const auto typed_height = style.find_typed(PropertyId::Height);
+    const auto typed_opacity = style.find_typed(PropertyId::Opacity);
+    const auto typed_duration = style.find_typed(PropertyId::TransitionDuration);
+    const auto typed_rotate = style.find_typed(PropertyId::Rotate);
+    const auto typed_display = style.find_typed(PropertyId::Display);
+    const auto typed_color = style.find_typed(PropertyId::Color);
+    expect(typed_width && *typed_width == width->typed, "cascade stores the typed length");
+    expect(typed_height && *typed_height == height->typed, "cascade stores the typed percentage");
+    expect(typed_opacity && *typed_opacity == opacity->typed, "cascade stores the typed number");
+    expect(typed_duration && *typed_duration == duration->typed, "cascade stores the typed time");
+    expect(typed_rotate && *typed_rotate == rotate->typed, "cascade stores the typed angle");
+    expect(typed_display && typed_display->tag == ValueTag::Keyword &&
+               sheet.typed_tables().keywords.text(typed_display->payload) == "flex",
+           "cascade stores the typed keyword");
+    expect(typed_color && typed_color->tag == ValueTag::Color &&
+               same_typed_tables(sheet.typed_tables(), loaded->typed_tables),
+           "cascade stores the typed colour against the compiled sheet's tables");
+    // The computed-value colour-function pass still parses `color` to seed the context's
+    // `currentColor` (slice 4 migrates that consumer), so only count the scalar kinds the cascade
+    // itself no longer parses here.
+    expect(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
+               parse_count(ParseKind::Time) == 0,
+           (std::string("computing a typed style parses no length, number or time; got ") +
+            std::to_string(parse_count(ParseKind::Length)) + "/" +
+            std::to_string(parse_count(ParseKind::Number)) + "/" +
+            std::to_string(parse_count(ParseKind::Time)))
+               .c_str());
+
+    // Inline declarations are hand-built until slice 6 types them: an invalid literal stays raw
+    // (text visible, no typed entry), exactly as before this slice.
+    std::vector<Declaration> inline_style;
+    inline_style.push_back(Declaration{"height", "not-a-length", false, 0});
+    const ComputedStyle with_inline = sheet.compute(node, nullptr, nullptr, &inline_style);
+    expect(with_inline.find("height") != nullptr && *with_inline.find("height") == "not-a-length",
+           "an invalid inline literal keeps its text behavior");
+    expect(!with_inline.find_typed(PropertyId::Height).has_value(),
+           "an invalid inline literal stays untyped until slice 6");
+
+    // Preparing does parse the scalar once: the counter sees the declaration at prepare time.
+    if (kParseCountersEnabled) {
+        reset_parse_counts();
+        (void)prepare_stylesheet(".p { color: #123456; width: 7px; opacity: 0.25; "
+                                 "transition-duration: 20ms; }");
+        expect(parse_count(ParseKind::Color) >= 1 && parse_count(ParseKind::Length) >= 1 &&
+                   parse_count(ParseKind::Number) >= 1 && parse_count(ParseKind::Time) >= 1,
+               "prepare parse increments the scalar parse counters");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -293,5 +455,6 @@ int main() {
     every_diagnostic_kind_round_trips();
     malformed_input_never_crashes();
     provenance_survives_a_blob_as_text_only();
+    typed_scalars_survive_prepare_blob_and_cascade();
     return g_ok ? 0 : 1;
 }
