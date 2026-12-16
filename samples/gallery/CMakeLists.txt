@@ -393,8 +393,19 @@ if (EMSCRIPTEN)
 endif ()
 
 
-add_executable(gallery main.cpp golden.cpp golden.hpp form_module.cpp form_module.hpp
-               resources.cpp resources.hpp ${_gallery_outputs})
+# The generated pages and components, compiled once and linked by the app and every runtime test.
+# Before this library each of the 15 executables compiled all of them again: about 10,600 CPU
+# seconds of a 45,000-second MSVC Release build (docs/design/build-time-analysis.md, "Duplicate
+# compilation"). OBJECT, not STATIC, so every generated object still reaches every executable exactly
+# as it did when the sources were listed there. Listing the outputs here is also what orders the
+# compiles after the custom command that writes them (#900).
+add_library(gallery_pages OBJECT ${_gallery_outputs})
+target_include_directories(gallery_pages PUBLIC ${_gallery_gen})
+target_link_libraries(gallery_pages PUBLIC tessera_scene tessera_behavior tessera_text_edit tessera_animation)
+target_compile_features(gallery_pages PUBLIC cxx_std_23)
+
+add_executable(gallery main.cpp golden.cpp golden.hpp)
+target_link_libraries(gallery PRIVATE gallery_pages gallery_resources)
 target_include_directories(gallery PRIVATE ${_gallery_gen})
 # main.cpp includes every generated page; MSVC runs out of COFF sections without /bigobj (C1128).
 if(MSVC)
@@ -436,6 +447,14 @@ target_compile_definitions(gallery PRIVATE
     TESSERA_GALLERY_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
 target_compile_features(gallery PRIVATE cxx_std_23)
 
+# The gallery's resource loading and form module, shared by the app and the wave C runtime test; they
+# read the gallery's compile definitions (font, stylesheets, theme), so they take the same ones.
+add_library(gallery_resources OBJECT form_module.cpp form_module.hpp resources.cpp resources.hpp)
+get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
+target_compile_definitions(gallery_resources PRIVATE ${_gallery_defs})
+target_link_libraries(gallery_resources PUBLIC gallery_pages tessera_app_window tessera_style
+    tessera_css_module tessera_appfw_core)
+
 if (TESSERA_BUILD_TESTS)
     enable_testing()
     # The page table (issue #528): every name `--page` accepts has a branch that builds it, an
@@ -447,7 +466,8 @@ if (TESSERA_BUILD_TESTS)
     # that - the `gallery` target above does exactly that, and omitting it here left the test
     # compiling against a directory the custom command had not written yet (#900). The include
     # directory alone is not a dependency: it names where to look, not when the files appear.
-    add_executable(gallery_page_table_tests page_table_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_page_table_tests page_table_tests.cpp)
+    target_link_libraries(gallery_page_table_tests PRIVATE gallery_pages)
     # The page types are generated components: a Form page pulls in the text-input runtime even
     # though the test never types, because the table instantiates every page's Scene.
     target_link_libraries(gallery_page_table_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
@@ -459,7 +479,8 @@ if (TESSERA_BUILD_TESTS)
 
     # Headless interaction of Switch, Checkbox and Radio through the generated controls page (issue
     # #240): keyboard and pointer through the real InputRouter, no GPU.
-    add_executable(gallery_controls_runtime_tests controls_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_controls_runtime_tests controls_runtime_tests.cpp)
+    target_link_libraries(gallery_controls_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_controls_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_controls_runtime_tests PRIVATE ${_gallery_gen})
@@ -468,7 +489,8 @@ if (TESSERA_BUILD_TESTS)
 
     # Headless interaction of Tabs, IconButton, Link, Chip and Banner through the generated widgets
     # page (issue #240): keyboard and pointer through the real InputRouter, no GPU.
-    add_executable(gallery_widgets_runtime_tests widgets_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_widgets_runtime_tests widgets_runtime_tests.cpp)
+    target_link_libraries(gallery_widgets_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_widgets_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_widgets_runtime_tests PRIVATE ${_gallery_gen})
@@ -477,7 +499,8 @@ if (TESSERA_BUILD_TESTS)
 
     # Headless typing and focus of TextField and TextAreaField through the generated inputs page
     # (issue #240): the real InputRouter, no GPU.
-    add_executable(gallery_inputs_runtime_tests inputs_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_inputs_runtime_tests inputs_runtime_tests.cpp)
+    target_link_libraries(gallery_inputs_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_inputs_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_inputs_runtime_tests PRIVATE ${_gallery_gen})
@@ -486,7 +509,8 @@ if (TESSERA_BUILD_TESTS)
 
     # The same through the HTML form tags (issue #1041): the generated tags page, keyboard and
     # pointer through the real InputRouter, no GPU.
-    add_executable(gallery_tags_runtime_tests tags_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_tags_runtime_tests tags_runtime_tests.cpp)
+    target_link_libraries(gallery_tags_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_tags_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout tessera_virtual)
     target_include_directories(gallery_tags_runtime_tests PRIVATE ${_gallery_gen})
@@ -496,7 +520,8 @@ if (TESSERA_BUILD_TESTS)
     # The Settings starter template (issues #240, #527): the generated page, keyboard and pointer
     # through the real InputRouter, no GPU. Building it is also the codegen compile test: the
     # page and every library component it uses go through the CLI and the C++ compiler.
-    add_executable(gallery_settings_runtime_tests settings_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_settings_runtime_tests settings_runtime_tests.cpp)
+    target_link_libraries(gallery_settings_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_settings_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout)
     target_include_directories(gallery_settings_runtime_tests PRIVATE ${_gallery_gen})
@@ -504,14 +529,16 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME gallery_settings_runtime COMMAND gallery_settings_runtime_tests)
     # Headless accessibility contract of the display components (issue #240): roles, names and
     # hidden presentation boxes through the generated display page, no GPU.
-    add_executable(gallery_display_runtime_tests display_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_display_runtime_tests display_runtime_tests.cpp)
+    target_link_libraries(gallery_display_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_display_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_display_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_display_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_display_runtime COMMAND gallery_display_runtime_tests)
 
-    add_executable(gallery_wavea_runtime_tests wavea_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_wavea_runtime_tests wavea_runtime_tests.cpp)
+    target_link_libraries(gallery_wavea_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_wavea_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout tessera_virtual)
     target_include_directories(gallery_wavea_runtime_tests PRIVATE ${_gallery_gen})
@@ -521,7 +548,8 @@ if (TESSERA_BUILD_TESTS)
     # The DataGrid components (issue #1531, ADR-109) through the generated `DataGridPage`: roles and
     # counts, sort cycle, client paging, selection, resize by key, the VirtualList window and the
     # overlays, with the real InputRouter. No GPU.
-    add_executable(gallery_datagrid_runtime_tests datagrid_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_datagrid_runtime_tests datagrid_runtime_tests.cpp)
+    target_link_libraries(gallery_datagrid_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_datagrid_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout tessera_virtual)
     target_include_directories(gallery_datagrid_runtime_tests PRIVATE ${_gallery_gen})
@@ -534,7 +562,8 @@ if (TESSERA_BUILD_TESTS)
     # own stylesheets are loaded (resources.cpp), so the placement and the CSS timer are the real ones.
     add_executable(gallery_wavec_runtime_tests wavec_runtime_tests.cpp wavec_overlay_tests.cpp
                    wavec_form_tests.cpp wavec_alert_tests.cpp wavec_selector_tests.cpp
-                   wavec_fixture.cpp resources.cpp form_module.cpp ${_gallery_outputs})
+                   wavec_fixture.cpp)
+    target_link_libraries(gallery_wavec_runtime_tests PRIVATE gallery_pages gallery_resources)
     get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
     target_compile_definitions(gallery_wavec_runtime_tests PRIVATE ${_gallery_defs})
     target_link_libraries(gallery_wavec_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
@@ -545,7 +574,8 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME gallery_wavec_runtime COMMAND gallery_wavec_runtime_tests)
     # Headless contract of the foundations components (issue #240): heading levels, the visually
     # hidden text kept in the tree, and Stack parts, through the generated page.
-    add_executable(gallery_foundations_runtime_tests foundations_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_foundations_runtime_tests foundations_runtime_tests.cpp)
+    target_link_libraries(gallery_foundations_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_foundations_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_foundations_runtime_tests PRIVATE ${_gallery_gen})
@@ -554,7 +584,8 @@ if (TESSERA_BUILD_TESTS)
 
     # Options-object Chart component: group and surface img, attach_by_id with a real options
     # surface (null device), per-point text on the box.
-    add_executable(gallery_chart_options_runtime_tests chart_options_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_chart_options_runtime_tests chart_options_runtime_tests.cpp)
+    target_link_libraries(gallery_chart_options_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_chart_options_runtime_tests PRIVATE tessera_scene tessera_behavior
         tessera_text_edit tessera_animation tessera_chart_host tessera_rhi_null tessera_accessibility)
     target_include_directories(gallery_chart_options_runtime_tests PRIVATE ${_gallery_gen})
@@ -564,7 +595,8 @@ if (TESSERA_BUILD_TESTS)
     # Map Chart records on the gallery page (docs/design/chart-map-family.md section 10): the generated
     # ChartMapsPage, map_spec_from_records, real map surfaces on a null device and the host's
     # animating() wake rule. The TestApp form is codegen_chart_map_runtime.
-    add_executable(gallery_chart_maps_runtime_tests chart_maps_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_chart_maps_runtime_tests chart_maps_runtime_tests.cpp)
+    target_link_libraries(gallery_chart_maps_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_chart_maps_runtime_tests PRIVATE tessera_scene tessera_behavior
         tessera_text_edit tessera_animation tessera_chart_host tessera_rhi_null tessera_accessibility)
     target_include_directories(gallery_chart_maps_runtime_tests PRIVATE ${_gallery_gen})
@@ -573,7 +605,8 @@ if (TESSERA_BUILD_TESTS)
 
     # Headless accessibility contract of the chart parts (issue #1076): group and img names, hidden
     # axis and grid, bar shares, through the generated charts page, no GPU.
-    add_executable(gallery_charts_runtime_tests charts_runtime_tests.cpp ${_gallery_outputs})
+    add_executable(gallery_charts_runtime_tests charts_runtime_tests.cpp)
+    target_link_libraries(gallery_charts_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_charts_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_charts_runtime_tests PRIVATE ${_gallery_gen})

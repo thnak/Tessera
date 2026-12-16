@@ -394,6 +394,53 @@ is set and the generator is not Visual Studio (those ignore launchers). Configur
 `-DTESSERA_USE_COMPILER_CACHE=OFF` to keep the PCH on MSVC (the numbers above). The Windows CI lane uses ccache
 and therefore builds without it.
 
+## Duplicate compilation (2026-12-16)
+
+The phases above measured the library set. The whole tree tells a different story: a cold MSVC 19.52
+Release build on the owner's Windows machine (Ninja, sccache, `build/ninja-msvc-rel/.ninja_log` of
+2026-12-15, before commit 427c956) spent **44,865 CPU seconds compiling**, and the time sat in two
+directories that hold almost no library code:
+
+| Where | Objects | Compile CPU s | Share |
+|---|---|---|---|
+| `src/compiler/codegen` (tests and preview tools) | 2348 | 20,070 | 44.7% |
+| `samples/gallery` (app and runtime tests) | 2574 | 11,478 | 25.6% |
+| everything in `src/ui`, `src/app`, `src/rendering` together | | | under 10% |
+| linking 1491 executables | | 1,098 | 1.8% (median 0.5 s per executable) |
+
+The cause was one translation unit compiled by many targets: tests listed another target's sources
+instead of linking it. The `tools/codegen` scene preview sources were compiled up to 42 times
+(17,433 s), and the 170 generated gallery components 15 times (10,652 s). Commit 427c956 moved the
+scene preview and canvas session sources into libraries; on `main` after it the configured tree
+still had **305 sources compiled by more than one target, 3,159 redundant compiles** (7,205 compile
+commands for 4,046 distinct units).
+
+What changed:
+
+- `tools/codegen` units are libraries: `tessera_codegen_project`, `tessera_codegen_driver`,
+  `tessera_codegen_diagnose`, `tessera_scene_frame_paint`, `tessera_css_diagnostics_report`,
+  `tessera_canvas_report_core`, `tessera_wasm_project_stage`, `tessera_wasm_canvas_support`. The
+  driver links `tessera_lowering_core` only, so the CLI adds the generated registry and the library
+  IR generator the bootstrap one, as before.
+- The gallery's generated pages are one OBJECT library (`gallery_pages`) and its resources another
+  (`gallery_resources`); OBJECT keeps every generated object in every executable, as when the sources
+  were listed there.
+- Test-only shared units are libraries (`tessera_test_ir_samples`, `codegen_base_sample`).
+- [`scripts/check_duplicate_sources.py`](../../scripts/check_duplicate_sources.py) reads
+  `compile_commands.json` and fails when a first-party source is compiled by two targets; the Linux
+  lane runs it right after configure. Intentional cases (ISA-off variant libraries, pure translation
+  units a test builds without its platform library, fixtures built against different generated
+  headers) are listed with a reason in `scripts/duplicate_sources_allow.txt`.
+- Tests are declared with `tessera_add_test_executable()` ([`cmake/TesseraTesting.cmake`](../../cmake/TesseraTesting.cmake));
+  `tessera_codegen_test()` is gone. 600 canonical test blocks were converted mechanically; the
+  configured tree is identical before and after the conversion (every compile command, every link
+  line and all 1,697 ctest entries compared).
+
+Result on the configured Linux tree: 4,078 compile commands instead of 7,205; 30 duplicate sources
+remain, all in the allow list, 40 compiles in total. The CPU saved is not re-measured on Windows
+yet; the estimate from the log above is about 12,500 CPU seconds, roughly 40% of the compile time
+left after 427c956. Re-measure with the owner's `.ninja_log` after the next cold build.
+
 ## Ranked recommendation
 
 Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the rest are still expectations.

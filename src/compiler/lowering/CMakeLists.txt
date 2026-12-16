@@ -134,38 +134,9 @@ if (NOT CMAKE_CROSSCOMPILING)
     # `tessera_style` comes with the CLI: it compiles CSS into the blobs codegen embeds (issue #81),
     # and this executable links the same driver sources as `tessera_codegen_cli`.
     add_executable(tessera_library_ir_gen
-        ${PROJECT_SOURCE_DIR}/tools/codegen/main.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/main.cpp)
 
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+    target_link_libraries(tessera_library_ir_gen PRIVATE tessera_codegen_driver tessera_codegen_project)
     target_include_directories(tessera_library_ir_gen PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_library_ir_gen PRIVATE
         tessera_codegen
@@ -232,7 +203,19 @@ add_library(tessera_lowering INTERFACE)
 # (the diagnostics driver, the scene walk, the MCP adapter) also reads the staged
 # `ui/services.json` before it analyses (docs/specs/services-manifest-v1.md). It is not part of the
 # core's closed list above: the core takes the plain data, never the JSON reader.
-target_link_libraries(tessera_lowering INTERFACE
-    tessera_lowering_core
-    tessera_library_components
-    tessera_services_manifest)
+# The core calls the registry's contract, and other libraries (the codegen project and driver) link
+# the core too, so CMake places the core after the registry on a link line and GNU ld, which
+# resolves archives in order, leaves those calls undefined. A rescan group makes the order
+# irrelevant; it lists the core's own closed dependency list so those archives stay behind it.
+# Only GNU ld on Linux needs it (MSVC, Emscripten and the Apple linker reject or do not need the
+# feature), so the other platforms keep the plain list.
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT EMSCRIPTEN)
+    target_link_libraries(tessera_lowering INTERFACE
+        "$<LINK_GROUP:RESCAN,tessera_lowering_core,tessera_library_components,tessera_jsx_frontend,tessera_ir,tessera_react_rules,tessera_schema,tessera_css_module,tessera_css_tokenizer,tessera_stage_catalog>"
+        tessera_services_manifest)
+else ()
+    target_link_libraries(tessera_lowering INTERFACE
+        tessera_lowering_core
+        tessera_library_components
+        tessera_services_manifest)
+endif ()

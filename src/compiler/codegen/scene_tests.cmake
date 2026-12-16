@@ -2,7 +2,7 @@
 
 # The scene-preview tests (preview builder, session, canvas drivers). Included from
 # CMakeLists.txt inside `if (TESSERA_BUILD_TESTS)`, so every variable and the
-# tessera_codegen_test() helper defined there are visible here.
+# tessera_add_test_executable() helper defined there are visible here.
 
 # The canvas path's native half (issue #167): prepared scene, recorded command stream, the report
 # the page parses, and the tolerance policy the pixel gate uses. Registered here rather than in
@@ -15,21 +15,11 @@
 # `scene_frame` case still proves the whole path in one run.
 # The shipped font's absolute path: the text cases read the very bytes the page fetches, and ctest
 # may run from any directory (the same reason `TESSERA_FONT_FIXTURE` is absolutized elsewhere).
-tessera_codegen_test(scene_frame_tests
+tessera_add_test_executable(scene_frame_tests
     TEST scene_frame
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_tests.cpp
             ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_text_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-            ${_tessera_preview_text_sources}
-            ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_golden tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi_null tessera_scene tessera_schema tessera_style
+    LIBS tessera_codegen_project tessera_scene_frame_paint tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_golden tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi_null tessera_scene tessera_schema tessera_style
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit
     DEFS TESSERA_PREVIEW_FONT_PATH="${PROJECT_SOURCE_DIR}/designer/web/public/fonts/IBMPlexSans-Latin.ttf")
 
@@ -44,7 +34,7 @@ tessera_codegen_test(scene_frame_tests
 # `scene_stylesheet_tests.cpp` covers the sheet compiled as written and
 # `scene_stylesheet_module_tests.cpp` covers the `*.module.css` that is scanned first (issue
 # #463), so the `scene_stylesheet` case still proves the whole path in one run.
-tessera_codegen_test(scene_stylesheet_tests
+tessera_add_test_executable(scene_stylesheet_tests
     TEST scene_stylesheet
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_stylesheet_tests.cpp
             ${PROJECT_SOURCE_DIR}/tests/unit/scene_stylesheet_module_tests.cpp
@@ -54,34 +44,19 @@ tessera_codegen_test(scene_stylesheet_tests
 # A whole project through `evaluate_project` (the studio's project preview): the entry's component,
 # only the files and stylesheets the entry reaches, import-graph sheet order, and an error that
 # names a file instead of a default one.
-tessera_codegen_test(scene_project_tests
+tessera_add_test_executable(scene_project_tests
     TEST scene_project
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_project_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_evaluate.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-    LIBS tessera_message_format tessera_harness tessera_ir_eval tessera_ir_ids tessera_lowering
+    LIBS tessera_scene_preview tessera_wasm_project_stage tessera_codegen_diagnose tessera_codegen_project tessera_message_format tessera_harness tessera_ir_eval tessera_ir_ids tessera_lowering
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
 # A rejected source is loud (owner decision on bare `number`): the preview CLIs print each
 # compiler diagnostic as `file:line:col: error CODE: message (hint: ...)` on stderr while the
 # document and the exit code stay as they were. In-process cases plus one run of the real CLI.
 add_executable(scene_failure_tests
-    ${PROJECT_SOURCE_DIR}/tests/unit/scene_failure_tests.cpp
-    # The shared folder loader for the `--project` CLI case (the units the CLI links).
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+    ${PROJECT_SOURCE_DIR}/tests/unit/scene_failure_tests.cpp)
+# The shared folder loader, linked: for the `--project` CLI case (the units the CLI links).
+target_link_libraries(scene_failure_tests PRIVATE tessera_codegen_project tessera_codegen_diagnose)
 target_link_libraries(scene_failure_tests PRIVATE tessera_scene_preview)
 target_link_libraries(scene_failure_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
 target_include_directories(scene_failure_tests
@@ -112,7 +87,7 @@ add_test(NAME scene_failure
 # item, and the bounds that are reported rather than swallowed. Registered here rather than in
 # tests/unit/CMakeLists.txt for the same reason `scene_frame` is: this lane does not edit the
 # shared registry while other lanes work in it.
-tessera_codegen_test(scene_dynamic_tests
+tessera_add_test_executable(scene_dynamic_tests
     TEST scene_dynamic
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_dynamic_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
@@ -120,7 +95,7 @@ tessera_codegen_test(scene_dynamic_tests
 
 # User component instances in the preview (issue #594): props, children splicing, per-instance
 # state and nested instances. Registered beside `scene_dynamic`, which it shares fixtures with.
-tessera_codegen_test(scene_component_tests
+tessera_add_test_executable(scene_component_tests
     TEST scene_component
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_component_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
@@ -129,7 +104,7 @@ tessera_codegen_test(scene_component_tests
 
 # An expression `role` follows state in the preview (Item's `as`, FR6), split from
 # scene_component_tests by size; same fixtures and link surface.
-tessera_codegen_test(scene_role_tests
+tessera_add_test_executable(scene_role_tests
     TEST scene_role
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_role_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
@@ -137,14 +112,14 @@ tessera_codegen_test(scene_role_tests
     DEFS TESSERA_REPO_ROOT="${PROJECT_SOURCE_DIR}")
 
 # ADR-131: named and indexed slots and slot forwarding in the preview builder.
-tessera_codegen_test(scene_slots_tests
+tessera_add_test_executable(scene_slots_tests
     TEST scene_slots
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_slots_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
 # ADR-133: multi-root components in the preview builder.
-tessera_codegen_test(scene_multi_root_tests
+tessera_add_test_executable(scene_multi_root_tests
     TEST scene_multi_root
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_multi_root_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
@@ -152,7 +127,7 @@ tessera_codegen_test(scene_multi_root_tests
 
 # Issue #1386: the Field family composes the multi-root FieldLabel and FieldStatus with unchanged
 # trees (preview over the package sources).
-tessera_codegen_test(library_field_parts_tests
+tessera_add_test_executable(library_field_parts_tests
     TEST library_field_parts
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_field_parts_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
@@ -162,32 +137,25 @@ tessera_codegen_test(library_field_parts_tests
 # The default-locale catalog in the designer's in-memory path (#1105, #1120): preview text from
 # the staged catalog and the key check in the diagnostics. Beside `scene_component`, whose
 # fixtures and project plumbing it reuses.
-tessera_codegen_test(scene_catalog_tests
+tessera_add_test_executable(scene_catalog_tests
     TEST scene_catalog
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_catalog_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp
-    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
+    LIBS tessera_codegen_diagnose tessera_codegen_project tessera_wasm_project_stage tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # A store imported from another file in the whole-project diagnostics (#1121, #1113): the walk
 # binds it before the importer's hooks are rewritten. Same plumbing as `scene_catalog`.
-tessera_codegen_test(scene_store_import_tests
+tessera_add_test_executable(scene_store_import_tests
     TEST scene_store_import
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_store_import_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
+    LIBS tessera_codegen_diagnose tessera_codegen_project tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # Behaviors in the preview (ADR-064 item 7, spike #658; behavior-hooks-v1.md section 10): the
 # session builds the same registry `Instance` the generated base does, attaches it to the node
 # the hook's `ref` resolved to, and drives it with the session's own normalized input. Registered
 # here rather than in tests/unit/CMakeLists.txt for the same reason `scene_dynamic` is.
-tessera_codegen_test(scene_behavior_tests
+tessera_add_test_executable(scene_behavior_tests
     TEST scene_behavior
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_behavior_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
@@ -196,7 +164,7 @@ tessera_codegen_test(scene_behavior_tests
 # The pending UI in the preview (issue #657, pending-ui-v1.md sections 10 and 11): a TSX
 # component with a suspending resource, previewed with the resource faked, shows the fallback,
 # the content and the pending state. Compiled through the real front end by the #656 fixture.
-tessera_codegen_test(scene_pending_tests
+tessera_add_test_executable(scene_pending_tests
     TEST scene_pending
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_pending_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_ir_ids tessera_jsx_frontend tessera_layout tessera_lowering tessera_react_rules tessera_scene tessera_services_types tessera_style tessera_text_edit
@@ -204,7 +172,7 @@ tessera_codegen_test(scene_pending_tests
 
 # The declarative <Overlay> in the preview (ADR-081): its content is mounted inline under a
 # placeholder node. Compiled through the real front end by the #656 fixture's compile helper.
-tessera_codegen_test(scene_overlay_tests
+tessera_add_test_executable(scene_overlay_tests
     TEST scene_overlay
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_overlay_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_ir_ids tessera_jsx_frontend tessera_layout tessera_lowering tessera_react_rules tessera_scene tessera_services_types tessera_style tessera_text_edit
@@ -214,7 +182,7 @@ tessera_codegen_test(scene_overlay_tests
 # safe-area path the app runs, a posture change is one layout pass, and the preview's SafeArea
 # box equals a real `AppHost`'s for the same snapshot. Registered here rather than in
 # tests/unit/CMakeLists.txt for the same reason `scene_frame` is.
-tessera_codegen_test(scene_fold_tests
+tessera_add_test_executable(scene_fold_tests
     TEST scene_fold
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_fold_tests.cpp
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_hal_metrics tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_runtime tessera_scene tessera_style
@@ -261,21 +229,11 @@ tessera_codegen_test(scene_fold_tests
 #                         `SizeChangeEvent` payload
 # The headless capture driver behind `tessera_preview` (see scene_capture.hpp): scripted
 # clicks and timed captures over one session, on the null backend.
-tessera_codegen_test(scene_capture_tests
+tessera_add_test_executable(scene_capture_tests
     TEST scene_capture
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_capture_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-            ${_tessera_preview_text_sources}
-    LIBS tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime tessera_schema
+    LIBS tessera_codegen_project tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime tessera_schema
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
 foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick
@@ -284,17 +242,13 @@ foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_c
         scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store
         scene_canvas_theme scene_canvas_hotkey scene_canvas_animation_events)
     add_executable(${_canvas_test}_tests
-        ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-        ${_tessera_preview_text_sources})
+        ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp)
+    target_link_libraries(${_canvas_test}_tests PRIVATE tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint)
     target_link_libraries(${_canvas_test}_tests PRIVATE tessera_canvas_session tessera_scene_preview)
     if (_canvas_test STREQUAL "scene_canvas_pointer" OR _canvas_test STREQUAL "scene_canvas_text"
             OR _canvas_test STREQUAL "scene_canvas_text_caret")
         # The key vocabulary the page sends (issue #388, focus) is pure over its arguments.
-        target_sources(${_canvas_test}_tests PRIVATE
-            ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_support.cpp)
+        target_link_libraries(${_canvas_test}_tests PRIVATE tessera_wasm_canvas_support)
     endif ()
     target_link_libraries(${_canvas_test}_tests PRIVATE tessera_appfw_core tessera_message_format tessera_harness)
     target_include_directories(${_canvas_test}_tests
@@ -326,33 +280,25 @@ endforeach ()
 # at the same size (snapshot digest), and a real `AppHost` resolves the same fixture the same
 # way. Registered here rather than in tests/unit/CMakeLists.txt for the same reason
 # `scene_frame` is: this lane does not edit the shared registry while other lanes work in it.
-tessera_codegen_test(scene_viewport_tests
+tessera_add_test_executable(scene_viewport_tests
     TEST scene_viewport
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_viewport_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-            ${_tessera_preview_text_sources}
-    LIBS tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # `useReducedMotion()` in the preview (issue #1316): the canvas's hook, its own `@media` answer
 # and a real `AppHost`'s context all follow one flag, and the CSS evaluator agrees with them.
-tessera_codegen_test(reduced_motion_parity_tests
+tessera_add_test_executable(reduced_motion_parity_tests
     TEST reduced_motion_parity
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/reduced_motion_parity_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-            ${_tessera_preview_text_sources}
-    LIBS tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # The canvas viewport limits (issue #690): the one clamp that keeps a typed size, a device
 # profile's DPR or a raw `viewport.set` from asking the canvas for a backing store the device
 # cannot create. Pure over three numbers, so it links no session, no device and no font: the
 # page's half of the same rule is `scripts/ci/preview_viewport_limits.mjs`.
-tessera_codegen_test(canvas_viewport_limit_tests
+tessera_add_test_executable(canvas_viewport_limit_tests
     TEST canvas_viewport_limit
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/canvas_viewport_limit_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_viewport_request.cpp
@@ -361,7 +307,7 @@ tessera_codegen_test(canvas_viewport_limit_tests
 # The debug overlay document (issue #433): the hinge band and the safe areas the previewed tree
 # was laid out against. Pure over a `WindowMetrics`, so it links the HAL metric rules and nothing
 # else - no device, no session, no font.
-tessera_codegen_test(canvas_overlay_tests
+tessera_add_test_executable(canvas_overlay_tests
     TEST canvas_overlay
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/canvas_overlay_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_overlay_report.cpp
@@ -372,27 +318,19 @@ tessera_codegen_test(canvas_overlay_tests
 # viewport-segment features through the host's `with_fold`, a document built at a posture has
 # its rules on the first build, and a posture change re-resolves the running tree once per
 # answer that flips.
-tessera_codegen_test(scene_fold_media_tests
+tessera_add_test_executable(scene_fold_media_tests
     TEST scene_fold_media
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_fold_media_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-            ${_tessera_preview_text_sources}
-    LIBS tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # ADR-074 `env()` in the preview: the simulated device answers the standard variables through the
 # host's `window_environment`, and a change re-resolves the running tree only for a variable a
 # sheet reads.
-tessera_codegen_test(scene_environment_tests
+tessera_add_test_executable(scene_environment_tests
     TEST scene_environment
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_environment_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-            ${_tessera_preview_text_sources}
-    LIBS tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # The skin's safe area reaching the engine's layout (issue #171's skins slice,
@@ -402,13 +340,9 @@ tessera_codegen_test(scene_environment_tests
 # refuses a negative inset with `TESSERA_STUDIO_SKIN`. Registered here rather than in
 # tests/unit/CMakeLists.txt for the same reason `scene_fold` is: this lane does not edit the
 # shared registry while other lanes work in it.
-tessera_codegen_test(scene_skin_geometry_tests
+tessera_add_test_executable(scene_skin_geometry_tests
     TEST scene_skin_geometry
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_skin_geometry_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_safe_area.cpp
-            ${_tessera_preview_text_sources}
-    LIBS tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_hal_metrics tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_hal_metrics tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)

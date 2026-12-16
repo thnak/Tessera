@@ -1,0 +1,37 @@
+# Sources that scripts/check_duplicate_sources.py may see in more than one target.
+# Format: <glob relative to the source root, or <build>/... for generated files>  # reason
+# Every entry needs a reason; prefer a library over a new entry.
+
+# ISA variant libraries: the same kernels compiled with the SIMD paths off, on purpose.
+src/hal/caps/*.cpp  # tessera_hal_caps_noisa: the caps library with every ISA option off
+src/platform/linux/caps_probe_posix.cpp  # tessera_hal_caps_noisa (ISA-off variant)
+src/rendering/image/downscale_kernels*.cpp  # tessera_image_noisa: the kernels with SIMD off
+tests/unit/image_downscale_isa_tests.cpp  # the same test with and without SIMD (TESSERA_EXPECT_NO_SIMD)
+
+# Pure translation units a test compiles without the platform window library it belongs to.
+src/app/window_cursor.cpp  # window_cursor_fake_tests: no window driver in the test
+src/app/window_text_input_rect.cpp  # text_input_rect_tests: no window driver in the test
+src/app/window_text_input_surrounding.cpp  # text_input_surrounding_tests: no window driver in the test
+src/hal/window/refresh_rate.cpp  # refresh_rate_tests: no display connection in the test
+src/platform/linux/x11_*.cpp  # X11 translation tests run without an X server or libX11 link
+src/platform/linux/window_wayland_*.cpp  # Wayland translation tests run without a compositor or libwayland link
+src/platform/linux/appearance_portal*.cpp  # appearance_portal_tests: no D-Bus session in the test
+src/platform/android/android_*_translation.cpp  # host tests of the Android translation, no NDK
+
+# Precompiled-header carriers: one per compile-flag group, same source by design.
+cmake/tessera_std_pch.cpp  # tessera_std_pch_* targets, one per flag group
+
+# Fixtures compiled against different generated headers or flags per test.
+tests/fixtures/codegen-line-map/instantiate.cpp  # with and without #line mapping (the test compares them)
+tests/unit/codegen_base/pending/*.cpp  # parity and runtime builds use different generated bases
+tests/unit/layout_gate_scene.cpp  # three layout gate tests, different include sets
+tools/codegen/wasm_project_exports.cpp  # each Wasm entry's host type-check library defines its module's exports
+
+# Small shared units (two compiles) where a library would cost more than it saves.
+tests/gpu/cpu_wide_*_scenes.cpp  # scene builders shared by two golden tests
+tests/unit/mcp/project_test_support.cpp  # two MCP tests
+tests/unit/support/loopback_server.cpp  # the loopback server tests and the opt-in real back end lane (needs libcurl)
+tools/codegen/main.cpp  # tessera_codegen_cli and tessera_library_ir_gen: two executables of one driver
+tools/codegen/scene_capture.cpp  # scene_capture_tests and tessera_preview_cli
+tools/codegen/canvas_overlay_report.cpp  # its unit test and the canvas report's host type-check library
+tools/codegen/canvas_viewport_request.cpp  # its unit test and the canvas report's host type-check library

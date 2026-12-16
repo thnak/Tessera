@@ -42,49 +42,14 @@ add_library(tessera_mcp_core STATIC
 target_include_directories(tessera_mcp_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # The compiler's own diagnostics driver and IR writer are the implementation of the compile tools:
-# `diagnose_source()` and the lowering/validation stages it wraps. `tools/codegen` is an include
-# directory rather than a target because its sources are compiled into the executables that need
-# them (`src/compiler/codegen/CMakeLists.txt` explains the one-path rule); the diagnostic record
-# units are listed here as well so the library links without a second copy of `diagnose.cpp`.
-target_sources(tessera_mcp_core PRIVATE
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-    # The file-driven CLI driver: a folder-wide `diagnostics` / `get_ir` runs `cli::run` with
-    # `Options::query`, the same function `tessera_codegen --diagnostics-json` runs, so the document
-    # cannot drift from the CLI's (the acceptance of issue #406).
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-    # The shared folder loader: preview tools over the opened project go through the same
-    # tessera.json reading (app.entry/app.namespace/packages) as the CLI capture.
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+# `diagnose_source()` and the lowering/validation stages it wraps (tessera_codegen_diagnose), the
+# file-driven CLI driver (tessera_codegen_driver: a folder-wide `diagnostics` / `get_ir` runs
+# `cli::run` with `Options::query`, the same function `tessera_codegen --diagnostics-json` runs, so
+# the document cannot drift from the CLI's, issue #406) and the shared folder loader
+# (tessera_codegen_project: the same tessera.json reading as the CLI capture). They are linked, never
+# re-listed: scripts/check_duplicate_sources.py fails a target that compiles them again.
+target_link_libraries(tessera_mcp_core PRIVATE
+    tessera_codegen_diagnose tessera_codegen_project tessera_codegen_driver)
 
 target_include_directories(tessera_mcp_core PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
 
