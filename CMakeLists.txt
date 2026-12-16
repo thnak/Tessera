@@ -575,6 +575,8 @@ if (TESSERA_BUILD_TESTS)
     endif()
     # Preview parity (issue #7): IR evaluator versus generated C++ for a native handler.
     add_subdirectory(tests/parity)
+    # Layout parity corpus (ADR-143 slice 1): test-only snapshots and baselines of the layout engine.
+    add_subdirectory(tests/layout_parity)
     # ADR-122 generative-UI spike (issue #1566, docs/design/genui-spike.md): TSX text evaluated in
     # process. After enable_testing() so its tests register with ctest.
     if (TARGET tessera_scene_preview)
