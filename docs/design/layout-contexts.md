@@ -166,9 +166,9 @@ children in one step: no child is visited; removed subtrees are destroyed; the t
 vector is moved as pointers. A node never changes parent in place (an insert of a node that already
 has a parent is ignored), the same rule as the retained tree.
 
-`LayoutNodePool` hands out slots from fixed chunks of 128 (about 130 bytes of header-free storage
-per node: there is no per-node header, a node's chunk is found by binary search of the chunk base
-addresses). `acquire` always takes the lowest chunk with a free slot. That is the compaction
+`LayoutNodePool` hands out slots from fixed chunks of 128 (there is no per-node header: a node's
+chunk is found by binary search of the chunk base addresses; `sizeof(LayoutNode)` is 360 bytes on
+MSVC x64). `acquire` always takes the lowest chunk with a free slot. That is the compaction
 invariant: `LayoutTree::compact` takes the live nodes of the highest chunk, moves each into a hole
 below (the node's links, the id table and the root are patched), releases the old slot, and repeats
 until the highest chunk cannot be emptied; emptied chunks are returned. It is the re-based
