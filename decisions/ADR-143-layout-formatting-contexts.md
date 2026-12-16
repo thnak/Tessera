@@ -1,4 +1,4 @@
-# ADR-142: A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, masonry as the proof
+# ADR-143: A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, masonry as the proof
 
 - Status: Proposed (the five decisions in section 2 are the owner's of 2026-12-16, recorded on
   [#1851](https://github.com/thnak/Tessera/issues/1851); this document turns them into a design, a
@@ -581,5 +581,5 @@ Costs and risks:
    (item 5) before slice 2 starts.
 4. Slice 2 writes `docs/design/layout-contexts.md` (interface, cache slots,
    dirty integration, rounding, the plug-in points of section 3.8, the "errata we keep" table).
-5. After slice 8: ADR-005 gets "Superseded in part by ADR-142" (Yoga), ADR-096 gets "Superseded by
-   ADR-142", ADR-079's table engine note names `TableContext`.
+5. After slice 8: ADR-005 gets "Superseded in part by ADR-143" (Yoga), ADR-096 gets "Superseded by
+   ADR-143", ADR-079's table engine note names `TableContext`.
