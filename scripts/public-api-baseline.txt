@@ -1565,6 +1565,12 @@ function include/tessera/hal/event_reason.hpp tessera::hal::event_reason_is_know
 function include/tessera/hal/event_reason.hpp tessera::hal::event_reason_name
 function include/tessera/hal/event_reason.hpp tessera::hal::merge_event_reason
 
+header include/tessera/hal/event_source.hpp
+struct include/tessera/hal/event_source.hpp tessera::hal::EventSourceDesc
+struct include/tessera/hal/event_source.hpp tessera::hal::WakeHandle
+alias include/tessera/hal/event_source.hpp tessera::hal::SourceId
+constant include/tessera/hal/event_source.hpp tessera::hal::kInvalidSourceId
+
 header include/tessera/hal/filesystem.hpp
 class include/tessera/hal/filesystem.hpp tessera::hal::FileSystem
 class include/tessera/hal/filesystem.hpp tessera::hal::NativeFileSystem
@@ -1597,6 +1603,16 @@ header include/tessera/hal/geometry.hpp
 struct include/tessera/hal/geometry.hpp tessera::hal::WindowInsets
 struct include/tessera/hal/geometry.hpp tessera::hal::WindowRect
 
+header include/tessera/hal/loop_client.hpp
+class include/tessera/hal/loop_client.hpp tessera::hal::LoopClient
+struct include/tessera/hal/loop_client.hpp tessera::hal::PumpResult
+
+header include/tessera/hal/manual_platform.hpp
+class include/tessera/hal/manual_platform.hpp tessera::hal::ManualPlatform
+constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxLoopSources
+constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxSystemEvents
+constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxTicksPerPump
+
 header include/tessera/hal/native_surface_token.hpp
 struct include/tessera/hal/native_surface_token.hpp tessera::hal::NativeSurfaceToken
 
@@ -1618,6 +1634,15 @@ function include/tessera/hal/os_event.hpp tessera::hal::to_os_event
 function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_is_known
 function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_name
 constant include/tessera/hal/os_event.hpp tessera::hal::kOsEventTypeCount
+
+header include/tessera/hal/platform.hpp
+class include/tessera/hal/platform.hpp tessera::hal::NotificationHost
+class include/tessera/hal/platform.hpp tessera::hal::Platform
+class include/tessera/hal/platform.hpp tessera::hal::TrayHost
+
+header include/tessera/hal/platform_desc.hpp
+struct include/tessera/hal/platform_desc.hpp tessera::hal::PlatformDesc
+enum include/tessera/hal/platform_desc.hpp tessera::hal::LoopMode
 
 header include/tessera/hal/pointer_capture.hpp
 enum include/tessera/hal/pointer_capture.hpp tessera::hal::PointerCaptureMode
@@ -1682,6 +1707,11 @@ function include/tessera/hal/synthetic_events.hpp tessera::hal::make_resize_dpi_
 function include/tessera/hal/synthetic_events.hpp tessera::hal::make_scale_change_script
 constant include/tessera/hal/synthetic_events.hpp tessera::hal::kMaxSyntheticEvents
 constant include/tessera/hal/synthetic_events.hpp tessera::hal::kMaxSyntheticInputEvents
+
+header include/tessera/hal/system_event.hpp
+struct include/tessera/hal/system_event.hpp tessera::hal::SystemEvent
+function include/tessera/hal/system_event.hpp tessera::hal::coalesce_system_events
+function include/tessera/hal/system_event.hpp tessera::hal::system_event_type_is_valid
 
 header include/tessera/hal/text_input.hpp
 struct include/tessera/hal/text_input.hpp tessera::hal::TextInputRect

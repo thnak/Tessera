@@ -114,6 +114,10 @@ target_link_libraries(tessera_harness_testing PUBLIC tessera_harness)
 # fake overrides it, but the base class's key function still has to resolve for a derived double.
 target_link_libraries(tessera_harness_testing PUBLIC tessera_hal_window)
 
+# The fake window routes its wait and event wake through the headless `hal::ManualPlatform`
+# (ADR-142 landing 1).
+target_link_libraries(tessera_harness_testing PUBLIC tessera_hal_platform)
+
 target_compile_features(tessera_harness_testing PUBLIC cxx_std_23)
 
 tessera_add_test_executable(harness_fake_hal_tests TEST harness_fake_hal
