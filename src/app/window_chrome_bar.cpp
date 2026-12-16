@@ -14,6 +14,7 @@
 #include "tessera/ui/scene/event_type.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <cstdio>
 #include <string>
@@ -26,6 +27,8 @@ namespace {
 using hal::CaptionRegionKind;
 using ui::Node;
 using ui::NodeId;
+using ui::style::ComputedValue;
+using ui::style::PropertyId;
 
 std::string hex(hal::ChromeColor color) {
     char buffer[8];
@@ -85,21 +88,23 @@ struct WindowChrome::Impl {
         node.set_inline_style("align-items", "center");
     }
 
-    void box(Node& node, const char* w, const char* h) const {
-        node.set_inline_style("width", w);
-        node.set_inline_style("height", h);
-        node.set_inline_style("flex-shrink", "0");
+    // Scalar geometry goes through the typed setters (ADR-085 slice 7a): no value text is
+    // authored or parsed here. Keyword and colour values stay on the text setter until the inline
+    // table can intern them.
+    static void box(Node& node, float w, float h) {
+        node.set_inline_style(PropertyId::Width, ComputedValue::px(w));
+        node.set_inline_style(PropertyId::Height, ComputedValue::px(h));
+        node.set_inline_style(PropertyId::FlexShrink, ComputedValue::number(0.0f));
     }
 
     // Absolute box inside a glyph slot.
-    Node& part(Node& slot, NodeId id, const char* left, const char* top, const char* w,
-               const char* h) {
+    Node& part(Node& slot, NodeId id, float left, float top, float w, float h) {
         Node& node = child(slot, id);
         node.set_inline_style("position", "absolute");
-        node.set_inline_style("left", left);
-        node.set_inline_style("top", top);
-        node.set_inline_style("width", w);
-        node.set_inline_style("height", h);
+        node.set_inline_style(PropertyId::Left, ComputedValue::px(left));
+        node.set_inline_style(PropertyId::Top, ComputedValue::px(top));
+        node.set_inline_style(PropertyId::Width, ComputedValue::px(w));
+        node.set_inline_style(PropertyId::Height, ComputedValue::px(h));
         return node;
     }
 
@@ -113,10 +118,10 @@ struct WindowChrome::Impl {
             return;
         }
         // The back sheet of the restore glyph: only the two edges the front sheet does not cover.
-        node.set_inline_style("border-top-width", "1px");
+        node.set_inline_style(PropertyId::BorderTopWidth, ComputedValue::px(1.0f));
         node.set_inline_style("border-top-style", "solid");
         node.set_inline_style("border-top-color", fg);
-        node.set_inline_style("border-right-width", "1px");
+        node.set_inline_style(PropertyId::BorderRightWidth, ComputedValue::px(1.0f));
         node.set_inline_style("border-right-style", "solid");
         node.set_inline_style("border-right-color", fg);
         parts[control].push_back({&node, "border-top-color", "border-right-color"});
@@ -130,9 +135,9 @@ struct WindowChrome::Impl {
     Node& glyph_slot(Node& button, NodeId id) {
         Node& slot = child(button, id);
         slot.set_inline_style("position", "relative");
-        slot.set_inline_style("width", "10px");
-        slot.set_inline_style("height", "10px");
-        slot.set_inline_style("flex-shrink", "0");
+        slot.set_inline_style(PropertyId::Width, ComputedValue::px(10.0f));
+        slot.set_inline_style(PropertyId::Height, ComputedValue::px(10.0f));
+        slot.set_inline_style(PropertyId::FlexShrink, ComputedValue::number(0.0f));
         return slot;
     }
 
@@ -141,7 +146,7 @@ struct WindowChrome::Impl {
         Node& button = child(controls, id);
         centered_row(button);
         button.set_inline_style("justify-content", "center");
-        box(button, "46px", "32px");
+        box(button, 46.0f, 32.0f);
         button.set_inline_style("background-color", "transparent");
         button.set_role("button");
         button.set_aria("aria-label", label);
@@ -170,45 +175,45 @@ struct WindowChrome::Impl {
         bar = owned.get();
         // No role: a presentation role would drop the whole subtree from the accessibility tree.
         centered_row(*bar);
-        bar->set_inline_style("flex-shrink", "0");
-        bar->set_inline_style("height", "32px");
+        bar->set_inline_style(PropertyId::FlexShrink, ComputedValue::number(0.0f));
+        bar->set_inline_style(PropertyId::Height, ComputedValue::px(32.0f));
         bar->set_inline_style("background-color", bg);
         root.insert_child(0, std::move(owned));
 
         Node& mark = child(*bar, 2);
-        box(mark, "32px", "32px");
+        box(mark, 32.0f, 32.0f);
         mark.set_role("presentation");
 
         title_node = &child(*bar, 3);
         title_node->set_element_kind("Text");
-        title_node->set_inline_style("flex-grow", "1");
-        title_node->set_inline_style("flex-shrink", "1");
-        title_node->set_inline_style("font-size", "12px");
+        title_node->set_inline_style(PropertyId::FlexGrow, ComputedValue::number(1.0f));
+        title_node->set_inline_style(PropertyId::FlexShrink, ComputedValue::number(1.0f));
+        title_node->set_inline_style(PropertyId::FontSize, ComputedValue::px(12.0f));
         title_node->set_inline_style("color", fg);
         title_node->set_role("presentation");
 
         Node& controls = child(*bar, 4);
         centered_row(controls);
-        controls.set_inline_style("flex-shrink", "0");
+        controls.set_inline_style(PropertyId::FlexShrink, ComputedValue::number(0.0f));
         controls.set_role("group");
         controls.set_aria("aria-label", "Window controls");
 
         Node& minimize = make_button(controls, 5, CaptionRegionKind::Minimize, "Minimise");
-        line(part(glyph_slot(minimize, 6), 7, "0px", "5px", "10px", "1px"), 0);
+        line(part(glyph_slot(minimize, 6), 7, 0.0f, 5.0f, 10.0f, 1.0f), 0);
 
         Node& maximize = make_button(controls, 8, CaptionRegionKind::Maximize, "Maximise");
         max_glyph = &glyph_slot(maximize, 9);
-        outline(part(*max_glyph, 10, "0px", "0px", "10px", "10px"), 1, true);
+        outline(part(*max_glyph, 10, 0.0f, 0.0f, 10.0f, 10.0f), 1, true);
         restore_glyph = &glyph_slot(maximize, 11);
         restore_glyph->set_inline_style("display", "none");
-        outline(part(*restore_glyph, 12, "2px", "0px", "8px", "8px"), 1, false);
-        outline(part(*restore_glyph, 13, "0px", "2px", "8px", "8px"), 1, true);
+        outline(part(*restore_glyph, 12, 2.0f, 0.0f, 8.0f, 8.0f), 1, false);
+        outline(part(*restore_glyph, 13, 0.0f, 2.0f, 8.0f, 8.0f), 1, true);
 
         Node& close = make_button(controls, 14, CaptionRegionKind::Close, "Close");
         Node& cross = glyph_slot(close, 15);
         for (const auto& [id, angle] : {std::pair<NodeId, const char*>{16, "rotate(45deg)"},
                                         std::pair<NodeId, const char*>{17, "rotate(-45deg)"}}) {
-            Node& stroke = part(cross, id, "-2px", "5px", "14px", "1px");
+            Node& stroke = part(cross, id, -2.0f, 5.0f, 14.0f, 1.0f);
             stroke.set_inline_style("transform", angle);
             line(stroke, 2);
         }
