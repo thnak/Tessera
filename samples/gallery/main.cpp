@@ -248,16 +248,17 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
         // An overlay page (wavec) mounts over the host's overlay layer; other pages ignore it.
         scene.mount_overlays(host.overlays());
     };
-    options.lend_device = [&](tessera::rendering::rhi::Device& device,
-                              tessera::rendering::path::PathRasterizer& rasterizer) {
-        if constexpr (std::is_same_v<decltype(scene.page), gallery::ChartsPage>) {
-            charts = std::make_unique<gallery::ChartsHost>(device, rasterizer, scene.root);
-            if (chart_host != nullptr) {
-                (void)chart_host->add_tick_host(*charts);
-                (void)chart_host->add_node_paint_hook(*charts->paint_hook());
+    options.lend_device =
+        [&]([[maybe_unused]] tessera::rendering::rhi::Device& device,
+            [[maybe_unused]] tessera::rendering::path::PathRasterizer& rasterizer) {
+            if constexpr (std::is_same_v<decltype(scene.page), gallery::ChartsPage>) {
+                charts = std::make_unique<gallery::ChartsHost>(device, rasterizer, scene.root);
+                if (chart_host != nullptr) {
+                    (void)chart_host->add_tick_host(*charts);
+                    (void)chart_host->add_node_paint_hook(*charts->paint_hook());
+                }
             }
-        }
-    };
+        };
     options.before_teardown = [&](tessera::app::AppHost& host) {
         scene.unmount_overlays();
         if (charts != nullptr) {

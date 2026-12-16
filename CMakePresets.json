@@ -102,6 +102,25 @@
       }
     },
     {
+      "name": "asan-msvc",
+      "inherits": "base",
+      "displayName": "Ninja RelWithDebInfo, MSVC AddressSanitizer",
+      "description": "cl.exe /fsanitize=address on Windows, run by hand from a VS developer prompt (the Linux asan preset is the nightly lane). No UBSan or LSan on MSVC. Put the MSVC bin directory on PATH or copy clang_rt.asan_dynamic-x86_64.dll beside the tests if the loader cannot find it.",
+      "generator": "Ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl",
+        "TESSERA_BUILD_TESTS": "ON",
+        "TESSERA_SANITIZERS": "address"
+      }
+    },
+    {
       "name": "tsan",
       "inherits": "base",
       "displayName": "Ninja RelWithDebInfo, clang TSan",
@@ -281,6 +300,18 @@
     {
       "name": "asan",
       "configurePreset": "asan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "uninstrumented_baseline"
+        }
+      }
+    },
+    {
+      "name": "asan-msvc",
+      "configurePreset": "asan-msvc",
       "output": {
         "outputOnFailure": true
       },
