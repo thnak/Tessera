@@ -79,6 +79,12 @@ struct HostConfig {
     // forced removal and the exiting nodes kept per presence. The defaults match RuntimeConfig{}.
     std::uint32_t presence_exit_timeout_ms = 1000;
     std::uint32_t presence_max_exiting = 32;
+    // `layout-animation: size` relayout budget per tick (element-transitions-v1 section 3.7); 0
+    // turns size animation off. The default matches RuntimeConfig{}.
+    std::uint32_t layout_animation_max_nodes = 64;
+    // Low power keeps `layout-animation: position` and drops `size` (element-transitions-v1
+    // section 6). No platform signal sets it yet; a driver or test does.
+    bool low_power = false;
     // Battery-saver/animation skip: presence transitions complete instantly instead of waiting for
     // animations (element-transitions-v1 section 6). Power-save sets it from the runtime config.
     bool skip_animations = false;

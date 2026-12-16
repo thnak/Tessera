@@ -163,13 +163,13 @@ public:
     // `sync_style` started nothing or interpolation is off. Call before `finish_frame`.
     void sample_started_animations(Node& root);
 
-    // Position (FLIP) layout animation (element-transitions-v1.md section 3.7): call once per
-    // frame after the final layout round and before `finish_frame`. A node with
-    // `layout-animation: position | all` whose layout origin moved starts a paint-only slide
-    // from where it was drawn; the first sample is taken at once so the frame that applies the
-    // layout paints the old position, not a one-frame jump. Returns the slides started. `animate`
-    // false (reduced motion, skipped animations) lands the layout at once. It never marks layout.
-    std::size_t observe_layout_motion(Node& root, paint::StyleProvider& styles, bool animate);
+    // Layout animation (element-transitions-v1.md section 3.7), once per frame after the natural
+    // layout round: starts position slides and size tweens; `animate` false lands at once.
+    std::size_t observe_layout_motion(Node& root, paint::StyleProvider& styles, bool animate,
+                                      bool size_animate = true);
+    // Size tweens: step by `dt` marking their nodes dirty (true when any); mark every pinned node.
+    bool advance_layout_motion(Node& root, double dt);
+    void mark_layout_motion_nodes(Node& root);
     [[nodiscard]] LayoutMotion& layout_motion() {
         return layout_motion_;
     }
@@ -399,7 +399,10 @@ private:
     // registration, and registration order is tick order.
     std::vector<frame::TickHost*> tick_hosts_;
     animation::SpringRuntime springs_;
+    void mark_layout_motion_ids(Node& root);
+    void collect_layout_motion_css(Node& root); // part of `tick`
     LayoutMotion layout_motion_;
+    std::vector<NodeId> motion_ids_; // retained scratch
     // Root-scroller timelines (issue #1721 slice 2; lifetime proof in the producer header).
     RootScrollTimelines root_timelines_;
     // Per-node view timelines (issue #1721 slice 3; lifetime proof in frame_view_timeline.hpp):

@@ -289,7 +289,7 @@ and the baseline/retention trade-offs.
 | `transition-behavior` | applied | `parse_style_transitions` applies the list (cycled over the transitions; also accepted as a word of the `transition` shorthand); a keyword-to-keyword change transitions only with `allow-discrete`; `transition_behavior` |
 | `transition-delay` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
 | `transition` | applied | `parse_style_transitions` falls back to `parse_transition_list` when `transition-property` is absent; `transition_wiring` |
-| `layout-animation` | applied (subset) | `none \| position \| size \| all`, not inherited, initial `none` (element-transitions-v1.md section 3.7). `position` and `all` start a paint-only FLIP slide when the node's layout origin moves (`LayoutMotion::observe`, called by `FramePipeline::observe_layout_motion` after the frame's final layout round); `size` and the size half of `all` are validated and stored but animate nothing yet; `layout_animation_position` |
+| `layout-animation` | applied (subset) | `none \| position \| size \| all`, not inherited, initial `none` (element-transitions-v1.md section 3.7). `position` and `all` start a paint-only FLIP slide when the node's layout origin moves (`LayoutMotion::observe`, called by `FramePipeline::observe_layout_motion` after the frame's final layout round); `size` and the size half of `all` tween the used width and height with a bounded relayout each tick (`LayoutMotion::shape_style`, `layoutAnimationMaxNodes`); `layout_animation_position`, `layout_animation_size` |
 
 ## 9. Animatable
 

@@ -156,6 +156,7 @@ WindowHost::Impl::Impl(
         static_cast<std::uint32_t>(options.runtime.layout_observation_max_rounds);
     config.presence_exit_timeout_ms = options.runtime.presence_exit_timeout_ms;
     config.presence_max_exiting = options.runtime.presence_max_exiting;
+    config.layout_animation_max_nodes = options.runtime.layout_animation_max_nodes;
     config.skip_animations = options.runtime.power_policy == PowerPolicy::PowerSave;
     config.logger = options.logger;
     // The startup preference is recorded once so a later broadcast only moves the host when the

@@ -371,9 +371,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     // The style half ends where layout begins (tick, latches, restyle); the pass, settle rounds
     // and damage derivation after it are layout cost.
     state.last_style_ms = frame_timer.elapsed_ms();
-    state.layout_frame(frame, geometry_work);
-    state.focus_out_of_exiting();
-    state.settle_presence(frame);
+    state.layout_frame_with_motion(frame, geometry_work, dt);
     // The canvas colour comes from the app's root view, but it is painted over the whole window:
     // when it changes, the damage of the one dirty node does not cover the rest.
     if (geometry_work && state.provider != nullptr) {
@@ -406,7 +404,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
         }
     }
 
-    if (geometry_work && state.post_layout_hook.first != nullptr) {
+    if ((geometry_work || state.motion_round_ran) && state.post_layout_hook.first != nullptr) {
         state.post_layout_hook.first(state.post_layout_hook.second);
     }
 

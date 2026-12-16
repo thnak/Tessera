@@ -133,6 +133,9 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
     if (reuse.dormancy != nullptr && node.parked()) {
         reuse.dormancy->shape_style(node, input.style);
     }
+    if (reuse.motion != nullptr) {
+        reuse.motion->shape_style(node, input.style);
+    }
     ui::layout::apply_table_spans(input, node);
     // A SafeArea node's padding or margin is host-owned, and the resolution is the SAME function
     // the design-time preview calls (issue #408): the app's metrics come from the OS and the
@@ -302,6 +305,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
     // cannot vouch for rebuilds the whole input, which is what every pass did before.
     LayoutInputReuse& reuse = input_reuse;
     reuse.dormancy = dormancy.enabled() ? &dormancy : nullptr;
+    reuse.motion = pipeline->layout_motion().shaping() ? &pipeline->layout_motion() : nullptr;
     reuse.roots.clear();
     reuse.path.clear();
     // A changed shape does not force a rebuild: the parents whose child list changed carry
@@ -450,6 +454,7 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     ui::layout::LayoutSignatureBuilder signature(viewport);
     LayoutInputReuse reuse;
     reuse.force_all = true;
+    reuse.motion = pipeline->layout_motion().shaping() ? &pipeline->layout_motion() : nullptr;
     static const ui::text::StubTextMeasurer stub_measurer;
     const ui::text::TextMeasurer& measurer =
         config.text_measurer != nullptr ? *config.text_measurer : stub_measurer;

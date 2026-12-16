@@ -41,9 +41,8 @@ std::expected<RuntimeConfig, RuntimeConfigError> parse_one(std::string_view fiel
                                 "\":" + std::string(literal) + "}}");
 }
 
-// The documented section 3 defaults, written out positionally in struct order. This is the
-// drift guard: changing a default in the header without changing the spec fails the comparisons
-// that use it. The glass limits and the culling switch share the tail of the struct.
+// The documented section 3 defaults, written out positionally in struct order: the drift guard
+// between the header and the spec. The glass limits and the culling switch share the tail.
 constexpr RuntimeConfig kDocumentedDefaults{60.0,
                                             0,
                                             VsyncMode::On,
@@ -93,8 +92,7 @@ bool expect_defaults(const RuntimeConfig& config) {
     return expect(config == kDocumentedDefaults, "documented defaults");
 }
 
-// Readers for the numeric fields, in the same order as kNumericBoundaries below. A reordered or
-// missing entry surfaces as a failed value assertion, never a silent wrong-field check.
+// Readers for the numeric fields, in the order of kNumericBoundaries below (a reorder fails).
 constexpr double (*kNumericReaders[])(const RuntimeConfig&) = {
     [](const RuntimeConfig& c) { return static_cast<double>(c.fixed_timestep_hz); },
     [](const RuntimeConfig& c) { return static_cast<double>(c.max_fps); },
@@ -123,6 +121,7 @@ constexpr double (*kNumericReaders[])(const RuntimeConfig&) = {
     [](const RuntimeConfig& c) { return static_cast<double>(c.interpolation_epsilon_px); },
     [](const RuntimeConfig& c) { return static_cast<double>(c.presence_exit_timeout_ms); },
     [](const RuntimeConfig& c) { return static_cast<double>(c.presence_max_exiting); },
+    [](const RuntimeConfig& c) { return static_cast<double>(c.layout_animation_max_nodes); },
 };
 
 double numeric_field(const RuntimeConfig& config, std::size_t index) {
@@ -174,6 +173,7 @@ constexpr NumericBoundary kNumericBoundaries[] = {
     {"interpolationEpsilonPx", "0", "4", "-0.5", "4.5", 0.0, 4.0, false},
     {"presenceExitTimeoutMs", "0", "10000", "-1", "10001", 0.0, 10000.0, false},
     {"presenceMaxExiting", "1", "1024", "0", "1025", 1.0, 1024.0, false},
+    {"layoutAnimationMaxNodes", "0", "4096", "-1", "4097", 0.0, 4096.0, false},
 };
 
 std::expected<RuntimeConfig, RuntimeConfigError> parse_boundary(const NumericBoundary& boundary,

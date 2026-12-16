@@ -27,6 +27,7 @@
 
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/dormancy.hpp"
+#include "tessera/ui/frame/layout_motion.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -123,6 +124,8 @@ private:
 struct LayoutInputReuse {
     // Shapes the style of a parked node (ADR-087); null when nothing is parked.
     ui::frame::Dormancy* dormancy = nullptr;
+    // Pins a resizing node to its tweened size and applies CSS layout overlays; null when idle.
+    ui::frame::LayoutMotion* motion = nullptr;
     // More restyle roots than this and a full rebuild is cheaper than tracking them. A window
     // change (rows parked or woken) restyles a hundred small subtrees, still far from the tree.
     static constexpr std::size_t kMaxRoots = 512;

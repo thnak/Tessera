@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "layout_motion_internal.hpp"
 #include "tessera/ui/frame/layout_motion.hpp"
 #include "tessera/ui/style/property_id.hpp"
 
@@ -10,19 +11,6 @@
 
 namespace tessera::ui::frame {
 namespace {
-
-struct Modes {
-    bool position = false;
-};
-
-Modes modes_of(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.find(style::PropertyId::LayoutAnimation);
-    Modes modes;
-    if (value && (*value == "position" || *value == "all")) {
-        modes.position = true;
-    }
-    return modes;
-}
 
 std::string translate_text(float x, float y) {
     char buffer[2][32] = {};
@@ -77,30 +65,122 @@ struct LayoutMotion::Walk {
     paint::StyleProvider& styles;
     animation::AnimationRuntime& runtime;
     bool animate;
+    bool size_animate;
     Result result;
 
-    void visit(Node& node) {
+    // A node whose natural size changed or whose tween is running: the reflow around and inside it
+    // already moves what a position slide would, so those slides would play twice.
+    bool in_size_motion(const Node& node) const {
+        const auto found = self.entries_.find(node.id());
+        if (found == self.entries_.end() || !found->second.has_size) {
+            return false;
+        }
+        const Entry& entry = found->second;
+        return entry.tweening || std::abs(node.bounds().width - entry.w) > kThresholdPx ||
+               std::abs(node.bounds().height - entry.h) > kThresholdPx;
+    }
+
+    bool children_in_size_motion(const Node& node) const {
+        for (const auto& child : node.live_children()) {
+            if (child->rendered() && !child->presence_exiting() && in_size_motion(*child)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void visit(Node& node, bool suppress) {
         if (!node.rendered()) {
             return;
         }
-        if (modes_of(styles.resolve(node)).position && !node.presence_exiting()) {
-            track(node);
+        const bool self_motion = self.size_enabled_ && in_size_motion(node);
+        if (!node.presence_exiting()) {
+            const detail::MotionModes modes = detail::motion_modes_of(styles.resolve(node));
+            if (modes.position || modes.size) {
+                ++result.tracked;
+                const auto [slot, inserted] = self.entries_.try_emplace(node.id());
+                Entry& entry = slot->second;
+                entry.stamp = self.generation_;
+                if (modes.size) {
+                    track_size(node, entry);
+                } else {
+                    end_size(entry);
+                }
+                if (modes.position) {
+                    track_position(node, entry, inserted, suppress || self_motion);
+                }
+            }
         }
+        const bool children_suppress =
+            suppress || self_motion || (self.size_enabled_ && children_in_size_motion(node));
         for (const auto& child : node.live_children()) {
-            visit(*child);
+            visit(*child, children_suppress);
         }
     }
 
-    void track(Node& node) {
-        ++result.tracked;
-        const auto [slot, inserted] = self.entries_.try_emplace(node.id());
-        Entry& entry = slot->second;
-        entry.stamp = self.generation_;
+    void end_size(Entry& entry) {
+        if (entry.tweening) {
+            self.end_tween(entry);
+        }
+        entry.has_size = false;
+    }
+
+    void track_size(Node& node, Entry& entry) {
+        const float w = node.bounds().width;
+        const float h = node.bounds().height;
+        if (!entry.has_size) {
+            // The first sighting is the baseline, never a change.
+            entry.has_size = true;
+            entry.w = w;
+            entry.h = h;
+            return;
+        }
+        const float old_w = entry.w;
+        const float old_h = entry.h;
+        entry.w = w;
+        entry.h = h;
+        if (!size_animate) {
+            if (entry.tweening) {
+                self.end_tween(entry);
+            }
+            return;
+        }
+        const bool changed =
+            std::abs(old_w - w) > kThresholdPx || std::abs(old_h - h) > kThresholdPx;
+        if (!changed) {
+            return;
+        }
+        // A CSS animation or transition of the node's own size is the author's motion; the
+        // tween would play on top of it.
+        if (self.animation_owns_size(runtime, node.id())) {
+            if (entry.tweening) {
+                self.end_tween(entry);
+            }
+            return;
+        }
+        // Where the node is drawn right now: the running tween's size, else the last layout's.
+        const float shown_w = entry.tweening ? entry.cur_w : old_w;
+        const float shown_h = entry.tweening ? entry.cur_h : old_h;
+        if (entry.tweening) {
+            self.end_tween(entry);
+        }
+        if (std::abs(shown_w - w) <= kThresholdPx && std::abs(shown_h - h) <= kThresholdPx) {
+            return;
+        }
+        entry.to_w = w;
+        entry.to_h = h;
+        if (self.begin_tween(entry, node, shown_w, shown_h)) {
+            ++result.size_started;
+        }
+    }
+
+    void track_position(Node& node, Entry& entry, bool inserted, bool suppress) {
         const float x = node.bounds().x;
         const float y = node.bounds().y;
-        if (inserted || !animate) {
-            // The first sighting is the baseline, never a move; a snap lands the layout at once.
-            if (entry.animation != 0) {
+        if (inserted || !animate || suppress) {
+            // The first sighting is the baseline, never a move; a snap lands the layout at once. A
+            // node in a resizing subtree is moved by the reflow, so it only records.
+            if (!animate && entry.animation != 0) {
                 (void)runtime.stop(entry.animation);
                 entry.animation = 0;
             }
@@ -157,36 +237,46 @@ void LayoutMotion::bind(const style::CompiledStyleSheet& sheet) {
     bound_ = &sheet;
     bound_rules_ = sheet.rules().size();
     enabled_ = false;
+    size_enabled_ = false;
     for (const style::CompiledRule& rule : sheet.rules()) {
         for (const style::Declaration& declaration : rule.declarations) {
             if (declaration.property == "layout-animation") {
                 enabled_ = true;
-                return;
+                if (declaration.value == "size" || declaration.value == "all") {
+                    size_enabled_ = true;
+                    return;
+                }
             }
         }
     }
 }
 
 LayoutMotion::Result LayoutMotion::observe(Node& root, paint::StyleProvider& styles,
-                                           animation::AnimationRuntime& runtime, bool animate) {
+                                           animation::AnimationRuntime& runtime, bool animate,
+                                           bool size_animate) {
     if (!enabled_) {
         entries_.clear();
+        charges_.clear();
+        size_active_ = 0;
         snap_ = false;
         return {};
     }
     const bool play = animate && !snap_;
     snap_ = false;
     ++generation_;
-    Walk walk{*this, styles, runtime, play, {}};
-    walk.visit(root);
+    Walk walk{*this, styles, runtime, play, play && size_animate && budget_ != 0, {}};
+    walk.visit(root, false);
     // A node that left the tree, stopped being rendered or dropped the property is no longer
     // followed; a move still running for it ends with it.
-    std::erase_if(entries_, [&](const auto& item) {
+    std::erase_if(entries_, [&](auto& item) {
         if (item.second.stamp == generation_) {
             return false;
         }
         if (item.second.animation != 0) {
             (void)runtime.stop(item.second.animation);
+        }
+        if (item.second.tweening) {
+            end_tween(item.second);
         }
         return true;
     });
