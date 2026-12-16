@@ -36,3 +36,18 @@ target_link_libraries(tessera_frame PUBLIC
     tessera_damage)
 
 target_compile_features(tessera_frame PUBLIC cxx_std_23)
+
+# The view-transition host (issue #1810): joins the UI-side ViewTransitionController to the GPU
+# compositor. Its own library so tessera_frame keeps no rendering dependency.
+add_library(tessera_view_transition_host STATIC
+    view_transition_host.cpp)
+
+target_include_directories(tessera_view_transition_host PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_link_libraries(tessera_view_transition_host PUBLIC
+    tessera_animation
+    tessera_gpu
+    tessera_diagnostics)
+
+target_compile_features(tessera_view_transition_host PUBLIC cxx_std_23)

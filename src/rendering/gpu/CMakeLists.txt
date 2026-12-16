@@ -32,6 +32,9 @@ add_library(tessera_gpu STATIC
     layer_retention.cpp
     offscreen_target_pool.cpp
     surface_renderer.cpp
+    # View-transition capture and compose (issue #1810): A/B images and the effect composite.
+    view_transition_images.cpp
+    view_transition_compose.cpp
     vertex_arena.cpp)
 
 target_include_directories(tessera_gpu PUBLIC

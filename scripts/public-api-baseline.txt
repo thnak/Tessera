@@ -2222,6 +2222,15 @@ constant include/tessera/rendering/gpu/vertex2d.hpp tessera::rendering::gpu::kVe
 header include/tessera/rendering/gpu/vertex_arena.hpp
 class include/tessera/rendering/gpu/vertex_arena.hpp tessera::rendering::gpu::VertexArena
 
+header include/tessera/rendering/gpu/view_transition_compose.hpp
+class include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionCompositor
+struct include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionComposePlan
+struct include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionLayer
+enum include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionComposeStatus
+
+header include/tessera/rendering/gpu/view_transition_images.hpp
+class include/tessera/rendering/gpu/view_transition_images.hpp tessera::rendering::gpu::ViewTransitionImages
+
 header include/tessera/rendering/image/image_decode_cache.hpp
 class include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCache
 struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCacheConfig
@@ -5002,6 +5011,15 @@ function include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::vi
 
 header include/tessera/ui/frame/tick_host.hpp
 class include/tessera/ui/frame/tick_host.hpp tessera::ui::frame::TickHost
+
+header include/tessera/ui/frame/view_transition_host.hpp
+class include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::GpuViewTransitionTextures
+class include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::ViewTransitionReporter
+struct include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::ViewTransitionFramePlan
+enum include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::ViewTransitionFrameKind
+function include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::capture_view_transition_old
+function include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::compose_view_transition_frame
+function include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::plan_view_transition_frame
 
 header include/tessera/ui/frame_interpolation.hpp
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::InterpolationPaintView
