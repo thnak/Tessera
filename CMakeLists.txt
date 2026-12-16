@@ -63,10 +63,23 @@ option(TESSERA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 # next one, not for gating.
 option(TESSERA_WARN_PADDING "Warn on internal struct padding (-Wpadded / /w14242)" OFF)
 
+# Vendored code (third_party, FetchContent dependencies) is built without warnings. On MSVC the
+# project-wide /W4 below skips a target marked here, so its /W0 does not collide with /W4: that
+# collision prints "D9025: overriding /W4 with /W0" for every vendored file, and unlike a normal
+# warning /wd cannot silence it.
+function(tessera_vendored_quiet)
+    foreach (_tessera_target IN LISTS ARGN)
+        set_property(TARGET ${_tessera_target} PROPERTY TESSERA_VENDORED ON)
+        if (MSVC)
+            target_compile_options(${_tessera_target} PRIVATE /W0)
+        endif ()
+    endforeach ()
+endfunction()
+
 if (MSVC)
     # /utf-8: source files are UTF-8 without a BOM (test fixtures carry non-ASCII literals like
     # U'א'); without it MSVC reads them as the ANSI code page and rejects multi-byte constants.
-    add_compile_options(/W4 /permissive- /utf-8)
+    add_compile_options($<$<NOT:$<BOOL:$<TARGET_PROPERTY:TESSERA_VENDORED>>>:/W4> /permissive- /utf-8)
     # C4062 is "enumerator not handled in switch and there is no default label"; /W4 does not include
     # it, while GCC's and Clang's `-Wswitch` (part of `-Wall`, so on every other lane) do. ADR-066's
     # four steps hit that gap nine times, each cost a full CI round, and each fix was one line
