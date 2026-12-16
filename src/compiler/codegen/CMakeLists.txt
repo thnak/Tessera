@@ -505,6 +505,9 @@ if (NOT EMSCRIPTEN)
         tessera_message_format
         tessera_harness
         tessera_text_edit)
+    # The session calls scene_frame_paint_tree and the paint library calls the session: a cycle.
+    # Declaring both edges makes CMake repeat the pair on a link line, which GNU ld needs.
+    target_link_libraries(tessera_canvas_session PUBLIC tessera_scene_frame_paint)
     add_library(tessera_css_diagnostics_report STATIC
         ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp)
     target_include_directories(tessera_css_diagnostics_report PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
