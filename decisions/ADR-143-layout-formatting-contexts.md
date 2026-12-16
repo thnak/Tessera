@@ -582,7 +582,7 @@ Costs and risks:
    [`layout-parity-corpus.md`](../docs/design/layout-parity-corpus.md).
 3. The integration-branch reading (item 5) is confirmed by the owner (2026-12-16): slices 2-7 on one long-lived branch merged once; Yoga removal is the next PR. (The grid lanes
    spelling was decided on 2026-12-16, section 9 item 7.)
-4. Slice 2 writes `docs/design/layout-contexts.md` (interface, cache slots,
+4. Slice 2 writes [`docs/design/layout-contexts.md`](../docs/design/layout-contexts.md) (interface, cache slots,
    dirty integration, rounding, the plug-in points of section 3.8, the "errata we keep" table).
 5. After slice 8: ADR-005 gets "Superseded in part by ADR-143" (Yoga), ADR-096 gets "Superseded by
    ADR-143", ADR-079's table engine note names `TableContext`.
