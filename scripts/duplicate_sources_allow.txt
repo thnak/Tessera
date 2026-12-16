@@ -14,8 +14,12 @@ src/app/window_text_input_rect.cpp  # text_input_rect_tests: no window driver in
 src/app/window_text_input_surrounding.cpp  # text_input_surrounding_tests: no window driver in the test
 src/hal/window/refresh_rate.cpp  # refresh_rate_tests: no display connection in the test
 src/platform/linux/x11_*.cpp  # X11 translation tests run without an X server or libX11 link
+src/platform/linux/window_wayland_*.cpp  # Wayland translation tests run without a compositor or libwayland link
 src/platform/linux/appearance_portal*.cpp  # appearance_portal_tests: no D-Bus session in the test
 src/platform/android/android_*_translation.cpp  # host tests of the Android translation, no NDK
+
+# Precompiled-header carriers: one per compile-flag group, same source by design.
+cmake/tessera_std_pch.cpp  # tessera_std_pch_* targets, one per flag group
 
 # Fixtures compiled against different generated headers or flags per test.
 tests/fixtures/codegen-line-map/instantiate.cpp  # with and without #line mapping (the test compares them)
