@@ -183,11 +183,13 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
             if (selector.empty()) {
                 selector = selector_list_text(item.selectors);
             }
-            for (const Declaration& declaration : item.declarations) {
-                if (declaration.property.size() >= 2 && declaration.property[0] == '-' &&
-                    declaration.property[1] == '-' && declaration.typed.tag != ValueTag::None) {
-                    typed_tokens_[declaration.property] =
-                        TypedThemeToken{declaration.value, declaration.typed};
+            if (origin_ == Origin::Theme) {
+                for (const Declaration& declaration : item.declarations) {
+                    if (declaration.property.size() >= 2 && declaration.property[0] == '-' &&
+                        declaration.property[1] == '-' && declaration.typed.tag != ValueTag::None) {
+                        typed_tokens_[declaration.property] =
+                            TypedThemeToken{declaration.value, declaration.typed};
+                    }
                 }
             }
             rules_.push_back(CompiledRule{.declarations = item.declarations,

@@ -38,12 +38,17 @@ StyleWrite NodeMetadata::set_inline_style_impl(std::string_view name, std::strin
         inline_style_ = std::make_unique<InlineStyleTable>();
     }
     InlineStyleTable& table = *inline_style_;
+    if (owned && !table.owned_values) {
+        table.owned_values = std::make_unique<std::string[]>(kMaxInlineStyleDeclarations);
+    }
     const auto store = [&](std::size_t i) {
         if (owned) {
             table.owned_values[i].assign(bounded_value);
             table.items[i].value = table.owned_values[i];
         } else {
-            table.owned_values[i].clear();
+            if (table.owned_values) {
+                table.owned_values[i].clear();
+            }
             table.items[i].value = bounded_value;
         }
         table.items[i].property = property;

@@ -148,12 +148,14 @@ bool NodeMetadata::remove_inline_style(std::string_view name) {
         }
         for (std::size_t j = i + 1; j < table.count; ++j) {
             table.items[j - 1] = table.items[j];
-            table.owned_values[j - 1] = std::move(table.owned_values[j]);
-            if (table.items[j - 1].typed.tag != style::ValueTag::None) {
+            if (table.owned_values) {
+                table.owned_values[j - 1] = std::move(table.owned_values[j]);
                 table.items[j - 1].value = table.owned_values[j - 1];
             }
         }
-        table.owned_values[table.count - 1].clear();
+        if (table.owned_values) {
+            table.owned_values[table.count - 1].clear();
+        }
         --table.count;
         return true;
     }

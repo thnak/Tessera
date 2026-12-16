@@ -227,7 +227,9 @@ private:
         std::array<InlineStyleDeclaration, kMaxInlineStyleDeclarations> items{};
         // Canonical text storage for typed declarations: `InlineStyleDeclaration::value` is a
         // borrowed view, so a value derived from a ComputedValue needs an owner on the node.
-        std::array<std::string, kMaxInlineStyleDeclarations> owned_values{};
+        // Allocated only when a typed declaration is stored, so the raw text path keeps its
+        // one-allocation table.
+        std::unique_ptr<std::string[]> owned_values;
         std::size_t count = 0;
     };
     struct BindingTable {
