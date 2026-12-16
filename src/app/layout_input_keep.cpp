@@ -76,9 +76,9 @@ bool moved_node_keepable(const ui::Node& node, const ui::layout::LayoutInput& in
         return false;
     }
     if (ui::has_any(node.dirty(), ui::Dirty::Style | ui::Dirty::Children) || node.parked() ||
-        !paint_is_not_text(node) || !input_has_no_text(input) || !node.aria_attributes().empty() ||
-        input.col_span() != 1 || input.row_span() != 1 ||
-        node.live_children().size() != input.children.size()) {
+        (reuse.motion != nullptr && reuse.motion->shapes(node.id())) || !paint_is_not_text(node) ||
+        !input_has_no_text(input) || !node.aria_attributes().empty() || input.col_span() != 1 ||
+        input.row_span() != 1 || node.live_children().size() != input.children.size()) {
         return false;
     }
     std::size_t index = 0;

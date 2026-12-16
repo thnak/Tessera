@@ -597,6 +597,13 @@ tessera_add_test_executable(layout_animation_position_tests TEST layout_animatio
     SOURCES layout_animation_position_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# `layout-animation: size` (element-transitions-v1.md section 3.7, issue #1809 slice 2): grow,
+# collapse with sibling reflow, retarget, the laid-out node budget and its diagnostic, the CSS
+# layout-property opt-in, and the instant paths. ManualClock, no GPU.
+tessera_add_test_executable(layout_animation_size_tests TEST layout_animation_size
+    SOURCES layout_animation_size_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_diagnostics)
+
 # Embedded theme asset registration (issue #81, ADR-048): the host loads the generated blob, injects
 # only the active theme's tokens, switches themes and rejects a corrupt blob without losing the
 # current theme. Painting goes through a deterministic CPU sink; no GPU, font or wall clock.

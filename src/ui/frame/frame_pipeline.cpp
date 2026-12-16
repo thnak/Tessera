@@ -216,6 +216,7 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
         }
     }
 
+    collect_layout_motion_css(root);
     dirty_->collect(root, Dirty::All);
     for (const DirtyNode& entry : dirty_->nodes()) {
         result.needs_style = result.needs_style || has_flag(entry.flags, Dirty::Style);

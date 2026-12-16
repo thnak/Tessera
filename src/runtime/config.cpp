@@ -30,7 +30,7 @@ namespace json = runtime::internal;
 // stack for a config file.
 constexpr std::size_t kMaxDocumentDepth = 16;
 
-constexpr std::array<std::string_view, 51> kKnownKeys = {
+constexpr std::array<std::string_view, 52> kKnownKeys = {
     "fixedTimestepHz",
     "maxFps",
     "vsync",
@@ -82,6 +82,7 @@ constexpr std::array<std::string_view, 51> kKnownKeys = {
     "deterministic",
     "presenceExitTimeoutMs",
     "presenceMaxExiting",
+    "layoutAnimationMaxNodes",
 };
 
 // `format_number`/`quote` keep diagnostics locale-independent: `std::to_chars` never consults the
@@ -424,7 +425,7 @@ validate_runtime_object(const json::JsonValue& runtime) {
     reader.boolean("deterministic", config.deterministic);
     reader.integer("presenceExitTimeoutMs", config.presence_exit_timeout_ms, 0, 10000);
     reader.integer("presenceMaxExiting", config.presence_max_exiting, 1, 1024);
-
+    reader.integer("layoutAnimationMaxNodes", config.layout_animation_max_nodes, 0, 4096);
     if (reader.failed()) {
         return std::unexpected(reader.take_error());
     }

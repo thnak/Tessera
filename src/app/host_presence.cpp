@@ -93,6 +93,7 @@ void AppHost::Impl::settle_presence(HostFrame& frame) {
         if (!pipeline->resolve_presence()) {
             break;
         }
+        suspend_layout_motion();
         layout_frame(frame, true);
     }
     // The presence rounds above were the frame's last layout work.
@@ -100,7 +101,10 @@ void AppHost::Impl::settle_presence(HostFrame& frame) {
 }
 
 void AppHost::Impl::observe_layout_motion() {
-    pipeline->layout_motion().bind(sheet);
+    ui::frame::LayoutMotion& motion = pipeline->layout_motion();
+    motion.bind(sheet);
+    motion.set_size_budget(config.layout_animation_max_nodes);
+    motion.set_diagnostic_sink(config.logger, &diagnostic_thunk);
     if (restyle_count == motion_restyle_seen) {
         return; // no layout round since the last pass: nothing can have moved
     }
@@ -108,7 +112,46 @@ void AppHost::Impl::observe_layout_motion() {
     // Reduced motion and skipped animations (battery saver) apply the final layout at once; the
     // observer then only records origins.
     const bool animate = !reduced_motion && !config.skip_animations;
-    (void)pipeline->observe_layout_motion(root, *provider, animate);
+    // Low power keeps position slides and drops size tweens.
+    (void)pipeline->observe_layout_motion(root, *provider, animate, !config.low_power);
+}
+
+void AppHost::Impl::layout_frame_with_motion(HostFrame& frame, bool geometry_work, double dt) {
+    motion_round_ran = false;
+    if (geometry_work) {
+        suspend_layout_motion();
+    }
+    layout_frame(frame, geometry_work);
+    focus_out_of_exiting();
+    settle_presence(frame);
+    motion_round_ran = layout_motion_round(frame, dt);
+}
+
+// Real layout work while a tween pins a size (or a CSS overlay shapes one) must see the natural
+// layout: the observer compares natural sizes, and an interruption retargets from what is shown.
+void AppHost::Impl::suspend_layout_motion() {
+    ui::frame::LayoutMotion& motion = pipeline->layout_motion();
+    if (motion_suspended || !motion.shaping()) {
+        return;
+    }
+    motion_suspended = true;
+    motion.set_suspended(true);
+    pipeline->mark_layout_motion_nodes(root);
+}
+
+bool AppHost::Impl::layout_motion_round(HostFrame& frame, double dt) {
+    ui::frame::LayoutMotion& motion = pipeline->layout_motion();
+    const bool resumed = motion_suspended;
+    motion_suspended = false;
+    motion.set_suspended(false);
+    const bool stepped = pipeline->advance_layout_motion(root, dt);
+    if (!stepped && !resumed) {
+        return false;
+    }
+    layout_frame(frame, true);
+    // The round above was the tweened layout, not a natural one the observer should read.
+    motion_restyle_seen = restyle_count;
+    return true;
 }
 
 void AppHost::Impl::focus_out_of_exiting() {

@@ -143,6 +143,14 @@ struct AppHost::Impl {
     // final layout round, a node with `layout-animation: position` whose origin moved slides from
     // where it was drawn. A frame that ran no restyle/layout round skips it (host_presence.cpp).
     void observe_layout_motion();
+    // Size animation (section 3.7): the frame's layout, presence rounds and motion round. A real
+    // round while a size tween runs is natural (pins suspended) so the observer reads true sizes;
+    // the motion round then steps the tweens and lays out again at the tweened sizes.
+    void layout_frame_with_motion(HostFrame& frame, bool geometry_work, double dt);
+    void suspend_layout_motion();
+    bool layout_motion_round(HostFrame& frame, double dt);
+    bool motion_suspended = false;
+    bool motion_round_ran = false; // the last frame's motion round laid out
     void focus_out_of_exiting();
     // The settle loop's relayout hook: everything `restyle_and_layout` does, plus the publish.
     static void settle_relayout(void* context);

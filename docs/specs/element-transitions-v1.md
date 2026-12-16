@@ -107,10 +107,21 @@ and `tick_presence`/per-item ticks; keyed lists keep `Exiting_<n>` rows in `list
 `NodePresence` gates hit testing, focus, accessibility, automation (`presence: "exiting"`) and
 `layout="pop"` flow membership; `AppHost` settles presence after style. Proof:
 `tests/golden/codegen/Presence.g.hpp`, `tests/unit/codegen_presence_tests.cpp`,
-`tests/unit/codegen_presence_runtime_tests.cpp`. Section 3.7 layout animation is tracked by #1809; its position (FLIP) half is implemented (`LayoutMotion` in
-`src/ui/frame/layout_motion.cpp`, host glue in `host_presence.cpp`, proof
-`tests/unit/layout_animation_position_tests.cpp`) and the bounded size relayout is not. Slice-1
-choices: the move lasts 200 ms (no motion-token table yet), a node with its own `transform` lands at
+`tests/unit/codegen_presence_runtime_tests.cpp`. Section 3.7 layout animation is tracked by #1809; its position (FLIP) half and its size half are implemented (`LayoutMotion` in
+`src/ui/frame/layout_motion.cpp` and `layout_motion_size.cpp`, host glue in `host_presence.cpp`,
+proof `tests/unit/layout_animation_position_tests.cpp` and `layout_animation_size_tests.cpp`). Size
+choices (slice 2): a size tween lasts 200 ms ease-out like a slide; the host lays out every tick with
+the node pinned to the tweened size (`LayoutMotion::shape_style`) and takes a real layout round with
+the pins suspended, so sizes the observer reads are natural and an interruption retargets from the
+size on screen; the relayout goes through the layout engine's retained incremental update, so only
+nodes whose input changed are re-measured, and the budget (`layoutAnimationMaxNodes`) counts the
+nodes of each animating node's parent subtree once per parent (it bounds how many nodes may be
+animating at once; the engine itself is not scoped to the subtree); a position slide is not started
+inside or beside a resizing node; a node whose own width or height a CSS animation or transition
+drives is not tweened; the CSS layout-property list is applied only to `size`/`all` nodes and to
+exiting presence nodes (a node entering through presence is not marked, so it needs `size`), and
+the opt-in diagnostic needs a sheet that declares `layout-animation`; `HostConfig::low_power` drops
+size (no platform signal sets it yet). Slice-1 choices: the move lasts 200 ms (no motion-token table yet), a node with its own `transform` lands at
 once, `snap_next()` is the one seam for resize, DPI, fold and view-transition updates (wired for
 resize and fold; the view-transition update and hidden window do not call it yet), and the property is
 read from stylesheet rules only.

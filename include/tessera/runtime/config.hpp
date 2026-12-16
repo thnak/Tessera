@@ -106,6 +106,9 @@ struct RuntimeConfig {
     // fields keeps its meaning.
     std::uint32_t presence_exit_timeout_ms = 1000;
     std::uint32_t presence_max_exiting = 32;
+    // Section 3.7 and 10: the laid-out node budget per tick of `layout-animation: size`; 0 turns
+    // size animation off.
+    std::uint32_t layout_animation_max_nodes = 64;
 
     [[nodiscard]] bool operator==(const RuntimeConfig&) const = default;
 };
