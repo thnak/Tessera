@@ -63,10 +63,23 @@ option(TESSERA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 # next one, not for gating.
 option(TESSERA_WARN_PADDING "Warn on internal struct padding (-Wpadded / /w14242)" OFF)
 
+# Vendored code (third_party, FetchContent dependencies) is built without warnings. On MSVC the
+# project-wide /W4 below skips a target marked here, so its /W0 does not collide with /W4: that
+# collision prints "D9025: overriding /W4 with /W0" for every vendored file, and unlike a normal
+# warning /wd cannot silence it.
+function(tessera_vendored_quiet)
+    foreach (_tessera_target IN LISTS ARGN)
+        set_property(TARGET ${_tessera_target} PROPERTY TESSERA_VENDORED ON)
+        if (MSVC)
+            target_compile_options(${_tessera_target} PRIVATE /W0)
+        endif ()
+    endforeach ()
+endfunction()
+
 if (MSVC)
     # /utf-8: source files are UTF-8 without a BOM (test fixtures carry non-ASCII literals like
     # U'א'); without it MSVC reads them as the ANSI code page and rejects multi-byte constants.
-    add_compile_options(/W4 /permissive- /utf-8)
+    add_compile_options($<$<NOT:$<BOOL:$<TARGET_PROPERTY:TESSERA_VENDORED>>>:/W4> /permissive- /utf-8)
     # C4062 is "enumerator not handled in switch and there is no default label"; /W4 does not include
     # it, while GCC's and Clang's `-Wswitch` (part of `-Wall`, so on every other lane) do. ADR-066's
     # four steps hit that gap nine times, each cost a full CI round, and each fix was one line
@@ -268,6 +281,9 @@ add_subdirectory(src/hal/filesystem)
 # renderer can take a surface without depending on the window module that owns the handles.
 add_subdirectory(src/hal/surface)
 add_subdirectory(src/runtime)
+# The process-level platform seam and its headless ManualPlatform (ADR-142 landing 1). After
+# src/runtime: it needs `runtime::ManualClock`, and the runtime links the window HAL, not the reverse.
+add_subdirectory(src/hal/platform)
 add_subdirectory(src/ui/input)
 # The browser HAL (ADR-046, issue #290): pure translation/scheduling everywhere, exports Emscripten only.
 add_subdirectory(src/platform/web)
@@ -559,6 +575,8 @@ if (TESSERA_BUILD_TESTS)
     endif()
     # Preview parity (issue #7): IR evaluator versus generated C++ for a native handler.
     add_subdirectory(tests/parity)
+    # Layout parity corpus (ADR-143 slice 1): test-only snapshots and baselines of the layout engine.
+    add_subdirectory(tests/layout_parity)
     # ADR-122 generative-UI spike (issue #1566, docs/design/genui-spike.md): TSX text evaluated in
     # process. After enable_testing() so its tests register with ctest.
     if (TARGET tessera_scene_preview)

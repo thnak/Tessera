@@ -74,6 +74,9 @@ enum class ViewTransitionSkipReason : std::uint8_t {
     Error,
     Interrupted,
     UserSkip,
+    // The compositor could not capture or compose the images (a presentable or multisampled frame
+    // target, a size mismatch, no layer pipeline). Reported by the host through abort().
+    Capture,
 };
 
 std::string_view view_transition_skip_reason_name(ViewTransitionSkipReason reason);

@@ -110,6 +110,12 @@ void ViewTransitionController::skip() {
     }
 }
 
+void ViewTransitionController::abort(ViewTransitionSkipReason reason) {
+    if (state_ == ViewTransitionState::Composing) {
+        end_active(reason, false);
+    }
+}
+
 void ViewTransitionController::skip_id(std::uint64_t id) {
     for (auto& p : pending_) {
         if (p.id == id) {
@@ -197,6 +203,7 @@ void ViewTransitionController::end_active(ViewTransitionSkipReason reason, bool 
     finishing_ = false;
     tree_ = {};
     outcome_ = normal ? ViewTransitionOutcome::Finished : ViewTransitionOutcome::Skipped;
+    ++outcome_count_;
     last_skip_reason_ = reason;
     // A skip ends a composed window image: the new UI must be drawn directly.
     skip_redraw_ = skip_redraw_ || (was_composing && !normal);

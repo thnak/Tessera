@@ -325,6 +325,9 @@ struct PowerState {
 
 ## 3. Interfaces (target shape)
 
+The process-level shape that replaces the sketch below is `hal::Platform`
+([ADR-142](../../decisions/ADR-142-process-platform-layer.md)); landing 1 ships the interface and the headless `hal::ManualPlatform`.
+
 ```cpp
 class WindowSystem {
 public:

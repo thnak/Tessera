@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: MIT
+//
+// View-transition capture and compose (issue #1810). See view_transition_compose.hpp.
+
+#include "tessera/rendering/gpu/view_transition_compose.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+namespace tessera::rendering::gpu {
+namespace {
+
+std::int64_t round_px(float value) {
+    return static_cast<std::int64_t>(std::llround(value));
+}
+
+// The window-space rectangle a layer covers: the image translated, then cut by its inset, then
+// clipped to the frame. Empty (zero width or height) when nothing is visible.
+rhi::Scissor layer_region(const ViewTransitionLayer& layer, rhi::Extent2D extent,
+                          const rhi::Scissor& frame_scissor) {
+    const std::int64_t left = round_px(layer.translate_x + layer.inset_left);
+    const std::int64_t top = round_px(layer.translate_y + layer.inset_top);
+    const std::int64_t right =
+        round_px(layer.translate_x + static_cast<float>(extent.width) - layer.inset_right);
+    const std::int64_t bottom =
+        round_px(layer.translate_y + static_cast<float>(extent.height) - layer.inset_bottom);
+
+    std::int64_t x0 = std::max<std::int64_t>(left, 0);
+    std::int64_t y0 = std::max<std::int64_t>(top, 0);
+    std::int64_t x1 = std::min<std::int64_t>(right, extent.width);
+    std::int64_t y1 = std::min<std::int64_t>(bottom, extent.height);
+    if (frame_scissor.width != 0 && frame_scissor.height != 0) {
+        x0 = std::max<std::int64_t>(x0, frame_scissor.x);
+        y0 = std::max<std::int64_t>(y0, frame_scissor.y);
+        x1 = std::min<std::int64_t>(x1, static_cast<std::int64_t>(frame_scissor.x) +
+                                            frame_scissor.width);
+        y1 = std::min<std::int64_t>(y1, static_cast<std::int64_t>(frame_scissor.y) +
+                                            frame_scissor.height);
+    }
+    if (x1 <= x0 || y1 <= y0) {
+        return {};
+    }
+    return rhi::Scissor{static_cast<std::int32_t>(x0), static_cast<std::int32_t>(y0),
+                        static_cast<std::uint32_t>(x1 - x0), static_cast<std::uint32_t>(y1 - y0)};
+}
+
+} // namespace
+
+ViewTransitionCompositor::ViewTransitionCompositor(GlassCompositor& glass,
+                                                   ViewTransitionImages& images)
+    : glass_(&glass),
+      images_(&images) {}
+
+void ViewTransitionCompositor::begin_frame(std::uint64_t frame_index) {
+    frame_index_ = frame_index;
+}
+
+bool ViewTransitionCompositor::can_compose(const rhi::RenderTarget& frame_target) const {
+    if (!images_->held() || !glass_->layers_supported(frame_target) || frame_target.presentable()) {
+        return false;
+    }
+    const rhi::Extent2D have = frame_target.extent();
+    const rhi::Extent2D want = images_->extent();
+    return have.width == want.width && have.height == want.height;
+}
+
+bool ViewTransitionCompositor::capture_old(rhi::CommandList& commands,
+                                           const rhi::RenderTarget& presented) {
+    rhi::RenderTarget* old_image = images_->old_image();
+    if (old_image == nullptr || presented.presentable() || presented.sample_count() != 1) {
+        return false;
+    }
+    const rhi::Extent2D extent = presented.extent();
+    const rhi::Extent2D want = images_->extent();
+    if (extent.width != want.width || extent.height != want.height ||
+        presented.format() != old_image->format()) {
+        return false;
+    }
+    commands.copy_target_region(presented, rhi::Scissor{0, 0, extent.width, extent.height},
+                                *old_image, rhi::Offset2D{0, 0});
+    images_->mark_old_captured();
+    images_->note_used(frame_index_);
+    ++captures_;
+    return true;
+}
+
+rhi::RenderTarget* ViewTransitionCompositor::begin_new_image() {
+    if (!images_->held()) {
+        return nullptr;
+    }
+    images_->note_used(frame_index_);
+    return images_->new_image();
+}
+
+rhi::RenderTargetDesc ViewTransitionCompositor::new_image_desc() const {
+    rhi::RenderTargetDesc desc;
+    desc.extent = images_->extent();
+    if (const rhi::RenderTarget* image = images_->new_image(); image != nullptr) {
+        desc.format = image->format();
+    }
+    desc.clear_color = {0.0f, 0.0f, 0.0f, 0.0f};
+    desc.load_op = rhi::LoadOp::Clear;
+    desc.store_op = rhi::StoreOp::Store;
+    return desc;
+}
+
+void ViewTransitionCompositor::end_new_image() {
+    images_->mark_new_rendered();
+}
+
+bool ViewTransitionCompositor::draw_layer(const GlassCompositor::FrameContext& frame,
+                                          rhi::RenderTarget& image,
+                                          const ViewTransitionLayer& layer, float opacity,
+                                          bool& pass_open) {
+    const rhi::Scissor region = layer_region(layer, images_->extent(), frame.scissor);
+    if (region.width == 0 || opacity <= 0.0f) {
+        return true; // nothing visible: not a failure
+    }
+    if (pass_open) {
+        // The previous layer's composite reopened the frame pass; sampling a target is only legal
+        // outside a pass, so the pass is broken again for this one.
+        frame.commands->end_render_pass();
+        pass_open = false;
+    }
+    const std::vector<rhi::Scissor> scissors{region};
+    const rhi::Offset2D origin{static_cast<std::int32_t>(round_px(layer.translate_x)),
+                               static_cast<std::int32_t>(round_px(layer.translate_y))};
+    if (!glass_->composite_layer(frame, image, scissors, opacity, origin)) {
+        return false;
+    }
+    ++layer_draws_;
+    pass_open = true; // composite_layer reopened the frame pass through the seam
+    return true;
+}
+
+ViewTransitionComposeStatus
+ViewTransitionCompositor::compose(const GlassCompositor::FrameContext& frame,
+                                  const ViewTransitionComposePlan& plan) {
+    if (!images_->held() || !images_->old_captured() || !images_->new_rendered()) {
+        return ViewTransitionComposeStatus::NotReady;
+    }
+    if (plan.old_layer.circle_clip || plan.new_layer.circle_clip) {
+        return ViewTransitionComposeStatus::UnsupportedClip;
+    }
+    if (frame.commands == nullptr || frame.target == nullptr || !can_compose(*frame.target)) {
+        return ViewTransitionComposeStatus::Unavailable;
+    }
+    images_->note_used(frame_index_);
+
+    // Lower z first; a tie keeps old below new, the framework default.
+    const bool old_first = plan.old_layer.z_index <= plan.new_layer.z_index;
+    const ViewTransitionLayer& base = old_first ? plan.old_layer : plan.new_layer;
+    const ViewTransitionLayer& top = old_first ? plan.new_layer : plan.old_layer;
+    rhi::RenderTarget& base_image = old_first ? *images_->old_image() : *images_->new_image();
+    rhi::RenderTarget& top_image = old_first ? *images_->new_image() : *images_->old_image();
+
+    const float base_opacity = plan.opaque_base ? 1.0f : base.opacity;
+    bool pass_open = false; // the caller broke the pass before compose()
+    if (!draw_layer(frame, base_image, base, base_opacity, pass_open) ||
+        !draw_layer(frame, top_image, top, top.opacity, pass_open)) {
+        return ViewTransitionComposeStatus::Unavailable;
+    }
+    if (!pass_open) {
+        // Both layers were invisible: the caller broke the frame pass and expects it back.
+        frame.seam.reopen();
+    }
+    ++composes_;
+    return ViewTransitionComposeStatus::Composed;
+}
+
+} // namespace tessera::rendering::gpu

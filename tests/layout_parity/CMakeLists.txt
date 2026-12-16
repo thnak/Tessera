@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+
+# Layout parity corpus (ADR-143 slice 1, docs/design/layout-parity-corpus.md): deterministic layout
+# cases, engine-neutral edit scripts and work baselines recorded from the current engine, and the
+# harness that later slices run against the snapshots and the Yoga oracle. Test-only; it touches no
+# engine file. The support code is one library so every later test executable links it instead of
+# listing the sources again (scripts/check_duplicate_sources.py).
+
+add_library(tessera_layout_parity STATIC
+    corpus_block_text.cpp
+    corpus_contents_absolute.cpp
+    corpus_flex.cpp
+    corpus_flex_more.cpp
+    corpus_grid.cpp
+    corpus_retained.cpp
+    corpus_table.cpp
+    edit_script.cpp
+    parity_baseline.cpp
+    parity_builders.cpp
+    parity_corpus.cpp
+    parity_driver.cpp
+    parity_format.cpp
+    parity_run.cpp
+    parity_scenarios.cpp
+    parity_snapshot.cpp)
+target_include_directories(tessera_layout_parity PUBLIC ${CMAKE_CURRENT_LIST_DIR})
+target_link_libraries(tessera_layout_parity PUBLIC tessera_layout tessera_text)
+target_compile_features(tessera_layout_parity PUBLIC cxx_std_23)
+
+set(TESSERA_LAYOUT_PARITY_FONT
+    "${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+
+tessera_add_test_executable(layout_parity_tests TEST layout_parity
+    SOURCES layout_parity_tests.cpp
+    LIBS tessera_layout_parity tessera_layout tessera_text
+    TEST_TAIL
+        --snapshots "${PROJECT_SOURCE_DIR}/tests/golden/layout"
+        --baseline "${PROJECT_SOURCE_DIR}/tests/golden/perf/layout_parity_baseline.txt"
+        --font "${TESSERA_LAYOUT_PARITY_FONT}")

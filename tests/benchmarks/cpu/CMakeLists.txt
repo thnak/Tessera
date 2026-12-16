@@ -114,6 +114,7 @@ set_tests_properties(cpu_benchmark PROPERTIES LABELS uninstrumented_baseline SKI
 # Allocation counts are exact per binary; the medians are trend-only. Timings are uninstrumented
 # Release numbers, so in a Debug build the probe skips there (exit 77) like cpu_benchmark.
 add_executable(chart_scale_probe chart_scale_probe.cpp chart_scale_options.cpp)
+tessera_allow_allocator_override(chart_scale_probe)
 # The counting operator-new replacement cannot link against the ThorVG archive, which defines its
 # own global operator new/delete (tvgInitializer.cpp). tessera_path links that archive PRIVATE, so
 # CMake places it on this executable's link line as a private dependency of a static library and

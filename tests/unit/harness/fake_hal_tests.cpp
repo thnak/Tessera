@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 #include "fake_hal.hpp"
+#include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
+#include <limits>
 
 namespace {
 
@@ -147,6 +149,28 @@ int main() {
         window.set_metrics(metrics);
         expect(window.metrics().insets.top == 24.0f, "insets round-trip");
         expect(window.queued_events() == 0, "set_metrics does not queue an event");
+    }
+
+    // ADR-142: with an attached manual platform the fake's wait is the platform's pump, so a wait
+    // advances simulated time instead of returning at once and a queued event wakes the platform.
+    {
+        tessera::runtime::ManualClock clock;
+        tessera::hal::ManualPlatform platform(clock);
+        FakeWindow window;
+        window.attach_platform(&platform);
+        expect(!window.wait_for_events(0.25), "a finite wait times out with no event");
+        expect(clock.now_seconds() == 0.25, "the wait advanced the platform's manual clock");
+        window.set_focused(false);
+        expect(window.wait_for_events(std::numeric_limits<double>::infinity()),
+               "a queued event answers an infinite wait without blocking");
+        expect(clock.now_seconds() == 0.25, "no time passes when an event is already queued");
+        std::array<WindowEvent, 4> events;
+        expect(window.poll_events(events) == 1, "the event is still pollable");
+        // The event woke the platform: the next pump consumes that wake instead of advancing time.
+        (void)platform.pump(1.0);
+        expect(clock.now_seconds() == 0.25, "an event arrival leaves one wake pending");
+        window.attach_platform(nullptr);
+        expect(!window.wait_for_events(0.0), "a detached window never waits again");
     }
 
     if (failures != 0) {

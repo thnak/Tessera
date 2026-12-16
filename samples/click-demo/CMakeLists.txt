@@ -6,6 +6,7 @@
 add_executable(click_demo
     main.cpp
     scene.hpp)
+tessera_allow_allocator_override(click_demo)
 
 target_link_libraries(click_demo PRIVATE
     tessera_app_window

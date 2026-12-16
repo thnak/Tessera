@@ -97,6 +97,10 @@ public:
 
     // Skips the running transition, or the queued one. Resolution happens at the next tick.
     void skip();
+    // The host could not capture or compose the images: ends the running transition with
+    // `reason` (the new UI is already committed, so the next frame draws it directly with full
+    // damage). A no-op unless Composing. Resolution happens at the next tick, like skip().
+    void abort(ViewTransitionSkipReason reason);
     // Drops everything without running any callback (runtime shutdown).
     void shutdown();
 
@@ -108,6 +112,14 @@ public:
     }
     [[nodiscard]] ViewTransitionSkipReason last_skip_reason() const {
         return last_skip_reason_;
+    }
+    // Transitions ended (finished or skipped) since construction; a host compares it between
+    // ticks to report each end once.
+    [[nodiscard]] std::uint64_t outcome_count() const {
+        return outcome_count_;
+    }
+    [[nodiscard]] const ViewTransitionEnvironment& environment() const {
+        return env_;
     }
     // True while a transition is queued or composing: the loop must keep ticking.
     [[nodiscard]] bool needs_tick() const {
@@ -171,6 +183,7 @@ private:
     bool shut_down_ = false;
     std::uint64_t next_id_ = 1;
     std::uint64_t counter_ = 0;
+    std::uint64_t outcome_count_ = 0;
     std::uint32_t composed_frames_ = 0;
 
     std::vector<Pending> pending_;

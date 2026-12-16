@@ -54,7 +54,8 @@ constexpr std::uint32_t kOptionsHeight = 300;
 constexpr std::uint32_t kSparkWidth = 480;
 constexpr std::uint32_t kSparkHeight = 120;
 
-constexpr int kSkipExitCode = 77;
+// Debug builds return it, Release builds never read it.
+[[maybe_unused]] constexpr int kSkipExitCode = 77;
 
 void count_allocation(std::size_t size) {
     if (chart_scale_probe::g_counting) {
@@ -320,7 +321,8 @@ using tessera::ui::chart::ChartSpec;
 void register_rows(std::vector<Row>& rows, PathRasterizer& rasterizer);
 } // namespace chart_scale_options
 
-int main(int argc, char** argv) {
+// Release builds read the arguments, Debug builds skip before reaching them.
+int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
 #if !defined(NDEBUG)
     std::printf("chart_scale_probe: SKIP the timings are an uninstrumented Release claim\n");
     return kSkipExitCode;

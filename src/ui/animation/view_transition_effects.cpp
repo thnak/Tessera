@@ -39,6 +39,8 @@ std::string_view view_transition_skip_reason_name(ViewTransitionSkipReason reaso
         return "interrupted";
     case ViewTransitionSkipReason::UserSkip:
         return "userSkip";
+    case ViewTransitionSkipReason::Capture:
+        return "capture";
     }
     return "none";
 }

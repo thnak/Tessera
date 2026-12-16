@@ -25,7 +25,9 @@ snaps their world bounds with `pixel_snap`, and feeds the damage accumulator. `D
 the previous world bounds per node (bounded LRU), damages both old and new rects when a node moves,
 and prunes ids no longer present in the scene.
 [ADR-005](../../decisions/ADR-005-yoga-layout-adapter.md) (Yoga layout adapter) requires the adapter
-and the documented rounding rule below. Terms (`ComputedStyle`, Yoga, golden, scene graph) are in
+and the documented rounding rule below. The deterministic corpus, snapshots and work baselines that pin this engine's output for the
+formatting-context rewrite ([ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md)) are in
+[`layout-parity-corpus.md`](layout-parity-corpus.md). Terms (`ComputedStyle`, Yoga, golden, scene graph) are in
 [`glossary.md`](../reference/glossary.md). Style inputs come from the stylesheet engine
 ([`stylesheet-v1.md`](../specs/stylesheet-v1.md)).
 

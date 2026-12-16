@@ -375,3 +375,14 @@ slimmer retained layout node attack, not this ADR.
   `typed_inline_style`, `typed_theme_tokens` (parse once per prepare/switch, zero parses per
   compute, typed reads, text fallback, source-located generation errors), plus the codegen base
   golden and existing style/theme suites. Remaining: slice 7.
+- **Slice 7 (tracked by #1871, split into sub-slices; each deletes what it replaces).**
+  7a (done): the window chrome bar writes its scalar geometry through the typed setters. The host
+  root size stays on borrowed text buffers: a typed root declaration owns its canonical text (an
+  extra per-host allocation that moved the `cold_path_probe` theme_switch budget) and changed the
+  animation contact sheet's reduced-motion cell, so it waits for 7c. Keyword, colour and aggregate inline values
+  have no self-contained typed form yet (their payloads index sheet-local tables) and a typed inline
+  declaration owns its canonical text, so the rest of the production callers wait for 7b (typed
+  inline keyword/colour/aggregate values, then the text overload is renamed for text-as-input
+  paths) and 7c (typed inline declarations stop owning text). Then 7d deletes the `StyleDefaults`
+  string tables, 7e turns `ComputedStyle` text entries into a derived view and moves the text
+  readers, 7f removes the last text parses on scene/frame/layout paths.
