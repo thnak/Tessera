@@ -11,6 +11,7 @@
 
 #include "tessera/hal/cutout.hpp"
 #include "tessera/hal/display.hpp"
+#include "tessera/hal/manual_platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/harness/session.hpp"
 
@@ -54,9 +55,17 @@ public:
 
     [[nodiscard]] hal::WindowMetrics metrics() const override;
     std::size_t poll_events(std::span<hal::WindowEvent> events) override;
-    // Never waits and never sleeps: reports whether an event is already queued. Returning without
-    // consuming anything keeps `wait_for_events_until` deterministic in tests.
+    // Without a platform it never waits and never sleeps: it reports whether an event is already
+    // queued, which keeps `wait_for_events_until` deterministic in tests. With an attached
+    // `hal::ManualPlatform` (ADR-142) the wait is that platform's pump: a finite timeout advances
+    // its manual clock, an infinite one blocks until the platform is woken, and a queued event
+    // wakes it.
     bool wait_for_events(double timeout_seconds) override;
+    // Routes this window's wait and its event wake through `platform` (borrowed; it must outlive
+    // the window, or be detached with nullptr first).
+    void attach_platform(hal::ManualPlatform* platform) noexcept {
+        platform_ = platform;
+    }
     void show() override;
     void hide() override;
     void request_redraw() override;
@@ -234,6 +243,7 @@ private:
     void push_metrics_event(hal::WindowEventType type);
     void update_physical_size();
 
+    hal::ManualPlatform* platform_ = nullptr;
     hal::WindowMetrics metrics_;
     std::deque<hal::WindowEvent> events_;
     // The OS appearance snapshot the fake reports (issue #187); the documented fallback until a

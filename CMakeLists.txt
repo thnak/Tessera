@@ -281,6 +281,9 @@ add_subdirectory(src/hal/filesystem)
 # renderer can take a surface without depending on the window module that owns the handles.
 add_subdirectory(src/hal/surface)
 add_subdirectory(src/runtime)
+# The process-level platform seam and its headless ManualPlatform (ADR-142 landing 1). After
+# src/runtime: it needs `runtime::ManualClock`, and the runtime links the window HAL, not the reverse.
+add_subdirectory(src/hal/platform)
 add_subdirectory(src/ui/input)
 # The browser HAL (ADR-046, issue #290): pure translation/scheduling everywhere, exports Emscripten only.
 add_subdirectory(src/platform/web)

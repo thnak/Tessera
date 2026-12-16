@@ -69,7 +69,9 @@ std::size_t FakeWindow::poll_events(std::span<hal::WindowEvent> events) {
 }
 
 bool FakeWindow::wait_for_events(double timeout_seconds) {
-    (void)timeout_seconds;
+    if (platform_ != nullptr && events_.empty()) {
+        (void)platform_->pump(timeout_seconds);
+    }
     return !events_.empty();
 }
 
@@ -363,6 +365,9 @@ void FakeWindow::push_metrics_event(hal::WindowEventType type) {
         ++dropped_events_;
     }
     events_.push_back(hal::WindowEvent{type, metrics_});
+    if (platform_ != nullptr) {
+        platform_->wake();
+    }
 }
 
 void FakeWindow::update_physical_size() {

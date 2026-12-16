@@ -1,7 +1,9 @@
 # ADR-142: A process-level platform layer owns the event loop, displays, system events and OS services; `hal::Window` keeps only surface and input
 
 - Status: Accepted (owner, 2026-12-16, issue [#1853](https://github.com/thnak/Tessera/issues/1853)).
-  Nothing here is implemented; section 6 orders the landings.
+  Landing 1 (seam and stub: `platform.hpp`, `loop_client.hpp`, `system_event.hpp`, `platform_desc.hpp`,
+  `event_source.hpp`, the headless `hal::ManualPlatform`) is implemented and nothing in product
+  code calls it yet; landings 2 to 6 are not. Section 6 orders the landings.
 - Date: 2026-12-16
 - Related: [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize and lifecycle; amended by
   section 8), [ADR-050](ADR-050/README.md) (application framework; answer 3 "one loop and one device",
