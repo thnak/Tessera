@@ -75,8 +75,9 @@ void test_schema_version_and_counts() {
     // `list-style-position` (issue #541); 147 with the `-webkit-mask*` longhand aliases (#617).
     // 215 since the counters slice added `counter-reset`, `counter-set`, `counter-increment` and
     // `content` (#1005; their schema rows landed with the follow-up).
-    // 216 with `mix-blend-mode`; 217 with `animation-timeline` (#1721).
-    check(schema::style_properties().size() == 217, "217 style longhands");
+    // 216 with `mix-blend-mode`; 217 with `animation-timeline` (#1721); 218 with
+    // `layout-animation` (#1809).
+    check(schema::style_properties().size() == 218, "218 style longhands");
     check(schema::role_tokens().size() == 39, "39 role tokens (common-and-events.md 1.1)");
     // 26 since ADR-066 item 1 added `aria-labelledby`, `aria-describedby` and `aria-controls`, the
     // id-reference attributes `useId` exists to fill.

@@ -177,6 +177,7 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `tests/unit/codegen_presence_tests.cpp` and `tests/unit/codegen_presence_runtime_tests.cpp`.
       Layout animation (§3.7) is tracked by #1809.
 - [ ] `layout-animation` (FLIP, budgeted size) — [#1809](https://github.com/thnak/Tessera/issues/1809).
+      Slice 1 done: the property and the position (FLIP) slide; size/bounded relayout remains.
 - [ ] View-transition compositor — [#1810](https://github.com/thnak/Tessera/issues/1810). Slice 1 done: capture/compose machinery (cross-fade, wipe, slide), budget/skip/interruption, idle after Finished, null-backend tests. Open: circle-reveal SDF mask, window-driver wiring, lavapipe goldens.
 - [ ] `SharedElement` and the `Navigator` default — [#1811](https://github.com/thnak/Tessera/issues/1811).
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).

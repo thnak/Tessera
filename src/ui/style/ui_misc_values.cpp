@@ -114,7 +114,8 @@ constexpr std::array<std::string_view, 12> kProperties = {
     "outline",         "outline-width", "outline-style", "outline-color",
     "outline-offset",  "caret-color",   "accent-color",  "scrollbar-width",
     "scrollbar-color", "will-change",   "resize",        "touch-action"};
-constexpr std::array<std::string_view, 3> kMore = {"appearance", "object-fit", "object-position"};
+constexpr std::array<std::string_view, 4> kMore = {"appearance", "object-fit", "object-position",
+                                                   "layout-animation"};
 // Anchor positioning names (issue #1311): parsed and computed only until the positioning pass
 // resolves a named anchor.
 constexpr std::array<std::string_view, 2> kAnchor = {"anchor-name", "position-anchor"};
@@ -162,6 +163,9 @@ bool ui_misc_value_valid(std::string_view property, std::string_view value) {
     }
     if (property == "resize") {
         return one_of(lowered, {"none", "both", "horizontal", "vertical", "block", "inline"});
+    }
+    if (property == "layout-animation") {
+        return one_of(lowered, {"none", "position", "size", "all"});
     }
     if (property == "touch-action") {
         // One of the keywords or a `pan-*`/`pinch-zoom` combination (space separated). `auto`,
@@ -255,6 +259,9 @@ const char* ui_misc_message(std::string_view property) noexcept {
     }
     if (property == "touch-action") {
         return "touch-action takes auto, none, manipulation or a pan-*/pinch-zoom combination";
+    }
+    if (property == "layout-animation") {
+        return "layout-animation takes one of none, position, size or all";
     }
     if (property == "appearance") {
         return "appearance takes auto, none or a CSS compat keyword";

@@ -74,15 +74,15 @@ ui::Node* take_exiting_with_focus(ui::Node& node, const ui::FocusManager& focus)
 
 } // namespace
 
-void AppHost::Impl::configure_presence(ui::UpdateScheduler* scheduler) {
-    if (scheduler == nullptr) {
+void AppHost::Impl::configure_presence(ui::UpdateScheduler* installed) {
+    if (installed == nullptr) {
         return;
     }
-    scheduler->set_presence_limits(
+    installed->set_presence_limits(
         ui::PresenceLimits{config.presence_exit_timeout_ms, config.presence_max_exiting});
-    scheduler->set_skip_animations(config.skip_animations);
-    scheduler->set_presence_animating(&presence_animating_thunk, &animations);
-    scheduler->set_diagnostic_sink(config.logger, &diagnostic_thunk);
+    installed->set_skip_animations(config.skip_animations);
+    installed->set_presence_animating(&presence_animating_thunk, &animations);
+    installed->set_diagnostic_sink(config.logger, &diagnostic_thunk);
 }
 
 void AppHost::Impl::settle_presence(HostFrame& frame) {
@@ -95,6 +95,20 @@ void AppHost::Impl::settle_presence(HostFrame& frame) {
         }
         layout_frame(frame, true);
     }
+    // The presence rounds above were the frame's last layout work.
+    observe_layout_motion();
+}
+
+void AppHost::Impl::observe_layout_motion() {
+    pipeline->layout_motion().bind(sheet);
+    if (restyle_count == motion_restyle_seen) {
+        return; // no layout round since the last pass: nothing can have moved
+    }
+    motion_restyle_seen = restyle_count;
+    // Reduced motion and skipped animations (battery saver) apply the final layout at once; the
+    // observer then only records origins.
+    const bool animate = !reduced_motion && !config.skip_animations;
+    (void)pipeline->observe_layout_motion(root, *provider, animate);
 }
 
 void AppHost::Impl::focus_out_of_exiting() {

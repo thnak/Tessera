@@ -17,6 +17,9 @@ add_library(tessera_frame STATIC
     frame_pipeline_springs.cpp
     frame_style_sync.cpp
     interpolation.cpp
+    # Position (FLIP) layout animation: the observer and the pipeline's first-sample half.
+    layout_motion.cpp
+    frame_layout_motion.cpp
     paint_view.cpp)
 
 target_include_directories(tessera_frame PUBLIC

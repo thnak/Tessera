@@ -91,6 +91,9 @@ void AppHost::Impl::apply_size(float width, float height, float dpi_scale) {
     config.width = width;
     config.height = height;
     config.dpi_scale = dpi_scale;
+    // A resize or DPI change re-lays everything out: the new layout lands at once, it does not
+    // slide (element-transitions-v1.md section 3.7).
+    pipeline->layout_motion().snap_next();
     // The root's size is a non-inherited property written in place, so when the selector tree is
     // populated and no declaration reads the size with `inherit`, restyling the root node alone is
     // exact. Anything else keeps the full restyle `apply_root_size` asks for. A live resize used to
@@ -166,6 +169,7 @@ void AppHost::Impl::apply_fold(const hal::FoldInfo& fold) {
     }
     const bool cascade_moves = media_answer_can_change(media_context, next);
     media_context = next;
+    pipeline->layout_motion().snap_next(); // a fold change lands at once, like a resize
     if (cascade_moves) {
         apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
     }
