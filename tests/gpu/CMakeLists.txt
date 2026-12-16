@@ -1,23 +1,20 @@
 # SPDX-License-Identifier: MIT
 
-add_executable(rhi_null_tests
-    rhi/rhi_null_tests.cpp)
-target_link_libraries(rhi_null_tests PRIVATE tessera_rhi_null)
-add_test(NAME rhi_null COMMAND rhi_null_tests)
+tessera_add_test_executable(rhi_null_tests TEST rhi_null
+    SOURCES rhi/rhi_null_tests.cpp
+    LIBS tessera_rhi_null)
 
 # RHI 1.28 draw 3D (ADR-099 section 4.3) on the null backend: the capability set, the recorded
 # indexed command stream, and one rejection pin per rule 1-5.
-add_executable(draw3d_null_tests
-    rhi/draw3d_null_tests.cpp)
-target_link_libraries(draw3d_null_tests PRIVATE tessera_rhi_null)
-add_test(NAME draw3d_null COMMAND draw3d_null_tests)
+tessera_add_test_executable(draw3d_null_tests TEST draw3d_null
+    SOURCES rhi/draw3d_null_tests.cpp
+    LIBS tessera_rhi_null)
 
 # RHI 1.17 `copy_buffer_to_texture` (ADR-072) on the null backend: the validation matrix, the record and
 # the command order. The pixels are read back by buffer_texture_copy_tests on a real device.
-add_executable(buffer_texture_copy_null_tests
-    rhi/buffer_texture_copy_null_tests.cpp)
-target_link_libraries(buffer_texture_copy_null_tests PRIVATE tessera_rhi_null)
-add_test(NAME buffer_texture_copy_null COMMAND buffer_texture_copy_null_tests)
+tessera_add_test_executable(buffer_texture_copy_null_tests TEST buffer_texture_copy_null
+    SOURCES rhi/buffer_texture_copy_null_tests.cpp
+    LIBS tessera_rhi_null)
 
 add_executable(rhi_buffer_bounds_tests
     rhi/rhi_buffer_bounds_tests.cpp)
@@ -66,37 +63,32 @@ set_tests_properties(dual_source_blend PROPERTIES
     SKIP_REGULAR_EXPRESSION "skipped"
     FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
-add_executable(batched2d_tests
-    batched2d/batched2d_tests.cpp)
-target_link_libraries(batched2d_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME batched2d COMMAND batched2d_tests)
+tessera_add_test_executable(batched2d_tests TEST batched2d
+    SOURCES batched2d/batched2d_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
-add_executable(frames_in_flight_tests
-    batched2d/frames_in_flight_tests.cpp)
-target_link_libraries(frames_in_flight_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME frames_in_flight COMMAND frames_in_flight_tests)
+tessera_add_test_executable(frames_in_flight_tests TEST frames_in_flight
+    SOURCES batched2d/frames_in_flight_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # Isolated-layer seam (#242): render-pass break/copy/resume recording and the bounded offscreen
 # target pool. Null backend, deterministic, runs everywhere.
-add_executable(renderer_seam_tests
-    batched2d/renderer_seam_tests.cpp)
-target_link_libraries(renderer_seam_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME renderer_seam COMMAND renderer_seam_tests)
+tessera_add_test_executable(renderer_seam_tests TEST renderer_seam
+    SOURCES batched2d/renderer_seam_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # The renderer's pipeline axis for LCD text (#471): batch identity, replay binds, restore.
-add_executable(lcd_pipeline_axis_tests
-    batched2d/lcd_pipeline_axis_tests.cpp)
-target_link_libraries(lcd_pipeline_axis_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME lcd_pipeline_axis COMMAND lcd_pipeline_axis_tests)
+tessera_add_test_executable(lcd_pipeline_axis_tests TEST lcd_pipeline_axis
+    SOURCES batched2d/lcd_pipeline_axis_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # RHI 1.3 sampled render target (#254): the command order the glass composite records
 # (attachment -> copy -> sample -> composite), the sampler state that travels with a target and the
 # misuse every backend rejects. Null backend, deterministic, runs everywhere. The pixel proof is
 # glass_composite_gpu below.
-add_executable(sampled_target_tests
-    batched2d/sampled_target_tests.cpp)
-target_link_libraries(sampled_target_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME sampled_target COMMAND sampled_target_tests)
+tessera_add_test_executable(sampled_target_tests TEST sampled_target
+    SOURCES batched2d/sampled_target_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # Glass composite (#244) through the real paint path on the null backend: paint_scene -> Batched2DSink
 # -> Batched2DRenderer::draw_backdrop records break -> copy -> two blur passes -> composite, and the
@@ -110,31 +102,27 @@ add_test(NAME glass_paint_null COMMAND glass_paint_null_tests)
 
 # Isolated layers (issue #227 slice 2) on the null backend: the pass and draw skeleton of one layer,
 # nesting, the bounded pool, and the flat fallbacks. Runs everywhere.
-add_executable(layer_null_tests
-    batched2d/layer_null_tests.cpp)
-target_link_libraries(layer_null_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME layer_null COMMAND layer_null_tests)
+tessera_add_test_executable(layer_null_tests TEST layer_null
+    SOURCES batched2d/layer_null_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # `mix-blend-mode` layers on the null backend: the backdrop copy, both sampled binds (RHI 1.27)
 # and the counted `normal` fallbacks. Runs everywhere.
-add_executable(layer_blend_null_tests
-    batched2d/layer_blend_null_tests.cpp)
-target_link_libraries(layer_blend_null_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME layer_blend_null COMMAND layer_blend_null_tests)
+tessera_add_test_executable(layer_blend_null_tests TEST layer_blend_null
+    SOURCES batched2d/layer_blend_null_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # Layer masks (issue #617 slice 2) on the null backend: the pass and draw skeleton of a masked
 # layer and every fallback. Runs everywhere.
 # Per-fragment gradients (ADR-076) on the null backend: one quad per layer against the banded
 # fallback (counted), the capability fallback, culling, the table limit and batching.
-add_executable(gradient_null_tests
-    batched2d/gradient_null_tests.cpp)
-target_link_libraries(gradient_null_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_null)
-add_test(NAME gradient_null COMMAND gradient_null_tests)
+tessera_add_test_executable(gradient_null_tests TEST gradient_null
+    SOURCES batched2d/gradient_null_tests.cpp
+    LIBS tessera_gpu tessera_paint tessera_rhi_null)
 
-add_executable(layer_mask_null_tests
-    batched2d/layer_mask_null_tests.cpp)
-target_link_libraries(layer_mask_null_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME layer_mask_null COMMAND layer_mask_null_tests)
+tessera_add_test_executable(layer_mask_null_tests TEST layer_mask_null
+    SOURCES batched2d/layer_mask_null_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 # The offscreen target pool itself (offscreen-layers.md section 5e): in-frame and cross-frame
 # release, retirement, both caps, idle trim, zero steady-state allocation. Runs everywhere.
 add_executable(offscreen_pool_tests
@@ -142,25 +130,21 @@ add_executable(offscreen_pool_tests
 target_link_libraries(offscreen_pool_tests PRIVATE tessera_gpu tessera_rhi_null)
 tessera_allow_allocator_override(offscreen_pool_tests)
 add_test(NAME offscreen_pool COMMAND offscreen_pool_tests)
-add_executable(layer_pool_null_tests
-    batched2d/layer_pool_null_tests.cpp)
-target_link_libraries(layer_pool_null_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME layer_pool_null COMMAND layer_pool_null_tests)
+tessera_add_test_executable(layer_pool_null_tests TEST layer_pool_null
+    SOURCES batched2d/layer_pool_null_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 # Retained layers (issue #617, offscreen-layers-retention.md): record once, composite while
 # unchanged, invalidate, damage, budgets and trim, on the null backend. Runs everywhere.
-add_executable(layer_retain_null_tests
-    batched2d/layer_retain_null_tests.cpp)
-target_link_libraries(layer_retain_null_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME layer_retain_null COMMAND layer_retain_null_tests)
+tessera_add_test_executable(layer_retain_null_tests TEST layer_retain_null
+    SOURCES batched2d/layer_retain_null_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 # A mask with a `mask-composite` part inside a retained layer: recorded once, skipped on a hit.
-add_executable(layer_retain_mask_null_tests
-    batched2d/layer_retain_mask_null_tests.cpp)
-target_link_libraries(layer_retain_mask_null_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME layer_retain_mask_null COMMAND layer_retain_mask_null_tests)
-add_executable(layer_filter_null_tests
-    batched2d/layer_filter_null_tests.cpp)
-target_link_libraries(layer_filter_null_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME layer_filter_null COMMAND layer_filter_null_tests)
+tessera_add_test_executable(layer_retain_mask_null_tests TEST layer_retain_mask_null
+    SOURCES batched2d/layer_retain_mask_null_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
+tessera_add_test_executable(layer_filter_null_tests TEST layer_filter_null
+    SOURCES batched2d/layer_filter_null_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # What a layer `filter` needs from the window's frame target: nothing (no offscreen frame target, no
 # region copy or resample of it), unlike glass. Counters before/after on a filter-only scene.
@@ -170,29 +154,25 @@ target_link_libraries(filter_frame_target_tests PRIVATE
     tessera_gpu tessera_paint tessera_rhi_null)
 add_test(NAME filter_frame_target COMMAND filter_frame_target_tests)
 
-add_executable(damage_redraw_tests
-    batched2d/damage_redraw_tests.cpp)
-target_link_libraries(damage_redraw_tests PRIVATE tessera_gpu tessera_rhi_null tessera_damage)
-add_test(NAME damage_redraw COMMAND damage_redraw_tests)
+tessera_add_test_executable(damage_redraw_tests TEST damage_redraw
+    SOURCES batched2d/damage_redraw_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null tessera_damage)
 
-add_executable(cull_tests
-    batched2d/cull_tests.cpp)
-target_link_libraries(cull_tests PRIVATE tessera_gpu tessera_rhi_null tessera_damage)
-add_test(NAME cull COMMAND cull_tests)
+tessera_add_test_executable(cull_tests TEST cull
+    SOURCES batched2d/cull_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null tessera_damage)
 
 # Batch-split attribution (issue #480 part 2): why a frame's batches ended, so the texture share
 # descriptor indexing would remove is a measured number instead of a guess. Null backend.
-add_executable(batch_split_tests
-    batched2d/batch_split_tests.cpp)
-target_link_libraries(batch_split_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME batch_split COMMAND batch_split_tests)
+tessera_add_test_executable(batch_split_tests TEST batch_split
+    SOURCES batched2d/batch_split_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 # Texture-array fallback (RHI 1.7, issue #480 part 2): a device without descriptor indexing reports
 # capacity 0, refuses the array pipeline and the array bind by name, and keeps the one-set path.
-add_executable(texture_array_fallback_tests
-    batched2d/texture_array_fallback_tests.cpp)
-target_link_libraries(texture_array_fallback_tests PRIVATE tessera_gpu tessera_rhi_null)
-add_test(NAME texture_array_fallback COMMAND texture_array_fallback_tests)
+tessera_add_test_executable(texture_array_fallback_tests TEST texture_array_fallback
+    SOURCES batched2d/texture_array_fallback_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
 
 set(TESSERA_FONT_FIXTURE
     "${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/fonts/NotoSans-Regular.ttf")

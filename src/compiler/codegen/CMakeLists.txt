@@ -146,10 +146,41 @@ if (NOT _tessera_codegen_links STREQUAL "tessera_ir")
     message(FATAL_ERROR "tessera_codegen must link exactly tessera_ir, found: ${_tessera_codegen_links}")
 endif ()
 
-# The CLI driver is the only place that reads JSX and calls the front end; it is a separate target
-# so the tessera_codegen library keeps its IR-only dependency (docs/guides/developer-workflow.md).
-add_executable(tessera_codegen_cli
-    ${PROJECT_SOURCE_DIR}/tools/codegen/main.cpp
+# The tools/codegen sources, each compiled once (scripts/check_duplicate_sources.py keeps it that way).
+# Before these libraries the CLI, the library IR generator, the MCP adapter, the corpus tool, the
+# preview CLIs and about 40 tests each listed the same driver sources, so one MSVC Release build
+# compiled them up to 28 times (docs/design/build-time-analysis.md, "Duplicate compilation").
+#
+# tessera_codegen_project: the project folder (tessera.json, identity, assets, package versions,
+# the catalog) and the diagnostics document. tessera_codegen_driver: the file-driven CLI driver
+# (`cli::run`) without `main`. tessera_codegen_diagnose: `diagnose_source()`.
+#
+# The driver links tessera_lowering_core, not tessera_lowering: the library IR generator links the
+# same driver against the bootstrap registry (src/compiler/lowering/CMakeLists.txt) to build the
+# generated one, so each executable adds the registry it wants (tessera_lowering or
+# tessera_lowering_bootstrap) after the driver.
+add_library(tessera_codegen_project STATIC
+    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp)
+target_include_directories(tessera_codegen_project PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_link_libraries(tessera_codegen_project PUBLIC
+    tessera_codegen
+    tessera_harness
+    tessera_message_format
+    tessera_schema
+    tessera_appfw_core
+    tessera_ir_ids
+    tessera_lowering_core
+    tessera_css_module
+    tessera_style)
+
+add_library(tessera_codegen_driver STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
@@ -161,14 +192,7 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-
-    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
@@ -178,9 +202,26 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+target_link_libraries(tessera_codegen_driver PUBLIC
+    tessera_codegen_project
+    tessera_services_manifest
+    tessera_image)
+
+add_library(tessera_codegen_diagnose STATIC
+    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp)
+target_link_libraries(tessera_codegen_diagnose PUBLIC
+    tessera_codegen_project
+    tessera_services_manifest)
+
+# The CLI driver is the only place that reads JSX and calls the front end; it is a separate target
+# so the tessera_codegen library keeps its IR-only dependency (docs/guides/developer-workflow.md).
+add_executable(tessera_codegen_cli
+    ${PROJECT_SOURCE_DIR}/tools/codegen/main.cpp)
+
+target_link_libraries(tessera_codegen_cli PRIVATE tessera_codegen_driver tessera_codegen_project)
 
 target_include_directories(tessera_codegen_cli PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
 target_link_libraries(tessera_codegen_cli PRIVATE
@@ -238,7 +279,12 @@ set(_tessera_diagnostics_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_exports.cpp)
 
 if (NOT EMSCRIPTEN)
-    add_library(tessera_diagnostics_entry OBJECT ${_tessera_diagnostics_sources})
+    # The entry and its exports only; the driver, the record units and the staging are linked.
+    add_library(tessera_diagnostics_entry OBJECT
+        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_entry.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_exports.cpp)
+    target_link_libraries(tessera_diagnostics_entry PRIVATE
+        tessera_codegen_diagnose tessera_wasm_project_stage)
     target_link_libraries(tessera_diagnostics_entry PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_diagnostics_entry
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
@@ -368,7 +414,7 @@ set(_tessera_scene_preview_sources
 
 # The persistent canvas session (#388): the tree a pointer event feeds and a frame paints. It is
 # NOT in the list above because it links `scene_frame.cpp` (it paints) and the snapshot driver must
-# stay free of the GPU/paint stack - the same separation `tessera_scene_frame_entry` makes below.
+# stay free of the GPU/paint stack - the same separation `tessera_scene_frame_paint` makes below.
 #
 # `scene_canvas_inspect.cpp` is the style inspector's query (issue #171, designer-protocol-v1
 # section 9.1): it reads the cascade and the tree and returns a value, so it lives beside the
@@ -445,42 +491,52 @@ if (NOT EMSCRIPTEN)
         tessera_frame
         tessera_runtime)
 
+    # The paint half of the preview (scene_frame.cpp and the preview text stack), the canvas and CSS
+    # report serializers, and two pure helpers of the Wasm entries, each compiled once. The OBJECT
+    # libraries below type-check the Wasm entry points on the host lanes by linking these; they no
+    # longer compile them again. tessera_scene_frame_paint links the GPU stack (through the canvas
+    # session), so the snapshot targets keep away from it.
+    add_library(tessera_scene_frame_paint STATIC
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
+        ${_tessera_preview_text_sources})
+    target_link_libraries(tessera_scene_frame_paint PUBLIC
+        tessera_canvas_session
+        tessera_appfw_core
+        tessera_message_format
+        tessera_harness
+        tessera_text_edit)
+    add_library(tessera_css_diagnostics_report STATIC
+        ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp)
+    target_include_directories(tessera_css_diagnostics_report PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(tessera_css_diagnostics_report PUBLIC tessera_scene_preview)
+    add_library(tessera_canvas_report_core STATIC
+        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp)
+    target_link_libraries(tessera_canvas_report_core PUBLIC
+        tessera_css_diagnostics_report
+        tessera_canvas_session
+        tessera_message_format
+        tessera_harness)
+    add_library(tessera_wasm_project_stage STATIC
+        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp)
+    target_include_directories(tessera_wasm_project_stage PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(tessera_wasm_project_stage PUBLIC tessera_schema)
+    add_library(tessera_wasm_canvas_support STATIC
+        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_support.cpp)
+    target_include_directories(tessera_wasm_canvas_support PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(tessera_wasm_canvas_support PUBLIC tessera_canvas_session)
+
     add_library(tessera_scene_preview_entry OBJECT
         ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_scene_entry.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_exports.cpp)
+    target_link_libraries(tessera_scene_preview_entry PRIVATE tessera_css_diagnostics_report tessera_wasm_project_stage)
     target_include_directories(tessera_scene_preview_entry
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_preview_entry PRIVATE tessera_scene_preview)
 
-    # The GPU half as an OBJECT library too (issue #167). `scene_frame.cpp` is the file the browser
-    # module's frame entry calls, and it is deliberately *not* part of the P2 OBJECT library above:
-    # that one exists to keep the snapshot driver on the null RHI, and linking tessera_gpu/paint into
-    # it would quietly break the claim the P2 gate is about. Compiling it here keeps its RHI-only
-    # code (no webgpu.h, no Vulkan header) type-checked on the ordinary Windows/Linux lanes.
-    add_library(tessera_scene_frame_entry OBJECT
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-        ${_tessera_preview_text_sources}
-        ${_tessera_scene_preview_sources})
-    target_link_libraries(tessera_scene_frame_entry PRIVATE tessera_message_format tessera_harness)
-    target_include_directories(tessera_scene_frame_entry
-        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
-    target_link_libraries(tessera_scene_frame_entry PRIVATE
-        tessera_appfw_core
-        tessera_behavior
-        tessera_automation_scene
-        tessera_css_module
-        tessera_forms
-        tessera_gpu
-        tessera_ir_eval
-        tessera_text_edit
-        tessera_ir_ids
-        tessera_layout
-        tessera_lowering
-        tessera_paint
-        tessera_scene
-        tessera_style)
+    # The GPU half (issue #167) needs no OBJECT library of its own any more: `scene_frame.cpp`, the
+    # file the browser module's frame entry calls, is compiled and type-checked on every host lane by
+    # tessera_scene_frame_paint above, and it stays out of the P2 snapshot library for the same reason
+    # as before (the null-RHI claim of the P2 gate).
 
     # `wasm_canvas_entry.cpp` is Emscripten-only in its body (it includes the WebGPU device header),
     # so the host lane cannot compile it. Its ABI and its report serializer therefore live here as a
@@ -488,8 +544,6 @@ if (NOT EMSCRIPTEN)
     # "type-check the entry on every push" rule P1 and P2 followed, adapted to a header the host
     # cannot see.
     add_library(tessera_canvas_report OBJECT
-        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
         # The debug overlay document (issue #433): the hinge band and the safe areas the running tree
         # was laid out against, serialized from `WindowMetrics`. Pure over its argument, so the host
         # lanes type-check it without a device.
@@ -503,9 +557,8 @@ if (NOT EMSCRIPTEN)
         # The viewport limits (issue #690) are pure over their arguments: no device, no font, no
         # session. Split out of `wasm_canvas_request.cpp` so `canvas_viewport_limit_tests` can link
         # the rule alone; both the page's clamp and the module's cite the same numbers.
-        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_viewport_request.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_support.cpp
-        ${_tessera_canvas_session_sources})
+        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_viewport_request.cpp)
+    target_link_libraries(tessera_canvas_report PRIVATE tessera_canvas_report_core tessera_css_diagnostics_report tessera_wasm_canvas_support tessera_canvas_session)
     target_link_libraries(tessera_canvas_report PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_canvas_report
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
@@ -527,29 +580,16 @@ if (NOT EMSCRIPTEN)
         tessera_style
         tessera_frame
         tessera_runtime)
-    # The session paints, so it needs `scene_frame.cpp` compiled into this OBJECT library too; it is
-    # deliberately not a link dependency because that target is an OBJECT library as well.
-    target_sources(tessera_canvas_report PRIVATE
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-        ${_tessera_preview_text_sources}
-        ${_tessera_scene_preview_sources})
+    # The session paints, so the report links the paint half of the preview as well.
+    target_link_libraries(tessera_canvas_report PRIVATE tessera_scene_frame_paint tessera_scene_preview)
 
     # The native half of the parity gate: `tessera_scene_preview --scene-json OUT FILE.tsx` prints the
     # same document the module returns, so scripts/ci/scene_snapshot_parity.py can compare two
     # artifacts instead of two implementations.
     add_executable(tessera_scene_preview_cli
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_preview_main.cpp
-        # The shared folder loader for `--project` (the same units `tessera_preview` links).
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_preview_main.cpp)
+    # The shared folder loader, linked: for `--project` (the same units `tessera_preview` links).
+    target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_codegen_project tessera_codegen_diagnose)
     target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_preview_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
@@ -573,18 +613,9 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(tessera_tsx_runner PUBLIC tessera_scene_preview tessera_schema)
 
     add_executable(tessera_tsx_cli
-        ${PROJECT_SOURCE_DIR}/tools/codegen/tsx_main.cpp
-        # The shared folder loader for `--project` (the same units `tessera_preview` links).
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+        ${PROJECT_SOURCE_DIR}/tools/codegen/tsx_main.cpp)
+    # The shared folder loader, linked: for `--project` (the same units `tessera_preview` links).
+    target_link_libraries(tessera_tsx_cli PRIVATE tessera_codegen_project tessera_codegen_diagnose)
     target_link_libraries(tessera_tsx_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_tsx_cli PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_tsx_cli PRIVATE tessera_tsx_runner)
@@ -616,21 +647,9 @@ if (NOT EMSCRIPTEN)
     #                               the Linux lane) or records the command stream on the null backend.
     #                               The image the browser canvas is compared against comes from here.
     add_executable(tessera_scene_frame_cli
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame_main.cpp
-        # The shared folder loader for `--project` (the same units `tessera_preview` links).
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-        ${_tessera_preview_text_sources}
-        ${_tessera_scene_preview_sources})
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame_main.cpp)
+    # The shared folder loader, linked: for `--project` (the same units `tessera_preview` links).
+    target_link_libraries(tessera_scene_frame_cli PRIVATE tessera_codegen_project tessera_codegen_diagnose tessera_scene_frame_paint tessera_scene_preview)
     target_link_libraries(tessera_scene_frame_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_frame_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
@@ -661,21 +680,8 @@ if (NOT EMSCRIPTEN)
     # `tessera_scene_preview`) because it links the canvas session, which paints.
     add_executable(tessera_preview_cli
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture_main.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
-        ${_tessera_preview_text_sources}
-        ${_tessera_canvas_session_sources}
-        ${_tessera_scene_preview_sources})
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp)
+    target_link_libraries(tessera_preview_cli PRIVATE tessera_codegen_project tessera_codegen_diagnose tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview)
     target_link_libraries(tessera_preview_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_preview_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
@@ -931,27 +937,6 @@ target_link_libraries(tessera_compiler_demo PUBLIC tessera_scene tessera_text_ed
     tessera_animation)
 endif ()
 
-# One executable test: sources, link libraries, include directories, definitions and the ctest entry
-# in a single call, so a test is a handful of lines instead of a repeated recipe. Every argument is
-# optional but SOURCES and TEST. `TEST_TAIL` is passed through after the executable in add_test()
-# (arguments, WORKING_DIRECTORY, ...). Link order is kept as written.
-function(tessera_codegen_test EXE)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "TEST" "SOURCES;LIBS;INCLUDES;DEFS;FEATURES;TEST_TAIL")
-    add_executable(${EXE} ${ARG_SOURCES})
-    if (ARG_LIBS)
-        target_link_libraries(${EXE} PRIVATE ${ARG_LIBS})
-    endif ()
-    if (ARG_INCLUDES)
-        target_include_directories(${EXE} PRIVATE ${ARG_INCLUDES})
-    endif ()
-    if (ARG_DEFS)
-        target_compile_definitions(${EXE} PRIVATE ${ARG_DEFS})
-    endif ()
-    if (ARG_FEATURES)
-        target_compile_features(${EXE} PRIVATE ${ARG_FEATURES})
-    endif ()
-    add_test(NAME ${ARG_TEST} COMMAND ${EXE} ${ARG_TEST_TAIL})
-endfunction ()
 
 # The libraries almost every scene-preview test links (the engine the preview drives).
 set(_tessera_scene_test_libs
@@ -971,13 +956,13 @@ if (TESSERA_BUILD_TESTS)
     enable_testing()
     find_package(Threads REQUIRED)
 
-    tessera_codegen_test(codegen_tests
+    tessera_add_test_executable(codegen_tests
         TEST codegen_generate
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_tests.cpp
         LIBS tessera_codegen Threads::Threads)
 
     # ADR-040 generated base (issue #157): shape, golden and determinism of the CRTP header.
-    tessera_codegen_test(codegen_base_tests
+    tessera_add_test_executable(codegen_base_tests
         TEST codegen_base_generate
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base_tests.cpp
         LIBS tessera_codegen
@@ -988,7 +973,7 @@ if (TESSERA_BUILD_TESTS)
     # service is `TESSERA_CG_SERVICE_UNDECLARED`. The goldens live in
     # tests/golden/codegen/services/, a NEW directory: every pre-existing `.g.hpp` stays
     # byte-identical because emission is conditional on the component having a requirement.
-    tessera_codegen_test(codegen_services_tests
+    tessera_add_test_executable(codegen_services_tests
         TEST codegen_services_generate
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_services_tests.cpp
         LIBS tessera_codegen
@@ -996,7 +981,7 @@ if (TESSERA_BUILD_TESTS)
 
     # ADR-056 slice 1 (issue #441): which cells each dynamic binding reads. The analysis lives in
     # src/ and is internal to the library, so this test adds the private source directory.
-    tessera_codegen_test(codegen_binding_reads_tests
+    tessera_add_test_executable(codegen_binding_reads_tests
         TEST codegen_binding_reads
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_binding_reads_tests.cpp
         LIBS tessera_codegen
@@ -1005,7 +990,7 @@ if (TESSERA_BUILD_TESTS)
     # A Button's text-only children are its `label` prop; the native generator must paint it (the
     # counter template drew empty buttons). Hand-built IR over the generator and the read-set
     # analysis, so it also needs the private source directory.
-    tessera_codegen_test(codegen_button_label_tests
+    tessera_add_test_executable(codegen_button_label_tests
         TEST codegen_button_label
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_button_label_tests.cpp
         LIBS tessera_codegen
@@ -1025,7 +1010,7 @@ if (TESSERA_BUILD_TESTS)
 
     # Issue #1392: the TESSERA_IR_LARGE_RECORD byte estimate against the real sizeof of the
     # generated aggregates (libstdc++ only; lowering links no codegen, so this is where the two meet).
-    tessera_codegen_test(codegen_record_sizeof_tests
+    tessera_add_test_executable(codegen_record_sizeof_tests
         TEST codegen_record_sizeof
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_record_sizeof_tests.cpp
         LIBS tessera_codegen tessera_lowering tessera_ir
@@ -1036,7 +1021,7 @@ if (TESSERA_BUILD_TESTS)
     # reads it, and a record list repaints one item. The developer class is the hand-written
     # `tests/unit/codegen_base/fixtures/record/FormPage.hpp` over the committed golden.
     if (EXISTS ${_tessera_codegen_record_golden_dir}/FormPage.g.hpp)
-        tessera_codegen_test(codegen_record_runtime_tests
+        tessera_add_test_executable(codegen_record_runtime_tests
             TEST codegen_record_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_record_runtime_tests.cpp
             LIBS tessera_scene
@@ -1049,11 +1034,10 @@ if (TESSERA_BUILD_TESTS)
     set(_tessera_codegen_base_golden_dir ${_tessera_codegen_golden_dir})
     set(_tessera_codegen_base_dev_dir ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base)
     if (EXISTS ${_tessera_codegen_base_golden_dir}/Sample.g.hpp)
-        tessera_codegen_test(codegen_base_runtime_tests
+        tessera_add_test_executable(codegen_base_runtime_tests
             TEST codegen_base_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base_runtime_tests.cpp
-                    ${_tessera_codegen_base_dev_dir}/Sample.cpp
-            LIBS tessera_scene tessera_text_edit tessera_animation
+            LIBS codegen_base_sample tessera_scene tessera_text_edit tessera_animation
             INCLUDES ${_tessera_codegen_base_golden_dir} ${_tessera_codegen_base_dev_dir}
             FEATURES cxx_std_23)
 
@@ -1161,7 +1145,7 @@ if (TESSERA_BUILD_TESTS)
         # docs/design/service-resolve-benchmark.md (tools/poc/service_resolve), not a second harness.
         if (EXISTS ${_tessera_codegen_golden_dir}/services/Inbox.g.hpp AND
             TARGET tessera_appfw_core)
-            tessera_codegen_test(codegen_services_runtime_tests
+            tessera_add_test_executable(codegen_services_runtime_tests
                 TEST codegen_services_runtime
                 SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_services_runtime_tests.cpp
                         ${_tessera_codegen_base_dev_dir}/services/Inbox.cpp
@@ -1187,7 +1171,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_services_tsx_emit ${_tessera_services_tsx_dir}
                     DEPENDS codegen_services_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_services_tsx_runtime_tests
+                tessera_add_test_executable(codegen_services_tsx_runtime_tests
                     TEST codegen_services_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_services_tsx_runtime_tests.cpp
                             ${_tessera_services_tsx_dir}/Inbox.g.hpp
@@ -1210,7 +1194,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_timers_tsx_emit ${_tessera_timers_tsx_dir}
                     DEPENDS codegen_timers_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_timers_tsx_runtime_tests
+                tessera_add_test_executable(codegen_timers_tsx_runtime_tests
                     TEST codegen_timers_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_timers_tsx_runtime_tests.cpp
                             ${_tessera_timers_tsx_dir}/Ticker.g.hpp
@@ -1240,7 +1224,7 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_clock_tsx_ui}/CopyButton.tsx ${_tessera_clock_tsx_ui}/Icon.tsx
                             ${_tessera_clock_tsx_ui}/icons/IconGlyph.tsx
                     VERBATIM)
-                tessera_codegen_test(codegen_clock_tsx_runtime_tests
+                tessera_add_test_executable(codegen_clock_tsx_runtime_tests
                     TEST codegen_clock_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_clock_tsx_runtime_tests.cpp
                             ${_tessera_clock_tsx_dir}/Timer.hpp
@@ -1263,7 +1247,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_handler_lang_emit ${_tessera_handler_lang_dir}
                     DEPENDS codegen_handler_lang_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_handler_lang_runtime_tests
+                tessera_add_test_executable(codegen_handler_lang_runtime_tests
                     TEST codegen_handler_lang_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_handler_lang_runtime_tests.cpp
                             ${_tessera_handler_lang_dir}/Picker.g.hpp
@@ -1285,7 +1269,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_map_state_emit ${_tessera_map_state_dir}
                     DEPENDS codegen_map_state_emit $<TARGET_FILE:codegen_map_state_emit>
                     VERBATIM)
-                tessera_codegen_test(codegen_map_state_runtime_tests
+                tessera_add_test_executable(codegen_map_state_runtime_tests
                     TEST codegen_map_state_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map_state_runtime_tests.cpp
                             ${_tessera_map_state_dir}/Board.g.hpp
@@ -1308,7 +1292,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_async_tsx_emit ${_tessera_async_tsx_dir}
                     DEPENDS codegen_async_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_async_tsx_runtime_tests
+                tessera_add_test_executable(codegen_async_tsx_runtime_tests
                     TEST codegen_async_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_tsx_runtime_tests.cpp
                             ${_tessera_async_tsx_dir}/Sequence.g.hpp
@@ -1331,7 +1315,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_canvas_tsx_emit ${_tessera_canvas_tsx_dir}
                     DEPENDS codegen_canvas_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_canvas_tsx_runtime_tests
+                tessera_add_test_executable(codegen_canvas_tsx_runtime_tests
                     TEST codegen_canvas_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_canvas_tsx_runtime_tests.cpp
                             ${_tessera_canvas_tsx_dir}/CanvasPage.g.hpp
@@ -1376,7 +1360,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_observable_tsx_emit ${_tessera_observable_tsx_dir}
                     DEPENDS codegen_observable_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_observable_tsx_runtime_tests
+                tessera_add_test_executable(codegen_observable_tsx_runtime_tests
                     TEST codegen_observable_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_observable_tsx_runtime_tests.cpp
                             ${_tessera_observable_tsx_dir}/Header.g.hpp
@@ -1407,7 +1391,7 @@ if (TESSERA_BUILD_TESTS)
                     VERBATIM)
                 # It also links the test-only kit (`tessera_testing`); that link lives in
                 # tests/unit/CMakeLists.txt, because this file is a shipping CMakeLists (testing_isolated).
-                tessera_codegen_test(codegen_live_tsx_runtime_tests
+                tessera_add_test_executable(codegen_live_tsx_runtime_tests
                     TEST codegen_live_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_live_tsx_runtime_tests.cpp
                             ${_tessera_live_tsx_dir}/Orders.g.hpp
@@ -1435,7 +1419,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_store_tsx_emit ${_tessera_store_tsx_dir}
                     DEPENDS codegen_store_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_store_tsx_runtime_tests
+                tessera_add_test_executable(codegen_store_tsx_runtime_tests
                     TEST codegen_store_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_store_tsx_runtime_tests.cpp
                             ${_tessera_store_tsx_dir}/Badge.g.hpp
@@ -1472,7 +1456,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_router_shim_emit ${_tessera_router_shim_dir}
                     DEPENDS codegen_router_shim_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_router_shim_runtime_tests
+                tessera_add_test_executable(codegen_router_shim_runtime_tests
                     TEST codegen_router_shim_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_router_shim_runtime_tests.cpp
                             ${_tessera_router_shim_dir}/Shell.g.hpp
@@ -1508,7 +1492,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_i18n_tsx_emit ${_tessera_i18n_tsx_dir}
                     DEPENDS codegen_i18n_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_i18n_tsx_runtime_tests
+                tessera_add_test_executable(codegen_i18n_tsx_runtime_tests
                     TEST codegen_i18n_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_i18n_tsx_runtime_tests.cpp
                             ${_tessera_i18n_tsx_dir}/Greeter.g.hpp
@@ -1532,7 +1516,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_overlay_emit ${_tessera_overlay_dir}
                     DEPENDS codegen_overlay_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_overlay_runtime_tests
+                tessera_add_test_executable(codegen_overlay_runtime_tests
                     TEST codegen_overlay_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_overlay_runtime_tests.cpp
                             ${_tessera_overlay_dir}/Menu.g.hpp
@@ -1563,7 +1547,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_pending_tsx_emit ${_tessera_pending_tsx_dir}
                     DEPENDS codegen_pending_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_pending_tsx_tests
+                tessera_add_test_executable(codegen_pending_tsx_tests
                     TEST codegen_pending_tsx
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_pending_tsx_tests.cpp
                             ${_tessera_pending_tsx_dir}/Feed.g.hpp
@@ -1587,7 +1571,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_resource_data_tsx_emit ${_tessera_resource_data_tsx_dir}
                     DEPENDS codegen_resource_data_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_resource_data_tsx_tests
+                tessera_add_test_executable(codegen_resource_data_tsx_tests
                     TEST codegen_resource_data_tsx
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_resource_data_tsx_tests.cpp
                             ${_tessera_resource_data_tsx_dir}/Inbox.g.hpp
@@ -1610,7 +1594,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_mutation_tsx_emit ${_tessera_mutation_tsx_dir}
                     DEPENDS codegen_mutation_tsx_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_mutation_tsx_tests
+                tessera_add_test_executable(codegen_mutation_tsx_tests
                     TEST codegen_mutation_tsx
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_mutation_tsx_tests.cpp
                             ${_tessera_mutation_tsx_dir}/EditForm.g.hpp
@@ -1635,7 +1619,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_state_init_emit ${_tessera_state_init_dir}
                     DEPENDS codegen_state_init_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_state_init_tests
+                tessera_add_test_executable(codegen_state_init_tests
                     TEST codegen_state_init
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_state_init_tests.cpp
                             ${_tessera_state_init_dir}/Counter.g.hpp
@@ -1661,7 +1645,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_scalar_callback_emit ${_tessera_scalar_callback_dir}
                     DEPENDS codegen_scalar_callback_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_scalar_callback_tests
+                tessera_add_test_executable(codegen_scalar_callback_tests
                     TEST codegen_scalar_callback
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_scalar_callback_tests.cpp
                             ${_tessera_scalar_callback_dir}/Stepper.g.hpp
@@ -1687,7 +1671,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_event_callback_emit ${_tessera_event_callback_dir}
                     DEPENDS codegen_event_callback_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_event_callback_tests
+                tessera_add_test_executable(codegen_event_callback_tests
                     TEST codegen_event_callback
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_event_callback_tests.cpp
                             ${_tessera_event_callback_dir}/Pad.g.hpp
@@ -1712,7 +1696,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_behavior_payload_emit ${_tessera_behavior_payload_dir}
                     DEPENDS codegen_behavior_payload_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_behavior_payload_tests
+                tessera_add_test_executable(codegen_behavior_payload_tests
                     TEST codegen_behavior_payload
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_payload_tests.cpp
                             ${_tessera_behavior_payload_dir}/Chords.g.hpp
@@ -1738,7 +1722,7 @@ if (TESSERA_BUILD_TESTS)
                     DEPENDS codegen_list_callback_emit
                     VERBATIM)
                 # A generated list may be windowed (ADR-087 amendment 1), which uses the virtual geometry.
-                tessera_codegen_test(codegen_list_callback_tests
+                tessera_add_test_executable(codegen_list_callback_tests
                     TEST codegen_list_callback
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_callback_tests.cpp
                             ${_tessera_list_callback_dir}/Picker.g.hpp
@@ -1748,7 +1732,7 @@ if (TESSERA_BUILD_TESTS)
                     FEATURES cxx_std_23)
 
                 # #1239: a callback prop reading a loop record generates (field-hashed rebind).
-                tessera_codegen_test(codegen_list_record_callback_tests
+                tessera_add_test_executable(codegen_list_record_callback_tests
                     TEST codegen_list_record_callback
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_record_callback_tests.cpp
                     LIBS tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir tessera_ir_ids
@@ -1768,7 +1752,7 @@ if (TESSERA_BUILD_TESTS)
                     ${CMAKE_CURRENT_BINARY_DIR}/codegen_list_scene_event)
                 # The codegen-level test compiles the fixture itself; the runtime test links the
                 # generated header.
-                tessera_codegen_test(codegen_list_scene_event_emit_tests
+                tessera_add_test_executable(codegen_list_scene_event_emit_tests
                     TEST codegen_list_scene_event_emit
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_scene_event_emit_tests.cpp
                     LIBS tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir tessera_ir_ids
@@ -1781,7 +1765,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND codegen_list_scene_event_emit ${_tessera_list_scene_event_dir}
                     DEPENDS codegen_list_scene_event_emit
                     VERBATIM)
-                tessera_codegen_test(codegen_list_scene_event_tests
+                tessera_add_test_executable(codegen_list_scene_event_tests
                     TEST codegen_list_scene_event
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_scene_event_tests.cpp
                             ${_tessera_list_scene_event_dir}/Host.g.hpp
@@ -1811,7 +1795,7 @@ if (TESSERA_BUILD_TESTS)
                             ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
                             ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx
                     VERBATIM)
-                tessera_codegen_test(library_range_controlled_tests
+                tessera_add_test_executable(library_range_controlled_tests
                     TEST library_range_controlled
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_range_controlled_tests.cpp
                             ${_tessera_range_controlled_dir}/Range.g.hpp
@@ -1849,7 +1833,7 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_toggle_srcs}
                     DEPENDS library_toggle_uncontrolled_emit ${_tessera_toggle_srcs}
                     VERBATIM)
-                tessera_codegen_test(library_toggle_uncontrolled_tests
+                tessera_add_test_executable(library_toggle_uncontrolled_tests
                     TEST library_toggle_uncontrolled
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_toggle_uncontrolled_tests.cpp
                             ${_tessera_toggle_gen}
@@ -1881,7 +1865,7 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_thumbnail_srcs}
                     DEPENDS library_thumbnail_emit ${_tessera_thumbnail_srcs}
                     VERBATIM)
-                tessera_codegen_test(library_thumbnail_states_tests
+                tessera_add_test_executable(library_thumbnail_states_tests
                     TEST library_thumbnail_states
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_thumbnail_states_tests.cpp
                             ${_tessera_thumbnail_gen}
@@ -1927,7 +1911,7 @@ if (TESSERA_BUILD_TESTS)
 
     include(${CMAKE_CURRENT_SOURCE_DIR}/scene_tests.cmake)
 
-    tessera_codegen_test(codegen_layering_tests
+    tessera_add_test_executable(codegen_layering_tests
         TEST codegen_layering
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_layering_tests.cpp
         LIBS tessera_codegen
@@ -2023,28 +2007,34 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME codegen_font_pack_embed
         COMMAND codegen_font_pack_embed_tests $<TARGET_FILE:tessera_codegen_cli>)
 
+    # The developer class of the generated sample, compiled once for the three runtime tests below
+    # and codegen_base_runtime_tests (scripts/check_duplicate_sources.py).
+    add_library(codegen_base_sample OBJECT ${_tessera_codegen_base_dev_dir}/Sample.cpp)
+    target_include_directories(codegen_base_sample PUBLIC
+        ${_tessera_codegen_golden_dir} ${_tessera_codegen_base_dev_dir})
+    target_link_libraries(codegen_base_sample PUBLIC tessera_scene tessera_text_edit tessera_animation)
+    target_compile_features(codegen_base_sample PUBLIC cxx_std_23)
+
     # End-to-end proof: build the generated sample and inspect the attached metadata, children,
     # focusability and text through the real scene API (no GPU).
-    tessera_codegen_test(codegen_runtime_tests
+    tessera_add_test_executable(codegen_runtime_tests
         TEST codegen_runtime
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_runtime_tests.cpp
-                ${_tessera_codegen_base_dev_dir}/Sample.cpp
-        LIBS tessera_scene tessera_text_edit tessera_animation tessera_style
+        LIBS codegen_base_sample tessera_scene tessera_text_edit tessera_animation tessera_style
         INCLUDES ${_tessera_codegen_golden_dir} ${_tessera_codegen_base_dev_dir}
         FEATURES cxx_std_23)
 
     # Scheduled updates (issue #5): setters schedule, the flush runs update() once.
-    tessera_codegen_test(codegen_schedule_runtime_tests
+    tessera_add_test_executable(codegen_schedule_runtime_tests
         TEST codegen_schedule_runtime
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_schedule_runtime_tests.cpp
-                ${_tessera_codegen_base_dev_dir}/Sample.cpp
-        LIBS tessera_scene tessera_text_edit tessera_animation tessera_runtime
+        LIBS codegen_base_sample tessera_scene tessera_text_edit tessera_animation tessera_runtime
         INCLUDES ${_tessera_codegen_golden_dir} ${_tessera_codegen_base_dev_dir}
         FEATURES cxx_std_23)
 
     # Conditional + keyed-list codegen: goldens from hand-built IR (the `.tsx` front end cannot
     # author a list type yet) and a runtime test over the compiled generated component.
-    tessera_codegen_test(codegen_dynamic_tests
+    tessera_add_test_executable(codegen_dynamic_tests
         TEST codegen_dynamic
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_dynamic_tests.cpp
         LIBS tessera_codegen
@@ -2052,7 +2042,7 @@ if (TESSERA_BUILD_TESTS)
 
     # ADR-139: AnimatePresence codegen (element-transitions-v1 section 3): the branch state
     # machine, list exiting rows and the tick emission, against the committed `Presence.g.hpp`.
-    tessera_codegen_test(codegen_presence_tests
+    tessera_add_test_executable(codegen_presence_tests
         TEST codegen_presence
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_presence_tests.cpp
         LIBS tessera_codegen
@@ -2060,7 +2050,7 @@ if (TESSERA_BUILD_TESTS)
 
     # ADR-139 runtime proof over the committed Presence.g.hpp generated base.
     if (EXISTS ${_tessera_codegen_golden_dir}/Presence.g.hpp)
-        tessera_codegen_test(codegen_presence_runtime_tests
+        tessera_add_test_executable(codegen_presence_runtime_tests
             TEST codegen_presence_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_presence_runtime_tests.cpp
             LIBS tessera_scene tessera_automation_scene tessera_accessibility tessera_app
@@ -2073,27 +2063,27 @@ if (TESSERA_BUILD_TESTS)
 
     # Issue #1252: a TextArea's `rows`/`wrap` reach the generated base, split from
     # `codegen_dynamic_tests` when that file reached the 500-line limit.
-    tessera_codegen_test(codegen_textarea_fields_tests
+    tessera_add_test_executable(codegen_textarea_fields_tests
         TEST codegen_textarea_fields
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_textarea_fields_tests.cpp
         LIBS tessera_codegen)
 
     # Issue #1240: dynamic per-item element metadata (className/id/role/aria-*/inline style) in a
     # list template, split from `codegen_dynamic_tests` when that file neared the 500-line limit.
-    tessera_codegen_test(codegen_list_metadata_tests
+    tessera_add_test_executable(codegen_list_metadata_tests
         TEST codegen_list_metadata
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_metadata_tests.cpp
         LIBS tessera_codegen)
 
     # ADR-113 (#1534): dynamic custom properties in an inline `style` get distinct generated members.
-    tessera_codegen_test(codegen_custom_property_tests
+    tessera_add_test_executable(codegen_custom_property_tests
         TEST codegen_custom_property
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_property_tests.cpp
         LIBS tessera_codegen)
 
     # Issue #830: a derived (`listFilter`/`listSlice`) `.map` source, split from
     # `codegen_dynamic_tests` when that file reached the 500-line limit.
-    tessera_codegen_test(codegen_derived_source_tests
+    tessera_add_test_executable(codegen_derived_source_tests
         TEST codegen_derived_source
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_derived_source_tests.cpp
         LIBS tessera_codegen)
@@ -2101,7 +2091,7 @@ if (TESSERA_BUILD_TESTS)
     # ADR-067 spike #661 (off by default): a `Suspense` boundary and a transition-marked setter.
     # Goldens from hand-built IR (the `.tsx` front end cannot author either yet), plus a runtime test
     # over the compiled generated component and the differential test against the IR evaluator.
-    tessera_codegen_test(codegen_pending_tests
+    tessera_add_test_executable(codegen_pending_tests
         TEST codegen_pending
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_pending_tests.cpp
         LIBS tessera_codegen
@@ -2127,7 +2117,7 @@ if (TESSERA_BUILD_TESTS)
 
         # The differential test: the IR evaluator and the generated component run one script of
         # pending-UI operations and must agree after every step (ADR-067 spike #661).
-        tessera_codegen_test(codegen_pending_parity_tests
+        tessera_add_test_executable(codegen_pending_parity_tests
             TEST codegen_pending_parity
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_pending_parity_tests.cpp
                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/pending/Feed.cpp
@@ -2181,7 +2171,7 @@ if (TESSERA_BUILD_TESTS)
 
     # The developer class (tests/unit/codegen_base/fixtures/Dynamic.hpp) over the committed base.
     if (EXISTS ${_tessera_codegen_golden_dir}/Dynamic.g.hpp)
-        tessera_codegen_test(codegen_dynamic_runtime_tests
+        tessera_add_test_executable(codegen_dynamic_runtime_tests
             TEST codegen_dynamic_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_dynamic_runtime_tests.cpp
             LIBS tessera_scene
@@ -2194,7 +2184,7 @@ if (TESSERA_BUILD_TESTS)
     # and stays rendered. Compiles the hand-written `Filtered` developer class over the generated
     # base from the hand-built IR in codegen_dynamic_tests.
     if (EXISTS ${_tessera_codegen_golden_dir}/Filtered.g.hpp)
-        tessera_codegen_test(codegen_derived_source_runtime_tests
+        tessera_add_test_executable(codegen_derived_source_runtime_tests
             TEST codegen_derived_source_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_derived_source_runtime_tests.cpp
             LIBS tessera_scene
@@ -2204,7 +2194,7 @@ if (TESSERA_BUILD_TESTS)
 
     # Component composition and the static `children` slot: goldens from hand-built IR plus a
     # runtime test over the compiled generated components (a nested instance keeps its own state).
-    tessera_codegen_test(codegen_composition_tests
+    tessera_add_test_executable(codegen_composition_tests
         TEST codegen_composition
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_composition_tests.cpp
         LIBS tessera_codegen
@@ -2214,7 +2204,7 @@ if (TESSERA_BUILD_TESTS)
     # bases, generated from the hand-built IR in codegen_composition_tests.
     if (EXISTS ${_tessera_codegen_golden_dir}/CardPage.g.hpp AND EXISTS
         ${_tessera_codegen_golden_dir}/Card.g.hpp)
-        tessera_codegen_test(codegen_composition_runtime_tests
+        tessera_add_test_executable(codegen_composition_runtime_tests
             TEST codegen_composition_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_composition_runtime_tests.cpp
             LIBS tessera_scene
@@ -2245,7 +2235,7 @@ if (TESSERA_BUILD_TESTS)
             COMMAND codegen_callback_forward_runtime_tests)
     endif ()
 
-    tessera_codegen_test(codegen_instances_tests
+    tessera_add_test_executable(codegen_instances_tests
         TEST codegen_instances
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_instances_tests.cpp
         LIBS tessera_codegen tessera_ir
@@ -2254,14 +2244,14 @@ if (TESSERA_BUILD_TESTS)
 
     # ADR-121 (#1563): the per-reason `TESSERA_LAZY_INELIGIBLE` matrix, split from
     # codegen_instances_tests at the file-size limit.
-    tessera_codegen_test(codegen_lazy_tests
+    tessera_add_test_executable(codegen_lazy_tests
         TEST codegen_lazy
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_lazy_tests.cpp
         LIBS tessera_codegen tessera_ir
         INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit)
 
     # Issue #1191: a list in a per-item instance's slot is retained per outer item.
-    tessera_codegen_test(codegen_peritem_slot_tests
+    tessera_add_test_executable(codegen_peritem_slot_tests
         TEST codegen_peritem_slot
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_peritem_slot_tests.cpp
         LIBS tessera_codegen tessera_ir
@@ -2270,7 +2260,7 @@ if (TESSERA_BUILD_TESTS)
     # ADR-056 slice 2: the emitted dirty mask. The generator shape and golden of the `Probe`
     # fixture, then the per-binding behavior over the committed base.
     set(_tessera_codegen_mask_golden_dir ${_tessera_codegen_golden_dir}/mask)
-    tessera_codegen_test(codegen_mask_tests
+    tessera_add_test_executable(codegen_mask_tests
         TEST codegen_mask
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_mask_tests.cpp
         LIBS tessera_codegen tessera_ir
@@ -2278,7 +2268,7 @@ if (TESSERA_BUILD_TESTS)
         DEFS TESSERA_CODEGEN_MASK_GOLDEN_DIR="${_tessera_codegen_mask_golden_dir}")
 
     if (EXISTS ${_tessera_codegen_mask_golden_dir}/Probe.g.hpp)
-        tessera_codegen_test(codegen_mask_runtime_tests
+        tessera_add_test_executable(codegen_mask_runtime_tests
             TEST codegen_mask_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_mask_runtime_tests.cpp
             LIBS tessera_scene
@@ -2289,7 +2279,7 @@ if (TESSERA_BUILD_TESTS)
     # ADR-131: named and indexed slots and slot forwarding, lowered from TSX
     # (tests/unit/slots_fixture.hpp). `codegen_slots_tests --write` owns tests/golden/codegen/slots.
     set(_tessera_codegen_slots_golden_dir ${_tessera_codegen_golden_dir}/slots)
-    tessera_codegen_test(codegen_slots_tests
+    tessera_add_test_executable(codegen_slots_tests
         TEST codegen_slots
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_slots_tests.cpp
         LIBS tessera_lowering tessera_codegen tessera_ir_ids
@@ -2297,7 +2287,7 @@ if (TESSERA_BUILD_TESTS)
         DEFS TESSERA_CODEGEN_SLOTS_GOLDEN_DIR="${_tessera_codegen_slots_golden_dir}")
 
     if (EXISTS ${_tessera_codegen_slots_golden_dir}/Page.g.hpp)
-        tessera_codegen_test(codegen_slots_runtime_tests
+        tessera_add_test_executable(codegen_slots_runtime_tests
             TEST codegen_slots_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_slots_runtime_tests.cpp
             LIBS tessera_scene
@@ -2309,7 +2299,7 @@ if (TESSERA_BUILD_TESTS)
     # count, lowered from TSX (tests/unit/list_index_fixture.hpp). `codegen_list_index_tests --write`
     # owns tests/golden/codegen/list_index.
     set(_tessera_codegen_list_index_golden_dir ${_tessera_codegen_golden_dir}/list_index)
-    tessera_codegen_test(codegen_list_index_tests
+    tessera_add_test_executable(codegen_list_index_tests
         TEST codegen_list_index
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_index_tests.cpp
         LIBS tessera_lowering tessera_codegen tessera_ir_ids
@@ -2317,7 +2307,7 @@ if (TESSERA_BUILD_TESTS)
         DEFS TESSERA_CODEGEN_LIST_INDEX_GOLDEN_DIR="${_tessera_codegen_list_index_golden_dir}")
 
     if (EXISTS ${_tessera_codegen_list_index_golden_dir}/Board.g.hpp)
-        tessera_codegen_test(codegen_list_index_runtime_tests
+        tessera_add_test_executable(codegen_list_index_runtime_tests
             TEST codegen_list_index_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_index_runtime_tests.cpp
             LIBS tessera_scene tessera_virtual
@@ -2329,7 +2319,7 @@ if (TESSERA_BUILD_TESTS)
     # (tests/unit/list_map_fixture.hpp). `codegen_list_map_tests --write` owns
     # tests/golden/codegen/list_map.
     set(_tessera_codegen_list_map_golden_dir ${_tessera_codegen_golden_dir}/list_map)
-    tessera_codegen_test(codegen_list_map_tests
+    tessera_add_test_executable(codegen_list_map_tests
         TEST codegen_list_map
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_map_tests.cpp
         LIBS tessera_lowering tessera_codegen tessera_ir_ids
@@ -2337,7 +2327,7 @@ if (TESSERA_BUILD_TESTS)
         DEFS TESSERA_CODEGEN_LIST_MAP_GOLDEN_DIR="${_tessera_codegen_list_map_golden_dir}")
 
     if (EXISTS ${_tessera_codegen_list_map_golden_dir}/Board.g.hpp)
-        tessera_codegen_test(codegen_list_map_runtime_tests
+        tessera_add_test_executable(codegen_list_map_runtime_tests
             TEST codegen_list_map_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_map_runtime_tests.cpp
             LIBS tessera_scene tessera_virtual
@@ -2348,14 +2338,14 @@ if (TESSERA_BUILD_TESTS)
     # ADR-133: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).
     # `codegen_multi_root_tests --write` owns tests/golden/codegen/multi_root.
     set(_tessera_codegen_multi_root_golden_dir ${_tessera_codegen_golden_dir}/multi_root)
-    tessera_codegen_test(codegen_multi_root_tests
+    tessera_add_test_executable(codegen_multi_root_tests
         TEST codegen_multi_root
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_multi_root_tests.cpp
         LIBS tessera_lowering tessera_codegen tessera_ir_ids
         INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit
         DEFS TESSERA_CODEGEN_MULTI_ROOT_GOLDEN_DIR="${_tessera_codegen_multi_root_golden_dir}")
 
-    tessera_codegen_test(codegen_multi_root_runtime_tests
+    tessera_add_test_executable(codegen_multi_root_runtime_tests
         TEST codegen_multi_root_runtime
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_multi_root_runtime_tests.cpp
         LIBS tessera_scene tessera_virtual
@@ -2365,7 +2355,7 @@ if (TESSERA_BUILD_TESTS)
     # ADR-087 amendment 1 (slice 4c): the generated shape of a windowed list and its behavior over
     # the committed golden. `codegen_windowed_tests --write` owns tests/golden/codegen/windowed.
     set(_tessera_codegen_windowed_golden_dir ${_tessera_codegen_golden_dir}/windowed)
-    tessera_codegen_test(codegen_windowed_tests
+    tessera_add_test_executable(codegen_windowed_tests
         TEST codegen_windowed
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_windowed_tests.cpp
         LIBS tessera_codegen tessera_ir
@@ -2373,7 +2363,7 @@ if (TESSERA_BUILD_TESTS)
         DEFS TESSERA_CODEGEN_WINDOWED_GOLDEN_DIR="${_tessera_codegen_windowed_golden_dir}")
 
     if (EXISTS ${_tessera_codegen_windowed_golden_dir}/Feed.g.hpp)
-        tessera_codegen_test(codegen_windowed_runtime_tests
+        tessera_add_test_executable(codegen_windowed_runtime_tests
             TEST codegen_windowed_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_windowed_runtime_tests.cpp
             LIBS tessera_scene tessera_virtual
@@ -2383,7 +2373,7 @@ if (TESSERA_BUILD_TESTS)
 
     # ADR-056 slice 3: a parent schedules a child on a prop change instead of calling update().
     if (EXISTS ${_tessera_codegen_mask_golden_dir}/Top.g.hpp)
-        tessera_codegen_test(codegen_chain_runtime_tests
+        tessera_add_test_executable(codegen_chain_runtime_tests
             TEST codegen_chain_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_chain_runtime_tests.cpp
             LIBS tessera_scene
@@ -2395,7 +2385,7 @@ if (TESSERA_BUILD_TESTS)
     # committed bases, generated from the hand-built IR in codegen_instances_tests.
     if (EXISTS ${_tessera_codegen_instances_golden_dir}/Page.g.hpp AND EXISTS
         ${_tessera_codegen_instances_golden_dir}/Row.g.hpp)
-        tessera_codegen_test(codegen_instances_runtime_tests
+        tessera_add_test_executable(codegen_instances_runtime_tests
             TEST codegen_instances_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_instances_runtime_tests.cpp
             LIBS tessera_scene
@@ -2403,7 +2393,7 @@ if (TESSERA_BUILD_TESTS)
             FEATURES cxx_std_23)
 
         # #1171/#1176: dynamic slot content over the committed Frame/Gate bases.
-        tessera_codegen_test(codegen_slot_runtime_tests
+        tessera_add_test_executable(codegen_slot_runtime_tests
             TEST codegen_slot_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_slot_runtime_tests.cpp
             LIBS tessera_scene
@@ -2412,7 +2402,7 @@ if (TESSERA_BUILD_TESTS)
 
         # #440: how many update() calls one state change costs. The same committed Page/Row bases
         # under a counting developer class for Row (fixtures/update_count).
-        tessera_codegen_test(codegen_update_fanout_tests
+        tessera_add_test_executable(codegen_update_fanout_tests
             TEST codegen_update_fanout
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_update_fanout_tests.cpp
             LIBS tessera_scene
@@ -2425,7 +2415,7 @@ if (TESSERA_BUILD_TESTS)
         # ADR-040 (#218): the developer classes (tests/unit/codegen_base/fixtures/Button*.hpp) over
         # the committed bases, generated from packages/tessera-ui/Button.tsx by
         # library_button_lowering_tests.
-        tessera_codegen_test(library_button_runtime_tests
+        tessera_add_test_executable(library_button_runtime_tests
             TEST library_button_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_button_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation tessera_style
@@ -2438,7 +2428,7 @@ if (TESSERA_BUILD_TESTS)
         # Issue #1653: the developer classes (tests/unit/codegen_base/fixtures/{ScrollSpy,Outline,
         # OutlineItem,ScrollSpyDemo}.hpp) over the committed bases, generated from
         # packages/tessera-ui/ScrollSpy.tsx by library_scrollspy_lowering_tests.
-        tessera_codegen_test(library_scrollspy_runtime_tests
+        tessera_add_test_executable(library_scrollspy_runtime_tests
             TEST library_scrollspy_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_scrollspy_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior tessera_animation tessera_style tessera_virtual
@@ -2451,7 +2441,7 @@ if (TESSERA_BUILD_TESTS)
         # Issue #1706: the developer classes (tests/unit/codegen_base/fixtures/LineChartDemo.hpp)
         # over the committed bases, generated from packages/tessera-ui/{LineChart,AreaChart,
         # ChartAxisY,ChartGrid,BarChart}.tsx and the demo by library_line_chart_lowering_tests.
-        tessera_codegen_test(library_line_chart_runtime_tests
+        tessera_add_test_executable(library_line_chart_runtime_tests
             TEST library_line_chart_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_line_chart_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior tessera_animation tessera_style
@@ -2464,7 +2454,7 @@ if (TESSERA_BUILD_TESTS)
         # ADR-040 (#218): the developer classes (tests/unit/codegen_base/fixtures/Pin*.hpp) over
         # the committed bases, generated from packages/tessera-ui/PinInput.tsx and the demo by
         # library_pininput_lowering_tests.
-        tessera_codegen_test(library_pininput_runtime_tests
+        tessera_add_test_executable(library_pininput_runtime_tests
             TEST library_pininput_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_pininput_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation tessera_style
@@ -2475,7 +2465,7 @@ if (TESSERA_BUILD_TESTS)
     if (EXISTS ${_tessera_codegen_golden_dir}/icon/IconDemo.g.hpp)
         # Issue #530: the library Icon inside a Button, over the committed bases generated from
         # packages/tessera-ui/Icon.tsx and icons/IconGlyph.tsx by library_icon_lowering_tests.
-        tessera_codegen_test(library_icon_runtime_tests
+        tessera_add_test_executable(library_icon_runtime_tests
             TEST library_icon_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_icon_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation tessera_style tessera_accessibility
@@ -2488,7 +2478,7 @@ if (TESSERA_BUILD_TESTS)
         # ADR-040 (#218): the developer classes (tests/unit/codegen_base/fixtures/SafeArea*.hpp)
         # over the committed bases, generated from packages/tessera-ui/SafeArea.tsx by
         # library_safe_area_lowering_tests.
-        tessera_codegen_test(library_safe_area_runtime_tests
+        tessera_add_test_executable(library_safe_area_runtime_tests
             TEST library_safe_area_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_safe_area_runtime_tests.cpp
             LIBS tessera_app tessera_runtime tessera_scene tessera_text_edit tessera_animation tessera_style
@@ -2502,7 +2492,7 @@ if (TESSERA_BUILD_TESTS)
         # BottomSheetSwitcher FR3: the generated two-panel page (library_bottomsheet_switcher_
         # lowering_tests) over TestApp, so a swap's focus move and announcement run headless.
         # tessera_testing is declared later, so tests/unit links it onto this target there.
-        tessera_codegen_test(library_bottomsheet_switcher_runtime_tests
+        tessera_add_test_executable(library_bottomsheet_switcher_runtime_tests
             TEST library_bottomsheet_switcher_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_bottomsheet_switcher_runtime_tests.cpp
             LIBS tessera_accessibility
@@ -2534,7 +2524,7 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME library_topnav_runtime COMMAND library_topnav_runtime_tests)
     endif ()
 
-    tessera_codegen_test(codegen_size_change_tests
+    tessera_add_test_executable(codegen_size_change_tests
         TEST codegen_size_change
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_size_change_tests.cpp
         LIBS tessera_codegen
@@ -2543,14 +2533,14 @@ if (TESSERA_BUILD_TESTS)
     # Animation and transition event props (issue #1318): hand-built IR, the Fader golden, and a
     # runtime test over the real frame pipeline. `codegen_animation_events_tests --write` owns
     # Fader.g.hpp.
-    tessera_codegen_test(codegen_animation_events_tests
+    tessera_add_test_executable(codegen_animation_events_tests
         TEST codegen_animation_events
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_animation_events_tests.cpp
         LIBS tessera_codegen
         DEFS TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
 
     if (EXISTS ${_tessera_codegen_golden_dir}/Fader.g.hpp)
-        tessera_codegen_test(codegen_animation_events_runtime_tests
+        tessera_add_test_executable(codegen_animation_events_runtime_tests
             TEST codegen_animation_events_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_animation_events_runtime_tests.cpp
             LIBS tessera_scene tessera_frame tessera_runtime
@@ -2561,7 +2551,7 @@ if (TESSERA_BUILD_TESTS)
     # `environment` hook codegen (docs/specs/jsx-subset-v1.md section 7.1, issue #692): a component
     # that reads `useBreakpoint()` gets the field, the equality-gated host setter and the accessor;
     # a component that reads none gets no surface, so every existing golden stays byte-identical.
-    tessera_codegen_test(codegen_environment_tests
+    tessera_add_test_executable(codegen_environment_tests
         TEST codegen_environment
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_environment_tests.cpp
         LIBS tessera_codegen)
@@ -2569,7 +2559,7 @@ if (TESSERA_BUILD_TESTS)
     # ADR-066 item 5 (issue #802): the static context form's generated C++ â€” the consumer's
     # environment field at the `createContext` default, its typed setter, and the provider's
     # `apply_props()` push into the consuming instance.
-    tessera_codegen_test(codegen_context_tests
+    tessera_add_test_executable(codegen_context_tests
         TEST codegen_context
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_context_tests.cpp
         LIBS tessera_codegen)
@@ -2578,7 +2568,7 @@ if (TESSERA_BUILD_TESTS)
     # that calls a behavior hook gets one `Instance` slot, the public attach/refresh/detach triple
     # the owner calls, and one read accessor per output; a component that calls none gets no
     # surface, so every existing golden stays byte-identical.
-    tessera_codegen_test(codegen_behaviors_tests
+    tessera_add_test_executable(codegen_behaviors_tests
         TEST codegen_behaviors
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behaviors_tests.cpp
         LIBS tessera_codegen
@@ -2589,7 +2579,7 @@ if (TESSERA_BUILD_TESTS)
     # accessors, and detaches again. This is the test that proves the wiring is real code and not
     # merely a string the golden test greps.
     if (EXISTS ${_tessera_codegen_golden_dir}/Pressable.g.hpp)
-        tessera_codegen_test(codegen_behaviors_runtime_tests
+        tessera_add_test_executable(codegen_behaviors_runtime_tests
             TEST codegen_behaviors_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behaviors_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior
@@ -2599,7 +2589,7 @@ if (TESSERA_BUILD_TESTS)
 
     # Issue #1174: a nested component's behaviors attach, refresh and detach through its owner.
     if (EXISTS ${_tessera_codegen_golden_dir}/TapHost.g.hpp)
-        tessera_codegen_test(codegen_nested_behaviors_runtime_tests
+        tessera_add_test_executable(codegen_nested_behaviors_runtime_tests
             TEST codegen_nested_behaviors_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_nested_behaviors_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior
@@ -2609,7 +2599,7 @@ if (TESSERA_BUILD_TESTS)
 
     # Issue #1174: the per-item and conditional forms of the same recursion.
     if (EXISTS ${_tessera_codegen_golden_dir}/LiveList.g.hpp)
-        tessera_codegen_test(codegen_list_behaviors_runtime_tests
+        tessera_add_test_executable(codegen_list_behaviors_runtime_tests
             TEST codegen_list_behaviors_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_behaviors_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior
@@ -2620,7 +2610,7 @@ if (TESSERA_BUILD_TESTS)
     # Issue #1145: a behavior callback option reaches the developer class through the base's
     # dispatch_behavior_accelerator.
     if (EXISTS ${_tessera_codegen_golden_dir}/Saver.g.hpp)
-        tessera_codegen_test(codegen_behavior_callback_runtime_tests
+        tessera_add_test_executable(codegen_behavior_callback_runtime_tests
             TEST codegen_behavior_callback_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_callback_runtime_tests.cpp
             LIBS tessera_scene tessera_behavior
@@ -2632,7 +2622,7 @@ if (TESSERA_BUILD_TESTS)
     # bases, generated from the hand-built IR in codegen_size_change_tests.
     if (EXISTS ${_tessera_codegen_golden_dir}/Watcher.g.hpp AND EXISTS
         ${_tessera_codegen_golden_dir}/WatchPage.g.hpp)
-        tessera_codegen_test(codegen_size_change_runtime_tests
+        tessera_add_test_executable(codegen_size_change_runtime_tests
             TEST codegen_size_change_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_size_change_runtime_tests.cpp
             LIBS tessera_scene tessera_layout
@@ -2643,7 +2633,7 @@ if (TESSERA_BUILD_TESTS)
     # VirtualList/VirtualGrid item templates: goldens from hand-built IR (the `.tsx` front end
     # cannot author a virtual collection yet) and an integration test that scripts a scroll through
     # the `tessera_virtual` geometry and checks the realized item range.
-    tessera_codegen_test(codegen_virtual_tests
+    tessera_add_test_executable(codegen_virtual_tests
         TEST codegen_virtual
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_virtual_tests.cpp
         LIBS tessera_codegen
@@ -2651,7 +2641,7 @@ if (TESSERA_BUILD_TESTS)
 
     # Dynamic virtual geometry: the re-seed path, the measurement-invalidation rule and the
     # literal-only structural props (one virtual collection geometry, not the whole template).
-    tessera_codegen_test(codegen_virtual_geometry_tests
+    tessera_add_test_executable(codegen_virtual_geometry_tests
         TEST codegen_virtual_geometry
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_virtual_geometry_tests.cpp
         LIBS tessera_codegen)
@@ -2694,7 +2684,7 @@ if (TESSERA_BUILD_TESTS)
     # (and `columnWidth`) re-read their component prop at sync time, so a prop change re-realizes
     # the window. `codegen_dynamic_virtual_tests --write` regenerates
     # tests/golden/codegen/dynamic/DynamicVirtual.g.hpp. The literal golden must not move.
-    tessera_codegen_test(codegen_dynamic_virtual_tests
+    tessera_add_test_executable(codegen_dynamic_virtual_tests
         TEST codegen_dynamic_virtual_options
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_dynamic_virtual_tests.cpp
         LIBS tessera_codegen
@@ -2717,7 +2707,7 @@ if (TESSERA_BUILD_TESTS)
     # `Path` -> `PaintKind::Vector`: codegen synthesizes an SVG document from the literal props,
     # embeds it as a generated `AssetBundle` and names that asset in the payload. The golden under
     # `vector/` is written by `codegen_vector_payload_tests --write`.
-    tessera_codegen_test(codegen_vector_payload_tests
+    tessera_add_test_executable(codegen_vector_payload_tests
         TEST codegen_vector_payload
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_vector_payload_tests.cpp
         LIBS tessera_codegen tessera_assets tessera_asset_svg
@@ -2725,7 +2715,7 @@ if (TESSERA_BUILD_TESTS)
 
     # `Image` -> `PaintKind::Image`: the literal `src` is the embedded-asset path, `decodeSize`
     # maps to `decode_original`, `alt` maps to the accessible name (alt="" is decorative).
-    tessera_codegen_test(codegen_image_tests
+    tessera_add_test_executable(codegen_image_tests
         TEST codegen_image
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tests.cpp
         LIBS tessera_codegen)
@@ -2733,7 +2723,7 @@ if (TESSERA_BUILD_TESTS)
     # The `Image` asset-name charset (#1727): export punctuation (`(1)`, `@`, `[final]`) is a
     # valid asset name, and a refused byte is named in the diagnostic. Split from
     # `codegen_image_tests` by the source-size gate.
-    tessera_codegen_test(codegen_image_asset_name_tests
+    tessera_add_test_executable(codegen_image_asset_name_tests
         TEST codegen_image_asset_name
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_asset_name_tests.cpp
         LIBS tessera_codegen)
@@ -2755,7 +2745,7 @@ if (TESSERA_BUILD_TESTS)
         COMMAND codegen_image_tsx_emit ${_tessera_image_tsx_dir}
         DEPENDS codegen_image_tsx_emit
         VERBATIM)
-    tessera_codegen_test(codegen_image_tsx_runtime_tests
+    tessera_add_test_executable(codegen_image_tsx_runtime_tests
         TEST codegen_image_tsx_runtime
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_runtime_tests.cpp
                 ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
@@ -2764,7 +2754,7 @@ if (TESSERA_BUILD_TESTS)
         FEATURES cxx_std_23)
     # Network images from TSX (#1300): the same generated directory, a literal https Image and a
     # dynamic src driven through the generated apply_state against a scripted source.
-    tessera_codegen_test(codegen_image_remote_runtime_tests
+    tessera_add_test_executable(codegen_image_remote_runtime_tests
         TEST codegen_image_remote_runtime
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_remote_runtime_tests.cpp
                 ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
@@ -2776,7 +2766,7 @@ if (TESSERA_BUILD_TESTS)
     # `Image` node's payload names the same asset (#1299 slice 1). Runs the built CLI, like
     # `codegen_cli_tests`, so it skips where a subprocess is unavailable.
     if (NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
-        tessera_codegen_test(project_images_tests
+        tessera_add_test_executable(project_images_tests
             TEST project_images
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/project_images_tests.cpp
             LIBS tessera_codegen
@@ -2784,7 +2774,7 @@ if (TESSERA_BUILD_TESTS)
     endif ()
 
     # Issue #530: `currentColor` on a `Path` is a tint (white document, tint_current_color).
-    tessera_codegen_test(codegen_vector_tint_tests
+    tessera_add_test_executable(codegen_vector_tint_tests
         TEST codegen_vector_tint
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_vector_tint_tests.cpp
         LIBS tessera_codegen)
@@ -2842,28 +2832,28 @@ if (TESSERA_BUILD_TESTS)
     # `Field` as a library component on the ordinary component path: a framework import names the
     # built-in component, lowering emits an ordinary `Component` node with the documented prop
     # records, and the static Children slot carries the caller's widget.
-    tessera_codegen_test(forms_lowering_tests
+    tessera_add_test_executable(forms_lowering_tests
         TEST forms_lowering
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_lowering_tests.cpp
         LIBS tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
 
     # Focusable `View`/`Text` (issue #226): tabIndex/autoFocus/key and focus events through lowering,
     # codegen and the headless input router, plus the role and name diagnostics.
-    tessera_codegen_test(focusable_view_tests
+    tessera_add_test_executable(focusable_view_tests
         TEST focusable_view
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/focusable_view_tests.cpp
         LIBS tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir tessera_scene)
 
     # Guarded handler statements (issue #236): `guard && setter(...)` through lowering, the evaluator
     # and codegen.
-    tessera_codegen_test(guarded_handler_tests
+    tessera_add_test_executable(guarded_handler_tests
         TEST guarded_handler
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/guarded_handler_tests.cpp
         LIBS tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir tessera_ir_eval tessera_text_edit tessera_scene)
 
     # Behavior primitives (issue #236): packages/tessera-ui/primitives/*.tsx through lowering, codegen
     # and the IR evaluator.
-    tessera_codegen_test(primitives_tests
+    tessera_add_test_executable(primitives_tests
         TEST primitives
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/primitives_tests.cpp
         LIBS tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir tessera_ir_eval
@@ -2871,7 +2861,7 @@ if (TESSERA_BUILD_TESTS)
 
     # `Field` codegen: the real built-in Field IR declaration plus a form with two instances, the prop
     # matrix (value and callback props), the static Children slot, the golden and determinism.
-    tessera_codegen_test(forms_codegen_tests
+    tessera_add_test_executable(forms_codegen_tests
         TEST forms_codegen
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_codegen_tests.cpp
         LIBS tessera_codegen tessera_lowering
@@ -2884,7 +2874,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_codegen_golden_dir}/FieldPage.g.hpp AND EXISTS
         ${_tessera_codegen_golden_dir}/NativeFieldPage.g.hpp)
         # The generated editors of the form-bound widgets (issue #1140 item 2).
-        tessera_codegen_test(forms_codegen_runtime_tests
+        tessera_add_test_executable(forms_codegen_runtime_tests
             TEST forms_codegen_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_codegen_runtime_tests.cpp
             LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit tessera_virtual
@@ -2893,7 +2883,7 @@ if (TESSERA_BUILD_TESTS)
 
         # Issue #1140 item 2: Enter in a form-bound TextInput submits the form (the runtime
         # half of the Enter proof; the codegen half is in forms_codegen).
-        tessera_codegen_test(forms_enter_runtime_tests
+        tessera_add_test_executable(forms_enter_runtime_tests
             TEST forms_enter_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_enter_runtime_tests.cpp
             LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit tessera_virtual
@@ -2902,7 +2892,7 @@ if (TESSERA_BUILD_TESTS)
 
         # Issue #1140 item 1: the synthesized native Field binds like an explicit one
         # (split out of forms_codegen_runtime_tests at the file-size limit).
-        tessera_codegen_test(native_field_runtime_tests
+        tessera_add_test_executable(native_field_runtime_tests
             TEST native_field_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/native_field_runtime_tests.cpp
             LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit
@@ -2912,7 +2902,7 @@ if (TESSERA_BUILD_TESTS)
 
     # `Form` binding rejection matrix: explicit controller-owned Field props, malformed seeds,
     # duplicate names, unsupported validators and nested Forms are rejected loudly.
-    tessera_codegen_test(forms_form_codegen_tests
+    tessera_add_test_executable(forms_form_codegen_tests
         TEST forms_form_codegen
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_form_codegen_tests.cpp
         LIBS tessera_codegen tessera_lowering
@@ -2920,7 +2910,7 @@ if (TESSERA_BUILD_TESTS)
 
     # Issue #1140 item 5: submit/reset buttons inside list item templates bind the one
     # enclosing Form; a Form/Field component inside a template stays deferred.
-    tessera_codegen_test(forms_template_codegen_tests
+    tessera_add_test_executable(forms_template_codegen_tests
         TEST forms_template_codegen
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_template_codegen_tests.cpp
         LIBS tessera_codegen tessera_lowering)
@@ -2931,41 +2921,10 @@ if (TESSERA_BUILD_TESTS)
     # no %TEMP% write and works in a confined sandbox.
     # The scratch directory lives under the build tree, never %TEMP%: a confined sandbox denies a
     # child process writing there, and keeping it here also makes a failed run inspectable.
-    tessera_codegen_test(codegen_diagnostics_json_tests
+    tessera_add_test_executable(codegen_diagnostics_json_tests
         TEST codegen_diagnostics_json
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_diagnostics_json_tests.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp
-        LIBS tessera_message_format tessera_harness tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_style tessera_image
+        LIBS tessera_codegen_project tessera_codegen_diagnose tessera_codegen_driver tessera_message_format tessera_harness tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_style tessera_image
         INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen
         TEST_TAIL ${CMAKE_CURRENT_BINARY_DIR}/codegen_diagnostics_json_tests-work)
 
@@ -2985,41 +2944,10 @@ if (TESSERA_BUILD_TESTS)
     # Import safety of the CLI (issues #1509, #1520): a stylesheet import cannot read outside the
     # project root, and an over-deep import chain is a diagnostic rather than a stack overflow. In
     # process, no subprocess: it runs the real `cli::run()`, so it works in a confined sandbox.
-    tessera_codegen_test(codegen_import_safety_tests
+    tessera_add_test_executable(codegen_import_safety_tests
         TEST codegen_import_safety
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_import_safety_tests.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/css_import_resolver.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
-                ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp
-        LIBS tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_style tessera_image
+        LIBS tessera_codegen_project tessera_codegen_diagnose tessera_codegen_driver tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_style tessera_image
         INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen
         TEST_TAIL ${CMAKE_CURRENT_BINARY_DIR}/codegen_import_safety_tests-work)
 
@@ -3048,7 +2976,7 @@ if (TESSERA_BUILD_TESTS)
 
     # `compiler` of tessera.json, `--remarks` and `--dump-ir-after` (ADR-097): the optimize stage's
     # user-facing switches, through the built CLI. The scratch directory lives under the build tree.
-    tessera_codegen_test(optimize_config_tests
+    tessera_add_test_executable(optimize_config_tests
         TEST optimize_config
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/optimize_config_tests.cpp
         INCLUDES ${PROJECT_SOURCE_DIR}/include
@@ -3058,14 +2986,14 @@ if (TESSERA_BUILD_TESTS)
     # than another block in `codegen_cli_tests`, which is at its file-size budget: one config key, one
     # subject. Host-only like the CLI test above, because it runs the built CLI through `std::system`.
     if (NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
-        tessera_codegen_test(permissions_config_tests
+        tessera_add_test_executable(permissions_config_tests
             TEST permissions_config
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/permissions_config_tests.cpp
             INCLUDES ${PROJECT_SOURCE_DIR}/include
             TEST_TAIL $<TARGET_FILE:tessera_codegen_cli>)
 
         # `tessera.json` `dependencies` and its `modules` key (issue #983).
-        tessera_codegen_test(dependencies_config_tests
+        tessera_add_test_executable(dependencies_config_tests
             TEST dependencies_config
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dependencies_config_tests.cpp
             INCLUDES ${PROJECT_SOURCE_DIR}/include
@@ -3073,21 +3001,21 @@ if (TESSERA_BUILD_TESTS)
 
         # The default-locale catalog of a run: derived from `tessera.json` `i18n`, key check and the
         # unused-key report (issues #1105, #1108).
-        tessera_codegen_test(codegen_catalog_cli_tests
+        tessera_add_test_executable(codegen_catalog_cli_tests
             TEST codegen_catalog_cli
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_catalog_cli_tests.cpp
             INCLUDES ${PROJECT_SOURCE_DIR}/include
             TEST_TAIL $<TARGET_FILE:tessera_codegen_cli>)
 
         # Add-on fields of `tessera-package.json` through the driver (ADR-082 slices 1 and 6).
-        tessera_codegen_test(add_on_manifest_cli_tests
+        tessera_add_test_executable(add_on_manifest_cli_tests
             TEST add_on_manifest_cli
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/add_on_manifest_cli_tests.cpp
             INCLUDES ${PROJECT_SOURCE_DIR}/include
             TEST_TAIL $<TARGET_FILE:tessera_codegen_cli>)
 
         # Add-on services and elements merged into the project registries (ADR-082 slice 3).
-        tessera_codegen_test(add_on_merge_cli_tests
+        tessera_add_test_executable(add_on_merge_cli_tests
             TEST add_on_merge_cli
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/add_on_merge_cli_tests.cpp
             INCLUDES ${PROJECT_SOURCE_DIR}/include
@@ -3095,7 +3023,7 @@ if (TESSERA_BUILD_TESTS)
 
         # Add-on stylesheets, assets, shaders and native paths merged and diagnosed (ADR-082
         # slice 4).
-        tessera_codegen_test(add_on_resources_cli_tests
+        tessera_add_test_executable(add_on_resources_cli_tests
             TEST add_on_resources_cli
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/add_on_resources_cli_tests.cpp
             INCLUDES ${PROJECT_SOURCE_DIR}/include

@@ -69,6 +69,12 @@ jobs:
       - name: Configure
         run: cmake --preset ci -DTESSERA_WARNINGS_AS_ERRORS=ON -DTESSERA_ENABLE_THORVG=ON -DTESSERA_NET_LOOPBACK_TESTS=ON
 
+      # Each first-party source is compiled by one target: a test that re-lists another target's
+      # sources instead of linking it fails here, before it costs a build (build-time-analysis.md,
+      # "Duplicate compilation"). Reads compile_commands.json, so it needs no build.
+      - name: No source compiled by two targets
+        run: python3 scripts/check_duplicate_sources.py build/ci
+
       - name: Build
         run: cmake --build --preset ci
 

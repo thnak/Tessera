@@ -3,27 +3,18 @@
 # Render-scale/DPI quantization tests; the slice registers its own executables and ctest names
 # here so no two slices edit `tests/unit/CMakeLists.txt` at the same time.
 
-add_executable(scale_quantize_tests
-    scale_quantize_tests.cpp)
-
-target_link_libraries(scale_quantize_tests PRIVATE tessera_scale)
-
-add_test(NAME scale_quantize COMMAND scale_quantize_tests)
+tessera_add_test_executable(scale_quantize_tests TEST scale_quantize
+    SOURCES scale_quantize_tests.cpp
+    LIBS tessera_scale)
 
 # The per-window AA policy resolver (display-aware-rendering.md): pure CPU, no window or GPU.
-add_executable(aa_policy_tests
-    aa_policy_tests.cpp)
+tessera_add_test_executable(aa_policy_tests TEST aa_policy
+    SOURCES aa_policy_tests.cpp
+    LIBS tessera_scale)
 
-target_link_libraries(aa_policy_tests PRIVATE tessera_scale)
-
-add_test(NAME aa_policy COMMAND aa_policy_tests)
-
-add_executable(scale_state_tests
-    scale_state_tests.cpp)
-
-target_link_libraries(scale_state_tests PRIVATE tessera_scale)
-
-add_test(NAME scale_state COMMAND scale_state_tests)
+tessera_add_test_executable(scale_state_tests TEST scale_state
+    SOURCES scale_state_tests.cpp
+    LIBS tessera_scale)
 
 # The per-scale atlas set is exercised against the committed fixture font; TESSERA_FONT_FIXTURE is
 # defined by the parent tests/unit directory and resolved to an absolute path there.

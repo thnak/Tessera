@@ -10,10 +10,8 @@ add_library(tessera_corpus_measure_core STATIC
     measure.cpp
     measure_directory.cpp
     measure_pipeline.cpp
-    report.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+    report.cpp)
+target_link_libraries(tessera_corpus_measure_core PRIVATE tessera_codegen_diagnose tessera_codegen_project)
 target_link_libraries(tessera_corpus_measure_core PRIVATE tessera_message_format tessera_harness)
 
 target_include_directories(tessera_corpus_measure_core

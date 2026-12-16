@@ -239,13 +239,13 @@ Real GPUs are smoke/tolerance only. See [GPU testing](../design/gpu/testing.md).
 
 1. Create `tests/unit/<component>_tests.cpp`.
 2. Use the existing style: a `main()` returning nonzero on failure; print a clear message.
-3. Add to `tests/unit/CMakeLists.txt`:
+3. Add to `tests/unit/CMakeLists.txt` with [`tessera_add_test_executable()`](../../cmake/TesseraTesting.cmake):
 
 ```cmake
-add_executable(my_component_tests my_component_tests.cpp)
-target_link_libraries(my_component_tests PRIVATE tessera_my_component)
-add_test(NAME my_component COMMAND my_component_tests)
+tessera_add_test_executable(my_component_tests TEST my_component
+    SOURCES my_component_tests.cpp LIBS tessera_my_component)
 ```
+   Code several tests share is a library they link, never their `SOURCES` ([`check_duplicate_sources.py`](../../scripts/check_duplicate_sources.py) fails CI).
 
 4. Keep tests deterministic: no wall clock, network, system fonts, or random ids.
 5. Run `ctest -R my_component --output-on-failure`.
