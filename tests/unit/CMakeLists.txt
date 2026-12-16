@@ -1931,6 +1931,7 @@ tessera_add_test_executable(scroll_timeline_tests TEST scroll_timeline
 tessera_add_test_executable(scroll_timeline_wake_tests TEST scroll_timeline_wake
     SOURCES scroll_timeline_wake_tests.cpp
     LIBS tessera_animation)
+tessera_allow_allocator_override(scroll_timeline_wake_tests)
 
 tessera_add_test_executable(scroll_css_tests TEST scroll_css
     SOURCES scroll_css_tests.cpp
@@ -1947,6 +1948,7 @@ tessera_add_test_executable(view_css_tests TEST view_css
 tessera_add_test_executable(view_css_lifecycle_tests TEST view_css_lifecycle
     SOURCES view_css_lifecycle_tests.cpp
     LIBS tessera_frame tessera_runtime)
+tessera_allow_allocator_override(view_css_lifecycle_tests)
 
 tessera_add_test_executable(animation_pause_tests TEST animation_pause
     SOURCES animation_pause_tests.cpp
@@ -3680,6 +3682,7 @@ tessera_add_test_executable(animation_event_tests TEST animation_event
 tessera_add_test_executable(animation_symbol_tests TEST animation_symbol
     SOURCES animation_symbol_tests.cpp
     LIBS tessera_animation)
+tessera_allow_allocator_override(animation_symbol_tests)
 
 tessera_add_test_executable(animation_lifecycle_tests TEST animation_lifecycle
     SOURCES animation_lifecycle_tests.cpp
@@ -4366,6 +4369,7 @@ add_test(NAME static_names_hash_pin COMMAND static_names_hash_pin_tests)
 tessera_add_test_executable(static_names_allocation TEST static_names_allocation
     SOURCES static_names_allocation.cpp
     LIBS tessera_scene)
+tessera_allow_allocator_override(static_names_allocation)
 
 # Selection over static text (issue #279, follow-up of #217): each `user-select` value, the
 # ancestor-inherited case, the shapes a drag produces, and the rule that a copy never includes
