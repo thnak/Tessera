@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/rendering/gpu/glass_compositor.hpp"
+#include "tessera/rendering/gpu/view_transition_images.hpp"
+#include "tessera/rendering/rhi/device.hpp"
+
+#include <cstdint>
+
+namespace tessera::rendering::gpu {
+
+// How one of the two images is drawn this frame, in device pixels (the pseudo-element style of
+// docs/specs/view-transitions-v1.md section 5 after the UI side applied the DPI scale).
+struct ViewTransitionLayer {
+    float opacity = 1.0f;
+    float translate_x = 0.0f;
+    float translate_y = 0.0f;
+    // `inset()` edges cut from the translated image.
+    float inset_top = 0.0f;
+    float inset_right = 0.0f;
+    float inset_bottom = 0.0f;
+    float inset_left = 0.0f;
+    // `clip-path: circle()` needs an SDF mask pass that is not recorded yet: a layer with this set
+    // makes compose() return UnsupportedClip and record nothing.
+    bool circle_clip = false;
+    int z_index = 0;
+};
+
+struct ViewTransitionComposePlan {
+    ViewTransitionLayer old_layer;
+    ViewTransitionLayer new_layer;
+    // Draws the lower layer at opacity 1. Both images are opaque window images, so source-over of
+    // the upper layer at opacity p over an opaque base equals the lerp a cross-fade means; without
+    // it a (1 - p) base over the cleared frame would dip towards the clear colour at p = 0.5 (the
+    // web gets this from `plus-lighter`, which the layer pipelines do not have).
+    bool opaque_base = true;
+};
+
+enum class ViewTransitionComposeStatus : std::uint8_t {
+    Composed,
+    // A or B holds no content yet, or the images are not held.
+    NotReady,
+    // The frame target cannot be composited into (presentable, multisampled, size differs from the
+    // images, no layer pipeline or pool).
+    Unavailable,
+    // A layer asked for a circle clip.
+    UnsupportedClip,
+};
+
+// The capture and compose half of a view transition, recorded on the frame's own command list on
+// top of GlassCompositor's isolated-layer composite (so it adds no pipeline, shader or RHI call).
+//
+// One transition frame is, in order:
+//   1. capture_old()      first composed frame only: copy the last presented frame into A, while
+//                         the frame target still holds it (before any pass of this frame clears
+//                         it);
+//   2. begin_new_image()  the caller renders the new UI into B with its usual passes;
+//   3. compose()          the frame pass over the window target is broken and compose() draws A and
+//                         B through the effect, reopening the pass through the frame's seam.
+// Nothing waits: no fence, no device idle, no readback. Retirement of A and B is the pool's
+// rotation rule (ViewTransitionImages::release).
+class ViewTransitionCompositor {
+public:
+    // Both are borrowed and must outlive this.
+    ViewTransitionCompositor(GlassCompositor& glass, ViewTransitionImages& images);
+
+    // Call once per frame, with the frame index the pool was begun with (it is the retirement
+    // point of the images).
+    void begin_frame(std::uint64_t frame_index);
+
+    // True when compose() can run into `frame_target`: layers are supported on it and its extent
+    // matches the images.
+    [[nodiscard]] bool can_compose(const rhi::RenderTarget& frame_target) const;
+
+    // Copies `presented` (the target holding the last presented frame) into A. False, recording
+    // nothing, when images are not held, `presented` is presentable or multisampled, or its
+    // extent or format differs from A; a picture the GPU cannot read cannot start a transition.
+    [[nodiscard]] bool capture_old(rhi::CommandList& commands, const rhi::RenderTarget& presented);
+
+    // B and the pass descriptor to render the new UI into it; null when images are not held.
+    [[nodiscard]] rhi::RenderTarget* begin_new_image();
+    [[nodiscard]] rhi::RenderTargetDesc new_image_desc() const;
+    // The pass that rendered B is closed.
+    void end_new_image();
+
+    // Draws the images into the frame target (pass already broken by the caller) per `plan`, lower
+    // z first. Between the two layers the compositor ends the frame pass its own composite
+    // reopened (a target is only sampled outside a pass); on return the pass is open again through
+    // `frame.seam`, also when both layers were invisible. On any other status nothing was recorded
+    // and the pass is still broken.
+    [[nodiscard]] ViewTransitionComposeStatus compose(const GlassCompositor::FrameContext& frame,
+                                                      const ViewTransitionComposePlan& plan);
+
+    [[nodiscard]] std::uint64_t captures() const {
+        return captures_;
+    }
+    [[nodiscard]] std::uint64_t composes() const {
+        return composes_;
+    }
+    // Layer composites recorded (zero-area layers record none).
+    [[nodiscard]] std::uint64_t layer_draws() const {
+        return layer_draws_;
+    }
+
+private:
+    [[nodiscard]] bool draw_layer(const GlassCompositor::FrameContext& frame,
+                                  rhi::RenderTarget& image, const ViewTransitionLayer& layer,
+                                  float opacity, bool& pass_open);
+
+    GlassCompositor* glass_ = nullptr;
+    ViewTransitionImages* images_ = nullptr;
+    std::uint64_t frame_index_ = 0;
+    std::uint64_t captures_ = 0;
+    std::uint64_t composes_ = 0;
+    std::uint64_t layer_draws_ = 0;
+};
+
+} // namespace tessera::rendering::gpu

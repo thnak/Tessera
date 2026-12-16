@@ -1,6 +1,7 @@
 # View transitions v1 (window-wide UI transitions)
 
-Status: specified; the state machine and pseudo-tree model are implemented, the compositor is not
+Status: specified; the state machine, the pseudo-tree model and the capture/compose machinery
+(cross-fade, wipe, slide) are implemented, circle-reveal's SDF mask and the renderer wiring are not
 ([ADR-035](../../decisions/ADR-035-view-transitions.md) is Accepted; tracked by #1314; see section 14). Scope: built-in effects and CSS keyframe effects are in "V1" (the first
 release scope, see the [glossary](../reference/glossary.md); its Big Step range is an open
 decision); shader effects are "V1.1" (the first release after V1; no date is set).
@@ -350,7 +351,8 @@ Records follow [ADR-022](../../decisions/ADR-022-diagnostics-and-profiling.md) (
 bounded, optional): transition id, effect id, lifecycle state changes, duration, composed frame
 count, texture bytes, skip reason, shader validation failures, CSS-subset violations,
 photosensitive downgrade. Skip reasons: `reducedMotion`, `lowPower`, `resize`, `budget`, `hidden`,
-`error`, `interrupted`, `userSkip`. Pixel contents are never logged.
+`error`, `interrupted`, `userSkip`, `capture` (the compositor could not read the presented frame
+or compose into the frame target; the new UI is drawn directly). Pixel contents are never logged.
 
 ## 12. Tests
 
@@ -401,6 +403,12 @@ caller-supplied simulation time (a `ManualClock` in the tests):
 | Pseudo-element tree and `--vt-*` values, built-in `crossfade`, `circle-reveal`, `wipe`, `slide` (sections 5, 6) | done as data (`ViewTransitionPseudoTree`); `wipe` direction is where the edge travels (`left` reveals from the right edge) |
 | Reduced-motion `crossfade` (at most 120 ms) | done |
 | `suppress_style_transitions()` flag during Updating | exposed; the style pipeline does not read it yet |
-| Texture capture of A and B, compose pass, SDF clip masks | not implemented: only the `ViewTransitionTextures` seam (acquire/release) exists |
+| Texture capture of A and B at display size times DPR, charged to the offscreen pool and retired by frame rotation (`gpu::ViewTransitionImages`, `ViewTransitionTextures` seam via `GpuViewTransitionTextures`) | done; no fence or device-idle wait; a pool byte cap refusing the images is a `budget` skip |
+| Compose pass for `crossfade`, `wipe` (inset scissor), `slide` (translated origin) on the isolated-layer composite (`gpu::ViewTransitionCompositor`, `ui::frame::plan_view_transition_frame`) | done at command level on the null backend; no new RHI call, pipeline or shader. Both images are opaque, so the cross-fade draws the old image opaque and the new one at `progress` (the web's `plus-lighter`) |
+| `circle-reveal` SDF clip mask | not implemented: composed as a cross-fade with the same progress (`degraded_effect`), counted by the plan | Owner decision 2026-12-16: keep degrading to a cross-fade (with the diagnostic) until the mask pass exists; do not skip the transition.
+| Skip rules at the compositor (resize, DPI, hidden, capture failure), interruption (new images, old image = last composed frame), `viewTransitionMaxMb` skip with the `TESSERA_VIEW_TRANSITION_SKIPPED` record, zero work after Finished | done (`ViewTransitionReporter`); fold-posture change arrives as a window-size change, so it is the `resize` skip |
+| Renderer wiring (the window driver calling capture / render B / compose each frame), lavapipe goldens | not implemented; goldens need a Linux run |
 | Parsing developer `::view-transition-*` rules and `@keyframes` overrides, CSS `clip-path` subset | not implemented; only the built-in effects exist |
 | Shader effects, `ui/effects.json`, DSL lowering and Tier-1 rule, goldens, headless tests, diagnostics records | not implemented |
+
+Compositor requirements (owner-accepted 2026-12-16): the frame target the window driver gives the compositor must be readable (non-presentable, single-sample, matching extent and format); otherwise the transition ends with the `capture` skip and the new UI is drawn directly. An interruption briefly holds two image pairs against the `viewTransitionMaxMb` cap; that is accepted.

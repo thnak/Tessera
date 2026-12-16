@@ -4732,6 +4732,17 @@ tessera_add_test_executable(view_transition_tests TEST view_transition
     SOURCES view_transition_tests.cpp
     LIBS tessera_animation tessera_runtime)
 
+# View-transition capture and compose (issue #1810) on the null backend: the two images, the old
+# capture and the layer composites, then the host driving them from the controller.
+tessera_add_test_executable(view_transition_compose_tests TEST view_transition_compose
+    SOURCES view_transition_compose_tests.cpp
+    LIBS tessera_gpu tessera_rhi_null)
+
+tessera_add_test_executable(view_transition_host_tests TEST view_transition_host
+    SOURCES view_transition_host_tests.cpp
+    LIBS tessera_view_transition_host tessera_gpu tessera_animation tessera_diagnostics
+         tessera_rhi_null)
+
 tessera_add_test_executable(outline_paint_tests TEST outline_paint
     SOURCES outline_paint_tests.cpp
     LIBS tessera_paint tessera_style tessera_scene)
