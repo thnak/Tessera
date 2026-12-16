@@ -141,16 +141,34 @@ written; the farm's job now is to turn accepted ADRs and specs into code on `mai
      ([#1810](https://github.com/thnak/Tessera/issues/1810)) and `SharedElement`
      ([#1811](https://github.com/thnak/Tessera/issues/1811)), per
      ADR-139 (PR #1795).
-3. **Accepted on 2026-12-15; items open once their ADR is on `main`:** ADR-138 media engine
+3. **Structural refactors (owner direction 2026-12-16), in this order:** the platform layer
+   ([#1853](https://github.com/thnak/Tessera/issues/1853)), then the frame graph
+   ([#1854](https://github.com/thnak/Tessera/issues/1854)), then the layout formatting-context layer
+   ([#1851](https://github.com/thnak/Tessera/issues/1851)). Tracking: [#1840](https://github.com/thnak/Tessera/issues/1840).
+   - The owner decisions are recorded in each issue; its first PR writes the ADR, and the
+     implementation starts when that ADR is on `main`. Each refactor replaces its subsystem
+     wholesale behind a parity gate (byte-identical goldens, idle tests unchanged, benchmarks not
+     slower); no old and new path in parallel on `main`.
+   - At most two of them in flight at once, and then only #1851 beside one of the other two:
+     #1853 and #1854 both rework the window driver and the frame pipeline.
+   - **Freeze the old paths** while a refactor is in flight: no new features on the
+     `hal::Window` loop/display seams (#1853), on the hand-written frame paths in
+     `prepare_paint_target` (#1854), or on the Yoga-hosted grid/table glue (#1851). Work that needs
+     them targets the new layer or waits. The dependent issues say which refactor they wait for.
+   - Not blocked by the order: the render-thread spike
+     ([#1855](https://github.com/thnak/Tessera/issues/1855)) and steps 1-3 of the decisions cleanup
+     ([#1856](https://github.com/thnak/Tessera/issues/1856)); its step 4 (consolidated V1 ADRs)
+     waits until the three refactor ADRs are on `main`.
+4. **Accepted on 2026-12-15; items open once their ADR is on `main`:** ADR-138 media engine
    (#1787-#1791, #1793; milestones M5 and M5b), ADR-139 element transitions, ADR-140 TSX
    interpreter tier (#1796-#1802, M4), ADR-141 CSS (#1804-#1807). Each issue names the PR that
    carries its ADR as "Depends on #n"; the promotion sweep labels it `ready` when that PR has merged.
-4. **Code over documents.** A landing is behavior plus tests plus the doc lines that describe it.
+5. **Code over documents.** A landing is behavior plus tests plus the doc lines that describe it.
    Do not open design-only or docs-only work unless an issue asks for it; when a doc is wrong, fix
    it in the landing that touches that code. Write an ADR only for a decision the owner has to make;
    when an implementation finds a spec gap, take the conservative reading, record it in the PR and
    keep going (see Ambiguity below) instead of stopping to write a proposal.
-5. **Spikes and measurements** are still allowed where an ADR asks for evidence, but they serve an
+6. **Spikes and measurements** are still allowed where an ADR asks for evidence, but they serve an
    implementation item; they never replace one.
 
 ## Execution loop (default operating mode)
