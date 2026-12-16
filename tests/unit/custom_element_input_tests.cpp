@@ -277,8 +277,10 @@ void test_full_table_detach_completeness() {
     expect(fix.bridge.detach(*scene.child).has_value(), "detach ok");
     expect(scene.child->event_bindings().size() == 8, "detach removed none of the user bindings");
     expect(dispatch_to_child(scene, ui::EventType::PointerMove), "post-detach move dispatched");
+    // detach() destroys the element, so `created` is dangling here and is not read. A forwarding
+    // binding left behind would call into the dead element during the dispatch above, which is what
+    // a sanitizer build of this case catches.
     expect(user_hits == 16, "user bindings still fire after detach");
-    expect(created->events.empty(), "the element stayed silent after detach");
 }
 
 void test_id_change_removes_old_bindings() {
@@ -327,9 +329,11 @@ void test_host_destruction_uninstalls() {
     }
     expect(scene.child->event_bindings().empty(), "host destruction uninstalled every forwarding");
     ui::InputRouter router;
-    (void)router.dispatch(scene.root, pointer(ui::InputEventType::PointerDown, 50, 40));
-    InputElement* created = fix.last_created();
-    expect(created == nullptr || created->events.empty(), "no delivery after host destruction");
+    // The element died with the host, so it cannot be inspected: a forwarding left behind would
+    // call into the freed element during this dispatch, which a sanitizer build of this case
+    // reports.
+    const auto down = router.dispatch(scene.root, pointer(ui::InputEventType::PointerDown, 50, 40));
+    expect(!down.default_prevented, "no delivery after host destruction");
 }
 
 void test_tab_prevent_default_via_router() {
