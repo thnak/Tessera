@@ -102,7 +102,7 @@ jobs:
         run: cmake --preset asan -DTESSERA_WARNINGS_AS_ERRORS=ON
 
       - name: Build
-        run: cmake --build --preset asan
+        run: cmake --build --preset asan -- -k 0
 
       - name: ccache summary and save
         if: always()
@@ -200,7 +200,7 @@ jobs:
         run: cmake --preset tsan -DTESSERA_WARNINGS_AS_ERRORS=ON
 
       - name: Build
-        run: cmake --build --preset tsan
+        run: cmake --build --preset tsan -- -k 0
 
       - name: ccache summary and save
         if: always()
