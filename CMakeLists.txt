@@ -99,6 +99,9 @@ else()
     endif()
 endif()
 
+# Linker choice (mold/lld when usable); before the sanitizer module so a lane that names its own wins.
+include(cmake/Linker.cmake)
+
 # Sanitizer lanes (issue #702, docs/specs/memory-model-v1.md section 10). Included after the warning
 # policy so a sanitizer build keeps TESSERA_WARNINGS_AS_ERRORS behaviour, and before any target is
 # defined so the flags reach Tessera and the third-party libraries alike. Defaults to OFF, which adds
