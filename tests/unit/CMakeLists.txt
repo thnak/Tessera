@@ -839,7 +839,7 @@ add_test(NAME cache_line COMMAND cache_line_tests)
 
 add_executable(style_coverage_tests
     style_coverage_tests.cpp)
-target_link_libraries(style_coverage_tests PRIVATE tessera_codegen_driver)
+target_link_libraries(style_coverage_tests PRIVATE tessera_codegen_driver tessera_lowering)
 
 target_include_directories(style_coverage_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
 target_link_libraries(style_coverage_tests PRIVATE tessera_ir tessera_style)
@@ -2942,7 +2942,7 @@ tessera_add_test_executable(library_tsx_parity_tests TEST library_tsx_parity
 # emitted argument shape per expression kind.
 add_executable(library_emit_tests
     library_emit_tests.cpp)
-target_link_libraries(library_emit_tests PRIVATE tessera_codegen_driver)
+target_link_libraries(library_emit_tests PRIVATE tessera_codegen_driver tessera_lowering)
 
 target_include_directories(library_emit_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
 target_link_libraries(library_emit_tests PRIVATE tessera_lowering tessera_ir_ids)
@@ -4476,7 +4476,7 @@ tessera_add_test_executable(services_typings_tests TEST services_typings
 # parser alone, linked from the driver sources it covers.
 add_executable(add_on_manifest_tests
     add_on_manifest_tests.cpp)
-target_link_libraries(add_on_manifest_tests PRIVATE tessera_codegen_driver tessera_codegen_project)
+target_link_libraries(add_on_manifest_tests PRIVATE tessera_codegen_driver tessera_codegen_project tessera_lowering)
 
 target_include_directories(add_on_manifest_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
 target_link_libraries(add_on_manifest_tests PRIVATE tessera_harness)
@@ -4486,7 +4486,7 @@ add_test(NAME add_on_manifest COMMAND add_on_manifest_tests)
 # The elements manifest reader and `elements.d.ts` (ADR-082 slice 3).
 add_executable(elements_manifest_tests
     elements_manifest_tests.cpp)
-target_link_libraries(elements_manifest_tests PRIVATE tessera_codegen_driver)
+target_link_libraries(elements_manifest_tests PRIVATE tessera_codegen_driver tessera_lowering)
 
 target_include_directories(elements_manifest_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
 target_link_libraries(elements_manifest_tests PRIVATE tessera_harness)
@@ -4495,7 +4495,7 @@ add_test(NAME elements_manifest COMMAND elements_manifest_tests)
 # Capability vocabulary and acceptance for add-ons (ADR-082 slice 6): the pure checker.
 add_executable(add_on_capabilities_tests
     add_on_capabilities_tests.cpp)
-target_link_libraries(add_on_capabilities_tests PRIVATE tessera_codegen_driver)
+target_link_libraries(add_on_capabilities_tests PRIVATE tessera_codegen_driver tessera_lowering)
 
 target_include_directories(add_on_capabilities_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
     ${PROJECT_SOURCE_DIR}/src/compiler/analyzer/include)
@@ -4757,7 +4757,7 @@ tessera_add_test_executable(font_misc_style_tests TEST font_misc_style
 # (src/compiler/codegen/CMakeLists.txt) lists them, because the CLI is not a linkable library.
 add_executable(codegen_locales_emit_tests
     codegen_locales_emit_tests.cpp)
-target_link_libraries(codegen_locales_emit_tests PRIVATE tessera_codegen_driver tessera_codegen_project)
+target_link_libraries(codegen_locales_emit_tests PRIVATE tessera_codegen_driver tessera_codegen_project tessera_lowering)
 
 target_include_directories(codegen_locales_emit_tests
     PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
@@ -4921,7 +4921,7 @@ add_test(NAME date_core_math COMMAND date_core_math_tests)
 # === appended: codegen hardening (#1474-#1477, #1489, #1502, #1504) ===
 add_executable(project_hardening_tests
     project_hardening_tests.cpp)
-target_link_libraries(project_hardening_tests PRIVATE tessera_codegen_driver tessera_codegen_project)
+target_link_libraries(project_hardening_tests PRIVATE tessera_codegen_driver tessera_codegen_project tessera_lowering)
 
 target_include_directories(project_hardening_tests
     PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
