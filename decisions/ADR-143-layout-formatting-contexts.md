@@ -1,4 +1,4 @@
-# ADR-143: A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, masonry as the proof
+# ADR-143: A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, grid lanes as the proof
 
 - Status: Proposed (the five decisions in section 2 are the owner's of 2026-12-16, recorded on
   [#1851](https://github.com/thnak/Tessera/issues/1851); this document turns them into a design, a
@@ -38,7 +38,7 @@ the adapter maps `display: block` to a column flex container, block). Grid and t
   ([`grid-v1.md`](../docs/specs/grid-v1.md) section 6: "give the inner grid an explicit size"),
   a grid costs one Yoga layout per item plus one max-content measure per item for content-sized
   tracks, absolute children of a grid are placed as normal items (`grid-v1.md` section 7), and
-  masonry is out of scope because the track model cannot do a nested sizing pass.
+  grid lanes is out of scope because the track model cannot do a nested sizing pass.
 
 The code that carries this today (sizes read on `main` at 859e1b40f):
 
@@ -52,7 +52,7 @@ The code that carries this today (sizes read on `main` at 859e1b40f):
 | Tests that name Yoga | `tests/unit/yoga_*` (10 files), `layout_retained_*`, `born_parked_tests.cpp` | n/a |
 
 The consequences are structural, not local. Every engine has its own cache, its own intrinsic
-sizing and its own nesting path; a fourth algorithm (masonry, section 2 decision 4) would be a
+sizing and its own nesting path; a fourth algorithm (grid lanes, section 2 decision 4) would be a
 fourth copy of all three. Each patch to Yoga for speed (ADR-096 patches 1 to 17: measure cache,
 arena, role types, clean-children keep) is work done inside a dependency whose algorithm we cannot
 change where it is wrong for us, and the retained tree, the pool and the compactor
@@ -80,13 +80,13 @@ These five are the owner's decisions recorded on #1851; they are not reopened he
    effort and merged only when every golden is byte-identical and the CPU benchmark (#241) is not
    slower. No old and new path run in parallel on `main`. While this is in flight other layout work
    targets the new engine (section 8, the freeze list).
-4. **Masonry is V1**, a fourth context after the layer lands, with a real intrinsic sizing pass and
+4. **Grid lanes is V1**, a fourth context after the layer lands, with a real intrinsic sizing pass and
    no settle-loop workaround. It is the proof that the layer extends cleanly.
 5. **The public custom-layout API is post-V1**, opened only when at least two real apps need it.
    `LayoutContext` is internal and free to change until then.
 
 Scope from the issue that this ADR also fixes: the contexts in V1 are **block, flex, grid, table,
-masonry (after parity), leaf (text, images, measured elements) and hidden (`display: none`)**;
+grid lanes (after parity), leaf (text, images, measured elements) and hidden (`display: none`)**;
 absolute positioning is handled **once, in the dispatcher**, for every context; per-context layout
 and measure counters replace `yoga_counters`.
 
@@ -179,7 +179,7 @@ A context lays out only the node's **in-flow** children. It reaches a child only
 | `BlockContext` | `display: block` as a column flex container, `layout_block_fill.cpp` | Reproduces today's block behavior exactly: a block child's width fills its container unless sized (the block-fill rules), no margin collapsing, no floats. See section 9, item 3. It shares the flex core where the behavior is the same (a column flex container with stretch). |
 | `GridContext` | `GridEngine` + `measure_grid_box` + `GridItemLayouter` | Track parsing, placement and sizing code (`grid_*.cpp`) is kept and moved; what changes is that item sizes come from `compute_child_layout`, not from a function pointer into a fresh Yoga root. |
 | `TableContext` | `TableEngine` + the same seam | `table_*.cpp` kept and moved; cells sized through the dispatcher; `wrap_stray_table_parts` (anonymous boxes) stays a pre-pass. |
-| `MasonryContext` | new (slice 9) | Section 7. |
+| `GridLanesContext` | new (slice 9) | Section 7. |
 | `LeafContext` | the Yoga measure callbacks for text, images and measured elements | Calls `TextMeasureCache` (`src/ui/text/text_measure_cache.cpp`) with known/available space translated from `ContextInput`; provides the first baseline; fills the text-fit fact (`TextFit`, #490) the way `measure_text_fit` does. |
 | `HiddenContext` | `display: none`, `emit_zero_boxes` | Handled in step 1 of the dispatcher; listed as a context because it has its own counter and its own cache behavior (always a hit). |
 
@@ -279,7 +279,7 @@ Per-context counters (replace `LayoutYogaLaid`, `LayoutYogaMeasured`, `LayoutYog
 | `LayoutCacheHit[kind]` | the dispatcher answered from the cache (layout or measure) |
 | `LayoutDispatched` | calls into `compute_child_layout` in the pass |
 
-with `kind` one of block, flex, grid, table, masonry, leaf, hidden. They are always on (an
+with `kind` one of block, flex, grid, table, grid lanes, leaf, hidden. They are always on (an
 increment on a field of the pass, not an event subscription), so the `enable_yoga_event_counters`
 switch is deleted.
 
@@ -328,7 +328,7 @@ branch is a deliberate departure from "one landing per PR" in
 | 6 | branch | **`TableContext`**: `table_*.cpp` moved; `anonymous_table` stays a pre-pass. | `table_layout`, `table_gap`, `table_row_border`, `table_collapsed_border_paint` pass unchanged. |
 | 7 | branch | **Engine swap**: `LayoutEngine` runs the dispatcher; `layout_cold.*` and the Yoga adapter files are deleted; `layout_subtree` on the new path; counters renamed everywhere; compaction and pool re-based. Yoga stays in the build **only** as the test oracle. | The whole parity gate of section 5. This is the merge candidate. |
 | 8 | `main`, after the merge | **Yoga removal**: delete `third_party/yoga`, the oracle target, the `yoga_*` tests that tested Yoga internals (their scenarios live on as engine tests from slice 3), the dependency and notice entries, ADR-096 status, `yoga-node-roles.md`; rewrite `layout.md`. | Clean build on Windows and Linux with no `yoga` string in the build; wasm size budget does not grow (it should shrink); `check_docs.py` 0 errors; ADR-005 and ADR-096 carry the supersession. |
-| 9 | `main` | **Masonry** (section 7), after slice 8. | Section 7 acceptance. |
+| 9 | `main` | **Grid lanes** (section 7), after slice 8. | Section 7 acceptance. |
 
 Slice 8 is a separate PR from the swap for one reason only: it gives the swap one green cycle on
 `main` with the oracle still buildable if a regression surfaces after merge. It is not a second
@@ -337,7 +337,7 @@ opened as soon as the swap is green on both operating systems.
 
 Docs updated along the way, by slice: `grid-v1.md` sections 6, 7 and 8 (slices 5 and 9),
 `table-layout.md` section 1 (slice 6), `stylesheet-v1.md` (the Yoga mentions, the `cq*` note,
-`float`, the masonry property rows; slices 8 and 9), `layout.md` (slice 8), the docs index and
+`float`, the grid lanes property rows; slices 8 and 9), `layout.md` (slice 8), the docs index and
 the decisions index (slices 0 and 2).
 
 ## 5. The parity gate
@@ -421,15 +421,15 @@ change an existing golden.
 | | Change | Where recorded |
 |---|---|---|
 | D1 | A grid or table inside a content-sized track of another grid contributes its real intrinsic size (min/max-content through the dispatcher), not "its own content size as a measured leaf". The limitation text in `grid-v1.md` section 6 is deleted. | test in slice 5 |
-| D2 | An absolutely positioned child of a grid (or table, or masonry) container is out of flow and positioned against its containing block; it no longer occupies a grid cell. `grid-v1.md` section 7 is updated. | test in slice 5; corpus case marked D2 |
-| D3 | Masonry exists. | slice 9 |
+| D2 | An absolutely positioned child of a grid (or table, or grid lanes) container is out of flow and positioned against its containing block; it no longer occupies a grid cell. `grid-v1.md` section 7 is updated. | test in slice 5; corpus case marked D2 |
+| D3 | Grid lanes exists. | slice 9 |
 
 If the corpus or a golden depends on the old D1 or D2 behavior, the slice stops and the owner is
 asked; it is not decided by the implementing agent (section 9, item 2).
 
-## 7. Masonry (slice 9)
+## 7. Grid lanes (slice 9)
 
-Masonry is the fourth context and the first thing built on the layer after parity. Its acceptance
+Grid lanes is the fourth context and the first thing built on the layer after parity. Its acceptance
 is that it needs **no new mechanism**: it uses `compute_child_layout` for item intrinsic sizes and
 for placement, the cache, and the dispatcher's absolute handling.
 
@@ -440,16 +440,19 @@ for placement, the cache, and the dispatcher's absolute handling.
   item, cached and reused by the placement pass), then placed in the lane whose current end is
   smallest (ties: the earliest lane), item order following `order` and source order. The
   container's block size is the tallest lane end. There is no settle loop and no second layout pass.
-- **Spelling.** `display: masonry` (section 9, item 7). `grid-template-rows: masonry` is not
-  accepted, because it would make masonry a mode of the grid context and contradict decision 4.
+- **Spelling (owner, 2026-12-16).** `display: grid-lanes`: the CSS Working Group renamed the
+  feature from "masonry" to "grid lanes" and moved it to its own `display` value (section 9, item
+  7). The old `grid-template-rows: masonry` form and `display: masonry` are not accepted: a distinct
+  value maps to a distinct context (decision 4), and an unknown value gets the existing
+  unsupported-value diagnostic.
   The property rows go into `stylesheet-property-status-v1.md`.
-- **Out of scope** for the first masonry slice: spanning items across lanes (`grid-column: span n`
+- **Out of scope** for the first grid lanes slice: spanning items across lanes (`grid-column: span n`
   is accepted for `n = 1` and treated as 1 above that, with a diagnostic), subgrid, and lane
   `dense` packing.
 - **Acceptance.** Lavapipe goldens for: equal-height items, mixed heights, `gap`, auto-fill
-  lanes, a masonry container inside a grid track and a grid inside a masonry item (the nesting
-  that the old track model could not do), an absolute child; `masonry_layout` unit tests; the
-  docs (`grid-v1.md` or a `masonry-v1.md` spec, stylesheet property rows, docs index).
+  lanes, a grid lanes container inside a grid track and a grid inside a grid lanes item (the nesting
+  that the old track model could not do), an absolute child; `grid_lanes_layout` unit tests; the
+  docs (`grid-v1.md` or a `grid lanes-v1.md` spec, stylesheet property rows, docs index).
 
 ## 8. Freeze list, coordination and what waits
 
@@ -474,7 +477,7 @@ The farm coordinator labels the issues below `blocked: layout-contexts`.
 | [#1093](https://github.com/thnak/Tessera/issues/1093) table height excluding captions, percentage padding in caption width, column borders | table engine work lands on `TableContext` (slice 6), not on the old seam. |
 | [#1809](https://github.com/thnak/Tessera/issues/1809) `layout-animation` (FLIP) and [#1320](https://github.com/thnak/Tessera/issues/1320) animating layout properties | read layout results through `LayoutReadModel`, which does not change, so they are not blocked; but they must not add a Yoga-side hook, and "budgeted size animation" re-layouts through the dispatcher once it exists. |
 | [#1380](https://github.com/thnak/Tessera/issues/1380) virtual list item sizes | may use the measure-only run after the swap; until then unchanged. |
-| masonry | slice 9; the grid-template-rows: masonry spelling question is closed here. |
+| grid lanes | slice 9; the spelling question is closed here: `display: grid-lanes`. |
 | `float`, `clear`, multi-column, subgrid | stay out of V1 (`stylesheet-v1.md`); a new context can add them later. |
 
 Order against the other structural refactors: the platform layer (#1853) and the frame graph
@@ -509,12 +512,11 @@ decisions intact; each is cheap to reverse, and the owner can overrule any of th
 6. **`cq*` units in tracks.** The one-resolver design makes it possible for grid and table
    lengths to accept `cq*`, which they cannot today. Read: not enabled; parity first, and it is a
    stylesheet decision.
-7. **Masonry spelling.** The issue offers `grid-template-rows: masonry` or `display: masonry`
-   and asks the ADR to record one. The CSS Working Group has been changing the name of its masonry
-   feature, which has not been verified for this ADR. Read: `display: masonry`, a distinct value
-   mapping to the fourth context, accepted as an alias for whatever the standard settles on when it
-   is stable, and the grid-template-rows form refused (section 7). **This needs the owner to confirm
-   the spelling before slice 9.**
+7. **Grid lanes spelling.** The issue offers `grid-template-rows: masonry` or `display: masonry`
+   and asks the ADR to record one. **Decided by the owner (2026-12-16):** the feature is "grid
+   lanes", spelled `display: grid-lanes`, a distinct value mapping to the fourth context
+   (`GridLanesContext`). The issue's "masonry" wording is the earlier name. Neither masonry spelling
+   is accepted (section 7).
 8. **Design note timing.** The issue lists the design note `layout-contexts.md` in the ADR's
    scope. Read: this PR is the ADR only (the task of the first PR is a docs change with no
    unreferenced file), and slice 2 writes the note with the interface, where the details are
@@ -533,7 +535,7 @@ Good:
   about 4,000 lines of adapter and about 12,000 lines of vendored fork are removed (the new
   contexts add more than the flex part's share, so the net saving is smaller; measured at slice 8
   and written in the PR).
-- Masonry becomes an addition, not a rewrite. The wasm artifact loses Yoga.
+- Grid lanes becomes an addition, not a rewrite. The wasm artifact loses Yoga.
 - A path to a public custom layout API exists without committing to one.
 
 Costs and risks:
@@ -557,10 +559,10 @@ Costs and risks:
 
 ## 11. Alternatives considered
 
-1. **Keep Yoga and add a nested-sizing hook for grid and masonry.** Fixes nothing structural (three
-   caches, two nesting paths) and masonry would still need a settle loop. Rejected by the owner.
+1. **Keep Yoga and add a nested-sizing hook for grid and grid lanes.** Fixes nothing structural (three
+   caches, two nesting paths) and grid lanes would still need a settle loop. Rejected by the owner.
 2. **Patch the seam: make grid report intrinsic sizes to Yoga more carefully.** Addresses the
-   documented limitation but not the per-item roots, the absolute rule or masonry. Rejected.
+   documented limitation but not the per-item roots, the absolute rule or grid lanes. Rejected.
 3. **Old and new engines side by side behind a flag, migrating context by context on `main`.**
    Two paths on `main`, doubled goldens and a long tail where nothing is deleted. Rejected by
    decision 3.
@@ -577,8 +579,8 @@ Costs and risks:
    applies the freeze (section 8).
 2. Slice 1 (parity corpus and baselines) is the first implementation PR and is independent of any
    engine file.
-3. The owner confirms the masonry spelling (section 9, item 7) and the integration-branch reading
-   (item 5) before slice 2 starts.
+3. The owner confirms the integration-branch reading (item 5) before slice 2 starts. (The grid lanes
+   spelling was decided on 2026-12-16, section 9 item 7.)
 4. Slice 2 writes `docs/design/layout-contexts.md` (interface, cache slots,
    dirty integration, rounding, the plug-in points of section 3.8, the "errata we keep" table).
 5. After slice 8: ADR-005 gets "Superseded in part by ADR-143" (Yoga), ADR-096 gets "Superseded by
