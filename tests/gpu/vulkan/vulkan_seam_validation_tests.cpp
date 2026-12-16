@@ -153,6 +153,10 @@ bool check_texture_pitch_validation(rhi::Device& device) {
         const auto exact = device.create_texture(desc);
         ok = expect(exact != nullptr, "an exactly one-row pitch is accepted") && ok;
 
+        // The source must hold row_pitch * height bytes: the staging copy reads that many, and
+        // `pixels` above is only a tight image (MSVC ASan flagged the 8-byte over-read).
+        const std::array<std::uint8_t, (kRowBytes + 4U) * kHeight> padded_pixels{};
+        desc.pixels = padded_pixels.data();
         desc.row_pitch = kRowBytes + 4U;
         const auto wider = device.create_texture(desc);
         ok = expect(wider != nullptr, "a pitch wider than one row is accepted") && ok;
