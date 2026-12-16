@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "color_names.hpp"
 #include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 
@@ -242,6 +243,103 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
 std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_view text,
                                                TypedTables& tables) {
     return parse_typed_value_impl(property, text, tables, true);
+}
+
+std::optional<ComputedValue> parse_typed_token_value(std::string_view text, TypedTables& tables) {
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0) {
+        text.remove_suffix(1);
+    }
+    if (text.empty()) {
+        return std::nullopt;
+    }
+    const std::string lowered = lower(text);
+    if (lowered.find("var(") != std::string::npos || lowered.find("calc(") != std::string::npos ||
+        lowered.find("env(") != std::string::npos ||
+        lowered.find("light-dark(") != std::string::npos) {
+        // `light-dark()` depends on the element's color-scheme, so it is resolved in the cascade
+        // rather than typed against the default light context here.
+        return std::nullopt;
+    }
+    ComputedValue value;
+    value.id = PropertyId::Count;
+    float number = 0.0f;
+    std::string_view suffix;
+    if (split_number(text, number, suffix)) {
+        const std::string unit = lower(suffix);
+        value.payload = float_bits(number);
+        if (unit.empty()) {
+            value.tag = ValueTag::Number;
+            count_parse(ParseKind::Number);
+        } else if (unit == "px") {
+            value.tag = ValueTag::Length;
+            value.unit = Unit::Px;
+            count_parse(ParseKind::Length);
+        } else if (unit == "%") {
+            value.tag = ValueTag::Percent;
+            count_parse(ParseKind::Number);
+        } else if (unit == "s") {
+            value.tag = ValueTag::Time;
+            value.unit = Unit::Seconds;
+            count_parse(ParseKind::Time);
+        } else if (unit == "ms") {
+            value.tag = ValueTag::Time;
+            value.unit = Unit::Millis;
+            count_parse(ParseKind::Time);
+        } else if (unit == "deg") {
+            value.tag = ValueTag::Angle;
+            value.unit = Unit::Deg;
+        } else {
+            return std::nullopt;
+        }
+        return value;
+    }
+    bool color_candidate =
+        text.front() == '#' || text.find('(') != std::string_view::npos || lowered == "transparent";
+    if (!color_candidate && is_identifier(text)) {
+        const auto& named = detail::named_colors();
+        color_candidate = named.find(lowered) != named.end();
+    }
+    if (color_candidate && !is_css_wide_keyword(lowered) && !holds_deferred_color_call(lowered)) {
+        const ColorParseResult color = parse_color(text);
+        if (color.ok) {
+            value.tag = ValueTag::Color;
+            value.payload = tables.colors.intern(color.color);
+            return value;
+        }
+    }
+    if (is_identifier(text)) {
+        value.tag = ValueTag::Keyword;
+        value.payload = tables.keywords.intern(text);
+        return value;
+    }
+    return std::nullopt;
+}
+
+std::string scalar_value_text(const ComputedValue& value) {
+    switch (value.tag) {
+    case ValueTag::None:
+    case ValueTag::Keyword:
+    case ValueTag::Color:
+    case ValueTag::Ref:
+    case ValueTag::Symbol:
+        return {};
+    case ValueTag::Number:
+        return format_float(value.as_float());
+    case ValueTag::Integer:
+        return std::to_string(static_cast<std::int32_t>(value.payload));
+    case ValueTag::Length:
+        return format_float(value.as_float()) + "px";
+    case ValueTag::Percent:
+        return format_float(value.as_float()) + "%";
+    case ValueTag::Time:
+        return format_float(value.as_float()) + (value.unit == Unit::Millis ? "ms" : "s");
+    case ValueTag::Angle:
+        return format_float(value.as_float()) + "deg";
+    }
+    return {};
 }
 
 namespace detail {

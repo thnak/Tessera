@@ -346,4 +346,12 @@ void ComputedStyle::set_normalized(std::string_view normalized, std::string valu
     set_entry(normalized, std::move(value), nullptr);
 }
 
+const StyleDefaults* ComputedStyle::defaults() const noexcept {
+    return properties_ != nullptr ? properties_->defaults.get() : nullptr;
+}
+
+bool ComputedStyle::same_entries(const ComputedStyle& other) const noexcept {
+    return properties_ == other.properties_;
+}
+
 } // namespace tessera::ui::style

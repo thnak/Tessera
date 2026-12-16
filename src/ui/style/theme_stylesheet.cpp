@@ -4,6 +4,7 @@
 // (docs/specs/stylesheet-v1.md sections 9.1 and 9.2). The sheet is resolved through the ordinary
 // cascade with `Origin::Theme`; there is no separate token lookup at paint time.
 
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <string>
@@ -14,8 +15,17 @@
 namespace tessera::ui::style {
 namespace {
 
-void append_token(PreparedItem& item, std::string_view name, std::string_view value) {
-    item.declarations.push_back(Declaration{std::string(name), std::string(value), false, 0});
+void append_token(PreparedStyleSheet& prepared, PreparedItem& item, std::string_view name,
+                  std::string_view value) {
+    Declaration declaration{std::string(name), std::string(value), false, 0};
+    // Token text is parsed once when the theme is applied (ADR-085 slice 6): the result indexes
+    // `prepared.typed_tables`, and every node reading `var(--token)` later takes the typed value
+    // without reparsing. Values whose typing depends on the element (color-scheme functions) or
+    // that are not a typed scalar stay raw.
+    if (const auto typed = parse_typed_token_value(value, prepared.typed_tables)) {
+        declaration.typed = *typed;
+    }
+    item.declarations.push_back(std::move(declaration));
 }
 
 } // namespace
@@ -50,15 +60,15 @@ PreparedStyleSheet prepare_theme_stylesheet(const ThemeAsset& asset, std::string
     selector.compounds.push_back(std::move(compound));
     item.selectors.selectors.push_back(std::move(selector));
     for (const ThemeToken& token : theme->tokens) {
-        append_token(item, token.name, token.value);
+        append_token(prepared, item, token.name, token.value);
     }
     // Only the active theme is injected; a reserved token the theme leaves out still resolves to
     // the built-in value, because the pair is read outside the render tree (section 9.2).
     if (theme->find(kChromeBackgroundToken) == nullptr) {
-        append_token(item, kChromeBackgroundToken, kChromeBackgroundValue);
+        append_token(prepared, item, kChromeBackgroundToken, kChromeBackgroundValue);
     }
     if (theme->find(kChromeForegroundToken) == nullptr) {
-        append_token(item, kChromeForegroundToken, kChromeForegroundValue);
+        append_token(prepared, item, kChromeForegroundToken, kChromeForegroundValue);
     }
     prepared.items.push_back(std::move(item));
     return prepared;

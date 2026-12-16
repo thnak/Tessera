@@ -8,6 +8,7 @@
 #include "add_on_merge.hpp"
 #include "diagnostic_record.hpp"
 #include "emit_library_components.hpp"
+#include "inline_style_resolver.hpp"
 #include "package_manifest.hpp"
 #include "project_identity.hpp"
 #include "regenerate.hpp"
@@ -84,7 +85,7 @@ void report_diagnostic(Outcome& outcome, std::string_view path, const jsx::Diagn
 bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed> embeds,
                     const std::optional<EmbeddedTheme>& theme, const Options& options,
                     std::vector<GeneratedFile>& files, Outcome& outcome, std::string_view input) {
-    const auto generated = generate(module, embeds, theme, CodegenOptions{options.line_directives});
+    const auto generated = generate_typed(module, embeds, theme, options.line_directives);
     if (!generated) {
         const CodegenErrors& errors = generated.error();
         report(outcome, true,
@@ -103,7 +104,6 @@ bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed>
 } // namespace
 
 namespace {
-
 // The body of run(), split out so the `--diagnostics-json` document is written on every exit path
 // (success, a diagnostic, a setup failure) without repeating the write at each return.
 Outcome run_impl(const Options& options) {

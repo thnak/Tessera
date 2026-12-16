@@ -139,6 +139,7 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
     if (std::string collision = internal::static_name_collision(module); !collision.empty()) {
         return std::unexpected(single(std::move(collision)));
     }
+    const internal::InlineStyleResolverScope resolver_scope(options.inline_style_resolver);
     std::vector<GeneratedFile> files;
     std::string cycle_error;
     if (internal::reject_component_cycle(module, cycle_error)) {

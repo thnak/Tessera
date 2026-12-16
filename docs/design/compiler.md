@@ -207,10 +207,10 @@ Scene APIs in use, in the documented per-node emission order: `set_element_kind`
 `set_element_id`, `set_class_name`, `set_automation_id`, `set_role`, `set_aria` (`aria-*` in name
 order), event bindings, focusability (`Button`/`TextInput`/`TextArea`), scroll flags from
 `Scroll.axis`, D9 text via `set_paint_data(PaintData{...})`, then the child subtrees and `add_child`.
-Element metadata is borrowed by the node ([`scene-graph.md`](scene-graph.md) section 5), so codegen
-passes string literals only and rejects dynamic `id`/`className`/`role`/`aria-*`/text with
-`TESSERA_CODEGEN_UNSUPPORTED`. Inline style values have no runtime API yet and remain deterministic
-`// node::N style.x=...` comments.
+Element metadata is borrowed ([`scene-graph.md`](scene-graph.md) section 5): codegen passes only string literals, rejecting dynamic `id`/`className`/`role`/`aria-*`/text with `TESSERA_CODEGEN_UNSUPPORTED`.
+Inline styles use the typed setter seam (ADR-085 slice 6): the CLI resolver turns a static literal into `PropertyId::<longhand>` + `ComputedValue` at generation time, a dynamic declaration into
+`set_inline_style(PropertyId, value)` (parsed once at the call), and unknown properties or invalid literals fail with the node's source location; table-backed values and custom properties
+keep the text setter, and the IR-only library goldens stay byte-identical.
 
 **`Path` vector payloads (implemented).** `PaintVectorStyle::asset` names an embedded asset while
 the intrinsic carries inline `d`/`viewBox`, so codegen synthesizes an SVG document per `Path` node,

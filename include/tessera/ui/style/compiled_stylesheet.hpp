@@ -217,6 +217,16 @@ public:
     [[nodiscard]] const TypedTables& typed_tables() const noexcept {
         return *typed_tables_;
     }
+    // Shared view of the same table, for a computed style that receives typed inline declarations
+    // after the cascade (ADR-085 slice 6).
+    [[nodiscard]] std::shared_ptr<const TypedTables> typed_tables_ptr() const noexcept {
+        return typed_tables_;
+    }
+    // The typed theme tokens of this cascade's sheets (ADR-085 slice 6); payload indices refer to
+    // `typed_tables()`. Empty for a sheet without typed theme tokens.
+    [[nodiscard]] const TypedThemeTokens& typed_theme_tokens() const noexcept {
+        return typed_tokens_;
+    }
     // Valid `@property` registrations contributed by this sheet's sources, in source order. A
     // later registration of the same name wins. Typed computed values, the registered
     // `initial-value` fallback and `inherits: false` are applied by `compute` and by the inline
@@ -291,6 +301,9 @@ private:
     // Shared with every computed style whose typed delta indexes it (ADR-085 slice 4); append_sheet
     // copies the table before extending it, so styles keep the immutable table they were built on.
     std::shared_ptr<TypedTables> typed_tables_ = std::make_shared<TypedTables>();
+    // Typed theme tokens collected from the theme-origin sheets of this cascade; keys are token
+    // names, values carry canonical text and a typed value indexing `typed_tables_`.
+    TypedThemeTokens typed_tokens_;
     MediaContext media_;
     std::shared_ptr<const StyleEnvironment> environment_;
     // The sheet's `@property` rules; empty for a sheet that has none, which is the common case.

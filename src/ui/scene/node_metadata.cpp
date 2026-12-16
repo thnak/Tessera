@@ -134,30 +134,7 @@ std::size_t NodeMetadata::run_event_bindings(const Event& event) const {
 }
 
 StyleWrite NodeMetadata::set_inline_style(std::string_view name, std::string_view value) {
-    const std::string_view bounded_name = bounded_view(name, kMaxInlineStyleNameBytes);
-    if (bounded_name.empty()) {
-        return {};
-    }
-    const std::string_view bounded_value = bounded_view(value, kMaxInlineStyleValueBytes);
-    if (!inline_style_) {
-        inline_style_ = std::make_unique<InlineStyleTable>();
-    }
-    InlineStyleTable& table = *inline_style_;
-    for (std::size_t i = 0; i < table.count; ++i) {
-        if (table.items[i].name != bounded_name) {
-            continue;
-        }
-        if (table.items[i].value == bounded_value) {
-            return {true, Dirty::Clean};
-        }
-        table.items[i].value = bounded_value;
-        return {true, Dirty::Style};
-    }
-    if (table.count == kMaxInlineStyleDeclarations) {
-        return {};
-    }
-    table.items[table.count++] = InlineStyleDeclaration{bounded_name, bounded_value};
-    return {true, Dirty::Style};
+    return set_inline_style_impl(name, value, style::PropertyId::Count, {});
 }
 
 bool NodeMetadata::remove_inline_style(std::string_view name) {
@@ -171,6 +148,29 @@ bool NodeMetadata::remove_inline_style(std::string_view name) {
         }
         for (std::size_t j = i + 1; j < table.count; ++j) {
             table.items[j - 1] = table.items[j];
+            if (table.owned_values) {
+                table.owned_values[j - 1] = std::move(table.owned_values[j]);
+                table.items[j - 1].value = table.owned_values[j - 1];
+            }
+        }
+        if (table.owned_values) {
+            table.owned_values[table.count - 1].clear();
+        }
+        if (!table.inline_owned.empty()) {
+            // Drop the inline canonical text when no surviving declaration points into it.
+            bool still_used = false;
+            const char* begin = table.inline_owned.data();
+            const char* end = begin + table.inline_owned.size();
+            for (std::size_t j = 0; j + 1 < table.count; ++j) {
+                if (table.items[j].typed.tag != style::ValueTag::None &&
+                    table.items[j].value.data() >= begin && table.items[j].value.data() < end) {
+                    still_used = true;
+                    break;
+                }
+            }
+            if (!still_used) {
+                table.inline_owned.clear();
+            }
         }
         --table.count;
         return true;

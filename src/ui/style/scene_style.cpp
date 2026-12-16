@@ -160,17 +160,33 @@ void apply_inline_declarations(const CompiledStyleSheet& sheet, const Node& node
     std::size_t longhands = 0;
     for (const Node::InlineStyleDeclaration& declaration : node.inline_style()) {
         Declaration parsed{std::string(declaration.name), std::string(declaration.value), false};
+        if (declaration.property != PropertyId::Count &&
+            declaration.property == property_id(declaration.name) &&
+            declaration.typed.tag != ValueTag::None) {
+            parsed.typed = declaration.typed;
+        }
         expansions.push_back(sheet.registry().expand(parsed));
         longhands += expansions.back().declarations.size();
     }
     result.reserve_for_set(longhands);
+    bool typed = false;
     for (const PropertyExpansionResult& expanded : expansions) {
         for (const Declaration& longhand : expanded.declarations) {
-            result.set(longhand.property, longhand.value);
+            const PropertyId id = property_id(longhand.property);
+            if (longhand.typed.tag != ValueTag::None && id == longhand.typed.id) {
+                result.set_typed(id, longhand.typed, longhand.value);
+                typed = true;
+            } else {
+                result.set(longhand.property, longhand.value);
+            }
         }
     }
-    resolve_variables(result, parent, nullptr, sheet.environment(),
-                      &sheet.property_registrations());
+    if (typed) {
+        result.attach_typed_tables(sheet.typed_tables_ptr());
+    }
+    const std::shared_ptr<const TypedTables> sheet_tables = sheet.typed_tables_ptr();
+    resolve_variables(result, parent, nullptr, sheet.environment(), &sheet.property_registrations(),
+                      &sheet.typed_theme_tokens(), &sheet_tables);
     resolve_font_size(result, parent);
 }
 

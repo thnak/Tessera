@@ -109,6 +109,15 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
             index_.add(entry.selector, rule_base + entry.value);
         }
     }
+    // Typed theme tokens travel the same way: their payloads are remapped into this sheet's
+    // tables; an unmappable entry keeps its text path.
+    for (const auto& [name, token] : sheet.typed_tokens_) {
+        const ComputedValue remapped =
+            detail::remap_typed_value(token.typed, sheet.typed_tables(), *typed_tables_);
+        if (remapped.tag != ValueTag::None) {
+            typed_tokens_[name] = TypedThemeToken{token.text, remapped};
+        }
+    }
     for (const KeyframeBlock& block : sheet.keyframes_) {
         // CSS keeps the first definition of a keyframes name in the cascade.
         if (!has_keyframes_named(keyframes_, block.name)) {

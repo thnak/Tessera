@@ -964,6 +964,14 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_tests.cpp
         LIBS tessera_codegen Threads::Threads)
 
+    # ADR-085 slice 6: typed inline style setters through the injected style resolver, including
+    # generation-time rejection of unknown properties and invalid literals with source location.
+    tessera_codegen_test(codegen_typed_style_tests
+        TEST codegen_typed_style
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_typed_style_tests.cpp
+        LIBS tessera_codegen tessera_style Threads::Threads
+        INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
+
     # ADR-040 generated base (issue #157): shape, golden and determinism of the CRTP header.
     tessera_add_test_executable(codegen_base_tests
         TEST codegen_base_generate
