@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MIT
+//
+// The one per-node layout cache (ADR-143 section 3.4): the last `PerformLayout` result, plus a
+// small set of `ComputeSize` results. Replaces Yoga's measurement cache, the retained layout
+// digest, the text measure cache's per-node role and each engine's local item memo.
+//
+// Two rules from the prior art: a `PerformLayout` result also answers a `ComputeSize` query with
+// the same key (a full layout implies the size), and a `ComputeSize` result never answers a
+// `PerformLayout` query (it stored no child layout).
+//
+// Slots: the final one, two measure slots inline, and four more in a lazily allocated overflow
+// block, so a leaf or an ordinary container that is measured with one or two keys never allocates
+// (the same budget as Yoga patch 4). When all six measure slots are taken the oldest is replaced.
+
+#pragma once
+
+#include "context/context_types.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+
+namespace tessera::ui::layout::ctx {
+
+class NodeLayoutCache {
+public:
+    static constexpr std::size_t kInlineMeasureSlots = 2;
+    static constexpr std::size_t kOverflowMeasureSlots = 4;
+    static constexpr std::size_t kMeasureSlots = kInlineMeasureSlots + kOverflowMeasureSlots;
+
+    NodeLayoutCache() = default;
+    NodeLayoutCache(NodeLayoutCache&&) noexcept = default;
+    NodeLayoutCache& operator=(NodeLayoutCache&&) noexcept = default;
+    NodeLayoutCache(const NodeLayoutCache&) = delete;
+    NodeLayoutCache& operator=(const NodeLayoutCache&) = delete;
+
+    // The stored output that answers `key` for `mode`, or null. `PerformLayout` looks at the
+    // final slot only; `ComputeSize` looks at the final slot, then the measure slots.
+    [[nodiscard]] const ContextOutput* lookup(const ContextKey& key, RunMode mode) const noexcept;
+
+    // Records a result. `PerformLayout` replaces the final slot; `ComputeSize` fills a measure
+    // slot (the one with the same key, else a free one, else the oldest).
+    void store(const ContextKey& key, RunMode mode, const ContextOutput& output);
+
+    // Forgets every entry. The overflow block, if allocated, is kept for reuse (`shrink` frees it).
+    void clear() noexcept;
+    void shrink() noexcept;
+
+    [[nodiscard]] bool has_final() const noexcept {
+        return final_.used;
+    }
+    [[nodiscard]] std::size_t measure_count() const noexcept;
+    [[nodiscard]] bool has_overflow() const noexcept {
+        return overflow_ != nullptr;
+    }
+    [[nodiscard]] bool empty() const noexcept {
+        return !final_.used && measure_count() == 0;
+    }
+
+private:
+    struct Slot {
+        ContextKey key;
+        bool used = false;
+        ContextOutput output;
+    };
+    using Overflow = std::array<Slot, kOverflowMeasureSlots>;
+
+    [[nodiscard]] Slot* measure_slot(std::size_t index) noexcept;
+    [[nodiscard]] const Slot* measure_slot(std::size_t index) const noexcept;
+
+    Slot final_;
+    std::array<Slot, kInlineMeasureSlots> inline_;
+    std::unique_ptr<Overflow> overflow_;
+    // The next measure slot to replace once all are taken (round robin = oldest first).
+    std::uint8_t cursor_ = 0;
+};
+
+} // namespace tessera::ui::layout::ctx
