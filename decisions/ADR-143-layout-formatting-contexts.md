@@ -1,9 +1,9 @@
 # ADR-143: A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, grid lanes as the proof
 
-- Status: Proposed (the five decisions in section 2 are the owner's of 2026-12-16, recorded on
-  [#1851](https://github.com/thnak/Tessera/issues/1851); this document turns them into a design, a
-  migration plan and a parity gate. Section 9 lists the gaps read conservatively. The ADR becomes
-  Accepted when the owner merges this PR.)
+- Status: Accepted (owner, 2026-12-16: the five decisions in section 2 are the owner's, recorded on
+  [#1851](https://github.com/thnak/Tessera/issues/1851); the owner also confirmed the integration
+  branch reading of section 9 item 5 and that Yoga removal is its own PR right after the swap, and
+  chose the `display: grid-lanes` spelling. Nothing here is implemented yet.)
 - Date: 2026-12-16
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga for Flexbox, a small Grid subset; its
   Yoga half is superseded by this ADR once slice 8 lands),
@@ -579,7 +579,7 @@ Costs and risks:
    applies the freeze (section 8).
 2. Slice 1 (parity corpus and baselines) is the first implementation PR and is independent of any
    engine file.
-3. The owner confirms the integration-branch reading (item 5) before slice 2 starts. (The grid lanes
+3. The integration-branch reading (item 5) is confirmed by the owner (2026-12-16): slices 2-7 on one long-lived branch merged once; Yoga removal is the next PR. (The grid lanes
    spelling was decided on 2026-12-16, section 9 item 7.)
 4. Slice 2 writes `docs/design/layout-contexts.md` (interface, cache slots,
    dirty integration, rounding, the plug-in points of section 3.8, the "errata we keep" table).
