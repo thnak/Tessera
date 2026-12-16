@@ -59,6 +59,21 @@ static_assert(detail::property_table_sorted(),
 // The id of a registered longhand, or `PropertyId::Count` for anything else (a custom property, a
 // shorthand, an unknown name). Usable at compile time, so a literal at a call site resolves to an
 // integer with no lookup at run time.
+// The enumerator spelling of `id` (`Width`), for callers that spell a typed setter call or a
+// diagnostic (ADR-085 slice 6). Empty for `PropertyId::Count`.
+[[nodiscard]] constexpr std::string_view property_enum_name(PropertyId id) noexcept {
+    switch (id) {
+#define TESSERA_STYLE_PROPERTY(Enumerator, name, initial, inherited)                               \
+    case PropertyId::Enumerator:                                                                   \
+        return #Enumerator;
+#include "tessera/ui/style/property_list.def"
+#undef TESSERA_STYLE_PROPERTY
+    case PropertyId::Count:
+        return {};
+    }
+    return {};
+}
+
 [[nodiscard]] constexpr PropertyId property_id(std::string_view name) noexcept {
     std::size_t low = 0;
     std::size_t high = kPropertyCount;

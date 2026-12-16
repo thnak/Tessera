@@ -103,6 +103,7 @@ void CompiledStyleSheet::add_to_cascade(const StyleNode& node, CascadeTable& cas
     // One implementation of "which rules apply": the inspector reads the same list, so a rule it
     // names is a rule the cascade used.
     cascade.set_typed_tables(typed_tables_);
+    cascade.set_typed_tokens(&typed_tokens_);
     for (const MatchedRule& match : matched_rules(node, containers)) {
         std::uint64_t source_order = match.rule->source_order;
         cascade.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,

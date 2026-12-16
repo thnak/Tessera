@@ -3,6 +3,7 @@
 #pragma once
 
 #include "emit_line_map.hpp"
+#include "inline_style_scope.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/action.hpp"
 #include "tessera/compiler/ir/component.hpp"

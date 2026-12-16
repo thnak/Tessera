@@ -262,14 +262,13 @@ build-time and runtime.
 - Theme tokens are custom properties defined on `:root` or on a theme scope.
 - `@property` registration is parsed and validated (issue #1307): a non-universal `syntax`
   validates and canonically serializes the computed value, supplies `initial-value` as the
-  `var()` fallback, isolates descendants under `inherits: false`, and types animation: numeric
-  and colour types interpolate continuously, a mismatched or non-continuous type is discrete,
-  and `*`/unregistered properties keep the untyped path (section 11 matrix rows).
+  `var()` fallback, isolates descendants under `inherits: false`, and types animation - numeric
+  and colour continuous, mismatch or non-continuous discrete, `*`/unregistered untyped (section 11).
 - The tokens of the active theme are injected as a generated `:root` rule with origin `theme` (section 9.1).
+- Theme token text is parsed to its typed value once when the active theme stylesheet is prepared (ADR-085 slice 6); a declaration whose value is exactly `var(--token)` takes it at computed-value time without reparsing (nested references, relative units and `light-dark()` keep the text fallback), the computed style carries the typed entry beside its text, and `append_sheet` remaps the payloads into the combined sheet's tables.
 - V1 limit: a shorthand whose value contains `var()` is expanded to longhands before substitution
-  (shorthands are expanded when the sheet is prepared), so the token must resolve to a single
-  component value; write the longhands when the token holds several components. `var()` inside a
-  quoted string is a literal string, never a reference.
+  (shorthands are expanded when the sheet is prepared), so the token must resolve to one component
+  value (write the longhands when it holds several); `var()` inside a quoted string stays literal.
 - A reference with no usable value and no fallback follows `unset` semantics and reports
   `TESSERA_CSS_UNRESOLVED_VAR`; every member of a dependency cycle becomes invalid and reports
   `TESSERA_CSS_VAR_CYCLE` (section 15).

@@ -121,10 +121,10 @@
       "measures": "bytes the first set_aria allocates: the 520-byte table plus the rebuilt parts block that now holds the attachments slot (128 bytes: identity and attachments lines); two allocations, so the count is deterministic. 648 on both lanes (520 when the node held everything inline)"
     },
     "inline_style_table_bytes": {
-      "budget": 520,
+      "budget": 816,
       "status": "enforce",
       "unit": "bytes",
-      "measures": "bytes the first set_inline_style allocates (one allocation). 520 on both lanes"
+      "measures": "bytes the first set_inline_style allocates (one allocation): the 16-declaration table plus its owned-typed-text pointer. 816 on both lanes (520 before ADR-085 slice 6 added the typed property id/value to each declaration; one typed declaration keeps its canonical text in the inline string with no second allocation, and the array for further typed declarations is allocated only on the second)"
     },
     "event_binding_table_bytes": {
       "budget": 200,

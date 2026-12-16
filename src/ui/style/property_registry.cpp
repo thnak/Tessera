@@ -8,6 +8,7 @@
 #include "property_list_style.hpp"
 #include "property_mask.hpp"
 #include "property_outline.hpp"
+#include "property_registry_declaration.hpp"
 #include "property_text_decoration.hpp"
 #include "scroll_snap_values.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
@@ -138,10 +139,7 @@ void report_unsupported_values(const Declaration& declaration, std::string_view 
         report_unsupported_interaction_value(property, value, declaration.offset, out);
     }
 }
-Declaration make_declaration(const Declaration& source, std::string property, std::string value) {
-    return Declaration{std::move(property), std::move(value), source.important, source.offset};
-}
-
+using registry_detail::make_declaration;
 } // namespace
 
 PropertyRegistry::PropertyRegistry() {

@@ -2083,6 +2083,20 @@ target_link_libraries(typed_aggregate_tests PRIVATE
 target_compile_features(typed_aggregate_tests PRIVATE cxx_std_23)
 add_test(NAME typed_aggregates COMMAND typed_aggregate_tests)
 
+add_executable(typed_inline_style_tests
+    typed_inline_style_tests.cpp)
+target_link_libraries(typed_inline_style_tests PRIVATE
+    tessera_scene
+    tessera_style)
+target_compile_features(typed_inline_style_tests PRIVATE cxx_std_23)
+add_test(NAME typed_inline_style COMMAND typed_inline_style_tests)
+
+add_executable(typed_theme_token_tests
+    typed_theme_token_tests.cpp)
+target_link_libraries(typed_theme_token_tests PRIVATE tessera_style)
+target_compile_features(typed_theme_token_tests PRIVATE cxx_std_23)
+add_test(NAME typed_theme_tokens COMMAND typed_theme_token_tests)
+
 # The custom properties of a style are one block shared with every descendant that declares none.
 add_executable(style_custom_block_tests
     style_custom_block_tests.cpp)

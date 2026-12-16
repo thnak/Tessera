@@ -6214,7 +6214,9 @@ struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::ComputedV
 struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::TypedTables
 enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::Unit
 enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::ValueTag
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_typed_token_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_typed_value
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::scalar_value_text
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::value_to_text
 
 header include/tessera/ui/style/container_query.hpp
@@ -6478,6 +6480,7 @@ header include/tessera/ui/style/property_id.hpp
 struct include/tessera/ui/style/property_id.hpp tessera::ui::style::PropertyDef
 enum include/tessera/ui/style/property_id.hpp tessera::ui::style::PropertyId
 function include/tessera/ui/style/property_id.hpp tessera::ui::style::detail::property_table_sorted
+function include/tessera/ui/style/property_id.hpp tessera::ui::style::property_enum_name
 function include/tessera/ui/style/property_id.hpp tessera::ui::style::property_id
 function include/tessera/ui/style/property_id.hpp tessera::ui::style::property_name
 constant include/tessera/ui/style/property_id.hpp tessera::ui::style::kPropertyCount
@@ -6778,6 +6781,10 @@ function include/tessera/ui/style/transform.hpp tessera::ui::style::parse_transl
 function include/tessera/ui/style/transform.hpp tessera::ui::style::valid_individual_transform
 constant include/tessera/ui/style/transform.hpp tessera::ui::style::kMaxTransformFunctions
 constant include/tessera/ui/style/transform.hpp tessera::ui::style::kMaxTransformOps
+
+header include/tessera/ui/style/typed_theme_tokens.hpp
+struct include/tessera/ui/style/typed_theme_tokens.hpp tessera::ui::style::TypedThemeToken
+alias include/tessera/ui/style/typed_theme_tokens.hpp tessera::ui::style::TypedThemeTokens
 
 header include/tessera/ui/style/ua_stylesheet.hpp
 function include/tessera/ui/style/ua_stylesheet.hpp tessera::ui::style::ua_prepared_stylesheet

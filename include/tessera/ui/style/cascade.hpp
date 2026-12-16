@@ -11,6 +11,7 @@
 #include "tessera/ui/style/style_defaults.hpp"
 #include "tessera/ui/style/style_environment.hpp"
 #include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/typed_theme_tokens.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -119,16 +120,17 @@ public:
     // The sheet-local keyword/colour tables the typed declarations index (ADR-085 slice 4).
     void set_typed_tables(std::shared_ptr<const TypedTables> tables);
     [[nodiscard]] const std::shared_ptr<const TypedTables>& typed_tables() const noexcept;
-
+    // Typed theme tokens of the sheet (ADR-085 slice 6); null for a hand-built cascade.
+    void set_typed_tokens(const TypedThemeTokens* tokens) noexcept;
+    [[nodiscard]] const TypedThemeTokens* typed_tokens() const noexcept;
     [[nodiscard]] const CascadeDeclaration* winner(std::string_view property) const;
     [[nodiscard]] std::vector<CascadeDeclaration> winners() const;
-    [[nodiscard]] std::size_t size() const {
-        return winners_.size();
-    }
+    [[nodiscard]] std::size_t size() const;
 
 private:
     std::map<std::string, CascadeDeclaration> winners_;
     std::shared_ptr<const TypedTables> typed_tables_;
+    const TypedThemeTokens* typed_tokens_ = nullptr;
 };
 
 class ComputedStyle {
@@ -295,15 +297,11 @@ public:
     void attach_defaults(std::shared_ptr<const StyleDefaults> defaults);
     // The table this style is a delta over, or nullptr for a bare style. The pointer stays valid as
     // long as this style (or any copy sharing its entries) lives.
-    [[nodiscard]] const StyleDefaults* defaults() const noexcept {
-        return properties_ != nullptr ? properties_->defaults.get() : nullptr;
-    }
+    [[nodiscard]] const StyleDefaults* defaults() const noexcept;
     // Two styles that share their entries are equal without comparing them (`equals` takes that
     // shortcut first). `identity` keeps the entries alive, so a holder can recognise the same
     // style without the address being reused.
-    [[nodiscard]] bool same_entries(const ComputedStyle& other) const noexcept {
-        return properties_ == other.properties_;
-    }
+    [[nodiscard]] bool same_entries(const ComputedStyle& other) const noexcept;
     // Equality of the EFFECTIVE style: over the same defaults, equal exactly when the deltas (text
     // and typed) are equal - a handful of entries instead of a ~100-entry merged walk, which cost
     // 45% of a size-change frame in `DiffingStyleProvider` (issue #735). Different defaults fall
@@ -478,7 +476,9 @@ private:
 void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        std::vector<StyleDiagnostic>* diagnostics = nullptr,
                        const StyleEnvironment* environment = nullptr,
-                       const std::vector<PropertyRegistration>* registrations = nullptr);
+                       const std::vector<PropertyRegistration>* registrations = nullptr,
+                       const TypedThemeTokens* theme_tokens = nullptr,
+                       const std::shared_ptr<const TypedTables>* tables = nullptr);
 
 // Computed-value time resolution of `font-size` to `<n>px`: `em` and `%` are relative to the
 // parent's font size, `rem` to the 16px root, `pt` is 4/3 px. Every later `em` (padding, margin,
