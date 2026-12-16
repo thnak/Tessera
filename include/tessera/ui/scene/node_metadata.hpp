@@ -5,7 +5,9 @@
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/event_type.hpp"
+#include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/symbol.hpp"
 
 #include <array>
 #include <cstddef>
@@ -121,19 +123,26 @@ public:
 
     // The `part` attribute (stylesheet-v1 section 6.3, ADR-047 item 3): the names that expose this
     // element to its component host's `::part(name)`.
-    [[nodiscard]] std::string_view part() const {
-        return component_metadata_ ? component_metadata_->part : std::string_view{};
+    // Held as an interned class list (ADR-086): style capture copies the handle, and a generated
+    // component writes a build-time constant. The text overload interns once and is the path of
+    // the interpreter, hot reload and hand-written scenes.
+    [[nodiscard]] std::string_view part() const;
+    [[nodiscard]] style::ClassList part_list() const {
+        return component_metadata_ ? component_metadata_->part : style::ClassList::None;
     }
     Dirty set_part(std::string_view part);
+    Dirty set_part(style::ClassList part);
     Dirty clear_part();
 
     // The component a component instance host was built from (`Button`); empty elsewhere. It types
     // the host for matching, so `::part()` can name it; the caller must mark the whole subtree,
     // because every descendant's rules are re-evaluated against it.
-    [[nodiscard]] std::string_view component_name() const {
-        return component_metadata_ ? component_metadata_->component_name : std::string_view{};
+    [[nodiscard]] std::string_view component_name() const;
+    [[nodiscard]] style::Symbol component_symbol() const {
+        return component_metadata_ ? component_metadata_->component_name : style::Symbol::None;
     }
     Dirty set_component_name(std::string_view component);
+    Dirty set_component_name(style::Symbol component);
     Dirty clear_component_name();
 
     // The text runtime attached to this node, when it is a controlled text field (issue #1273).
@@ -146,7 +155,11 @@ public:
     void set_text_runtime(void* runtime);
 
     [[nodiscard]] std::string_view element_tag() const;
+    [[nodiscard]] style::Symbol element_tag_symbol() const {
+        return component_metadata_ ? component_metadata_->element_tag : style::Symbol::None;
+    }
     Dirty set_element_tag(std::string_view tag);
+    Dirty set_element_tag(style::Symbol tag);
 
     // Stores or replaces one `aria-*` pair. False when the pair cap is reached or the name is
     // empty; the name is truncated to kMaxAriaNameBytes and the value to kMaxAriaValueBytes.
@@ -238,19 +251,21 @@ private:
         std::size_t count = 0;
     };
     // The component-library metadata (`part` names, the component name of a component instance host
-    // and its element tag). All three are static strings of a component source and most nodes carry
-    // none, so they live behind one lazily allocated record: a plain View pays the pointer only,
-    // exactly like the other rare payloads above.
+    // and its element tag). All three are names of a component source (ADR-086: interned, four
+    // bytes each) and most nodes carry none, so they live behind one lazily allocated record: a
+    // plain View pays the pointer only, exactly like the other rare payloads above.
     struct ComponentMetadata {
-        std::string_view part;
-        std::string_view component_name;
-        std::string_view element_tag;
+        style::ClassList part = style::ClassList::None;
+        style::Symbol component_name = style::Symbol::None;
+        style::Symbol element_tag = style::Symbol::None;
         // The generated `TextInputRuntime` whose decoration carries this field's caret
         // (`TextInputRuntime::attach` sets it, issue #1273). Borrowed and typed as `void*` so this
         // header does not depend on the text layer; a node is never a component host and a field
-        // at once today, so it shares this rare record with the three views above.
+        // at once today, so it shares this rare record with the three names above.
         void* text_runtime = nullptr;
     };
+
+    ComponentMetadata& ensure_component_metadata();
 
     std::unique_ptr<AriaTable> aria_;
     std::unique_ptr<InlineStyleTable> inline_style_;

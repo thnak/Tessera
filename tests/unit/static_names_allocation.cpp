@@ -92,23 +92,40 @@ namespace sym {
 inline constexpr style::Symbol card = style::static_symbol("card");
 inline constexpr style::Symbol primary = style::static_symbol("primary");
 inline constexpr style::Symbol on = style::static_symbol("on");
+inline constexpr style::Symbol h1 = style::static_symbol("h1");
+inline constexpr style::Symbol h2 = style::static_symbol("h2");
+inline constexpr style::Symbol Card = style::static_symbol("Card");
+inline constexpr style::Symbol label = style::static_symbol("label");
+inline constexpr style::Symbol icon = style::static_symbol("icon");
 } // namespace sym
 
 namespace cls {
 inline constexpr style::ClassList card = style::static_class_list("card");
 inline constexpr style::ClassList card_on = style::static_class_list("card on");
 inline constexpr style::ClassList card_primary = style::static_class_list("card primary");
+inline constexpr style::ClassList label = style::static_class_list("label");
+inline constexpr style::ClassList label_icon = style::static_class_list("label icon");
 } // namespace cls
 
-inline constexpr std::array<style::StaticSymbolEntry, 3> kSymbols = {
-    {{"card", sym::card}, {"primary", sym::primary}, {"on", sym::on}}};
+inline constexpr std::array<style::StaticSymbolEntry, 8> kSymbols = {{{"card", sym::card},
+                                                                      {"primary", sym::primary},
+                                                                      {"on", sym::on},
+                                                                      {"h1", sym::h1},
+                                                                      {"h2", sym::h2},
+                                                                      {"Card", sym::Card},
+                                                                      {"label", sym::label},
+                                                                      {"icon", sym::icon}}};
 inline constexpr std::array<style::Symbol, 1> kTokensCard = {sym::card};
 inline constexpr std::array<style::Symbol, 2> kTokensCardOn = {sym::card, sym::on};
 inline constexpr std::array<style::Symbol, 2> kTokensCardPrimary = {sym::card, sym::primary};
-inline constexpr std::array<style::StaticClassListEntry, 3> kClasses = {{
+inline constexpr std::array<style::Symbol, 1> kTokensLabel = {sym::label};
+inline constexpr std::array<style::Symbol, 2> kTokensLabelIcon = {sym::label, sym::icon};
+inline constexpr std::array<style::StaticClassListEntry, 5> kClasses = {{
     {"card", cls::card, kTokensCard},
     {"card on", cls::card_on, kTokensCardOn},
     {"card primary", cls::card_primary, kTokensCardPrimary},
+    {"label", cls::label, kTokensLabel},
+    {"label icon", cls::label_icon, kTokensLabelIcon},
 }};
 
 bool names_allocate_nothing() {
@@ -141,6 +158,36 @@ bool names_allocate_nothing() {
         sink += style::class_lists().text(cls::card_on).size();
     }
     const std::size_t after_names = g_allocation_count;
+
+    // The alias tag, the part list and the component name (ADR-086 slice 86a) are handles too: a
+    // node that already carries them flips between build-time values and between the string forms
+    // of known texts without allocating.
+    node.set_element_tag(sym::h1);
+    node.set_part(cls::label);
+    node.set_component_name(sym::Card);
+    const std::size_t before_component = g_allocation_count;
+    for (int i = 0; i < kFlips; ++i) {
+        node.set_element_tag((i & 1) != 0 ? sym::h1 : sym::h2);
+        node.set_part((i & 1) != 0 ? cls::label : cls::label_icon);
+        node.set_component_name(sym::Card);
+        sink += static_cast<std::size_t>(node.element_tag_symbol());
+        sink += static_cast<std::size_t>(node.part_list());
+        sink += static_cast<std::size_t>(node.component_symbol());
+    }
+    for (int i = 0; i < kFlips; ++i) {
+        node.set_element_tag((i & 1) != 0 ? "h1" : "h2");
+        node.set_part((i & 1) != 0 ? "label" : "label icon");
+        node.set_component_name("Card");
+        sink += node.element_tag().size() + node.part().size() + node.component_name().size();
+    }
+    const std::size_t after_component = g_allocation_count;
+    ok = expect(after_component == before_component,
+                "tag, part and component name by handle or known text allocate nothing") &&
+         ok;
+    ok = expect(node.element_tag() == "h1" && node.part() == "label" &&
+                    node.component_name() == "Card",
+                "the node reads the names back as text") &&
+         ok;
 
     ok = expect(after_handles == before, "flipping build-time class handles allocates nothing") &&
          ok;

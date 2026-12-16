@@ -17,9 +17,25 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of FieldLabel (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace demo::gen::static_names_FieldLabel {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"field-label">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"field-label", tessera::ui::style::kSymbol<"field-label">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
+    {"field-label", tessera::ui::style::kClassList<"field-label">, kTokens0},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace demo::gen::static_names_FieldLabel
 
 namespace demo {
   namespace gen {
@@ -140,7 +156,7 @@ namespace demo {
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7019917356851770739ull + node_id_base_));
       node_2->set_element_kind("Text");
       meta_2_class_node_ = node_2.get();
-      node_2->set_part("field-label");
+      node_2->set_part(tessera::ui::style::kClassList<"field-label">);
       this->text_node_2_ = node_2.get();
       node_1->add_child(std::move(node_2));
       apply_state();

@@ -34,6 +34,15 @@ inline std::string_view NodeMetadataApi::class_name() const {
 inline std::string_view NodeMetadataApi::part() const {
     return node().peek<NodeMetadata>().part();
 }
+inline style::ClassList NodeMetadataApi::part_list() const {
+    return node().peek<NodeMetadata>().part_list();
+}
+inline style::Symbol NodeMetadataApi::component_symbol() const {
+    return node().peek<NodeMetadata>().component_symbol();
+}
+inline style::Symbol NodeMetadataApi::element_tag_symbol() const {
+    return node().peek<NodeMetadata>().element_tag_symbol();
+}
 inline std::string_view NodeMetadataApi::component_name() const {
     return node().peek<NodeMetadata>().component_name();
 }

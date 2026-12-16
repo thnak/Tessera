@@ -17,9 +17,25 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of FieldStatus (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace demo::gen::static_names_FieldStatus {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"field-status">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"field-status", tessera::ui::style::kSymbol<"field-status">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
+    {"field-status", tessera::ui::style::kClassList<"field-status">, kTokens0},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace demo::gen::static_names_FieldStatus
 
 namespace demo {
   namespace gen {
@@ -230,14 +246,14 @@ namespace demo {
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1499705417079370277ull + node_id_base_));
       node_2->set_element_kind("Text");
       meta_2_class_node_ = node_2.get();
-      node_2->set_part("field-status");
+      node_2->set_part(tessera::ui::style::kClassList<"field-status">);
       this->text_node_2_ = node_2.get();
       this->branch_2_owned_ = std::move(node_2);
       // node::3
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4467992712218888345ull + node_id_base_));
       node_3->set_element_kind("Text");
       meta_3_class_node_ = node_3.get();
-      node_3->set_part("field-status");
+      node_3->set_part(tessera::ui::style::kClassList<"field-status">);
       this->text_node_3_ = node_3.get();
       this->branch_3_owned_ = std::move(node_3);
       apply_state();

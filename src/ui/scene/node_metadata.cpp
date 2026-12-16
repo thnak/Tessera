@@ -308,9 +308,16 @@ void NodeMetadataApi::clear_class_name() {
 }
 
 void NodeMetadataApi::set_part(std::string_view part) {
+    set_part(style::class_lists().intern(bounded_view(part, kMaxMetadataBytes)));
+}
+
+void NodeMetadataApi::set_part(style::ClassList part) {
     Node& self = node();
-    if (bounded_view(part, kMaxMetadataBytes).empty()) {
+    if (part == style::ClassList::None) {
         clear_part();
+        return;
+    }
+    if (self.peek<NodeMetadata>().part_list() == part) {
         return;
     }
     self.mark_dirty(self.slot<NodeMetadata>().set_part(part));
@@ -324,16 +331,24 @@ void NodeMetadataApi::clear_part() {
 }
 
 void NodeMetadataApi::set_element_tag(std::string_view tag) {
+    set_element_tag(style::symbols().intern(bounded_view(tag, kMaxMetadataBytes)));
+}
+
+void NodeMetadataApi::set_element_tag(style::Symbol tag) {
     Node& self = node();
-    if (self.peek<NodeMetadata>().element_tag() == bounded_view(tag, kMaxMetadataBytes)) {
+    if (self.peek<NodeMetadata>().element_tag_symbol() == tag) {
         return;
     }
     self.mark_dirty(self.slot<NodeMetadata>().set_element_tag(tag));
 }
 
 void NodeMetadataApi::set_component_name(std::string_view component) {
+    set_component_name(style::symbols().intern(bounded_view(component, kMaxMetadataBytes)));
+}
+
+void NodeMetadataApi::set_component_name(style::Symbol component) {
     Node& self = node();
-    if (bounded_view(component, kMaxMetadataBytes).empty()) {
+    if (component == style::Symbol::None) {
         clear_component_name();
         return;
     }

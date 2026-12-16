@@ -16,18 +16,20 @@
 namespace tessera::compiler::codegen::internal {
 
 struct StaticNames {
-    // Literal class attribute values, spelled as written, sorted and unique.
+    // Literal class attribute values and `part` lists, spelled as written, sorted and unique.
     std::vector<std::string> class_lists;
     // Literal element ids, sorted and unique.
     std::vector<std::string> ids;
+    // Literal alias tags (`tag`), sorted and unique.
+    std::vector<std::string> tags;
 
     [[nodiscard]] bool empty() const {
-        return class_lists.empty() && ids.empty();
+        return class_lists.empty() && ids.empty() && tags.empty();
     }
 };
 
-// The literal `className` and `id` values of the element nodes of `component` that the emitter
-// writes as constants. The same rule decides both sides: `static_class_text`.
+// The literal `className`, `part`, `id` and `tag` values of the element nodes of `component` that
+// the emitter writes as constants. The same rule decides both sides: `static_class_text`.
 [[nodiscard]] StaticNames collect_static_names(const ir::Component& component);
 
 // True when `text` is written as a build-time handle: non-blank and within the node's metadata cap

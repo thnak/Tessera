@@ -16,75 +16,90 @@
 namespace tessera::ui {
 namespace {
 
-// Element metadata is borrowed (docs/design/scene-graph.md section 5), so a cap only shortens the
-// view; it never copies or allocates.
+// The text overloads cap the name before interning it, so a longer value keeps the shortened name
+// it always had.
 std::string_view bounded_view(std::string_view text, std::size_t max_bytes) {
     return text.substr(0, std::min(text.size(), max_bytes));
 }
 
 } // namespace
 
-Dirty NodeMetadata::set_part(std::string_view part) {
-    const std::string_view next = bounded_view(part, kMaxMetadataBytes);
-    if (next.empty()) {
-        return clear_part();
-    }
-    if (component_metadata_ && component_metadata_->part == next) {
-        return Dirty::Clean;
-    }
+NodeMetadata::ComponentMetadata& NodeMetadata::ensure_component_metadata() {
     if (!component_metadata_) {
         component_metadata_ = std::make_unique<ComponentMetadata>();
     }
-    component_metadata_->part = next;
+    return *component_metadata_;
+}
+
+std::string_view NodeMetadata::part() const {
+    return style::class_lists().text(part_list());
+}
+
+std::string_view NodeMetadata::component_name() const {
+    return style::symbols().name(component_symbol());
+}
+
+std::string_view NodeMetadata::element_tag() const {
+    return style::symbols().name(element_tag_symbol());
+}
+
+Dirty NodeMetadata::set_part(std::string_view part) {
+    return set_part(style::class_lists().intern(bounded_view(part, kMaxMetadataBytes)));
+}
+
+Dirty NodeMetadata::set_part(style::ClassList part) {
+    if (part == style::ClassList::None) {
+        return clear_part();
+    }
+    if (part_list() == part) {
+        return Dirty::Clean;
+    }
+    ensure_component_metadata().part = part;
     // `part` is a selector input for the host's `::part()` rules.
     return Dirty::Style;
 }
 
 Dirty NodeMetadata::clear_part() {
-    if (!component_metadata_ || component_metadata_->part.empty()) {
+    if (part_list() == style::ClassList::None) {
         return Dirty::Clean;
     }
-    component_metadata_->part = {};
+    component_metadata_->part = style::ClassList::None;
     return Dirty::Style;
 }
 
-std::string_view NodeMetadata::element_tag() const {
-    return component_metadata_ ? component_metadata_->element_tag : std::string_view{};
+Dirty NodeMetadata::set_element_tag(std::string_view tag) {
+    return set_element_tag(style::symbols().intern(bounded_view(tag, kMaxMetadataBytes)));
 }
 
-Dirty NodeMetadata::set_element_tag(std::string_view tag) {
-    const std::string_view next = bounded_view(tag, kMaxMetadataBytes);
-    if (element_tag() == next) {
+Dirty NodeMetadata::set_element_tag(style::Symbol tag) {
+    if (element_tag_symbol() == tag) {
         return Dirty::Clean;
     }
-    if (!component_metadata_) {
-        component_metadata_ = std::make_unique<ComponentMetadata>();
-    }
-    component_metadata_->element_tag = next;
+    ensure_component_metadata().element_tag = tag;
     return Dirty::Style;
 }
 
 Dirty NodeMetadata::set_component_name(std::string_view component) {
-    const std::string_view next = bounded_view(component, kMaxMetadataBytes);
-    if (next.empty()) {
+    return set_component_name(style::symbols().intern(bounded_view(component, kMaxMetadataBytes)));
+}
+
+Dirty NodeMetadata::set_component_name(style::Symbol component) {
+    if (component == style::Symbol::None) {
         return clear_component_name();
     }
-    if (component_metadata_ && component_metadata_->component_name == next) {
+    if (component_symbol() == component) {
         return Dirty::Clean;
     }
-    if (!component_metadata_) {
-        component_metadata_ = std::make_unique<ComponentMetadata>();
-    }
-    component_metadata_->component_name = next;
+    ensure_component_metadata().component_name = component;
     // Types the host for matching, so every `::part()` rule of the subtree re-resolves.
     return Dirty::Style;
 }
 
 Dirty NodeMetadata::clear_component_name() {
-    if (!component_metadata_ || component_metadata_->component_name.empty()) {
+    if (component_symbol() == style::Symbol::None) {
         return Dirty::Clean;
     }
-    component_metadata_->component_name = {};
+    component_metadata_->component_name = style::Symbol::None;
     return Dirty::Style;
 }
 
@@ -101,8 +116,9 @@ void NodeMetadata::set_text_runtime(void* runtime) {
     component_metadata_->text_runtime = runtime;
     // A component record left empty by a cleared runtime is dropped, so the node returns to paying
     // only `parts_` for a field that detached.
-    if (component_metadata_->part.empty() && component_metadata_->component_name.empty() &&
-        component_metadata_->element_tag.empty() && runtime == nullptr) {
+    if (component_metadata_->part == style::ClassList::None &&
+        component_metadata_->component_name == style::Symbol::None &&
+        component_metadata_->element_tag == style::Symbol::None && runtime == nullptr) {
         component_metadata_.reset();
     }
 }
