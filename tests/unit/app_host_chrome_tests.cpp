@@ -17,6 +17,7 @@
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 
 #include <memory>
@@ -156,6 +157,29 @@ int main() {
                "a click reaches the host command handler with the control's kind");
         expect(chrome->control(CaptionRegionKind::Drag) == nullptr,
                "only the three window controls are nodes");
+    }
+
+    // ADR-085 slice 7a: scalar geometry is stored typed (no text authored), while the readable
+    // name and canonical text stay what the text path produced.
+    {
+        const Node& close = *chrome->control(CaptionRegionKind::Close);
+        bool typed_width = false;
+        for (const auto& declaration : close.inline_style()) {
+            if (declaration.name == "width") {
+                typed_width = declaration.property == ui::style::PropertyId::Width &&
+                              declaration.typed.tag == ui::style::ValueTag::Length &&
+                              declaration.typed.as_float() == 46.0F && declaration.value == "46px";
+            }
+        }
+        expect(typed_width, "a window control's width is a typed 46px declaration");
+        expect(inline_value(close, "flex-shrink") == "0", "flex-shrink keeps its canonical text");
+        expect(inline_value(chrome->bar(), "height") == "32px", "the bar height reads 32px");
+        expect(inline_value(root, "width") == "400px" && inline_value(root, "height") == "200px",
+               "the host root size is typed and reads back as px text");
+        host.resize(320.0F, 240.0F, 1.0F);
+        expect(inline_value(root, "width") == "320px" && inline_value(root, "height") == "240px",
+               "a resize rewrites the typed root size");
+        host.resize(400.0F, 200.0F, 1.0F);
     }
 
     // Window state follows the metrics: maximize <-> restore glyph and label, hot control, focus.
