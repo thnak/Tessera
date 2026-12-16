@@ -2,6 +2,7 @@
 
 - Status: Accepted (2026-11-12, owner; revised the same day with the owner decisions below)
 - Date: 2026-11-12
+- Amended by: [ADR-142](../ADR-142-process-platform-layer.md) (2026-12-16): answer 3 (one loop and one device) is completed by a process-level platform layer that owns the loop; a window-less app is the same loop with zero windows.
 - File name: this decision is a folder, `decisions/ADR-050/README.md` plus the linked parts;
   the former single file `ADR-050-opt-in-app-framework-layer.md` reached the 600-line hard
   limit. The slug is unchanged, so `ADR-050-opt-in-app-framework-layer` still names this ADR;

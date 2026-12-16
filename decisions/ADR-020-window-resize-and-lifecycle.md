@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-11-07
+- Amended by: [ADR-142](ADR-142-process-platform-layer.md) (2026-12-16): the OS event pump, the idle wait, the wake and the display/appearance queries move from the window to a process-level platform layer; the window-level event taxonomy is unchanged.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing), [ADR-019](ADR-019-power-aware-runtime.md) (power-aware runtime defaults), [ADR-021](ADR-021-async-runtime.md) (async runtime)
 
 ## Context

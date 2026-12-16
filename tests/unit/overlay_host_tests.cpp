@@ -213,7 +213,7 @@ void test_first_focus_policy() {
     OverlaySpec popup = spec("listbox", OverlayLayer::Overlay, 139);
     popup.focus = tessera::ui::OverlayFocus::First;
     popup.first_focusable_id = kScope;
-    popup.mount = [kScope, kRowA, kRowB](Node& content) {
+    popup.mount = [kScope](Node& content) {
         Node& scope = content.add_child(std::make_unique<Node>(kScope));
         scope.set_element_kind("View");
         box(scope, kRowA, true);
@@ -237,7 +237,7 @@ void test_first_focus_policy() {
     OverlaySpec pending = spec("listbox2", OverlayLayer::Overlay, 149);
     pending.focus = tessera::ui::OverlayFocus::First;
     pending.first_focusable_id = kScope;
-    pending.mount = [kScope, kRowA, kRowB](Node& content) {
+    pending.mount = [kScope](Node& content) {
         Node& scope = content.add_child(std::make_unique<Node>(kScope));
         scope.set_element_kind("View");
         box(scope, kRowA, true);
