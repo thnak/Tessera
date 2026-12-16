@@ -578,7 +578,8 @@ Costs and risks:
 1. Merge this ADR; add the row to the decisions index (done in this PR); the farm coordinator
    applies the freeze (section 8).
 2. Slice 1 (parity corpus and baselines) is the first implementation PR and is independent of any
-   engine file.
+   engine file. It landed as a test-only corpus; see
+   [`layout-parity-corpus.md`](../docs/design/layout-parity-corpus.md).
 3. The integration-branch reading (item 5) is confirmed by the owner (2026-12-16): slices 2-7 on one long-lived branch merged once; Yoga removal is the next PR. (The grid lanes
    spelling was decided on 2026-12-16, section 9 item 7.)
 4. Slice 2 writes `docs/design/layout-contexts.md` (interface, cache slots,
