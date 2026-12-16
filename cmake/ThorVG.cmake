@@ -121,7 +121,7 @@ function(tessera_add_thorvg)
     # Third-party sources are not held to this project's warning policy; Tessera code keeps
     # -Werror.
     if (MSVC)
-        target_compile_options(tessera_thorvg PRIVATE /W0)
+        tessera_vendored_quiet(tessera_thorvg)
     else()
         target_compile_options(tessera_thorvg PRIVATE -w)
     endif()
