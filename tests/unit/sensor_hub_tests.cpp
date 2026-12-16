@@ -49,9 +49,12 @@ struct LatestProbe {
 // The fixture: a hub over the fake, with the clock, queue and scheduler the test drives by hand.
 struct Stack {
     runtime::ManualClock clock;
-    runtime::CompletionQueue completions;
     ui::UpdateScheduler scheduler;
     appfw::FakeSensorBackend backend{clock};
+    // After the scheduler and back end: a queued drain holds the hub impl alive
+    // (sensor_hub_sink.hpp), and the impl's observables detach from the scheduler when it finally
+    // dies, so the queue has to be destroyed first.
+    runtime::CompletionQueue completions;
     appfw::SensorBackendHub hub{backend, completions, scheduler};
 
     void flush() {
@@ -271,9 +274,9 @@ void suspended_pauses_and_resume_restarts_only_subscribed_kinds() {
 void permission_gate_refuses_geolocation_without_a_backend_call() {
     note_case("hub permission: a denied Location refuses geolocation before any back-end call");
     runtime::ManualClock clock;
-    runtime::CompletionQueue completions;
     ui::UpdateScheduler scheduler;
     appfw::FakeSensorBackend backend{clock};
+    runtime::CompletionQueue completions; // destroyed first: see Stack
     appfw::FakePermissionBackend permission_backend{completions, clock};
     appfw::PermissionService permissions(
         appfw::PermissionConfig{.declared = appfw::permission_mask(appfw::Permission::Location)},
