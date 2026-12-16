@@ -56,9 +56,9 @@ struct ViewTransitionFramePlan {
 };
 
 // Reads the controller's pseudo tree (CSS px) into a device-pixel compose plan. Pure.
-ViewTransitionFramePlan plan_view_transition_frame(
-    const animation::ViewTransitionController& controller,
-    const rendering::gpu::ViewTransitionImages& images, float dpi_scale);
+ViewTransitionFramePlan
+plan_view_transition_frame(const animation::ViewTransitionController& controller,
+                           const rendering::gpu::ViewTransitionImages& images, float dpi_scale);
 
 // Records step 1 when the plan asks for it. A capture that cannot run ends the transition with
 // `Capture` (the new UI is drawn directly) and returns false.

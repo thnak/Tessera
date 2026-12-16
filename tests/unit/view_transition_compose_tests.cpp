@@ -37,8 +37,9 @@ struct Rig {
                 gpu::OffscreenTargetPoolConfig{4, pool_bytes, 0}, gpu::GlassLimits{}),
           images(glass.pool()),
           compositor(glass, images),
-          frame_target(device->create_render_target(
-              rhi::RenderTargetDesc{rhi::Extent2D{kW, kH}, kFormat})) {}
+          frame_target(
+              device->create_render_target(rhi::RenderTargetDesc{rhi::Extent2D{kW, kH}, kFormat})) {
+    }
 
     void begin_frame(std::uint64_t index) {
         frame = index;
@@ -135,8 +136,8 @@ bool check_capture_copies_the_presented_frame_into_a() {
 bool check_capture_refuses_a_mismatched_or_missing_image() {
     Rig rig;
     rig.begin_frame(1);
-    auto other = rig.device->create_render_target(
-        rhi::RenderTargetDesc{rhi::Extent2D{kW / 2, kH}, kFormat});
+    auto other =
+        rig.device->create_render_target(rhi::RenderTargetDesc{rhi::Extent2D{kW / 2, kH}, kFormat});
     const bool no_images = !rig.compositor.capture_old(*rig.commands, *rig.frame_target);
     (void)rig.images.acquire(rhi::Extent2D{kW, kH});
     const bool wrong_size = !rig.compositor.capture_old(*rig.commands, *other);
@@ -177,8 +178,7 @@ bool check_crossfade_draws_an_opaque_base_then_the_new_image() {
            expect(stats.draw_records[0].scissor.width == kW &&
                       stats.draw_records[1].scissor.width == kW,
                   "both cover the window") &&
-           expect(rig.compositor.layer_draws() == 2 && rig.compositor.composes() == 1,
-                  "counters");
+           expect(rig.compositor.layer_draws() == 2 && rig.compositor.composes() == 1, "counters");
 }
 
 bool check_wipe_cuts_the_new_image_by_its_inset() {
@@ -241,8 +241,8 @@ bool check_circle_clip_and_size_mismatch_record_nothing() {
     circle.new_layer.circle_clip = true;
     const auto unsupported = rig.compositor.compose(rig.frame_context(), circle);
 
-    auto small = rig.device->create_render_target(
-        rhi::RenderTargetDesc{rhi::Extent2D{kW / 2, kH}, kFormat});
+    auto small =
+        rig.device->create_render_target(rhi::RenderTargetDesc{rhi::Extent2D{kW / 2, kH}, kFormat});
     auto ctx = rig.frame_context();
     ctx.target = small.get();
     const auto mismatch = rig.compositor.compose(ctx, {});

@@ -53,7 +53,8 @@ enum class ViewTransitionComposeStatus : std::uint8_t {
 //
 // One transition frame is, in order:
 //   1. capture_old()      first composed frame only: copy the last presented frame into A, while
-//                         the frame target still holds it (before any pass of this frame clears it);
+//                         the frame target still holds it (before any pass of this frame clears
+//                         it);
 //   2. begin_new_image()  the caller renders the new UI into B with its usual passes;
 //   3. compose()          the frame pass over the window target is broken and compose() draws A and
 //                         B through the effect, reopening the pass through the frame's seam.

@@ -42,12 +42,11 @@ struct Rig {
           compositor(glass, images),
           textures(images),
           controller(&textures),
-          frame_target(device->create_render_target(
-              rhi::RenderTargetDesc{rhi::Extent2D{kW, kH}, kFormat})),
+          frame_target(
+              device->create_render_target(rhi::RenderTargetDesc{rhi::Extent2D{kW, kH}, kFormat})),
           reporter(&logger) {
-        logger.set_config(tessera::diagnostics::LogConfig{tessera::diagnostics::LogLevel::Debug,
-                                                          tessera::diagnostics::all_categories(),
-                                                          true});
+        logger.set_config(tessera::diagnostics::LogConfig{
+            tessera::diagnostics::LogLevel::Debug, tessera::diagnostics::all_categories(), true});
         logger.add_sink(sink);
         ViewTransitionEnvironment env;
         env.width = static_cast<float>(kW);
@@ -160,8 +159,8 @@ bool check_full_lifecycle_then_zero_work() {
     rig.tick(0.1); // progress 1: the last composed frame
     const std::uint32_t frames_at_end = rig.frames;
     const auto done = rig.tick(0.11);
-    const bool finished = handle.finished.resolved() &&
-                          handle.finished.reason() == ViewTransitionSkipReason::None;
+    const bool finished =
+        handle.finished.resolved() && handle.finished.reason() == ViewTransitionSkipReason::None;
     rig.tick(0.2);
     rig.tick(0.3);
     return expect(done.kind == ViewTransitionFrameKind::Idle, "Finished asks for no frame") &&
@@ -169,9 +168,8 @@ bool check_full_lifecycle_then_zero_work() {
            expect(!rig.images.held(), "images released at Finished") &&
            expect(rig.frames == frames_at_end,
                   "zero presents and zero submissions after Finished") &&
-           expect(rig.sink.records().size() == 1 &&
-                      rig.sink.records()[0].message.find(
-                          ViewTransitionReporter::kFinishedCode) == 0,
+           expect(rig.sink.records().size() == 1 && rig.sink.records()[0].message.find(
+                                                        ViewTransitionReporter::kFinishedCode) == 0,
                   "one finished record");
 }
 
@@ -270,8 +268,8 @@ bool check_resize_dpi_and_hide_skip_and_redraw_directly() {
 
 bool check_capture_failure_ends_with_the_capture_reason() {
     Rig rig;
-    auto other = rig.device->create_render_target(
-        rhi::RenderTargetDesc{rhi::Extent2D{kW / 2, kH}, kFormat});
+    auto other =
+        rig.device->create_render_target(rhi::RenderTargetDesc{rhi::Extent2D{kW / 2, kH}, kFormat});
     rig.frame_target = std::move(other); // the presented frame no longer matches the images
     auto handle = rig.controller.start([] {}, rig.spec());
     rig.tick(0.0);

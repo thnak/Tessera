@@ -32,9 +32,9 @@ ViewTransitionLayer to_layer(const ViewTransitionImageStyle& style, float scale)
 
 } // namespace
 
-ViewTransitionFramePlan plan_view_transition_frame(
-    const animation::ViewTransitionController& controller,
-    const rendering::gpu::ViewTransitionImages& images, float dpi_scale) {
+ViewTransitionFramePlan
+plan_view_transition_frame(const animation::ViewTransitionController& controller,
+                           const rendering::gpu::ViewTransitionImages& images, float dpi_scale) {
     ViewTransitionFramePlan plan;
     if (controller.state() != animation::ViewTransitionState::Composing) {
         if (controller.full_damage()) {
@@ -110,12 +110,13 @@ bool ViewTransitionReporter::observe(const animation::ViewTransitionController& 
     }
     std::string message;
     if (skipped) {
-        message = std::string(kSkippedCode) + " reason=" +
-                  std::string(animation::view_transition_skip_reason_name(reason)) +
+        message = std::string(kSkippedCode) +
+                  " reason=" + std::string(animation::view_transition_skip_reason_name(reason)) +
                   " bytes=" + std::to_string(bytes) + " limit=" + std::to_string(limit);
     } else {
-        message = std::string(kFinishedCode) + " frames=" +
-                  std::to_string(controller.composed_frames()) + " bytes=" + std::to_string(bytes);
+        message = std::string(kFinishedCode) +
+                  " frames=" + std::to_string(controller.composed_frames()) +
+                  " bytes=" + std::to_string(bytes);
     }
     diagnostics::LogRecord record;
     record.level = loud ? diagnostics::LogLevel::Warn : diagnostics::LogLevel::Debug;
