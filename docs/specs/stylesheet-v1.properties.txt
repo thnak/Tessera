@@ -250,6 +250,9 @@ longhand animation-direction animations
 longhand animation-fill-mode animations
 longhand animation-play-state animations
 longhand animation-timeline animations
+# `layout-animation` (ADR-139, element-transitions-v1.md section 3.7): a mode selector for the
+# layout-driven slide, listed with the animation properties it feeds.
+longhand layout-animation animations
 external animation animations
 
 # Interaction: the three inherited input properties.

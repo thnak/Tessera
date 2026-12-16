@@ -590,6 +590,13 @@ tessera_add_test_executable(app_capture_animation_tests TEST app_capture_animati
     SOURCES app_capture_animation_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# Position (FLIP) `layout-animation` through the production host frame (ADR-139, issue #1809
+# slice 1): removal and keyed-reorder slides, retarget on interruption, the final layout at the
+# commit, reduced motion and resize landing at once. ManualClock, no GPU.
+tessera_add_test_executable(layout_animation_position_tests TEST layout_animation_position
+    SOURCES layout_animation_position_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 # Embedded theme asset registration (issue #81, ADR-048): the host loads the generated blob, injects
 # only the active theme's tokens, switches themes and rejects a corrupt blob without losing the
 # current theme. Painting goes through a deterministic CPU sink; no GPU, font or wall clock.

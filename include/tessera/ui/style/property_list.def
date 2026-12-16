@@ -157,6 +157,10 @@ TESSERA_STYLE_PROPERTY(InsetInlineStart, "inset-inline-start", "", false)
 TESSERA_STYLE_PROPERTY(JustifyContent, "justify-content", "normal", false)
 TESSERA_STYLE_PROPERTY(JustifyItems, "justify-items", "legacy", false)
 TESSERA_STYLE_PROPERTY(JustifySelf, "justify-self", "auto", false)
+// Element transitions (ADR-139, element-transitions-v1.md section 3.7): what a node animates when
+// layout moves or resizes it. `position` acts (paint-only FLIP, frame/layout_motion.cpp); `size`
+// and `all` are stored, and only their position half acts yet.
+TESSERA_STYLE_PROPERTY(LayoutAnimation, "layout-animation", "none", false)
 TESSERA_STYLE_PROPERTY(Left, "left", "auto", false)
 TESSERA_STYLE_PROPERTY(LetterSpacing, "letter-spacing", "normal", true)
 // Not inherited (CSS): the box that holds the text clamps it (docs/design/text-line-flow.md).

@@ -139,6 +139,10 @@ struct AppHost::Impl {
     // of a newly exiting subtree. Split out of host.cpp, which is at its line budget.
     void configure_presence(ui::UpdateScheduler* scheduler);
     void settle_presence(HostFrame& frame);
+    // Position (FLIP) layout animation (element-transitions-v1.md section 3.7): after the frame's
+    // final layout round, a node with `layout-animation: position` whose origin moved slides from
+    // where it was drawn. A frame that ran no restyle/layout round skips it (host_presence.cpp).
+    void observe_layout_motion();
     void focus_out_of_exiting();
     // The settle loop's relayout hook: everything `restyle_and_layout` does, plus the publish.
     static void settle_relayout(void* context);
@@ -316,6 +320,7 @@ struct AppHost::Impl {
     // not rebuild it; the dormancy walk prunes only on exact sets.
     bool last_restyle_incremental = false;
     std::uint64_t restyle_count = 0;         // restyle rounds run
+    std::uint64_t motion_restyle_seen = 0;   // the count at the last layout motion pass
     std::uint64_t dormancy_restyle_seen = 0; // the count at the last dormancy pass
     void step_scroll(double dt);
     // The OS appearance snapshot in force (issue #187) and the media context it produces. The

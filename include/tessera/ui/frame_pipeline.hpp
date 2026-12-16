@@ -9,6 +9,7 @@
 #include "tessera/ui/animation/style_bridge.hpp"
 #include "tessera/ui/frame/frame_scroll_timeline.hpp"
 #include "tessera/ui/frame/frame_view_timeline.hpp"
+#include "tessera/ui/frame/layout_motion.hpp"
 #include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
@@ -161,6 +162,17 @@ public:
     // new entries at zero elapsed time and marks their targets paint-dirty; a no-op when the last
     // `sync_style` started nothing or interpolation is off. Call before `finish_frame`.
     void sample_started_animations(Node& root);
+
+    // Position (FLIP) layout animation (element-transitions-v1.md section 3.7): call once per
+    // frame after the final layout round and before `finish_frame`. A node with
+    // `layout-animation: position | all` whose layout origin moved starts a paint-only slide
+    // from where it was drawn; the first sample is taken at once so the frame that applies the
+    // layout paints the old position, not a one-frame jump. Returns the slides started. `animate`
+    // false (reduced motion, skipped animations) lands the layout at once. It never marks layout.
+    std::size_t observe_layout_motion(Node& root, paint::StyleProvider& styles, bool animate);
+    [[nodiscard]] LayoutMotion& layout_motion() {
+        return layout_motion_;
+    }
 
     FrameRender finish_frame(Node& root);
 
@@ -359,6 +371,9 @@ public:
 
 private:
     FrameTick tick_impl(Node& root, double dt, double alpha, bool interpolate);
+    // Samples the animations that just started at zero elapsed time and paints them there (the
+    // body of `sample_started_animations`, shared with the layout motion observer).
+    void sample_zero_time(Node& root);
     // Syncs the root-scroller timelines from the scene root's metrics (issue #1721 slice 2)
     // before the animation tick derives elapsed times from them. Floats only; resolves the
     // scroller once via the scroll registry, never a per-entry scene walk.
@@ -384,6 +399,7 @@ private:
     // registration, and registration order is tick order.
     std::vector<frame::TickHost*> tick_hosts_;
     animation::SpringRuntime springs_;
+    LayoutMotion layout_motion_;
     // Root-scroller timelines (issue #1721 slice 2; lifetime proof in the producer header).
     RootScrollTimelines root_timelines_;
     // Per-node view timelines (issue #1721 slice 3; lifetime proof in frame_view_timeline.hpp):

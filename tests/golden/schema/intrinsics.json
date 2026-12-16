@@ -5536,6 +5536,11 @@
       "name": "content-visibility"
     },
     {
+      "kind": "keyword",
+      "name": "layout-animation",
+      "note": "none, position, size or all"
+    },
+    {
       "kind": "list",
       "name": "contain-intrinsic-size",
       "note": "none, or one or two lengths (auto before them)"

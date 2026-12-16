@@ -107,7 +107,13 @@ and `tick_presence`/per-item ticks; keyed lists keep `Exiting_<n>` rows in `list
 `NodePresence` gates hit testing, focus, accessibility, automation (`presence: "exiting"`) and
 `layout="pop"` flow membership; `AppHost` settles presence after style. Proof:
 `tests/golden/codegen/Presence.g.hpp`, `tests/unit/codegen_presence_tests.cpp`,
-`tests/unit/codegen_presence_runtime_tests.cpp`. Section 3.7 layout animation is tracked by #1809.
+`tests/unit/codegen_presence_runtime_tests.cpp`. Section 3.7 layout animation is tracked by #1809; its position (FLIP) half is implemented (`LayoutMotion` in
+`src/ui/frame/layout_motion.cpp`, host glue in `host_presence.cpp`, proof
+`tests/unit/layout_animation_position_tests.cpp`) and the bounded size relayout is not. Slice-1
+choices: the move lasts 200 ms (no motion-token table yet), a node with its own `transform` lands at
+once, `snap_next()` is the one seam for resize, DPI, fold and view-transition updates (wired for
+resize and fold; the view-transition update and hidden window do not call it yet), and the property is
+read from stylesheet rules only.
 
 ### 3.3 Styling states
 
