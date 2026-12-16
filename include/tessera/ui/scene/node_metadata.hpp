@@ -167,9 +167,13 @@ public:
     // Typed inline writes (ADR-085 slice 6). The scalar overload stores `value` directly (no parse;
     // the generated static-literal path); the text overload parses once at the call and stores the
     // typed scalar result, falling back to the text declaration for table-backed values. Both
-    // derive the canonical text and keep `name`/`value` readable through `inline_style()`.
+    // derive the canonical text and keep `name`/`value` readable through `inline_style()`. They are
+    // implemented in `tessera_style` (`inline_style_setters.cpp`); `tessera_style` links this
+    // library, not the other way round, so the storage primitive below is public only for that TU.
     StyleWrite set_inline_style(style::PropertyId property, style::ComputedValue value);
     StyleWrite set_inline_style(style::PropertyId property, std::string_view value);
+    StyleWrite set_inline_style_impl(std::string_view name, std::string_view value,
+                                     style::PropertyId property, style::ComputedValue typed);
     // Drops one declaration; true when it existed. Declarations borrow their text, so an owner of
     // that text removes them before the text dies.
     bool remove_inline_style(std::string_view name);
@@ -226,8 +230,6 @@ private:
         std::array<std::string, kMaxInlineStyleDeclarations> owned_values{};
         std::size_t count = 0;
     };
-    StyleWrite set_inline_style_impl(std::string_view name, std::string_view value,
-                                     style::PropertyId property, style::ComputedValue typed);
     struct BindingTable {
         std::array<EventBinding, kMaxEventBindings> items{};
         std::size_t count = 0;
