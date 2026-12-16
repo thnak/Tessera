@@ -226,6 +226,22 @@ TextShadowList parse_text_shadows(const style::ComputedStyle& style,
 TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
                                            const rhi::Color& current_color) {
     TextShadowList list;
+    if (const auto* aggregate = style.aggregate(style::PropertyId::TextShadow)) {
+        if (const auto* typed = std::get_if<style::TextShadowListValue>(aggregate)) {
+            for (std::size_t i = 0; i < typed->count && i < kMaxTextShadows; ++i) {
+                const style::TextShadowValue& value = typed->items[i];
+                TextShadow shadow;
+                shadow.offset_x = value.offset_x;
+                shadow.offset_y = value.offset_y;
+                shadow.blur = value.blur;
+                shadow.color = value.current_color ? current_color
+                                                   : rhi::Color{value.color.r, value.color.g,
+                                                                value.color.b, value.color.a};
+                list.items[list.count++] = shadow;
+            }
+            return list;
+        }
+    }
     if (!parsed_paint_style(style).has_text_shadow) {
         return list;
     }

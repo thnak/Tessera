@@ -25,6 +25,10 @@ public:
         for (std::uint32_t i = 0; i < prepared.typed_tables.colors.size(); ++i) {
             (void)tables_.colors.intern(prepared.typed_tables.colors.at(i));
         }
+        for (std::uint32_t i = 0; i < prepared.typed_tables.aggregates.size(); ++i) {
+            const AggregateTable::Entry& entry = prepared.typed_tables.aggregates.at(i);
+            (void)tables_.aggregates.intern(entry.kind, entry.text, entry.value);
+        }
         for (const std::string& layer : prepared.layers) {
             out_.layers.push_back(keep(layer));
         }
@@ -249,6 +253,12 @@ public:
         for (std::size_t i = 0; i < tables_.colors.size(); ++i) {
             out_.colors.push_back(tables_.colors.at(static_cast<std::uint32_t>(i)));
         }
+        for (std::size_t i = 0; i < tables_.aggregates.size(); ++i) {
+            const AggregateTable::Entry& entry =
+                tables_.aggregates.at(static_cast<std::uint32_t>(i));
+            out_.aggregates.push_back(
+                StaticAggregate{static_cast<std::uint8_t>(entry.kind), keep(entry.text)});
+        }
     }
 
 private:
@@ -292,6 +302,7 @@ StaticStyleSheetView FlatStyleSheet::view() const {
     result.refs = refs;
     result.keywords = keywords;
     result.colors = colors;
+    result.aggregates = aggregates;
     return result;
 }
 

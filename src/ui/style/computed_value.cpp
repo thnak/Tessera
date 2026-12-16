@@ -163,6 +163,19 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
     ComputedValue value;
     value.id = property;
 
+    // Aggregate families (ADR-085 slice 5) parse once into the shared aggregate table; `none` and
+    // the CSS-wide keywords stay keywords, and a hole falls through to the raw text fallback.
+    if (const AggregateKind kind = aggregate_kind_for(property); kind != AggregateKind::None) {
+        const std::string lowered = lower(text);
+        if (!is_css_wide_keyword(lowered) && lowered != "none") {
+            if (const auto index = tables.aggregates.parse_and_intern(kind, text, count)) {
+                value.tag = ValueTag::Ref;
+                value.payload = *index;
+                return value;
+            }
+        }
+    }
+
     float number = 0.0f;
     std::string_view suffix;
     if (split_number(text, number, suffix)) {
@@ -260,8 +273,9 @@ std::string value_to_text(const ComputedValue& value, const TypedTables& tables)
         return format_float(value.as_float()) + "deg";
     case ValueTag::Color:
         return format_color(tables.colors.at(value.payload));
-    case ValueTag::Symbol:
     case ValueTag::Ref:
+        return tables.aggregates.at(value.payload).text;
+    case ValueTag::Symbol:
         return {};
     }
     return {};

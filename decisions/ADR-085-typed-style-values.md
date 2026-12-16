@@ -335,3 +335,22 @@ slimmer retained layout node attack, not this ADR.
   Tests: `typed_style_consumers` (typed colour/keyword/default reads, zero length/number/colour
   parses in paint, text and layout, and raw `var()` fallback), `style_delta`, `stylesheet_blob`,
   `layout`, `table_layout`, `text_measure`, `a11y_tree`.
+- **Slice 5 (done, 2026-12-15).** `TypedTables::aggregates` (`AggregateTable` in
+  `computed_value.hpp`) stores `AggregateKind` + canonical text + the parsed value (`BackgroundLayerList`,
+  box/text shadow lists, `Filter`, `BackdropFilter` and the parsed transform-family specs in
+  `transform.hpp`), deduplicated by kind and trimmed text in first-use order; `ValueTag::Ref`
+  payload indexes it and `value_to_text` returns the text. Prepare parses background/mask layers,
+  shadows (`shadow_values.cpp`), filters and transforms (transform value parsing in
+  `transform_value.cpp`, evaluation in `transform_eval.cpp`) once; `none` and CSS-wide keywords stay
+  keywords, and `var()`/relative-unit holes stay raw. `ComputedStyle::aggregate(PropertyId)` reads the
+  style table or the registry's typed initial (the default `transform-origin` is typed too).
+  `AggregateTable` copies/compares/remaps on `append_sheet`, attached sheets keep the typed path only
+  when their tables are content-equal, and the blob format is **4** (aggregate table after colours;
+  loader reparses the text and rejects malformed entries/older versions). Static stylesheet tables
+  carry `StaticAggregate{kind,text}` and reparse once at materialize. Consumers read the typed value
+  in paint filters/layers/shadows and scene transform sync, with the text fallback unchanged for
+  holes and hand-built styles. Tests: `typed_aggregates` (parse/dedup, prepare counters, cascade/
+  append/intern, consumer zero-parse, text-fallback, blob v4 round-trip and v3 rejection),
+  `computed_value`, `stylesheet_blob`, `static_stylesheet`, `transform`, paint/shadow/filter/
+  gradient/mask suites, and the `theme_golden`/`style_remainder_golden`/`paint_shadow_cpu` goldens.
+  Remaining: slices 6-7.

@@ -22,6 +22,12 @@ public:
         for (const ColorRgba& color : view_.colors) {
             (void)prepared.typed_tables.colors.intern(color);
         }
+        for (const StaticAggregate& aggregate : view_.aggregates) {
+            const auto kind = static_cast<AggregateKind>(aggregate.kind);
+            if (!prepared.typed_tables.aggregates.parse_and_intern(kind, aggregate.text, false)) {
+                (void)prepared.typed_tables.aggregates.intern(kind, aggregate.text, {});
+            }
+        }
         prepared.layers.reserve(view_.layers.size());
         for (const std::string_view layer : view_.layers) {
             prepared.layers.emplace_back(layer);

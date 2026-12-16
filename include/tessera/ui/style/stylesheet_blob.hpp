@@ -28,7 +28,8 @@ struct EmbeddedStylesheet {
 // 2: a rule carries its enclosing `@scope` regions (issue #622), so the item body gained a field.
 // 3: the sheet-local typed keyword/colour tables and each declaration's typed scalar value
 // (ADR-085 slice 3), so the payload begins with the tables and every declaration gained 8 bytes.
-inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 3;
+// 4: the aggregate table (ADR-085 slice 5): kind + text per entry, referenced by `ValueTag::Ref`.
+inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 4;
 // Bumped whenever a change to the engine alters what prepared data means (selector forms, property
 // expansion, supported at-rules) without changing the layout of the blob. 2: `::part()` selectors
 // now match a part element across the component boundary (issue #235), so a blob that carries one

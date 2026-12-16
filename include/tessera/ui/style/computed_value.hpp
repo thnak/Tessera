@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/property_id.hpp"
 
@@ -15,8 +16,8 @@
 
 namespace tessera::ui::style {
 
-// What a typed value holds (ADR-085 section 2). `Ref` is reserved for the immutable aggregate
-// tables (gradients, shadows, background layers, ...); no aggregate is typed yet.
+// What a typed value holds (ADR-085 section 2). `Ref` is an index into the immutable aggregate
+// table (background/mask layers, shadows, filters and transforms; slice 5).
 enum class ValueTag : std::uint8_t {
     None,    // no value (an absent declaration)
     Keyword, // payload: an index into `TypedTables::keywords`
@@ -76,10 +77,38 @@ private:
     std::unordered_map<std::string, std::uint32_t> index_;
 };
 
+// Parsed aggregate values (ADR-085 slice 5), deduplicated by kind and trimmed text so the table
+// order is deterministic and equal declarations share one index. The text is kept for
+// `value_to_text` and for the text-keyed consumer caches; the parsed value is what steady-frame
+// consumers read.
+class AggregateTable {
+public:
+    struct Entry {
+        AggregateKind kind = AggregateKind::None;
+        std::string text;
+        AggregateValue value;
+    };
+
+    [[nodiscard]] std::uint32_t intern(AggregateKind kind, std::string_view text,
+                                       AggregateValue value);
+    [[nodiscard]] std::optional<std::uint32_t>
+    parse_and_intern(AggregateKind kind, std::string_view text, bool count = true);
+    [[nodiscard]] const Entry& at(std::uint32_t index) const;
+    [[nodiscard]] std::size_t size() const noexcept {
+        return entries_.size();
+    }
+    [[nodiscard]] bool equals(const AggregateTable& other) const;
+
+private:
+    std::vector<Entry> entries_;
+    std::unordered_map<std::string, std::uint32_t> index_;
+};
+
 // The tables typed values index into; they travel with the prepared stylesheet.
 struct TypedTables {
     KeywordTable keywords;
     ColorTable colors;
+    AggregateTable aggregates;
 };
 
 // Parses `text` as the value of `property` when it is one of the scalar forms: a keyword, a

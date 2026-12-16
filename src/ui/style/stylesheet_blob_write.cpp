@@ -39,6 +39,12 @@ void write_typed_tables(Writer& out, const TypedTables& tables) {
         out.f32(color.b);
         out.f32(color.a);
     }
+    out.count(tables.aggregates.size());
+    for (std::uint32_t i = 0; i < tables.aggregates.size(); ++i) {
+        const AggregateTable::Entry& entry = tables.aggregates.at(i);
+        out.u8(static_cast<std::uint8_t>(entry.kind));
+        out.str(entry.text);
+    }
 }
 
 void write_selector_list(Writer& out, const SelectorList& list);

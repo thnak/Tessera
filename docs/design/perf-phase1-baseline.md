@@ -79,7 +79,7 @@ nightly-only). No ARM or macOS perf claim is made anywhere in this campaign.
   tracks the cpu_benchmark first-frame class, allocations do not),
   `structural_churn_insert`/`_remove` (9-node shape change at 3× the
   structural-toggle row: 400 allocs but 4.22 MB — few, large blocks),
-  `theme_switch` (41 254 allocs / 8.48 MB for one generation bump) and
+  `theme_switch` (41 265 allocs / 8.48 MB for one generation bump) and
   `cache_cold_paint` (the paint window of that frame: 2 388 allocs / 180
   cache misses). Budgets live in `tests/golden/perf/cold_path_budget.json`
   (the probe reads them; `_msvc_*` keys are a provisional 1.25× allowance
@@ -98,6 +98,9 @@ nightly-only). No ARM or macOS perf claim is made anywhere in this campaign.
   entries now populate the per-style typed delta, adding one `std::vector`
   growth per styled node (+116 allocs on `theme_switch`; bytes fall slightly)
   and re-pinning the merged-main decreases in the same JSON.
+  Third exercise (slice 5, typed aggregates): prepared aggregate `Ref` entries add
+  ten small allocations (8.48 MB -> 8.48 MB, +4 KB) on `theme_switch`; the typed
+  values remove the consumer-side aggregate parses and caches on the steady path.
 
 ## Remaining Phase 1 gaps (explicit, not silent)
 

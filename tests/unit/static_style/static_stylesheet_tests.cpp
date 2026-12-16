@@ -224,11 +224,19 @@ void test_typed_values_are_what_the_parser_produces() {
         ++typed;
         mismatches += *parsed == declaration.typed ? 0 : 1;
     }
-    testing::expect(typed > 10, "a good share of the corpus is scalar-typed");
+    testing::expect(typed > 10, "a good share of the corpus is typed");
     testing::expect(mismatches == 0, "each stored typed value equals a fresh parse of its text");
-    testing::expect(tables.keywords.size() == view.keywords.size() &&
-                        tables.colors.size() == view.colors.size(),
-                    "the sheet-local keyword and colour tables are the ones the parse builds");
+    bool aggregates_match = tables.aggregates.size() == view.aggregates.size();
+    for (std::size_t i = 0; aggregates_match && i < view.aggregates.size(); ++i) {
+        const style::AggregateTable::Entry& entry = tables.aggregates.at(i);
+        aggregates_match =
+            entry.kind == static_cast<style::AggregateKind>(view.aggregates[i].kind) &&
+            entry.text == view.aggregates[i].text;
+    }
+    testing::expect(
+        tables.keywords.size() == view.keywords.size() &&
+            tables.colors.size() == view.colors.size() && aggregates_match,
+        "the sheet-local keyword/colour/aggregate tables are the ones the parse builds");
 }
 
 // A host styled from the tables lays the node out as the sheet says: the text path is not involved.

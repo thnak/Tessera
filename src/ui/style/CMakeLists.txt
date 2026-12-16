@@ -17,12 +17,18 @@ add_library(tessera_style STATIC
     cascade.cpp
     computed_style.cpp
     computed_value.cpp
+    aggregate_table.cpp
+    aggregate_values.cpp
+    shadow_values.cpp
+    transform_value.cpp
+    transform_eval.cpp
     style_interner.cpp
     matched_style_memo.cpp
     inherited_property.cpp
     # The effective-style view of a computed style: the delta merged with the shared defaults, as a
     # two-range merge that allocates nothing (issue #735, slice F).
     cascade_properties.cpp
+    cascade_aggregate.cpp
     font_size.cpp
     font_misc_values.cpp
     font_pack.cpp

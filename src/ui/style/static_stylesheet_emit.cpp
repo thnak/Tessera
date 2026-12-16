@@ -171,6 +171,9 @@ std::string write_static_stylesheet_source(const FlatStyleSheet& flat,
     arr("std::uint32_t", "refs", flat.refs, [](std::uint32_t v) { return unsigned_text(v); });
     arr("std::string_view", "keywords", flat.keywords,
         [](std::string_view v) { return literal(v); });
+    arr("tus::StaticAggregate", "aggregates", flat.aggregates, [](const StaticAggregate& v) {
+        return "{" + unsigned_text(v.kind) + ", " + literal(v.text) + "}";
+    });
     arr("tus::ColorRgba", "colors", flat.colors, [](const ColorRgba& v) {
         return "{" + number(v.r) + ", " + number(v.g) + ", " + number(v.b) + ", " + number(v.a) +
                "}";
@@ -205,7 +208,8 @@ std::string write_static_stylesheet_source(const FlatStyleSheet& flat,
                              "keyframe_steps",
                              "refs",
                              "keywords",
-                             "colors"}) {
+                             "colors",
+                             "aggregates"}) {
         out += "    k" + id + "_" + name + ",\n";
     }
     out += "};\n";

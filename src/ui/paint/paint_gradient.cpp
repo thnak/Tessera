@@ -368,6 +368,20 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
 
 bool has_mask_image(const style::ComputedStyle& style, BackgroundLayerCache* const cache) {
     const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    if (const auto* aggregate = style.aggregate(style::PropertyId::MaskImage)) {
+        if (const auto* typed = std::get_if<style::BackgroundLayerList>(aggregate)) {
+            const bool result =
+                !typed->empty() &&
+                std::any_of(typed->layers.begin(), typed->layers.begin() + typed->count,
+                            [](const style::BackgroundLayer& layer) {
+                                return layer.kind != style::BackgroundLayerKind::None;
+                            });
+            if (result) {
+                mutable_parsed_paint_style(style).has_mask_image = true;
+            }
+            return result;
+        }
+    }
     if (!parsed.mask_image.has_value()) {
         return false; // undeclared (or empty): no `mask-image` participates at all
     }
@@ -401,6 +415,11 @@ bool has_mask_image(const style::ComputedStyle& style, BackgroundLayerCache* con
 const style::BackgroundLayerList* mask_layers(const style::ComputedStyle& style,
                                               BackgroundLayerCache* const cache,
                                               std::optional<style::BackgroundLayerList>& storage) {
+    if (const auto* aggregate = style.aggregate(style::PropertyId::MaskImage)) {
+        if (const auto* typed = std::get_if<style::BackgroundLayerList>(aggregate)) {
+            return typed->empty() ? nullptr : typed;
+        }
+    }
     const ParsedPaintStyle& parsed = parsed_paint_style(style);
     if (!parsed.mask_image.has_value()) {
         return nullptr;

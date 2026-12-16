@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MIT
+//
+// `ComputedStyle::aggregate`, split out of cascade_properties.cpp for the source-size budget.
+
+#include "tessera/ui/style/cascade.hpp"
+
+#include <algorithm>
+
+namespace tessera::ui::style {
+namespace {
+
+bool has_raw_entry(const ComputedStyle& style, PropertyId property) {
+    const std::string_view name = property_name(property);
+    const ComputedStyle::Entries& entries = style.delta();
+    const auto at =
+        std::lower_bound(entries.begin(), entries.end(), name,
+                         [](const auto& entry, std::string_view key) { return entry.first < key; });
+    return at != entries.end() && at->first == name;
+}
+
+} // namespace
+
+const AggregateValue* ComputedStyle::aggregate(PropertyId property) const noexcept {
+    if (properties_ == nullptr || property == PropertyId::Count) {
+        return nullptr;
+    }
+    if (const auto at = std::lower_bound(
+            properties_->typed.begin(), properties_->typed.end(), property,
+            [](const ComputedValue& value, PropertyId key) { return value.id < key; });
+        at != properties_->typed.end() && at->id == property) {
+        if (at->tag != ValueTag::Ref || properties_->typed_tables == nullptr ||
+            at->payload >= properties_->typed_tables->aggregates.size()) {
+            return nullptr;
+        }
+        return &properties_->typed_tables->aggregates.at(at->payload).value;
+    }
+    if (has_raw_entry(*this, property)) {
+        return nullptr;
+    }
+    const auto* defaults = properties_->defaults.get();
+    if (defaults == nullptr) {
+        return nullptr;
+    }
+    const ComputedValue* initial = defaults->typed_initial_for(property);
+    if (initial == nullptr || initial->tag != ValueTag::Ref ||
+        initial->payload >= defaults->typed_tables().aggregates.size()) {
+        return nullptr;
+    }
+    return &defaults->typed_tables().aggregates.at(initial->payload).value;
+}
+
+} // namespace tessera::ui::style
