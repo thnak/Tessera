@@ -966,7 +966,7 @@ if (TESSERA_BUILD_TESTS)
 
     # ADR-085 slice 6: typed inline style setters through the injected style resolver, including
     # generation-time rejection of unknown properties and invalid literals with source location.
-    tessera_codegen_test(codegen_typed_style_tests
+    tessera_add_test_executable(codegen_typed_style_tests
         TEST codegen_typed_style
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_typed_style_tests.cpp
         LIBS tessera_codegen tessera_style Threads::Threads
