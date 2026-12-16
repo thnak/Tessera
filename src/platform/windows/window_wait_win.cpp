@@ -89,6 +89,25 @@ ParkOutcome Win32Parker::park(double remaining_seconds, const WakeSource* wake) 
     return ParkOutcome::Input;
 }
 
+ParkOutcome Win32Parker::park_infinite(const WakeSource* wake) {
+    // No timer and no millisecond bound: the wait ends only on a queued message or the completion
+    // wake, so a settled window costs zero wakeups. Handle list is the wake alone, when present.
+    HANDLE handles[1];
+    DWORD handle_count = 0;
+    if (wake != nullptr && wake->os_event() != nullptr) {
+        handles[handle_count++] = static_cast<HANDLE>(wake->os_event());
+    }
+    const DWORD result = MsgWaitForMultipleObjectsEx(
+        handle_count, handle_count > 0 ? handles : nullptr, INFINITE, QS_ALLINPUT, 0);
+    if (handle_count > 0 && result == WAIT_OBJECT_0) {
+        return ParkOutcome::Wake;
+    }
+    if (result == WAIT_FAILED) {
+        return ParkOutcome::Failed;
+    }
+    return ParkOutcome::Input;
+}
+
 bool win32_wait_bounded(double timeout_seconds, const std::function<void()>& pump_messages,
                         const std::function<bool()>& has_pending_events,
                         const std::function<ParkOutcome(double)>& park,
