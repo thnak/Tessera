@@ -203,7 +203,10 @@ add_library(tessera_lowering INTERFACE)
 # (the diagnostics driver, the scene walk, the MCP adapter) also reads the staged
 # `ui/services.json` before it analyses (docs/specs/services-manifest-v1.md). It is not part of the
 # core's closed list above: the core takes the plain data, never the JSON reader.
+# The core calls the registry's contract, and other libraries (the codegen project and driver) link
+# the core too, so CMake places the core after the registry on a link line and GNU ld, which
+# resolves archives in order, leaves those calls undefined. A rescan group makes the order
+# irrelevant; it lists the core's own closed dependency list so those archives stay behind it.
 target_link_libraries(tessera_lowering INTERFACE
-    tessera_lowering_core
-    tessera_library_components
+    "$<LINK_GROUP:RESCAN,tessera_lowering_core,tessera_library_components,tessera_jsx_frontend,tessera_ir,tessera_react_rules,tessera_schema,tessera_css_module,tessera_css_tokenizer,tessera_stage_catalog>"
     tessera_services_manifest)

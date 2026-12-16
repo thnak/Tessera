@@ -30,6 +30,7 @@ tools/codegen/wasm_project_exports.cpp  # each Wasm entry's host type-check libr
 # Small shared units (two compiles) where a library would cost more than it saves.
 tests/gpu/cpu_wide_*_scenes.cpp  # scene builders shared by two golden tests
 tests/unit/mcp/project_test_support.cpp  # two MCP tests
+tests/unit/support/loopback_server.cpp  # the loopback server tests and the opt-in real back end lane (needs libcurl)
 tools/codegen/main.cpp  # tessera_codegen_cli and tessera_library_ir_gen: two executables of one driver
 tools/codegen/scene_capture.cpp  # scene_capture_tests and tessera_preview_cli
 tools/codegen/canvas_overlay_report.cpp  # its unit test and the canvas report's host type-check library
