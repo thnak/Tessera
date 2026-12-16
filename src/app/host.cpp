@@ -10,12 +10,13 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/ua_stylesheet.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -39,6 +40,15 @@ float checked_scale(float value) {
         throw std::invalid_argument("app host: invalid dpi scale");
     }
     return value;
+}
+
+// Formats `<value>px` into caller-owned storage. The scene borrows inline-style text
+// (`Node::set_inline_style` keeps a `string_view`), so the host must own the generated sizes for as
+// long as the root carries them. A temporary here leaves the root's computed `width`/`height`
+// reading freed memory as soon as the style tree is rebuilt, which makes the layout input - and so
+// the layout signature - differ from frame to frame even though nothing was edited.
+void write_pixels(std::array<char, 32>& buffer, float value) {
+    std::snprintf(buffer.data(), buffer.size(), "%gpx", static_cast<double>(value));
 }
 
 // Marks every SafeArea node for layout: their padding or margin comes from the host's insets, which
@@ -167,19 +177,21 @@ void AppHost::Impl::apply_root_size() {
     // sets its own `display`/`flex-direction` before the host exists, and clobbering it would
     // silently stack the shell. Only fill in the defaults the caller did not choose.
     //
-    // Typed scalar writes (ADR-085 slice 7a): the scene copies the canonical text, so the host no
-    // longer owns size buffers, and a resize is a real edit that reports Style dirtiness.
-    root.set_inline_style(ui::style::PropertyId::Width, ui::style::ComputedValue::px(config.width));
-    root.set_inline_style(ui::style::PropertyId::Height,
-                          ui::style::ComputedValue::px(config.height));
+    // The size strings live in host-owned buffers because the scene borrows them (see
+    // write_pixels); they are stable for the host's lifetime, so a resize re-formats in place
+    // and refreshes the declarations without invalidating anything already stored.
+    write_pixels(root_width_text_, config.width);
+    write_pixels(root_height_text_, config.height);
+    root.set_inline_style("width", std::string_view(root_width_text_.data()));
+    root.set_inline_style("height", std::string_view(root_height_text_.data()));
     if (!has_inline_style(root, "display")) {
         root.set_inline_style("display", "flex");
     }
     if (!has_inline_style(root, "flex-direction")) {
         root.set_inline_style("flex-direction", "column");
     }
-    // A resize rewrites the root's size declarations, but the memoised root style (and what
-    // inherits from it) must be rebuilt in full, not patched.
+    // The size text is rewritten in place, so the scene sees no edit and marks nothing Style-dirty:
+    // the memoised root style (and what inherits from it) is stale until the next full restyle.
     style_tree_populated = false;
 }
 

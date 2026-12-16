@@ -376,8 +376,10 @@ slimmer retained layout node attack, not this ADR.
   compute, typed reads, text fallback, source-located generation errors), plus the codegen base
   golden and existing style/theme suites. Remaining: slice 7.
 - **Slice 7 (tracked by #1871, split into sub-slices; each deletes what it replaces).**
-  7a (done): the app host root size and the window chrome write their scalar geometry through the
-  typed setters; the host's size text buffers are gone. Keyword, colour and aggregate inline values
+  7a (done): the window chrome bar writes its scalar geometry through the typed setters. The host
+  root size stays on borrowed text buffers: a typed root declaration owns its canonical text (an
+  extra per-host allocation that moved the `cold_path_probe` theme_switch budget) and changed the
+  animation contact sheet's reduced-motion cell, so it waits for 7c. Keyword, colour and aggregate inline values
   have no self-contained typed form yet (their payloads index sheet-local tables) and a typed inline
   declaration owns its canonical text, so the rest of the production callers wait for 7b (typed
   inline keyword/colour/aggregate values, then the text overload is renamed for text-as-input
