@@ -1,7 +1,10 @@
 # ADR-086: Identifiers are symbols, not strings, in the production runtime
 
-- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
-  here is implemented; the owner decides after the numbers are in.
+- Status: **Accepted** (owner, 2026-12-16; the measurement gate is waived, tracked in
+  [#1346](https://github.com/thnak/Tessera/pull/1346), ordered slices in
+  [#1873](https://github.com/thnak/Tessera/issues/1873)). Partly implemented: see
+  [Implementation state](#implementation-state). The former gate is kept as
+  [regression checks](#regression-checks-gate-waived), not as a go/no-go.
 - Date: 2026-12-02
 - Amends: [ADR-024](ADR-024-native-first-boundaries.md) (no production bridges: the production
   runtime also carries no name lookups it does not need), [ADR-040](ADR-040-generated-base-and-developer-class.md)
@@ -174,9 +177,15 @@ A rule with no check is a convention that erodes (the #733 history). Three check
 - Open names (a class from data) still cost an intern per distinct string, on the UI thread. That
   is the price of the open vocabulary and is not hidden.
 
-## Measurement gate
+## Regression checks (gate waived)
 
-Accept only when all of these hold; repeat on Linux GCC before the ADR is accepted.
+The owner accepted this ADR without its measurement gate (2026-12-16): production code does no
+identifier work at run time that the compiler can do at build time, whatever a profile says. What
+remains of the gate is a set of regression checks that every slice keeps true; none of them blocks
+starting work. Byte-identical results (including every golden) and no growth in bytes per node are
+required of each slice; the benchmark scene definitions are never edited to make a number move. The
+list below is the original gate, now read as "must not regress", and the rows that need a Linux
+lane are checked by CI.
 
 1. **Steady frame.** The `intern`, `parse_*` and identifier-string rows of `frame_alloc_probe` are 0
    over the steady frame, the `samples/guibench` probes and the notes sample.
@@ -207,14 +216,54 @@ Accept only when all of these hold; repeat on Linux GCC before the ADR is accept
 | 6 | Names-stripped release lane; `tessera symbols` | 4 | medium |
 | 7 | Shrink the allowlist to empty for `paint`, `layout`, `frame` | 3, 4, 5 | low |
 
-## Open questions for the owner
+## Implementation state
 
-- **Generator table.** App-wide static ids assigned by the generator (fast, needs the symbol pass), or
-  runtime interning of every class at startup (no generator change, a startup cost per name)?
-- **Automation ids.** Stay strings (tests compare them) or become symbols with names retained in test
-  builds only?
-- **Names in production.** Is stripping names an accepted goal or only a side effect? It decides
-  whether the names-stripped lane is required or optional.
-- **Bloom filters.** In scope here, or a follow-up once matching is integers?
-- **Threading.** Is "intern on the UI thread only" enough, or does a background task (a parser, a
-  service) need to intern?
+Checked against `main` on 2026-12-16; the ADR text above was written before most of this landed.
+
+| Slice | State |
+|---|---|
+| 1. `SymbolTable`, built-in vocabulary | Done in part: `SymbolTable`, `ClassListTable`, process-wide tables (#1367). Built-in constants come from the ADR-120 content hash, not a canonical list; `TESSERA_RETAIN_NAMES` is not built (see Resolved questions) |
+| 2. Generator symbol pass, blob section | Done by a different route: ADR-120 (content-hash ids, `emit_static_names`, constexpr tables). The blob keeps strings and is design-time only, so it gets no symbol section |
+| 3. Selectors and `StyleNode` on symbols | Done (#1367): tag, alias tag, id, classes, part list |
+| 4. `NodeMetadata` on symbols | Class and id done (#1367, ADR-120); `NodeIdentity` is 40 bytes. Element tag, part list and component name: slice 86a (this track); role and aria names remain |
+| 5. Aria keys and flag bits | Not started |
+| 6. Names-stripped lane, `tessera symbols` | `tessera symbols` / crash symbol map exist (`src/diagnostics/crash_symbols*`); the lane does not |
+| 7. Empty allowlists | Not started; `scripts/check_hot_path_strings.py` does not exist yet (slice 0) |
+
+## Resolved questions
+
+The owner accepted the ADR and left these to the implementation; each is answered conservatively
+(the choice that can be widened later without a format or API break) and the answers are the rule
+for the remaining slices.
+
+- **Generator table.** App-wide static ids assigned by the generator, but as **content hashes**
+  (31-bit FNV-1a, top bit set), not indices of a project-wide table: ADR-120 decision 2. No shared
+  counter, collisions are build errors, and open names intern at run time. This is what is built.
+- **Interning table lifetime and ownership.** One process-wide table of each kind (`symbols()`,
+  `class_lists()`), leaked on purpose so a node destroyed at exit can still read its names, append-only,
+  internally synchronised, owned by no component. A component never owns or resets a table. Static
+  ids need no table to agree across modules; dynamic ids are per-process counters and never leave
+  the process (never written to a file, a wire message or a blob). The Wasm preview is a separate
+  process image with its own tables: ids from a native build are not meaningful there and must not be
+  exchanged (text is the interchange form).
+- **Hot-reload re-intern policy.** A reloaded stylesheet or edited TSX is re-interned **by text, on
+  the fly**, into the live table. The table is never rebuilt or reset in a session, an id is never
+  reused for another name, and an old entry is not freed (a session's edits bound the growth). The
+  string path (`set_class_name(std::string_view)`, text selectors, the blob loader) exists for
+  Studio preview, hot reload, the interpreter tier and hand-written scenes, and is named as such at
+  each setter; production generated code calls the constant overload.
+- **Blob version.** Typed or symbol-bearing blob contents bump `format_version` under the
+  [compiled-stylesheet-v1 compatibility rules](../docs/specs/compiled-stylesheet-v1.md#5-versioning-and-compatibility)
+  (reject any other version, no forward reading, goldens regenerated with the layout change). No
+  slice before one that changes the blob layout bumps it; the production route is the static tables
+  (ADR-120), so a symbol section in the blob is only needed if Studio wants to avoid re-interning,
+  and is deferred until measured as needed.
+- **Automation ids.** Already numeric (`set_automation_id(std::uint64_t)`), so they are neither
+  strings nor symbols; unchanged.
+- **Names in production.** Stripping names is a side effect, not a goal, for V1. The tables keep
+  their text: diagnostics, accessibility name reads, Studio and tests all read it. Slice 6's
+  `TESSERA_RETAIN_NAMES=OFF` lane is optional and last; no slice may depend on it.
+- **Bloom filters.** Out of scope: a separate slice if the profile asks for it after matching is integers.
+- **Threading.** The tables are safe to intern from any thread (shared lock to look up, exclusive to
+  add), which is more than the ADR required. The rule stays "setters run on the UI thread"; a
+  background task hands its string over rather than touching a node.
