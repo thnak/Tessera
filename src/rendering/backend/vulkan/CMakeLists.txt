@@ -249,7 +249,15 @@ else()
         target_link_directories(tessera_rhi_vulkan PRIVATE ${TESSERA_WAYLAND_CLIENT_LIBRARY_DIRS})
     endif()
 endif()
-target_link_libraries(tessera_rhi_vulkan PUBLIC tessera_rhi Vulkan::Vulkan)
+if (UNIX AND NOT APPLE AND NOT ANDROID)
+    # volk loads the Vulkan loader itself (dlopen), and volk.c defines every entry point as a
+    # function-pointer variable. Linking libvulkan.so as well puts a function and a variable of the
+    # same name in one executable: mold reports "symbol type mismatch", and a translation unit built
+    # without VK_NO_PROTOTYPES would call the variable as code. Headers and libdl are all it needs.
+    target_link_libraries(tessera_rhi_vulkan PUBLIC tessera_rhi Vulkan::Headers ${CMAKE_DL_LIBS})
+else()
+    target_link_libraries(tessera_rhi_vulkan PUBLIC tessera_rhi Vulkan::Vulkan)
+endif()
 target_compile_features(tessera_rhi_vulkan PUBLIC cxx_std_23)
 add_dependencies(tessera_rhi_vulkan tessera_batched2d_shaders)
 
