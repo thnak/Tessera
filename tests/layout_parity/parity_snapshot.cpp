@@ -16,23 +16,40 @@ std::string without_carriage_returns(std::string text) {
     return text;
 }
 
-std::string first_difference(const std::string& expected, const std::string& actual) {
+// Every differing line, up to a cap, so one CI run shows the whole diff.
+std::string differences(const std::string& expected, const std::string& actual) {
+    constexpr std::size_t kMaxShown = 40;
     std::istringstream want(expected);
     std::istringstream got(actual);
     std::string want_line;
     std::string got_line;
+    std::string out;
+    std::size_t shown = 0;
+    std::size_t total = 0;
     for (std::size_t line = 1;; ++line) {
         const bool more_want = static_cast<bool>(std::getline(want, want_line));
         const bool more_got = static_cast<bool>(std::getline(got, got_line));
         if (!more_want && !more_got) {
-            return "texts differ only in the final newline";
+            break;
         }
         if (more_want != more_got || want_line != got_line) {
-            return "line " + std::to_string(line) +
-                   "\n    committed: " + (more_want ? want_line : "<end of file>") +
-                   "\n    produced:  " + (more_got ? got_line : "<end of file>");
+            ++total;
+            if (shown < kMaxShown) {
+                ++shown;
+                out += "\n  line " + std::to_string(line) +
+                       "\n    committed: " + (more_want ? want_line : "<end of file>") +
+                       "\n    produced:  " + (more_got ? got_line : "<end of file>");
+            }
         }
     }
+    if (total == 0) {
+        return " the final newline only";
+    }
+    out += "\n  " + std::to_string(total) + " differing line(s)";
+    if (total > shown) {
+        out += ", first " + std::to_string(shown) + " shown";
+    }
+    return out;
 }
 
 } // namespace
@@ -75,8 +92,8 @@ bool check_text_file(const std::string& path, bool update, std::string_view text
     if (expected == actual) {
         return true;
     }
-    problems.push_back(path + ": differs from the committed snapshot at " +
-                       first_difference(expected, actual));
+    problems.push_back(path +
+                       ": differs from the committed snapshot:" + differences(expected, actual));
     return false;
 }
 

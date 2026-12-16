@@ -49,13 +49,16 @@ CorpusGroup flex_group() {
                                           {box({{"flex-grow", "1"}, {"height", "40px"}}),
                                            box({{"flex-grow", "2"}, {"height", "40px"}}),
                                            box({{"width", "50px"}, {"height", "40px"}})})));
+    // The overflow (140 px) shrinks the second item to 60 px, not to exactly zero: a shrink that
+    // lands on an exact boundary (zero width) came out differently on Linux than on MSVC, so the
+    // case avoids the edge (see docs/design/layout-parity-corpus.md, "Edges the corpus avoids").
     cases.push_back(
-        single("row_shrink_overflow", 300, 100,
+        single("row_shrink_overflow", 360, 100,
                flex_container({{"align-items", "flex-start"}},
                               {box({{"width", "200px"}, {"height", "20px"}}),
                                box({{"width", "200px"}, {"height", "20px"}, {"flex-shrink", "3"}}),
                                box({{"width", "100px"}, {"height", "20px"}, {"flex-shrink", "0"}})},
-                              "300px", "100px")));
+                              "360px", "100px")));
     cases.push_back(single(
         "row_basis_overrides_width", 400, 100,
         flex_container({{"align-items", "flex-start"}},

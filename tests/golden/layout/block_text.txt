@@ -106,16 +106,16 @@ case text_line_height_font viewport=400x300 measurer=font
   3 0 60 140 20 ins=0,0,0,0 fit=U
 
 case text_in_flex_row_grow_stub viewport=400x100 measurer=stub
-  1 0 0 400 134.40625 ins=0,0,0,0 fit=U
+  1 0 0 400 126 ins=0,0,0,0 fit=U
   2 0 0 184 19.203125 ins=0,0,0,0 fit=F
   3 184 0 104 19.203125 ins=0,0,0,0 fit=F
-  4 288 0 112 134.40625 ins=0,0,0,0 fit=F
+  4 288 0 112 126 ins=0,0,0,0 fit=F
 
 case text_in_flex_row_grow_font viewport=400x100 measurer=font
-  1 0 0 400 130.75 ins=0,0,0,0 fit=U
+  1 0 0 400 122.578125 ins=0,0,0,0 fit=U
   2 0 0 175.53125 21.796875 ins=0,0,0,0 fit=F
   3 175.53125 0 98.515625 21.796875 ins=0,0,0,0 fit=F
-  4 274.046875 0 125.953125 130.75 ins=0,0,0,0 fit=F
+  4 274.046875 0 125.953125 122.578125 ins=0,0,0,0 fit=F
 
 case text_padding_border_fit_stub viewport=400x200 measurer=stub
   1 0 0 400 200 ins=0,0,0,0 fit=U

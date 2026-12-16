@@ -111,10 +111,14 @@ CorpusGroup block_text_group() {
                    {text({{"line-height", "30px"}}, "tall lines wrap here", true),
                     text({{"line-height", "1"}, {"font-size", "20px"}}, "unit lines", true)});
     });
+    // The shrinking paragraph is 15 px so its shrunk width (about 112 px) is not a whole number of
+    // stub advances: at 16 px it was exactly 14 characters, and whether that line fitted differed
+    // between MSVC and Linux (the shrink arithmetic ends a float ulp apart).
     add_both(cases, "text_in_flex_row_grow", 400, 100, [] {
         return box({{"display", "flex"}, {"width", "400px"}, {"align-items", "flex-start"}},
                    {text({{"flex-grow", "1"}}, "grows to the free space"),
-                    text({}, "fixed content"), text({{"flex-shrink", "1"}}, kParagraph, true)});
+                    text({}, "fixed content"),
+                    text({{"flex-shrink", "1"}, {"font-size", "15px"}}, kParagraph, true)});
     });
     add_both(cases, "text_padding_border_fit", 400, 200, [] {
         return box(

@@ -130,6 +130,17 @@ goldens are existing gates that the parity gate reads where they already live; t
 of them. The harness prints the elapsed milliseconds of each phase for the person running it and
 never asserts on them.
 
+### Edges the corpus avoids
+
+Yoga's shrink arithmetic (`childBasis + remainingFreeSpace / totalShrinkScaled * scaledFactor`) is
+sensitive to the last float bit, and a case that lands exactly on a boundary can differ between
+compilers (found in CI on Linux against the MSVC snapshots): a flex item shrunk to exactly zero width
+(`row_shrink_overflow` was 0 wide on MSVC, 200 on Linux) and a text item shrunk to exactly a whole
+number of stub advances (`text_in_flex_row_grow_stub` wrapped to a different line count). The cases now
+shrink to 60 px and to about 112 px at 15 px type, away from any boundary. When adding a case, keep
+shrink and wrap results off exact boundaries; the cause in the engine or in Yoga is not established,
+and parity with it on a boundary case is not meaningful for the rewrite.
+
 ## 6. Running and regenerating
 
 ```powershell

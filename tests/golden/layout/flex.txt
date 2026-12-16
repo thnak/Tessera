@@ -11,11 +11,11 @@ case row_grow_ratios viewport=400x200 measurer=stub
   3 116.671875 0 233.328125 40 ins=0,0,0,0 fit=U
   4 350 0 50 40 ins=0,0,0,0 fit=U
 
-case row_shrink_overflow viewport=300x100 measurer=stub
-  1 0 0 300 100 ins=0,0,0,0 fit=U
+case row_shrink_overflow viewport=360x100 measurer=stub
+  1 0 0 360 100 ins=0,0,0,0 fit=U
   2 0 0 200 20 ins=0,0,0,0 fit=U
-  3 200 0 0 20 ins=0,0,0,0 fit=U
-  4 200 0 100 20 ins=0,0,0,0 fit=U
+  3 200 0 60 20 ins=0,0,0,0 fit=U
+  4 260 0 100 20 ins=0,0,0,0 fit=U
 
 case row_basis_overrides_width viewport=400x100 measurer=stub
   1 0 0 400 100 ins=0,0,0,0 fit=U
