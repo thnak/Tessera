@@ -87,8 +87,27 @@ void test_codegen_emits_set_part() {
         return;
     }
     const std::string source = generated("App.g.hpp", to_module(*lowered));
-    check(source.find("->set_part(\"label\");") != std::string::npos,
-          "codegen emits set_part for the part attribute");
+    check(source.find("->set_part(tessera::ui::style::kClassList<\"label\">);") !=
+              std::string::npos,
+          "codegen emits set_part with a build-time handle for the part attribute");
+    check(source.find("static_names_App") != std::string::npos &&
+              source.find("{\"label\", tessera::ui::style::kSymbol<\"label\">}") !=
+                  std::string::npos,
+          "the part list and its tokens are installed with the component's names");
+}
+
+void test_codegen_emits_static_tag() {
+    const auto fixture =
+        parse_file("ui/App.tsx", "function App() { return <View><h1>x</h1></View>; }");
+    auto lowered = lowering::lower_module(fixture->module_source(), "m");
+    check(lowered.has_value(), "the heading module lowers");
+    if (!lowered) {
+        return;
+    }
+    const std::string source = generated("App.g.hpp", to_module(*lowered));
+    check(source.find("->set_element_tag(tessera::ui::style::kSymbol<\"h1\">);") !=
+              std::string::npos,
+          "codegen emits set_element_tag with a build-time symbol: " + source);
 }
 
 void test_component_host_carries_its_name() {
@@ -106,7 +125,7 @@ void test_component_host_carries_its_name() {
     check(page.find("->set_component_name(\"Card\");") != std::string::npos,
           "the instance host is typed with its component name");
     const std::string card = generated("Card.g.hpp", module);
-    check(card.find("->set_part(\"label\");") != std::string::npos,
+    check(card.find("->set_part(tessera::ui::style::kClassList<\"label\">);") != std::string::npos,
           "the component's inner element declares its part");
 }
 
@@ -116,6 +135,7 @@ int main() {
     test_attribute_lowers_to_a_literal_prop();
     test_dynamic_part_is_rejected();
     test_codegen_emits_set_part();
+    test_codegen_emits_static_tag();
     test_component_host_carries_its_name();
     return finish("part_attribute");
 }

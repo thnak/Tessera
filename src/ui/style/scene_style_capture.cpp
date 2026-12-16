@@ -28,13 +28,12 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     StyleNode& view = entry.view;
     // A component instance host is typed by its component name, so the host side of `::part()`
     // can name it (`Button::part(label)`, stylesheet-v1 section 6.3).
-    const std::string_view component = node.component_name();
-    view.component_host = !component.empty();
-    SymbolTable& table = symbols();
-    view.tag = table.intern(view.component_host ? component : node.element_kind());
-    view.alias_tag = table.intern(node.element_tag());
+    const Symbol component = node.component_symbol();
+    view.component_host = component != Symbol::None;
+    view.tag = view.component_host ? component : symbols().intern(node.element_kind());
+    view.alias_tag = node.element_tag_symbol();
     view.id = node.element_id_symbol();
-    view.part_list = node.part().empty() ? ClassList::None : class_lists().intern(node.part());
+    view.part_list = node.part_list();
     view.state = node.pseudo_state();
     // The `::part()` boundary is the nearest ancestor component instance; precomputed so matching
     // never walks ancestors for it.

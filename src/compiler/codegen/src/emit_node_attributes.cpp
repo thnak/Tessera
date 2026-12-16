@@ -342,8 +342,12 @@ bool emit_element_metadata(NodeEmitContext& context) {
     // The alias tag (`h1`, `p`, ...) a type selector can match (issue #610): static, like `role`.
     if (const ir::Expr* tag_prop = context.prop("tag")) {
         if (const std::optional<std::string_view> text = literal_string(tag_prop)) {
+            // ADR-086: a symbol constant, installed with the component's names.
             context.writer.line(context.variable + "->set_element_tag(" +
-                                literal_text(ir::LiteralValue{std::string(*text)}) + ");");
+                                (static_id_text(*text)
+                                     ? static_symbol_expr(*text)
+                                     : literal_text(ir::LiteralValue{std::string(*text)})) +
+                                ");");
         }
     }
     // `part` is the component library's styling API (ADR-047 item 3): a static list of names the
@@ -354,7 +358,10 @@ bool emit_element_metadata(NodeEmitContext& context) {
             return fail(context.error, "part: a part list is a static string literal");
         }
         context.writer.line(context.variable + "->set_part(" +
-                            literal_text(ir::LiteralValue{std::string(*text)}) + ");");
+                            (static_class_text(*text)
+                                 ? static_class_expr(*text)
+                                 : literal_text(ir::LiteralValue{std::string(*text)})) +
+                            ");");
     }
     return true;
 }

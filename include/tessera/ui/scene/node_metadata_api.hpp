@@ -41,18 +41,25 @@ public:
     void clear_class_name();
     [[nodiscard]] std::string_view class_name() const;
     void set_part(std::string_view part);
+    // A build-time handle (ADR-086, ADR-120): no interning, no allocation.
+    void set_part(style::ClassList part);
     void clear_part();
     [[nodiscard]] std::string_view part() const;
+    [[nodiscard]] style::ClassList part_list() const;
     // Setting or clearing a component name re-types the host, so it marks the whole subtree dirty.
     void set_component_name(std::string_view component);
+    void set_component_name(style::Symbol component);
     void clear_component_name();
     [[nodiscard]] std::string_view component_name() const;
+    [[nodiscard]] style::Symbol component_symbol() const;
     // The text runtime of a controlled field (issue #1273), borrowed and opaque here: the app-layer
     // caret seam reads it while walking the tree. Touches no dirty domain.
     void set_text_runtime(void* runtime);
     [[nodiscard]] void* text_runtime() const;
     void set_element_tag(std::string_view tag);
+    void set_element_tag(style::Symbol tag);
     [[nodiscard]] std::string_view element_tag() const;
+    [[nodiscard]] style::Symbol element_tag_symbol() const;
     void set_automation_id(std::uint64_t automation_id);
     [[nodiscard]] std::uint64_t automation_id() const;
     // List/grid instance identity (automation-ids-v1 section 1): a realized virtual item keeps its

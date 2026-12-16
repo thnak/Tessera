@@ -55,7 +55,7 @@ std::vector<std::string> tokens_of(std::string_view text) {
 }
 
 void collect(const ir::Node& node, bool in_template, std::set<std::string>& classes,
-             std::set<std::string>& ids) {
+             std::set<std::string>& ids, std::set<std::string>& tags) {
     in_template = in_template || node.loop.has_value();
     if (node.kind != ir::NodeKind::Component && node.kind != ir::NodeKind::Slot) {
         if (const auto it = node.props.find("className"); it != node.props.end()) {
@@ -79,15 +79,29 @@ void collect(const ir::Node& node, bool in_template, std::set<std::string>& clas
                 ids.emplace(*text);
             }
         }
+        // The alias tag and the `part` list are written as constants too (emit_element_metadata):
+        // the tag is a symbol, the part list is a class-list handle like `className`.
+        if (const auto it = node.props.find("tag"); it != node.props.end()) {
+            const auto text = literal_string(it->second.get());
+            if (text && static_id_text(*text)) {
+                tags.emplace(*text);
+            }
+        }
+        if (const auto it = node.props.find("part"); it != node.props.end()) {
+            const auto text = literal_string(it->second.get());
+            if (text && static_class_text(*text)) {
+                classes.emplace(*text);
+            }
+        }
     }
     for (const ir::Node& child : node.children) {
-        collect(child, in_template, classes, ids);
+        collect(child, in_template, classes, ids, tags);
     }
     if (node.fallback) {
-        collect(*node.fallback, in_template, classes, ids);
+        collect(*node.fallback, in_template, classes, ids, tags);
     }
     if (node.item_template) {
-        collect(*node.item_template, true, classes, ids);
+        collect(*node.item_template, true, classes, ids, tags);
     }
 }
 
@@ -244,9 +258,11 @@ std::uint32_t static_class_hash(std::string_view text) {
 StaticNames collect_static_names(const ir::Component& component) {
     std::set<std::string> classes;
     std::set<std::string> ids;
-    collect(component.root, false, classes, ids);
+    std::set<std::string> tags;
+    collect(component.root, false, classes, ids, tags);
     return StaticNames{std::vector<std::string>(classes.begin(), classes.end()),
-                       std::vector<std::string>(ids.begin(), ids.end())};
+                       std::vector<std::string>(ids.begin(), ids.end()),
+                       std::vector<std::string>(tags.begin(), tags.end())};
 }
 
 std::string static_name_collision(const ir::IrModule& module) {
@@ -283,6 +299,12 @@ std::string static_name_collision(const ir::IrModule& module) {
                 return error;
             }
         }
+        for (const std::string& tag : names.tags) {
+            if (auto error = claim(symbol_owner, static_symbol_hash(tag), tag, "tag");
+                !error.empty()) {
+                return error;
+            }
+        }
     }
     return {};
 }
@@ -294,8 +316,10 @@ void emit_static_names_block(CppWriter& writer, std::string_view module_name,
         return;
     }
     const std::string_view component_name = component.name;
-    // Every symbol the component holds: each class token and each id, sorted and unique.
+    // Every symbol the component holds: each class or part token, each id and each tag, sorted and
+    // unique.
     std::set<std::string> symbol_names(names.ids.begin(), names.ids.end());
+    symbol_names.insert(names.tags.begin(), names.tags.end());
     for (const std::string& text : names.class_lists) {
         for (std::string& token : tokens_of(text)) {
             symbol_names.insert(std::move(token));

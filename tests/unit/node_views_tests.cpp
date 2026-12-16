@@ -68,6 +68,27 @@ void test_metadata_dirty_domains() {
 
     check(metadata.set_element_tag("button") == Dirty::Style, "an element tag is a selector input");
     check(metadata.set_element_tag("button") == Dirty::Clean, "re-setting the tag is a no-op");
+    check(metadata.element_tag() == "button", "the tag reads back as text");
+
+    // The names are handles (ADR-086): the handle overloads agree with the text overloads.
+    check(metadata.set_element_tag(ui::style::symbols().intern("button")) == Dirty::Clean,
+          "the symbol of the same tag is a no-op");
+    check(metadata.set_element_tag(ui::style::Symbol::None) == Dirty::Style &&
+              metadata.element_tag().empty(),
+          "the empty symbol clears the tag");
+    check(metadata.set_part(ui::style::class_lists().intern("tab active")) == Dirty::Style &&
+              metadata.part() == "tab active",
+          "a class-list handle sets the part");
+    check(metadata.set_part("tab active") == Dirty::Clean, "the same text is the same handle");
+    check(metadata.set_part("  ") == Dirty::Style && metadata.part().empty() &&
+              metadata.part_list() == ui::style::ClassList::None,
+          "blank part text clears it");
+    check(metadata.set_component_name(ui::style::symbols().intern("Tab")) == Dirty::Style &&
+              metadata.component_name() == "Tab",
+          "a symbol sets the component name");
+    check(metadata.set_component_name(ui::style::Symbol::None) == Dirty::Style &&
+              metadata.component_symbol() == ui::style::Symbol::None,
+          "the empty symbol clears the component name");
 
     // Kind and automation id live on identity/decor slots and mark nothing. A changed role
     // does mark Style (selector views read [role=...], so a change restyles - pinned in

@@ -307,55 +307,6 @@ void NodeMetadataApi::clear_class_name() {
     self.mark_dirty(self.ident().names.clear_class_name());
 }
 
-void NodeMetadataApi::set_part(std::string_view part) {
-    Node& self = node();
-    if (bounded_view(part, kMaxMetadataBytes).empty()) {
-        clear_part();
-        return;
-    }
-    self.mark_dirty(self.slot<NodeMetadata>().set_part(part));
-}
-
-void NodeMetadataApi::clear_part() {
-    Node& self = node();
-    if (NodeMetadata* attached = self.parts_->find<NodeMetadata>()) {
-        self.mark_dirty(attached->clear_part());
-    }
-}
-
-void NodeMetadataApi::set_element_tag(std::string_view tag) {
-    Node& self = node();
-    if (self.peek<NodeMetadata>().element_tag() == bounded_view(tag, kMaxMetadataBytes)) {
-        return;
-    }
-    self.mark_dirty(self.slot<NodeMetadata>().set_element_tag(tag));
-}
-
-void NodeMetadataApi::set_component_name(std::string_view component) {
-    Node& self = node();
-    if (bounded_view(component, kMaxMetadataBytes).empty()) {
-        clear_component_name();
-        return;
-    }
-    // Types the host for matching, so every `::part()` rule of the subtree re-resolves.
-    const Dirty flags = self.slot<NodeMetadata>().set_component_name(component);
-    if (flags != Dirty::Clean) {
-        self.mark_subtree_dirty(flags);
-    }
-}
-
-void NodeMetadataApi::clear_component_name() {
-    Node& self = node();
-    NodeMetadata* attached = self.parts_->find<NodeMetadata>();
-    if (attached == nullptr) {
-        return;
-    }
-    const Dirty flags = attached->clear_component_name();
-    if (flags != Dirty::Clean) {
-        self.mark_subtree_dirty(flags);
-    }
-}
-
 void NodeMetadataApi::set_automation_id(std::uint64_t automation_id) {
     node().write_slot<NodeDecor>([&](NodeDecor& decor) {
         const bool changed = decor.automation_id != automation_id;

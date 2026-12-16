@@ -33,15 +33,17 @@
 #include <charconv>
 #include <type_traits>
 namespace pininput_demo::gen::static_names_PinInput {
-  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens0 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-invalid">, tessera::ui::style::kSymbol<"tpin-disabled">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens1 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-invalid">, tessera::ui::style::kSymbol<"tpin-enabled">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens2 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-valid">, tessera::ui::style::kSymbol<"tpin-disabled">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens3 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-valid">, tessera::ui::style::kSymbol<"tpin-enabled">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens4 = {tessera::ui::style::kSymbol<"tpin-cell">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens5 = {tessera::ui::style::kSymbol<"tpin-error">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens6 = {tessera::ui::style::kSymbol<"tpin-input">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens7 = {tessera::ui::style::kSymbol<"tpin-row">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 9> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"field-status">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens1 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-invalid">, tessera::ui::style::kSymbol<"tpin-disabled">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens2 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-invalid">, tessera::ui::style::kSymbol<"tpin-enabled">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens3 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-valid">, tessera::ui::style::kSymbol<"tpin-disabled">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens4 = {tessera::ui::style::kSymbol<"tpin">, tessera::ui::style::kSymbol<"tpin-valid">, tessera::ui::style::kSymbol<"tpin-enabled">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens5 = {tessera::ui::style::kSymbol<"tpin-cell">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens6 = {tessera::ui::style::kSymbol<"tpin-error">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens7 = {tessera::ui::style::kSymbol<"tpin-input">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens8 = {tessera::ui::style::kSymbol<"tpin-row">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 10> kSymbols = {{
+    {"field-status", tessera::ui::style::kSymbol<"field-status">},
     {"tpin", tessera::ui::style::kSymbol<"tpin">},
     {"tpin-cell", tessera::ui::style::kSymbol<"tpin-cell">},
     {"tpin-disabled", tessera::ui::style::kSymbol<"tpin-disabled">},
@@ -52,15 +54,16 @@ namespace pininput_demo::gen::static_names_PinInput {
     {"tpin-row", tessera::ui::style::kSymbol<"tpin-row">},
     {"tpin-valid", tessera::ui::style::kSymbol<"tpin-valid">},
   }};
-  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 8> kClassLists = {{
-    {"tpin tpin-invalid tpin-disabled", tessera::ui::style::kClassList<"tpin tpin-invalid tpin-disabled">, kTokens0},
-    {"tpin tpin-invalid tpin-enabled", tessera::ui::style::kClassList<"tpin tpin-invalid tpin-enabled">, kTokens1},
-    {"tpin tpin-valid tpin-disabled", tessera::ui::style::kClassList<"tpin tpin-valid tpin-disabled">, kTokens2},
-    {"tpin tpin-valid tpin-enabled", tessera::ui::style::kClassList<"tpin tpin-valid tpin-enabled">, kTokens3},
-    {"tpin-cell", tessera::ui::style::kClassList<"tpin-cell">, kTokens4},
-    {"tpin-error", tessera::ui::style::kClassList<"tpin-error">, kTokens5},
-    {"tpin-input", tessera::ui::style::kClassList<"tpin-input">, kTokens6},
-    {"tpin-row", tessera::ui::style::kClassList<"tpin-row">, kTokens7},
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 9> kClassLists = {{
+    {"field-status", tessera::ui::style::kClassList<"field-status">, kTokens0},
+    {"tpin tpin-invalid tpin-disabled", tessera::ui::style::kClassList<"tpin tpin-invalid tpin-disabled">, kTokens1},
+    {"tpin tpin-invalid tpin-enabled", tessera::ui::style::kClassList<"tpin tpin-invalid tpin-enabled">, kTokens2},
+    {"tpin tpin-valid tpin-disabled", tessera::ui::style::kClassList<"tpin tpin-valid tpin-disabled">, kTokens3},
+    {"tpin tpin-valid tpin-enabled", tessera::ui::style::kClassList<"tpin tpin-valid tpin-enabled">, kTokens4},
+    {"tpin-cell", tessera::ui::style::kClassList<"tpin-cell">, kTokens5},
+    {"tpin-error", tessera::ui::style::kClassList<"tpin-error">, kTokens6},
+    {"tpin-input", tessera::ui::style::kClassList<"tpin-input">, kTokens7},
+    {"tpin-row", tessera::ui::style::kClassList<"tpin-row">, kTokens8},
   }};
   inline const bool kInstalled =
       tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
@@ -902,7 +905,7 @@ namespace pininput_demo {
       node_15->set_element_kind("Text");
       node_15->set_class_name(tessera::ui::style::kClassList<"tpin-error">);
       node_15->set_automation_id(9571388756540959806ull);
-      node_15->set_part("field-status");
+      node_15->set_part(tessera::ui::style::kClassList<"field-status">);
       this->text_node_15_ = node_15.get();
       this->branch_15_owned_ = std::move(node_15);
       parent.add_child(std::move(node_1));

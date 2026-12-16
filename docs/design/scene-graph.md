@@ -101,16 +101,21 @@ The dispatcher is UI-thread-only. No locking, no async delivery, and no event po
 
 `Node` stores additive, allocation-free element metadata for codegen and future selector/accessibility
 use: `set_element_kind`/`element_kind` (an `ElementKind`: a 2-byte id, the engine's names are constants and any other name is interned once into a bounded table; name cut at 256 bytes),
-`set_element_id`/`clear_element_id` and `set_class_name`/`clear_class_name` (borrowed views; setting
-or clearing marks `Dirty::Style` and is a no-op when unchanged), `set_automation_id`/`automation_id`
+`set_element_id`/`clear_element_id` and `set_class_name`/`clear_class_name` (interned handles, see
+below; setting or clearing marks `Dirty::Style` and is a no-op when unchanged), `set_automation_id`/`automation_id`
 (`std::uint64_t`, 0 means unset), `set_role`/`clear_role`, and `set_aria(name, value)`/
 `clear_aria`/`aria_attributes()` (fixed cap `kMaxAriaPairs = 16`; name and value caps 32/128 bytes;
 replacing an existing name updates it in place; a full cap or an empty name returns false, it never
 throws). There are no platform calls: the accessor is the seam the future accessibility bridge
 consumes.
 
-Ownership: every metadata string is a **borrowed `std::string_view`**; `Node` copies nothing, so the
-caller keeps the storage alive for as long as the node is inspected. Generated code passes string
+Ownership: identifiers (element id, class list, `part` list, component name, alias tag) are **interned
+handles** ([ADR-086](../../decisions/ADR-086-symbols-not-strings.md)): a node stores a four-byte
+`Symbol` or `ClassList`, the text overloads intern once (the path of the interpreter, hot reload and
+hand-written scenes), and generated code passes build-time constants (`kSymbol<"h1">`,
+`kClassList<"label">`, ADR-120) that allocate nothing. The text getters return table-owned views. Every
+other metadata string (role, `aria-*` values, inline style) is a **borrowed `std::string_view`**;
+`Node` copies nothing, so the caller keeps the storage alive for as long as the node is inspected. Generated code passes string
 literals (static storage), and dynamic metadata needs a runtime interning API (not in this slice).
 Values are truncated to the documented byte caps (metadata is treated as ASCII identifiers/ARIA
 values; no UTF-8 boundary logic). `id` and `className` are the selector inputs and mark
@@ -120,7 +125,8 @@ domain. Text is not a metadata field: generated text attaches the existing D9 `P
 
 `style::SceneStyleTree` exposes that metadata to the selector matcher: `tag` comes from
 `element_kind()` (a component instance host reports its component name instead), `id` from
-`element_id()`, `classes` from the whitespace-split `class_name()`, `part` from `part()`, the
+`element_id_symbol()`, `classes` from the interned `class_list()`, `part` from `part_list()`, the alias
+tag from `element_tag_symbol()` (all copied as handles, never re-interned per restyle), the
 `::part()` boundary from the nearest ancestor with a component name, and `has_text` from a
 `PaintKind::Text` payload. A compiled stylesheet therefore styles generated components by type,
 class and id selector without an extra element layer, and reaches a component's inner elements
@@ -129,7 +135,7 @@ selector input (attributes stay empty). Rebuild the tree when children are added
 
 `set_part`/`clear_part` and `set_component_name`/`clear_component_name` add the component-library
 metadata ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-language.md) item 3).
-Both are borrowed views behind one lazily allocated record, so a plain `View` pays a pointer and
+All three (with the alias tag) are four-byte handles behind one lazily allocated record, so a plain `View` pays a pointer and
 `sizeof(Node)` stays inside `kNodeSizeBudget`. `part` (the attribute a component's inner element
 declares) marks `Dirty::Style`; the component name types a host for matching, so changing it marks
 the subtree.
