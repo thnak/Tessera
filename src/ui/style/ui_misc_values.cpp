@@ -115,7 +115,7 @@ constexpr std::array<std::string_view, 12> kProperties = {
     "outline-offset",  "caret-color",   "accent-color",  "scrollbar-width",
     "scrollbar-color", "will-change",   "resize",        "touch-action"};
 constexpr std::array<std::string_view, 4> kMore = {"appearance", "object-fit", "object-position",
-                                                    "layout-animation"};
+                                                   "layout-animation"};
 // Anchor positioning names (issue #1311): parsed and computed only until the positioning pass
 // resolves a named anchor.
 constexpr std::array<std::string_view, 2> kAnchor = {"anchor-name", "position-anchor"};

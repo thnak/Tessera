@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/frame/layout_motion.hpp"
-
 #include "tessera/ui/style/property_id.hpp"
 
 #include <algorithm>
@@ -111,8 +110,7 @@ struct LayoutMotion::Walk {
         }
         const float moved_x = entry.x - x;
         const float moved_y = entry.y - y;
-        const bool moved =
-            std::abs(moved_x) > kThresholdPx || std::abs(moved_y) > kThresholdPx;
+        const bool moved = std::abs(moved_x) > kThresholdPx || std::abs(moved_y) > kThresholdPx;
         const float old_x = entry.x;
         const float old_y = entry.y;
         entry.x = x;
@@ -149,7 +147,8 @@ struct LayoutMotion::Walk {
     }
 };
 
-LayoutMotion::LayoutMotion() : easing_(animation::parse_easing("ease-out").easing) {}
+LayoutMotion::LayoutMotion()
+    : easing_(animation::parse_easing("ease-out").easing) {}
 
 void LayoutMotion::bind(const style::CompiledStyleSheet& sheet) {
     if (bound_ == &sheet && bound_rules_ == sheet.rules().size()) {

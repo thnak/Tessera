@@ -5000,6 +5000,9 @@ struct include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::View
 function include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::sync_view_pair
 function include/tessera/ui/frame/frame_view_timeline.hpp tessera::ui::frame::view_store_ids
 
+header include/tessera/ui/frame/layout_motion.hpp
+class include/tessera/ui/frame/layout_motion.hpp tessera::ui::frame::LayoutMotion
+
 header include/tessera/ui/frame/tick_host.hpp
 class include/tessera/ui/frame/tick_host.hpp tessera::ui::frame::TickHost
 
