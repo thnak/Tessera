@@ -226,9 +226,10 @@ private:
     struct InlineStyleTable {
         std::array<InlineStyleDeclaration, kMaxInlineStyleDeclarations> items{};
         // Canonical text storage for typed declarations: `InlineStyleDeclaration::value` is a
-        // borrowed view, so a value derived from a ComputedValue needs an owner on the node.
-        // Allocated only when a typed declaration is stored, so the raw text path keeps its
-        // one-allocation table.
+        // borrowed view, so a value derived from a ComputedValue needs an owner on the node. One
+        // typed declaration (the generated dynamic-binding path) uses the inline SSO string and
+        // allocates nothing; the array is allocated only when a second typed declaration arrives.
+        std::string inline_owned;
         std::unique_ptr<std::string[]> owned_values;
         std::size_t count = 0;
     };

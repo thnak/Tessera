@@ -38,13 +38,52 @@ StyleWrite NodeMetadata::set_inline_style_impl(std::string_view name, std::strin
         inline_style_ = std::make_unique<InlineStyleTable>();
     }
     InlineStyleTable& table = *inline_style_;
-    if (owned && !table.owned_values) {
-        table.owned_values = std::make_unique<std::string[]>(kMaxInlineStyleDeclarations);
+    // Which slot the declaration updates or appends to.
+    std::size_t target = table.count;
+    for (std::size_t i = 0; i < table.count; ++i) {
+        if (table.items[i].name == bounded_name) {
+            target = i;
+            break;
+        }
+    }
+    // The inline string backs at most one typed declaration; migrate it to the array before a
+    // second typed declaration takes another slot.
+    const auto owned_by_inline = [&](const InlineStyleDeclaration& item) {
+        if (item.typed.tag == style::ValueTag::None || table.inline_owned.empty()) {
+            return false;
+        }
+        const char* begin = table.inline_owned.data();
+        const char* end = begin + table.inline_owned.size();
+        return item.value.data() >= begin && item.value.data() < end;
+    };
+    if (owned && table.owned_values == nullptr) {
+        std::size_t inline_owner = table.count;
+        for (std::size_t i = 0; i < table.count; ++i) {
+            if (owned_by_inline(table.items[i])) {
+                inline_owner = i;
+                break;
+            }
+        }
+        if (inline_owner != table.count && inline_owner != target) {
+            table.owned_values = std::make_unique<std::string[]>(kMaxInlineStyleDeclarations);
+            for (std::size_t i = 0; i < table.count; ++i) {
+                if (owned_by_inline(table.items[i])) {
+                    table.owned_values[i].assign(table.items[i].value);
+                    table.items[i].value = table.owned_values[i];
+                }
+            }
+            table.inline_owned.clear();
+        }
     }
     const auto store = [&](std::size_t i) {
         if (owned) {
-            table.owned_values[i].assign(bounded_value);
-            table.items[i].value = table.owned_values[i];
+            if (table.owned_values != nullptr) {
+                table.owned_values[i].assign(bounded_value);
+                table.items[i].value = table.owned_values[i];
+            } else {
+                table.inline_owned.assign(bounded_value);
+                table.items[i].value = table.inline_owned;
+            }
         } else {
             if (table.owned_values) {
                 table.owned_values[i].clear();

@@ -98,5 +98,30 @@ int main() {
                   declarations[0].typed.tag == ValueTag::Percent,
               "percent factory stores text and tag");
     }
+    {
+        // Two typed declarations move from the inline canonical-text slot to the side table, and
+        // removing one keeps the other's value view valid.
+        tessera::ui::Node node(4);
+        check(node.set_inline_style(PropertyId::Width, ComputedValue::px(24.0f)),
+              "first typed declaration accepted");
+        check(node.set_inline_style(PropertyId::Opacity, std::string_view("0.75")),
+              "second typed declaration accepted");
+        check(node.remove_inline_style("width"), "first typed declaration removed");
+        const auto declarations = node.inline_style();
+        check(declarations.size() == 1, "one declaration remains");
+        if (declarations.size() == 1) {
+            check(declarations[0].property == PropertyId::Opacity, "remaining property id");
+            check(declarations[0].typed.tag == ValueTag::Number &&
+                      declarations[0].typed.as_float() == 0.75f,
+                  "remaining typed value");
+            check(declarations[0].value == "0.75", "remaining canonical text survives the removal");
+        }
+        check(node.set_inline_style(PropertyId::Opacity, std::string_view("0.25")),
+              "typed declaration updated");
+        const auto updated = node.inline_style();
+        check(updated.size() == 1 && updated[0].value == "0.25" &&
+                  updated[0].typed.as_float() == 0.25f,
+              "replacement keeps canonical text and typed value");
+    }
     return failures == 0 ? 0 : 1;
 }

@@ -156,6 +156,22 @@ bool NodeMetadata::remove_inline_style(std::string_view name) {
         if (table.owned_values) {
             table.owned_values[table.count - 1].clear();
         }
+        if (!table.inline_owned.empty()) {
+            // Drop the inline canonical text when no surviving declaration points into it.
+            bool still_used = false;
+            const char* begin = table.inline_owned.data();
+            const char* end = begin + table.inline_owned.size();
+            for (std::size_t j = 0; j + 1 < table.count; ++j) {
+                if (table.items[j].typed.tag != style::ValueTag::None &&
+                    table.items[j].value.data() >= begin && table.items[j].value.data() < end) {
+                    still_used = true;
+                    break;
+                }
+            }
+            if (!still_used) {
+                table.inline_owned.clear();
+            }
+        }
         --table.count;
         return true;
     }
