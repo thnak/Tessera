@@ -207,6 +207,15 @@ add_library(tessera_lowering INTERFACE)
 # the core too, so CMake places the core after the registry on a link line and GNU ld, which
 # resolves archives in order, leaves those calls undefined. A rescan group makes the order
 # irrelevant; it lists the core's own closed dependency list so those archives stay behind it.
-target_link_libraries(tessera_lowering INTERFACE
-    "$<LINK_GROUP:RESCAN,tessera_lowering_core,tessera_library_components,tessera_jsx_frontend,tessera_ir,tessera_react_rules,tessera_schema,tessera_css_module,tessera_css_tokenizer,tessera_stage_catalog>"
-    tessera_services_manifest)
+# Only GNU ld on Linux needs it (MSVC, Emscripten and the Apple linker reject or do not need the
+# feature), so the other platforms keep the plain list.
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT EMSCRIPTEN)
+    target_link_libraries(tessera_lowering INTERFACE
+        "$<LINK_GROUP:RESCAN,tessera_lowering_core,tessera_library_components,tessera_jsx_frontend,tessera_ir,tessera_react_rules,tessera_schema,tessera_css_module,tessera_css_tokenizer,tessera_stage_catalog>"
+        tessera_services_manifest)
+else ()
+    target_link_libraries(tessera_lowering INTERFACE
+        tessera_lowering_core
+        tessera_library_components
+        tessera_services_manifest)
+endif ()
