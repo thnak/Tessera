@@ -41,7 +41,7 @@ ctest --preset vs2026-release -R scene_graph      # single test (names: merger_u
 .\scripts\lint.ps1 -BuildDir build\dev
 ```
 
-Linux: same with `--preset dev`; Vulkan runs headless via Mesa lavapipe (a software Vulkan ICD, i.e. installable client driver, selected with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json`). Use `bash scripts/format.sh --check` and `BUILD_DIR=build/dev bash scripts/lint.sh` (clang-tidy needs the Ninja `compile_commands.json`).
+Linux: same with `--preset dev` (links with mold, else lld, else the system linker: `-DTESSERA_LINKER=default|mold|lld` to force one); Vulkan runs headless via Mesa lavapipe (a software Vulkan ICD, i.e. installable client driver, selected with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json`). Use `bash scripts/format.sh --check` and `BUILD_DIR=build/dev bash scripts/lint.sh` (clang-tidy needs the Ninja `compile_commands.json`).
 
 Unit tests are registered in `tests/unit/CMakeLists.txt` with `tessera_add_test_executable()` (`cmake/TesseraTesting.cmake`), one executable per test file (`*_tests.cpp`); shared test code is a library the tests link, never re-listed sources (`scripts/check_duplicate_sources.py` fails CI on a source compiled by two targets). GPU tests live under `tests/gpu/` and are registered in `tests/gpu/CMakeLists.txt`.
 

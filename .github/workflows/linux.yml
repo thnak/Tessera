@@ -46,7 +46,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y mold \
             cmake ninja-build libvulkan-dev vulkan-tools \
             mesa-vulkan-drivers vulkan-validationlayers \
             glslc glslang-tools libx11-dev xvfb xauth x11-utils libcurl4-openssl-dev
@@ -240,7 +240,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build build-essential python3 \
+          sudo apt-get install -y mold cmake ninja-build build-essential python3 \
             glslc spirv-tools spirv-cross
           python3 -m pip install --user "clang-format==$(cat tools/format-version.txt)"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -333,7 +333,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build build-essential curl
+          sudo apt-get install -y mold cmake ninja-build build-essential curl
           python3 -m pip install --user "clang-format==$(cat tools/format-version.txt)"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -399,7 +399,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y mold \
             cmake ninja-build libvulkan-dev mesa-vulkan-drivers glslc glslang-tools \
             libx11-dev libcurl4-openssl-dev
 
@@ -447,7 +447,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y mold \
             cmake ninja-build libvulkan-dev mesa-vulkan-drivers glslc glslang-tools \
             libx11-dev libcurl4-openssl-dev
 
@@ -495,7 +495,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y mold \
             cmake ninja-build clang-tidy libvulkan-dev mesa-vulkan-drivers \
             glslc glslang-tools libx11-dev libcurl4-openssl-dev
 

@@ -61,7 +61,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y mold \
             clang cmake ninja-build libvulkan-dev vulkan-tools \
             mesa-vulkan-drivers vulkan-validationlayers \
             glslc glslang-tools libx11-dev xvfb xauth x11-utils
@@ -167,7 +167,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y mold \
             clang cmake ninja-build libvulkan-dev vulkan-tools \
             mesa-vulkan-drivers vulkan-validationlayers \
             glslc glslang-tools libx11-dev xvfb xauth x11-utils

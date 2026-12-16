@@ -453,7 +453,7 @@ Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the res
 | 4 | Fix the slow TU bodies | **Measured: not worth it.** The ten TUs are 38 s CPU in total (about 1%), 2.6-7.1 s each, and neither `std::format` nor streams appear in them. Only splitting the backend-heavy emitters (`emit_window`, `emit_forms`) would shorten the critical path, a few seconds | Low |
 | 5 | Third-party single TUs at `-O1`/`-O2` | **Measured: not worth it.** harfbuzz.cc 38.7 s to 31.8 s at `-O1` (0.2%); no override added | Low-medium |
 | 6 | ccache: raise the hit rate from 63% (warm shared cache, `CCACHE_BASEDIR`, direct mode, remote storage for CI, `pch_defines,time_macros` with row 1) | Each hit point is about 35 s of CPU; going to 80% would save about 17% of a repeat build. A full hit costs 1.2-3.3 s for the two libraries | Low |
-| 7 | Faster linker (`-fuse-ld=lld` or `mold`) | Link is 108 s of 3614 s total; at best 3%, but faster inner loop for test executables | Low |
+| 7 | Faster linker (`-fuse-ld=lld` or `mold`) | Link is 108 s of 3614 s total; at best 3%, but faster inner loop for test executables | Done on Linux: `TESSERA_LINKER=auto` (`cmake/Linker.cmake`) picks mold, then lld, then the system linker; CI installs mold. MSVC, Apple and Android keep their linkers |
 | 8 | Unity build for src libraries (batches of 4-8) | Row 1 already takes most of the repeated parse; unity adds little on top and hides ODR clashes | Medium-high; not recommended |
 
 Suggested order: row 1 is done (Phase C); next 2 (the test `<iostream>` part may

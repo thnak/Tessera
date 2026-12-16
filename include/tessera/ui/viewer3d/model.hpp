@@ -39,6 +39,9 @@ struct TextureTransform {
     float rotation = 0.0F; // radians, counterclockwise about the texture center
     float scale[2] = {1.0F, 1.0F};
     std::int32_t texcoord = 0; // UV set the transform applies to (the loader folds only UV0)
+
+    // TextureView defaults its own ==, which is deleted unless this member type compares too.
+    [[nodiscard]] bool operator==(const TextureTransform&) const noexcept = default;
 };
 
 // One texture slot of a material: an index into Model::images, or kNoTexture. The transform is the

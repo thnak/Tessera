@@ -45,7 +45,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build libvulkan-dev \
+          sudo apt-get install -y mold clang cmake ninja-build libvulkan-dev \
             mesa-vulkan-drivers glslc glslang-tools libx11-dev libcurl4-openssl-dev
 
       # Only the fuzz option and the targets it needs are on. Tests, PoCs, Vulkan and ThorVG are
