@@ -25,7 +25,9 @@ constexpr std::array<NumericType, 11> kNumericTypes{{
 
 } // namespace
 
-std::span<const NumericType> numeric_types() { return kNumericTypes; }
+std::span<const NumericType> numeric_types() {
+    return kNumericTypes;
+}
 
 std::optional<NumericType> find_numeric_type(std::string_view name) {
     for (const NumericType& type : kNumericTypes) {
@@ -36,7 +38,9 @@ std::optional<NumericType> find_numeric_type(std::string_view name) {
     return std::nullopt;
 }
 
-bool is_numeric_type(std::string_view name) { return find_numeric_type(name).has_value(); }
+bool is_numeric_type(std::string_view name) {
+    return find_numeric_type(name).has_value();
+}
 
 std::string_view suggest_numeric_type(std::string_view name) {
     if (name == "uint" || name == "unsigned") {

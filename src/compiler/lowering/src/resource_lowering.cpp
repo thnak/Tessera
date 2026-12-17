@@ -5,8 +5,8 @@
 // service; this turns them into the IR `resources[]` entry and the `deferred_value` behavior.
 
 #include "hook_lowering_internal.hpp"
-#include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "tessera/compiler/lowering/source_span.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -238,7 +238,8 @@ void lower_deferred_value_hook(HookState& state, std::size_t index, LoweredHooks
             enum_like = std::find(context.enum_like_props->begin(), context.enum_like_props->end(),
                                   info->source_state) != context.enum_like_props->end();
         }
-        if (source_type != "bool" && source_type != "int" && !ir::is_floating_type(source_type) && !enum_like) {
+        if (source_type != "bool" && source_type != "int" && !ir::is_floating_type(source_type) &&
+            !enum_like) {
             fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                       "`useDeferredValue` holds a bool, number or enum-like (string literal "
                       "union) prop; `" +

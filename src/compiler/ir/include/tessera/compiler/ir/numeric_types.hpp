@@ -20,7 +20,8 @@ enum class NumericKind : std::uint8_t { Signed, Unsigned, Floating };
 
 struct NumericType {
     std::string_view name; // the TSX spelling and the IR type name
-    std::string_view cpp;  // the C++ spelling in generated code (fixed width types are `std::`-qualified)
+    std::string_view
+        cpp; // the C++ spelling in generated code (fixed width types are `std::`-qualified)
     NumericKind kind;
     std::uint8_t bits;
 };
@@ -35,16 +36,21 @@ std::optional<NumericType> find_numeric_type(std::string_view name);
 // True when `name` is an accepted numeric type spelling.
 bool is_numeric_type(std::string_view name);
 
-// The ISO spelling for a near miss (`uint32`, `u32`, `int64`, `i8`, `uint`, `unsigned`, `bigint`), or an
-// empty view when `name` is not a recognisable numeric spelling. For a diagnostic's fix-it only.
+// The ISO spelling for a near miss (`uint32`, `u32`, `int64`, `i8`, `uint`, `unsigned`, `bigint`),
+// or an empty view when `name` is not a recognisable numeric spelling. For a diagnostic's fix-it
+// only.
 std::string_view suggest_numeric_type(std::string_view name);
 
-inline bool is_integral(const NumericType& type) { return type.kind != NumericKind::Floating; }
+inline bool is_integral(const NumericType& type) {
+    return type.kind != NumericKind::Floating;
+}
 
 // True for `float` and `double`: the two floating spellings. Until `float` becomes 32 bit (#1887
-// slice 3b) both are IEEE binary64 in the evaluator and `double` in generated C++, so a rule written
-// for "a floating IR type" holds for both. Prefer this to comparing with `"float"`.
-inline bool is_floating_type(std::string_view name) { return name == "float" || name == "double"; }
+// slice 3b) both are IEEE binary64 in the evaluator and `double` in generated C++, so a rule
+// written for "a floating IR type" holds for both. Prefer this to comparing with `"float"`.
+inline bool is_floating_type(std::string_view name) {
+    return name == "float" || name == "double";
+}
 
 // True when the integer literal `value` is representable in `type`: a range check for an integer
 // type (as C++ narrowing in a braced initializer would be), and always true for a floating type,

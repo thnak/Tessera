@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "property_font.hpp"
 #include "deferred_shorthand.hpp"
+#include "property_font.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 
@@ -73,7 +73,7 @@ std::vector<Part> split_parts(std::string_view text) {
 }
 
 const std::vector<std::string> kLonghandVector = {"font-style", "font-weight", "font-size",
-                                                 "line-height", "font-family"};
+                                                  "line-height", "font-family"};
 
 bool is_one_of(std::string_view token, std::initializer_list<std::string_view> words) {
     for (const std::string_view word : words) {
@@ -85,8 +85,8 @@ bool is_one_of(std::string_view token, std::initializer_list<std::string_view> w
 }
 
 bool is_system_font(std::string_view token) {
-    return is_one_of(token, {"caption", "icon", "menu", "message-box", "small-caption",
-                             "status-bar"});
+    return is_one_of(token,
+                     {"caption", "icon", "menu", "message-box", "small-caption", "status-bar"});
 }
 
 bool is_stretch_keyword(std::string_view token) {
@@ -139,9 +139,8 @@ PropertyExpansionResult expand_font_shorthand(const Declaration& declaration) {
     const auto invalid = [&](std::string message) {
         return fail(StyleDiagnosticKind::InvalidShorthand, std::move(message));
     };
-    constexpr std::array<std::string_view, 5> kLonghands = {"font-style", "font-weight",
-                                                            "font-size", "line-height",
-                                                            "font-family"};
+    constexpr std::array<std::string_view, 5> kLonghands = {
+        "font-style", "font-weight", "font-size", "line-height", "font-family"};
 
     // A `var()` component cannot be classified before substitution: wait for computed-value time
     // (issue #1880).
@@ -155,7 +154,8 @@ PropertyExpansionResult expand_font_shorthand(const Declaration& declaration) {
         return text.substr(parts[i].begin, parts[i].end - parts[i].begin);
     };
     if (parts.empty()) {
-        return invalid("font needs a size and a family: [style] [weight] size[/line-height] family");
+        return invalid(
+            "font needs a size and a family: [style] [weight] size[/line-height] family");
     }
     if (parts.size() == 1 && is_css_wide(lower(word(0)))) {
         for (const std::string_view longhand : kLonghands) {
@@ -176,7 +176,8 @@ PropertyExpansionResult expand_font_shorthand(const Declaration& declaration) {
     bool have_style = false;
     bool have_weight = false;
     std::size_t i = 0;
-    // The optional prefix: at most four components (style, variant, weight, stretch) before the size.
+    // The optional prefix: at most four components (style, variant, weight, stretch) before the
+    // size.
     for (; i < parts.size() && i < 4; ++i) {
         const std::string token = lower(word(i));
         if (token == "normal") {

@@ -134,7 +134,8 @@ bool integers() {
 }
 
 bool floats() {
-    // `/` on a float operand is float division; on two ints it truncates toward zero (#1887 slice 5).
+    // `/` on a float operand is float division; on two ints it truncates toward zero (#1887 slice
+    // 5).
     bool ok = is_float(bin("/", lit(7.0), lit(2)), 3.5, "float / int is a float");
     ok = is_float(bin("/", lit(1.0), lit(0)), kInf, "1.0 / 0 is Infinity") && ok;
     ok = is_float(bin("/", lit(-1.0), lit(0)), -kInf, "-1.0 / 0 is -Infinity") && ok;

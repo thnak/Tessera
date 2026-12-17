@@ -403,7 +403,8 @@ bool calc_positions() {
                 "equal calc stops share one side-table entry") &&
          ok;
     // Forms outside the supported grammar stay invalid rather than painting a guess.
-    ok = expect(!parse_gradient("linear-gradient(red calc(50% * 2), blue)"), "a product is rejected") &&
+    ok = expect(!parse_gradient("linear-gradient(red calc(50% * 2), blue)"),
+                "a product is rejected") &&
          ok;
     ok = expect(!parse_gradient("linear-gradient(red calc(10px + 20px), blue)"),
                 "two lengths are rejected") &&
@@ -427,7 +428,8 @@ int main() {
     ok = resolves_against_the_line() && ok;
     ok = paints_resolved_positions() && ok;
     ok = degenerate_repeat_is_one_colour() && ok;
-    ok = calc_positions() && ok;    if (ok) {
+    ok = calc_positions() && ok;
+    if (ok) {
         tessera::testing::out() << "gradient_stop_positions: ok\n";
     }
     return ok ? 0 : 1;

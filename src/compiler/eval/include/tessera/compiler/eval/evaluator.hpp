@@ -150,9 +150,9 @@ public:
         return steps_;
     }
 
-    // Marks the state or animated cell `id` as a 32 bit `float` (#1887 slice 3b): every store into it
-    // rounds the number to binary32, as the generated C++ `float` field does. The arithmetic of an
-    // expression stays binary64 (the generated code evaluates it in `double` and narrows at the
+    // Marks the state or animated cell `id` as a 32 bit `float` (#1887 slice 3b): every store into
+    // it rounds the number to binary32, as the generated C++ `float` field does. The arithmetic of
+    // an expression stays binary64 (the generated code evaluates it in `double` and narrows at the
     // store), so the evaluator and the native side agree bit for bit.
     void mark_binary32(std::string id) {
         binary32_.insert(std::move(id));

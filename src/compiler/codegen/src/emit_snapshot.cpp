@@ -10,8 +10,8 @@ namespace {
 
 // A scalar a StateScalar holds: the IR types whose C++ form is bool, int, double or std::string.
 bool scalar_type(std::string_view ir_type) {
-    return ir_type == "bool" || ir_type == "int" || ir::is_floating_type(ir_type) || ir_type == "length" ||
-           ir_type == "string" || ir_type == "color";
+    return ir_type == "bool" || ir_type == "int" || ir::is_floating_type(ir_type) ||
+           ir_type == "length" || ir_type == "string" || ir_type == "color";
 }
 
 bool snapshot_type(std::string_view ir_type) {

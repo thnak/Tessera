@@ -7,7 +7,6 @@
 
 #include "expression_lowering_internal.hpp"
 #include "hook_lowering_internal.hpp"
-
 #include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <string>
@@ -120,8 +119,8 @@ std::optional<std::string> initial_literal_type(const jsx::Expr& expr) {
         return std::string(has_fraction_or_exponent(expr.text) ? "double" : "int");
     case jsx::ExprKind::Unary:
         // `useState(-1)` is an `int` as in C++: the sign is part of the literal (#1887).
-        if ((expr.text == "-" || expr.text == "+") && expr.operands.size() == 1 && expr.operands[0] &&
-            expr.operands[0]->kind == jsx::ExprKind::Number) {
+        if ((expr.text == "-" || expr.text == "+") && expr.operands.size() == 1 &&
+            expr.operands[0] && expr.operands[0]->kind == jsx::ExprKind::Number) {
             return initial_literal_type(*expr.operands[0]);
         }
         return std::nullopt;

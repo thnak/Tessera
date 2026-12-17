@@ -23,9 +23,8 @@ void check(bool ok, const char* what) {
 }
 
 void test_accepted_names() {
-    for (const std::string_view name :
-         {"int", "float", "double", "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t",
-          "uint16_t", "uint32_t", "uint64_t"}) {
+    for (const std::string_view name : {"int", "float", "double", "int8_t", "int16_t", "int32_t",
+                                        "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t"}) {
         check(ir::is_numeric_type(name), "an ISO numeric name is accepted");
     }
     check(ir::numeric_types().size() == 11, "eleven numeric types");
@@ -48,8 +47,8 @@ void test_widths_and_kinds() {
     const auto d = ir::find_numeric_type("double");
     check(d && d->bits == 64 && !ir::is_integral(*d), "double is 64 bit floating");
     const auto u = ir::find_numeric_type("uint64_t");
-    check(u && u->bits == 64 && u->kind == ir::NumericKind::Unsigned &&
-              u->cpp == "std::uint64_t" && ir::is_integral(*u),
+    check(u && u->bits == 64 && u->kind == ir::NumericKind::Unsigned && u->cpp == "std::uint64_t" &&
+              ir::is_integral(*u),
           "uint64_t is a 64 bit unsigned integer");
 }
 

@@ -126,8 +126,9 @@ void PropertyRegistry::register_logical_properties() {
         ShorthandInfo{{"padding-inline-start", "padding-inline-end"}, ShorthandKind::Pair};
     shorthands_["inset-inline"] =
         ShorthandInfo{{"inset-inline-start", "inset-inline-end"}, ShorthandKind::Pair};
-    // The block axis is always vertical (V1 has no vertical writing mode), so these are spellings of
-    // top/bottom with no direction dependence; `inset-block-*` has one longhand and re-expands as it.
+    // The block axis is always vertical (V1 has no vertical writing mode), so these are spellings
+    // of top/bottom with no direction dependence; `inset-block-*` has one longhand and re-expands
+    // as it.
     shorthands_["inset-block"] = ShorthandInfo{{"top", "bottom"}, ShorthandKind::Pair};
     shorthands_["inset-block-start"] = ShorthandInfo{{"top"}, ShorthandKind::Pair};
     shorthands_["inset-block-end"] = ShorthandInfo{{"bottom"}, ShorthandKind::Pair};

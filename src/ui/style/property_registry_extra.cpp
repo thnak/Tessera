@@ -45,9 +45,9 @@ void PropertyRegistry::register_extension_properties() {
          "font-variant-east-asian", "font-variant-position", "font-variant-alternates"},
         ShorthandKind::Pair};
     // `font` expands to the five longhands it names (property_font.cpp, issue #1883).
-    shorthands_["font"] = ShorthandInfo{
-        {"font-style", "font-weight", "font-size", "line-height", "font-family"},
-        ShorthandKind::Pair};
+    shorthands_["font"] =
+        ShorthandInfo{{"font-style", "font-weight", "font-size", "line-height", "font-family"},
+                      ShorthandKind::Pair};
     // `container` expands to `container-name` and `container-type` (property_container.cpp).
     shorthands_["container"] =
         ShorthandInfo{{"container-name", "container-type"}, ShorthandKind::Pair};

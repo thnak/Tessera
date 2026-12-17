@@ -10,8 +10,8 @@
 #include "emit_events.hpp"
 #include "emit_prop_values.hpp"
 #include "emit_props.hpp"
-#include "value_ops.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "value_ops.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -169,8 +169,8 @@ bool collect_callback(const ir::IrModule& module, const ir::Component& owner,
 
 bool is_value_prop_type(std::string_view ir_type, std::span<const ir::RecordType> records) {
     // ADR-131: a named slot (`element`) is a value, its presence; an indexed slot is not.
-    if (ir_type == "bool" || ir_type == "int" || ir::is_floating_type(ir_type) || ir_type == "string" ||
-        ir_type == "color" || ir_type == "length" || ir_type == "node_ref" ||
+    if (ir_type == "bool" || ir_type == "int" || ir::is_floating_type(ir_type) ||
+        ir_type == "string" || ir_type == "color" || ir_type == "length" || ir_type == "node_ref" ||
         ir_type == "element") {
         return true;
     }

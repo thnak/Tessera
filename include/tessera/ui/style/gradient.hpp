@@ -48,10 +48,11 @@ struct GradientStopValue {
 // fix-up spreads and clamps positions in one unit and px cannot meet a fraction before the gradient
 // line's length is known. Two bytes, so the shapes keep their size (issue #731).
 //
-// A stop written as `calc(<percentage> +/- <length>)` (#1881) is both: bit i of `length_mask` is set,
-// the stop's offset holds the px part, and the pooled entry `mixed_id` names (`gradient_mixed.cpp`) says
-// which stops are mixed and holds their percentage parts. A gradient without a `calc()` stop has
-// `mixed_id` 0. The id fills the padding the two masks left, so the shapes keep their size (#731).
+// A stop written as `calc(<percentage> +/- <length>)` (#1881) is both: bit i of `length_mask` is
+// set, the stop's offset holds the px part, and the pooled entry `mixed_id` names
+// (`gradient_mixed.cpp`) says which stops are mixed and holds their percentage parts. A gradient
+// without a `calc()` stop has `mixed_id` 0. The id fills the padding the two masks left, so the
+// shapes keep their size (#731).
 struct StopPositions {
     std::uint8_t length_mask = 0;
     std::uint8_t auto_mask = 0;
@@ -62,7 +63,8 @@ struct StopPositions {
     }
     friend bool operator==(const StopPositions&, const StopPositions&) = default;
 };
-static_assert(sizeof(StopPositions) == 4, "the side-table id must fit the padding of the two masks");
+static_assert(sizeof(StopPositions) == 4,
+              "the side-table id must fit the padding of the two masks");
 
 // CSS convention: 0 points up, 90 right, 180 down (the default).
 struct LinearGradientValue {
@@ -158,13 +160,14 @@ struct GradientValue {
 // shorthand uses it to tell a gradient layer from a colour without parsing twice.
 [[nodiscard]] bool is_gradient_function(std::string_view text);
 
-// The side table of `calc(<percentage> +/- <length>)` stops (#1881). A gradient names one entry through
-// `StopPositions::mixed_id`: the mask of its mixed stops and their percentage parts (0..1 fractions) by
-// stop index. Entries are interned by content, never freed (a stylesheet's calc gradients are few and
-// fixed), and the table is safe to use from any thread. `intern_mixed_stops` returns 0 when the table
-// is full (65535 distinct entries), which the parser reports as an unsupported gradient.
-[[nodiscard]] std::uint16_t intern_mixed_stops(std::uint8_t mask,
-                                               const std::array<float, kMaxGradientStops>& fractions);
+// The side table of `calc(<percentage> +/- <length>)` stops (#1881). A gradient names one entry
+// through `StopPositions::mixed_id`: the mask of its mixed stops and their percentage parts (0..1
+// fractions) by stop index. Entries are interned by content, never freed (a stylesheet's calc
+// gradients are few and fixed), and the table is safe to use from any thread. `intern_mixed_stops`
+// returns 0 when the table is full (65535 distinct entries), which the parser reports as an
+// unsupported gradient.
+[[nodiscard]] std::uint16_t
+intern_mixed_stops(std::uint8_t mask, const std::array<float, kMaxGradientStops>& fractions);
 // True and the percentage part when stop `stop` of entry `id` is a mixed stop.
 [[nodiscard]] bool mixed_stop_fraction(std::uint16_t id, std::size_t stop, float& fraction);
 

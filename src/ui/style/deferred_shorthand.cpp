@@ -25,10 +25,9 @@ const PropertyRegistry& expander() {
 
 bool is_deferrable_shorthand(std::string_view property) {
     return property == "background" || property == "outline" || property == "font" ||
-           property == "border" ||
-           property == "border-top" || property == "border-right" || property == "border-bottom" ||
-           property == "border-left" || property == "border-inline-start" ||
-           property == "border-inline-end";
+           property == "border" || property == "border-top" || property == "border-right" ||
+           property == "border-bottom" || property == "border-left" ||
+           property == "border-inline-start" || property == "border-inline-end";
 }
 
 bool is_lone_substitution(std::string_view value) {

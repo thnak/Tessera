@@ -10,9 +10,9 @@
 
 #include "node_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/type_alias.hpp"
-#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -164,7 +164,8 @@ std::optional<std::string> lower_prop_type(const jsx::TypeNode& type,
             type.children[1] && is_void_name(*type.children[1])) {
             const std::optional<std::string> payload =
                 lower_prop_type(*type.children[0], anonymous);
-            if (payload && (*payload == "int" || ir::is_floating_type(*payload) || *payload == "bool")) {
+            if (payload &&
+                (*payload == "int" || ir::is_floating_type(*payload) || *payload == "bool")) {
                 return "callback<" + *payload + ">"; // a scalar payload (#1069)
             }
             if (!payload || *payload == "children" || *payload == "callback" ||

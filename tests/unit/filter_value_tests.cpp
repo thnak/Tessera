@@ -202,8 +202,8 @@ bool var_inside_drop_shadow() {
                 "a var() argument keeps the backdrop-filter declaration") &&
          ok;
 
-        const CompiledStyleSheet sheet = compile_stylesheet(
-        "#t { --glow: #ff0000; filter: drop-shadow(1px 2px 3px var(--glow)); }");
+    const CompiledStyleSheet sheet =
+        compile_stylesheet("#t { --glow: #ff0000; filter: drop-shadow(1px 2px 3px var(--glow)); }");
     StyleNode node;
     node.set_tag("view");
     node.set_id("t");

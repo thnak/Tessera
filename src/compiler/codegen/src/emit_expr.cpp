@@ -47,16 +47,17 @@ std::string as_concat_operand(const ir::Expr& expr, const ExprEmission& emitted,
     return "format_value(" + emitted.text + ")";
 }
 
-// `%` (#1887 slice 4, ir-v1-expr.md section 4.1): the remainder of two `int` operands has the sign of
-// the left one, as in C++. A float operand is rejected (the owner decision of 2026-12-16: there is no
+// `%` (#1887 slice 4, ir-v1-expr.md section 4.1): the remainder of two `int` operands has the sign
+// of the left one, as in C++. A float operand is rejected (the owner decision of 2026-12-16: there
+// is no
 // `%` on `float`/`double`); a literal zero divisor is an error. The other divisors stay total, as
 // section 4.1 requires: `x % 0` and `x % -1` give 0 (the latter also keeps INT_MIN % -1, which is
 // undefined behaviour in C++, defined). A non-literal divisor therefore goes through a small lambda
 // that evaluates each operand once. The once-per-session `TESSERA_IR_INT_MODULO_ZERO` diagnostic of
 // the evaluator is not emitted by generated code yet.
-ExprEmission emit_remainder(const ir::Expr& expr, const ExprEmission& left, const ExprEmission& right,
-                            const ir::Component& component, const LocalBindings& locals,
-                            std::span<const ir::RecordType> records) {
+ExprEmission emit_remainder(const ir::Expr& expr, const ExprEmission& left,
+                            const ExprEmission& right, const ir::Component& component,
+                            const LocalBindings& locals, std::span<const ir::RecordType> records) {
     const std::optional<TextValueType> left_type =
         infer_type(*expr.operands[0], component, records, locals);
     const std::optional<TextValueType> right_type =

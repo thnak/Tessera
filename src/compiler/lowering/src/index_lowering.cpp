@@ -8,8 +8,8 @@
 
 #include "expression_lowering_internal.hpp"
 #include "tessera/compiler/ir/component.hpp"
-#include "tessera/compiler/ir/types.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "tessera/compiler/ir/types.hpp"
 
 #include <cstdint>
 #include <optional>

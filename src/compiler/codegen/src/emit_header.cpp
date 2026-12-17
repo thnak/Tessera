@@ -296,7 +296,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         if (state.type == "float" && initial.text != "{}") {
             const bool fraction = state.initial && state.initial->kind == ir::ExprKind::Literal &&
                                   std::holds_alternative<double>(state.initial->literal);
-            initial.text = fraction ? initial.text + "F" : "static_cast<float>(" + initial.text + ")";
+            initial.text =
+                fraction ? initial.text + "F" : "static_cast<float>(" + initial.text + ")";
         }
         writer.line("// useState `" + state.name + "`.");
         writer.line(*type + " " + member_name(state.id) + " = " + initial.text + ";");

@@ -45,16 +45,16 @@ void expect_font(std::string_view css, std::string_view style_value, std::string
     const std::string name(css);
     check(result.diagnostics.empty(), name + ": clean");
     check(result.declarations.size() == 5, name + ": five longhands");
-    check(find_value(result, "font-style") == style_value, name + ": style " +
-                                                              find_value(result, "font-style"));
-    check(find_value(result, "font-weight") == weight, name + ": weight " +
-                                                           find_value(result, "font-weight"));
-    check(find_value(result, "font-size") == size, name + ": size " +
-                                                       find_value(result, "font-size"));
+    check(find_value(result, "font-style") == style_value,
+          name + ": style " + find_value(result, "font-style"));
+    check(find_value(result, "font-weight") == weight,
+          name + ": weight " + find_value(result, "font-weight"));
+    check(find_value(result, "font-size") == size,
+          name + ": size " + find_value(result, "font-size"));
     check(find_value(result, "line-height") == line_height,
           name + ": line-height " + find_value(result, "line-height"));
-    check(find_value(result, "font-family") == family, name + ": family " +
-                                                           find_value(result, "font-family"));
+    check(find_value(result, "font-family") == family,
+          name + ": family " + find_value(result, "font-family"));
 }
 
 void test_expansion() {
@@ -74,31 +74,32 @@ void test_expansion() {
     check(result.declarations.size() == 5 && result.declarations[0].important &&
               result.declarations[0].offset == 5,
           "important and offset carried to the longhands");
-    for (const auto& longhand : {"font-style", "font-weight", "font-size", "line-height",
-                                 "font-family"}) {
+    for (const auto& longhand :
+         {"font-style", "font-weight", "font-size", "line-height", "font-family"}) {
         check(find_value(expand("inherit"), longhand) == "inherit",
               std::string("font: inherit reaches ") + longhand);
     }
 }
 
 void test_rejections() {
-    for (const std::string_view system : {"caption", "icon", "menu", "message-box",
-                                          "small-caption", "status-bar"}) {
+    for (const std::string_view system :
+         {"caption", "icon", "menu", "message-box", "small-caption", "status-bar"}) {
         const auto result = expand(system);
         check(result.declarations.empty() && result.diagnostics.size() == 1 &&
                   result.diagnostics[0].kind == style::StyleDiagnosticKind::UnsupportedValue,
               std::string("system font ") + std::string(system) + " is diagnosed");
     }
-    for (const std::string_view css : {"small-caps 12px serif", "condensed 12px serif",
-                                       "italic ultra-expanded 12px serif"}) {
+    for (const std::string_view css :
+         {"small-caps 12px serif", "condensed 12px serif", "italic ultra-expanded 12px serif"}) {
         const auto result = expand(css);
         check(result.declarations.empty() && result.diagnostics.size() == 1 &&
                   result.diagnostics[0].kind == style::StyleDiagnosticKind::UnsupportedValue &&
                   result.diagnostics[0].property == "font",
               std::string(css) + ": variant/stretch is diagnosed, not guessed");
     }
-    for (const std::string_view css : {"", "12px", "serif", "12px /", "12px/1.5", "italic italic 1px a",
-                                       "bold 700 12px serif", "bogus 12px serif"}) {
+    for (const std::string_view css :
+         {"", "12px", "serif", "12px /", "12px/1.5", "italic italic 1px a", "bold 700 12px serif",
+          "bogus 12px serif"}) {
         const auto result = expand(css);
         check(result.declarations.empty() && result.diagnostics.size() == 1 &&
                   result.diagnostics[0].kind == style::StyleDiagnosticKind::InvalidShorthand,
@@ -112,7 +113,8 @@ struct Computed {
     style::ComputedStyle computed;
     std::vector<style::StyleDiagnostic> diagnostics;
 
-    explicit Computed(std::string_view css) : sheet(style::compile_stylesheet(std::string(css))) {
+    explicit Computed(std::string_view css)
+        : sheet(style::compile_stylesheet(std::string(css))) {
         node.set_tag("view");
         node.set_id("t");
         computed = style::compute_style(nullptr, sheet.cascade(node), &diagnostics, nullptr,
@@ -138,8 +140,8 @@ void test_cascade_and_var() {
               later.value("font-size") == "12px",
           "later longhands win over font");
 
-    const Computed with_var(
-        "#t { --mono: \"JetBrains Mono\", monospace; --s: 13px; font: 500 var(--s)/1.4 var(--mono); }");
+    const Computed with_var("#t { --mono: \"JetBrains Mono\", monospace; --s: 13px; font: 500 "
+                            "var(--s)/1.4 var(--mono); }");
     check(with_var.sheet.diagnostics().empty() && with_var.diagnostics.empty(),
           "var(): no diagnostics");
     check(with_var.value("font-weight") == "500" && with_var.value("font-size") == "13px" &&

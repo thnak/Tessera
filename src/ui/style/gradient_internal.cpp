@@ -139,7 +139,7 @@ namespace {
 struct Position {
     float value = 0.0f; // a fraction, or px for a length or for the px part of a mixed position
     bool length = false;
-    bool mixed = false;   // `calc(<percentage> +/- <length>)` (#1881)
+    bool mixed = false;    // `calc(<percentage> +/- <length>)` (#1881)
     float fraction = 0.0f; // the percentage part of a mixed position
 };
 

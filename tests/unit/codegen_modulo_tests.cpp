@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// `%` in generated C++ (#1887 slice 4, ir-v1-expr.md section 4.1): int remainder with the sign of the
-// dividend, total for a non-literal divisor, an error for a literal zero divisor and for a float
-// operand.
+// `%` in generated C++ (#1887 slice 4, ir-v1-expr.md section 4.1): int remainder with the sign of
+// the dividend, total for a non-literal divisor, an error for a literal zero divisor and for a
+// float operand.
 
 #include "codegen_sample_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
@@ -49,14 +49,14 @@ ir::ExprPtr int_literal(std::int64_t value) {
 }
 
 void test_literal_divisor_is_a_plain_c_remainder() {
-    const std::string text = generated_text(module_with_count_expr(
-        ir::make_binary("%", ir::make_ref("state::count"), int_literal(3))));
+    const std::string text = generated_text(
+        module_with_count_expr(ir::make_binary("%", ir::make_ref("state::count"), int_literal(3))));
     check(has(text, "(state_count_ % 3)"), "an int % a non-zero literal is a plain C++ remainder");
 }
 
 void test_non_literal_divisor_is_total() {
-    const std::string text = generated_text(module_with_count_expr(
-        ir::make_binary("%", int_literal(7), ir::make_ref("state::count"))));
+    const std::string text = generated_text(
+        module_with_count_expr(ir::make_binary("%", int_literal(7), ir::make_ref("state::count"))));
     check(has(text, "denominator == 0 || denominator == -1 ? 0 : numerator % denominator"),
           "a non-literal divisor goes through the total form (x % 0 and x % -1 are 0)");
     check(has(text, "(7, state_count_)"), "each operand is evaluated once, in order");
@@ -68,11 +68,12 @@ void test_minus_one_literal_uses_the_total_form() {
     check(has(text, "denominator == -1"), "INT_MIN % -1 never reaches the C++ operator");
 }
 
-// #1887 slice 3a: `double` is accepted wherever `float` is (a state cell, a record-free scalar read),
-// and generates the same C++ type.
+// #1887 slice 3a: `double` is accepted wherever `float` is (a state cell, a record-free scalar
+// read), and generates the same C++ type.
 void test_double_state() {
     ir::IrModule module = tessera::test::codegen_sample::make_sample_module();
-    module.components[0].state.push_back({"state::ratio", "ratio", "double", ir::make_literal(0.5)});
+    module.components[0].state.push_back(
+        {"state::ratio", "ratio", "double", ir::make_literal(0.5)});
     ir::Action set;
     set.kind = ir::ActionKind::Set;
     set.target = "state::ratio";
@@ -85,33 +86,35 @@ void test_double_state() {
 
 // #1887 slice 5: `int / int` is C++ integer division; any float operand keeps float division.
 void test_int_division() {
-    const std::string plain = generated_text(module_with_count_expr(
-        ir::make_binary("/", ir::make_ref("state::count"), int_literal(3))));
+    const std::string plain = generated_text(
+        module_with_count_expr(ir::make_binary("/", ir::make_ref("state::count"), int_literal(3))));
     check(has(plain, "(state_count_ / 3)"), "an int / a non-zero literal is a plain C++ division");
-    const std::string total = generated_text(module_with_count_expr(
-        ir::make_binary("/", int_literal(7), ir::make_ref("state::count"))));
+    const std::string total = generated_text(
+        module_with_count_expr(ir::make_binary("/", int_literal(7), ir::make_ref("state::count"))));
     check(has(total, "denominator == 0 ? 0 : denominator == -1 ?") &&
               has(total, "numerator / denominator"),
           "a non-literal divisor goes through the total form (x / 0 is 0, INT_MIN / -1 wraps)");
-    const std::string wide = generated_text(module_with_count_expr(ir::make_call(
-        "toInt", [] {
-            std::vector<ir::ExprPtr> args;
-            args.push_back(ir::make_binary("/", ir::make_ref("state::count"), ir::make_literal(2.0)));
-            return args;
-        }())));
+    const std::string wide = generated_text(module_with_count_expr(ir::make_call("toInt", [] {
+        std::vector<ir::ExprPtr> args;
+        args.push_back(ir::make_binary("/", ir::make_ref("state::count"), ir::make_literal(2.0)));
+        return args;
+    }())));
     check(has(wide, "static_cast<double>(state_count_) / static_cast<double>(2.0)"),
           "a float operand keeps float division");
-    check(generated_text(module_with_count_expr(ir::make_binary(
-              "/", ir::make_ref("state::count"), int_literal(0)))).empty(),
+    check(generated_text(module_with_count_expr(
+                             ir::make_binary("/", ir::make_ref("state::count"), int_literal(0))))
+              .empty(),
           "a literal zero divisor is an error");
 }
 
 void test_rejections() {
-    check(generated_text(module_with_count_expr(ir::make_binary(
-              "%", ir::make_ref("state::count"), int_literal(0)))).empty(),
+    check(generated_text(module_with_count_expr(
+                             ir::make_binary("%", ir::make_ref("state::count"), int_literal(0))))
+              .empty(),
           "a literal zero divisor is an error");
-    check(generated_text(module_with_count_expr(ir::make_binary(
-              "%", ir::make_ref("state::count"), ir::make_literal(2.5)))).empty(),
+    check(generated_text(module_with_count_expr(ir::make_binary("%", ir::make_ref("state::count"),
+                                                                ir::make_literal(2.5))))
+              .empty(),
           "a float operand is an error");
 }
 

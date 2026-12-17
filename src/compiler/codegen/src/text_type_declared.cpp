@@ -5,8 +5,8 @@
 // subject here is resolving an id against the component's declared cells and the record table,
 // not the formatting emission.
 
-#include "value_ops.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "value_ops.hpp"
 
 #include <cstddef>
 #include <optional>

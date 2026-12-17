@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// The ISO numeric types in state hooks (#1887 slice 2): the written names lower to one IR type each,
-// `useState(-1)` infers `int`, and `number`, `uint` and the multi-word spellings stay rejected.
+// The ISO numeric types in state hooks (#1887 slice 2): the written names lower to one IR type
+// each, `useState(-1)` infers `int`, and `number`, `uint` and the multi-word spellings stay
+// rejected.
 
 #include "lowering_hooks_test_util.hpp"
 
@@ -10,15 +11,15 @@ namespace {
 using namespace lowering_hooks_test;
 
 void test_iso_names_lower() {
-    const auto fixture =
-        parse(component("  const [a, setA] = useState<int8_t>(1);\n"
-                        "  const [b, setB] = useState<uint32_t>(2);\n"
-                        "  const [c, setC] = useState<int64_t>(3);\n"
-                        "  const [d, setD] = useState<double>(0.5);\n"
-                        "  const [e, setE] = useState<uint8_t[]>(props.bytes);\n",
-                        "<View/>", "props: P"));
+    const auto fixture = parse(component("  const [a, setA] = useState<int8_t>(1);\n"
+                                         "  const [b, setB] = useState<uint32_t>(2);\n"
+                                         "  const [c, setC] = useState<int64_t>(3);\n"
+                                         "  const [d, setD] = useState<double>(0.5);\n"
+                                         "  const [e, setE] = useState<uint8_t[]>(props.bytes);\n",
+                                         "<View/>", "props: P"));
     const auto result = lower(*fixture);
-    check(result.has_value(), "ISO numeric state types lower: " + describe_errors(*fixture, result));
+    check(result.has_value(),
+          "ISO numeric state types lower: " + describe_errors(*fixture, result));
     if (!result || result->state.size() != 5) {
         return;
     }

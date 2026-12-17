@@ -4,8 +4,8 @@
 
 #include "emit_resources.hpp"
 #include "emit_suspense.hpp"
-#include "tessera/compiler/ir/suspense_reads.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "tessera/compiler/ir/suspense_reads.hpp"
 
 #include <algorithm>
 #include <set>

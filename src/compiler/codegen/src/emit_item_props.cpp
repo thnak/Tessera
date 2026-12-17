@@ -10,8 +10,8 @@
 #include "emit_events.hpp"
 #include "emit_handler_captures.hpp"
 #include "emit_props.hpp"
-#include "value_ops.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "value_ops.hpp"
 
 #include <cstdint>
 #include <string>
@@ -162,7 +162,8 @@ bool emit_one_leaf_hash(CppWriter& writer, const std::string& hash_var, std::str
                     read + "));");
         return true;
     }
-    if (ir_type == "bool" || ir_type == "int" || ir::is_floating_type(ir_type) || ir_type == "length") {
+    if (ir_type == "bool" || ir_type == "int" || ir::is_floating_type(ir_type) ||
+        ir_type == "length") {
         writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var + ", " + read + ");");
         return true;
     }

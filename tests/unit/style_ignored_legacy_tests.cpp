@@ -40,7 +40,8 @@ void test_ignored_without_diagnostic() {
 
 void test_neighbours_still_report() {
     const style::PropertyRegistry registry;
-    for (const std::string_view property : {"-webkit-font-smoothin", "clip-rule", "font-smoothing"}) {
+    for (const std::string_view property :
+         {"-webkit-font-smoothin", "clip-rule", "font-smoothing"}) {
         const auto result =
             registry.expand(style::Declaration{std::string(property), "auto", false, 0});
         check(result.diagnostics.size() == 1 &&

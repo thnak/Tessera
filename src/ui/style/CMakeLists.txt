@@ -114,6 +114,7 @@ add_library(tessera_style STATIC
     stylesheet_blob_read.cpp
     stylesheet_blob_write.cpp
     property_registry.cpp
+    property_registry_expand.cpp
     property_registry_extra.cpp
     property_value_validation.cpp
     # The registry's initial values, indexed by the stable small id a computed style's delta is read

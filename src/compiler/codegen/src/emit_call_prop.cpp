@@ -86,7 +86,7 @@ bool emit_call_prop(const ir::Action& action, const ir::Component& component,
             return false;
         }
         argument = ir::is_floating_type(scalar) ? "static_cast<float>(" + value.text + ")"
-                                     : std::string(scalar) + "{" + value.text + "}";
+                                                : std::string(scalar) + "{" + value.text + "}";
     } else if (prop->type != "callback") {
         const ir::Expr* value = action.value.get();
         bool is_param = value != nullptr && value->kind == ir::ExprKind::Ref;

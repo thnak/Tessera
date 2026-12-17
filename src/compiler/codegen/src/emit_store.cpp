@@ -36,7 +36,8 @@ bool fail(std::string& error, std::string message) {
 }
 
 bool is_scalar(std::string_view ir_type) {
-    return ir_type == "int" || ir::is_floating_type(ir_type) || ir_type == "bool" || ir_type == "length";
+    return ir_type == "int" || ir::is_floating_type(ir_type) || ir_type == "bool" ||
+           ir_type == "length";
 }
 
 const ir::RecordMember* find_member(const ir::RecordType& record, std::string_view name) {
@@ -132,7 +133,8 @@ bool emit_action(CppWriter& writer, const ir::IrModule& module, const ir::Store&
             // A numeric expression may be wider than the member (`int` is 32-bit, a sum is not);
             // the cast is the language's conversion, explicit so -Wconversion stays quiet.
             std::string text = value.text;
-            if (member->type == "int" || ir::is_floating_type(member->type) || member->type == "length") {
+            if (member->type == "int" || ir::is_floating_type(member->type) ||
+                member->type == "length") {
                 text = "static_cast<" + std::string(member->type == "int" ? "int" : "double") +
                        ">(" + text + ")";
             }

@@ -6,9 +6,9 @@
 
 #include "hook_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
-#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <optional>
