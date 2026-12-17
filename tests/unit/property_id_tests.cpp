@@ -10,10 +10,7 @@
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 
-#include <algorithm>
 #include <cstdint>
-#include <memory>
-#include <string>
 #include <string_view>
 #include <vector>
 
@@ -72,8 +69,7 @@ bool registry_matches_table() {
 }
 
 // `find(PropertyId)` answers exactly what `find(name)` does: for a style over the registry's
-// defaults (the id-indexed fast path), for a style that holds its own entry, and for a style over a
-// table that is not the canonical one (the fallback that must not trust the ids).
+// defaults (the id-indexed fast path) and for a style that holds its own entry.
 bool find_by_id_matches_find_by_name() {
     const PropertyRegistry registry;
     ComputedStyle style = registry.initial_style();
@@ -88,15 +84,45 @@ bool find_by_id_matches_find_by_name() {
             return false;
         }
     }
-    ComputedStyle foreign;
-    foreign.attach_defaults(std::make_shared<const StyleDefaults>(std::vector<StyleDefault>{
-        {"zzz", "1", false}, {"display", "flex", false}, {"width", "7px", false}}));
-    const std::string_view display = *foreign.find(PropertyId::Display);
-    return expect(!foreign.defaults()->canonical(), "a hand-made table is not canonical") &&
-           expect(display == "flex", "a foreign table is read by name, not by id") &&
-           expect(*foreign.find(PropertyId::Width) == "7px", "the foreign default for width") &&
-           expect(foreign.find(PropertyId::Height) == nullptr, "no default, no value") &&
-           expect(registry.defaults()->canonical(), "the registry's table is canonical");
+    return expect(registry.defaults()->find("display") != nullptr &&
+                      *registry.defaults()->find("display") ==
+                          kPropertyTable[static_cast<std::size_t>(PropertyId::Display)].initial,
+                  "a default is read from the canonical initial") &&
+           expect(registry.defaults()->find("not-a-property") == nullptr,
+                  "an unknown name has no default");
+}
+
+// ADR-085 slice 7d: the defaults table stores no strings of its own. Names, ids and text initials
+// come straight from `kPropertyTable`, and an empty initial is absent until declared.
+bool defaults_read_the_canonical_table() {
+    const StyleDefaults defaults;
+    if (!expect(defaults.size() == kPropertyCount, "the table holds every canonical longhand") ||
+        !expect(defaults.id("display") == static_cast<std::uint16_t>(PropertyId::Display),
+                "id is the PropertyId") ||
+        !expect(defaults.id("--accent") == StyleDefaults::kNoId, "a custom property has no id") ||
+        !expect(defaults.id("not-a-property") == StyleDefaults::kNoId,
+                "an unknown name has no id") ||
+        !expect(defaults.find("not-a-property") == nullptr, "an unknown name has no default")) {
+        return false;
+    }
+    for (std::size_t i = 0; i < kPropertyCount; ++i) {
+        const auto id = static_cast<std::uint16_t>(i);
+        const std::string_view name = property_name(static_cast<PropertyId>(i));
+        const std::string_view initial = kPropertyTable[i].initial;
+        const StyleValue by_id = defaults.initial_of(id);
+        const StyleValue by_name = defaults.find(name);
+        if (!expect(defaults.name_of(id) == name, "name_of is the table name") ||
+            !expect(defaults.id(name) == id, "id round-trips through the table name") ||
+            !expect((!by_id && !by_name) ||
+                        (by_id && by_name && *by_id == initial && *by_name == initial),
+                    "initial is the table's text, absent when the table's is empty")) {
+            tessera::testing::err() << "  at " << name << "\n";
+            return false;
+        }
+    }
+    return expect(defaults.initial_of(static_cast<std::uint16_t>(PropertyId::AnimationName)) ==
+                      nullptr,
+                  "an empty initial is absent until declared");
 }
 
 // The by-id index is built on first read and must follow every later write: a read before a write
@@ -126,7 +152,8 @@ bool id_index_follows_writes() {
 } // namespace
 
 int main() {
-    if (!find_by_id_matches_find_by_name() || !id_index_follows_writes()) {
+    if (!find_by_id_matches_find_by_name() || !defaults_read_the_canonical_table() ||
+        !id_index_follows_writes()) {
         return 1;
     }
     if (!registry_matches_table()) {

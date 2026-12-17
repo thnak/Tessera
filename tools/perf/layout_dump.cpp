@@ -148,9 +148,6 @@ int main() {
     TYPE(ui::style::ComputedStyle::Entry);
     TYPE(ui::style::ComputedStyle::Properties::const_iterator);
     TYPE(ui::style::StyleDefaults);
-    TYPE(ui::style::StyleDefaults::Slot);
-    NAMED("StyleDefaults index entry pair<string_view, uint16_t>",
-          std::pair<std::string_view, std::uint16_t>);
     TYPE(ui::style::MatchedStyleMemo::Item);
     TYPE(ui::style::SelectorMatch);
     TYPE(ui::style::StyleNode);

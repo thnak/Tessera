@@ -303,11 +303,8 @@ StyleValue ComputedStyle::find(PropertyId property) const {
         }
     }
     const StyleDefaults* defaults = properties_ != nullptr ? properties_->defaults.get() : nullptr;
-    if (defaults == nullptr) {
-        return nullptr;
-    }
-    return defaults->canonical() ? defaults->initial_of(static_cast<std::uint16_t>(property))
-                                 : defaults->find(name);
+    return defaults != nullptr ? defaults->initial_of(static_cast<std::uint16_t>(property))
+                               : StyleValue{};
 }
 
 bool ComputedStyle::contains(std::string_view property) const {

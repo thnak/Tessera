@@ -383,6 +383,16 @@ slimmer retained layout node attack, not this ADR.
   have no self-contained typed form yet (their payloads index sheet-local tables) and a typed inline
   declaration owns its canonical text, so the rest of the production callers wait for 7b (typed
   inline keyword/colour/aggregate values, then the text overload is renamed for text-as-input
-  paths) and 7c (typed inline declarations stop owning text). Then 7d deletes the `StyleDefaults`
-  string tables, 7e turns `ComputedStyle` text entries into a derived view and moves the text
-  readers, 7f removes the last text parses on scene/frame/layout paths.
+  paths) and 7c (typed inline declarations stop owning text).
+  7d (done, 2026-12-17): `StyleDefaults` holds no strings. Names and text initials are views into
+  the canonical `kPropertyTable` from `property_list.def`, ids are the `PropertyId`s compiled from
+  the same table, and the typed initials are parsed once into an id-indexed array when the table is
+  built. The owned-name/initial `Slot` vector, its name-hash index and `StyleDefault` are deleted;
+  `find`/`initial_of` return `StyleValue`, and `PropertyRegistry::build_defaults` no longer copies
+  its map. Tests: `property_id` (canonical names/initials/id round-trip, absent empty initial),
+  `style_delta`, `cascade`, `typed_style_consumers`, `typed_inline_style`, `stylesheet_blob`,
+  `typed_theme_tokens`, `app_host_chrome`, `app_host_theme`, and the CPU/null goldens
+  (`cpu_wide_golden`, `stream_dashboard_golden`). Remaining: 7b (typed inline keyword/colour/
+  aggregate values, then the text overload is renamed for text-as-input paths), 7c, 7e (make
+  `ComputedStyle` text entries a derived view and move the text readers), and 7f (remove the last
+  text parses on scene/frame/layout paths).

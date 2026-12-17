@@ -41,16 +41,18 @@ void ComputedStyle::Properties::const_iterator::advance() {
             di_ < delta_size ? std::string_view(delta_at(di_).first) : std::string_view{};
         // A default with no initial value is absent until declared, so it is not part of the
         // effective style; skip it without materialising anything.
-        while (si_ < default_size && defaults_->initial_of(si_) == nullptr) {
+        while (si_ < default_size && !defaults_->initial_of(si_)) {
             ++si_;
         }
         const std::string_view default_name =
             si_ < default_size ? defaults_->name_of(si_) : std::string_view{};
+        const StyleValue default_initial =
+            si_ < default_size ? defaults_->initial_of(si_) : StyleValue{};
         if (di_ < delta_size && (si_ >= default_size || delta_name < default_name)) {
             current_ = Entry{delta_name, delta_at(di_).second};
             ++di_;
         } else if (si_ < default_size && (di_ >= delta_size || default_name < delta_name)) {
-            current_ = Entry{default_name, *defaults_->initial_of(si_)};
+            current_ = Entry{default_name, *default_initial};
             ++si_;
         } else {
             // The delta wins on a name it holds; the default is the same property.
@@ -383,9 +385,9 @@ void ComputedStyle::set_entry(std::string_view normalized, std::string value,
     }
     // The delta never stores a value equal to its default: the effective style is the same either
     // way, and this is what keeps a node's style a handful of entries instead of ~100 (slice F).
-    const std::string* fallback = properties_ != nullptr && properties_->defaults != nullptr
-                                      ? properties_->defaults->find(normalized)
-                                      : nullptr;
+    const StyleValue fallback = properties_ != nullptr && properties_->defaults != nullptr
+                                    ? properties_->defaults->find(normalized)
+                                    : StyleValue{};
     const bool redundant = fallback != nullptr && *fallback == value;
     const PropertyId id = property_id(normalized);
     const bool writes_typed = typed != nullptr && typed->tag != ValueTag::None;

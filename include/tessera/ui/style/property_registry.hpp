@@ -95,13 +95,14 @@ private:
     // them and `@supports` is correct for them.
     void register_extension_properties();
 
-    // Builds `defaults_` from `properties_`. Defined in `style_defaults.cpp` so this table and the
-    // registry's own translation unit stay under the source line limit.
+    // Builds `defaults_` from the canonical property table. Defined in `style_defaults.cpp` so
+    // this table and the registry's own translation unit stay under the source line limit.
     void build_defaults();
 
     std::map<std::string, PropertyInfo> properties_;
     // The same initial values, indexed by the stable small id a computed style's delta is read
-    // against (issue #735, slices E and F). Built from `properties_` at the end of the constructor.
+    // against (issue #735, slices E and F). Built from the canonical property table at the end of
+    // the constructor.
     std::shared_ptr<const StyleDefaults> defaults_;
     std::map<std::string, ShorthandInfo> shorthands_;
 };

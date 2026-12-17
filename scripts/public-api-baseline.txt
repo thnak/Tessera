@@ -6678,7 +6678,6 @@ function include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::writ
 
 header include/tessera/ui/style/style_defaults.hpp
 class include/tessera/ui/style/style_defaults.hpp tessera::ui::style::StyleDefaults
-struct include/tessera/ui/style/style_defaults.hpp tessera::ui::style::StyleDefault
 
 header include/tessera/ui/style/style_environment.hpp
 class include/tessera/ui/style/style_environment.hpp tessera::ui::style::StyleEnvironment

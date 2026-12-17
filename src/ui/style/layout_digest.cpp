@@ -222,7 +222,7 @@ std::uint64_t defaults_base(const StyleDefaults& defaults) {
     }
     Hasher hasher;
     for (std::size_t index = 0; index < kLayoutProperties.size(); ++index) {
-        if (const std::string* initial = defaults.find(kLayoutProperties[index])) {
+        if (const StyleValue initial = defaults.find(kLayoutProperties[index])) {
             hasher.u8(kProperty);
             hasher.u32(static_cast<std::uint32_t>(index));
             hasher.bytes(*initial);
@@ -245,7 +245,7 @@ std::uint64_t digest_of_delta(const ComputedStyle& style, const StyleDefaults& d
         if (index == kLayoutProperties.size()) {
             continue;
         }
-        const std::string* initial = defaults.find(name);
+        const StyleValue initial = defaults.find(name);
         if (initial != nullptr && *initial == value) {
             continue;
         }
