@@ -241,7 +241,8 @@ bool hidden_node_holds_time() {
 
     scene.figure_node->set_visible(true);
     const auto resumed = scene.host.tick(0.5F);
-    ok = expect(resumed.advanced == 1 && near(scene.player.timeline().time(), 0.5F),
+    ok = expect(resumed.advanced == 1 &&
+                    near(static_cast<float>(scene.player.timeline().time()), 0.5F),
                 "showing resumes from the held time") &&
          ok;
     return ok;
@@ -259,7 +260,8 @@ bool style_hidden_node_holds_time() {
 
     scene.figure_node->set_style_hidden(false);
     const auto resumed = scene.host.tick(0.5F);
-    ok = expect(resumed.advanced == 1 && near(scene.player.timeline().time(), 0.5F),
+    ok = expect(resumed.advanced == 1 &&
+                    near(static_cast<float>(scene.player.timeline().time()), 0.5F),
                 "unhiding resumes from the held time") &&
          ok;
     ok = expect(scene.host.animating(), "unhiding reports animation again") && ok;

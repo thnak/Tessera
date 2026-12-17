@@ -228,7 +228,8 @@ void test_typed_values_are_what_the_parser_produces() {
     testing::expect(mismatches == 0, "each stored typed value equals a fresh parse of its text");
     bool aggregates_match = tables.aggregates.size() == view.aggregates.size();
     for (std::size_t i = 0; aggregates_match && i < view.aggregates.size(); ++i) {
-        const style::AggregateTable::Entry& entry = tables.aggregates.at(i);
+        const style::AggregateTable::Entry& entry =
+            tables.aggregates.at(static_cast<std::uint32_t>(i));
         aggregates_match =
             entry.kind == static_cast<style::AggregateKind>(view.aggregates[i].kind) &&
             entry.text == view.aggregates[i].text;

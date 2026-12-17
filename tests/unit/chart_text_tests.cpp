@@ -226,7 +226,9 @@ void rotation_trim_skip() {
     expect(f != nullptr && f->rotation == -45.0f && f->anchor == ChartTextAnchor::End,
            "a rising label ends at its tick");
     s.options.xaxis.labels.rotate = 45.0f;
-    const auto* g = find_run(lay(s, a).runs, "February");
+    // Named, not a temporary: `g` points into its runs, which die with the layout.
+    const ChartTextLayout falling = lay(s, a);
+    const auto* g = find_run(falling.runs, "February");
     expect(g != nullptr && g->anchor == ChartTextAnchor::Start,
            "a falling label starts at its tick");
 

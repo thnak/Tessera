@@ -343,8 +343,19 @@ void test_unavailable_group_device_is_null() {
     // unavailable case: instance creation fails and the factory reports nullptr. Where a
     // driver exists the case is genuinely unavailable to prove, so it skips rather than asserts
     // a falsehood.
+#ifdef _WIN32
+    // MSVC deprecates std::getenv (C4996 is fatal here); _dupenv_s is its bounds-checked form.
+    char* saved_buffer = nullptr;
+    std::size_t saved_size = 0;
+    const bool has_saved =
+        _dupenv_s(&saved_buffer, &saved_size, "VK_ICD_FILENAMES") == 0 && saved_buffer != nullptr;
+    const std::string saved_value = has_saved ? saved_buffer : "";
+    std::free(saved_buffer);
+    const char* saved = has_saved ? saved_value.c_str() : nullptr;
+#else
     const char* saved = std::getenv("VK_ICD_FILENAMES");
     const std::string saved_value = saved != nullptr ? saved : "";
+#endif
     set_env("VK_ICD_FILENAMES", "/nonexistent/tessera-no-such-icd.json");
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;

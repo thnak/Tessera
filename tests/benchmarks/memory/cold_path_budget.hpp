@@ -19,7 +19,14 @@ namespace cold_path {
 // numbers: a string value would be misread as a key spanning to the value's closing quote.
 inline std::map<std::string, double> load_budget(const char* path) {
     std::map<std::string, double> budget;
+#ifdef _WIN32
+    FILE* file = nullptr; // fopen is C4996 (fatal) under MSVC; fopen_s is the checked form
+    if (fopen_s(&file, path, "rb") != 0) {
+        file = nullptr;
+    }
+#else
     FILE* file = std::fopen(path, "rb");
+#endif
     if (file == nullptr) {
         return budget;
     }

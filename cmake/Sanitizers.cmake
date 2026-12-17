@@ -41,12 +41,13 @@ else()
 endif()
 
 if (TESSERA_SANITIZER_LIST)
-    # MSVC has no -fsanitize. Failing here is better than silently building an uninstrumented binary
-    # that a lane would then trust: the lanes are Linux/clang only (issue #702).
-    if (MSVC)
+    # cl.exe only implements AddressSanitizer (/fsanitize=address). Any other value would silently
+    # build an uninstrumented binary that a lane would then trust, so it fails here instead.
+    if (MSVC AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU" AND
+        NOT TESSERA_SANITIZER_LIST STREQUAL "address")
         message(FATAL_ERROR
-            "TESSERA_SANITIZERS=${TESSERA_SANITIZERS} is not supported with MSVC; the sanitizer "
-            "lanes are Linux/clang only (CMakePresets.json presets `asan` and `tsan`)")
+            "TESSERA_SANITIZERS=${TESSERA_SANITIZERS} is not supported with cl.exe; it supports "
+            "only `address` (preset `asan-msvc`). The other lanes are Linux/clang only.")
     endif()
 
     foreach (sanitizer IN LISTS TESSERA_SANITIZER_LIST)
@@ -115,8 +116,22 @@ if (TESSERA_SANITIZER_LIST)
         list(APPEND TESSERA_SANITIZER_LINK_OPTIONS -fsanitize=undefined -flto=thin -fuse-ld=lld)
     endif()
 
+    if (MSVC AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
+        # cl.exe spelling. ASan rejects /RTC*, /INCREMENTAL and edit-and-continue (/ZI), none of
+        # which a RelWithDebInfo Ninja build uses (debug info stays /Z7, see CMakeLists.txt). The runtime is the static one that matches
+        # TESSERA_STATIC_RUNTIME; the DLL flavour would need the ASan DLL next to every test.
+        # /bigobj: the instrumented objects of header-heavy tests exceed the default 65k-section limit.
+        set(TESSERA_SANITIZER_COMPILE_OPTIONS /fsanitize=address /bigobj)
+        # ASan frames are several times larger than the plain build's, so the deep-recursion tests
+        # (compiler limits, IR eval, engine host) overflow the 1 MiB default stack they fit in
+        # otherwise. 16 MiB restores the headroom without touching any depth limit under test.
+        set(TESSERA_SANITIZER_LINK_OPTIONS /STACK:16777216)
+    endif()
+
     add_compile_options(${TESSERA_SANITIZER_COMPILE_OPTIONS})
-    add_link_options(${TESSERA_SANITIZER_LINK_OPTIONS})
+    if (TESSERA_SANITIZER_LINK_OPTIONS)
+        add_link_options(${TESSERA_SANITIZER_LINK_OPTIONS})
+    endif()
 
     # The warning policy is untouched: TESSERA_WARNINGS_AS_ERRORS keeps working exactly as it does
     # in every other lane, so a sanitizer build cannot quietly become a warnings-tolerant build.

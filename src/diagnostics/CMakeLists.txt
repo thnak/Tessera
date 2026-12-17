@@ -75,6 +75,13 @@ if (TESSERA_BUILD_TESTS)
     set_tests_properties(crash_capture PROPERTIES
         SKIP_REGULAR_EXPRESSION ": skipped"
         TIMEOUT 120)
+    if (MSVC AND TESSERA_SANITIZERS STREQUAL "address")
+        # The helper crashes on purpose. cl.exe's ASan runtime installs its own SEH filter ahead of
+        # the capture handler under test and reports the null write itself, so the handler never
+        # runs. Handing the fault back leaves the crash path under test exactly as shipped.
+        set_property(TEST crash_capture APPEND PROPERTY ENVIRONMENT
+            "ASAN_OPTIONS=handle_segv=0:handle_abort=0")
+    endif()
 
     # A real crash, in a real child process, with the real handler armed. `WILL_FAIL` is wrong here:
     # the child is *supposed* to die, and the test asserts that it did and that a report exists.

@@ -141,7 +141,14 @@ std::unique_ptr<PathRasterizer> make_rasterizer() {
 // A flat JSON object of numbers: "key": number, ... Enough for a budget file, no parser library.
 std::map<std::string, double> load_budget(const char* path) {
     std::map<std::string, double> budget;
+#ifdef _WIN32
+    FILE* file = nullptr; // fopen is C4996 (fatal) under MSVC; fopen_s is the checked form
+    if (fopen_s(&file, path, "rb") != 0) {
+        file = nullptr;
+    }
+#else
     FILE* file = std::fopen(path, "rb");
+#endif
     if (file == nullptr) {
         return budget;
     }

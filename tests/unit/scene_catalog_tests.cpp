@@ -174,10 +174,12 @@ void test_the_stage_carries_the_catalog() {
     const cli::ProjectInput staged = stage.input();
     expect(staged.catalog == kCatalog && staged.catalog_locale == "de",
            "the stage hands the catalog over");
-    expect(cli::OwnedProject::of(staged).same_as(staged), "an owned copy matches its input");
+    const cli::OwnedProject owned = cli::OwnedProject::of(staged);
+    expect(owned.same_as(staged), "an owned copy matches its input");
+    // `staged` only views the stage's strings, and set_catalog replaces the catalog string, so it
+    // must not be read again: the owned copy taken above is what carries the old program.
     stage.set_catalog("{}", "de");
-    expect(!cli::OwnedProject::of(staged).same_as(stage.input()),
-           "a different catalog is a different program");
+    expect(!owned.same_as(stage.input()), "a different catalog is a different program");
     stage.begin();
     expect(stage.input().catalog.empty(), "begin forgets the catalog");
 }

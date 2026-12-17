@@ -89,10 +89,12 @@ FileResult platform_write_no_follow(std::string_view path, std::string_view data
     if (target.empty()) {
         return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow", 0});
     }
-    // `CREATE_ALWAYS` truncates or creates, matching `write`. `FILE_FLAG_OPEN_REPARSE_POINT` makes
-    // the open target the link itself rather than what it points at; the reparse-point check below
-    // then refuses it, so a planted link can never redirect the bytes (TOCTOU, issue #1484).
-    HANDLE handle = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+    // `OPEN_ALWAYS`, not `CREATE_ALWAYS`: CREATE_ALWAYS would replace an existing link with a plain
+    // file before the check below could refuse it. `FILE_FLAG_OPEN_REPARSE_POINT` makes the open
+    // target the link itself rather than what it points at; the reparse-point check then refuses
+    // it and leaves it in place, so a planted link can never redirect the bytes (TOCTOU, issue
+    // #1484). A regular file is truncated after the check, matching `write`.
+    HANDLE handle = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
                                 FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         return std::unexpected(last_error("write-no-follow"));
@@ -103,6 +105,13 @@ FileResult platform_write_no_follow(std::string_view path, std::string_view data
         CloseHandle(handle);
         return std::unexpected(FileError{FileErrorCode::AccessDenied, "write-no-follow",
                                          ERROR_REPARSE_POINT_ENCOUNTERED});
+    }
+    if (SetFilePointer(handle, 0, nullptr, FILE_BEGIN) == INVALID_SET_FILE_POINTER ||
+        SetEndOfFile(handle) == 0) {
+        const DWORD truncate_error = GetLastError();
+        CloseHandle(handle);
+        return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow",
+                                         static_cast<std::int64_t>(truncate_error)});
     }
     std::size_t written = 0;
     while (written < data.size()) {

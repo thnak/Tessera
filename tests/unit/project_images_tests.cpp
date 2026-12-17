@@ -94,10 +94,21 @@ void check_header_compiles(const fs::path& work, const fs::path& source_dir,
                         "static_assert(app::gen::images::kAssetEntries[0].size > 0);\n"
                         "inline const bool kBundleNamesItsAsset = "
                         "app::gen::images::bundle().contains(\"assets/scenes/checker.png\");\n");
-    const std::string command = "\"" + compiler + "\" -std=c++23 -fsyntax-only -I " +
-                                quoted(source_dir / "include") + " -I " +
-                                quoted(header.parent_path()) + " " + quoted(snippet) + " 2> " +
-                                quoted(work / "probe.log");
+#ifdef _MSC_VER
+    // The test is built by the compiler it probes, so cl.exe spells the same check differently:
+    // /Zs is -fsyntax-only, /std:c++latest is the C++23 mode.
+    constexpr const char* kSyntaxFlags = " /nologo /EHsc /std:c++latest /Zs /I ";
+#else
+    constexpr const char* kSyntaxFlags = " -std=c++23 -fsyntax-only -I ";
+#endif
+    std::string command = "\"" + compiler + "\"" + kSyntaxFlags + quoted(source_dir / "include") +
+                          " -I " + quoted(header.parent_path()) + " " + quoted(snippet) + " 2> " +
+                          quoted(work / "probe.log");
+#ifdef _WIN32
+    // `cmd /c` strips the first and last quote of a command that starts with a quoted program path
+    // (any path with a space, such as "C:/Program Files/..."), so wrap the whole line once more.
+    command = "\"" + command + "\"";
+#endif
     const int status = std::system(command.c_str());
 #ifdef _WIN32
     const int exit_code = status;

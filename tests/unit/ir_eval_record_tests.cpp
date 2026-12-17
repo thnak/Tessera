@@ -131,11 +131,11 @@ bool records() {
         *ir::make_record_update("Outer", "state::a", std::move(written_outer)), nested_scope);
     ok = expect(nested_result.has_value(), "a nested record update evaluates") && ok;
     if (nested_result) {
-        const eval::Record* outer_record = nested_result->as_record();
-        ok = expect(outer_record != nullptr, "the outer value is a record") && ok;
-        if (outer_record != nullptr) {
-            ok = expect(outer_record->fields.size() == 2, "both outer members are present") && ok;
-            const eval::Value* nested_value = outer_record->find("nested");
+        const eval::Record* result_outer = nested_result->as_record();
+        ok = expect(result_outer != nullptr, "the outer value is a record") && ok;
+        if (result_outer != nullptr) {
+            ok = expect(result_outer->fields.size() == 2, "both outer members are present") && ok;
+            const eval::Value* nested_value = result_outer->find("nested");
             const eval::Record* inner_record =
                 nested_value != nullptr ? nested_value->as_record() : nullptr;
             ok = expect(inner_record != nullptr, "the nested member is a record") && ok;
@@ -149,7 +149,7 @@ bool records() {
                             "the untouched nested field is kept") &&
                      ok;
             }
-            const eval::Value* z = outer_record->find("z");
+            const eval::Value* z = result_outer->find("z");
             ok = expect(z != nullptr && z->as_int() != nullptr && *z->as_int() == 5,
                         "the untouched outer member is kept") &&
                  ok;

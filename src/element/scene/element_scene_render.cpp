@@ -156,12 +156,13 @@ bool ElementSceneHost::render_entry(Entry& entry, rendering::rhi::Device& device
     // The span records Begin/End on the borrowed recorder (nothing when null); the counter
     // bumps either way (the slice-4 tracing contract). `[[maybe_unused]]`: the span's only
     // work is its destructor.
-    [[maybe_unused]] const std::optional<diagnostics::TraceSpan> span =
-        recorder != nullptr
-            ? std::optional<diagnostics::TraceSpan>(std::in_place, *recorder, "element.render",
-                                                    diagnostics::TraceCategory::Frame,
-                                                    entry.frame.frame_index, 0)
-            : std::nullopt;
+    // Built with emplace, not a conditional expression: MSVC 14.52 instantiates the (deleted)
+    // optional<TraceSpan> copy constructor for the ternary even though the type is never copied.
+    [[maybe_unused]] std::optional<diagnostics::TraceSpan> span;
+    if (recorder != nullptr) {
+        span.emplace(*recorder, "element.render", diagnostics::TraceCategory::Frame,
+                     entry.frame.frame_index, 0);
+    }
     ui::perf::bump(ui::perf::Counter::ElementRender);
     if (device.status() == DeviceStatus::Lost) {
         // Canvas discipline: drop everything, re-create on the next tick after recovery.

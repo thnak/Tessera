@@ -90,7 +90,10 @@ int main() {
                     "the policy's render scale is the quantized device scale") ||
             !expect(stats.aa_policy.hinting != TextHinting::Font,
                     "the default window applies the policy, not the golden font hints") ||
-            !expect(stats.content_scale_x == 1.0f && stats.content_scale_y == 1.0f,
+            // The identity transform is only promised for a 1.0 window; a scaled display (a 4K
+            // monitor at 150%) legitimately reports its own content scale.
+            !expect(stats.device_scale != 1.0f ||
+                        (stats.content_scale_x == 1.0f && stats.content_scale_y == 1.0f),
                     "a 1.0 window reports the identity frame transform") ||
             !expect(stats.sample_count == 1,
                     "the default window presents a single sample (the byte-identical path)")) {
