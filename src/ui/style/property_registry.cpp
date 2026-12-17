@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "grid_areas.hpp"
+#include "deferred_shorthand.hpp"
 #include "property_all.hpp"
 #include "property_background.hpp"
 #include "property_container.hpp"
@@ -11,6 +12,7 @@
 #include "property_registry_declaration.hpp"
 #include "property_text_decoration.hpp"
 #include "scroll_snap_values.hpp"
+#include "substitution.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/interaction_values.hpp"
@@ -236,44 +238,33 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     if (canonical != property) {
         property = std::string(canonical);
     }
+    // The whole declaration is ignored when any function is unsupported, never just the
+    // unsupported part (glass-v1 section 2; `filter`, issue #617, follows the same rule), so the
+    // computed value stays at the initial `none` instead of holding a list the paint pass would
+    // have to re-validate.
+    const auto reject_filter = [&](const auto& parsed, std::string_view what) {
+        std::string message = "unsupported " + std::string(what) + " value";
+        if (!parsed.token.empty()) {
+            message += " `";
+            message += parsed.token;
+            message += "`";
+        }
+        message += ": ";
+        message += parsed.error;
+        message += "; the whole declaration is ignored";
+        result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
+                                                     declaration.offset, property,
+                                                     std::move(message)});
+    };
     if (property == "backdrop-filter") {
-        // The whole declaration is ignored when any function is unsupported, never just the
-        // unsupported part (glass-v1 section 2). The computed value therefore stays at the initial
-        // `none` instead of holding a list the paint pass would have to re-validate.
-        const BackdropFilterParseResult parsed = parse_backdrop_filter(declaration.value);
-        if (!parsed.ok()) {
-            std::string message = "unsupported backdrop-filter value";
-            if (!parsed.token.empty()) {
-                message += " `";
-                message += parsed.token;
-                message += "`";
-            }
-            message += ": ";
-            message += parsed.error;
-            message += "; the whole declaration is ignored";
-            result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
-                                                         declaration.offset, property,
-                                                         std::move(message)});
+        if (const auto parsed = parse_backdrop_filter(declaration.value); !parsed.ok()) {
+            reject_filter(parsed, property);
             return result;
         }
     }
-    // `filter` (issue #617) follows the same rule as `backdrop-filter`: one unsupported function
-    // drops the whole declaration, so the computed value stays `none`.
     if (property == "filter") {
-        const FilterParseResult parsed = parse_filter(declaration.value);
-        if (!parsed.ok()) {
-            std::string message = "unsupported filter value";
-            if (!parsed.token.empty()) {
-                message += " `";
-                message += parsed.token;
-                message += "`";
-            }
-            message += ": ";
-            message += parsed.error;
-            message += "; the whole declaration is ignored";
-            result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
-                                                         declaration.offset, property,
-                                                         std::move(message)});
+        if (const auto parsed = parse_filter(declaration.value); !parsed.ok()) {
+            reject_filter(parsed, property);
             return result;
         }
     }
@@ -316,6 +307,12 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     if (property == "container") {
         return expand_container_shorthand(declaration);
     }
+    // A `var()` inside background or outline cannot be classified before substitution, so the
+    // expansion waits for computed-value time (issue #1880).
+    if ((property == "background" || property == "outline") &&
+        detail::has_substitution_function(declaration.value)) {
+        return detail::defer_shorthand(declaration, property, *longhands(property));
+    }
     if (property == "outline") {
         return expand_outline_shorthand(declaration);
     }
@@ -357,8 +354,16 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
         return expand_pair(declaration, found->second, property);
     case ShorthandKind::Flex:
         return expand_flex(declaration);
-    case ShorthandKind::BorderSide:
-        return expand_border_side(declaration, found->second, property);
+    case ShorthandKind::BorderSide: {
+        // `border: 1px solid var(--c)` classifies (the reference takes the one open slot) and keeps
+        // its longhand fast path; an ambiguous or whole-value reference waits for substitution.
+        PropertyExpansionResult side = expand_border_side(declaration, found->second, property);
+        if (detail::has_substitution_function(declaration.value) &&
+            (!side.diagnostics.empty() || detail::is_lone_substitution(declaration.value))) {
+            return detail::defer_shorthand(declaration, property, found->second.longhands);
+        }
+        return side;
+    }
     }
     return result;
 }

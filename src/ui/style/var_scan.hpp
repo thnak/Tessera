@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tessera::ui::style::detail {
 
@@ -23,6 +24,8 @@ constexpr int kMaxVarDepth = 32;
 [[nodiscard]] std::size_t match_paren(std::string_view value, std::size_t open);
 [[nodiscard]] std::size_t find_comma(std::string_view text);
 [[nodiscard]] std::string trim(std::string_view text);
+// Every custom property a value references through `var()`, fallbacks included.
+void collect_references(std::string_view value, std::vector<std::string>& out, int depth = 0);
 // An `env()` name with its arguments, tokens separated by single spaces.
 [[nodiscard]] std::string normalize_env_name(std::string_view text);
 

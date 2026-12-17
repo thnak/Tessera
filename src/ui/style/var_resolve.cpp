@@ -2,6 +2,7 @@
 
 #include "color_functions.hpp"
 #include "custom_property_typed.hpp"
+#include "deferred_shorthand.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -27,6 +28,7 @@ namespace tessera::ui::style {
 namespace {
 
 using detail::canonical_registered_value;
+using detail::collect_references;
 using detail::contains_var_function;
 using detail::find_comma;
 using detail::find_property_registration;
@@ -40,38 +42,6 @@ using detail::normalize_env_name;
 using detail::single_var_reference;
 using detail::skip_string;
 using detail::trim;
-
-void collect_references(std::string_view value, std::vector<std::string>& out, int depth = 0) {
-    if (depth > kMaxVarDepth) {
-        return;
-    }
-    for (std::size_t i = 0; i < value.size();) {
-        if (value[i] == '"' || value[i] == '\'') {
-            i = skip_string(value, i);
-            continue;
-        }
-        const bool is_env = is_env_function(value, i);
-        if (!is_var_function(value, i) && !is_env) {
-            ++i;
-            continue;
-        }
-        const std::size_t close = match_paren(value, i + 3);
-        if (close == std::string_view::npos) {
-            return;
-        }
-        const std::string_view inner = value.substr(i + 4, close - i - 4);
-        const std::size_t comma = find_comma(inner);
-        std::string name = trim(inner.substr(0, comma));
-        if (!is_env && is_custom_property_name(name)) {
-            out.push_back(std::move(name));
-        }
-        if (comma != std::string_view::npos) {
-            // A fallback is part of the value: it may reference more custom properties.
-            collect_references(inner.substr(comma + 1), out, depth + 1);
-        }
-        i = close + 1;
-    }
-}
 
 struct CustomProperties {
     std::map<std::string, std::string> raw;
@@ -406,14 +376,31 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
         }
     }
 
+    detail::DeferredResolution deferred;
     for (const auto& [property, value] : properties) {
         if (!contains_var_function(value)) {
             continue;
         }
         bool reported = false;
         const int references_before = state.continuous_references;
-        std::optional<std::string> resolved = substitute(state, value, 0);
-        const bool reads_continuous = state.continuous_references != references_before;
+        std::optional<std::string> resolved;
+        bool reads_continuous = false;
+        if (detail::is_deferred_value(value)) {
+            // A shorthand deferred until its custom properties are known (issue #1880).
+            reported = true; // the resolution reports a failure once per shorthand
+            auto outcome =
+                deferred.longhand(value, property, diagnostics, [&](std::string_view text) {
+                    const int before = state.continuous_references;
+                    std::optional<std::string> substituted = substitute(state, text, 0);
+                    return detail::SubstitutedText{std::move(substituted),
+                                                   state.continuous_references != before};
+                });
+            resolved = std::move(outcome.value);
+            reads_continuous = outcome.continuous;
+        } else {
+            resolved = substitute(state, value, 0);
+            reads_continuous = state.continuous_references != references_before;
+        }
         if (reads_continuous && is_layout_property(property)) {
             // A hinge angle must never be a layout input (ADR-074 section 4): the declaration is
             // invalid at computed-value time, which is `unset`.

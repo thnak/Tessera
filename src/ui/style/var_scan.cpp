@@ -135,6 +135,38 @@ std::string normalize_env_name(std::string_view text) {
     return out;
 }
 
+void collect_references(std::string_view value, std::vector<std::string>& out, int depth) {
+    if (depth > kMaxVarDepth) {
+        return;
+    }
+    for (std::size_t i = 0; i < value.size();) {
+        if (value[i] == '"' || value[i] == '\'') {
+            i = skip_string(value, i);
+            continue;
+        }
+        const bool is_env = is_env_function(value, i);
+        if (!is_var_function(value, i) && !is_env) {
+            ++i;
+            continue;
+        }
+        const std::size_t close = match_paren(value, i + 3);
+        if (close == std::string_view::npos) {
+            return;
+        }
+        const std::string_view inner = value.substr(i + 4, close - i - 4);
+        const std::size_t comma = find_comma(inner);
+        std::string name = trim(inner.substr(0, comma));
+        if (!is_env && is_custom_property_name(name)) {
+            out.push_back(std::move(name));
+        }
+        if (comma != std::string_view::npos) {
+            // A fallback is part of the value: it may reference more custom properties.
+            collect_references(inner.substr(comma + 1), out, depth + 1);
+        }
+        i = close + 1;
+    }
+}
+
 } // namespace tessera::ui::style::detail
 
 namespace tessera::ui::style {

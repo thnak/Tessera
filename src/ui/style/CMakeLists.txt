@@ -109,6 +109,7 @@ add_library(tessera_style STATIC
     window_environment.cpp
     var_color.cpp
     var_scan.cpp
+    deferred_shorthand.cpp
     stylesheet_blob_read.cpp
     stylesheet_blob_write.cpp
     property_registry.cpp

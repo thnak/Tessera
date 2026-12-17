@@ -266,9 +266,9 @@ build-time and runtime.
   and colour continuous, mismatch or non-continuous discrete, `*`/unregistered untyped (section 11).
 - The tokens of the active theme are injected as a generated `:root` rule with origin `theme` (section 9.1).
 - Theme token text is parsed to its typed value once when the active theme stylesheet is prepared (ADR-085 slice 6); a declaration whose value is exactly `var(--token)` takes it at computed-value time without reparsing (nested references, relative units and `light-dark()` keep the text fallback), the computed style carries the typed entry beside its text, and `append_sheet` remaps the payloads into the combined sheet's tables.
-- V1 limit: a shorthand whose value contains `var()` is expanded to longhands before substitution
-  (shorthands are expanded when the sheet is prepared), so the token must resolve to one component
-  value (write the longhands when it holds several); `var()` inside a quoted string stays literal.
+- `background`, `outline`, `border` and the per-side border shorthands expand after substitution when `var()` makes
+  the split ambiguous (#1880); other shorthands expand at preparation, so their token must resolve
+  to one component value. `var()` inside a quoted string stays literal.
 - A reference with no usable value and no fallback follows `unset` semantics and reports
   `TESSERA_CSS_UNRESOLVED_VAR`; every member of a dependency cycle becomes invalid and reports
   `TESSERA_CSS_VAR_CYCLE` (section 15).

@@ -1574,6 +1574,12 @@ tessera_add_test_executable(style_var_tests TEST style_var
     SOURCES style_var_tests.cpp
     LIBS tessera_style)
 
+# Shorthands with var() inside (issue #1880): background, border and outline defer their
+# expansion to computed-value time and match the same value written as longhands.
+tessera_add_test_executable(style_deferred_shorthand_tests TEST style_deferred_shorthand
+    SOURCES style_deferred_shorthand_tests.cpp
+    LIBS tessera_style)
+
 # Typed `@property` computed values (stylesheet-v1 section 10, V1.1): syntax validation, canonical
 # serialization, the registered initial-value fallback and `inherits: false`.
 tessera_add_test_executable(style_property_typed_tests TEST style_property_typed
