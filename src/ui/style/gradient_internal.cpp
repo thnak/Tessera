@@ -137,9 +137,48 @@ namespace {
 
 // One authored position: a fraction of the line/turn, or px along the line.
 struct Position {
-    float value = 0.0f;
+    float value = 0.0f; // a fraction, or px for a length or for the px part of a mixed position
     bool length = false;
+    bool mixed = false;   // `calc(<percentage> +/- <length>)` (#1881)
+    float fraction = 0.0f; // the percentage part of a mixed position
 };
+
+// `calc(100% - 5px)`, `calc(5px + 50%)`: one percentage and one length joined by `+` or `-`. The
+// other calc forms (a nested calc, `min()`, `max()`, `clamp()`, products) stay unsupported.
+std::optional<Position> parse_mixed_position(std::string_view token) {
+    const std::string text = lower(trim(token));
+    if (!text.starts_with("calc(") || !text.ends_with(')')) {
+        return std::nullopt;
+    }
+    const std::vector<std::string_view> terms =
+        split_spaces(std::string_view(text).substr(5, text.size() - 6));
+    if (terms.size() != 3 || (terms[1] != "+" && terms[1] != "-")) {
+        return std::nullopt;
+    }
+    const float sign = terms[1] == "-" ? -1.0f : 1.0f;
+    std::optional<float> fraction;
+    std::optional<float> px;
+    for (std::size_t index : {std::size_t{0}, std::size_t{2}}) {
+        const float term_sign = index == 2 ? sign : 1.0f;
+        if (const std::optional<float> percent = parse_percentage(terms[index])) {
+            if (fraction) {
+                return std::nullopt;
+            }
+            fraction = term_sign * *percent;
+        } else if (const std::optional<float> length = parse_px_length(terms[index])) {
+            if (px) {
+                return std::nullopt;
+            }
+            px = term_sign * *length;
+        } else {
+            return std::nullopt;
+        }
+    }
+    if (!fraction || !px) {
+        return std::nullopt;
+    }
+    return Position{*px, true, true, *fraction};
+}
 
 std::optional<Position> parse_position(std::string_view token, StopDomain domain) {
     if (const std::optional<float> fraction = parse_percentage(token)) {
@@ -150,6 +189,9 @@ std::optional<Position> parse_position(std::string_view token, StopDomain domain
             return Position{*degrees / 360.0f, false};
         }
         return std::nullopt;
+    }
+    if (const std::optional<Position> mixed = parse_mixed_position(token)) {
+        return mixed;
     }
     if (const std::optional<float> px = parse_px_length(token)) {
         // A bare `0` is the same place in either unit; calling it a fraction keeps a list that only
@@ -208,12 +250,24 @@ bool parse_stop_list(const std::vector<std::string_view>& parts, std::size_t fir
     }
 
     positions = StopPositions{};
+    std::array<float, kMaxGradientStops> mixed_fractions{};
+    std::uint8_t mixed_mask = 0;
     for (std::size_t index = 0; index < count; ++index) {
         if (authored[index] && authored[index]->length) {
             positions.length_mask |= static_cast<std::uint8_t>(1U << index);
         }
+        if (authored[index] && authored[index]->mixed) {
+            mixed_mask |= static_cast<std::uint8_t>(1U << index);
+            mixed_fractions[index] = authored[index]->fraction;
+        }
         if (!authored[index]) {
             positions.auto_mask |= static_cast<std::uint8_t>(1U << index);
+        }
+    }
+    if (mixed_mask != 0) {
+        positions.mixed_id = intern_mixed_stops(mixed_mask, mixed_fractions);
+        if (positions.mixed_id == 0) {
+            return false;
         }
     }
     if (positions.pending()) {

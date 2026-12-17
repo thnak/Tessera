@@ -47,6 +47,7 @@ add_library(tessera_style STATIC
     mask_layers.cpp
     property_mask.cpp
     gradient_internal.cpp
+    gradient_mixed.cpp
     gradient_linear.cpp
     gradient_radial.cpp
     gradient_conic.cpp
