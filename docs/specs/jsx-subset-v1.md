@@ -222,9 +222,9 @@ Member     = IDENT [ "?" ] ":" TypeExpr ;
 ParamType  = IDENT ":" TypeExpr ;
 ```
 
-- **Numeric types.** Written types are `int` and `float`, both imported from `"tessera"` as type
-  aliases of TypeScript `number` (so `tsc` and editors accept them). They lower one to one to the IR
-  types `int` and `float` ([`ir-v1.md`](ir-v1.md) section 2). A bare `number` in a state type, prop
+- **Numeric types (#1887).** The ISO C++ names `int`, `float`, `double`, `int8_t` to `int64_t`, `uint8_t` to
+  `uint64_t`, aliases of `number` for `tsc`; each lowers to the IR type of the same name
+  ([`ir-v1.md`](ir-v1.md) 2; `useState(-1)` is `int`). `float` is still C++ `double` until its migration lands. A bare `number` in a state type, prop
   type, handler parameter, return type or record member is rejected with
   `TESSERA_JSX_TYPE_NUMBER` and the suggestion to write `int` or `float`. The project owner decided this.
   **Type-hint rules:** state is typed by inference (`useState(0)`) or by a Tessera type hint

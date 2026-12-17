@@ -8,6 +8,8 @@
 #include "expression_lowering_internal.hpp"
 #include "hook_lowering_internal.hpp"
 
+#include "tessera/compiler/ir/numeric_types.hpp"
+
 #include <string>
 #include <utility>
 
@@ -36,7 +38,7 @@ std::optional<std::string> lower_written_type(const jsx::TypeNode& type) {
             // Generic types have no IR spelling in V1 except the array wrapper below.
             return std::nullopt;
         }
-        if (type.text == "int" || type.text == "float" || type.text == "string") {
+        if (type.text == "string" || ir::is_numeric_type(type.text)) {
             return type.text;
         }
         if (type.text == "boolean" || type.text == "bool") {
@@ -116,6 +118,13 @@ std::optional<std::string> initial_literal_type(const jsx::Expr& expr) {
     switch (expr.kind) {
     case jsx::ExprKind::Number:
         return std::string(has_fraction_or_exponent(expr.text) ? "float" : "int");
+    case jsx::ExprKind::Unary:
+        // `useState(-1)` is an `int` as in C++: the sign is part of the literal (#1887).
+        if ((expr.text == "-" || expr.text == "+") && expr.operands.size() == 1 && expr.operands[0] &&
+            expr.operands[0]->kind == jsx::ExprKind::Number) {
+            return initial_literal_type(*expr.operands[0]);
+        }
+        return std::nullopt;
     case jsx::ExprKind::String:
         return std::string("string");
     case jsx::ExprKind::Boolean:

@@ -28,7 +28,7 @@ inline bool is_primitive_type(std::string_view type) {
             return true;
         }
     }
-    return false;
+    return is_numeric_type(type);
 }
 
 // A bare identifier: the spelling of a record name or of a payload record (`TextChangeEvent`).

@@ -10,6 +10,8 @@
 
 #include "codegen_internal.hpp"
 
+#include "tessera/compiler/ir/numeric_types.hpp"
+
 #include <charconv>
 #include <cstdint>
 #include <optional>
@@ -167,6 +169,10 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     }
     if (ir_type == "float") {
         return std::string("double");
+    }
+    // The other ISO numeric types (#1887): `double` and the `<cstdint>` names, spelled by the table.
+    if (const std::optional<ir::NumericType> numeric = ir::find_numeric_type(ir_type)) {
+        return std::string(numeric->cpp);
     }
     if (ir_type == "string" || ir_type == "color") {
         return std::string("std::string");

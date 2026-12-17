@@ -96,7 +96,12 @@ void validate_type_names(ValidationContext& context, std::string_view type, cons
         return; // A framework payload record: valid, but not a project declaration to track.
     }
     if (find_declared_type(context, name) == nullptr) {
-        context.report("TESSERA_IR_UNKNOWN_TYPE", "unknown type `" + std::string(name) + "`",
+        const std::string_view suggestion = suggest_numeric_type(name);
+        context.report("TESSERA_IR_UNKNOWN_TYPE",
+                       "unknown type `" + std::string(name) + "`" +
+                           (suggestion.empty() ? std::string()
+                                               : "; the numeric type is spelled `" +
+                                                     std::string(suggestion) + "`"),
                        where);
         return;
     }

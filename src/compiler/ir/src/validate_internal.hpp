@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/compiler/ir/frame_expr.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
 #include <string>

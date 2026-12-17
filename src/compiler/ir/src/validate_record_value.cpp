@@ -36,6 +36,17 @@ bool scalar_literal_matches(const Expr& value, std::string_view type) {
     if (type == "int") {
         return std::holds_alternative<std::int64_t>(value.literal);
     }
+    // The other ISO numeric types (#1887): an integer type takes an integer literal that fits it
+    // (a literal that does not fit is an error, as C++ narrowing in a braced initializer is);
+    // `double` takes any numeric literal like `float`.
+    if (const std::optional<NumericType> numeric = find_numeric_type(type)) {
+        if (numeric->kind == NumericKind::Floating) {
+            return std::holds_alternative<double>(value.literal) ||
+                   std::holds_alternative<std::int64_t>(value.literal);
+        }
+        const auto* integer = std::get_if<std::int64_t>(&value.literal);
+        return integer != nullptr && integer_literal_fits(*numeric, *integer);
+    }
     if (type == "float" || type == "length") {
         return std::holds_alternative<double>(value.literal) ||
                std::holds_alternative<std::int64_t>(value.literal);

@@ -38,4 +38,63 @@ std::optional<NumericType> find_numeric_type(std::string_view name) {
 
 bool is_numeric_type(std::string_view name) { return find_numeric_type(name).has_value(); }
 
+std::string_view suggest_numeric_type(std::string_view name) {
+    if (name == "uint" || name == "unsigned") {
+        return "uint32_t";
+    }
+    if (name == "bigint") {
+        return "int64_t";
+    }
+    // `u32`, `i8`, `uint16`, `int64`: a sign prefix, a width, no `_t`.
+    std::string_view digits = name;
+    bool is_unsigned = false;
+    if (digits.starts_with("uint")) {
+        digits.remove_prefix(4);
+        is_unsigned = true;
+    } else if (digits.starts_with("int")) {
+        digits.remove_prefix(3);
+    } else if (digits.starts_with("u")) {
+        digits.remove_prefix(1);
+        is_unsigned = true;
+    } else if (digits.starts_with("i")) {
+        digits.remove_prefix(1);
+    } else {
+        return {};
+    }
+    if (digits == "8") {
+        return is_unsigned ? "uint8_t" : "int8_t";
+    }
+    if (digits == "16") {
+        return is_unsigned ? "uint16_t" : "int16_t";
+    }
+    if (digits == "32") {
+        return is_unsigned ? "uint32_t" : "int32_t";
+    }
+    if (digits == "64") {
+        return is_unsigned ? "uint64_t" : "int64_t";
+    }
+    return {};
+}
+
+bool integer_literal_fits(const NumericType& type, std::int64_t value) {
+    switch (type.kind) {
+    case NumericKind::Floating:
+        return true;
+    case NumericKind::Signed: {
+        if (type.bits >= 64) {
+            return true;
+        }
+        const std::int64_t limit = std::int64_t{1} << (type.bits - 1);
+        return value >= -limit && value < limit;
+    }
+    case NumericKind::Unsigned: {
+        if (value < 0) {
+            return false;
+        }
+        return type.bits >= 64 || value < (std::int64_t{1} << type.bits);
+    }
+    }
+    return false;
+}
+
 } // namespace tessera::compiler::ir

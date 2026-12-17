@@ -35,6 +35,15 @@ std::optional<NumericType> find_numeric_type(std::string_view name);
 // True when `name` is an accepted numeric type spelling.
 bool is_numeric_type(std::string_view name);
 
+// The ISO spelling for a near miss (`uint32`, `u32`, `int64`, `i8`, `uint`, `unsigned`, `bigint`), or an
+// empty view when `name` is not a recognisable numeric spelling. For a diagnostic's fix-it only.
+std::string_view suggest_numeric_type(std::string_view name);
+
 inline bool is_integral(const NumericType& type) { return type.kind != NumericKind::Floating; }
+
+// True when the integer literal `value` is representable in `type`: a range check for an integer
+// type (as C++ narrowing in a braced initializer would be), and always true for a floating type,
+// which takes an integer literal exactly up to its mantissa and is converted by the C++ compiler.
+bool integer_literal_fits(const NumericType& type, std::int64_t value);
 
 } // namespace tessera::compiler::ir

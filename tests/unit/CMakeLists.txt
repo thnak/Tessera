@@ -2676,6 +2676,10 @@ tessera_add_test_executable(lowering_hooks_tests TEST lowering_hooks
     SOURCES lowering_hooks_tests.cpp
     LIBS tessera_lowering)
 
+tessera_add_test_executable(lowering_numeric_types_tests TEST lowering_numeric_types
+    SOURCES lowering_numeric_types_tests.cpp
+    LIBS tessera_lowering)
+
 # ADR-104 (issue #1526): timers in an inline effect lower to `startTimer` / `clearTimer`.
 tessera_add_test_executable(lowering_timer_tests TEST lowering_timer
     SOURCES lowering_timer_tests.cpp

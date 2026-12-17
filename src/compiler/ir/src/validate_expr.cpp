@@ -46,7 +46,8 @@ bool valid_type(std::string_view type) {
     if (type.empty()) {
         return false;
     }
-    if (contains(kPrimitiveTypes, type) || !scalar_callback_payload(type).empty()) {
+    if (contains(kPrimitiveTypes, type) || is_numeric_type(type) ||
+        !scalar_callback_payload(type).empty()) {
         return true;
     }
     for (const std::string_view wrapper : {"list<", "optional<"}) {
@@ -407,7 +408,8 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
             while (true) {
                 const std::size_t dot = rest.find('.');
                 const std::string_view segment = rest.substr(0, dot);
-                if (segment.empty() || !valid_type(segment) || contains(kPrimitiveTypes, segment)) {
+                if (segment.empty() || !valid_type(segment) || contains(kPrimitiveTypes, segment) ||
+                    is_numeric_type(segment)) {
                     context.report("TESSERA_IR_MALFORMED",
                                    "a list index field path is dotted member names", where);
                     break;

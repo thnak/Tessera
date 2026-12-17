@@ -5,6 +5,7 @@
 
 #include "tessera/compiler/ir/numeric_types.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <string_view>
 
@@ -52,6 +53,32 @@ void test_widths_and_kinds() {
           "uint64_t is a 64 bit unsigned integer");
 }
 
+void test_literal_range() {
+    const auto fits = [](const char* name, std::int64_t value) {
+        return ir::integer_literal_fits(*ir::find_numeric_type(name), value);
+    };
+    check(fits("int8_t", 127) && fits("int8_t", -128), "int8_t holds its range");
+    check(!fits("int8_t", 128) && !fits("int8_t", -129), "int8_t rejects out of range");
+    check(fits("uint8_t", 255) && !fits("uint8_t", 256) && !fits("uint8_t", -1),
+          "uint8_t is 0 to 255");
+    check(fits("uint32_t", 4294967295LL) && !fits("uint32_t", 4294967296LL), "uint32_t range");
+    check(fits("int64_t", INT64_MIN) && fits("uint64_t", INT64_MAX) && !fits("uint64_t", -1),
+          "64 bit edges");
+    check(fits("double", INT64_MAX) && fits("float", -5), "a floating type takes any integer");
+}
+
+void test_suggestions() {
+    check(ir::suggest_numeric_type("u32") == "uint32_t", "u32 suggests uint32_t");
+    check(ir::suggest_numeric_type("uint8") == "uint8_t", "uint8 suggests uint8_t");
+    check(ir::suggest_numeric_type("int64") == "int64_t", "int64 suggests int64_t");
+    check(ir::suggest_numeric_type("i16") == "int16_t", "i16 suggests int16_t");
+    check(ir::suggest_numeric_type("uint") == "uint32_t", "uint suggests uint32_t");
+    check(ir::suggest_numeric_type("bigint") == "int64_t", "bigint suggests int64_t");
+    check(ir::suggest_numeric_type("Item").empty() && ir::suggest_numeric_type("int7").empty() &&
+              ir::suggest_numeric_type("ui").empty(),
+          "a record name or a bad width has no suggestion");
+}
+
 void test_unique_names() {
     const auto all = ir::numeric_types();
     for (std::size_t a = 0; a < all.size(); ++a) {
@@ -68,6 +95,8 @@ int main() {
     test_rejected_names();
     test_widths_and_kinds();
     test_unique_names();
+    test_literal_range();
+    test_suggestions();
     if (failures == 0) {
         std::puts("ir numeric types tests: ok");
     }
