@@ -44,6 +44,7 @@ add_library(tessera_style STATIC
     color_space_convert.cpp
     gradient.cpp
     background_layers.cpp
+    layer_geometry.cpp
     mask_layers.cpp
     property_mask.cpp
     gradient_internal.cpp
