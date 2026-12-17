@@ -47,6 +47,10 @@ export function Rating({
   const cut: double = half ? 0.5 : 0.0;
   const locked = disabled || readOnly;
   const current: double = clamp(controlled ? value : own, 0.0, top);
+  // "Did the value change" is compared in whole 1/1024 units (a power of two, so the scaling is exact),
+  // not with `!==` on doubles, which would test bit equality (TESSERA_NUM_FLOAT_EQUALITY).
+  const currentQ = toInt(current * 1024.0);
+  const cutQ = toInt(cut * 1024.0);
   return (
     <View
       role="slider"
@@ -66,7 +70,7 @@ export function Rating({
             0.0,
             top
           ) : e.key === "Home" ? 0.0 : e.key === "End" ? top : current;
-        next !== current && onChange(next);
+        toInt(next * 1024.0) !== currentQ && onChange(next);
         setOwn(next);
       }}
     >
@@ -75,7 +79,7 @@ export function Rating({
           <View
             className="trt-half trt-half-l"
             onClick={() => {
-              !locked && 1.0 - cut !== current && onChange(1.0 - cut);
+              !locked && 1024 - cutQ !== currentQ && onChange(1.0 - cut);
               !locked && setOwn(1.0 - cut);
             }}
           >
@@ -86,7 +90,7 @@ export function Rating({
           <View
             className="trt-half trt-half-r"
             onClick={() => {
-              !locked && 1.0 !== current && onChange(1.0);
+              !locked && 1024 !== currentQ && onChange(1.0);
               !locked && setOwn(1.0);
             }}
           >
@@ -101,7 +105,7 @@ export function Rating({
           <View
             className="trt-half trt-half-l"
             onClick={() => {
-              !locked && 2.0 - cut !== current && onChange(2.0 - cut);
+              !locked && 2048 - cutQ !== currentQ && onChange(2.0 - cut);
               !locked && setOwn(2.0 - cut);
             }}
           >
@@ -112,7 +116,7 @@ export function Rating({
           <View
             className="trt-half trt-half-r"
             onClick={() => {
-              !locked && 2.0 !== current && onChange(2.0);
+              !locked && 2048 !== currentQ && onChange(2.0);
               !locked && setOwn(2.0);
             }}
           >
@@ -127,7 +131,7 @@ export function Rating({
           <View
             className="trt-half trt-half-l"
             onClick={() => {
-              !locked && 3.0 - cut !== current && onChange(3.0 - cut);
+              !locked && 3072 - cutQ !== currentQ && onChange(3.0 - cut);
               !locked && setOwn(3.0 - cut);
             }}
           >
@@ -138,7 +142,7 @@ export function Rating({
           <View
             className="trt-half trt-half-r"
             onClick={() => {
-              !locked && 3.0 !== current && onChange(3.0);
+              !locked && 3072 !== currentQ && onChange(3.0);
               !locked && setOwn(3.0);
             }}
           >
@@ -153,7 +157,7 @@ export function Rating({
           <View
             className="trt-half trt-half-l"
             onClick={() => {
-              !locked && 4.0 - cut !== current && onChange(4.0 - cut);
+              !locked && 4096 - cutQ !== currentQ && onChange(4.0 - cut);
               !locked && setOwn(4.0 - cut);
             }}
           >
@@ -164,7 +168,7 @@ export function Rating({
           <View
             className="trt-half trt-half-r"
             onClick={() => {
-              !locked && 4.0 !== current && onChange(4.0);
+              !locked && 4096 !== currentQ && onChange(4.0);
               !locked && setOwn(4.0);
             }}
           >
@@ -179,7 +183,7 @@ export function Rating({
           <View
             className="trt-half trt-half-l"
             onClick={() => {
-              !locked && 5.0 - cut !== current && onChange(5.0 - cut);
+              !locked && 5120 - cutQ !== currentQ && onChange(5.0 - cut);
               !locked && setOwn(5.0 - cut);
             }}
           >
@@ -190,7 +194,7 @@ export function Rating({
           <View
             className="trt-half trt-half-r"
             onClick={() => {
-              !locked && 5.0 !== current && onChange(5.0);
+              !locked && 5120 !== currentQ && onChange(5.0);
               !locked && setOwn(5.0);
             }}
           >
