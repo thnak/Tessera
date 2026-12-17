@@ -27,6 +27,11 @@ namespace compute_test {
 
 namespace {
 
+// Spin budget for waiting on a service thread to finish. Generous on purpose: the thread may not be
+// scheduled for a long while on a loaded machine or under AddressSanitizer, and a tight budget
+// flakes the assertion that follows rather than the wait.
+constexpr int kFinishSpins = 20000000;
+
 namespace appfw = tessera::appfw;
 namespace runtime = tessera::runtime;
 using appfw::FaultKind;
@@ -202,7 +207,7 @@ bool body_faults_are_values() {
         auto started = ServiceThread::start(scope, ThreadConfig{}, &throwing_body, &state);
         ok = expect(started.has_value(), "throwing (std) body starts") && ok;
         ServiceThread thread = std::move(*started);
-        for (int spin = 0; spin < 100000 && !thread.finished(); ++spin) {
+        for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
         }
         ok = expect(thread.finished(), "a faulted body still finishes") && ok;
         ok = expect(thread.fault().kind == FaultKind::StandardException,
@@ -214,7 +219,7 @@ bool body_faults_are_values() {
         auto started = ServiceThread::start(scope, ThreadConfig{}, &throwing_body, &state);
         ok = expect(started.has_value(), "throwing (int) body starts") && ok;
         ServiceThread thread = std::move(*started);
-        for (int spin = 0; spin < 100000 && !thread.finished(); ++spin) {
+        for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
         }
         ok = expect(thread.fault().kind == FaultKind::ForeignValue &&
                         thread.fault().native_code == 12345,
@@ -226,7 +231,7 @@ bool body_faults_are_values() {
         auto started = ServiceThread::start(scope, ThreadConfig{}, &throwing_body, &state);
         ok = expect(started.has_value(), "clean body starts") && ok;
         ServiceThread thread = std::move(*started);
-        for (int spin = 0; spin < 100000 && !thread.finished(); ++spin) {
+        for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
         }
         ok = expect(thread.fault().clean(), "a clean body records no fault") && ok;
     }
@@ -252,7 +257,7 @@ bool request_stop_is_idempotent_and_empty_handles_are_safe() {
     thread.request_stop();
     thread.request_stop();
     ok = expect(thread.stop_requested(), "stop flag is set after request_stop") && ok;
-    for (int spin = 0; spin < 100000 && !thread.finished(); ++spin) {
+    for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
     }
     ok = expect(thread.finished(), "the body exited after the repeated stops") && ok;
 
@@ -282,7 +287,7 @@ bool scope_budget_is_enforced() {
     ok = expect(scope.live() == 1, "only the first thread is accounted") && ok;
     if (one) {
         (*one).request_stop();
-        for (int spin = 0; spin < 100000 && !(*one).finished(); ++spin) {
+        for (int spin = 0; spin < kFinishSpins && !(*one).finished(); ++spin) {
         }
     }
     (void)pump_until(queue, [&] { return scope.drained(); });
