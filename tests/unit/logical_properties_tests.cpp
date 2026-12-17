@@ -146,6 +146,7 @@ bool test_registry_presence() {
     };
     constexpr ShorthandProbe kShorthands[] = {
         {"margin-inline", 2},       {"padding-inline", 2},      {"inset-inline", 2},
+        {"inset-block", 2},         {"inset-block-start", 1},   {"inset-block-end", 1},
         {"border-inline-width", 2}, {"border-inline-style", 2}, {"border-inline-color", 2},
         {"border-inline-start", 3}, {"border-inline-end", 3},
     };
@@ -180,6 +181,37 @@ bool test_expansion() {
     result = registry.expand(Declaration{"inset-inline", "auto 4px", false, 0});
     if (!expect(decl_is(result, "inset-inline-start", "auto"), "inset-inline start") ||
         !expect(decl_is(result, "inset-inline-end", "4px"), "inset-inline end")) {
+        return false;
+    }
+
+    // Block insets are spellings of top/bottom (horizontal writing mode only).
+    result = registry.expand(Declaration{"inset-block", "2px auto", false, 4});
+    if (!expect(result.diagnostics.empty(), "inset-block clean") ||
+        !expect(result.declarations.size() == 2, "inset-block two longhands") ||
+        !expect(decl_is(result, "top", "2px"), "inset-block top") ||
+        !expect(decl_is(result, "bottom", "auto"), "inset-block bottom") ||
+        !expect(result.declarations[0].offset == 4, "inset-block offset")) {
+        return false;
+    }
+    result = registry.expand(Declaration{"inset-block", "5px", true, 0});
+    if (!expect(decl_is(result, "top", "5px") && decl_is(result, "bottom", "5px"),
+                "inset-block one value is both") ||
+        !expect(result.declarations[0].important, "inset-block keeps !important")) {
+        return false;
+    }
+    result = registry.expand(Declaration{"inset-block-start", "var(--a)", false, 0});
+    if (!expect(result.diagnostics.empty() && result.declarations.size() == 1, "block-start one") ||
+        !expect(decl_is(result, "top", "var(--a)"), "inset-block-start is top")) {
+        return false;
+    }
+    result = registry.expand(Declaration{"inset-block-end", "7%", false, 0});
+    if (!expect(result.declarations.size() == 1 && decl_is(result, "bottom", "7%"),
+                "inset-block-end is bottom")) {
+        return false;
+    }
+    result = registry.expand(Declaration{"inset-block", "1px 2px 3px", false, 0});
+    if (!expect(result.declarations.empty() && result.diagnostics.size() == 1,
+                "inset-block rejects three values")) {
         return false;
     }
 

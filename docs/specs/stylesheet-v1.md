@@ -216,7 +216,7 @@ The property registry expands shorthands into longhands before the cascade:
 
 - `margin`, `padding`, `border`, `border-top/right/bottom/left`, `border-radius`, `border-width/style/color`
 - `flex`, `gap`, `overflow`, `inset` (top/right/bottom/left), `place-items`, `place-content`
-- logical: `margin-inline`, `padding-inline`, `inset-inline`, `border-inline-width/style/color`,
+- logical: `margin-inline`, `padding-inline`, `inset-inline`, `inset-block`, `border-inline-width/style/color`,
   `border-inline-start`, `border-inline-end` (section 11.1)
 - `transition`/`animation` are registered for the cascade and `@supports` only; the animation
   module parses them (section 11). `background` expands to `background-color` and the
@@ -441,6 +441,7 @@ and RTL layouts.
 | Margin | `margin-inline-start`, `margin-inline-end` | `margin-inline` (1-2 values) |
 | Padding | `padding-inline-start`, `padding-inline-end` | `padding-inline` (1-2 values) |
 | Insets | `inset-inline-start`, `inset-inline-end` | `inset-inline` (1-2 values) |
+| Block insets | (none: spellings of `top` / `bottom`) | `inset-block-start`, `inset-block-end`, `inset-block` (1-2 values); horizontal writing mode only |
 | Border | `border-inline-start/end-width/style/color` | `border-inline-width/style/color` (1-2 values), `border-inline-start`, `border-inline-end` (`<width> \|\| <style> \|\| <color>`) |
 
 - The inline-start side is the physical `left` in LTR and the physical `right` in RTL; inline-end is

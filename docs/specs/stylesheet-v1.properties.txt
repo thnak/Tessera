@@ -292,6 +292,9 @@ longhand border-inline-end-color layout-direction
 shorthand margin-inline layout-direction
 shorthand padding-inline layout-direction
 shorthand inset-inline layout-direction
+shorthand inset-block layout-direction
+shorthand inset-block-start layout-direction
+shorthand inset-block-end layout-direction
 shorthand border-inline-width layout-direction
 shorthand border-inline-style layout-direction
 shorthand border-inline-color layout-direction

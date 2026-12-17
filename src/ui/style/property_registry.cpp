@@ -338,6 +338,14 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
         return result;
     }
 
+    // A one-longhand "shorthand" is a spelling alias of a physical property (`inset-block-start` is
+    // `top` in the horizontal writing mode): re-run the longhand path so it validates as that
+    // property and a `var()` value flows to it unchanged.
+    if (found->second.longhands.size() == 1) {
+        return expand(make_declaration(declaration, found->second.longhands.front(),
+                                       declaration.value));
+    }
+
     switch (found->second.kind) {
     case ShorthandKind::Box4:
         // The scroll inset shorthands carry a length grammar of their own (a longhand value
