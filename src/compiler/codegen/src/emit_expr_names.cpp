@@ -167,7 +167,12 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     if (ir_type == "int") {
         return std::string("int");
     }
-    if (ir::is_floating_type(ir_type)) {
+    // `float` is the 32 bit ISO type (#1887 slice 3b); `double` and every inferred floating value
+    // stay binary64. The table below spells both, but `float` stays explicit here for readers.
+    if (ir_type == "float") {
+        return std::string("float");
+    }
+    if (ir_type == "double") {
         return std::string("double");
     }
     // The other ISO numeric types (#1887): `double` and the `<cstdint>` names, spelled by the table.

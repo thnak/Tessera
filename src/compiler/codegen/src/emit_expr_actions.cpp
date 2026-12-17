@@ -366,7 +366,15 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
                 break;
             }
         }
-        body += member_name(target) + " = " + value.text + ";\n";
+        // A `float` cell is 32 bit (#1887 slice 3b): the value may be a binary64 expression, so the
+        // store narrows explicitly instead of through an implicit (warning) conversion.
+        std::string stored = value.text;
+        for (const ir::State& state : component.state) {
+            if (state.id == target && state.type == "float") {
+                stored = "static_cast<float>(" + stored + ")";
+            }
+        }
+        body += member_name(target) + " = " + stored + ";\n";
         // ADR-056: a handler's write marks the cell dirty even when the value is unchanged, so the
         // apply_state() it ends with re-evaluates (a controlled input snaps back this way).
         body += "dirty_.set(kBit_" + member_name(target) + ");\n";

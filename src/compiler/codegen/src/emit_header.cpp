@@ -291,6 +291,13 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         if (!initial.error.empty()) {
             return fail(error, initial.error);
         }
+        // A `float` cell is 32 bit (#1887 slice 3b): a fraction literal gets the `F` suffix and any
+        // other initial narrows explicitly, so MSVC's truncation warnings stay quiet under /WX.
+        if (state.type == "float" && initial.text != "{}") {
+            const bool fraction = state.initial && state.initial->kind == ir::ExprKind::Literal &&
+                                  std::holds_alternative<double>(state.initial->literal);
+            initial.text = fraction ? initial.text + "F" : "static_cast<float>(" + initial.text + ")";
+        }
         writer.line("// useState `" + state.name + "`.");
         writer.line(*type + " " + member_name(state.id) + " = " + initial.text + ";");
         if (state.initial && reads_prop(*state.initial)) {

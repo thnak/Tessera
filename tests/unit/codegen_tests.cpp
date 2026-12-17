@@ -306,7 +306,7 @@ void test_wheel_event_binding() {
     component.id = "comp::Wheeled";
     component.component_id = "1";
     component.name = "Wheeled";
-    component.state.push_back({"state::scrolled", "scrolled", "float", ir::make_literal(0.0)});
+    component.state.push_back({"state::scrolled", "scrolled", "double", ir::make_literal(0.0)});
     ir::Handler handler;
     handler.id = "handler::1";
     handler.params.push_back({"e", "WheelEvent"});
@@ -346,7 +346,7 @@ void test_double_click_event_binding() {
     component.id = "comp::Doubled";
     component.component_id = "1";
     component.name = "Doubled";
-    component.state.push_back({"state::x", "x", "float", ir::make_literal(0.0)});
+    component.state.push_back({"state::x", "x", "double", ir::make_literal(0.0)});
     ir::Handler handler;
     handler.id = "handler::1";
     handler.params.push_back({"e", "ClickEvent"});
@@ -385,7 +385,7 @@ void test_long_press_event_binding() {
     component.id = "comp::Held";
     component.component_id = "1";
     component.name = "Held";
-    component.state.push_back({"state::held", "held", "float", ir::make_literal(0.0)});
+    component.state.push_back({"state::held", "held", "double", ir::make_literal(0.0)});
     ir::Handler handler;
     handler.id = "handler::1";
     handler.params.push_back({"e", "LongPressEvent"});

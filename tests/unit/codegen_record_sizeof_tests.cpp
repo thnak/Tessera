@@ -91,7 +91,7 @@ std::vector<Case> cases() {
     out.push_back(
         {record("Scalars", {{"on", "bool", false},
                             {"count", "int", false},
-                            {"ratio", "float", false},
+                            {"ratio", "double", false},
                             {"width", "length", false}}),
          sizeof(Scalars),
          {"bool on = {};", "int count = {};", "double ratio = {};", "double width = {};"}});
@@ -108,7 +108,7 @@ std::vector<Case> cases() {
                     "std::vector<std::string> names = {};"}});
     out.push_back({record("Optionals", {{"flag", "bool", false},
                                         {"a", "int", true},
-                                        {"b", "float", true},
+                                        {"b", "double", true},
                                         {"c", "string", true}}),
                    sizeof(Optionals),
                    {"bool flag = {};", "std::optional<int> a = {};",

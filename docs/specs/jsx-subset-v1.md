@@ -224,7 +224,7 @@ ParamType  = IDENT ":" TypeExpr ;
 
 - **Numeric types (#1887).** The ISO C++ names `int`, `float`, `double`, `int8_t` to `int64_t`, `uint8_t` to
   `uint64_t`, aliases of `number` for `tsc`; each lowers to the IR type of the same name
-  ([`ir-v1.md`](ir-v1.md) 2; `useState(-1)` is `int`, `useState(0.5)` `double`). `float` is still C++ `double` for now. A bare `number` in a state type, prop
+  ([`ir-v1.md`](ir-v1.md) 2; `useState(-1)` is `int`, `useState(0.5)` `double`). `float` is a 32 bit C++ `float`, narrowed at stores. A bare `number` in a state type, prop
   type, handler parameter, return type or record member is rejected with
   `TESSERA_JSX_TYPE_NUMBER` and the suggestion to write `int` or `float`. The project owner decided this.
   **Type-hint rules:** state is typed by inference (`useState(0)`) or by a Tessera type hint

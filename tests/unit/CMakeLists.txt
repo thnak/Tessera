@@ -3599,6 +3599,10 @@ add_test(NAME tofu_placeholder COMMAND tofu_placeholder_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/fonts/EmptyNotdef.ttf")
 
 # IR expression and action evaluator (docs/specs/ir-v1.md sections 4.1 and 4.2).
+tessera_add_test_executable(ir_eval_binary32_tests TEST ir_eval_binary32
+    SOURCES ir_eval_binary32_tests.cpp
+    LIBS tessera_ir_eval)
+
 tessera_add_test_executable(ir_eval_tests TEST ir_eval
     SOURCES ir_eval_tests.cpp
     LIBS tessera_ir_eval)

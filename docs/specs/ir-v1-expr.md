@@ -76,7 +76,7 @@ These rules apply identically in the IR evaluator (Wasm designer) and in generat
 | Topic | Rule |
 |---|---|
 | `int` | Signed 32-bit two's complement |
-| `float` | IEEE-754 binary64 (C++ `double`), round to nearest even |
+| `float` / `double` | `double` is IEEE-754 binary64 (C++ `double`), and so is every expression result. `float` is a 32 bit C++ `float` cell: a store (initial, `set`) rounds to binary32 (nearest even), arithmetic stays binary64 |
 | Integer overflow in `+ - *` and unary `-` | Wraps modulo 2^32 (generated C++ computes in `uint32_t` and converts to `int32_t`, so there is no undefined behavior). `-` of the minimum `int` gives the minimum `int` |
 | `/` | Operands convert to `float`; the result is `float`. Division of `float` by zero follows IEEE-754 (`Infinity`, `-Infinity`, `NaN`) |
 | `%` on two `int` | Result has the sign of the left operand (as in C++ and JavaScript). `x % 0` gives `0` and reports the runtime diagnostic `TESSERA_IR_INT_MODULO_ZERO` once per expression node per session; the minimum `int` `% -1` gives `0`. `%` with a `float` operand is `fmod` in the evaluator, with IEEE-754 results for zero divisors; generated C++ rejects it (#1887: no `%` on `float`/`double`), and rejects a literal zero divisor. Generated code does not emit the zero-divisor diagnostic yet |

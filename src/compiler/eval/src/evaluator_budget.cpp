@@ -69,6 +69,12 @@ std::expected<void, EvalError> Evaluator::store(const ir::Action& action, Value&
     if (action.transition && pending_ != nullptr && !identical(slot, value)) {
         start_transition(action.target, scope);
     }
+    // A `float` cell narrows to binary32 on every store (#1887 slice 3b).
+    if (!binary32_.empty() && binary32_.contains(action.target)) {
+        if (const double* number = value.as_float()) {
+            value = Value::of_float(round_to_binary32(*number));
+        }
+    }
     slot = std::move(value);
     return {};
 }
