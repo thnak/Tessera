@@ -4987,6 +4987,21 @@
     },
     {
       "kind": "keyword",
+      "name": "background-position",
+      "note": "per-layer 1 to 4 keyword/px/% values"
+    },
+    {
+      "kind": "keyword",
+      "name": "background-repeat",
+      "note": "per-layer repeat-x | repeat-y | repeat | space | round | no-repeat"
+    },
+    {
+      "kind": "keyword",
+      "name": "background-size",
+      "note": "per-layer auto | cover | contain | <px/%> [<px/%> | auto]"
+    },
+    {
+      "kind": "keyword",
       "name": "mask-image",
       "note": "none or a list of gradients, used as an alpha mask"
     },

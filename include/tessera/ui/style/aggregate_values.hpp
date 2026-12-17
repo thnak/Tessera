@@ -5,6 +5,7 @@
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/layer_geometry.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/transform.hpp"
@@ -66,11 +67,18 @@ enum class AggregateKind : std::uint8_t {
     Translate,
     Rotate,
     Scale,
+    // Per-layer `background-size`/`-position`/`-repeat` lists (issue #1883 slice 5), the same
+    // shared geometry model the mask side parses (layer_geometry.hpp). Appended so the existing
+    // kinds keep their serialized values.
+    BackgroundSize,
+    BackgroundPosition,
+    BackgroundRepeat,
 };
 
-using AggregateValue = std::variant<std::monostate, BackgroundLayerList, BoxShadowListValue,
-                                    TextShadowListValue, Filter, BackdropFilter, TransformValue,
-                                    TransformOriginValue, TranslateValue, RotateValue, ScaleValue>;
+using AggregateValue =
+    std::variant<std::monostate, BackgroundLayerList, BoxShadowListValue, TextShadowListValue,
+                 Filter, BackdropFilter, TransformValue, TransformOriginValue, TranslateValue,
+                 RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList>;
 
 // The aggregate family of a registered longhand, or `None` when the property is scalar/string.
 [[nodiscard]] AggregateKind aggregate_kind_for(PropertyId property) noexcept;

@@ -3199,6 +3199,17 @@ tessera_add_test_executable(mask_layers_tests TEST mask_layers
     SOURCES mask_layers_tests.cpp
     LIBS tessera_style)
 
+# Background layer geometry longhands and shorthand (issue #1883 slice 5).
+tessera_add_test_executable(background_geometry_tests TEST background_geometry
+    SOURCES background_geometry_tests.cpp
+    LIBS tessera_style)
+
+# Length-list interpolation of `background-size` / `background-position` (issue #1883 slice 5).
+tessera_add_test_executable(background_geometry_interpolation_tests
+    TEST background_geometry_interpolation
+    SOURCES background_geometry_interpolation_tests.cpp
+    LIBS tessera_animation tessera_style)
+
 # Where each mask layer's gradient is drawn: size, position, repeat/space/round, the box clip, layer
 # cycling, the tile cap and luminance stops, checked against the paint stream.
 # Retained layers in the paint pass (issue #617, offscreen-layers-retention.md): the question before

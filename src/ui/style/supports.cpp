@@ -16,6 +16,7 @@
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/grid_values.hpp"
 #include "tessera/ui/style/interaction_values.hpp"
+#include "tessera/ui/style/layer_geometry.hpp"
 #include "tessera/ui/style/list_style.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/supports.hpp"
@@ -130,6 +131,16 @@ bool value_supported(std::string_view property, std::string_view value) {
     // shares the blend_mode.hpp grammar.
     if (property == "mix-blend-mode") {
         return is_supported_blend_mode(normalized);
+    }
+    // Background layer geometry (issue #1883 slice 5): as strict as the declaration validator.
+    if (property == "background-size") {
+        return parse_layer_size_list(normalized).has_value();
+    }
+    if (property == "background-position") {
+        return parse_layer_position_list(normalized).has_value();
+    }
+    if (property == "background-repeat") {
+        return parse_layer_repeat_list(normalized).has_value();
     }
     if (property == "font-style") {
         return keyword_in(normalized, {"normal", "italic", "oblique"});

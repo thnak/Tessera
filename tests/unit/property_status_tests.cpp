@@ -274,6 +274,7 @@ struct KindSample {
 const std::map<std::string, KindSample>& kind_samples() {
     static const std::map<std::string, KindSample> samples = {
         {"length", {"", "10px", "20px"}},
+        {"length-list", {"", "10px 20px", "30px 40px"}},
         {"number", {"", "0", "1"}},
         {"color", {"", "red", "blue"}},
         {"shadow", {"box-shadow", "0px 0px 0px 0px black", "10px 10px 10px 0px black"}},

@@ -11,10 +11,12 @@
 // the `background` shorthand and the `window-backdrop` keyword set.
 namespace tessera::ui::style {
 
-// `background: <color> || <linear-gradient()>` (issue #457). The colour goes to `background-color`
-// and the gradient to `background-image`; every other layer (`url()`, repeat, position, size,
-// attachment, box) is reported as an unsupported value and the declaration is ignored whole, never
-// half applied. A lone `none` resets both longhands.
+// `background: <image> || <position> [ / <size> ]? || <repeat-style> || <color>` (issue #457,
+// issue #1883 slice 5). The colour goes to `background-color`, the gradient to `background-image`
+// and the per-layer geometry to `background-position`, `background-size` and `background-repeat`;
+// origin/clip/attachment keywords, `url()`, and any other layer component are reported as an
+// unsupported value and the declaration is ignored whole, never half applied. Every longhand is
+// emitted so an unnamed component resets to its initial value.
 [[nodiscard]] PropertyExpansionResult expand_background_shorthand(const Declaration& declaration);
 
 // Splits one layer at whitespace outside parentheses (a whole `linear-gradient()` stays one

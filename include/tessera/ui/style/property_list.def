@@ -55,6 +55,12 @@ TESSERA_STYLE_PROPERTY(AspectRatio, "aspect-ratio", "auto", false)
 TESSERA_STYLE_PROPERTY(BackdropFilter, "backdrop-filter", "none", false)
 TESSERA_STYLE_PROPERTY(BackgroundColor, "background-color", "transparent", false)
 TESSERA_STYLE_PROPERTY(BackgroundImage, "background-image", "none", false)
+// Per-layer geometry of the `background-image` list (layer_geometry.hpp, issue #1883): the
+// positioning area is the border box (the padding box is not a V1 background-origin box), and a
+// short list repeats cyclically over the image layers.
+TESSERA_STYLE_PROPERTY(BackgroundPosition, "background-position", "0% 0%", false)
+TESSERA_STYLE_PROPERTY(BackgroundRepeat, "background-repeat", "repeat", false)
+TESSERA_STYLE_PROPERTY(BackgroundSize, "background-size", "auto", false)
 TESSERA_STYLE_PROPERTY(BorderBottomColor, "border-bottom-color", "currentColor", false)
 TESSERA_STYLE_PROPERTY(BorderBottomLeftRadius, "border-bottom-left-radius", "0", false)
 TESSERA_STYLE_PROPERTY(BorderBottomRightRadius, "border-bottom-right-radius", "0", false)

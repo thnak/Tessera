@@ -12,6 +12,7 @@
 #include "tessera/ui/style/font_variant.hpp"
 #include "tessera/ui/style/font_variant_alternates.hpp"
 #include "tessera/ui/style/grid_values.hpp"
+#include "tessera/ui/style/layer_geometry.hpp"
 #include "tessera/ui/style/list_style.hpp"
 #include "tessera/ui/style/mask_layers.hpp"
 #include "tessera/ui/style/property_value_validation.hpp"
@@ -290,6 +291,29 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
                                           "stops) and none is supported; no image is painted"});
         }
         return true;
+    }
+    // The background geometry lists (layer_geometry.hpp, issue #1883 slice 5). The same inclusive
+    // list grammar as the mask side; an invalid list drops the declaration with one diagnostic.
+    if (property == "background-size" || property == "background-position" ||
+        property == "background-repeat") {
+        const std::string_view text = trim(value);
+        if (detail::has_substitution_function(text)) {
+            return true;
+        }
+        const bool ok = property == "background-size"
+                            ? parse_layer_size_list(text).has_value()
+                        : property == "background-position"
+                            ? parse_layer_position_list(text).has_value()
+                            : parse_layer_repeat_list(text).has_value();
+        if (!ok) {
+            out.push_back(StyleDiagnostic{
+                StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
+                "background-size takes auto, cover, contain or 1 to 2 px/% values; "
+                "background-position takes 1 to 4 keyword/px/% values; background-repeat takes "
+                "repeat-x, repeat-y or 1 to 2 of repeat, space, round, no-repeat (per layer, "
+                "comma-separated, at most 8)"});
+        }
+        return ok;
     }
     // The mask geometry lists (mask_layers.hpp). An invalid list drops the declaration, so the
     // computed value keeps the initial one and the diagnostic names the form.

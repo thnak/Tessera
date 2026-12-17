@@ -5,8 +5,8 @@
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/gradient.hpp"
+#include "tessera/ui/style/layer_geometry.hpp"
 
-#include <algorithm>
 #include <cctype>
 #include <string>
 #include <string_view>
@@ -67,6 +67,58 @@ std::vector<std::string_view> components_of(std::string_view text) {
     return parts;
 }
 
+bool is_repeat_keyword(const std::string& word) {
+    return word == "repeat-x" || word == "repeat-y" || word == "repeat" || word == "space" ||
+           word == "round" || word == "no-repeat";
+}
+
+// `background-origin`, `background-clip` and `background-attachment` are outside V1 (the design
+// note, background-layer-geometry.md section 3.3): their keywords reject the shorthand whole rather
+// than being misread as a position or a size.
+bool is_unsupported_background_keyword(const std::string& word) {
+    return word == "border-box" || word == "padding-box" || word == "content-box" ||
+           word == "text" || word == "local" || word == "scroll" || word == "fixed";
+}
+
+// The slash separates the position from the size; it is spaced out (outside parentheses, so the
+// slash in rgb(0 0 0 / .5) stays) so the component split sees it as its own word.
+std::string space_slashes(std::string_view text) {
+    std::string out;
+    int depth = 0;
+    for (const char c : text) {
+        if (c == '(') {
+            ++depth;
+        } else if (c == ')') {
+            --depth;
+        }
+        if (c == '/' && depth == 0) {
+            out += " / ";
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
+struct Layer {
+    std::string image = "none";
+    std::string position;
+    std::string size;
+    std::string repeat;
+    std::string color;
+};
+
+void join(std::string& list, const std::string& word) {
+    list += list.empty() ? word : " " + word;
+}
+
+void append(std::string& list, const std::string& value, std::size_t index) {
+    if (index != 0) {
+        list += ", ";
+    }
+    list += value;
+}
+
 } // namespace
 
 std::vector<std::string_view> split_layer_components(std::string_view text) {
@@ -88,34 +140,34 @@ PropertyExpansionResult expand_background_shorthand(const Declaration& declarati
                                                      std::move(message)});
         return result;
     };
-    const auto emit = [&](const char* property, std::string value) {
-        result.declarations.push_back(
-            Declaration{property, std::move(value), declaration.important, declaration.offset});
-    };
 
     // CSS Backgrounds 3 section 2.1: `background` is `<bg-layer># , <final-bg-layer>`, where a
-    // layer is an image and/or a position/size/repeat/attachment/origin/clip, and only the final
-    // layer may carry the colour. V1 supports the image part of a layer (a gradient) and the colour
-    // on the final layer; every other component is reported rather than half applied.
+    // layer is `<image> || <position> [ / <size> ]? || <repeat-style>` plus the origin/clip/
+    // attachment components V1 does not implement, and only the final layer may carry the colour.
+    // Every layer emits all five longhands, so unnamed components reset to their initial values.
     const std::vector<std::string_view> layers = layers_of(declaration.value);
     if (layers.empty()) {
         return reject("background needs a colour, a gradient or none");
     }
-    if (layers.size() == 1 && lower(layers[0]) == "none") {
-        emit("background-color", "transparent");
-        emit("background-image", "none");
-        return result;
+    if (layers.size() > kMaxBackgroundLayers) {
+        return reject("too many background layers; at most 8 are supported");
     }
 
-    std::vector<std::string_view> images;
-    images.reserve(layers.size());
-    bool have_color = false;
+    std::vector<Layer> parsed;
+    parsed.reserve(layers.size());
     for (std::size_t index = 0; index < layers.size(); ++index) {
         const bool final_layer = index + 1 == layers.size();
-        std::string_view image;
-        for (const std::string_view component : components_of(layers[index])) {
+        Layer layer;
+        bool have_image = false;
+        bool have_color = false;
+        bool after_slash = false;
+        int repeat_words = 0;
+        // The components view into this string, so it must outlive the loop.
+        const std::string spaced = space_slashes(layers[index]);
+        for (const std::string_view component : components_of(spaced)) {
+            const std::string word = lower(component);
             if (is_gradient_function(component)) {
-                if (!image.empty()) {
+                if (have_image) {
                     return reject("a background layer carries at most one image");
                 }
                 if (!parse_gradient(component)) {
@@ -123,39 +175,84 @@ PropertyExpansionResult expand_background_shorthand(const Declaration& declarati
                                   "radial-gradient() (optionally repeating-) with 2 to 8 colour "
                                   "stops is supported");
                 }
-                image = component;
-                continue;
-            }
-            // The colour is only legal on the final layer, as in CSS.
-            if (final_layer && !have_color && parse_color(component).ok) {
+                have_image = true;
+                layer.image = std::string(component);
+            } else if (word == "none") {
+                if (have_image) {
+                    return reject("a background layer carries at most one image");
+                }
+                have_image = true;
+                layer.image = "none";
+            } else if (word == "/") {
+                if (after_slash || layer.position.empty()) {
+                    return reject("a background layer's / needs a position before it and a size "
+                                  "after");
+                }
+                after_slash = true;
+            } else if (is_repeat_keyword(word)) {
+                const bool axis_word = word == "repeat-x" || word == "repeat-y";
+                if (repeat_words == 2 || (repeat_words == 1 && axis_word) ||
+                    layer.repeat == "repeat-x" || layer.repeat == "repeat-y") {
+                    return reject("a background layer carries one repeat style");
+                }
+                ++repeat_words;
+                join(layer.repeat, word);
+            } else if (is_unsupported_background_keyword(word)) {
+                return reject("background-origin, background-clip and background-attachment are "
+                              "not supported in V1; the whole declaration is ignored");
+            } else if (parse_color(component).ok) {
+                if (!final_layer) {
+                    return reject("a background colour is only allowed on the final layer");
+                }
+                if (have_color) {
+                    return reject("a background layer carries at most one colour");
+                }
                 have_color = true;
-                emit("background-color", std::string(component));
-                continue;
+                layer.color = std::string(component);
+            } else if (after_slash) {
+                join(layer.size, word);
+            } else {
+                join(layer.position, word);
             }
-            return reject("unsupported background layer component `" + std::string(component) +
-                          "`; only a colour on the final layer and gradient layers are supported");
         }
-        images.push_back(image);
-    }
-    if (images.size() > kMaxBackgroundLayers) {
-        return reject("too many background layers; at most 8 are supported");
+        if (after_slash && layer.size.empty()) {
+            return reject("a background layer's / needs a size after it");
+        }
+        if ((!layer.position.empty() && !parse_layer_position(layer.position)) ||
+            (!layer.size.empty() && !parse_layer_size(layer.size)) ||
+            (!layer.repeat.empty() && !parse_layer_repeat(layer.repeat))) {
+            return reject("unsupported background layer '" + std::string(layers[index]) +
+                          "'; position takes 1 to 4 keyword/px/% values, size takes auto, cover, "
+                          "contain or 1 to 2 px/% values, repeat takes repeat-x, repeat-y or 1 to "
+                          "2 of repeat, space, round, no-repeat");
+        }
+        parsed.push_back(std::move(layer));
     }
 
-    // The longhand keeps the CSS order (first layer on top), so the paint pass can walk it
-    // backwards and the interpolator can pair it positionally.
-    std::string list;
-    for (std::size_t index = 0; index < images.size(); ++index) {
-        if (index != 0) {
-            list += ", ";
+    std::string images;
+    std::string positions;
+    std::string sizes;
+    std::string repeats;
+    std::string color = "transparent";
+    for (std::size_t index = 0; index < parsed.size(); ++index) {
+        const Layer& layer = parsed[index];
+        append(images, layer.image.empty() ? std::string("none") : layer.image, index);
+        append(positions, layer.position.empty() ? std::string("0% 0%") : layer.position, index);
+        append(sizes, layer.size.empty() ? std::string("auto") : layer.size, index);
+        append(repeats, layer.repeat.empty() ? std::string("repeat") : layer.repeat, index);
+        if (!layer.color.empty()) {
+            color = layer.color;
         }
-        list += images[index].empty() ? std::string_view("none") : images[index];
     }
-    emit("background-image", std::move(list));
-
-    // A shorthand resets the longhands it does not name.
-    if (!have_color) {
-        emit("background-color", "transparent");
-    }
+    const auto emit = [&](const char* property, std::string value) {
+        result.declarations.push_back(
+            Declaration{property, std::move(value), declaration.important, declaration.offset});
+    };
+    emit("background-image", std::move(images));
+    emit("background-position", std::move(positions));
+    emit("background-size", std::move(sizes));
+    emit("background-repeat", std::move(repeats));
+    emit("background-color", std::move(color));
     return result;
 }
 

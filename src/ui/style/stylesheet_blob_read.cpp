@@ -32,7 +32,7 @@ constexpr std::uint8_t kMaxPreparedItemKind =
 constexpr std::uint8_t kMaxStyleDiagnosticKind =
     static_cast<std::uint8_t>(StyleDiagnosticKind::ImportError);
 constexpr std::uint8_t kMaxValueTag = static_cast<std::uint8_t>(ValueTag::Ref);
-constexpr std::uint8_t kMaxAggregateKind = static_cast<std::uint8_t>(AggregateKind::Scale);
+constexpr std::uint8_t kMaxAggregateKind = static_cast<std::uint8_t>(AggregateKind::BackgroundRepeat);
 constexpr std::uint8_t kMaxUnit = static_cast<std::uint8_t>(Unit::Millis);
 
 std::vector<Declaration> read_declarations(Reader& in, std::size_t keyword_count,

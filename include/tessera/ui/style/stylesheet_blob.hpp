@@ -39,8 +39,10 @@ inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 4;
 // matched and `@scope` is evaluated (issue #622), so a selector or at-rule a blob carries now has a
 // meaning it did not have under 3. 5: `animation-timeline` is a registered longhand (issue #1721),
 // so a blob carrying it now binds its animation to the frame's root scroller instead of dropping
-// the declaration as unknown.
-inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 5;
+// the declaration as unknown. 6: `background-position`, `background-repeat` and `background-size`
+// are registered longhands (issue #1883 slice 5), so a blob carrying them now computes and paints
+// them instead of dropping them as unknown.
+inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 6;
 
 enum class BlobErrorCode : std::uint8_t {
     Truncated,

@@ -219,8 +219,8 @@ The property registry expands shorthands into longhands before the cascade:
 - logical: `margin-inline`, `padding-inline`, `inset-inline`, `inset-block`, `border-inline-width/style/color`,
   `border-inline-start`, `border-inline-end` (section 11.1)
 - `transition`/`animation` are registered for the cascade and `@supports` only; the animation
-  module parses them (section 11). `background` expands to `background-color` and the
-  `background-image` layer list (section 11, #614); `font` is not V1.
+  module parses them (section 11). `background` expands to `background-color`, the
+  `background-image` layer list and its `-position`/`-size`/`-repeat` geometry (#614, #1883); `font` is not V1.
 
 If a shorthand contains an unsupported component, keep the supported longhands and emit one
 diagnostic.

@@ -9,6 +9,12 @@ AggregateKind aggregate_kind_for(PropertyId property) noexcept {
     case PropertyId::BackgroundImage:
     case PropertyId::MaskImage:
         return AggregateKind::BackgroundLayers;
+    case PropertyId::BackgroundSize:
+        return AggregateKind::BackgroundSize;
+    case PropertyId::BackgroundPosition:
+        return AggregateKind::BackgroundPosition;
+    case PropertyId::BackgroundRepeat:
+        return AggregateKind::BackgroundRepeat;
     case PropertyId::BoxShadow:
         return AggregateKind::BoxShadows;
     case PropertyId::TextShadow:
@@ -95,6 +101,24 @@ std::optional<AggregateValue> parse_aggregate_value(AggregateKind kind, std::str
     case AggregateKind::Scale: {
         if (const auto value = parse_scale_value(text)) {
             return AggregateValue{*value};
+        }
+        return std::nullopt;
+    }
+    case AggregateKind::BackgroundSize: {
+        if (const auto list = parse_layer_size_list(text)) {
+            return AggregateValue{*list};
+        }
+        return std::nullopt;
+    }
+    case AggregateKind::BackgroundPosition: {
+        if (const auto list = parse_layer_position_list(text)) {
+            return AggregateValue{*list};
+        }
+        return std::nullopt;
+    }
+    case AggregateKind::BackgroundRepeat: {
+        if (const auto list = parse_layer_repeat_list(text)) {
+            return AggregateValue{*list};
         }
         return std::nullopt;
     }

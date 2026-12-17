@@ -2,6 +2,7 @@
 
 #include "clip_path_interpolation.hpp"
 #include "gradient_interpolation.hpp"
+#include "layer_geometry_interpolation.hpp"
 #include "shadow_interpolation.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
@@ -165,6 +166,11 @@ std::string& interpolate_value_into(std::string& out, std::string_view property,
     }
     if (property == "background-image") {
         if (interpolate_gradient_into(out, from, to, t)) {
+            return out;
+        }
+    }
+    if (property == "background-size" || property == "background-position") {
+        if (interpolate_layer_length_list_into(out, from, to, t)) {
             return out;
         }
     }
