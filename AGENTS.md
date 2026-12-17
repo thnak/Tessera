@@ -358,8 +358,8 @@ A landing ticks its items in the roadmap file of its milestone.
 
 | Milestone | Roadmap file | Priority track (first) |
 |---|---|---|
-| V1-M1 Core runtime | [`docs/roadmap/v1-m1-core-runtime.md`](docs/roadmap/v1-m1-core-runtime.md) | CSS typed values (#1807; #1804-#1806 landed); style/capture gaps (#1880-#1883, #1744) |
-| V1-M2 Compiler and animation | [`docs/roadmap/v1-m2-compiler-and-animation.md`](docs/roadmap/v1-m2-compiler-and-animation.md) | element transitions (#1808, #1809, #1810, #1811); hook docs drift (#1794, PR #1795); TSX subset foundations (#1887, #1884, #1885) |
+| V1-M1 Core runtime | [`docs/roadmap/v1-m1-core-runtime.md`](docs/roadmap/v1-m1-core-runtime.md) | CSS typed values (#1807; #1804-#1806 landed); style/capture gaps (#1880-#1882 and #1744 landed, #1883 slices 5-6 remain) |
+| V1-M2 Compiler and animation | [`docs/roadmap/v1-m2-compiler-and-animation.md`](docs/roadmap/v1-m2-compiler-and-animation.md) | element transitions (#1808, #1809, #1810, #1811); hook docs drift (#1794, PR #1795); TSX subset foundations (#1884, #1885; #1887 landed) |
 | V1-M3 Backends and shader chain | [`docs/roadmap/v1-m3-backends-and-shaders.md`](docs/roadmap/v1-m3-backends-and-shaders.md) | none |
 | V1-M4 Design-time preview and playground | [`docs/roadmap/v1-m4-design-time-preview.md`](docs/roadmap/v1-m4-design-time-preview.md) | none |
 | V1-M4 Sub-milestone: studio IDE | [`docs/roadmap/v1-m4-studio-ide.md`](docs/roadmap/v1-m4-studio-ide.md) | none |
@@ -628,10 +628,10 @@ bridges not yet installed in a host; and the first WebGPU slice (unbuilt on host
 ([Implementation priority](#implementation-priority)). Open items per milestone live in
 [`docs/roadmap/`](docs/roadmap/README.md); do not restate counts here.
 
-- **V1-M1 and V1-M2 are open, not complete.** M1 holds #1807 (#1804-#1806 landed) and the style and capture
-  gaps #1880-#1883 and #1744; M2 holds the
+- **V1-M1 and V1-M2 are open, not complete.** M1 holds #1807 (#1804-#1806 landed) and the
+  #1883 remainder (#1880-#1882 and #1744 landed); M2 holds the
   element-transition track (#1808-#1811, `layout-animation` slices of #1809 are landing), the TSX subset
-  foundations (#1887, #1884, #1885) and #327's
+  foundations (#1884, #1885; #1887 landed) and #327's
   `emit_expr.cpp` / `emit_node.cpp` split (gate landed in #340). Earlier M2 closures stand: the
   ADR-040 one-path migration (#218, #219), #211 and #158.
 - **V1-M3, M6 and M8 have no open roadmap items.** V1-M3 closed with #159 (shader manifest, opt-in

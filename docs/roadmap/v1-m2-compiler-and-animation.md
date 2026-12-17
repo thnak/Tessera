@@ -186,5 +186,5 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 
 ## Added 2026-12-17 (TSX subset foundations)
 
-- [ ] ISO C++ numeric types and a type table for `%` and arithmetic — [#1887](https://github.com/thnak/Tessera/issues/1887); land before other IR-changing front-end work.
+- [x] ISO C++ numeric types and a type table for `%` and arithmetic — [#1887](https://github.com/thnak/Tessera/issues/1887); land before other IR-changing front-end work. Landed in #1889: `src/compiler/ir/src/numeric_types.cpp`, `numeric_expr_type.cpp`, `src/compiler/eval/src/builtins_numeric.cpp`, `tests/unit/ir_numeric_types_tests.cpp`, `ir_numeric_expr_type_tests.cpp`, `lowering_numeric_warnings_tests.cpp`, `lowering_numeric_types_tests.cpp`, `codegen_modulo_tests.cpp`, `codegen_numeric_cast_tests.cpp`, `ir_eval_binary32_tests.cpp`, `ir_eval_message_tests.cpp`.
 - [ ] TSX subset gaps from the Instrument mock — [#1884](https://github.com/thnak/Tessera/issues/1884); tracker [#1885](https://github.com/thnak/Tessera/issues/1885).

@@ -315,8 +315,8 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
 
 ## Added 2026-12-17 (foundation gaps, Instrument mock)
 
-- [ ] `var()` in background/border/outline shorthands — [#1880](https://github.com/thnak/Tessera/issues/1880).
-- [ ] `calc()` in gradient stop positions — [#1881](https://github.com/thnak/Tessera/issues/1881).
-- [ ] Per-side border shorthands — [#1882](https://github.com/thnak/Tessera/issues/1882).
-- [ ] Remaining Instrument property gaps (inset-block, background-size/position, font shorthand, SVG paint, `var()` in drop-shadow) — [#1883](https://github.com/thnak/Tessera/issues/1883).
-- [ ] `capture_frame` advances CSS keyframe animations under `advance_seconds` — [#1744](https://github.com/thnak/Tessera/issues/1744).
+- [x] `var()` in background/border/outline shorthands — [#1880](https://github.com/thnak/Tessera/issues/1880); `src/ui/style/deferred_shorthand.cpp`, `src/ui/style/property_registry.cpp`, `tests/unit/style_deferred_shorthand_tests.cpp`.
+- [x] `calc()` in gradient stop positions — [#1881](https://github.com/thnak/Tessera/issues/1881); `src/ui/style/gradient_mixed.cpp`, `tests/unit/gradient_stop_positions_tests.cpp`.
+- [x] Per-side border shorthands — [#1882](https://github.com/thnak/Tessera/issues/1882); `src/ui/style/property_registry_extra.cpp`, `tests/unit/property_registry_matrix_tests.cpp`.
+- [ ] Remaining Instrument property gaps — [#1883](https://github.com/thnak/Tessera/issues/1883). Slices 1-4 landed: `inset-block*` (`src/ui/style/logical_properties.cpp`), `font` shorthand (`src/ui/style/property_font.cpp`, `tests/unit/style_font_shorthand_tests.cpp`), ignored font-smoothing/`clip` (`tests/unit/style_ignored_legacy_tests.cpp`), `var()` in filter/backdrop-filter (`tests/unit/filter_value_tests.cpp`). Left: slice 5 `background-size`/`position`/`repeat` (design note `docs/design/background-layer-geometry.md` only) and slice 6 SVG paint properties (`fill`, `stroke`, `stroke-width`, `stroke-linecap`).
+- [x] `capture_frame` advances CSS keyframe animations under `advance_seconds` — [#1744](https://github.com/thnak/Tessera/issues/1744); verified by PR #1762: the stepped capture clock already samples animations at accumulated time (`tests/unit/app_capture_animation_tests.cpp`, `AppHost::interpolation_view()`).
