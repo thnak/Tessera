@@ -261,13 +261,17 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
                                                      declaration.offset, property,
                                                      std::move(message)});
     };
-    if (property == "backdrop-filter") {
+    // A `var()` anywhere in a filter list (`drop-shadow(0 0 4px var(--glow))`) is substituted at
+    // computed-value time and judged then (the paint pass parses the resolved text), like the
+    // shadow lists; rejecting it here would drop the whole declaration (issue #1883).
+    const bool has_var = detail::has_substitution_function(declaration.value);
+    if (property == "backdrop-filter" && !has_var) {
         if (const auto parsed = parse_backdrop_filter(declaration.value); !parsed.ok()) {
             reject_filter(parsed, property);
             return result;
         }
     }
-    if (property == "filter") {
+    if (property == "filter" && !has_var) {
         if (const auto parsed = parse_filter(declaration.value); !parsed.ok()) {
             reject_filter(parsed, property);
             return result;
