@@ -964,6 +964,12 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_tests.cpp
         LIBS tessera_codegen Threads::Threads)
 
+    # #1887 slice 4: `%` on int operands in generated C++ and its rejections.
+    tessera_add_test_executable(codegen_modulo_tests
+        TEST codegen_modulo
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_modulo_tests.cpp
+        LIBS tessera_codegen)
+
     # ADR-085 slice 6: typed inline style setters through the injected style resolver, including
     # generation-time rejection of unknown properties and invalid literals with source location.
     tessera_add_test_executable(codegen_typed_style_tests

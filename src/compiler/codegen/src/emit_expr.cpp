@@ -15,6 +15,8 @@
 #include "value_ops.hpp"
 
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -42,6 +44,40 @@ std::string as_concat_operand(const ir::Expr& expr, const ExprEmission& emitted,
     (void)component;
     (void)locals;
     return "format_value(" + emitted.text + ")";
+}
+
+// `%` (#1887 slice 4, ir-v1-expr.md section 4.1): the remainder of two `int` operands has the sign of
+// the left one, as in C++. A float operand is rejected (the owner decision of 2026-12-16: there is no
+// `%` on `float`/`double`); a literal zero divisor is an error. The other divisors stay total, as
+// section 4.1 requires: `x % 0` and `x % -1` give 0 (the latter also keeps INT_MIN % -1, which is
+// undefined behaviour in C++, defined). A non-literal divisor therefore goes through a small lambda
+// that evaluates each operand once. The once-per-session `TESSERA_IR_INT_MODULO_ZERO` diagnostic of
+// the evaluator is not emitted by generated code yet.
+ExprEmission emit_remainder(const ir::Expr& expr, const ExprEmission& left, const ExprEmission& right,
+                            const ir::Component& component, const LocalBindings& locals,
+                            std::span<const ir::RecordType> records) {
+    const std::optional<TextValueType> left_type =
+        infer_type(*expr.operands[0], component, records, locals);
+    const std::optional<TextValueType> right_type =
+        infer_type(*expr.operands[1], component, records, locals);
+    if (left_type != TextValueType::Int || right_type != TextValueType::Int) {
+        return fail("`%` needs two int operands; a float operand, or an operand whose type is not "
+                    "known here, is rejected (convert with toInt)");
+    }
+    const ir::Expr& divisor = *expr.operands[1];
+    if (divisor.kind == ir::ExprKind::Literal) {
+        const auto* value = std::get_if<std::int64_t>(&divisor.literal);
+        if (value != nullptr && *value == 0) {
+            return fail("`%` by a literal zero");
+        }
+        if (value != nullptr && *value != -1) {
+            return ExprEmission{"(" + left.text + " % " + right.text + ")", {}};
+        }
+    }
+    return ExprEmission{"([](int numerator, int denominator) { return denominator == 0 || "
+                        "denominator == -1 ? 0 : numerator % denominator; })(" +
+                            left.text + ", " + right.text + ")",
+                        {}};
 }
 
 } // namespace
@@ -124,9 +160,6 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         return ExprEmission{member_name(expr.id), {}};
     }
     case ir::ExprKind::Binary: {
-        if (expr.op == "%") {
-            return fail("`%` needs the type table (int vs float remainder), deferred");
-        }
         if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
             return fail("a binary expression needs two operands");
         }
@@ -160,6 +193,9 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         ExprEmission right = emit_expr(*expr.operands[1], component, locals, records);
         if (!right.error.empty()) {
             return right;
+        }
+        if (expr.op == "%") {
+            return emit_remainder(expr, left, right, component, locals, records);
         }
         if (expr.op == "/") {
             // IR `/` always yields float (ir-v1 section 4.1); C++ integer division would truncate.
