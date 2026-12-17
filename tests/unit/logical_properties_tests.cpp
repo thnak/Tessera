@@ -206,6 +206,27 @@ bool test_expansion() {
         !expect(decl_is(result, "border-inline-end-color", "red"), "color from any position")) {
         return false;
     }
+
+    // The four physical per-side shorthands (#1882).
+    result = registry.expand(Declaration{"border-top", "1px solid #000", false, 0});
+    if (!expect(result.diagnostics.empty(), "border-top shorthand clean") ||
+        !expect(result.declarations.size() == 3, "border-top expands to three longhands") ||
+        !expect(decl_is(result, "border-top-width", "1px"), "border-top width") ||
+        !expect(decl_is(result, "border-top-style", "solid"), "border-top style") ||
+        !expect(decl_is(result, "border-top-color", "#000"), "border-top color")) {
+        return false;
+    }
+    result = registry.expand(Declaration{"border-left", "dotted", false, 0});
+    if (!expect(decl_is(result, "border-left-width", "0"), "border-left omitted width resets") ||
+        !expect(decl_is(result, "border-left-style", "dotted"), "border-left style") ||
+        !expect(decl_is(result, "border-left-color", "currentColor"), "border-left color resets")) {
+        return false;
+    }
+    for (const char* side : {"border-right", "border-bottom"}) {
+        if (!expect(registry.supported(side), side)) {
+            return false;
+        }
+    }
     return true;
 }
 

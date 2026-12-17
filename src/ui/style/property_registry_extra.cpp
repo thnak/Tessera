@@ -61,6 +61,13 @@ void PropertyRegistry::register_extension_properties() {
         border_longhands.emplace_back(name);
     }
     shorthands_["border"] = ShorthandInfo{std::move(border_longhands), ShorthandKind::BorderSide};
+    // The four physical per-side shorthands (#1882) expand through the same BorderSide path as
+    // `border-inline-start`: width, style and colour of one side.
+    for (const char* side : {"top", "right", "bottom", "left"}) {
+        const std::string base = std::string("border-") + side;
+        shorthands_[base] = ShorthandInfo{{base + "-width", base + "-style", base + "-color"},
+                                          ShorthandKind::BorderSide};
+    }
 }
 
 std::vector<std::string_view> PropertyRegistry::shorthand_names() const {

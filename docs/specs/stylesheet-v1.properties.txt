@@ -43,6 +43,10 @@ shorthand margin box-model
 shorthand padding box-model
 shorthand overflow box-model
 shorthand border box-model
+shorthand border-top box-model
+shorthand border-right box-model
+shorthand border-bottom box-model
+shorthand border-left box-model
 
 # Scrolling: the four runtime/style inputs of the scroll controller.
 longhand scroll-behavior scrolling

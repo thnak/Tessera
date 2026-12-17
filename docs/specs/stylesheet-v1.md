@@ -214,7 +214,7 @@ algorithm, layer remapping and the `AppHost` registration API are specified in
 
 The property registry expands shorthands into longhands before the cascade:
 
-- `margin`, `padding`, `border`, `border-radius`, `border-width/style/color`
+- `margin`, `padding`, `border`, `border-top/right/bottom/left`, `border-radius`, `border-width/style/color`
 - `flex`, `gap`, `overflow`, `inset` (top/right/bottom/left), `place-items`, `place-content`
 - logical: `margin-inline`, `padding-inline`, `inset-inline`, `border-inline-width/style/color`,
   `border-inline-start`, `border-inline-end` (section 11.1)
