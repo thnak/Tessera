@@ -20,6 +20,7 @@
 #include "regenerate_inputs.hpp"
 #include "regenerate_locales.hpp"
 #include "regenerate_optimize.hpp"
+#include "regenerate_run.hpp"
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
@@ -56,7 +57,6 @@ using internal::build_theme_embed;
 using internal::import_target;
 using internal::PackageRootSpec;
 using internal::ProjectIdentity;
-using internal::read_file;
 using internal::report;
 using internal::resolve_identity;
 using internal::ThemePinSpec;
@@ -70,18 +70,8 @@ namespace lowering = tessera::compiler::lowering;
 namespace rules = tessera::compiler::rules;
 namespace services = tessera::compiler::services;
 using detail::derive_module_name;
-using detail::diagnostic_text;
-using detail::handle_developer_files;
-using detail::ir_diagnostic_text;
-using detail::safe_file_name;
 using detail::SourceFile;
-
-// Reports a front-end, rules or lowering diagnostic: the printed text is unchanged, and the record
-// carries the code and span the pipeline already had (docs/specs/compiler-diagnostics-v1.md).
-void report_diagnostic(Outcome& outcome, std::string_view path, const jsx::Diagnostic& diagnostic) {
-    report(outcome, diagnostic.severity == jsx::Severity::Error, diagnostic_text(path, diagnostic),
-           to_record(diagnostic, path));
-}
+using internal::report_diagnostic;
 
 bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed> embeds,
                     const std::optional<EmbeddedTheme>& theme, const Options& options,
@@ -189,39 +179,8 @@ Outcome run_impl(const Options& options) {
         return outcome;
     }
     detail::finish_sources(sources, *identity, front_end, services_ptr);
-    for (const auto& source : sources) {
-        if (!source->parses()) {
-            // A diagnostic wins: a limit check fails without a root, so testing `root == nullptr`
-            // first discarded its classified code.
-            if (!source->parsed.diagnostics.empty()) {
-                report_diagnostic(outcome, source->path, source->parsed.diagnostics.front());
-            } else {
-                report(outcome, true, source->path + ": the file cannot be parsed");
-            }
-            outcome.exit_code = 1;
-            return outcome;
-        }
-        // Shim and hook expansion diagnostics come first, as in diagnose.cpp: a rejected `t("key")`
-        // stays in place and the rules would only call it impure. A warning (a `<picture>` source
-        // dropped as undecodable, #1299 decision 2) is reported and the run continues; only an
-        // error stops it.
-        if (source->expansion_sink != nullptr && !source->expansion_sink->diagnostics().empty()) {
-            const bool error = source->expansion_sink->has_errors();
-            report_diagnostic(outcome, source->path, source->expansion_sink->diagnostics().front());
-            if (error) {
-                outcome.exit_code = 1;
-                return outcome;
-            }
-        }
-        if (source->analyzed.has_errors()) {
-            if (!source->analyzed.diagnostics.empty()) {
-                report_diagnostic(outcome, source->path, source->analyzed.diagnostics.front());
-            } else {
-                report(outcome, true, source->path + ": analysis failed");
-            }
-            outcome.exit_code = 1;
-            return outcome;
-        }
+    if (!internal::check_sources(sources, outcome)) {
+        return outcome;
     }
 
     std::vector<lowering::ModuleSource> module_sources;
@@ -311,45 +270,7 @@ Outcome run_impl(const Options& options) {
     module.types = std::move(lowered_module.types);
     module.stores = std::move(lowered_module.stores);
 
-    if (!options.emit_library_cpp_path.empty()) {
-        // The build-time library registry has no project: its ids come from the fixed library salt
-        // so inserting a library component cannot shift the ids of the others
-        // (docs/specs/automation-ids-v1.md section 2.1).
-        const auto assigned = tessera::compiler::ids::assign_library_identity(module);
-        if (!assigned) {
-            report(outcome, true, "tessera_codegen: " + assigned.error().message);
-            outcome.exit_code = 1;
-            return outcome;
-        }
-    } else if (!identity->salt.empty()) {
-        const auto assigned = tessera::compiler::ids::assign_identity(module, identity->salt);
-        if (!assigned) {
-            report(outcome, true, "tessera_codegen: " + assigned.error().message);
-            outcome.exit_code = 1;
-            return outcome;
-        }
-    }
-
-    // Without a salt nothing computes componentId/uiId/automationId; the validator reports them as
-    // missing. They are the only documented diagnostics the CLI filters (docs/guides/
-    // developer-workflow.md), and every other IR diagnostic still fails the run.
-    const std::vector<ir::IrDiagnostic> all_diagnostics = ir::validate(module);
-    const bool identity_assigned =
-        !identity->salt.empty() || !options.emit_library_cpp_path.empty();
-    const auto deferred_identity = [identity_assigned](const ir::IrDiagnostic& diagnostic) {
-        if (identity_assigned || diagnostic.code != "TESSERA_IR_MISSING_ID") {
-            return false;
-        }
-        return diagnostic.message.find("componentId") != std::string::npos ||
-               diagnostic.message.find("uiId") != std::string::npos ||
-               diagnostic.message.find("automationId") != std::string::npos;
-    };
-    const auto first_ir = std::find_if(
-        all_diagnostics.begin(), all_diagnostics.end(),
-        [&](const ir::IrDiagnostic& diagnostic) { return !deferred_identity(diagnostic); });
-    if (first_ir != all_diagnostics.end()) {
-        report(outcome, true, ir_diagnostic_text(*first_ir), to_record(*first_ir));
-        outcome.exit_code = 1;
+    if (!internal::assign_and_validate(module, *identity, options, outcome)) {
         return outcome;
     }
 
@@ -405,88 +326,7 @@ Outcome run_impl(const Options& options) {
                          tessera::compiler::ids::write_manifest(module, identity->salt)});
     }
 
-    const fs::path output_dir(options.output_dir);
-    std::error_code error;
-    if (!options.dry_run) {
-        fs::create_directories(output_dir, error);
-    }
-    if (error) {
-        report(outcome, true,
-               "tessera_codegen: cannot create output directory `" + output_dir.string() +
-                   "`: " + error.message());
-        outcome.exit_code = 2;
-        return outcome;
-    }
-
-    bool drift = false;
-    for (const GeneratedFile& file : files) {
-        if (!safe_file_name(file.path)) {
-            report(outcome, true,
-                   "tessera_codegen: refusing an unsafe generated path `" + file.path + "`");
-            outcome.exit_code = 2;
-            return outcome;
-        }
-        const fs::path target = output_dir / file.path;
-        const std::optional<std::string> existing =
-            fs::exists(target) ? read_file(target) : std::nullopt;
-        std::string content = file.text;
-        if (options.dry_run || options.collect_generated) {
-            outcome.generated.push_back(GeneratedEntry{file.path, content,
-                                                       !existing ? GeneratedStatus::New
-                                                       : *existing == content
-                                                           ? GeneratedStatus::Unchanged
-                                                           : GeneratedStatus::Changed});
-        }
-        if (options.dry_run) {
-            if (!existing || *existing != content) {
-                outcome.drift = true;
-            }
-            continue;
-        }
-        if (existing) {
-            // The generated base and the manifest are rewritten wholesale: they carry no
-            // developer-owned content, only the scaffolded `<Component>.hpp/.cpp` does, and those
-            // are handled by handle_developer_files() below and never written here.
-            if (*existing == content) {
-                if (options.verbose) {
-                    report(outcome, false, target.string() + ": unchanged");
-                }
-                continue;
-            }
-        }
-        if (options.check_only) {
-            drift = true;
-            report(outcome, true, target.string() + ": out of date");
-            continue;
-        }
-        std::ofstream out(target, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            report(outcome, true, "tessera_codegen: cannot write `" + target.string() + "`");
-            outcome.exit_code = 2;
-            return outcome;
-        }
-        out << content;
-        if (options.verbose) {
-            report(outcome, false, target.string() + ": written");
-        }
-    }
-    if (outcome.exit_code == 0) {
-        const fs::path developer_dir =
-            options.dev_dir.empty() ? output_dir : fs::path(options.dev_dir);
-        std::error_code dev_error;
-        if (!options.dev_dir.empty() && !options.check_only && !options.dry_run) {
-            fs::create_directories(developer_dir, dev_error);
-        }
-        std::vector<std::string> package_roots;
-        for (const PackageRootSpec& spec : identity->packages) {
-            package_roots.push_back(spec.root);
-        }
-        handle_developer_files(module, output_dir, developer_dir, package_roots,
-                               options.check_only || options.dry_run, options.verbose, outcome);
-    }
-    if (drift) {
-        outcome.exit_code = 1;
-    }
+    internal::write_generated_files(options, *identity, module, files, outcome);
     return outcome;
 }
 

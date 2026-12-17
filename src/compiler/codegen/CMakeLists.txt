@@ -186,6 +186,7 @@ target_link_libraries(tessera_codegen_project PUBLIC
 
 add_library(tessera_codegen_driver STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_run.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
