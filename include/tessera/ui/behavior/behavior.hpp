@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -105,6 +106,10 @@ struct ArgValue {
     bool boolean = false;
     double number = 0.0;
     std::string_view text;
+    // Keeps `text` alive when the option was a computed string (a temporary). Null for a view over
+    // storage the caller owns. A heap string, not an inline one, so `text` stays valid when the
+    // args vector reallocates or the value is moved.
+    std::shared_ptr<const std::string> owned;
     // A handler arg is an id the generated base resolves to a thunk; a behavior only forwards it to
     // the dispatch that invokes it, so it never calls one itself.
     std::uint32_t handler = 0;
@@ -159,6 +164,16 @@ struct ArgsView {
 
 [[nodiscard]] inline ArgValue make_arg(const std::string& value) {
     return make_arg(std::string_view(value));
+}
+
+// A computed string (`cond ? label + " ready" : ""`) is a temporary that would be gone before the
+// args are read; the arg takes ownership so its view never dangles.
+[[nodiscard]] inline ArgValue make_arg(std::string&& value) {
+    ArgValue arg;
+    arg.kind = ArgValue::Kind::String;
+    arg.owned = std::make_shared<const std::string>(std::move(value));
+    arg.text = *arg.owned;
+    return arg;
 }
 
 [[nodiscard]] inline ArgValue make_arg(const char* value) {

@@ -311,8 +311,12 @@ int main() {
     while (fixture.announcements.take_next(next)) {
         announced.push_back(next.text);
     }
+    std::string heard;
+    for (const std::string& text : announced) {
+        heard += " [" + text + "]";
+    }
     check(announced.size() == 1 && announced[0] == "Saving ready",
-          "only the loading stop is announced, politely and once");
+          "only the loading stop is announced, politely and once; heard:" + heard);
 
     // A pointer press on the (non-focusable) overlay cleared focus, as a press on any button
     // label does; the keyboard user tabs back, exactly as before each keyboard block above.
