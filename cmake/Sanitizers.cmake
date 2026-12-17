@@ -122,7 +122,10 @@ if (TESSERA_SANITIZER_LIST)
         # TESSERA_STATIC_RUNTIME; the DLL flavour would need the ASan DLL next to every test.
         # /bigobj: the instrumented objects of header-heavy tests exceed the default 65k-section limit.
         set(TESSERA_SANITIZER_COMPILE_OPTIONS /fsanitize=address /bigobj)
-        set(TESSERA_SANITIZER_LINK_OPTIONS "")
+        # ASan frames are several times larger than the plain build's, so the deep-recursion tests
+        # (compiler limits, IR eval, engine host) overflow the 1 MiB default stack they fit in
+        # otherwise. 16 MiB restores the headroom without touching any depth limit under test.
+        set(TESSERA_SANITIZER_LINK_OPTIONS /STACK:16777216)
     endif()
 
     add_compile_options(${TESSERA_SANITIZER_COMPILE_OPTIONS})
