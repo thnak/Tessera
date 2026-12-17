@@ -221,6 +221,7 @@ longhand content generated-content
 longhand counter-reset generated-content
 longhand counter-increment generated-content
 longhand counter-set generated-content
+shorthand font typography
 shorthand font-variant typography
 shorthand text-decoration typography
 shorthand container responsive

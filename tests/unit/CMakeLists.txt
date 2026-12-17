@@ -1580,6 +1580,11 @@ tessera_add_test_executable(style_deferred_shorthand_tests TEST style_deferred_s
     SOURCES style_deferred_shorthand_tests.cpp
     LIBS tessera_style)
 
+# The `font` shorthand (#1883): expansion, rejected forms, and var() via the deferred path.
+tessera_add_test_executable(style_font_shorthand_tests TEST style_font_shorthand
+    SOURCES style_font_shorthand_tests.cpp
+    LIBS tessera_style)
+
 # Typed `@property` computed values (stylesheet-v1 section 10, V1.1): syntax validation, canonical
 # serialization, the registered initial-value fallback and `inherits: false`.
 tessera_add_test_executable(style_property_typed_tests TEST style_property_typed
