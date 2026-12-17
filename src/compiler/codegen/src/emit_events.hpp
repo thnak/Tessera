@@ -26,6 +26,14 @@ struct PayloadRecord {
 
 [[nodiscard]] const PayloadRecord* find_payload(std::string_view record);
 
+// One JSX event name -> the scene EventType enumerator it binds to (emit_event_payloads.cpp).
+struct EventTypeMapping {
+    std::string_view jsx_name;
+    std::string_view enum_name;
+};
+
+[[nodiscard]] const EventTypeMapping* find_event_type(std::string_view jsx_name);
+
 // `const tessera::ui::ClickEvent& e` when the first IR param names a payload record, otherwise
 // `const tessera::ui::Event& event`. `typed` says which form was chosen; nullopt means the IR
 // names a payload record that has no C++ mapping.

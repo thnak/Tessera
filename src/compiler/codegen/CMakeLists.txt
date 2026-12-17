@@ -33,6 +33,7 @@ add_library(tessera_codegen STATIC
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
+    src/emit_event_payloads.cpp
     src/emit_event_adapters.cpp
     src/emit_handler_captures.cpp
     src/emit_call_prop.cpp
@@ -44,6 +45,8 @@ add_library(tessera_codegen STATIC
     src/emit_mixed_concat.cpp
     src/emit_expr_tail.cpp
     src/emit_expr_actions.cpp
+    src/emit_expr_calls.cpp
+    src/emit_record_set.cpp
     src/emit_control.cpp
     src/emit_list_concat.cpp
     # Issue #1625: `list.sort(...)`, split from emit_expr.cpp at the 500-line hard limit.
@@ -98,6 +101,7 @@ add_library(tessera_codegen STATIC
     src/emit_image_load.cpp
     src/form_binding.cpp
     src/emit_header.cpp
+    src/emit_header_members.cpp
     src/emit_focus.cpp
     src/emit_item_captures.cpp
     src/emit_item_props.cpp

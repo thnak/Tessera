@@ -205,4 +205,9 @@ bool emit_slot_context_hookup(CppWriter& writer, const ir::IrModule& module,
                                             std::string& error,
                                             std::span<const ir::RecordType> records = {});
 
+// The value members of a generated component struct: props, state cells, refs and animated values
+// (`emit_header_members.cpp`). False with `error` set when a type has no C++ form.
+[[nodiscard]] bool emit_value_members(CppWriter& writer, const ir::Component& component,
+                                      const ir::IrModule& module, std::string& error);
+
 } // namespace tessera::compiler::codegen::internal
