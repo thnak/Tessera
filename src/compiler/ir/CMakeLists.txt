@@ -33,6 +33,7 @@ add_library(tessera_ir STATIC
     src/validate_animation.cpp
     src/validate_join.cpp
     src/validate_expr.cpp
+    src/validate_list_expr.cpp
     src/validate_image_sources.cpp
     src/validate_node.cpp
     src/validate_fragment.cpp
@@ -43,6 +44,7 @@ add_library(tessera_ir STATIC
     src/validate_captures.cpp
     src/validate_record.cpp
     src/validate_record_value.cpp
+    src/validate_record_path.cpp
     src/validate_resource.cpp
     src/validate_mutation.cpp
     src/validate_timers.cpp

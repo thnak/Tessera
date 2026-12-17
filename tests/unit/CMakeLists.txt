@@ -3639,6 +3639,11 @@ tessera_add_test_executable(ir_eval_tests TEST ir_eval
     SOURCES ir_eval_tests.cpp
     LIBS tessera_ir_eval)
 
+# Number text and the message read. Split out of ir_eval_tests.cpp (source-size limit).
+tessera_add_test_executable(ir_eval_message_tests TEST ir_eval_message
+    SOURCES ir_eval_message_tests.cpp
+    LIBS tessera_ir_eval)
+
 # ADR-100: the string predicates of the evaluator. Split out of ir_eval_tests.cpp (source-size limit).
 tessera_add_test_executable(ir_eval_string_tests TEST ir_eval_string
     SOURCES ir_eval_string_tests.cpp
