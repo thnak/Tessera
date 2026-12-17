@@ -201,6 +201,11 @@ tessera_add_test_executable(ir_numeric_types_tests TEST ir_numeric_types
     SOURCES ir_numeric_types_tests.cpp
     LIBS tessera_ir)
 
+# #1887 slice 5: the shared numeric expression type inference (C++ usual arithmetic conversions).
+tessera_add_test_executable(ir_numeric_expr_type_tests TEST ir_numeric_expr_type
+    SOURCES ir_numeric_expr_type_tests.cpp
+    LIBS tessera_ir)
+
 tessera_add_test_executable(ir_record_table_tests TEST ir_record_table
     SOURCES ir_record_table_tests.cpp
     LIBS tessera_test_ir_samples tessera_ir)
@@ -2658,6 +2663,11 @@ tessera_add_test_executable(lowering_anonymous_record_tests TEST lowering_anonym
 # Issue #1392: TESSERA_IR_LARGE_RECORD, the cost warning of a record big by value.
 tessera_add_test_executable(lowering_large_record_tests TEST lowering_large_record
     SOURCES lowering_large_record_tests.cpp
+    LIBS tessera_lowering)
+
+# Issue #1887 slice 5: the numeric warnings (sign mix, narrowing, unsigned wrap, float compares).
+tessera_add_test_executable(lowering_numeric_warnings_tests TEST lowering_numeric_warnings
+    SOURCES lowering_numeric_warnings_tests.cpp
     LIBS tessera_lowering)
 
 # Issue #70 cross-file props aliases: the same alias imported from another file must lower to the

@@ -31,6 +31,7 @@
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/cost_warnings.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
+#include "tessera/compiler/lowering/numeric_warnings.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest.hpp"
 #include "tessera/compiler/services/typings.hpp"
@@ -290,6 +291,10 @@ Outcome run_impl(const Options& options) {
                                            identity->cost_record_fields};
     for (const lowering::LoweringWarning& warning :
          lowering::cost_warnings(lowered_module, cost_limits)) {
+        report_diagnostic(outcome, warning.file, warning.diagnostic);
+    }
+    // Issue #1887 slice 5: numeric warnings (sign mixes, narrowing, unsigned wrap, float compares).
+    for (const lowering::LoweringWarning& warning : lowering::numeric_warnings(lowered_module)) {
         report_diagnostic(outcome, warning.file, warning.diagnostic);
     }
     internal::report_unused_catalog_keys(options, catalog, outcome);
