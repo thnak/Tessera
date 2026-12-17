@@ -285,10 +285,14 @@ bool cancel_and_blur() {
 }
 
 bool pointer_route_log_unchanged() {
-    const std::vector<InputEvent> script{
-        down(1, 20.0f, 20.0f, 0.0),  move(1, 30.0f, 25.0f, 0.01), move(1, 200.0f, 160.0f, 0.02),
-        up(1, 200.0f, 160.0f, 0.03), move(1, 20.0f, 20.0f, 0.04),
-    };
+    // push_back, not a braced list: cl.exe 14.52 /fsanitize=address mis-sizes the redzone of the
+    // initializer_list backing array and reports a stack-buffer-overflow on it.
+    std::vector<InputEvent> script;
+    script.push_back(down(1, 20.0f, 20.0f, 0.0));
+    script.push_back(move(1, 30.0f, 25.0f, 0.01));
+    script.push_back(move(1, 200.0f, 160.0f, 0.02));
+    script.push_back(up(1, 200.0f, 160.0f, 0.03));
+    script.push_back(move(1, 20.0f, 20.0f, 0.04));
 
     Scene with_gestures;
     Scene without_gestures;

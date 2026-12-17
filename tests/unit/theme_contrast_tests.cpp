@@ -9,8 +9,10 @@
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <cmath>
+#include <iterator>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -49,50 +51,60 @@ style::ThemeAsset asset_with(std::string_view id, std::vector<style::ThemeToken>
 // A complete Instrument light token set that passes every floor, used as the baseline for the
 // deliberately broken variants below.
 std::vector<style::ThemeToken> passing_tokens() {
-    return {{"--surface", "#ffffff"},
-            {"--surface-raised", "#f1f6fd"},
-            {"--surface-sunken", "#e7ecf2"},
-            {"--on-surface", "#171b1f"},
-            {"--on-surface-muted", "#54585e"},
-            {"--on-accent", "#ffffff"},
-            {"--accent", "#3064a2"},
-            {"--on-danger", "#ffffff"},
-            {"--danger", "#ac3031"},
-            {"--on-success", "#ffffff"},
-            {"--success", "#1d7635"},
-            {"--on-warning", "#ffffff"},
-            {"--warning", "#7e5e00"},
-            {"--focus-ring", "#1663b4"},
-            {"--border-strong", "#6e7277"},
-            {"--window-background", "#ffffff"},
-            {"--window-foreground", "#171b1f"},
-            {"--accent-hover", "#245895"},
-            {"--accent-pressed", "#184d89"},
-            {"--danger-hover", "#9e2126"},
-            {"--danger-pressed", "#910f1a"},
-            {"--success-hover", "#086a2a"},
-            {"--success-pressed", "#005e22"},
-            {"--warning-hover", "#705300"},
-            {"--warning-pressed", "#634900"},
-            {"--surface-hover", "#eaeff5"},
-            {"--surface-pressed", "#dadee5"},
-            {"--surface-selected", "#c8e0ff"},
-            {"--accent-subtle", "#e4f0ff"},
-            {"--on-accent-subtle", "#255996"},
-            {"--danger-subtle", "#ffe9e6"},
-            {"--on-danger-subtle", "#9e2126"},
-            {"--success-subtle", "#dff5e2"},
-            {"--on-success-subtle", "#096a2a"},
-            {"--warning-subtle", "#f9edd5"},
-            {"--on-warning-subtle", "#705300"},
-            {"--data-1", "#3d73b6"},
-            {"--data-2", "#a65c20"},
-            {"--data-3", "#33854a"},
-            {"--data-4", "#985593"},
-            {"--data-5", "#008287"},
-            {"--data-6", "#817200"},
-            {"--data-7", "#7761b0"},
-            {"--data-8", "#ac5154"}};
+    // A static table plus a loop, not one braced initializer list of 44 ThemeTokens: cl.exe 14.52
+    // /fsanitize=address mis-sizes the redzone of that temporary array and reports a
+    // stack-buffer-overflow.
+    static constexpr std::pair<std::string_view, std::string_view> kTable[] = {
+        {"--surface", "#ffffff"},
+        {"--surface-raised", "#f1f6fd"},
+        {"--surface-sunken", "#e7ecf2"},
+        {"--on-surface", "#171b1f"},
+        {"--on-surface-muted", "#54585e"},
+        {"--on-accent", "#ffffff"},
+        {"--accent", "#3064a2"},
+        {"--on-danger", "#ffffff"},
+        {"--danger", "#ac3031"},
+        {"--on-success", "#ffffff"},
+        {"--success", "#1d7635"},
+        {"--on-warning", "#ffffff"},
+        {"--warning", "#7e5e00"},
+        {"--focus-ring", "#1663b4"},
+        {"--border-strong", "#6e7277"},
+        {"--window-background", "#ffffff"},
+        {"--window-foreground", "#171b1f"},
+        {"--accent-hover", "#245895"},
+        {"--accent-pressed", "#184d89"},
+        {"--danger-hover", "#9e2126"},
+        {"--danger-pressed", "#910f1a"},
+        {"--success-hover", "#086a2a"},
+        {"--success-pressed", "#005e22"},
+        {"--warning-hover", "#705300"},
+        {"--warning-pressed", "#634900"},
+        {"--surface-hover", "#eaeff5"},
+        {"--surface-pressed", "#dadee5"},
+        {"--surface-selected", "#c8e0ff"},
+        {"--accent-subtle", "#e4f0ff"},
+        {"--on-accent-subtle", "#255996"},
+        {"--danger-subtle", "#ffe9e6"},
+        {"--on-danger-subtle", "#9e2126"},
+        {"--success-subtle", "#dff5e2"},
+        {"--on-success-subtle", "#096a2a"},
+        {"--warning-subtle", "#f9edd5"},
+        {"--on-warning-subtle", "#705300"},
+        {"--data-1", "#3d73b6"},
+        {"--data-2", "#a65c20"},
+        {"--data-3", "#33854a"},
+        {"--data-4", "#985593"},
+        {"--data-5", "#008287"},
+        {"--data-6", "#817200"},
+        {"--data-7", "#7761b0"},
+        {"--data-8", "#ac5154"}};
+    std::vector<style::ThemeToken> tokens;
+    tokens.reserve(std::size(kTable));
+    for (const auto& [name, value] : kTable) {
+        tokens.push_back({std::string(name), std::string(value)});
+    }
+    return tokens;
 }
 
 } // namespace
