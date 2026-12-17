@@ -11,6 +11,7 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cmath>
+#include <map>
 #include <memory>
 #include <string>
 
@@ -38,20 +39,34 @@ public:
 
     style::ComputedStyle compute(const Node& node) override {
         ++computed;
-        style::ComputedStyle style;
-        if (node.id() >= 100 && node.id() < 200) {
-            style.set("content-visibility", node.id() == hidden_id    ? "hidden"
-                                            : node.id() == visible_id ? "visible"
-                                                                      : mode_for_rows);
+        if (node.id() < 100 || node.id() >= 200) {
+            return {};
+        }
+        const char* mode = node.id() == hidden_id    ? "hidden"
+                           : node.id() == visible_id ? "visible"
+                                                     : mode_for_rows.c_str();
+        // The same declarations hand back the same storage, as the real style interner does: the
+        // dormancy pass learns a measured height by the style's storage identity, so a fresh
+        // allocation per call would only match by the allocator reusing an address.
+        const std::string key =
+            std::string(mode) + '|' + (intrinsic ? "i" : "-") + '|' + fixed_height;
+        auto found = interned_.find(key);
+        if (found == interned_.end()) {
+            style::ComputedStyle style;
+            style.set("content-visibility", mode);
             if (intrinsic) {
                 style.set("contain-intrinsic-size", "auto 40px");
             }
             if (!fixed_height.empty()) {
                 style.set("height", fixed_height);
             }
+            found = interned_.emplace(key, std::move(style)).first;
         }
-        return style;
+        return found->second;
     }
+
+private:
+    std::map<std::string, style::ComputedStyle> interned_;
 };
 
 struct Page {
