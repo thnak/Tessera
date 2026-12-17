@@ -197,6 +197,10 @@ tessera_add_test_executable(ir_record_writer_tests TEST ir_record_writer
     SOURCES ir_record_writer_tests.cpp
     LIBS tessera_test_ir_samples tessera_ir)
 
+tessera_add_test_executable(ir_numeric_types_tests TEST ir_numeric_types
+    SOURCES ir_numeric_types_tests.cpp
+    LIBS tessera_ir)
+
 tessera_add_test_executable(ir_record_table_tests TEST ir_record_table
     SOURCES ir_record_table_tests.cpp
     LIBS tessera_test_ir_samples tessera_ir)
