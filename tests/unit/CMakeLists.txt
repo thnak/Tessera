@@ -2847,6 +2847,12 @@ tessera_add_test_executable(codegen_reducer_tests TEST codegen_reducer
     SOURCES codegen_reducer_tests.cpp
     LIBS tessera_codegen)
 
+# Issue #1887 slice 5a: the explicit numeric conversions `int32_t(x)`, `double(x)` ... lower, validate,
+# generate a `static_cast` and evaluate (wrapping, truncating, reporting what C++ leaves undefined).
+tessera_add_test_executable(codegen_numeric_cast_tests TEST codegen_numeric_cast
+    SOURCES codegen_numeric_cast_tests.cpp
+    LIBS tessera_codegen tessera_lowering tessera_ir_eval)
+
 # Issue #1250: `length(x)` generates for a string and a list receiver, types as an `int`, and the
 # helper the generated code calls agrees with the IR evaluator for multi-byte text.
 tessera_add_test_executable(codegen_length_tests TEST codegen_length

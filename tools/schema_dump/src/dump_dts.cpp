@@ -248,6 +248,14 @@ void append_alias_interface(std::string& out, const AliasRow& alias) {
     out += "}\n\n";
 }
 
+// The ISO numeric names of the TSX subset (ir::numeric_types()); `int`, `float` and `double` are
+// declared first by `dts()`, so the fixed width names follow.
+constexpr std::string_view kFixedWidthNumericTypes[] = {
+    "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t"};
+constexpr std::string_view kNumericTypeNames[] = {"int",      "float",    "double",  "int8_t",
+                                                  "int16_t",  "int32_t",  "int64_t", "uint8_t",
+                                                  "uint16_t", "uint32_t", "uint64_t"};
+
 } // namespace
 
 std::string dts() {
@@ -258,9 +266,18 @@ std::string dts() {
     out += "export type int = number;\n";
     out += "export type float = number;\n";
     out += "export type double = number;\n";
+    for (const std::string_view name : kFixedWidthNumericTypes) {
+        out += "export type " + std::string(name) + " = number;\n";
+    }
     out += "export type bool = boolean;\n";
     out += "export type length = number | string;\n";
     out += "export type color = string;\n";
+    // #1887 slice 5a: a numeric type name is also its explicit conversion, `int32_t(x)`. TypeScript
+    // keeps a type and a value of one name apart, so the alias above and the function merge.
+    for (const std::string_view name : kNumericTypeNames) {
+        out += "export declare function " + std::string(name) +
+               "(value: number): " + std::string(name) + ";\n";
+    }
     out += "export interface ElementRef<T> {\n  readonly current: T | null;\n}\n\n";
 
     out += "export type RoleToken = ";

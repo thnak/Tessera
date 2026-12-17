@@ -6,6 +6,7 @@
 #include "binding_reads.hpp"
 #include "binding_reads_collector.hpp"
 #include "codegen_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -29,7 +30,9 @@ bool pure_callee(std::string_view callee) {
         "formatNumber", "compare", "trim",    "toUpperCase", "toLowerCase",
         "startsWith",   "slice",   "toFixed", "endsWith",    "includes",
     };
-    return std::find(std::begin(kPure), std::end(kPure), callee) != std::end(kPure);
+    // Issue #1887 slice 5a: the numeric conversions (`int32_t(x)`) are pure over their argument.
+    return std::find(std::begin(kPure), std::end(kPure), callee) != std::end(kPure) ||
+           ir::is_numeric_type(callee);
 }
 
 bool starts_with(std::string_view text, std::string_view prefix) {

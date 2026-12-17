@@ -5,6 +5,7 @@
 # the project: no parser, no UI, no renderer.
 add_library(tessera_ir_eval STATIC
     src/builtins.cpp
+    src/builtins_numeric.cpp
     src/evaluator.cpp
     src/evaluator_budget.cpp
     src/evaluator_flow.cpp

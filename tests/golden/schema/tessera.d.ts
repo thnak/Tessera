@@ -4,9 +4,28 @@
 export type int = number;
 export type float = number;
 export type double = number;
+export type int8_t = number;
+export type int16_t = number;
+export type int32_t = number;
+export type int64_t = number;
+export type uint8_t = number;
+export type uint16_t = number;
+export type uint32_t = number;
+export type uint64_t = number;
 export type bool = boolean;
 export type length = number | string;
 export type color = string;
+export declare function int(value: number): int;
+export declare function float(value: number): float;
+export declare function double(value: number): double;
+export declare function int8_t(value: number): int8_t;
+export declare function int16_t(value: number): int16_t;
+export declare function int32_t(value: number): int32_t;
+export declare function int64_t(value: number): int64_t;
+export declare function uint8_t(value: number): uint8_t;
+export declare function uint16_t(value: number): uint16_t;
+export declare function uint32_t(value: number): uint32_t;
+export declare function uint64_t(value: number): uint64_t;
 export interface ElementRef<T> {
   readonly current: T | null;
 }

@@ -5,6 +5,7 @@
 // fallback that types a mapped element expression). Split out of `value_ops.cpp` at the 500-line
 // hard limit; the emission half stays there.
 
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "value_ops.hpp"
 
 #include <cstdint>
@@ -258,6 +259,10 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
     case ir::ExprKind::Call:
         if (expr.id == "toInt") {
             return TextValueType::Int;
+        }
+        // Issue #1887 slice 5a: a numeric conversion has the type it names.
+        if (const std::optional<ir::NumericType> target = ir::find_numeric_type(expr.id)) {
+            return ir::is_integral(*target) ? TextValueType::Int : TextValueType::Float;
         }
         if (expr.id == "toFloat" || expr.id == "floor" || expr.id == "ceil" || expr.id == "round") {
             return TextValueType::Float;

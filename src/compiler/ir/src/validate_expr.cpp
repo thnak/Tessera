@@ -175,10 +175,32 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         }
         break;
     case ExprKind::Call:
-        if (!contains(kFunctions, expr->id) &&
+        if (!contains(kFunctions, expr->id) && !is_numeric_type(expr->id) &&
             !(context.stage_props && is_frame_function(expr->id))) {
             context.report("TESSERA_IR_UNSUPPORTED", "unsupported function `" + expr->id + "`",
                            where);
+        }
+        // #1887 slice 5a: `int32_t(x)` and the other numeric type names are the explicit
+        // conversions. Exactly one operand, and an operand that can never be a number (a string,
+        // a boolean, a list or a record) is rejected here; a typed operand (a ref, a call) is
+        // checked by the evaluator and by the C++ compiler, as for every other numeric function.
+        if (is_numeric_type(expr->id)) {
+            if (expr->operands.size() != 1) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "the conversion `" + expr->id + "` needs 1 operand(s)", where);
+            } else if (const Expr* operand = expr->operands[0].get(); operand != nullptr) {
+                const bool non_numeric_literal =
+                    operand->kind == ExprKind::Literal &&
+                    (std::holds_alternative<std::string>(operand->literal) ||
+                     std::holds_alternative<bool>(operand->literal) ||
+                     std::holds_alternative<Null>(operand->literal));
+                if (non_numeric_literal || operand->kind == ExprKind::Template ||
+                    operand->kind == ExprKind::Array || operand->kind == ExprKind::Record) {
+                    context.report("TESSERA_IR_TYPE",
+                                   "the conversion `" + expr->id + "` needs a numeric operand",
+                                   where);
+                }
+            }
         }
         for (const auto& arg : expr->operands) {
             require_expr(context, scope, locals, arg.get(), where, "an argument");

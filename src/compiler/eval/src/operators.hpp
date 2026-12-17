@@ -31,6 +31,12 @@ namespace tessera::compiler::eval::detail {
 [[nodiscard]] std::expected<Value, EvalError> call_function(std::string_view name,
                                                             std::span<const Value> args);
 
+// Issue #1887 slice 5a: `int8_t(x)`, `double(x)` ... the explicit numeric conversions, named after
+// the target type (builtins_numeric.cpp). `call_function` forwards a numeric type name to it.
+[[nodiscard]] bool is_numeric_conversion(std::string_view name);
+[[nodiscard]] std::expected<Value, EvalError> numeric_conversion(std::string_view name,
+                                                                 std::span<const Value> args);
+
 // The text a template substitutes for a value (ir-v1 section 4.1); only strings and numbers have
 // one.
 [[nodiscard]] std::expected<std::string, EvalError> template_text(const Value& value);

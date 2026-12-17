@@ -5,6 +5,7 @@
 // plus the list sort forms of issue #1625.
 
 #include "expression_lowering_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -120,6 +121,60 @@ SliceReceiver slice_receiver_kind(const LoweringState& state, const jsx::Expr& r
         }
     }
     return SliceReceiver::List;
+}
+
+// Issue #1887 slice 5a: `int32_t(x)`, `double(x)`, `float(x)` ... are the explicit numeric
+// conversions, a call named after the target type with exactly one numeric argument. They lower to
+// the IR call of the same name, so the validator, the evaluator and codegen read the one table.
+ir::ExprPtr lower_numeric_conversion(LoweringState& state, const jsx::Expr& expr,
+                                     const jsx::Expr& callee) {
+    const std::string& name = callee.text;
+    if (state.context.frame_functions) {
+        fail(state, kUnsupported,
+             "the conversion `" + name + "(...)` is not available in a Stage frame expression",
+             callee.span);
+        return nullptr;
+    }
+    if (expr.operands.size() != 2 || !expr.operands[1]) {
+        fail(state, kMalformed,
+             "the conversion `" + name + "(...)` takes exactly one numeric argument, got " +
+                 std::to_string(expr.operands.size() - 1),
+             expr.span, "write `" + name + "(value)`");
+        return nullptr;
+    }
+    const jsx::Expr& argument = *expr.operands[1];
+    switch (argument.kind) {
+    case jsx::ExprKind::String:
+    case jsx::ExprKind::Template:
+    case jsx::ExprKind::Boolean:
+    case jsx::ExprKind::Null:
+    case jsx::ExprKind::Array:
+    case jsx::ExprKind::Object:
+    case jsx::ExprKind::Jsx:
+        fail(state, kUnsupported,
+             "the conversion `" + name + "(...)` takes a numeric argument; this is not a number",
+             argument.span,
+             "convert text with parseIntOr(text, fallback) or parseFloatOr(text, fallback)");
+        return nullptr;
+    default:
+        break;
+    }
+    ir::ExprPtr value = lower_expr(state, argument);
+    if (!value) {
+        return nullptr;
+    }
+    // A declared non-numeric type (a string prop, a bool state, a list) is named here; an operand
+    // with no declared type is left to the evaluator and the C++ compiler.
+    const std::string declared = static_type(state.context, *value);
+    if (!declared.empty() && !ir::is_numeric_type(declared)) {
+        fail(state, kUnsupported,
+             "the conversion `" + name + "(...)` takes a numeric argument, got `" + declared + "`",
+             argument.span);
+        return nullptr;
+    }
+    std::vector<ir::ExprPtr> args;
+    args.push_back(std::move(value));
+    return ir::make_call(name, std::move(args));
 }
 
 } // namespace
@@ -272,6 +327,9 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
     }
     if (callee.text == "tesseraMessage") {
         return lower_message(state, expr);
+    }
+    if (ir::is_numeric_type(callee.text)) {
+        return lower_numeric_conversion(state, expr, callee);
     }
     if (!is_pure_function(callee.text, state.context.frame_functions)) {
         fail(state, kUnsupported,

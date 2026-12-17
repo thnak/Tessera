@@ -422,6 +422,9 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
         }
         return Value::of_string(fixed_text(args[0].number(), *args[1].as_int()));
     }
+    if (is_numeric_conversion(name)) {
+        return numeric_conversion(name, args);
+    }
     return fail("TESSERA_IR_EVAL_FUNCTION",
                 "`" + std::string(name) + "` is not an allowlisted function");
 }

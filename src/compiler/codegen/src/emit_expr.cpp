@@ -12,6 +12,7 @@
 
 #include "codegen_internal.hpp"
 #include "emit_resources.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "value_ops.hpp"
 
 #include <cstddef>
@@ -437,6 +438,20 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             }
             return ExprEmission{
                 "tessera::ui::parse_number_or(" + text.text + ", " + fallback.text + ")", {}};
+        }
+        // Issue #1887 slice 5a: `int32_t(x)`, `double(x)` ... are the explicit numeric conversions,
+        // a C++ `static_cast` to the table's spelling. A float to integer cast truncates toward
+        // zero and is undefined in C++ for NaN and out-of-range values, as in the specification.
+        if (const std::optional<ir::NumericType> target = ir::find_numeric_type(expr.id)) {
+            if (expr.operands.size() != 1 || !expr.operands[0]) {
+                return fail("the conversion `" + expr.id + "` takes one argument");
+            }
+            ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
+            if (!value.error.empty()) {
+                return value;
+            }
+            return ExprEmission{"static_cast<" + std::string(target->cpp) + ">(" + value.text + ")",
+                                {}};
         }
         if (expr.id == "toInt" || expr.id == "toFloat") {
             if (expr.operands.size() != 1 || !expr.operands[0]) {
