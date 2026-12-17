@@ -5,6 +5,7 @@
 // fallback that types a mapped element expression). Split out of `value_ops.cpp` at the 500-line
 // hard limit; the emission half stays there.
 
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "value_ops.hpp"
 
 #include <cstdint>
@@ -83,7 +84,7 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
             return "int";
         }
         if (std::holds_alternative<double>(expr.literal)) {
-            return "float";
+            return "double";
         }
         if (std::holds_alternative<std::string>(expr.literal)) {
             return "string";
@@ -259,6 +260,10 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         if (expr.id == "toInt") {
             return TextValueType::Int;
         }
+        // Issue #1887 slice 5a: a numeric conversion has the type it names.
+        if (const std::optional<ir::NumericType> target = ir::find_numeric_type(expr.id)) {
+            return ir::is_integral(*target) ? TextValueType::Int : TextValueType::Float;
+        }
         if (expr.id == "toFloat" || expr.id == "floor" || expr.id == "ceil" || expr.id == "round") {
             return TextValueType::Float;
         }
@@ -348,7 +353,7 @@ std::string inferred_text_type_name(const ir::Expr& expr, const ir::Component& c
     case TextValueType::Int:
         return "int";
     case TextValueType::Float:
-        return "float";
+        return "double";
     case TextValueType::String:
         return "string";
     }

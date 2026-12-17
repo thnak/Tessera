@@ -80,7 +80,7 @@ ir::IrModule make_module() {
     fader.component_id = "71";
     fader.name = "Fader";
     fader.source = span(0, 1);
-    fader.state.push_back({"state::elapsed", "elapsed", "float", ir::make_literal(0.0)});
+    fader.state.push_back({"state::elapsed", "elapsed", "double", ir::make_literal(0.0)});
     fader.state.push_back({"state::last", "last", "string", ir::make_literal(std::string())});
     fader.state.push_back({"state::started", "started", "bool", ir::make_literal(false)});
     fader.handlers.push_back(set_handler("handler::1", "state::elapsed",

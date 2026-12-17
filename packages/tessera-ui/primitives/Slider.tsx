@@ -51,7 +51,7 @@ export function Slider({
   children,
 }: SliderProps) {
   const [own, setOwn] = useState<int>(defaultValue);
-  const [width, setWidth] = useState<float>(0);
+  const [width, setWidth] = useState<double>(0);
   const [dragging, setDragging] = useState<boolean>(false);
   const current = clamp(controlled ? value : own, min, max);
   return (

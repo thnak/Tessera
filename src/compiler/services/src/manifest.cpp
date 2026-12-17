@@ -48,8 +48,8 @@ bool is_reverse_dns(std::string_view text) {
 }
 
 bool is_scalar(std::string_view type) {
-    return type == "bool" || type == "int" || type == "float" || type == "string" ||
-           type == "color" || type == "length";
+    return type == "bool" || type == "int" || type == "float" || type == "double" ||
+           type == "string" || type == "color" || type == "length";
 }
 
 bool is_wrapped(std::string_view type, std::string_view wrapper, std::string_view& inner) {

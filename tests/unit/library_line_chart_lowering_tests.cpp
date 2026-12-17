@@ -141,10 +141,10 @@ int main(int argc, char** argv) {
         return std::string();
     };
     // The axis bounds are floats end to end: the shared axis and both surface charts.
-    check(prop_type(axis_y, "min") == "float" && prop_type(axis_y, "max") == "float",
-          "ChartAxisY min/max are float");
-    check(prop_type(chart, "min") == "float" && prop_type(chart, "max") == "float",
-          "LineChart min/max are float");
+    check(prop_type(axis_y, "min") == "double" && prop_type(axis_y, "max") == "double",
+          "ChartAxisY min/max are double");
+    check(prop_type(chart, "min") == "double" && prop_type(chart, "max") == "double",
+          "LineChart min/max are double");
     const ir::Component* bar_chart = find_component(result->components, "BarChart");
     check(prop_type(bar_chart, "max") == "int", "BarChart max stays int");
     ir::IrModule module;

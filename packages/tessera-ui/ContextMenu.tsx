@@ -36,8 +36,8 @@ export type ContextMenuProps = {
 
 export function ContextMenu({ label, disabled = false, trigger, children }: ContextMenuProps) {
   const [open, setOpen] = useState<bool>(false);
-  const [pointX, setPointX] = useState<float>(0);
-  const [pointY, setPointY] = useState<float>(0);
+  const [pointX, setPointX] = useState<double>(0);
+  const [pointY, setPointY] = useState<double>(0);
   return (
     <View
       aria-label={label}

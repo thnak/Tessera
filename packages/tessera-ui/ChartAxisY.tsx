@@ -19,11 +19,11 @@
 // Accessibility: the values are in the chart's own accessible name and in each data point, so the
 // axis is a hidden `presentation` box.
 
-export type ChartAxisYProps = { min?: float; max?: float };
+export type ChartAxisYProps = { min?: double; max?: double };
 
 export function ChartAxisY({ min = 0, max = 100 }: ChartAxisYProps) {
-  const span: float = max - min;
-  const step: float = abs(span) / 4;
+  const span: double = max - min;
+  const step: double = abs(span) / 4;
   // Whole at 10^d? The step scaled by a power of ten must land within 1e-6 of a whole number
   // (relative to its size) -- the `chart_tick_decimals` tolerance. Inline per power: a local
   // arrow helper is a handler to the subset's rules, not a formatter.

@@ -47,6 +47,7 @@ add_library(tessera_style STATIC
     mask_layers.cpp
     property_mask.cpp
     gradient_internal.cpp
+    gradient_mixed.cpp
     gradient_linear.cpp
     gradient_radial.cpp
     gradient_conic.cpp
@@ -68,6 +69,7 @@ add_library(tessera_style STATIC
     font_variant.cpp
     font_feature_values.cpp
     font_variant_alternates.cpp
+    property_font.cpp
     property_font_variant.cpp
     text_decoration.cpp
     color_names.cpp
@@ -108,9 +110,11 @@ add_library(tessera_style STATIC
     window_environment.cpp
     var_color.cpp
     var_scan.cpp
+    deferred_shorthand.cpp
     stylesheet_blob_read.cpp
     stylesheet_blob_write.cpp
     property_registry.cpp
+    property_registry_expand.cpp
     property_registry_extra.cpp
     property_value_validation.cpp
     # The registry's initial values, indexed by the stable small id a computed style's delta is read

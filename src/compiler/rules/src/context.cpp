@@ -53,8 +53,8 @@ std::optional<std::string> declared_type_argument(const Expr& call) {
 // over an `as`-aliased import lowers against the one record.
 std::optional<std::string> context_ir_type(const jsx::Module& module, const std::string& written,
                                            DiagnosticSink& sink, jsx::Span span) {
-    static constexpr std::string_view kPrimitives[] = {"bool",  "int",    "float",   "string",
-                                                       "color", "length", "node_ref"};
+    static constexpr std::string_view kPrimitives[] = {"bool",   "int",   "float",  "double",
+                                                       "string", "color", "length", "node_ref"};
     for (const std::string_view primitive : kPrimitives) {
         if (written == primitive) {
             return std::string(primitive);

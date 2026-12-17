@@ -42,53 +42,6 @@ const ir::RecordType* find_record_type_for_action(std::string_view ir_type,
     return nullptr;
 }
 
-// A `set` of a record-typed state cell: compare field by field, raise the bits of the fields that
-// changed, then assign. `value` is the C++ text of an expression of exactly this record type.
-//
-//   Form tessera_next = <value>;
-//   if (!(state_form_.name == tessera_next.name)) { dirty_.set(kBit_state_form_name_); }
-//   ... (one guarded set per member)
-//   state_form_ = std::move(tessera_next);
-//
-// A `recordUpdate` writes exactly the fields it lists, so only those are compared: an unwritten
-// field is copied from the current value and can never differ, and emitting its compare would be
-// dead code (issue #834). A whole-record `set` passes `written` empty and compares every field. A
-// NaN field always compares unequal, the safe direction (ADR-041 decision 6).
-void emit_record_set(std::string_view cell_id, const ir::RecordType& record,
-                     std::span<const ir::RecordType> records, const std::string& value,
-                     std::span<const ir::RecordField> written, std::string& body) {
-    const std::string member = member_name(cell_id);
-    const std::vector<std::string> bits = cell_bit_ids(cell_id, record.name, records);
-    body += "{\n";
-    body += "const " + record.name + " tessera_next = " + value + ";\n";
-    for (const ir::RecordMember& field : record.members) {
-        if (!written.empty()) {
-            bool is_written = false;
-            for (const ir::RecordField& w : written) {
-                if (w.name == field.name) {
-                    is_written = true;
-                    break;
-                }
-            }
-            if (!is_written) {
-                continue;
-            }
-        }
-        body += "if (!(" + member + "." + field.name + " == tessera_next." + field.name + ")) {\n";
-        // Raise only the leaf bits below this member (a member is a leaf itself when it is not a
-        // plain record; a record member expands to its leaves).
-        const std::string prefix = std::string(cell_id) + "." + field.name;
-        for (const std::string& bit : bits) {
-            if (bit == prefix || bit.rfind(prefix + ".", 0) == 0) {
-                body += "dirty_.set(" + dirty_bit_name(bit) + ");\n";
-            }
-        }
-        body += "}\n";
-    }
-    body += member + " = std::move(tessera_next);\n";
-    body += "}\n";
-}
-
 // One action as C++ statements appended to `body`; false with `error` set on failure. `records` is
 // the module's record type table: a `set` of a record-typed state splits its dirty bit into one per
 // changed field (ADR-056 decision 1, #834).
@@ -366,7 +319,15 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
                 break;
             }
         }
-        body += member_name(target) + " = " + value.text + ";\n";
+        // A `float` cell is 32 bit (#1887 slice 3b): the value may be a binary64 expression, so the
+        // store narrows explicitly instead of through an implicit (warning) conversion.
+        std::string stored = value.text;
+        for (const ir::State& state : component.state) {
+            if (state.id == target && state.type == "float") {
+                stored = "static_cast<float>(" + stored + ")";
+            }
+        }
+        body += member_name(target) + " = " + stored + ";\n";
         // ADR-056: a handler's write marks the cell dirty even when the value is unchanged, so the
         // apply_state() it ends with re-evaluates (a controlled input snaps back this way).
         body += "dirty_.set(kBit_" + member_name(target) + ");\n";

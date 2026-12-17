@@ -55,7 +55,7 @@ int main() {
                 for (const ir::Prop& prop : component->props) {
                     props += prop.name + ":" + prop.type + (prop.default_value ? "=" : "") + " ";
                 }
-                check(props.find("ratio:float=") != std::string::npos,
+                check(props.find("ratio:double=") != std::string::npos,
                       "the ratio prop defaults: " + props);
                 check(props.find("children:children") != std::string::npos,
                       "the children slot: " + props);

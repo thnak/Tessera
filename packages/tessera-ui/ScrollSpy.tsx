@@ -31,10 +31,10 @@ export type ScrollSpyProps = {
   // The sections in document order as parallel arrays (the subset has no record-array prop).
   sectionIds: string[];
   sectionLabels: string[];
-  sectionTops: float[];
+  sectionTops: double[];
   // px below the viewport top a section counts as reached (the sticky bar height); 0 reads
   // the exact top edge.
-  lead?: float;
+  lead?: double;
   children: Children;
 };
 

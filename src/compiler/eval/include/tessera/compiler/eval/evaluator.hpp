@@ -150,6 +150,18 @@ public:
         return steps_;
     }
 
+    // Marks the state or animated cell `id` as a 32 bit `float` (#1887 slice 3b): every store into
+    // it rounds the number to binary32, as the generated C++ `float` field does. The arithmetic of
+    // an expression stays binary64 (the generated code evaluates it in `double` and narrows at the
+    // store), so the evaluator and the native side agree bit for bit.
+    void mark_binary32(std::string id) {
+        binary32_.insert(std::move(id));
+    }
+    // The nearest binary32 value of `value`, as a double (ties to even, overflow to infinity).
+    [[nodiscard]] static double round_to_binary32(double value) noexcept {
+        return static_cast<double>(static_cast<float>(value));
+    }
+
     void set_pending_session(PendingSession* session) noexcept {
         pending_ = session;
     }
@@ -158,6 +170,8 @@ public:
     }
 
 private:
+    std::unordered_set<std::string> binary32_;
+
     // Issue #1533: how a `break`/`continue`/`return` action ends the list it stands in. The
     // action runner stops at the jump and reports the signal; an `If` passes it through, a
     // `ForEach` consumes break/continue (and charges the iteration it ran), and the handler

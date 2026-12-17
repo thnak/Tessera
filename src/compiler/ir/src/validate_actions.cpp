@@ -55,7 +55,7 @@ void validate_clock_timer(ValidationContext& context, const ComponentScope& scop
         context.report("TESSERA_IR_UNRESOLVED",
                        "the `now` timer writes `" + action.result + "`, which is not a state cell",
                        where);
-    } else if (cell->type != "float") {
+    } else if (!is_floating_type(cell->type)) {
         context.report("TESSERA_IR_MALFORMED",
                        "the `now` timer writes milliseconds into `" + action.result +
                            "`, which must be a `float` state cell",

@@ -46,10 +46,6 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
-bool is_list_cpp_type(std::string_view cpp) {
-    return cpp.rfind("std::vector<", 0) == 0; // an IR array initial is a braced list only for these
-}
-
 } // namespace
 
 bool emit_component_header(const ir::Component& component, const ir::IrModule& module,
@@ -235,95 +231,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         "// Added to every NodeId this component builds. The owner sets it before build() so each");
     writer.line("// instance owns distinct ids (issue #295); a root component keeps 0.");
     writer.line("tessera::ui::NodeId node_id_base_ = 0;");
-    // Props come first: a state/animated initializer may read one (IR allows it), and a
-    // member initializer can only name a member declared before it.
-    for (const ir::Prop& prop : component.props) {
-        if (prop.type == "children" || prop.type == "list<element>") {
-            continue; // a slot declaration is not a generated field (ir-v1 section 3.4, ADR-131)
-        }
-        std::optional<std::string> type = cpp_type(prop.type, module.types);
-        if (!type) {
-            // A record-typed prop is a callback prop, stored as a generated callable.
-            const std::string callback = callback_prop_type(prop.type);
-            if (!callback.empty()) {
-                type = callback;
-            }
-        }
-        if (!type) {
-            return fail(error, "prop `" + prop.name + "` has a type with no C++ form (`" +
-                                   prop.type + "`)");
-        }
-        if (!is_value_prop_type(prop.type, module.types) && prop.default_value) {
-            return fail(error, "callback prop `" + prop.name + "` has no default value");
-        }
-        std::string initial = "{}";
-        if (prop.default_value && is_value_prop_type(prop.type, module.types)) {
-            if (prop.default_value->kind == ir::ExprKind::Array && !is_list_cpp_type(*type)) {
-                return fail(error, "prop `" + prop.name +
-                                       "` has an array default but its type is not a list");
-            }
-            ExprEmission value = emit_initializer_expr(*prop.default_value, component);
-            if (!value.error.empty()) {
-                return fail(error, value.error);
-            }
-            // An array default and a record value already carry their braces; a scalar default is
-            // brace-initialized.
-            const bool braced = prop.default_value->kind == ir::ExprKind::Array ||
-                                prop.default_value->kind == ir::ExprKind::Record;
-            initial = braced ? value.text : "{" + value.text + "}";
-        }
-        writer.line("// prop `" + prop.name + "`.");
-        writer.line(*type + " " + member_name("prop::" + prop.name) + " = " + initial + ";");
-    }
-    for (const ir::State& state : component.state) {
-        const std::optional<std::string> type = cpp_type(state.type, module.types);
-        if (!type) {
-            return fail(error, "state `" + state.name + "` has a type with no C++ form (`" +
-                                   state.type + "`)");
-        }
-        if (state.initial && state.initial->kind == ir::ExprKind::Array &&
-            !is_list_cpp_type(*type)) {
-            return fail(error, "state `" + state.name + "` has an array initial but its type `" +
-                                   state.type + "` is not a list");
-        }
-        ExprEmission initial = state.initial ? emit_initializer_expr(*state.initial, component)
-                                             : ExprEmission{"{}", {}};
-        if (!initial.error.empty()) {
-            return fail(error, initial.error);
-        }
-        writer.line("// useState `" + state.name + "`.");
-        writer.line(*type + " " + member_name(state.id) + " = " + initial.text + ";");
-        if (state.initial && reads_prop(*state.initial)) {
-            // The member initializer above only gives the declared prop default; build() re-seeds
-            // the state once from the props the owner has written by then (issue #1055).
-            writer.line("bool " + state_seeded_name(state.id) + " = false;");
-        }
-    }
-    for (const ir::Ref& ref : component.refs) {
-        writer.line("// useRef `" + ref.name + "` (assigned in build() to its target node).");
-        writer.line("tessera::ui::Node* " + member_name(ref.id) + " = nullptr;");
-    }
-    for (const ir::AnimatedValue& value : component.animated_values) {
-        const std::optional<std::string> type = cpp_type(value.type, module.types);
-        if (!type) {
-            return fail(error, "animated value `" + value.name + "` has a type with no C++ form");
-        }
-        ExprEmission initial = value.initial ? emit_initializer_expr(*value.initial, component)
-                                             : ExprEmission{"{}", {}};
-        if (!initial.error.empty()) {
-            return fail(error, initial.error);
-        }
-        writer.line("// useAnimatedValue `" + value.name +
-                    "`: the sampled value every read uses, and its controller (ticked by the");
-        writer.line("// host's UpdateScheduler; see tick_animations).");
-        writer.line(*type + " " + member_name(value.id) + " = " + initial.text + ";");
-        writer.line("tessera::ui::animation::AnimatedScalar " + animated_controller_name(value.id) +
-                    "{" + member_name(value.id) + "};");
-        if (animated_has_completion(component, value.id)) {
-            writer.line("// 1-based index of the handler the current set runs when it completes (0 "
-                        "= none).");
-            writer.line("int " + animated_on_complete_name(value.id) + " = 0;");
-        }
+    if (!emit_value_members(writer, component, module, error)) {
+        return false;
     }
     bool router_declared = false;
     for (const ComponentInstance& instance : instances) {

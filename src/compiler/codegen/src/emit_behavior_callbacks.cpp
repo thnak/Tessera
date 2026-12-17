@@ -2,6 +2,7 @@
 
 #include "emit_behavior_callbacks.hpp"
 #include "emit_events.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 namespace tessera::compiler::codegen::internal {
 
@@ -102,7 +103,7 @@ callback_call(const ir::Component& component, const std::vector<const ir::Bindin
         } else if (type == "int") {
             kind = "Number";
             value = "static_cast<int>(" + slot_value + ".number)";
-        } else if (type == "float") {
+        } else if (ir::is_floating_type(type)) {
             kind = "Number";
             value = "static_cast<float>(" + slot_value + ".number)";
         } else if (type == "string") {

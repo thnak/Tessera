@@ -33,7 +33,7 @@ ExprPtr zero_of(std::string_view type, const Span& span) {
         literal->boolean = false;
         return literal;
     }
-    if (type == "int" || type == "float" || type == "length") {
+    if (type == "int" || type == "float" || type == "double" || type == "length") {
         literal->kind = ExprKind::Number;
         literal->text = "0";
         literal->number = 0.0;

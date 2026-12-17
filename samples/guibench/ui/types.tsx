@@ -11,10 +11,10 @@ export type NavItem = { id: int; label: string; active: bool; badge: int };
 export type KpiItem = { id: int; label: string; value: string; delta: string; tone: string };
 
 // A sparkline bar, `h` in px.
-export type SparkBar = { id: int; h: float };
+export type SparkBar = { id: int; h: double };
 
 // One slot of the revenue chart: the shown series and the previous period, in px.
-export type ChartBar = { id: int; h: float; p: float };
+export type ChartBar = { id: int; h: double; p: double };
 
 // A segment of the chart control and a status checkbox.
 export type Segment = { id: int; label: string; active: bool };
@@ -30,7 +30,7 @@ export type OrderRow = {
   avatar: string;
   tone: string;
   status: string;
-  fill: float;
+  fill: double;
   amount: string;
 };
 

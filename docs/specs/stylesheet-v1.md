@@ -214,9 +214,9 @@ algorithm, layer remapping and the `AppHost` registration API are specified in
 
 The property registry expands shorthands into longhands before the cascade:
 
-- `margin`, `padding`, `border`, `border-radius`, `border-width/style/color`
+- `margin`, `padding`, `border`, `border-top/right/bottom/left`, `border-radius`, `border-width/style/color`, `font` (system-font, `small-caps` and stretch forms are diagnosed)
 - `flex`, `gap`, `overflow`, `inset` (top/right/bottom/left), `place-items`, `place-content`
-- logical: `margin-inline`, `padding-inline`, `inset-inline`, `border-inline-width/style/color`,
+- logical: `margin-inline`, `padding-inline`, `inset-inline`, `inset-block`, `border-inline-width/style/color`,
   `border-inline-start`, `border-inline-end` (section 11.1)
 - `transition`/`animation` are registered for the cascade and `@supports` only; the animation
   module parses them (section 11). `background` expands to `background-color` and the
@@ -266,9 +266,9 @@ build-time and runtime.
   and colour continuous, mismatch or non-continuous discrete, `*`/unregistered untyped (section 11).
 - The tokens of the active theme are injected as a generated `:root` rule with origin `theme` (section 9.1).
 - Theme token text is parsed to its typed value once when the active theme stylesheet is prepared (ADR-085 slice 6); a declaration whose value is exactly `var(--token)` takes it at computed-value time without reparsing (nested references, relative units and `light-dark()` keep the text fallback), the computed style carries the typed entry beside its text, and `append_sheet` remaps the payloads into the combined sheet's tables.
-- V1 limit: a shorthand whose value contains `var()` is expanded to longhands before substitution
-  (shorthands are expanded when the sheet is prepared), so the token must resolve to one component
-  value (write the longhands when it holds several); `var()` inside a quoted string stays literal.
+- `background`, `outline`, `border` and the per-side border shorthands expand after substitution when `var()` makes
+  the split ambiguous (#1880); other shorthands expand at preparation, so their token must resolve
+  to one component value. `var()` inside a quoted string stays literal.
 - A reference with no usable value and no fallback follows `unset` semantics and reports
   `TESSERA_CSS_UNRESOLVED_VAR`; every member of a dependency cycle becomes invalid and reports
   `TESSERA_CSS_VAR_CYCLE` (section 15).
@@ -441,6 +441,7 @@ and RTL layouts.
 | Margin | `margin-inline-start`, `margin-inline-end` | `margin-inline` (1-2 values) |
 | Padding | `padding-inline-start`, `padding-inline-end` | `padding-inline` (1-2 values) |
 | Insets | `inset-inline-start`, `inset-inline-end` | `inset-inline` (1-2 values) |
+| Block insets | (none: spellings of `top` / `bottom`) | `inset-block-start`, `inset-block-end`, `inset-block` (1-2 values); horizontal writing mode only |
 | Border | `border-inline-start/end-width/style/color` | `border-inline-width/style/color` (1-2 values), `border-inline-start`, `border-inline-end` (`<width> \|\| <style> \|\| <color>`) |
 
 - The inline-start side is the physical `left` in LTR and the physical `right` in RTL; inline-end is

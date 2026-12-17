@@ -96,7 +96,13 @@ bool is_float_type(const std::string& type) {
 // A state of a float type holds a double even when its initial is written as an integer.
 eval::Value coerce(const std::string& type, eval::Value value) {
     if (is_float_type(type) && value.as_int() != nullptr) {
-        return eval::Value::of_float(static_cast<double>(*value.as_int()));
+        value = eval::Value::of_float(static_cast<double>(*value.as_int()));
+    }
+    // A `float` cell is 32 bit (#1887 slice 3b): the native field starts at the rounded initial.
+    if (type == "float") {
+        if (const double* number = value.as_float()) {
+            return eval::Value::of_float(eval::Evaluator::round_to_binary32(*number));
+        }
     }
     return value;
 }
@@ -289,6 +295,11 @@ Report run_parity(const ir::IrModule& module, const ir::Component& component,
         return report;
     }
     eval::Evaluator evaluator;
+    for (const ir::State& state : component.state) {
+        if (state.type == "float") {
+            evaluator.mark_binary32(state.id);
+        }
+    }
 
     // The native side starts from its own initial state; compare it before any step.
     auto start = native(nullptr);

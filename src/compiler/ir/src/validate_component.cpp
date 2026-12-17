@@ -92,7 +92,7 @@ void ComponentChecker::check_declarations() {
         // handler of this component, and a `default` case is at most one.
         if (!state.persist_key.empty()) {
             const bool scalar = state.type == "string" || state.type == "int" ||
-                                state.type == "float" || state.type == "bool";
+                                ir::is_floating_type(state.type) || state.type == "bool";
             if (!scalar || (!state.persist_json && state.type != "string")) {
                 context.report("TESSERA_IR_MALFORMED",
                                "persisted state " + state.id + " has type `" + state.type +
@@ -170,7 +170,7 @@ void ComponentChecker::check_declarations() {
         for (const auto& output : behavior.outputs) {
             // A manifest `number` output is a double in the generated accessor
             // (emit_behaviors.cpp), so the IR reads it as the `float` of ir-v1.md section 2.
-            const std::string output_type = output.type == "number" ? "float" : output.type;
+            const std::string output_type = output.type == "number" ? "double" : output.type;
             validate_type(context, output_type, behavior.source);
             scope.declared_types.emplace(behavior.id + "." + output.name, output_type);
         }

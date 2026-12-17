@@ -8,6 +8,7 @@
 
 #include "emit_record_hash.hpp"
 #include "emit_types_header.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstddef>
 #include <string>
@@ -24,7 +25,7 @@ std::string_view inner_of(std::string_view type, std::string_view wrapper) {
 }
 
 bool scalar_hashable(std::string_view type) {
-    return type == "bool" || type == "int" || type == "float" || type == "length";
+    return type == "bool" || type == "int" || ir::is_floating_type(type) || type == "length";
 }
 
 bool string_like(std::string_view type) {

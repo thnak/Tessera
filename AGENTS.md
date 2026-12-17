@@ -159,16 +159,29 @@ written; the farm's job now is to turn accepted ADRs and specs into code on `mai
      ([#1855](https://github.com/thnak/Tessera/issues/1855)) and steps 1-3 of the decisions cleanup
      ([#1856](https://github.com/thnak/Tessera/issues/1856)); its step 4 (consolidated V1 ADRs)
      waits until the three refactor ADRs are on `main`.
-4. **Accepted on 2026-12-15; items open once their ADR is on `main`:** ADR-138 media engine
+4. **Foundation gaps (owner, 2026-12-17), after the tracks above in their milestone:**
+   - **V1-M2, TSX subset foundations:** ISO C++ numeric types and the type table for `%` and
+     arithmetic ([#1887](https://github.com/thnak/Tessera/issues/1887)) first, then the Instrument
+     mock front-end gaps ([#1884](https://github.com/thnak/Tessera/issues/1884); tracker
+     [#1885](https://github.com/thnak/Tessera/issues/1885)). Both touch the IR and the front end, so
+     land them one at a time, #1887 before any other front-end issue that changes the IR.
+   - **V1-M1, style and capture gaps:** `var()` in shorthands
+     ([#1880](https://github.com/thnak/Tessera/issues/1880)), `calc()` in gradient stops
+     ([#1881](https://github.com/thnak/Tessera/issues/1881)), per-side border shorthands
+     ([#1882](https://github.com/thnak/Tessera/issues/1882)), the remaining Instrument properties
+     ([#1883](https://github.com/thnak/Tessera/issues/1883)), alongside typed values (#1807), and
+     `capture_frame` keyframe advance ([#1744](https://github.com/thnak/Tessera/issues/1744)), which the
+     animation goldens depend on.
+5. **Accepted on 2026-12-15; items open once their ADR is on `main`:** ADR-138 media engine
    (#1787-#1791, #1793; milestones M5 and M5b), ADR-139 element transitions, ADR-140 TSX
    interpreter tier (#1796-#1802, M4), ADR-141 CSS (#1804-#1807). Each issue names the PR that
    carries its ADR as "Depends on #n"; the promotion sweep labels it `ready` when that PR has merged.
-5. **Code over documents.** A landing is behavior plus tests plus the doc lines that describe it.
+6. **Code over documents.** A landing is behavior plus tests plus the doc lines that describe it.
    Do not open design-only or docs-only work unless an issue asks for it; when a doc is wrong, fix
    it in the landing that touches that code. Write an ADR only for a decision the owner has to make;
    when an implementation finds a spec gap, take the conservative reading, record it in the PR and
    keep going (see Ambiguity below) instead of stopping to write a proposal.
-6. **Spikes and measurements** are still allowed where an ADR asks for evidence, but they serve an
+7. **Spikes and measurements** are still allowed where an ADR asks for evidence, but they serve an
    implementation item; they never replace one.
 
 ## Execution loop (default operating mode)
@@ -345,15 +358,15 @@ A landing ticks its items in the roadmap file of its milestone.
 
 | Milestone | Roadmap file | Priority track (first) |
 |---|---|---|
-| V1-M1 Core runtime | [`docs/roadmap/v1-m1-core-runtime.md`](docs/roadmap/v1-m1-core-runtime.md) | CSS typed + `@import`/attached sheets/boundary (#1807, #1804, #1805, #1806) |
-| V1-M2 Compiler and animation | [`docs/roadmap/v1-m2-compiler-and-animation.md`](docs/roadmap/v1-m2-compiler-and-animation.md) | element transitions (#1808, #1809, #1810, #1811); hook docs drift (#1794, PR #1795) |
-| V1-M3 Backends and shader chain | [`docs/roadmap/v1-m3-backends-and-shaders.md`](docs/roadmap/v1-m3-backends-and-shaders.md) |  |
-| V1-M4 Design-time preview and playground | [`docs/roadmap/v1-m4-design-time-preview.md`](docs/roadmap/v1-m4-design-time-preview.md) |  |
-| V1-M4 Sub-milestone: studio IDE | [`docs/roadmap/v1-m4-studio-ide.md`](docs/roadmap/v1-m4-studio-ide.md) |  |
-| V1-M5 Application framework | [`docs/roadmap/v1-m5-application-framework.md`](docs/roadmap/v1-m5-application-framework.md) |  |
-| V1-M6 Data-heavy UI | [`docs/roadmap/v1-m6-data-heavy-ui.md`](docs/roadmap/v1-m6-data-heavy-ui.md) |  |
-| V1-M7 Platform breadth and accessibility | [`docs/roadmap/v1-m7-platform-and-accessibility.md`](docs/roadmap/v1-m7-platform-and-accessibility.md) |  |
-| V1-M8 Release readiness | [`docs/roadmap/v1-m8-release-readiness.md`](docs/roadmap/v1-m8-release-readiness.md) |  |
+| V1-M1 Core runtime | [`docs/roadmap/v1-m1-core-runtime.md`](docs/roadmap/v1-m1-core-runtime.md) | CSS typed values (#1807; #1804-#1806 landed); style/capture gaps (#1880-#1883, #1744) |
+| V1-M2 Compiler and animation | [`docs/roadmap/v1-m2-compiler-and-animation.md`](docs/roadmap/v1-m2-compiler-and-animation.md) | element transitions (#1808, #1809, #1810, #1811); hook docs drift (#1794, PR #1795); TSX subset foundations (#1887, #1884, #1885) |
+| V1-M3 Backends and shader chain | [`docs/roadmap/v1-m3-backends-and-shaders.md`](docs/roadmap/v1-m3-backends-and-shaders.md) | none |
+| V1-M4 Design-time preview and playground | [`docs/roadmap/v1-m4-design-time-preview.md`](docs/roadmap/v1-m4-design-time-preview.md) | none |
+| V1-M4 Sub-milestone: studio IDE | [`docs/roadmap/v1-m4-studio-ide.md`](docs/roadmap/v1-m4-studio-ide.md) | none |
+| V1-M5 Application framework | [`docs/roadmap/v1-m5-application-framework.md`](docs/roadmap/v1-m5-application-framework.md) | none |
+| V1-M6 Data-heavy UI | [`docs/roadmap/v1-m6-data-heavy-ui.md`](docs/roadmap/v1-m6-data-heavy-ui.md) | none |
+| V1-M7 Platform breadth and accessibility | [`docs/roadmap/v1-m7-platform-and-accessibility.md`](docs/roadmap/v1-m7-platform-and-accessibility.md) | none |
+| V1-M8 Release readiness | [`docs/roadmap/v1-m8-release-readiness.md`](docs/roadmap/v1-m8-release-readiness.md) | none |
 
 ## Build & test
 
@@ -590,9 +603,9 @@ live in one place and are linked, not copied.
 
 ## Current focus
 
-**Priority (2026-12-15):** the priority tracks of [Implementation priority](#implementation-priority)
-(CSS in M1, element transitions in M2) come before the rest of their milestones; the accepted ADRs
-138 to 141 open their items as their PRs merge. The state summary below is unchanged.
+**Priority (2026-12-17):** [Implementation priority](#implementation-priority) decides the order:
+milestone order, priority tracks (CSS in M1, element transitions in M2) first, then the structural
+refactors; the accepted ADRs 138 to 141 open their items as their PRs merge. Farm order below follows it.
 
 **Implemented on `main`:** the B1 renderer (RHI, null and Vulkan backends, batched 2D, scene
 graph); the B2 runtime (fixed-step loop, clocks, pacer with scripted refresh changes, async
@@ -611,29 +624,27 @@ both ADR-048 blob artifacts (compiled stylesheets registered in import-graph ord
 `@layer tessera-ui`, and the embedded theme asset loaded without parsing); in-tree UIA and AT-SPI2
 bridges not yet installed in a host; and the first WebGPU slice (unbuilt on host).
 
-**Farm order:** V1-M1, V1-M2 and V1-M3 are complete. V1-M2 closed with the ADR-040 one-path
-migration (#218 migrated every test family, sample and tool to the generated base; #219 deleted the
-legacy output, the merger and `EmitMode`), the documentation slice #211, and #158 (object-literal
-prop defaults and `useState` record initials, ADR-051); its only open item is #327's
-`emit_expr.cpp` / `emit_node.cpp` split, whose gate landed in #340. #463 (CSS isolation) landed
-across #495, #497, #498 and #500, with the gallery form the worked example and the authored-class
-lookup and isolation tests closing it. **V1-M4 is the
-active milestone**: every P0-P7 stage (the diagnostics page at
-https://thnak.github.io/Tessera/, the null-RHI evaluator, the WebGPU canvas, input, share/gallery,
-budgets, the MCP adapter and the devtools overlay) has landed, as have the studio shell (ADR-054,
-#422), the folder IDE's IO layer (#391, mostly), live edit (#444), device profiles (#445-#448), the
-workbench (W0-W5, PR #586) and the studio-side mock services (#434). What is left is the IDE work in
-#584 (W5b-W9, #516, #567-#583, #589, #590), the canvas viewport work (#690), the fold-hinge overlay
-(#433) and the last three MCP tools (#396). V1-M3 closed with #159: the
-`shader-manifest-v1.md` id-to-source table (section 3.2) and the opt-in cross-compile
-section (5.1), plus the `shader-cross` job in `.github/workflows/linux.yml` that runs
-`TESSERA_SHADER_CROSS=ON` — its first run found a real shader defect (a by-value struct parameter
-in `batched2d.frag` lowered to `OpCopyLogical`, which naga rejects on Linux glslang 16.1), now
-fixed. V1-M3 is therefore complete (9 of 9 items; #245 closed too). V1-M4 is in progress,
-not blocked on tooling: the WebGPU lane installs the pinned Emscripten and builds Wasm green, and
-the preview runs in a real browser. V1-M5 is unblocked (ADR-050 is Accepted) and
-AF1 (#173) may start now. V1-M6, V1-M7 (#187 now has the #156 display/event seam it needed) and V1-M8
-come later.
+**Farm order (2026-12-17):** work the lowest-numbered open milestone, priority tracks first
+([Implementation priority](#implementation-priority)). Open items per milestone live in
+[`docs/roadmap/`](docs/roadmap/README.md); do not restate counts here.
+
+- **V1-M1 and V1-M2 are open, not complete.** M1 holds #1807 (#1804-#1806 landed) and the style and capture
+  gaps #1880-#1883 and #1744; M2 holds the
+  element-transition track (#1808-#1811, `layout-animation` slices of #1809 are landing), the TSX subset
+  foundations (#1887, #1884, #1885) and #327's
+  `emit_expr.cpp` / `emit_node.cpp` split (gate landed in #340). Earlier M2 closures stand: the
+  ADR-040 one-path migration (#218, #219), #211 and #158.
+- **V1-M3, M6 and M8 have no open roadmap items.** V1-M3 closed with #159 (shader manifest, opt-in
+  cross-compile, the `shader-cross` job in `.github/workflows/linux.yml`).
+- **V1-M4 and M5 run after M1/M2 are drained**, or in parallel only when a lane would otherwise sit
+  idle. M4: every P0-P7 stage has landed, as have the studio shell (ADR-054, #422), live edit (#444),
+  device profiles (#445-#448), the workbench (W0-W5, PR #586) and the studio mock services (#434).
+  What is left is the IDE work in #584 (W5b-W9, #516, #567-#583, #589, #590), the canvas viewport
+  work (#690), the fold-hinge overlay (#433) and the last three MCP tools (#396). M5 is unblocked
+  (ADR-050 is Accepted); AF1 (#173) may start.
+- **V1-M7** has one open item (#187 has the #156 display/event seam it needed).
+- **Structural refactors** (#1853, #1854, #1851) run beside the milestones under the limits in
+  Implementation priority.
 
 **Studio front end (ADR-054, accepted 2026-11-16).** The hosted studio's chrome is React 19 +
 TypeScript built by Vite over the static Wasm host page; React renders the chrome only and the engine

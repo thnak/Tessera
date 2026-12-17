@@ -15,6 +15,7 @@
 #include "emit_services.hpp"
 #include "emit_timers.hpp"
 #include "emit_types_header.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <optional>
 #include <string>
@@ -148,7 +149,7 @@ bool resource_dep_hash_expression(const ir::Component& component, const std::str
             expression = "(" + stem + "_state().number != 0.0)";
         } else if (resource.type == "int") {
             expression = "static_cast<std::int64_t>(" + stem + "_state().number)";
-        } else if (resource.type == "float") {
+        } else if (ir::is_floating_type(resource.type)) {
             expression = stem + "_state().number";
         } else if (!resource.type.empty()) {
             // A list, record or optional (issue #1525): the data changes exactly when the

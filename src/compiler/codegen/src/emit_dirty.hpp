@@ -6,6 +6,7 @@
 #include "codegen_internal.hpp"
 
 #include <cstddef>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -60,5 +61,12 @@ void emit_dirty_definitions(CppWriter& writer, const ir::Component& component);
 bool open_dirty_gate(CppWriter& writer, const DirtyPlan& dirty, BindingKind kind, unsigned ordinal,
                      std::string_view name, std::string_view label);
 void close_dirty_gate(CppWriter& writer, bool opened);
+
+// A `set` of a record-typed state cell (`emit_record_set.cpp`): compare field by field, raise the
+// dirty bits of the fields that changed, then assign. `written` limits the compare to the listed
+// fields (a `recordUpdate`); empty compares every member. Appends C++ statements to `body`.
+void emit_record_set(std::string_view cell_id, const ir::RecordType& record,
+                     std::span<const ir::RecordType> records, const std::string& value,
+                     std::span<const ir::RecordField> written, std::string& body);
 
 } // namespace tessera::compiler::codegen::internal

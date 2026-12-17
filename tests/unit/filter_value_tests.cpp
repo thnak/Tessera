@@ -6,12 +6,15 @@
 // it.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -183,11 +186,45 @@ bool registry_and_supports() {
     return ok;
 }
 
+// A `var()` colour inside `drop-shadow()` is judged at computed-value time, not rejected at parse
+// time (issue #1883): the declaration survives and the substituted text is a valid filter.
+bool var_inside_drop_shadow() {
+    PropertyRegistry registry;
+    Declaration declaration;
+    declaration.property = "filter";
+    declaration.value = "drop-shadow(0 0 4px var(--glow, #123456)) blur(2px)";
+    const PropertyExpansionResult result = registry.expand(declaration);
+    bool ok = expect(result.diagnostics.empty() && result.declarations.size() == 1,
+                     "a var() colour keeps the filter declaration");
+    declaration.property = "backdrop-filter";
+    declaration.value = "blur(var(--r))";
+    ok = expect(registry.expand(declaration).declarations.size() == 1,
+                "a var() argument keeps the backdrop-filter declaration") &&
+         ok;
+
+    const CompiledStyleSheet sheet =
+        compile_stylesheet("#t { --glow: #ff0000; filter: drop-shadow(1px 2px 3px var(--glow)); }");
+    StyleNode node;
+    node.set_tag("view");
+    node.set_id("t");
+    std::vector<StyleDiagnostic> diagnostics;
+    const ComputedStyle computed = compute_style(nullptr, sheet.cascade(node), &diagnostics,
+                                                 nullptr, &sheet.property_registrations());
+    const auto value = computed.find("filter");
+    ok = expect(sheet.diagnostics().empty() && diagnostics.empty(), "no diagnostics") && ok;
+    ok = expect(value != nullptr && value->find("var(") == std::string::npos &&
+                    parse_filter(*value).ok() && !parse_filter(*value).filter.none(),
+                "the computed filter is the substituted, valid list") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
     const bool ok = blur_forms() && drop_shadow_forms() && drop_shadow_bounds() &&
-                    lists_and_noops() && rejects() && registry_and_supports();
+                    lists_and_noops() && rejects() && registry_and_supports() &&
+                    var_inside_drop_shadow();
     if (!ok) {
         return 1;
     }

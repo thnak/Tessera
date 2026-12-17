@@ -28,7 +28,7 @@ inline bool is_primitive_type(std::string_view type) {
             return true;
         }
     }
-    return false;
+    return is_numeric_type(type);
 }
 
 // A bare identifier: the spelling of a record name or of a payload record (`TextChangeEvent`).
@@ -79,6 +79,18 @@ inline const RecordType* find_declared_type(const ValidationContext& context,
                                             std::string_view name) {
     const auto found = context.types.find(std::string(name));
     return found == context.types.end() ? nullptr : found->second;
+}
+
+// The member `name` of `type` and its position in `type.members`, or null.
+inline const RecordMember* find_member(const RecordType& type, std::string_view name,
+                                       std::size_t& index) {
+    for (std::size_t i = 0; i < type.members.size(); ++i) {
+        if (type.members[i].name == name) {
+            index = i;
+            return &type.members[i];
+        }
+    }
+    return nullptr;
 }
 
 // A record name: a declared record or a framework payload record (`callback` is a keyword type, not

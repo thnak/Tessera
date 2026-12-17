@@ -11,10 +11,13 @@
 // `emit_expr_actions.cpp` (issue #327: this file had grown past the 500-line hard limit).
 
 #include "codegen_internal.hpp"
+#include "emit_expr_calls.hpp"
 #include "emit_resources.hpp"
 #include "value_ops.hpp"
 
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -42,6 +45,63 @@ std::string as_concat_operand(const ir::Expr& expr, const ExprEmission& emitted,
     (void)component;
     (void)locals;
     return "format_value(" + emitted.text + ")";
+}
+
+// `%` (#1887 slice 4, ir-v1-expr.md section 4.1): the remainder of two `int` operands has the sign
+// of the left one, as in C++. A float operand is rejected (the owner decision of 2026-12-16: there
+// is no
+// `%` on `float`/`double`); a literal zero divisor is an error. The other divisors stay total, as
+// section 4.1 requires: `x % 0` and `x % -1` give 0 (the latter also keeps INT_MIN % -1, which is
+// undefined behaviour in C++, defined). A non-literal divisor therefore goes through a small lambda
+// that evaluates each operand once. The once-per-session `TESSERA_IR_INT_MODULO_ZERO` diagnostic of
+// the evaluator is not emitted by generated code yet.
+ExprEmission emit_remainder(const ir::Expr& expr, const ExprEmission& left,
+                            const ExprEmission& right, const ir::Component& component,
+                            const LocalBindings& locals, std::span<const ir::RecordType> records) {
+    const std::optional<TextValueType> left_type =
+        infer_type(*expr.operands[0], component, records, locals);
+    const std::optional<TextValueType> right_type =
+        infer_type(*expr.operands[1], component, records, locals);
+    if (left_type != TextValueType::Int || right_type != TextValueType::Int) {
+        return fail("`%` needs two int operands; a float operand, or an operand whose type is not "
+                    "known here, is rejected (convert with toInt)");
+    }
+    const ir::Expr& divisor = *expr.operands[1];
+    if (divisor.kind == ir::ExprKind::Literal) {
+        const auto* value = std::get_if<std::int64_t>(&divisor.literal);
+        if (value != nullptr && *value == 0) {
+            return fail("`%` by a literal zero");
+        }
+        if (value != nullptr && *value != -1) {
+            return ExprEmission{"(" + left.text + " % " + right.text + ")", {}};
+        }
+    }
+    return ExprEmission{"([](int numerator, int denominator) { return denominator == 0 || "
+                        "denominator == -1 ? 0 : numerator % denominator; })(" +
+                            left.text + ", " + right.text + ")",
+                        {}};
+}
+
+// `int / int` (#1887 slice 5). A literal divisor other than 0 and -1 cannot trap or overflow, so it
+// is the plain operator; a literal zero is an error as in C++; anything else goes through a lambda
+// that evaluates each operand once and defines the two cases C++ leaves undefined.
+ExprEmission emit_int_division(const ir::Expr& expr, const ExprEmission& left,
+                               const ExprEmission& right) {
+    const ir::Expr& divisor = *expr.operands[1];
+    if (divisor.kind == ir::ExprKind::Literal) {
+        const auto* value = std::get_if<std::int64_t>(&divisor.literal);
+        if (value != nullptr && *value == 0) {
+            return fail("`/` by a literal zero");
+        }
+        if (value != nullptr && *value != -1) {
+            return ExprEmission{"(" + left.text + " / " + right.text + ")", {}};
+        }
+    }
+    return ExprEmission{
+        "([](int numerator, int denominator) { return denominator == 0 ? 0 : denominator == -1 ? "
+        "static_cast<int>(0U - static_cast<unsigned>(numerator)) : numerator / denominator; })(" +
+            left.text + ", " + right.text + ")",
+        {}};
 }
 
 } // namespace
@@ -124,9 +184,6 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         return ExprEmission{member_name(expr.id), {}};
     }
     case ir::ExprKind::Binary: {
-        if (expr.op == "%") {
-            return fail("`%` needs the type table (int vs float remainder), deferred");
-        }
         if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
             return fail("a binary expression needs two operands");
         }
@@ -161,8 +218,17 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (!right.error.empty()) {
             return right;
         }
+        if (expr.op == "%") {
+            return emit_remainder(expr, left, right, component, locals, records);
+        }
         if (expr.op == "/") {
-            // IR `/` always yields float (ir-v1 section 4.1); C++ integer division would truncate.
+            // `int / int` is C++ integer division (#1887 slice 5): it truncates toward zero, a zero
+            // divisor gives 0 and INT_MIN / -1 wraps, as the evaluator does. Any other operand
+            // pair keeps the float division of ir-v1 section 4.1.
+            if (infer_type(*expr.operands[0], component, records, locals) == TextValueType::Int &&
+                infer_type(*expr.operands[1], component, records, locals) == TextValueType::Int) {
+                return emit_int_division(expr, left, right);
+            }
             return ExprEmission{"(static_cast<double>(" + left.text + ") / static_cast<double>(" +
                                     right.text + "))",
                                 {}};
@@ -287,133 +353,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
     }
     case ir::ExprKind::Template:
         return emit_template(expr, component, locals);
-    case ir::ExprKind::Call: {
-        static constexpr std::pair<std::string_view, std::string_view> kCalls[] = {
-            {"min", "std::min"},     {"max", "std::max"},     {"clamp", "std::clamp"},
-            {"abs", "std::abs"},     {"floor", "std::floor"}, {"ceil", "std::ceil"},
-            {"round", "std::round"},
-        };
-        if (is_map_call(expr, component)) {
-            return emit_map_call(expr, component, locals, records);
-        }
-        if (expr.id == "formatNumber") {
-            return fail("`formatNumber` needs the string/format runtime, deferred");
-        }
-        // `length` (issue #1250): a string counts code points, a list its elements; both forms are
-        // `tessera::ui::length_of` in `list_ops.hpp`, which the header include walk admits. The
-        // receiver's declared type picks the instantiation, so a `string` prop and a `list<T>`
-        // state go to different overloads without naming the type here.
-        if (expr.id == "length") {
-            if (expr.operands.size() != 1 || !expr.operands[0]) {
-                return fail("`length` takes one argument");
-            }
-            if (std::string entries = slot_entries_count(*expr.operands[0], component);
-                !entries.empty()) {
-                return ExprEmission{std::move(entries), {}}; // ADR-131/134: `panels.length`
-            }
-            ExprEmission receiver = emit_expr(*expr.operands[0], component, locals, records);
-            if (!receiver.error.empty()) {
-                return receiver;
-            }
-            return ExprEmission{"tessera::ui::length_of(" + receiver.text + ")", {}};
-        }
-        // Issue #1625: `compare(a, b)` is the total order of `list.sort`, shared with the
-        // evaluator's rule through `compare_values`.
-        if (expr.id == "compare") {
-            if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
-                return fail("`compare` takes two arguments");
-            }
-            ExprEmission left = emit_expr(*expr.operands[0], component, locals, records);
-            if (!left.error.empty()) {
-                return left;
-            }
-            ExprEmission right = emit_expr(*expr.operands[1], component, locals, records);
-            if (!right.error.empty()) {
-                return right;
-            }
-            return ExprEmission{
-                "tessera::ui::compare_values(" + left.text + ", " + right.text + ")", {}};
-        }
-        // ADR-066 item 3: the total string methods, emitted as the same helpers the evaluator uses
-        // so the two agree byte for byte. Each takes its receiver as the first argument.
-        if (expr.id == "trim" || expr.id == "toUpperCase" || expr.id == "toLowerCase" ||
-            expr.id == "startsWith" || expr.id == "endsWith" || expr.id == "includes" ||
-            expr.id == "slice" || expr.id == "toFixed" || expr.id == "unique") {
-            std::string args;
-            for (std::size_t i = 0; i < expr.operands.size(); ++i) {
-                if (!expr.operands[i]) {
-                    return fail("`" + expr.id + "` has a missing argument");
-                }
-                ExprEmission arg = emit_expr(*expr.operands[i], component, locals, records);
-                if (!arg.error.empty()) {
-                    return arg;
-                }
-                args += (i == 0 ? "" : ", ") + arg.text;
-            }
-            return ExprEmission{(expr.id == "unique" ? "tessera::ui::unique_list("
-                                                     : "tessera::ui::string_" + expr.id + "(") +
-                                    args + ")",
-                                {}};
-        }
-        if (expr.id == "parseIntOr" || expr.id == "parseFloatOr") {
-            // Issue #803: the strict whole-string parse. The fallback's C++ type decides which
-            // instantiation is called, which is also why the IR validator requires the fallback
-            // to be the matching type — an `int` fallback with a `float` parse would silently
-            // truncate here.
-            if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
-                return fail("`" + expr.id + "` takes a string and a fallback");
-            }
-            ExprEmission text = emit_expr(*expr.operands[0], component, locals, records);
-            if (!text.error.empty()) {
-                return text;
-            }
-            ExprEmission fallback = emit_expr(*expr.operands[1], component, locals, records);
-            if (!fallback.error.empty()) {
-                return fallback;
-            }
-            return ExprEmission{
-                "tessera::ui::parse_number_or(" + text.text + ", " + fallback.text + ")", {}};
-        }
-        if (expr.id == "toInt" || expr.id == "toFloat") {
-            if (expr.operands.size() != 1 || !expr.operands[0]) {
-                return fail("`" + expr.id + "` takes one argument");
-            }
-            ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
-            if (!value.error.empty()) {
-                return value;
-            }
-            return ExprEmission{
-                (expr.id == "toInt" ? "static_cast<int>(" : "static_cast<double>(") + value.text +
-                    ")",
-                {}};
-        }
-        std::string_view callee;
-        for (const auto& [name, cpp] : kCalls) {
-            if (expr.id == name) {
-                callee = cpp;
-                break;
-            }
-        }
-        if (callee.empty()) {
-            return fail("unsupported function `" + expr.id + "`; no C++ spelling in this slice");
-        }
-        std::string text = std::string(callee) + "(";
-        for (std::size_t i = 0; i < expr.operands.size(); ++i) {
-            if (!expr.operands[i]) {
-                return fail("a call argument is missing");
-            }
-            ExprEmission arg = emit_expr(*expr.operands[i], component, locals, records);
-            if (!arg.error.empty()) {
-                return arg;
-            }
-            if (i != 0) {
-                text += ", ";
-            }
-            text += arg.text;
-        }
-        text += ")";
-        return ExprEmission{std::move(text), {}};
-    }
+    case ir::ExprKind::Call:
+        return emit_call_expr(expr, component, locals, records);
     case ir::ExprKind::Array:
         // An array literal is only a state/prop initial value (docs/specs/ir-v1.md section 4); the
         // initializer position has its own emitter so a braced list never leaks into an expression.

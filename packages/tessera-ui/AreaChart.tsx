@@ -18,7 +18,7 @@
 import { ChartAxisY } from "./ChartAxisY";
 import { ChartGrid } from "./ChartGrid";
 
-export type AreaChartProps = { label: string; id: string; min?: float; max?: float };
+export type AreaChartProps = { label: string; id: string; min?: double; max?: double };
 
 export function AreaChart({ label, id, min = 0, max = 100 }: AreaChartProps) {
   return (

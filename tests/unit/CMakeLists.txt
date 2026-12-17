@@ -197,6 +197,15 @@ tessera_add_test_executable(ir_record_writer_tests TEST ir_record_writer
     SOURCES ir_record_writer_tests.cpp
     LIBS tessera_test_ir_samples tessera_ir)
 
+tessera_add_test_executable(ir_numeric_types_tests TEST ir_numeric_types
+    SOURCES ir_numeric_types_tests.cpp
+    LIBS tessera_ir)
+
+# #1887 slice 5: the shared numeric expression type inference (C++ usual arithmetic conversions).
+tessera_add_test_executable(ir_numeric_expr_type_tests TEST ir_numeric_expr_type
+    SOURCES ir_numeric_expr_type_tests.cpp
+    LIBS tessera_ir)
+
 tessera_add_test_executable(ir_record_table_tests TEST ir_record_table
     SOURCES ir_record_table_tests.cpp
     LIBS tessera_test_ir_samples tessera_ir)
@@ -1565,6 +1574,22 @@ tessera_add_test_executable(style_var_tests TEST style_var
     SOURCES style_var_tests.cpp
     LIBS tessera_style)
 
+# Shorthands with var() inside (issue #1880): background, border and outline defer their
+# expansion to computed-value time and match the same value written as longhands.
+tessera_add_test_executable(style_deferred_shorthand_tests TEST style_deferred_shorthand
+    SOURCES style_deferred_shorthand_tests.cpp
+    LIBS tessera_style)
+
+# Legacy declarations accepted and ignored without a diagnostic (#1883).
+tessera_add_test_executable(style_ignored_legacy_tests TEST style_ignored_legacy
+    SOURCES style_ignored_legacy_tests.cpp
+    LIBS tessera_style)
+
+# The `font` shorthand (#1883): expansion, rejected forms, and var() via the deferred path.
+tessera_add_test_executable(style_font_shorthand_tests TEST style_font_shorthand
+    SOURCES style_font_shorthand_tests.cpp
+    LIBS tessera_style)
+
 # Typed `@property` computed values (stylesheet-v1 section 10, V1.1): syntax validation, canonical
 # serialization, the registered initial-value fallback and `inherits: false`.
 tessera_add_test_executable(style_property_typed_tests TEST style_property_typed
@@ -2656,6 +2681,11 @@ tessera_add_test_executable(lowering_large_record_tests TEST lowering_large_reco
     SOURCES lowering_large_record_tests.cpp
     LIBS tessera_lowering)
 
+# Issue #1887 slice 5: the numeric warnings (sign mix, narrowing, unsigned wrap, float compares).
+tessera_add_test_executable(lowering_numeric_warnings_tests TEST lowering_numeric_warnings
+    SOURCES lowering_numeric_warnings_tests.cpp
+    LIBS tessera_lowering)
+
 # Issue #70 cross-file props aliases: the same alias imported from another file must lower to the
 # same records (and the same generated C++) as the inline alias.
 tessera_add_test_executable(lowering_props_alias_tests TEST lowering_props_alias
@@ -2670,6 +2700,10 @@ tessera_add_test_executable(lowering_layering_tests TEST lowering_layering
 
 tessera_add_test_executable(lowering_hooks_tests TEST lowering_hooks
     SOURCES lowering_hooks_tests.cpp
+    LIBS tessera_lowering)
+
+tessera_add_test_executable(lowering_numeric_types_tests TEST lowering_numeric_types
+    SOURCES lowering_numeric_types_tests.cpp
     LIBS tessera_lowering)
 
 # ADR-104 (issue #1526): timers in an inline effect lower to `startTimer` / `clearTimer`.
@@ -2838,6 +2872,12 @@ tessera_add_test_executable(codegen_handler_control_tests TEST codegen_handler_c
 tessera_add_test_executable(codegen_reducer_tests TEST codegen_reducer
     SOURCES codegen_reducer_tests.cpp
     LIBS tessera_codegen)
+
+# Issue #1887 slice 5a: the explicit numeric conversions `int32_t(x)`, `double(x)` ... lower, validate,
+# generate a `static_cast` and evaluate (wrapping, truncating, reporting what C++ leaves undefined).
+tessera_add_test_executable(codegen_numeric_cast_tests TEST codegen_numeric_cast
+    SOURCES codegen_numeric_cast_tests.cpp
+    LIBS tessera_codegen tessera_lowering tessera_ir_eval)
 
 # Issue #1250: `length(x)` generates for a string and a list receiver, types as an `int`, and the
 # helper the generated code calls agrees with the IR evaluator for multi-byte text.
@@ -3591,8 +3631,17 @@ add_test(NAME tofu_placeholder COMMAND tofu_placeholder_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/fonts/EmptyNotdef.ttf")
 
 # IR expression and action evaluator (docs/specs/ir-v1.md sections 4.1 and 4.2).
+tessera_add_test_executable(ir_eval_binary32_tests TEST ir_eval_binary32
+    SOURCES ir_eval_binary32_tests.cpp
+    LIBS tessera_ir_eval)
+
 tessera_add_test_executable(ir_eval_tests TEST ir_eval
     SOURCES ir_eval_tests.cpp
+    LIBS tessera_ir_eval)
+
+# Number text and the message read. Split out of ir_eval_tests.cpp (source-size limit).
+tessera_add_test_executable(ir_eval_message_tests TEST ir_eval_message
+    SOURCES ir_eval_message_tests.cpp
     LIBS tessera_ir_eval)
 
 # ADR-100: the string predicates of the evaluator. Split out of ir_eval_tests.cpp (source-size limit).

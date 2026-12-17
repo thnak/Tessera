@@ -6,6 +6,7 @@
 
 #include "hook_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 
@@ -37,7 +38,7 @@ std::string_view list_element(std::string_view type) {
 // The element types whose literals the IR can express directly (docs/specs/ir-v1.md section 4).
 // Record element types need the type table (slice 4) and are rejected for a non-empty initial.
 bool printable_element_type(std::string_view type) {
-    return type == "bool" || type == "int" || type == "float" || type == "string" ||
+    return type == "bool" || type == "int" || ir::is_floating_type(type) || type == "string" ||
            type == "color" || type == "length";
 }
 
@@ -51,7 +52,7 @@ bool literal_matches_element(std::string_view type, const ir::Expr& value) {
     if (type == "int") {
         return std::holds_alternative<std::int64_t>(value.literal);
     }
-    if (type == "float" || type == "length") {
+    if (ir::is_floating_type(type) || type == "length") {
         return std::holds_alternative<double>(value.literal) ||
                std::holds_alternative<std::int64_t>(value.literal);
     }
@@ -361,7 +362,7 @@ void lower_animated(HookState& state, std::size_t index, LoweredHooks& out,
     // Animated values are sampled at the fixed timestep, so their IR type is the float of
     // docs/specs/ir-v1.md section 2; coercing the initial value is expression typing (slice 4).
     out.animated_values.push_back(ir::AnimatedValue{
-        prefixed("anim::", statement.names[0]), statement.names[0], "float", std::move(initial)});
+        prefixed("anim::", statement.names[0]), statement.names[0], "double", std::move(initial)});
     out.animated_index.push_back({statement.names[0], out.animated_values.back().id});
 }
 

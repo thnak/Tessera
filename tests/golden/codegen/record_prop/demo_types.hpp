@@ -14,8 +14,8 @@ namespace demo {
   namespace gen {
     // Record `Axis` (type::Axis).
     struct Axis {
-      std::optional<double> min = {};
-      std::optional<double> max = {};
+      std::optional<float> min = {};
+      std::optional<float> max = {};
       std::string title = {};
       bool operator==(const Axis&) const = default;
     };
@@ -39,7 +39,7 @@ namespace demo {
     // Record `Series` (type::Series).
     struct Series {
       std::string name = {};
-      std::vector<double> data = {};
+      std::vector<float> data = {};
       std::optional<bool> hidden = {};
       bool operator==(const Series&) const = default;
     };

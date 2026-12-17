@@ -9,6 +9,7 @@
 // all ask for them; this file is only where the definitions live.
 
 #include "codegen_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <charconv>
 #include <cstdint>
@@ -165,8 +166,18 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     if (ir_type == "int") {
         return std::string("int");
     }
+    // `float` is the 32 bit ISO type (#1887 slice 3b); `double` and every inferred floating value
+    // stay binary64. The table below spells both, but `float` stays explicit here for readers.
     if (ir_type == "float") {
+        return std::string("float");
+    }
+    if (ir_type == "double") {
         return std::string("double");
+    }
+    // The other ISO numeric types (#1887): `double` and the `<cstdint>` names, spelled by the
+    // table.
+    if (const std::optional<ir::NumericType> numeric = ir::find_numeric_type(ir_type)) {
+        return std::string(numeric->cpp);
     }
     if (ir_type == "string" || ir_type == "color") {
         return std::string("std::string");

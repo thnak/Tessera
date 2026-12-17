@@ -160,6 +160,28 @@ bool test_inset_inline_start_mirrors() {
            expect(box_is(rtl_result, 2, 250, 0, 40, 20), "RTL inset at the right edge");
 }
 
+// `inset-block-*` are top/bottom even in RTL: the block axis never mirrors (the x of 260 is only
+// the RTL static position of an absolute box without a horizontal inset).
+bool test_inset_block_is_vertical() {
+    constexpr std::string_view kCss = R"(
+        .base { width: 300px; height: 60px; position: relative; }
+        .rtl { direction: rtl; }
+        .abs { position: absolute; width: 40px; height: 10px; inset-block-start: 6px; }
+        .end { position: absolute; width: 40px; height: 10px; inset-block-end: 4px; }
+    )";
+    const Sheet sheet(kCss);
+    const LayoutEngine engine;
+    const LayoutViewport viewport{300.0f, 60.0f};
+    LayoutInput root;
+    root.id = 1;
+    root.style = sheet.style(nullptr, {"base", "rtl"});
+    root.children.push_back(LayoutInput{2, sheet.style(&root.style, {"abs"}), {}, {}});
+    root.children.push_back(LayoutInput{3, sheet.style(&root.style, {"end"}), {}, {}});
+    const LayoutResult result = engine.layout(root, viewport);
+    return expect(box_is(result, 2, 260, 6, 40, 10), "inset-block-start sets top") &&
+           expect(box_is(result, 3, 260, 46, 40, 10), "inset-block-end sets bottom");
+}
+
 // A logical border reserves layout width on the inline-start side, so children shift with it.
 bool test_logical_border_reserves_space() {
     constexpr std::string_view kCss = R"(
@@ -253,6 +275,7 @@ int main() {
     bool ok = true;
     ok = test_inline_padding_and_margin_mirror() && ok;
     ok = test_inset_inline_start_mirrors() && ok;
+    ok = test_inset_block_is_vertical() && ok;
     ok = test_logical_border_reserves_space() && ok;
     ok = test_physical_longhands_do_not_mirror() && ok;
     ok = test_layout_signature_includes_logical_properties() && ok;

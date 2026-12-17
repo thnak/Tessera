@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: MIT
 
+#include "deferred_shorthand.hpp"
 #include "grid_areas.hpp"
 #include "property_all.hpp"
 #include "property_background.hpp"
 #include "property_container.hpp"
+#include "property_font.hpp"
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_mask.hpp"
 #include "property_outline.hpp"
 #include "property_registry_declaration.hpp"
+#include "property_registry_shorthand.hpp"
 #include "property_text_decoration.hpp"
 #include "scroll_snap_values.hpp"
+#include "substitution.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/interaction_values.hpp"
@@ -67,65 +71,6 @@ bool is_custom_property(std::string_view property) {
     return property;
 }
 
-std::vector<std::string_view> split_components(std::string_view value) {
-    std::vector<std::string_view> components;
-    std::size_t start = std::string_view::npos;
-    int depth = 0;
-    char quote = 0;
-
-    for (std::size_t i = 0; i < value.size(); ++i) {
-        const char c = value[i];
-        if (quote != 0) {
-            if (c == '\\' && i + 1 < value.size()) {
-                ++i;
-            } else if (c == quote) {
-                quote = 0;
-            }
-            continue;
-        }
-        if (c == '"' || c == '\'') {
-            quote = c;
-        } else if (c == '(' || c == '[') {
-            ++depth;
-        } else if (c == ')' || c == ']') {
-            --depth;
-        } else if (std::isspace(static_cast<unsigned char>(c)) != 0 && depth == 0) {
-            if (start != std::string_view::npos) {
-                components.push_back(value.substr(start, i - start));
-                start = std::string_view::npos;
-            }
-            continue;
-        }
-        if (start == std::string_view::npos && std::isspace(static_cast<unsigned char>(c)) == 0) {
-            start = i;
-        }
-    }
-    if (start != std::string_view::npos) {
-        components.push_back(value.substr(start));
-    }
-    return components;
-}
-
-bool parse_number(std::string_view text, double& value) {
-    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
-    if (!text.empty() && text.front() == '+') {
-        text.remove_prefix(1);
-    }
-    if (text.empty()) {
-        return false;
-    }
-    const char* first = text.data();
-    const char* last = text.data() + text.size();
-    const auto result = std::from_chars(first, last, value);
-    return result.ec == std::errc{} && result.ptr == last;
-}
-
-StyleDiagnostic invalid_shorthand(const Declaration& declaration, std::string_view property,
-                                  std::string message) {
-    return StyleDiagnostic{StyleDiagnosticKind::InvalidShorthand, declaration.offset,
-                           std::string(property), std::move(message)};
-}
-
 // Recognised properties may carry value forms V1 does not implement; each is reported once per
 // declaration (stylesheet-v1 section 11: unsupported declarations are never silent). The
 // box-shadow, transform and scroll grammars live in property_value_validation.cpp; the
@@ -139,7 +84,9 @@ void report_unsupported_values(const Declaration& declaration, std::string_view 
         report_unsupported_interaction_value(property, value, declaration.offset, out);
     }
 }
+using registry_detail::invalid_shorthand;
 using registry_detail::make_declaration;
+using registry_detail::split_components;
 } // namespace
 
 PropertyRegistry::PropertyRegistry() {
@@ -200,6 +147,7 @@ const PropertyInfo* PropertyRegistry::find(std::string_view property) const {
 
 bool PropertyRegistry::supported(std::string_view property) const {
     return is_custom_property(property) || normalize_property(property) == "all" ||
+           registry_detail::is_ignored_legacy_property(normalize_property(property)) ||
            find(property) != nullptr || longhands(property) != nullptr;
 }
 
@@ -232,48 +180,44 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     if (property == "-webkit-backdrop-filter") {
         property = "backdrop-filter";
     }
+    if (registry_detail::is_ignored_legacy_property(property)) {
+        return result;
+    }
     const std::string_view canonical = canonical_alias(property);
     if (canonical != property) {
         property = std::string(canonical);
     }
-    if (property == "backdrop-filter") {
-        // The whole declaration is ignored when any function is unsupported, never just the
-        // unsupported part (glass-v1 section 2). The computed value therefore stays at the initial
-        // `none` instead of holding a list the paint pass would have to re-validate.
-        const BackdropFilterParseResult parsed = parse_backdrop_filter(declaration.value);
-        if (!parsed.ok()) {
-            std::string message = "unsupported backdrop-filter value";
-            if (!parsed.token.empty()) {
-                message += " `";
-                message += parsed.token;
-                message += "`";
-            }
-            message += ": ";
-            message += parsed.error;
-            message += "; the whole declaration is ignored";
-            result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
-                                                         declaration.offset, property,
-                                                         std::move(message)});
+    // The whole declaration is ignored when any function is unsupported, never just the
+    // unsupported part (glass-v1 section 2; `filter`, issue #617, follows the same rule), so the
+    // computed value stays at the initial `none` instead of holding a list the paint pass would
+    // have to re-validate.
+    const auto reject_filter = [&](const auto& parsed, std::string_view what) {
+        std::string message = "unsupported " + std::string(what) + " value";
+        if (!parsed.token.empty()) {
+            message += " `";
+            message += parsed.token;
+            message += "`";
+        }
+        message += ": ";
+        message += parsed.error;
+        message += "; the whole declaration is ignored";
+        result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
+                                                     declaration.offset, property,
+                                                     std::move(message)});
+    };
+    // A `var()` anywhere in a filter list (`drop-shadow(0 0 4px var(--glow))`) is substituted at
+    // computed-value time and judged then (the paint pass parses the resolved text), like the
+    // shadow lists; rejecting it here would drop the whole declaration (issue #1883).
+    const bool has_var = detail::has_substitution_function(declaration.value);
+    if (property == "backdrop-filter" && !has_var) {
+        if (const auto parsed = parse_backdrop_filter(declaration.value); !parsed.ok()) {
+            reject_filter(parsed, property);
             return result;
         }
     }
-    // `filter` (issue #617) follows the same rule as `backdrop-filter`: one unsupported function
-    // drops the whole declaration, so the computed value stays `none`.
-    if (property == "filter") {
-        const FilterParseResult parsed = parse_filter(declaration.value);
-        if (!parsed.ok()) {
-            std::string message = "unsupported filter value";
-            if (!parsed.token.empty()) {
-                message += " `";
-                message += parsed.token;
-                message += "`";
-            }
-            message += ": ";
-            message += parsed.error;
-            message += "; the whole declaration is ignored";
-            result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
-                                                         declaration.offset, property,
-                                                         std::move(message)});
+    if (property == "filter" && !has_var) {
+        if (const auto parsed = parse_filter(declaration.value); !parsed.ok()) {
+            reject_filter(parsed, property);
             return result;
         }
     }
@@ -313,8 +257,17 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     if (property == "font-variant") {
         return expand_font_variant_shorthand(declaration);
     }
+    if (property == "font") {
+        return expand_font_shorthand(declaration);
+    }
     if (property == "container") {
         return expand_container_shorthand(declaration);
+    }
+    // A `var()` inside background or outline cannot be classified before substitution, so the
+    // expansion waits for computed-value time (issue #1880).
+    if ((property == "background" || property == "outline") &&
+        detail::has_substitution_function(declaration.value)) {
+        return detail::defer_shorthand(declaration, property, *longhands(property));
     }
     if (property == "outline") {
         return expand_outline_shorthand(declaration);
@@ -341,6 +294,14 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
         return result;
     }
 
+    // A one-longhand "shorthand" is a spelling alias of a physical property (`inset-block-start` is
+    // `top` in the horizontal writing mode): re-run the longhand path so it validates as that
+    // property and a `var()` value flows to it unchanged.
+    if (found->second.longhands.size() == 1) {
+        return expand(
+            make_declaration(declaration, found->second.longhands.front(), declaration.value));
+    }
+
     switch (found->second.kind) {
     case ShorthandKind::Box4:
         // The scroll inset shorthands carry a length grammar of their own (a longhand value
@@ -357,8 +318,16 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
         return expand_pair(declaration, found->second, property);
     case ShorthandKind::Flex:
         return expand_flex(declaration);
-    case ShorthandKind::BorderSide:
-        return expand_border_side(declaration, found->second, property);
+    case ShorthandKind::BorderSide: {
+        // `border: 1px solid var(--c)` classifies (the reference takes the one open slot) and keeps
+        // its longhand fast path; an ambiguous or whole-value reference waits for substitution.
+        PropertyExpansionResult side = expand_border_side(declaration, found->second, property);
+        if (detail::has_substitution_function(declaration.value) &&
+            (!side.diagnostics.empty() || detail::is_lone_substitution(declaration.value))) {
+            return detail::defer_shorthand(declaration, property, found->second.longhands);
+        }
+        return side;
+    }
     }
     return result;
 }
@@ -399,100 +368,4 @@ ComputedStyle PropertyRegistry::compute_with_initial(
     return style;
 }
 
-PropertyExpansionResult PropertyRegistry::expand_box(const Declaration& declaration,
-                                                     const ShorthandInfo& shorthand,
-                                                     std::string_view property) const {
-    PropertyExpansionResult result;
-    const auto components = split_components(declaration.value);
-    if (components.empty() || components.size() > 4) {
-        result.diagnostics.push_back(
-            invalid_shorthand(declaration, property, "expected one to four values"));
-        return result;
-    }
-
-    const std::string_view top = components[0];
-    const std::string_view right = components.size() > 1 ? components[1] : top;
-    const std::string_view bottom = components.size() > 2 ? components[2] : top;
-    const std::string_view left = components.size() > 3 ? components[3] : right;
-    const std::string_view values[] = {top, right, bottom, left};
-
-    for (std::size_t i = 0; i < shorthand.longhands.size(); ++i) {
-        result.declarations.push_back(
-            make_declaration(declaration, shorthand.longhands[i], std::string(values[i])));
-    }
-    return result;
-}
-
-PropertyExpansionResult PropertyRegistry::expand_pair(const Declaration& declaration,
-                                                      const ShorthandInfo& shorthand,
-                                                      std::string_view property) const {
-    PropertyExpansionResult result;
-    const auto components = split_components(declaration.value);
-    if (components.empty() || components.size() > 2) {
-        result.diagnostics.push_back(
-            invalid_shorthand(declaration, property, "expected one or two values"));
-        return result;
-    }
-
-    const std::string_view first = components[0];
-    const std::string_view second = components.size() > 1 ? components[1] : first;
-    result.declarations.push_back(
-        make_declaration(declaration, shorthand.longhands[0], std::string(first)));
-    result.declarations.push_back(
-        make_declaration(declaration, shorthand.longhands[1], std::string(second)));
-    return result;
-}
-
-PropertyExpansionResult PropertyRegistry::expand_flex(const Declaration& declaration) const {
-    PropertyExpansionResult result;
-    const auto components = split_components(declaration.value);
-    if (components.empty() || components.size() > 3) {
-        result.diagnostics.push_back(
-            invalid_shorthand(declaration, "flex", "expected one to three values"));
-        return result;
-    }
-
-    std::string grow = "1";
-    std::string shrink = "1";
-    std::string basis = "0%";
-
-    if (components.size() == 1) {
-        double number = 0.0;
-        if (components[0] == "none") {
-            grow = "0";
-            shrink = "0";
-            basis = "auto";
-        } else if (components[0] == "auto") {
-            grow = "1";
-            shrink = "1";
-            basis = "auto";
-        } else if (parse_number(components[0], number)) {
-            grow = std::string(components[0]);
-            basis = "0%";
-        } else {
-            grow = "1";
-            shrink = "1";
-            basis = std::string(components[0]);
-        }
-    } else if (components.size() == 2) {
-        grow = std::string(components[0]);
-        double number = 0.0;
-        if (parse_number(components[1], number)) {
-            shrink = std::string(components[1]);
-            basis = "0%";
-        } else {
-            shrink = "1";
-            basis = std::string(components[1]);
-        }
-    } else {
-        grow = std::string(components[0]);
-        shrink = std::string(components[1]);
-        basis = std::string(components[2]);
-    }
-
-    result.declarations.push_back(make_declaration(declaration, "flex-grow", std::move(grow)));
-    result.declarations.push_back(make_declaration(declaration, "flex-shrink", std::move(shrink)));
-    result.declarations.push_back(make_declaration(declaration, "flex-basis", std::move(basis)));
-    return result;
-}
 } // namespace tessera::ui::style

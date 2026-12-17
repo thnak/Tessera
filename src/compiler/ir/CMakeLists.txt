@@ -14,6 +14,8 @@ add_library(tessera_ir STATIC
     # Per-kind facts (god-type audit section 4.3). Header-only for the table; this TU carries the
     # compile-time checks that keep it aligned with the enum.
     src/node_kind_traits.cpp
+    src/numeric_expr_type.cpp
+    src/numeric_types.cpp
     # The optimize stage (ADR-097). It lives in the IR layer because lowering, which runs the
     # windowing pass, may link nothing else of the project (lowering_layering).
     src/optimize_analysis.cpp
@@ -31,6 +33,7 @@ add_library(tessera_ir STATIC
     src/validate_animation.cpp
     src/validate_join.cpp
     src/validate_expr.cpp
+    src/validate_list_expr.cpp
     src/validate_image_sources.cpp
     src/validate_node.cpp
     src/validate_fragment.cpp
@@ -41,6 +44,7 @@ add_library(tessera_ir STATIC
     src/validate_captures.cpp
     src/validate_record.cpp
     src/validate_record_value.cpp
+    src/validate_record_path.cpp
     src/validate_resource.cpp
     src/validate_mutation.cpp
     src/validate_timers.cpp

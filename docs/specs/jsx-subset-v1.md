@@ -222,9 +222,9 @@ Member     = IDENT [ "?" ] ":" TypeExpr ;
 ParamType  = IDENT ":" TypeExpr ;
 ```
 
-- **Numeric types.** Written types are `int` and `float`, both imported from `"tessera"` as type
-  aliases of TypeScript `number` (so `tsc` and editors accept them). They lower one to one to the IR
-  types `int` and `float` ([`ir-v1.md`](ir-v1.md) section 2). A bare `number` in a state type, prop
+- **Numeric types (#1887).** The ISO C++ names `int`, `float`, `double`, `int8_t` to `int64_t`, `uint8_t` to
+  `uint64_t`, aliases of `number` for `tsc`; each lowers to the IR type of the same name
+  ([`ir-v1.md`](ir-v1.md) 2; `useState(-1)` is `int`, `useState(0.5)` `double`). `float` is a 32 bit C++ `float`, narrowed at stores. An explicit conversion is a call named after the target type with one numeric argument, `int32_t(x)`, `float(x)` ([`ir-v1-expr.md`](ir-v1-expr.md) 4.2). A bare `number` in a state type, prop
   type, handler parameter, return type or record member is rejected with
   `TESSERA_JSX_TYPE_NUMBER` and the suggestion to write `int` or `float`. The project owner decided this.
   **Type-hint rules:** state is typed by inference (`useState(0)`) or by a Tessera type hint
@@ -238,8 +238,8 @@ ParamType  = IDENT ":" TypeExpr ;
   (`TESSERA_JSX_TYPE_MISMATCH`).
 - **Arithmetic types.** `int` widens to `float` implicitly. `float` never narrows to `int` implicitly.
   `+ - *` and unary `-` on two `int` give `int`, otherwise `float`. `/` always gives `float`. `%` on two
-  `int` gives `int`, otherwise `float`. Integer width, overflow, division by zero and number
-  formatting are defined by [`ir-v1.md`](ir-v1.md) section 4.1, not here.
+  `int` gives `int`. Mixed signedness, narrowing stores, unsigned subtraction and float comparisons warn
+  (`TESSERA_NUM_*`, [`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.5); width and overflow: [`ir-v1.md`](ir-v1.md) 4.1.
 - **`Children`.** The type of the prop named `children` (`type CardProps = { children: Children }`),
   imported from `"tessera"`. It is the only type of `children`, is never optional, and has no value
   expression: `{children}` is accepted only as a child of an element, once per component, not in a

@@ -70,6 +70,11 @@ void resolve_stop_positions(GradientStopValue* stops, std::size_t count, StopPos
         if ((positions.auto_mask & bit) != 0) {
             continue;
         }
+        if (float percent = 0.0f; mixed_stop_fraction(positions.mixed_id, index, percent)) {
+            // `calc(<percentage> +/- <length>)`: the offset holds the px part (#1881).
+            fractions[index] = percent + stops[index].offset / length;
+            continue;
+        }
         fractions[index] =
             (positions.length_mask & bit) != 0 ? stops[index].offset / length : stops[index].offset;
     }

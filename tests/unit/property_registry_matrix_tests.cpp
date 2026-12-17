@@ -340,16 +340,17 @@ bool check_border_shorthand(const PropertyRegistry& registry) {
             return false;
         }
     }
-    // Two open slots make the reference ambiguous, so it is reported instead of guessed.
+    // Two open slots make the reference ambiguous, so the expansion waits for substitution
+    // (issue #1880; style_deferred_shorthand covers the resolved result).
     const PropertyExpansionResult ambiguous =
         registry.expand(Declaration{"border", "1px var(--rest)", false, 0});
-    if (!expect(ambiguous.declarations.empty(),
-                "`border` with an ambiguous `var()` expands to nothing") ||
-        !expect(ambiguous.diagnostics.size() == 1,
-                "`border` with an ambiguous `var()` reports one diagnostic")) {
+    if (!expect(ambiguous.declarations.size() == 12,
+                "`border` with an ambiguous `var()` defers all twelve longhands") ||
+        !expect(ambiguous.diagnostics.empty(),
+                "`border` with an ambiguous `var()` reports nothing before substitution")) {
         return false;
     }
-    // A `var()` that is the whole value reaches every longhand, as `padding: var(--gap)` does.
+    // A `var()` that is the whole value defers too: it may hold a whole `<width> <style> <color>`.
     const PropertyExpansionResult whole_var =
         registry.expand(Declaration{"border", "var(--all)", false, 0});
     if (!expect(whole_var.diagnostics.empty(), "`border: var(--all)` is clean") ||
@@ -357,9 +358,8 @@ bool check_border_shorthand(const PropertyRegistry& registry) {
         return false;
     }
     for (const Declaration& declaration : whole_var.declarations) {
-        if (!expect(declaration.value == "var(--all)",
-                    "`border: var(--all)` passes the reference to `" + declaration.property +
-                        "`")) {
+        if (!expect(declaration.value.starts_with("var("),
+                    "`border: var(--all)` defers `" + declaration.property + "`")) {
             return false;
         }
     }

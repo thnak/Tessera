@@ -5,6 +5,7 @@
 // subject here is resolving an id against the component's declared cells and the record table,
 // not the formatting emission.
 
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "value_ops.hpp"
 
 #include <cstddef>
@@ -26,7 +27,7 @@ std::optional<TextValueType> text_value_type(std::string_view ir_type) {
     if (ir_type == "int") {
         return TextValueType::Int;
     }
-    if (ir_type == "float" || ir_type == "length") {
+    if (ir::is_floating_type(ir_type) || ir_type == "length") {
         return TextValueType::Float;
     }
     if (ir_type == "string" || ir_type == "color") {

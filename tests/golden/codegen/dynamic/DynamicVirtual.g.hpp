@@ -72,7 +72,7 @@ namespace dvirt {
       // prop `columns`.
       int prop_columns_ = {};
       // prop `columnWidth`.
-      double prop_columnWidth_ = {};
+      float prop_columnWidth_ = {};
     private:
       // useState `items`.
       std::vector<std::string> state_items_ = {"row-0", "row-1", "row-2", "row-3", "row-4", "row-5", "row-6", "row-7", "row-8", "row-9"};
@@ -225,7 +225,7 @@ namespace dvirt {
       [[nodiscard]] const std::string& orientation() const { return prop_orientation_; }
       [[nodiscard]] const int& overscan() const { return prop_overscan_; }
       [[nodiscard]] const int& columns() const { return prop_columns_; }
-      [[nodiscard]] const double& columnWidth() const { return prop_columnWidth_; }
+      [[nodiscard]] const float& columnWidth() const { return prop_columnWidth_; }
       [[nodiscard]] const std::vector<std::string>& items() const { return state_items_; }
     };
     template <class Self>

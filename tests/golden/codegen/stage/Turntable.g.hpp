@@ -58,7 +58,7 @@ namespace demo {
       std::string prop_title_ = {};
     private:
       // useState `speed`.
-      double state_speed_ = 0.4;
+      float state_speed_ = 0.4F;
       // useState `lift`.
       int state_lift_ = 1;
       // ADR-126: `<Stage>` node::2. The scene is built by stage::build_stage from the element tree below.
@@ -103,7 +103,7 @@ namespace demo {
       void attach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void detach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void schedule_update();
-      void set_speed(double value);
+      void set_speed(float value);
       void set_lift(int value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
@@ -115,7 +115,7 @@ namespace demo {
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
       [[nodiscard]] const std::string& title() const { return prop_title_; }
-      [[nodiscard]] const double& speed() const { return state_speed_; }
+      [[nodiscard]] const float& speed() const { return state_speed_; }
       [[nodiscard]] const int& lift() const { return state_lift_; }
       // ADR-126: the scene of `<Stage>` node::2. Step its frame expressions with stage_frames_0().step(...).
       [[nodiscard]] const tessera::stage::StageScene& stage_scene_0() const { return stage_0_scene_; }
@@ -339,7 +339,7 @@ namespace demo {
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void TurntableBase<Self>::set_speed(double value) {
+    inline void TurntableBase<Self>::set_speed(float value) {
       using namespace Turntable_detail;
       if (state_speed_ == value) {
         return;
@@ -370,7 +370,7 @@ namespace demo {
     inline void TurntableBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Turntable_detail;
       (void)event;
-      state_speed_ = (state_speed_ + 0.1);
+      state_speed_ = static_cast<float>((state_speed_ + 0.1));
       dirty_.set(kBit_state_speed_);
       schedule_update();
     }

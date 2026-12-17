@@ -7,6 +7,7 @@
 #include "expression_lowering_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "tessera/compiler/jsx/hook_manifest.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
@@ -36,7 +37,7 @@ ir::ExprPtr default_literal(const jsx::HookParam& field) {
         expr->literal = field.default_text == "true";
         return expr;
     }
-    if (field.ir == "number" || field.ir == "int" || field.ir == "float") {
+    if (field.ir == "number" || field.ir == "int" || ir::is_floating_type(field.ir)) {
         expr->kind = ir::ExprKind::Literal;
         expr->literal = std::stod(field.default_text);
         return expr;
@@ -204,7 +205,7 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
         // type, only `int` and `float`, and a `number` output failed IR validation at its first
         // real use (`useElementSize`, #1527).
         if (type == "number") {
-            type = "float";
+            type = "double";
         }
         behavior.outputs.push_back(ir::BehaviorOutput{info->outputs[output_index], type});
     }

@@ -363,6 +363,61 @@ bool degenerate_repeat_is_one_colour() {
     return ok;
 }
 
+// `calc(<percentage> +/- <length>)` stop positions (#1881): the ring/arc recipe of the Instrument
+// mock. The px part resolves against the line length at paint time, the percentage part comes from
+// the side table.
+bool calc_positions() {
+    const auto ring = parse_gradient(
+        "radial-gradient(circle, transparent calc(100% - 5px), #000 calc(100% - 4.5px))");
+    bool ok = expect(ring && ring->radial.stop_count == 2 && ring->radial.positions.pending() &&
+                         ring->radial.positions.mixed_id != 0,
+                     "a calc() stop position is accepted and waits for the box");
+    if (ok) {
+        GradientValue value = *ring;
+        resolve_stop_positions(value.radial.stops.data(), value.radial.stop_count,
+                               value.radial.positions, 100.0F);
+        ok = expect(near(value.radial.stops[0].offset, 0.95F) &&
+                        near(value.radial.stops[1].offset, 0.955F),
+                    "100% - 5px on a 100px ray is 0.95, 100% - 4.5px is 0.955") &&
+             expect(value.radial.positions.mixed_id == 0 && !value.radial.positions.pending(),
+                    "resolving clears the side-table reference");
+        GradientValue wide = *ring;
+        resolve_stop_positions(wide.radial.stops.data(), wide.radial.stop_count,
+                               wide.radial.positions, 200.0F);
+        ok = ok && expect(near(wide.radial.stops[0].offset, 0.975F),
+                          "the same value resolves again against a longer ray");
+    }
+    const auto sum = parse_gradient("linear-gradient(red calc(10px + 50%), blue)");
+    ok = expect(sum && sum->linear.positions.pending(), "a length first and a sum are accepted") &&
+         ok;
+    if (sum) {
+        GradientValue value = *sum;
+        resolve_stop_positions(value.linear.stops.data(), value.linear.stop_count,
+                               value.linear.positions, 200.0F);
+        ok = expect(near(value.linear.stops[0].offset, 0.55F), "10px + 50% on 200px is 0.55") && ok;
+    }
+    // The same text parses to the same pooled entry, so equal values compare equal.
+    const auto again = parse_gradient(
+        "radial-gradient(circle, transparent calc(100% - 5px), #000 calc(100% - 4.5px))");
+    ok = expect(ring && again && ring->radial.positions == again->radial.positions,
+                "equal calc stops share one side-table entry") &&
+         ok;
+    // Forms outside the supported grammar stay invalid rather than painting a guess.
+    ok = expect(!parse_gradient("linear-gradient(red calc(50% * 2), blue)"),
+                "a product is rejected") &&
+         ok;
+    ok = expect(!parse_gradient("linear-gradient(red calc(10px + 20px), blue)"),
+                "two lengths are rejected") &&
+         ok;
+    ok = expect(!parse_gradient("conic-gradient(red calc(100% - 5px), blue)"),
+                "a conic stop takes no calc()") &&
+         ok;
+    // A plain gradient carries no side-table reference.
+    const auto plain = parse_gradient("linear-gradient(red 10px, blue)");
+    return expect(plain && plain->linear.positions.mixed_id == 0, "no calc, no side-table entry") &&
+           ok;
+}
+
 } // namespace
 
 int main() {
@@ -373,6 +428,7 @@ int main() {
     ok = resolves_against_the_line() && ok;
     ok = paints_resolved_positions() && ok;
     ok = degenerate_repeat_is_one_colour() && ok;
+    ok = calc_positions() && ok;
     if (ok) {
         tessera::testing::out() << "gradient_stop_positions: ok\n";
     }

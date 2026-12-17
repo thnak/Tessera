@@ -134,6 +134,13 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
         if ((type == "float" || type == "length") && value->as_int() != nullptr) {
             *value = eval::Value::of_float(value->number());
         }
+        // A `float` cell is 32 bit: its initial rounds and every later store does (#1887 slice 3b).
+        if (type == "float") {
+            if (const double* number = value->as_float()) {
+                *value = eval::Value::of_float(eval::Evaluator::round_to_binary32(*number));
+            }
+            evaluator.mark_binary32(id);
+        }
         scope[id] = std::move(*value);
         return true;
     };

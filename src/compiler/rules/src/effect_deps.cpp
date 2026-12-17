@@ -47,8 +47,8 @@ bool is_observable_field(const Context& ctx, const std::string& name) {
     for (const ObservableInfo& info : ctx.out.observables) {
         if (info.name == base->name) {
             return !(info.type == "string" || info.type == "int" || info.type == "float" ||
-                     info.type == "bool" || info.type.starts_with("list<") ||
-                     info.type.starts_with("optional<"));
+                     info.type == "double" || info.type == "bool" ||
+                     info.type.starts_with("list<") || info.type.starts_with("optional<"));
         }
     }
     return false;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "record_cost.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -52,7 +53,7 @@ Measure measure_type(std::string_view type, std::span<const ir::RecordType> tabl
     if (type == "int") {
         return {4, 4, 1};
     }
-    if (type == "float" || type == "length" || type == "node_ref") {
+    if (ir::is_floating_type(type) || type == "length" || type == "node_ref") {
         return {8, 8, 1};
     }
     if (type == "string" || type == "color") {

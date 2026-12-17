@@ -33,6 +33,7 @@ add_library(tessera_codegen STATIC
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
+    src/emit_event_payloads.cpp
     src/emit_event_adapters.cpp
     src/emit_handler_captures.cpp
     src/emit_call_prop.cpp
@@ -44,6 +45,8 @@ add_library(tessera_codegen STATIC
     src/emit_mixed_concat.cpp
     src/emit_expr_tail.cpp
     src/emit_expr_actions.cpp
+    src/emit_expr_calls.cpp
+    src/emit_record_set.cpp
     src/emit_control.cpp
     src/emit_list_concat.cpp
     # Issue #1625: `list.sort(...)`, split from emit_expr.cpp at the 500-line hard limit.
@@ -98,6 +101,7 @@ add_library(tessera_codegen STATIC
     src/emit_image_load.cpp
     src/form_binding.cpp
     src/emit_header.cpp
+    src/emit_header_members.cpp
     src/emit_focus.cpp
     src/emit_item_captures.cpp
     src/emit_item_props.cpp
@@ -182,6 +186,7 @@ target_link_libraries(tessera_codegen_project PUBLIC
 
 add_library(tessera_codegen_driver STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_run.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
@@ -963,6 +968,12 @@ if (TESSERA_BUILD_TESTS)
         TEST codegen_generate
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_tests.cpp
         LIBS tessera_codegen Threads::Threads)
+
+    # #1887 slice 4: `%` on int operands in generated C++ and its rejections.
+    tessera_add_test_executable(codegen_modulo_tests
+        TEST codegen_modulo
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_modulo_tests.cpp
+        LIBS tessera_codegen)
 
     # ADR-085 slice 6: typed inline style setters through the injected style resolver, including
     # generation-time rejection of unknown properties and invalid literals with source location.

@@ -5,6 +5,7 @@
 // service; this turns them into the IR `resources[]` entry and the `deferred_value` behavior.
 
 #include "hook_lowering_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 
 #include <algorithm>
@@ -21,7 +22,7 @@ namespace {
 // declaration types as a literal union (an enum-like value). A plain `string` has no fixed size
 // in V1's allocation-free update, so it is rejected (pending-ui-v1.md section 6, decision 5).
 bool deferrable(const jsx::Statement& declaration, const std::string& ir_type) {
-    if (ir_type == "bool" || ir_type == "int" || ir_type == "float") {
+    if (ir_type == "bool" || ir_type == "int" || ir::is_floating_type(ir_type)) {
         return true;
     }
     if (ir_type != "string" || !declaration.init || declaration.init->type_args.size() != 1 ||
@@ -78,7 +79,9 @@ std::string key_part_type(const HookState& state, const LoweredHooks& out, const
 
 // A key part supplies a parameter when the types are equal, or an int supplies a float.
 bool key_type_fits(const std::string& supplied, const std::string& declared) {
-    return supplied.empty() || supplied == declared || (supplied == "int" && declared == "float");
+    return supplied.empty() || supplied == declared ||
+           (supplied == "int" && ir::is_floating_type(declared)) ||
+           (ir::is_floating_type(supplied) && ir::is_floating_type(declared));
 }
 
 // pending-ui-v1.md section 3.1: the key parts must have the types of the method's parameters. The
@@ -128,7 +131,7 @@ std::string_view data_base_type(std::string_view type) {
 // `.data` read validating but ungenerated, as before.
 std::string resolved_data_type(const HookLoweringContext& context, const std::string& declared) {
     const std::string_view base = data_base_type(declared);
-    if (base == "int" || base == "float" || base == "bool" || base == "string") {
+    if (base == "int" || ir::is_floating_type(base) || base == "bool" || base == "string") {
         return declared;
     }
     if (context.records != nullptr) {
@@ -235,7 +238,8 @@ void lower_deferred_value_hook(HookState& state, std::size_t index, LoweredHooks
             enum_like = std::find(context.enum_like_props->begin(), context.enum_like_props->end(),
                                   info->source_state) != context.enum_like_props->end();
         }
-        if (source_type != "bool" && source_type != "int" && source_type != "float" && !enum_like) {
+        if (source_type != "bool" && source_type != "int" && !ir::is_floating_type(source_type) &&
+            !enum_like) {
             fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                       "`useDeferredValue` holds a bool, number or enum-like (string literal "
                       "union) prop; `" +

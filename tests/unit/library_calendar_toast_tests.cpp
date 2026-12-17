@@ -77,7 +77,7 @@ int main() {
     }
     if (const ir::Component* toast = find_component(*result, "Toast")) {
         check(has_prop(*toast, "open", "bool"), "Toast open is a bool");
-        check(has_prop(*toast, "duration", "float"), "Toast duration is seconds as a float");
+        check(has_prop(*toast, "duration", "double"), "Toast duration is seconds as a double");
     }
 
     ir::IrModule module;

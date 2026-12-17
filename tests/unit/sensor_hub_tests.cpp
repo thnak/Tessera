@@ -387,14 +387,14 @@ void builtin_manifest_registers_the_scalar_set() {
            "start/stop/request_fix are registered");
     const auto* start = service->find_method("start");
     expect(start != nullptr && start->params.size() == 2 && start->params[0].type == "string" &&
-               start->params[1].type == "float",
-           "start(kind: string, rate_hz: float)");
+               start->params[1].type == "double",
+           "start(kind: string, rate_hz: double)");
     expect(service->find_observable("latitude") != nullptr &&
-               service->find_observable("latitude")->type == "float" &&
-               service->find_observable("longitude")->type == "float" &&
-               service->find_observable("accuracy")->type == "float" &&
-               service->find_observable("heading")->type == "float" &&
-               service->find_observable("speed")->type == "float" &&
+               service->find_observable("latitude")->type == "double" &&
+               service->find_observable("longitude")->type == "double" &&
+               service->find_observable("accuracy")->type == "double" &&
+               service->find_observable("heading")->type == "double" &&
+               service->find_observable("speed")->type == "double" &&
                service->find_observable("has_fix") != nullptr &&
                service->find_observable("error") != nullptr &&
                service->find_observable("dropped_total") != nullptr &&

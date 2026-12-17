@@ -156,6 +156,27 @@ defers nothing today and is not reported: only a conditional branch can be built
 there is the commitment broken. `mount="eager"` on the branch is the author's explicit opt-out and
 is never reported.
 
+### 3.5 Numeric codes (issue #1887)
+
+The generated C++ follows C++ promotion and conversion, which a TypeScript author does not see, so the
+compiler warns at the TSX level. All are warnings: they never stop a build and never change the generated C++.
+The pass (`lowering::numeric_warnings(module)`, run by the CLI after lowering, like section 3.2) types an
+operand with `ir::numeric_expr_type` (the usual arithmetic conversions on the table of `numeric_types.hpp`:
+`int8_t`/`int16_t`/`uint8_t`/`uint16_t` promote to `int`, floating beats integer, mixed signedness goes to
+the unsigned type when it is at least as wide). An operand whose type is not known (a string, an unresolved
+reference, a call the inference does not know) never produces a warning. An explicit conversion
+`int32_t(x)`, `double(x)`, `float(x)`, `toInt(x)` has exactly that type, which is how a narrowing is silenced.
+The span is the nearest one the IR keeps: the handler for an action, the element for a prop or text expression.
+
+| Code | Meaning |
+|---|---|
+| `TESSERA_NUM_SIGN_MIX` | an arithmetic or comparison operator with one signed and one unsigned operand whose conversion makes the signed one unsigned (`int + uint32_t`, `int < uint32_t`). A non-negative integer literal is not a mix; `int64_t` with `uint32_t` is not (it holds every value) |
+| `TESSERA_NUM_NARROWING` | a value stored into a `useState` setter or a component prop of a narrower or integer type: `double` to `float`, floating to an integer, `int64_t` to `int`, `int` to `int8_t`. A literal alone is checked by its range, and a literal beside a `float` operand takes the float. Same-width sign changes are not reported |
+| `TESSERA_NUM_UNSIGNED_WRAP` | `-` whose C++ type is unsigned (`uint32_t - uint32_t`, `u - 1`): below 0 it wraps. `uint8_t - uint8_t` promotes to `int` and is silent |
+| `TESSERA_NUM_FLOAT_EQUALITY` | `===`/`!==` between two floating values; the suggestion is a tolerance |
+| `TESSERA_NUM_FLOAT_INT_COMPARE` | `===`/`!==` between a floating value and an integer. Ordering comparisons (`<`) of a float with an int are not reported |
+| `TESSERA_NUM_FLOAT_INDEX` | a floating value as the index of `list[i]`; the suggestion is `toInt` or `floor` |
+
 ## 4. Bounded text
 A document never grows with the input through its messages. The guarantee is the front end's, not a
 second limit applied here: `jsx::DiagnosticSink` truncates every `message`, `suggestion` and related

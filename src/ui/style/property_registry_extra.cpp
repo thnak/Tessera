@@ -44,6 +44,10 @@ void PropertyRegistry::register_extension_properties() {
         {"font-variant-ligatures", "font-variant-numeric", "font-variant-caps",
          "font-variant-east-asian", "font-variant-position", "font-variant-alternates"},
         ShorthandKind::Pair};
+    // `font` expands to the five longhands it names (property_font.cpp, issue #1883).
+    shorthands_["font"] =
+        ShorthandInfo{{"font-style", "font-weight", "font-size", "line-height", "font-family"},
+                      ShorthandKind::Pair};
     // `container` expands to `container-name` and `container-type` (property_container.cpp).
     shorthands_["container"] =
         ShorthandInfo{{"container-name", "container-type"}, ShorthandKind::Pair};
@@ -61,6 +65,13 @@ void PropertyRegistry::register_extension_properties() {
         border_longhands.emplace_back(name);
     }
     shorthands_["border"] = ShorthandInfo{std::move(border_longhands), ShorthandKind::BorderSide};
+    // The four physical per-side shorthands (#1882) expand through the same BorderSide path as
+    // `border-inline-start`: width, style and colour of one side.
+    for (const char* side : {"top", "right", "bottom", "left"}) {
+        const std::string base = std::string("border-") + side;
+        shorthands_[base] = ShorthandInfo{{base + "-width", base + "-style", base + "-color"},
+                                          ShorthandKind::BorderSide};
+    }
 }
 
 std::vector<std::string_view> PropertyRegistry::shorthand_names() const {

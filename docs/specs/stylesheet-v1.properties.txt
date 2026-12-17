@@ -43,6 +43,10 @@ shorthand margin box-model
 shorthand padding box-model
 shorthand overflow box-model
 shorthand border box-model
+shorthand border-top box-model
+shorthand border-right box-model
+shorthand border-bottom box-model
+shorthand border-left box-model
 
 # Scrolling: the four runtime/style inputs of the scroll controller.
 longhand scroll-behavior scrolling
@@ -217,6 +221,7 @@ longhand content generated-content
 longhand counter-reset generated-content
 longhand counter-increment generated-content
 longhand counter-set generated-content
+shorthand font typography
 shorthand font-variant typography
 shorthand text-decoration typography
 shorthand container responsive
@@ -288,6 +293,9 @@ longhand border-inline-end-color layout-direction
 shorthand margin-inline layout-direction
 shorthand padding-inline layout-direction
 shorthand inset-inline layout-direction
+shorthand inset-block layout-direction
+shorthand inset-block-start layout-direction
+shorthand inset-block-end layout-direction
 shorthand border-inline-width layout-direction
 shorthand border-inline-style layout-direction
 shorthand border-inline-color layout-direction
