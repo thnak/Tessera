@@ -151,6 +151,7 @@ void replay_paint_ops(const std::vector<PaintOp>& ops,
             vector.raster_height = draw.raster_height;
             vector.scale = draw.scale;
             vector.tint = draw.tint;
+            decode_vector_overrides(draw.aux.vector, vector);
             sink.draw_vector(vector);
             break;
         }
@@ -163,9 +164,9 @@ void replay_paint_ops(const std::vector<PaintOp>& ops,
             image.raster_height = draw.raster_height;
             image.scale = draw.scale;
             image.tint = draw.tint;
-            image.decode_original = draw.decode_original;
-            image.fit = draw.fit;
-            image.position = draw.position;
+            image.decode_original = draw.aux.image.decode_original;
+            image.fit = draw.aux.image.fit;
+            image.position = draw.aux.image.position;
             sink.draw_image(image);
             break;
         }

@@ -11,6 +11,7 @@
 #include "tessera/ui/paint/path_draw.hpp"
 #include "tessera/ui/paint/shape_clip_draw.hpp"
 #include "tessera/ui/paint/texture_draw.hpp"
+#include "tessera/ui/paint/vector_draw.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
@@ -59,21 +60,8 @@ struct RoundedClip {
     }
 };
 
-// One resolved vector-asset draw emitted by the paint pass. Coordinates are absolute device pixels:
-// `rect` is the node's content box (border box inset by padding) and the whole document is mapped
-// into it. `asset` is a borrowed embedded-asset name (valid for the duration of draw_vector).
-//
-// Raster sizing: extents are device pixels (both 0 = rect x sink scale; one axis derives the
-// other from the document aspect); `scale` > 0 overrides the sink scale; explicit size wins.
-// `tint` multiplies sampled colors (alpha includes node + payload opacity).
-struct VectorDraw {
-    rhi::Rect rect;
-    std::string_view asset;
-    std::uint32_t raster_width = 0;
-    std::uint32_t raster_height = 0;
-    float scale = 0.0f;
-    rhi::Color tint{1.0f, 1.0f, 1.0f, 1.0f};
-};
+// One resolved vector-asset draw emitted by the paint pass, defined in vector_draw.hpp and
+// re-exposed here.
 
 // One resolved raster-image draw (D12), defined in image_draw.hpp and re-exposed here.
 

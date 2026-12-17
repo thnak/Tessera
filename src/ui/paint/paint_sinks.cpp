@@ -13,6 +13,7 @@
 #include "tessera/ui/assets/asset_svg.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
+#include "tessera/ui/paint/vector_paint_override.hpp"
 #include "tessera/ui/paint/vector_raster.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_renderer.hpp"
@@ -23,6 +24,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <vector>
 
 namespace tessera::ui::paint {
@@ -212,13 +214,25 @@ void Batched2DSink::draw_vector(const VectorDraw& draw) {
         return;
     }
 
-    // One texture per (document content, raster scale).
-    const rendering::path::SvgDocumentKey document_key =
-        rendering::path::make_svg_document_key(as_u8(asset->bytes));
-    const rendering::path::SvgTextureKey texture_key = rendering::path::make_svg_texture_key(
-        document_key.content_hash, 0, decoded, request->scale_milli);
-    const auto texture =
-        rendering::path::acquire_svg_texture(*vector_.textures, texture_key, decoded);
+    // One texture per (document content, raster scale). CSS paint overrides (issue #1883 slice 6)
+    // derive a document with the overridden shape paint and fold the override identity into the
+    // key, so distinct overrides never alias each other or the un-overridden document. With no
+    // overrides the decoded document and key are exactly the pre-existing path.
+    std::expected<rendering::path::CachedPathTexture, rendering::path::PathTextureError> texture;
+    if (!has_vector_paint_overrides(draw)) {
+        const rendering::path::SvgDocumentKey document_key =
+            rendering::path::make_svg_document_key(as_u8(asset->bytes));
+        const rendering::path::SvgTextureKey texture_key = rendering::path::make_svg_texture_key(
+            document_key.content_hash, 0, decoded, request->scale_milli);
+        texture = rendering::path::acquire_svg_texture(*vector_.textures, texture_key, decoded);
+    } else {
+        const rendering::path::SvgDocumentKey document_key =
+            rendering::path::make_svg_document_key(as_u8(asset->bytes));
+        const rendering::path::SvgDocument derived = apply_vector_paint_overrides(decoded, draw);
+        const rendering::path::SvgTextureKey texture_key = make_vector_override_texture_key(
+            document_key.content_hash, draw, derived, request->scale_milli);
+        texture = rendering::path::acquire_svg_texture(*vector_.textures, texture_key, derived);
+    }
     if (!texture.has_value()) {
         ++vector_stats_.failed_assets;
         renderer_->note_layer_degraded();

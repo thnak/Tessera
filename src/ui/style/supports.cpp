@@ -20,6 +20,7 @@
 #include "tessera/ui/style/list_style.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/svg_paint_values.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/style/transform.hpp"
 #include "text_flow_values.hpp"
@@ -115,6 +116,10 @@ bool value_supported(std::string_view property, std::string_view value) {
     }
     if (is_ui_misc_property(property)) {
         return ui_misc_value_valid(property, normalized);
+    }
+    // SVG paint for `Path` (issue #1883 slice 6): as strict as the declaration validator.
+    if (is_svg_paint_property(property)) {
+        return svg_paint_value_valid(property, normalized);
     }
     if (property == "box-sizing") {
         return keyword_in(normalized, {"content-box", "border-box"});

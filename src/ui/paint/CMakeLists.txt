@@ -93,6 +93,29 @@ if (TESSERA_BUILD_TESTS)
         tessera_rhi_null)
     add_test(NAME paint_vector_sink COMMAND paint_vector_sink_tests)
 
+    # CSS SVG paint on Path nodes (issue #1883 slice 6): stylesheet -> VectorDraw, cache replay,
+    # Batched2DSink override shape derivation/texture key and the no-override byte-identical path.
+    add_executable(paint_vector_css_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/paint_vector_css_tests.cpp)
+    target_include_directories(paint_vector_css_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(paint_vector_css_tests PRIVATE
+        tessera_paint
+        tessera_rhi_null)
+    add_test(NAME paint_vector_css COMMAND paint_vector_css_tests)
+
+    # Batched2DSink CSS SVG paint overrides (issue #1883 slice 6), split from paint_vector_css_tests
+    # at the file-size budget: override-derived shape paint, override-distinct texture keys and the
+    # no-override byte-identical legacy key regression.
+    add_executable(paint_vector_override_sink_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/paint_vector_override_sink_tests.cpp)
+    target_include_directories(paint_vector_override_sink_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(paint_vector_override_sink_tests PRIVATE
+        tessera_paint
+        tessera_rhi_null)
+    add_test(NAME paint_vector_override_sink COMMAND paint_vector_override_sink_tests)
+
     # Foreign path draws (issue #1723): the Batched2DSink texture-cache contract, the recorder
     # round-trip and the clipped forward. Null RHI + fake device; Vulkan-free.
     add_executable(paint_path_sink_tests

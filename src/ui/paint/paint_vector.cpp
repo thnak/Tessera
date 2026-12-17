@@ -3,13 +3,122 @@
 // PaintData vector payload emission. The node's background/borders are already painted and the
 // active overflow/scroll clip is pushed when this runs (same placement as text runs), so a vector
 // asset is clipped and damage-replayed exactly like glyphs. Geometry, content box and tint come
-// from paint_content.hpp (shared with the image payload); all GPU work is the sink's job.
+// from paint_content.hpp (shared with the image payload); all GPU work is the sink's job. CSS
+// `fill`/`stroke`/`stroke-width`/`stroke-linecap` overrides (issue #1883 slice 6) ride the draw to
+// the sink, which applies them to the decoded shape paint.
 
 #include "paint_content.hpp"
+#include "paint_typed.hpp"
 #include "paint_vector.hpp"
+#include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/svg_paint_values.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <optional>
+#include <string>
+#include <string_view>
 
 namespace tessera::ui::paint::detail {
+namespace {
+
+using rendering::path::Rgba8;
+using tessera::detail::lower;
+using tessera::detail::trim;
+
+Rgba8 to_rgba8(const style::ColorRgba& color) {
+    const auto byte = [](float channel) {
+        return static_cast<std::uint8_t>(std::clamp(channel, 0.0f, 1.0f) * 255.0f + 0.5f);
+    };
+    return Rgba8{byte(color.r), byte(color.g), byte(color.b), byte(color.a)};
+}
+
+Rgba8 to_rgba8(const rhi::Color& color) {
+    return to_rgba8(style::ColorRgba{color.r, color.g, color.b, color.a});
+}
+
+struct PaintValue {
+    VectorPaintOverride state = VectorPaintOverride::absent;
+    Rgba8 color{};
+};
+
+// Tri-state `fill`/`stroke`: absent keeps the SVG paint, none clears it, a colour replaces it.
+// `currentColor` resolves against the node's `color`, which the caller passes already converted.
+PaintValue read_paint(const style::ComputedStyle& style, style::PropertyId id, const char* name,
+                      const Rgba8 current) {
+    if (const auto typed = style.typed_color(id)) {
+        return PaintValue{VectorPaintOverride::color, to_rgba8(*typed)};
+    }
+    const std::string_view keyword = style.typed_keyword(id);
+    if (!keyword.empty()) {
+        if (keyword == "none") {
+            return PaintValue{VectorPaintOverride::none, {}};
+        }
+        if (keyword == "currentcolor") {
+            return PaintValue{VectorPaintOverride::color, current};
+        }
+    }
+    const style::StyleValue raw = style.find_normalized(name);
+    if (raw == nullptr) {
+        return PaintValue{};
+    }
+    const std::string token = lower(trim(*raw));
+    if (token.empty()) {
+        return PaintValue{};
+    }
+    if (token == "none") {
+        return PaintValue{VectorPaintOverride::none, {}};
+    }
+    if (token == "currentcolor") {
+        return PaintValue{VectorPaintOverride::color, current};
+    }
+    const style::ColorParseResult parsed = style::parse_color(*raw);
+    if (parsed.ok) {
+        return PaintValue{VectorPaintOverride::color, to_rgba8(parsed.color)};
+    }
+    return PaintValue{};
+}
+
+std::optional<float> read_stroke_width(const style::ComputedStyle& style) {
+    if (const auto typed = typed_px_length(style, style::PropertyId::StrokeWidth)) {
+        return *typed;
+    }
+    const style::StyleValue raw = style.find_normalized("stroke-width");
+    if (raw == nullptr) {
+        return std::nullopt;
+    }
+    return style::parse_stroke_width(*raw);
+}
+
+std::optional<rendering::path::LineCap> read_stroke_cap(const style::ComputedStyle& style) {
+    const auto map = [](style::SvgStrokeLineCap cap) {
+        switch (cap) {
+        case style::SvgStrokeLineCap::butt:
+            return rendering::path::LineCap::butt;
+        case style::SvgStrokeLineCap::round:
+            return rendering::path::LineCap::round;
+        case style::SvgStrokeLineCap::square:
+            return rendering::path::LineCap::square;
+        }
+        return rendering::path::LineCap::butt;
+    };
+    const std::string_view keyword = style.typed_keyword(style::PropertyId::StrokeLinecap);
+    if (!keyword.empty()) {
+        if (const auto parsed = style::parse_stroke_linecap(keyword)) {
+            return map(*parsed);
+        }
+    }
+    if (const style::StyleValue raw = style.find_normalized("stroke-linecap"); raw != nullptr) {
+        if (const auto parsed = style::parse_stroke_linecap(*raw)) {
+            return map(*parsed);
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
 
 void paint_vector_content(const Node& node, const style::ComputedStyle& style,
                           const rhi::Rect& border_box, float opacity, PaintSink& sink,
@@ -29,8 +138,21 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
     if (!rect.has_value()) {
         return;
     }
+    const Rgba8 node_color = to_rgba8(current_color(style));
+    const PaintValue fill = read_paint(style, style::PropertyId::Fill, "fill", node_color);
+    const PaintValue stroke = read_paint(style, style::PropertyId::Stroke, "stroke", node_color);
+    const std::optional<float> stroke_width = read_stroke_width(style);
+    const std::optional<rendering::path::LineCap> stroke_cap = read_stroke_cap(style);
+
+    const bool color_override =
+        fill.state == VectorPaintOverride::color || stroke.state == VectorPaintOverride::color;
+    // A Path with `fill="currentColor"` paints a white document tinted by the node's colour
+    // (`tint_current_color`). A CSS colour override must stay exact, so the node colour is baked
+    // into the untouched white channel by the sink and the quad tint becomes plain opacity.
+    const bool bake_current_color =
+        !payload.tint.has_value() && payload.tint_current_color && color_override;
     std::optional<rhi::Color> payload_tint = payload.tint;
-    if (!payload_tint.has_value() && payload.tint_current_color) {
+    if (!payload_tint.has_value() && payload.tint_current_color && !bake_current_color) {
         payload_tint = current_color(style);
     }
     const std::optional<rhi::Color> tint = content_tint(payload_tint, payload.opacity, opacity);
@@ -45,6 +167,15 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
     draw.raster_height = payload.raster_height;
     draw.scale = payload.scale;
     draw.tint = *tint;
+    draw.fill = fill.state;
+    draw.fill_color = fill.color;
+    draw.stroke = stroke.state;
+    draw.stroke_color = stroke.color;
+    draw.stroke_width = stroke_width;
+    draw.stroke_cap = stroke_cap;
+    if (bake_current_color) {
+        draw.current_color = node_color;
+    }
     sink.draw_vector(draw);
     ++stats.vectors;
 }

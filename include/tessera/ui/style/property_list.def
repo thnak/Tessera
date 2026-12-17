@@ -120,6 +120,9 @@ TESSERA_STYLE_PROPERTY(Cursor, "cursor", "auto", true)
 TESSERA_STYLE_PROPERTY(Direction, "direction", "ltr", true)
 TESSERA_STYLE_PROPERTY(Display, "display", "inline", false)
 TESSERA_STYLE_PROPERTY(FieldSizing, "field-sizing", "fixed", false)
+// SVG paint for `Path` (`PaintKind::Vector`, issue #1883 slice 6). Inherited with an empty initial
+// so a Path without a rule keeps the paint baked into its SVG document.
+TESSERA_STYLE_PROPERTY(Fill, "fill", "", true)
 // `none` or a list of blur() and drop-shadow() applied to an isolated layer (issue #617).
 TESSERA_STYLE_PROPERTY(Filter, "filter", "none", false)
 TESSERA_STYLE_PROPERTY(FlexBasis, "flex-basis", "auto", false)
@@ -255,6 +258,11 @@ TESSERA_STYLE_PROPERTY(ScrollSnapType, "scroll-snap-type", "none", false)
 TESSERA_STYLE_PROPERTY(ScrollbarColor, "scrollbar-color", "auto", true)
 TESSERA_STYLE_PROPERTY(ScrollbarGutter, "scrollbar-gutter", "auto", false)
 TESSERA_STYLE_PROPERTY(ScrollbarWidth, "scrollbar-width", "auto", false)
+// SVG paint for `Path` (issue #1883 slice 6): `stroke` is a color, none or currentColor;
+// `stroke-width` a non-negative px length or bare number; `stroke-linecap` butt/round/square.
+TESSERA_STYLE_PROPERTY(Stroke, "stroke", "", true)
+TESSERA_STYLE_PROPERTY(StrokeLinecap, "stroke-linecap", "", true)
+TESSERA_STYLE_PROPERTY(StrokeWidth, "stroke-width", "", true)
 TESSERA_STYLE_PROPERTY(TableLayout, "table-layout", "auto", false)
 TESSERA_STYLE_PROPERTY(TextAlign, "text-align", "start", true)
 // `auto` leaves the last line at `text-align`; an explicit value moves it (no justify in V1).

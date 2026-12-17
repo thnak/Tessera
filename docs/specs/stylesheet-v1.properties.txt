@@ -119,6 +119,11 @@ longhand background-image paint
 longhand background-position paint
 longhand background-repeat paint
 longhand background-size paint
+# SVG paint on `Path` nodes (issue #1883 slice 6).
+longhand fill paint
+longhand stroke paint
+longhand stroke-width paint
+longhand stroke-linecap paint
 longhand mask-image paint
 longhand mask-size paint
 longhand mask-position paint

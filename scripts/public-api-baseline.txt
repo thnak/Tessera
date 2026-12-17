@@ -5447,8 +5447,10 @@ header include/tessera/ui/paint/paint_hook_mux.hpp
 class include/tessera/ui/paint/paint_hook_mux.hpp tessera::ui::paint::PaintHookMux
 
 header include/tessera/ui/paint/paint_ops.hpp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawAssetAuxOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawAssetOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawBackdropOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawImageAuxOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawPathOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawTextOp
 struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::FillBoxShadowOp
@@ -5488,7 +5490,6 @@ struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::RadialBand
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::RadialGradientDraw
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::RoundedClip
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::TextDraw
-struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::VectorDraw
 alias include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::rhi
 function include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::band_edge
 function include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::sample_gradient_stops
@@ -5559,6 +5560,23 @@ struct include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLa
 header include/tessera/ui/paint/texture_draw.hpp
 class include/tessera/ui/paint/texture_draw.hpp tessera::rendering::rhi::Texture
 struct include/tessera/ui/paint/texture_draw.hpp tessera::ui::paint::TextureDraw
+
+header include/tessera/ui/paint/vector_draw.hpp
+struct include/tessera/ui/paint/vector_draw.hpp tessera::ui::paint::VectorDraw
+struct include/tessera/ui/paint/vector_draw.hpp tessera::ui::paint::VectorPaintOverrideData
+enum include/tessera/ui/paint/vector_draw.hpp tessera::ui::paint::VectorPaintOverride
+alias include/tessera/ui/paint/vector_draw.hpp tessera::ui::paint::rhi
+function include/tessera/ui/paint/vector_draw.hpp tessera::ui::paint::decode_vector_overrides
+function include/tessera/ui/paint/vector_draw.hpp tessera::ui::paint::encode_vector_overrides
+
+header include/tessera/ui/paint/vector_paint_override.hpp
+alias include/tessera/ui/paint/vector_paint_override.hpp tessera::ui::paint::path
+function include/tessera/ui/paint/vector_paint_override.hpp tessera::ui::paint::apply_vector_paint_overrides
+function include/tessera/ui/paint/vector_paint_override.hpp tessera::ui::paint::bake_current_color
+function include/tessera/ui/paint/vector_paint_override.hpp tessera::ui::paint::has_vector_paint_overrides
+function include/tessera/ui/paint/vector_paint_override.hpp tessera::ui::paint::make_vector_override_texture_key
+function include/tessera/ui/paint/vector_paint_override.hpp tessera::ui::paint::multiply_alpha
+function include/tessera/ui/paint/vector_paint_override.hpp tessera::ui::paint::vector_paint_override_hash
 
 header include/tessera/ui/paint/vector_raster.hpp
 struct include/tessera/ui/paint/vector_raster.hpp tessera::ui::paint::ContentRasterRequest
@@ -6438,6 +6456,27 @@ struct include/tessera/ui/style/keyframes.hpp tessera::ui::style::KeyframeStep
 struct include/tessera/ui/style/keyframes.hpp tessera::ui::style::KeyframesParseResult
 function include/tessera/ui/style/keyframes.hpp tessera::ui::style::parse_keyframes
 
+header include/tessera/ui/style/layer_geometry.hpp
+struct include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerLength
+struct include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerPosition
+struct include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerPositionAxis
+struct include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerRepeat
+struct include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerSize
+struct include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerValueList
+enum include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerRepeatKind
+alias include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerPositionList
+alias include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerRepeatList
+alias include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::LayerSizeList
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::is_initial_layer_position
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::is_initial_layer_repeat
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::is_initial_layer_size
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::parse_layer_position
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::parse_layer_position_list
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::parse_layer_repeat
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::parse_layer_repeat_list
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::parse_layer_size
+function include/tessera/ui/style/layer_geometry.hpp tessera::ui::style::parse_layer_size_list
+
 header include/tessera/ui/style/layout_digest.hpp
 function include/tessera/ui/style/layout_digest.hpp tessera::ui::style::is_layout_property
 function include/tessera/ui/style/layout_digest.hpp tessera::ui::style::layout_digest
@@ -6453,16 +6492,16 @@ function include/tessera/ui/style/list_style.hpp tessera::ui::style::parse_list_
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::parse_list_style_type
 
 header include/tessera/ui/style/mask_layers.hpp
-struct include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskLength
-struct include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskPosition
-struct include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskPositionAxis
-struct include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskRepeat
-struct include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskSize
-struct include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskValueList
 enum include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskBox
 enum include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskComposite
 enum include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskMode
-enum include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskRepeatKind
+alias include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskLength
+alias include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskPosition
+alias include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskPositionAxis
+alias include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskRepeat
+alias include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskRepeatKind
+alias include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskSize
+alias include/tessera/ui/style/mask_layers.hpp tessera::ui::style::MaskValueList
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_clip
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_clip_list
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_composite
@@ -6715,6 +6754,15 @@ struct include/tessera/ui/style/supports.hpp tessera::ui::style::SupportsParseRe
 enum include/tessera/ui/style/supports.hpp tessera::ui::style::SupportsKind
 function include/tessera/ui/style/supports.hpp tessera::ui::style::evaluate_supports
 function include/tessera/ui/style/supports.hpp tessera::ui::style::parse_supports_condition
+
+header include/tessera/ui/style/svg_paint_values.hpp
+enum include/tessera/ui/style/svg_paint_values.hpp tessera::ui::style::SvgStrokeLineCap
+function include/tessera/ui/style/svg_paint_values.hpp tessera::ui::style::is_svg_paint_color
+function include/tessera/ui/style/svg_paint_values.hpp tessera::ui::style::is_svg_paint_property
+function include/tessera/ui/style/svg_paint_values.hpp tessera::ui::style::parse_stroke_linecap
+function include/tessera/ui/style/svg_paint_values.hpp tessera::ui::style::parse_stroke_width
+function include/tessera/ui/style/svg_paint_values.hpp tessera::ui::style::svg_paint_value_message
+function include/tessera/ui/style/svg_paint_values.hpp tessera::ui::style::svg_paint_value_valid
 
 header include/tessera/ui/style/symbol.hpp
 class include/tessera/ui/style/symbol.hpp tessera::ui::style::SymbolTable

@@ -15,6 +15,7 @@
 #include "tessera/ui/assets/asset_svg.hpp"
 #include "tessera/ui/paint/gradient_fill.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
+#include "tessera/ui/paint/vector_paint_override.hpp"
 #include "tessera/ui/paint/vector_raster.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
 #include "tessera/ui/text/text_shaper.hpp"
@@ -221,11 +222,20 @@ public:
                                              request->raster_width, request->raster_height,
                                              static_cast<std::uint32_t>(row_bytes)};
         const float scale = static_cast<float>(request->scale_milli) / 1000.0f;
+        // CSS paint overrides (issue #1883 slice 6) derive the shape paint exactly like the GPU
+        // sink; the un-overridden path rasterizes the decoded document untouched.
+        const std::optional<rendering::path::SvgDocument> derived =
+            ui::paint::has_vector_paint_overrides(draw)
+                ? std::optional<rendering::path::SvgDocument>(
+                      ui::paint::apply_vector_paint_overrides(decoded, draw))
+                : std::nullopt;
+        const std::span<const rendering::path::PathShape> document_shapes =
+            derived.has_value() ? std::span<const rendering::path::PathShape>(derived->shapes)
+                                : std::span<const rendering::path::PathShape>(decoded.shapes);
         const std::vector<rendering::path::PathShape> scaled =
-            rendering::path::scale_path_shapes(decoded.shapes, scale);
+            rendering::path::scale_path_shapes(document_shapes, scale);
         const std::span<const rendering::path::PathShape> to_rasterize =
-            scaled.empty() ? std::span<const rendering::path::PathShape>(decoded.shapes)
-                           : std::span<const rendering::path::PathShape>(scaled);
+            scaled.empty() ? document_shapes : std::span<const rendering::path::PathShape>(scaled);
         const auto raster_start = std::chrono::steady_clock::now();
         const bool rasterized = vector_.rasterizer->rasterize(to_rasterize, target).has_value();
         raster_time_ += std::chrono::steady_clock::now() - raster_start;

@@ -6,6 +6,7 @@
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/paint/texture_draw.hpp"
+#include "tessera/ui/paint/vector_draw.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -91,17 +92,37 @@ struct DrawTextOp {
     std::string text; // the run's UTF-8 bytes
 };
 
+// Image-only fields of DrawAssetOp; the vector alternative lives in the same union slot so the op
+// stays inside its 112-byte budget.
+struct DrawImageAuxOp {
+    bool decode_original = false;
+    ImageFit fit = ImageFit::Contain; // images only
+    ObjectPosition position;          // images only
+};
+
+struct DrawAssetAuxOp {
+    union {
+        DrawImageAuxOp image;
+        VectorPaintOverrideData vector;
+    };
+    DrawAssetAuxOp()
+        : image{} {}
+    explicit DrawAssetAuxOp(const DrawImageAuxOp& value)
+        : image(value) {}
+    explicit DrawAssetAuxOp(const VectorPaintOverrideData& value)
+        : vector(value) {}
+};
+
 // DrawVector and DrawImage share one shape: both carry a borrowed asset name, an optional raster
-// size, a scale hint and a tint. `decode_original` is meaningful for an image only.
+// size, a scale hint and a tint. `aux` selects the image position/fit fields or the vector CSS
+// paint overrides (issue #1883 slice 6) by the op kind; `asset` is owned by the record.
 struct DrawAssetOp {
     rhi::Rect rect;
     rhi::Color tint;
     std::uint32_t raster_width = 0;
     std::uint32_t raster_height = 0;
     float scale = 0.0f;
-    bool decode_original = false;
-    ImageFit fit = ImageFit::Contain; // images only
-    ObjectPosition position;          // images only
+    DrawAssetAuxOp aux;
     std::string asset;
 };
 

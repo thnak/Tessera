@@ -16,6 +16,7 @@
 #include "tessera/ui/style/list_style.hpp"
 #include "tessera/ui/style/mask_layers.hpp"
 #include "tessera/ui/style/property_value_validation.hpp"
+#include "tessera/ui/style/svg_paint_values.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/style/transform.hpp"
 #include "text_flow_values.hpp"
@@ -215,6 +216,17 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
             "font-variant-alternates takes normal or stylistic(), swash(), ornaments(), "
             "annotation(), styleset(), character-variant() and historical-forms, each at most "
             "once (docs/design/text.md section 3.1); the declaration is ignored"});
+        return false;
+    }
+    // SVG paint for `Path` (issue #1883 slice 6): the shared grammar in svg_paint_values.cpp.
+    // A `var()` reference is substituted after this check; judge the resolved text then.
+    if (is_svg_paint_property(property)) {
+        if (detail::has_substitution_function(value) ||
+            svg_paint_value_valid(property, declaration.value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), svg_paint_value_message(property)});
         return false;
     }
     if (property.starts_with("font-variant-")) {

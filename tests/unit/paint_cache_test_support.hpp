@@ -23,6 +23,7 @@
 
 namespace paint_cache_test {
 
+using tessera::rendering::path::Rgba8;
 using tessera::rendering::rhi::Color;
 using tessera::rendering::rhi::Mat3;
 using tessera::rendering::rhi::Rect;
@@ -52,6 +53,7 @@ using tessera::ui::paint::StyleProvider;
 using tessera::ui::paint::TextDraw;
 using tessera::ui::paint::TextureDraw;
 using tessera::ui::paint::VectorDraw;
+using tessera::ui::paint::VectorPaintOverride;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::text::FontMetrics;
 using tessera::ui::text::TextConstraints;
@@ -138,10 +140,24 @@ struct Call {
     std::uint32_t raster_height = 0;
     float scale = 0.0f;
     bool decode_original = false;
+    VectorPaintOverride vector_fill = VectorPaintOverride::absent;
+    Rgba8 vector_fill_color{};
+    VectorPaintOverride vector_stroke = VectorPaintOverride::absent;
+    Rgba8 vector_stroke_color{};
+    bool vector_has_stroke_width = false;
+    float vector_stroke_width = 0.0f;
+    bool vector_has_stroke_cap = false;
+    std::uint8_t vector_stroke_cap = 0;
+    bool vector_has_current_color = false;
+    Rgba8 vector_current_color{};
 };
 
 inline bool same_rect(const Rect& lhs, const Rect& rhs) {
     return lhs.x == rhs.x && lhs.y == rhs.y && lhs.width == rhs.width && lhs.height == rhs.height;
+}
+
+inline bool same_rgba(const Rgba8& lhs, const Rgba8& rhs) {
+    return lhs.r == rhs.r && lhs.g == rhs.g && lhs.b == rhs.b && lhs.a == rhs.a;
 }
 
 inline bool same_color(const Color& lhs, const Color& rhs) {
@@ -186,7 +202,16 @@ inline bool same_call(const Call& lhs, const Call& rhs) {
            lhs.font_size == rhs.font_size && lhs.font_weight == rhs.font_weight &&
            lhs.baseline == rhs.baseline && lhs.raster_width == rhs.raster_width &&
            lhs.raster_height == rhs.raster_height && lhs.scale == rhs.scale &&
-           lhs.decode_original == rhs.decode_original;
+           lhs.decode_original == rhs.decode_original && lhs.vector_fill == rhs.vector_fill &&
+           same_rgba(lhs.vector_fill_color, rhs.vector_fill_color) &&
+           lhs.vector_stroke == rhs.vector_stroke &&
+           same_rgba(lhs.vector_stroke_color, rhs.vector_stroke_color) &&
+           lhs.vector_has_stroke_width == rhs.vector_has_stroke_width &&
+           lhs.vector_stroke_width == rhs.vector_stroke_width &&
+           lhs.vector_has_stroke_cap == rhs.vector_has_stroke_cap &&
+           lhs.vector_stroke_cap == rhs.vector_stroke_cap &&
+           lhs.vector_has_current_color == rhs.vector_has_current_color &&
+           same_rgba(lhs.vector_current_color, rhs.vector_current_color);
 }
 
 inline bool same_calls(const std::vector<Call>& lhs, const std::vector<Call>& rhs) {
@@ -283,6 +308,22 @@ public:
         call.raster_width = draw.raster_width;
         call.raster_height = draw.raster_height;
         call.scale = draw.scale;
+        call.vector_fill = draw.fill;
+        call.vector_fill_color = draw.fill_color;
+        call.vector_stroke = draw.stroke;
+        call.vector_stroke_color = draw.stroke_color;
+        call.vector_has_stroke_width = draw.stroke_width.has_value();
+        if (draw.stroke_width.has_value()) {
+            call.vector_stroke_width = *draw.stroke_width;
+        }
+        call.vector_has_stroke_cap = draw.stroke_cap.has_value();
+        if (draw.stroke_cap.has_value()) {
+            call.vector_stroke_cap = static_cast<std::uint8_t>(*draw.stroke_cap);
+        }
+        call.vector_has_current_color = draw.current_color.has_value();
+        if (draw.current_color.has_value()) {
+            call.vector_current_color = *draw.current_color;
+        }
         calls.push_back(std::move(call));
     }
 
@@ -357,7 +398,11 @@ inline void build_rich_scene(Node& root, CountingStyles& styles) {
     vector.vector_mut().tint = rgba8(255, 255, 255);
     vector_owner->set_paint_data(std::move(vector));
     root.add_child(std::move(vector_owner));
-    styles.set(3, styled({{"background-color", "#00ff00"}}));
+    styles.set(3, styled({{"background-color", "#00ff00"},
+                          {"fill", "#3366cc"},
+                          {"stroke", "#ffffff"},
+                          {"stroke-width", "2"},
+                          {"stroke-linecap", "round"}}));
 
     auto clip_owner = std::make_unique<Node>(4);
     clip_owner->set_bounds({10.0f, 70.0f, 200.0f, 80.0f});

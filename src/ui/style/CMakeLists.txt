@@ -137,6 +137,7 @@ add_library(tessera_style STATIC
     scroll_snap_style.cpp
     scroll_snap_values.cpp
     outline_values.cpp
+    svg_paint_values.cpp
     property_all.cpp
     property_outline.cpp
     ui_misc_values.cpp

@@ -477,8 +477,7 @@ bundle, `SvgDocumentCache`, `PathTextureCache`, device scale, texture format mat
 color space). One texture per (document, content, raster scale); N nodes sharing an asset cost one
 decode and one upload. Missing, malformed, unsupported and ThorVG-OFF cases are documented silent
 no-ops counted in `VectorPaintStats` - paint never crashes because an asset is absent - and
-`ClippedPaintSink` replays vector draws per damage region exactly like glyphs. Full contract,
-lifetime rules and measurements: [`thorvg-spike/10-paint-integration.md`](thorvg-spike/10-paint-integration.md).
+`ClippedPaintSink` replays vector draws per damage region exactly like glyphs. CSS `fill`, `stroke`, `stroke-width` and `stroke-linecap` on a `Path` node override the decoded shape paint through `VectorDraw` (`vector_paint_override.hpp`): overrides apply to a derived document under an override-distinct texture key, and a `fill="currentColor"` Path bakes the node colour when a CSS colour override is present (issue #1883 slice 6). Full contract, lifetime rules and measurements: [`thorvg-spike/10-paint-integration.md`](thorvg-spike/10-paint-integration.md).
 
 ### 10.2 Text decoration: caret and selection (task-58)
 

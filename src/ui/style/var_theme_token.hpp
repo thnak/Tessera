@@ -35,7 +35,7 @@ inline std::optional<std::string> single_var_reference(std::string_view value) {
 // The same classification the typed parser uses (`parse_typed_value` converts colours only on a
 // colour property): a colour token feeding a non-colour property stays raw rather than mis-typed.
 inline bool is_color_property_name(std::string_view property) {
-    return property == "color" ||
+    return property == "color" || property == "fill" || property == "stroke" ||
            (property.size() > 6 && property.substr(property.size() - 6) == "-color");
 }
 

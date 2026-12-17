@@ -2,7 +2,9 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/supports.hpp"
 
 #include <string>
 #include <string_view>
@@ -15,6 +17,7 @@ using tessera::ui::style::compile_stylesheet;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::style::Declaration;
 using tessera::ui::style::PropertyExpansionResult;
+using tessera::ui::style::PropertyId;
 using tessera::ui::style::PropertyRegistry;
 using tessera::ui::style::StyleDiagnosticKind;
 using tessera::ui::style::StyleNode;
@@ -347,6 +350,123 @@ int main() {
                         "aspect-ratio value accepted")) {
                 return 40;
             }
+        }
+    }
+
+    // SVG paint properties (issue #1883 slice 6): inherited, empty initial values, closed grammars
+    // shared by the validator and @supports, and the cascade/inheritance/currentColor/none paths.
+    {
+        for (const char* name : {"fill", "stroke", "stroke-width", "stroke-linecap"}) {
+            const auto* info = registry.find(name);
+            if (!expect(info != nullptr && info->initial.empty() && info->inherited,
+                        "SVG paint property info") ||
+                !expect(registry.supported(name), "SVG paint property supported")) {
+                return 41;
+            }
+        }
+        for (const char* value :
+             {"red", "#0a0b0c", "rgb(1, 2, 3)", "none", "currentColor", "inherit", "var(--ink)"}) {
+            for (const char* property : {"fill", "stroke"}) {
+                result = registry.expand(Declaration{property, value, false, 0});
+                if (!expect(result.diagnostics.empty() && decl_is(result, property, value),
+                            "SVG paint color accepted")) {
+                    return 42;
+                }
+            }
+        }
+        result = registry.expand(Declaration{"fill", "bogus", false, 6});
+        if (!expect(result.declarations.empty() && result.diagnostics.size() == 1 &&
+                        result.diagnostics[0].kind == StyleDiagnosticKind::UnsupportedValue &&
+                        result.diagnostics[0].offset == 6,
+                    "invalid SVG paint value is diagnosed and dropped")) {
+            return 43;
+        }
+        for (const char* value : {"0", "2", "2.5px", "+3px"}) {
+            result = registry.expand(Declaration{"stroke-width", value, false, 0});
+            if (!expect(result.diagnostics.empty() && decl_is(result, "stroke-width", value),
+                        "stroke-width value accepted")) {
+                return 44;
+            }
+        }
+        for (const char* value : {"-1", "-1px", "1em", "50%", "auto", "calc(1px + 2px)", "2 / 3"}) {
+            result = registry.expand(Declaration{"stroke-width", value, false, 3});
+            if (!expect(result.declarations.empty() && result.diagnostics.size() == 1 &&
+                            result.diagnostics[0].kind == StyleDiagnosticKind::UnsupportedValue &&
+                            result.diagnostics[0].offset == 3,
+                        "invalid stroke-width is diagnosed and dropped")) {
+                return 45;
+            }
+        }
+        for (const char* value : {"butt", "round", "square", "Round"}) {
+            result = registry.expand(Declaration{"stroke-linecap", value, false, 0});
+            if (!expect(result.diagnostics.empty() && decl_is(result, "stroke-linecap", value),
+                        "stroke-linecap keyword accepted")) {
+                return 46;
+            }
+        }
+        result = registry.expand(Declaration{"stroke-linecap", "flat", false, 0});
+        if (!expect(result.declarations.empty() && result.diagnostics.size() == 1 &&
+                        result.diagnostics[0].kind == StyleDiagnosticKind::UnsupportedValue,
+                    "invalid stroke-linecap is diagnosed and dropped")) {
+            return 47;
+        }
+
+        const auto supports = [&registry](std::string_view text) {
+            const auto parsed = tessera::ui::style::parse_supports_condition(text);
+            return parsed.ok && tessera::ui::style::evaluate_supports(parsed.condition, registry);
+        };
+        if (!expect(supports("(fill: red)") && supports("(stroke: none)") &&
+                        supports("(stroke-width: 2px)") && supports("(stroke-linecap: round)"),
+                    "@supports answers true for the SVG paint defaults") ||
+            !expect(!supports("(fill: bogus)") && !supports("(stroke-linecap: flat)") &&
+                        !supports("(stroke-width: 2em)"),
+                    "@supports is as strict as the validator")) {
+            return 48;
+        }
+
+        StyleNode parent;
+        parent.set_tag("view");
+        parent.set_classes({"parent"});
+        StyleNode child;
+        child.set_tag("path");
+        child.set_classes({"child"});
+        child.parent = &parent;
+        parent.children().push_back(&child);
+        StyleNode var_node;
+        var_node.set_tag("view");
+        var_node.set_classes({"var"});
+        const auto sheet = compile_stylesheet(
+            ".parent { color: #102030; fill: #ff0000; stroke: none; stroke-width: 2; "
+            "stroke-linecap: round; }\n"
+            ".child { fill: currentColor; }\n"
+            ".var { --ink: #00ff00; fill: var(--ink); stroke: var(--ink); }\n");
+        const ComputedStyle parent_style = sheet.compute(parent, nullptr);
+        const ComputedStyle child_style = sheet.compute(child, &parent_style);
+        const ComputedStyle var_style = sheet.compute(var_node, nullptr);
+        const auto typed_fill = parent_style.typed_color(PropertyId::Fill);
+        const auto typed_width = parent_style.effective_typed(PropertyId::StrokeWidth);
+        if (!expect(value_is(parent_style, "fill", "#ff0000") &&
+                        value_is(parent_style, "stroke", "none") &&
+                        value_is(parent_style, "stroke-width", "2") &&
+                        value_is(parent_style, "stroke-linecap", "round") &&
+                        value_is(parent_style, "color", "#102030"),
+                    "SVG paint properties cascade") ||
+            !expect(typed_fill && typed_fill->r == 1.0f && typed_fill->g == 0.0f &&
+                        typed_fill->b == 0.0f &&
+                        parent_style.typed_keyword(PropertyId::StrokeLinecap) == "round" &&
+                        typed_width && typed_width->tag == tessera::ui::style::ValueTag::Number &&
+                        typed_width->as_float() == 2.0f,
+                    "SVG paint values have typed style forms") ||
+            !expect(value_is(child_style, "fill", "currentColor") &&
+                        value_is(child_style, "stroke", "none") &&
+                        value_is(child_style, "stroke-width", "2") &&
+                        value_is(child_style, "stroke-linecap", "round") &&
+                        value_is(child_style, "color", "#102030"),
+                    "SVG paint properties inherit and currentColor stays resolvable") ||
+            !expect(value_is(var_style, "fill", "#00ff00") &&
+                        value_is(var_style, "stroke", "#00ff00"),
+                    "var() resolves for fill and stroke")) {
+            return 49;
         }
     }
 

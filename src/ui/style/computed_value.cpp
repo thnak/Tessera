@@ -45,7 +45,8 @@ bool is_identifier(std::string_view text) {
 
 bool is_color_property(PropertyId property) {
     const std::string_view name = property_name(property);
-    return name == "color" || (name.size() > 6 && name.substr(name.size() - 6) == "-color");
+    return name == "color" || name == "fill" || name == "stroke" ||
+           (name.size() > 6 && name.substr(name.size() - 6) == "-color");
 }
 
 // True when a colour property value cannot be converted yet because it needs the element's
