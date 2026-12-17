@@ -134,10 +134,16 @@ bool integers() {
 }
 
 bool floats() {
-    bool ok = is_float(bin("/", lit(7), lit(2)), 3.5, "int / int is a float");
-    ok = is_float(bin("/", lit(1), lit(0)), kInf, "1 / 0 is Infinity") && ok;
-    ok = is_float(bin("/", lit(-1), lit(0)), -kInf, "-1 / 0 is -Infinity") && ok;
-    ok = is_float(bin("/", lit(0), lit(0)), kNan, "0 / 0 is NaN") && ok;
+    // `/` on a float operand is float division; on two ints it truncates toward zero (#1887 slice 5).
+    bool ok = is_float(bin("/", lit(7.0), lit(2)), 3.5, "float / int is a float");
+    ok = is_float(bin("/", lit(1.0), lit(0)), kInf, "1.0 / 0 is Infinity") && ok;
+    ok = is_float(bin("/", lit(-1.0), lit(0)), -kInf, "-1.0 / 0 is -Infinity") && ok;
+    ok = is_float(bin("/", lit(0.0), lit(0)), kNan, "0.0 / 0 is NaN") && ok;
+    ok = is_int(bin("/", lit(7), lit(2)), 3, "7 / 2 truncates to 3") && ok;
+    ok = is_int(bin("/", lit(-7), lit(2)), -3, "-7 / 2 truncates toward zero") && ok;
+    ok = is_int(bin("/", lit(7), lit(-2)), -3, "7 / -2 truncates toward zero") && ok;
+    ok = is_int(bin("/", lit(5), lit(0)), 0, "int / 0 is 0") && ok;
+    ok = is_int(bin("/", lit(kIntMin), lit(-1)), kIntMin, "INT_MIN / -1 wraps to INT_MIN") && ok;
     ok = is_float(bin("+", lit(1), lit(0.5)), 1.5, "int + float converts the int") && ok;
     ok = is_float(bin("*", lit(0.1), lit(3)), 0.1 * 3.0, "float arithmetic is binary64") && ok;
     ok = is_float(bin("%", lit(7.5), lit(2)), 1.5, "float % is fmod") && ok;
@@ -384,7 +390,7 @@ bool actions() {
                     bin("+", ir::make_ref("state::count"), ir::make_ref("step")), true});
     // A later action reads the earlier one's result, as the generated handler does.
     list.push_back({ir::ActionKind::Set, "state::ratio",
-                    bin("/", ir::make_ref("state::count"), lit(4)), true});
+                    bin("/", ir::make_ref("state::count"), lit(4.0)), true});
     list.push_back({ir::ActionKind::Set, "state::label",
                     [] {
                         std::vector<ir::TemplatePart> parts;

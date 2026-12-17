@@ -80,6 +80,28 @@ ExprEmission emit_remainder(const ir::Expr& expr, const ExprEmission& left, cons
                         {}};
 }
 
+// `int / int` (#1887 slice 5). A literal divisor other than 0 and -1 cannot trap or overflow, so it
+// is the plain operator; a literal zero is an error as in C++; anything else goes through a lambda
+// that evaluates each operand once and defines the two cases C++ leaves undefined.
+ExprEmission emit_int_division(const ir::Expr& expr, const ExprEmission& left,
+                               const ExprEmission& right) {
+    const ir::Expr& divisor = *expr.operands[1];
+    if (divisor.kind == ir::ExprKind::Literal) {
+        const auto* value = std::get_if<std::int64_t>(&divisor.literal);
+        if (value != nullptr && *value == 0) {
+            return fail("`/` by a literal zero");
+        }
+        if (value != nullptr && *value != -1) {
+            return ExprEmission{"(" + left.text + " / " + right.text + ")", {}};
+        }
+    }
+    return ExprEmission{
+        "([](int numerator, int denominator) { return denominator == 0 ? 0 : denominator == -1 ? "
+        "static_cast<int>(0U - static_cast<unsigned>(numerator)) : numerator / denominator; })(" +
+            left.text + ", " + right.text + ")",
+        {}};
+}
+
 } // namespace
 
 const LocalBinding* find_local(const LocalBindings& locals, std::string_view id) {
@@ -198,7 +220,13 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             return emit_remainder(expr, left, right, component, locals, records);
         }
         if (expr.op == "/") {
-            // IR `/` always yields float (ir-v1 section 4.1); C++ integer division would truncate.
+            // `int / int` is C++ integer division (#1887 slice 5): it truncates toward zero, a zero
+            // divisor gives 0 and INT_MIN / -1 wraps, as the evaluator does. Any other operand
+            // pair keeps the float division of ir-v1 section 4.1.
+            if (infer_type(*expr.operands[0], component, records, locals) == TextValueType::Int &&
+                infer_type(*expr.operands[1], component, records, locals) == TextValueType::Int) {
+                return emit_int_division(expr, left, right);
+            }
             return ExprEmission{"(static_cast<double>(" + left.text + ") / static_cast<double>(" +
                                     right.text + "))",
                                 {}};

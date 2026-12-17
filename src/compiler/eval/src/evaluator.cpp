@@ -54,7 +54,8 @@ std::expected<Value, EvalError> Evaluator::evaluate(const ir::Expr& expr, const 
 void Evaluator::report_modulo_zero(const ir::Expr& expr) {
     if (reported_.insert(&expr).second) {
         diagnostics_.push_back(
-            {"TESSERA_IR_INT_MODULO_ZERO", "`%` with a zero int divisor; the result is 0"});
+            {"TESSERA_IR_INT_MODULO_ZERO",
+             "`" + expr.op + "` with a zero int divisor; the result is 0"});
     }
 }
 

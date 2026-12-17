@@ -75,9 +75,17 @@ std::expected<Value, EvalError> integer_arithmetic(std::string_view op, std::int
         return Value::of_int(wrap(bits(a) * bits(b)));
     }
     // `%`: the sign of the left operand; x % 0 is 0 with a diagnostic; INT_MIN % -1 is 0.
+    // `/` on two ints (#1887 slice 5) truncates toward zero; x / 0 is 0 with the same diagnostic
+    // and INT_MIN / -1 wraps to INT_MIN, as the generated C++ does.
     if (b == 0) {
         modulo_zero = true;
         return Value::of_int(0);
+    }
+    if (op == "/") {
+        if (a == kIntMin && b == -1) {
+            return Value::of_int(kIntMin);
+        }
+        return Value::of_int(a / b);
     }
     if (a == kIntMin && b == -1) {
         return Value::of_int(0);
@@ -147,13 +155,10 @@ std::expected<Value, EvalError> apply_binary(std::string_view op, const Value& l
         return Value::of_bool(both_int ? compare(op, *a, *b)
                                        : compare(op, left.number(), right.number()));
     }
-    if (op == "+" || op == "-" || op == "*" || op == "%") {
+    if (op == "+" || op == "-" || op == "*" || op == "%" || op == "/") {
         if (both_int) {
             return integer_arithmetic(op, *a, *b, modulo_zero);
         }
-        return float_arithmetic(op, left.number(), right.number());
-    }
-    if (op == "/") {
         return float_arithmetic(op, left.number(), right.number());
     }
     return fail("TESSERA_IR_EVAL_OPERATOR", "unknown binary operator `" + std::string(op) + "`");
