@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_prop_values.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -23,7 +24,7 @@ bool literal_matches(std::string_view type, const ir::Expr& expr) {
     if (type == "int") {
         return std::holds_alternative<std::int64_t>(literal);
     }
-    if (type == "float" || type == "length") {
+    if (ir::is_floating_type(type) || type == "length") {
         return std::holds_alternative<std::int64_t>(literal) ||
                std::holds_alternative<double>(literal);
     }

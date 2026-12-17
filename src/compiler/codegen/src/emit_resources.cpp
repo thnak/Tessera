@@ -5,6 +5,7 @@
 #include "emit_resources.hpp"
 #include "emit_suspense.hpp"
 #include "tessera/compiler/ir/suspense_reads.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <set>
@@ -93,7 +94,7 @@ ExprEmission emit_resource_ref(const std::string& id, const ir::Component& compo
             if (resource.id != id.substr(0, dot) || resource.type.empty()) {
                 continue;
             }
-            const bool scalar = resource.type == "int" || resource.type == "float" ||
+            const bool scalar = resource.type == "int" || ir::is_floating_type(resource.type) ||
                                 resource.type == "bool" || resource.type == "string";
             if (!scalar) {
                 // A list, record or optional (issue #1525): the typed accessor returns it in
@@ -275,7 +276,7 @@ void emit_resource_declarations(CppWriter& writer, const ir::Component& componen
         writer.line("[[nodiscard]] tessera::ui::pending::ResourceState " + stem +
                     "_state() const noexcept;");
         writer.line("[[nodiscard]] const char* " + stem + "_status() const noexcept;");
-        const bool scalar = resource.type == "int" || resource.type == "float" ||
+        const bool scalar = resource.type == "int" || ir::is_floating_type(resource.type) ||
                             resource.type == "bool" || resource.type == "string";
         if (const std::optional<std::string> cpp =
                 scalar || resource.type.empty() ? std::nullopt : cpp_type(resource.type, records)) {

@@ -197,7 +197,7 @@ void FileIndexer::walk_type(const jsx::TypeNode* type) {
     }
     if (type->kind == jsx::TypeKind::Name && !type->text.empty()) {
         static constexpr std::string_view kBuiltins[] = {
-            "int", "float", "string", "bool", "color", "null", "void", "Array", "optional"};
+            "int", "float", "double", "string", "bool", "color", "null", "void", "Array", "optional"};
         Resolution resolution{{}, Unresolved::Unbound};
         if (const auto found = lookup_type(type->text)) {
             resolution = Resolution{out_.symbols[*found].id, {}};

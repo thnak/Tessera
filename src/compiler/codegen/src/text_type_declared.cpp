@@ -6,6 +6,7 @@
 // not the formatting emission.
 
 #include "value_ops.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -26,7 +27,7 @@ std::optional<TextValueType> text_value_type(std::string_view ir_type) {
     if (ir_type == "int") {
         return TextValueType::Int;
     }
-    if (ir_type == "float" || ir_type == "length") {
+    if (ir::is_floating_type(ir_type) || ir_type == "length") {
         return TextValueType::Float;
     }
     if (ir_type == "string" || ir_type == "color") {

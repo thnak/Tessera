@@ -21,7 +21,7 @@ std::string manifest_type_to_ts(std::string_view type) {
     if (type == "bool") {
         return "boolean";
     }
-    if (type == "int" || type == "float") {
+    if (type == "int" || type == "float" || type == "double") {
         return "number";
     }
     if (type == "string" || type == "color" || type == "length") {

@@ -92,7 +92,7 @@ void ComponentChecker::check_declarations() {
         // handler of this component, and a `default` case is at most one.
         if (!state.persist_key.empty()) {
             const bool scalar = state.type == "string" || state.type == "int" ||
-                                state.type == "float" || state.type == "bool";
+                                ir::is_floating_type(state.type) || state.type == "bool";
             if (!scalar || (!state.persist_json && state.type != "string")) {
                 context.report("TESSERA_IR_MALFORMED",
                                "persisted state " + state.id + " has type `" + state.type +

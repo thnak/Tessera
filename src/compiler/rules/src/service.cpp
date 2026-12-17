@@ -90,7 +90,7 @@ bool literal_mismatch(const Expr& argument, std::string_view type) {
         return type != "bool" && type != "boolean";
     case ExprKind::Number: {
         const bool integral = argument.text.find_first_of(".eE") == std::string::npos;
-        return !(type == "float" || (type == "int" && integral));
+        return !(type == "float" || type == "double" || (type == "int" && integral));
     }
     default:
         return false;

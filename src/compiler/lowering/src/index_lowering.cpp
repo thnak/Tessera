@@ -9,6 +9,7 @@
 #include "expression_lowering_internal.hpp"
 #include "tessera/compiler/ir/component.hpp"
 #include "tessera/compiler/ir/types.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -172,7 +173,7 @@ ir::ExprPtr zero_value(const ExpressionLoweringContext& context, std::string_vie
     if (type == "int") {
         return ir::make_literal(std::int64_t{0});
     }
-    if (type == "float" || type == "length") {
+    if (ir::is_floating_type(type) || type == "length") {
         return ir::make_literal(0.0);
     }
     if (type == "bool") {

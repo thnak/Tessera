@@ -3,6 +3,7 @@
 #include "codegen_internal.hpp"
 #include "emit_events.hpp"
 #include "emit_props.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <span>
 #include <string>
@@ -84,7 +85,7 @@ bool emit_call_prop(const ir::Action& action, const ir::Component& component,
             error = value.error;
             return false;
         }
-        argument = scalar == "float" ? "static_cast<float>(" + value.text + ")"
+        argument = ir::is_floating_type(scalar) ? "static_cast<float>(" + value.text + ")"
                                      : std::string(scalar) + "{" + value.text + "}";
     } else if (prop->type != "callback") {
         const ir::Expr* value = action.value.get();

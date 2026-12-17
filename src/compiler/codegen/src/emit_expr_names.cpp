@@ -167,7 +167,7 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     if (ir_type == "int") {
         return std::string("int");
     }
-    if (ir_type == "float") {
+    if (ir::is_floating_type(ir_type)) {
         return std::string("double");
     }
     // The other ISO numeric types (#1887): `double` and the `<cstdint>` names, spelled by the table.

@@ -12,6 +12,7 @@
 #include "form_prevent_default_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "node_lowering_internal.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <memory>
 #include <optional>
@@ -35,7 +36,7 @@ bool is_callback_param_type(std::string_view type) {
     // #1728): the same two parameter shapes an intrinsic element handler takes, so the parent's
     // arrow reads `e.x` exactly as it would on the element. The generated binding checks the
     // annotation against the callee prop's declared type.
-    return type == "int" || type == "float" || type == "bool" ||
+    return type == "int" || ir::is_floating_type(type) || type == "bool" ||
            schema::find_type_record(type) != nullptr;
 }
 

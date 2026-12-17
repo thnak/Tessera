@@ -10,6 +10,7 @@
 #include "tessera/compiler/jsx/hook_manifest.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -36,7 +37,7 @@ ir::ExprPtr default_literal(const jsx::HookParam& field) {
         expr->literal = field.default_text == "true";
         return expr;
     }
-    if (field.ir == "number" || field.ir == "int" || field.ir == "float") {
+    if (field.ir == "number" || field.ir == "int" || ir::is_floating_type(field.ir)) {
         expr->kind = ir::ExprKind::Literal;
         expr->literal = std::stod(field.default_text);
         return expr;

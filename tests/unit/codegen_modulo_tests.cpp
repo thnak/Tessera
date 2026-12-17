@@ -68,6 +68,21 @@ void test_minus_one_literal_uses_the_total_form() {
     check(has(text, "denominator == -1"), "INT_MIN % -1 never reaches the C++ operator");
 }
 
+// #1887 slice 3a: `double` is accepted wherever `float` is (a state cell, a record-free scalar read),
+// and generates the same C++ type.
+void test_double_state() {
+    ir::IrModule module = tessera::test::codegen_sample::make_sample_module();
+    module.components[0].state.push_back({"state::ratio", "ratio", "double", ir::make_literal(0.5)});
+    ir::Action set;
+    set.kind = ir::ActionKind::Set;
+    set.target = "state::ratio";
+    set.value = ir::make_literal(0.25);
+    module.components[0].handlers[0].actions.push_back(std::move(set));
+    const std::string text = generated_text(module);
+    check(has(text, "double state_ratio_ = 0.5;"), "a double state cell is a C++ double");
+    check(has(text, "state_ratio_ = 0.25"), "a double cell takes a numeric literal");
+}
+
 void test_rejections() {
     check(generated_text(module_with_count_expr(ir::make_binary(
               "%", ir::make_ref("state::count"), int_literal(0)))).empty(),
@@ -83,6 +98,7 @@ int main() {
     test_literal_divisor_is_a_plain_c_remainder();
     test_non_literal_divisor_is_total();
     test_minus_one_literal_uses_the_total_form();
+    test_double_state();
     test_rejections();
     return failures == 0 ? 0 : 1;
 }

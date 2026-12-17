@@ -8,6 +8,7 @@
 #include "record_internal.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -37,7 +38,7 @@ std::string_view list_element(std::string_view type) {
 // The element types whose literals the IR can express directly (docs/specs/ir-v1.md section 4).
 // Record element types need the type table (slice 4) and are rejected for a non-empty initial.
 bool printable_element_type(std::string_view type) {
-    return type == "bool" || type == "int" || type == "float" || type == "string" ||
+    return type == "bool" || type == "int" || ir::is_floating_type(type) || type == "string" ||
            type == "color" || type == "length";
 }
 
@@ -51,7 +52,7 @@ bool literal_matches_element(std::string_view type, const ir::Expr& value) {
     if (type == "int") {
         return std::holds_alternative<std::int64_t>(value.literal);
     }
-    if (type == "float" || type == "length") {
+    if (ir::is_floating_type(type) || type == "length") {
         return std::holds_alternative<double>(value.literal) ||
                std::holds_alternative<std::int64_t>(value.literal);
     }

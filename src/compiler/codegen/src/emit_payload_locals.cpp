@@ -8,6 +8,7 @@
 #include "codegen_internal.hpp"
 #include "emit_events.hpp"
 #include "emit_handler_captures.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <span>
 #include <string>
@@ -67,7 +68,7 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".error", param.name + ".error", "string"});
             continue;
         }
-        if ((param.type == "int" || param.type == "float" || param.type == "bool" ||
+        if ((param.type == "int" || ir::is_floating_type(param.type) || param.type == "bool" ||
              param.type == "string") &&
             !param.name.empty() && !handler_leaf_param(param.name)) {
             locals.push_back({param.name, param.name, param.type}); // a scalar callback payload

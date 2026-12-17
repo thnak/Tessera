@@ -47,7 +47,7 @@ bool scalar_literal_matches(const Expr& value, std::string_view type) {
         const auto* integer = std::get_if<std::int64_t>(&value.literal);
         return integer != nullptr && integer_literal_fits(*numeric, *integer);
     }
-    if (type == "float" || type == "length") {
+    if (ir::is_floating_type(type) || type == "length") {
         return std::holds_alternative<double>(value.literal) ||
                std::holds_alternative<std::int64_t>(value.literal);
     }

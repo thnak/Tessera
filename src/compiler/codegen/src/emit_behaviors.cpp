@@ -6,6 +6,7 @@
 #include "emit_behaviors.hpp"
 #include "emit_events.hpp"
 #include "emit_suspense.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -223,7 +224,7 @@ bool emit_behavior_accessors(CppWriter& writer, const ir::Component& component,
             const ir::BehaviorOutput& output = behavior.outputs[index];
             const bool is_bool = output.type == "bool";
             const bool is_number =
-                output.type == "number" || output.type == "float" || output.type == "int";
+                output.type == "number" || ir::is_floating_type(output.type) || output.type == "int";
             const std::string type = is_bool ? "bool" : is_number ? "double" : "std::string_view";
             const std::string zero = is_bool ? "false" : is_number ? "0.0" : "{}";
             const std::string kind = is_bool ? "Bool" : is_number ? "Number" : "String";

@@ -41,6 +41,11 @@ std::string_view suggest_numeric_type(std::string_view name);
 
 inline bool is_integral(const NumericType& type) { return type.kind != NumericKind::Floating; }
 
+// True for `float` and `double`: the two floating spellings. Until `float` becomes 32 bit (#1887
+// slice 3b) both are IEEE binary64 in the evaluator and `double` in generated C++, so a rule written
+// for "a floating IR type" holds for both. Prefer this to comparing with `"float"`.
+inline bool is_floating_type(std::string_view name) { return name == "float" || name == "double"; }
+
 // True when the integer literal `value` is representable in `type`: a range check for an integer
 // type (as C++ narrowing in a braced initializer would be), and always true for a floating type,
 // which takes an integer literal exactly up to its mantissa and is converted by the C++ compiler.

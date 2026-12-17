@@ -48,7 +48,7 @@ bool is_reverse_dns(std::string_view text) {
 }
 
 bool is_scalar(std::string_view type) {
-    return type == "bool" || type == "int" || type == "float" || type == "string" ||
+    return type == "bool" || type == "int" || type == "float" || type == "double" || type == "string" ||
            type == "color" || type == "length";
 }
 

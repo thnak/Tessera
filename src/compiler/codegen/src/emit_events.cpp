@@ -5,6 +5,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_handler_captures.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -192,7 +193,7 @@ std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params
         return out;
     }
     const auto scalar_type = [](const std::string& ir_type) -> std::string {
-        if (ir_type == "int" || ir_type == "float" || ir_type == "bool") {
+        if (ir_type == "int" || ir::is_floating_type(ir_type) || ir_type == "bool") {
             // A scalar callback handler (#1069): the caller's lambda passes the value itself.
             return ir_type;
         }

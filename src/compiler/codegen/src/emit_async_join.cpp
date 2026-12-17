@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_async_join.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <optional>
 #include <string>
@@ -10,7 +11,7 @@ namespace tessera::compiler::codegen::internal {
 
 std::string awaited_local(std::string_view ir_type, const std::string& name,
                           const std::string& value) {
-    if (ir_type == "int" || ir_type == "float") {
+    if (ir_type == "int" || ir::is_floating_type(ir_type)) {
         const std::optional<std::string> cpp = cpp_type(ir_type);
         if (cpp) {
             return "const " + *cpp + " " + name + " = static_cast<" + *cpp + ">(" + value + ");";

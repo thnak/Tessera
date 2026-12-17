@@ -16,6 +16,7 @@
 // so a prop change re-realizes the window on the next sync instead of requiring a codegen change.
 
 #include "emit_virtual.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <charconv>
 #include <cstdint>
@@ -102,7 +103,7 @@ std::optional<std::string> declared_type(const ir::Component& component, std::st
 }
 
 bool numeric_type(std::string_view type) {
-    return type == "int" || type == "float" || type == "length";
+    return type == "int" || ir::is_floating_type(type) || type == "length";
 }
 
 bool string_type(std::string_view type) {
