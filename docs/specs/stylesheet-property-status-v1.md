@@ -20,6 +20,12 @@ quietly lose its consumer.
 | **parsed only** | The registry accepts the property, the cascade computes it, `@supports` reports it, and it inherits or not as CSS says — but nothing reads the value, so setting it changes no pixel, box, hit test or accessible node. The reason column says why, and what would have to land for it to become **applied**. |
 | **removed** | Not in the registry. No property is in this state in V1; the value exists so a future removal has a recorded place. |
 
+Three legacy declarations are not registered at all and are accepted without a diagnostic
+(issue #1883): `-webkit-font-smoothing` and `-moz-osx-font-smoothing` (no effect on this rasterizer)
+and `clip` (the legacy half of the visually-hidden idiom; `position: absolute`, a 1px box and
+`overflow: hidden` already hide the box, which is exactly what `VisuallyHidden` ships). `@supports`
+answers true; there is no computed value.
+
 A `parsed only` property is not a bug by itself: several are correct CSS behaviour for a flex-only
 layout engine (`justify-items` is ignored on a flex container in CSS too). What would be a bug is a
 property that is *documented* as applied and is not, which is what the cross-check prevents.

@@ -203,6 +203,7 @@ const PropertyInfo* PropertyRegistry::find(std::string_view property) const {
 
 bool PropertyRegistry::supported(std::string_view property) const {
     return is_custom_property(property) || normalize_property(property) == "all" ||
+           registry_detail::is_ignored_legacy_property(normalize_property(property)) ||
            find(property) != nullptr || longhands(property) != nullptr;
 }
 
@@ -234,6 +235,9 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     // one computed value, so the two spellings cannot fight in the cascade.
     if (property == "-webkit-backdrop-filter") {
         property = "backdrop-filter";
+    }
+    if (registry_detail::is_ignored_legacy_property(property)) {
+        return result;
     }
     const std::string_view canonical = canonical_alias(property);
     if (canonical != property) {

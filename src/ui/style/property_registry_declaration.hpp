@@ -7,6 +7,7 @@
 #include "tessera/ui/style/property_id.hpp"
 
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace tessera::ui::style::registry_detail {
@@ -21,6 +22,16 @@ inline Declaration make_declaration(const Declaration& source, std::string prope
         result.typed = source.typed;
     }
     return result;
+}
+
+// Legacy declarations V1 accepts and ignores without a diagnostic (issue #1883): the font smoothing
+// hints have no effect on this renderer's rasterizer, and `clip: rect(...)` is the legacy half of
+// the visually-hidden idiom whose other half (`position: absolute`, a 1px box, `overflow: hidden`)
+// already hides the box; the VisuallyHidden component ships exactly that. Not registered, so there
+// is no computed value; `@supports` still answers true.
+inline bool is_ignored_legacy_property(std::string_view property) {
+    return property == "-webkit-font-smoothing" || property == "-moz-osx-font-smoothing" ||
+           property == "clip";
 }
 
 } // namespace tessera::ui::style::registry_detail

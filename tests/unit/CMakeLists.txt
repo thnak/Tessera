@@ -1580,6 +1580,11 @@ tessera_add_test_executable(style_deferred_shorthand_tests TEST style_deferred_s
     SOURCES style_deferred_shorthand_tests.cpp
     LIBS tessera_style)
 
+# Legacy declarations accepted and ignored without a diagnostic (#1883).
+tessera_add_test_executable(style_ignored_legacy_tests TEST style_ignored_legacy
+    SOURCES style_ignored_legacy_tests.cpp
+    LIBS tessera_style)
+
 # The `font` shorthand (#1883): expansion, rejected forms, and var() via the deferred path.
 tessera_add_test_executable(style_font_shorthand_tests TEST style_font_shorthand
     SOURCES style_font_shorthand_tests.cpp
