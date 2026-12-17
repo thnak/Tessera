@@ -312,3 +312,11 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
 - [x] CSS `@import` inlined at build time — [#1804](https://github.com/thnak/Tessera/issues/1804); `src/ui/style/css_import.cpp`, `tools/codegen/css_import_resolver.cpp`, `tests/unit/css_import_tests.cpp`.
 - [x] Attached stylesheets and scope proximity — [#1805](https://github.com/thnak/Tessera/issues/1805); `src/ui/style/scene_style_attach.cpp`, `scope_resolve.cpp`, `tests/unit/scene_style_attach_tests.cpp`.
 - [x] Isolation boundary, `:host`, `::slotted` — [#1806](https://github.com/thnak/Tessera/issues/1806); `src/ui/style/compiled_stylesheet_match.cpp`, `scene_style_attach.cpp`, `tests/unit/selector_match_tests.cpp`, `tests/unit/scene_style_attach_tests.cpp`.
+
+## Added 2026-12-17 (foundation gaps, Instrument mock)
+
+- [ ] `var()` in background/border/outline shorthands — [#1880](https://github.com/thnak/Tessera/issues/1880).
+- [ ] `calc()` in gradient stop positions — [#1881](https://github.com/thnak/Tessera/issues/1881).
+- [ ] Per-side border shorthands — [#1882](https://github.com/thnak/Tessera/issues/1882).
+- [ ] Remaining Instrument property gaps (inset-block, background-size/position, font shorthand, SVG paint, `var()` in drop-shadow) — [#1883](https://github.com/thnak/Tessera/issues/1883).
+- [ ] `capture_frame` advances CSS keyframe animations under `advance_seconds` — [#1744](https://github.com/thnak/Tessera/issues/1744).

@@ -183,3 +183,8 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 - [ ] View-transition compositor — [#1810](https://github.com/thnak/Tessera/issues/1810). Slice 1 done: capture/compose machinery (cross-fade, wipe, slide), budget/skip/interruption, idle after Finished, null-backend tests. Open: circle-reveal SDF mask, window-driver wiring, lavapipe goldens.
 - [ ] `SharedElement` and the `Navigator` default — [#1811](https://github.com/thnak/Tessera/issues/1811).
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).
+
+## Added 2026-12-17 (TSX subset foundations)
+
+- [ ] ISO C++ numeric types and a type table for `%` and arithmetic — [#1887](https://github.com/thnak/Tessera/issues/1887); land before other IR-changing front-end work.
+- [ ] TSX subset gaps from the Instrument mock — [#1884](https://github.com/thnak/Tessera/issues/1884); tracker [#1885](https://github.com/thnak/Tessera/issues/1885).

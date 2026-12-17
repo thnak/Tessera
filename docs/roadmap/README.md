@@ -36,3 +36,12 @@ open item is one shippable slice (behavior, tests, docs), acceptance after the d
 - **V1-M2, element transitions (ADR-139 (PR #1795)):**
   [#1808](https://github.com/thnak/Tessera/issues/1808), [#1809](https://github.com/thnak/Tessera/issues/1809),
   [#1810](https://github.com/thnak/Tessera/issues/1810), [#1811](https://github.com/thnak/Tessera/issues/1811).
+
+## Foundation gaps (owner, 2026-12-17)
+
+- **V1-M2, TSX subset:** [#1887](https://github.com/thnak/Tessera/issues/1887) numeric types first,
+  then [#1884](https://github.com/thnak/Tessera/issues/1884) (tracker
+  [#1885](https://github.com/thnak/Tessera/issues/1885)); land one at a time, they touch the IR.
+- **V1-M1, style and capture:** [#1880](https://github.com/thnak/Tessera/issues/1880),
+  [#1881](https://github.com/thnak/Tessera/issues/1881), [#1882](https://github.com/thnak/Tessera/issues/1882),
+  [#1883](https://github.com/thnak/Tessera/issues/1883), [#1744](https://github.com/thnak/Tessera/issues/1744).
