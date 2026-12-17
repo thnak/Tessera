@@ -11,14 +11,17 @@ namespace appfw_test {
 
 int run_context_tests();
 int run_runner_tests();
+int run_restart_tests();
 
 } // namespace appfw_test
 
 int main() {
     const int control_flow = appfw_test::run_context_tests();
     const int state_machine = appfw_test::run_runner_tests();
+    const int restart = appfw_test::run_restart_tests();
     (void)control_flow;
     (void)state_machine;
+    (void)restart;
 
     if (appfw_test::g_failures != 0) {
         tessera::testing::err() << "appfw_service: " << appfw_test::g_failures << " failure(s)\n";

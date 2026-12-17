@@ -873,12 +873,17 @@ class include/tessera/appfw/sensor_ring.hpp tessera::appfw::SensorSampleRing
 
 header include/tessera/appfw/service.hpp
 class include/tessera/appfw/service.hpp tessera::appfw::Service
+class include/tessera/appfw/service.hpp tessera::appfw::ServiceAvailability
 struct include/tessera/appfw/service.hpp tessera::appfw::ServiceRegistration
 struct include/tessera/appfw/service.hpp tessera::appfw::StartContext
 struct include/tessera/appfw/service.hpp tessera::appfw::StopContext
 enum include/tessera/appfw/service.hpp tessera::appfw::ServiceState
 enum include/tessera/appfw/service.hpp tessera::appfw::ServiceStatus
 function include/tessera/appfw/service.hpp tessera::appfw::service_state_name
+
+header include/tessera/appfw/service_availability.hpp
+class include/tessera/appfw/service_availability.hpp tessera::appfw::ServiceAvailability
+class include/tessera/appfw/service_availability.hpp tessera::appfw::ServiceHandle
 
 header include/tessera/appfw/service_context.hpp
 class include/tessera/appfw/service_context.hpp tessera::appfw::FrameScope
@@ -902,6 +907,9 @@ function include/tessera/appfw/service_id.hpp tessera::appfw::service_id
 function include/tessera/appfw/service_id.hpp tessera::appfw::service_type_tag
 constant include/tessera/appfw/service_id.hpp tessera::appfw::kServiceTypeTag
 
+header include/tessera/appfw/service_pressure_bridge.hpp
+class include/tessera/appfw/service_pressure_bridge.hpp tessera::appfw::ServiceUnloadBridge
+
 header include/tessera/appfw/service_requirements.hpp
 struct include/tessera/appfw/service_requirements.hpp tessera::appfw::RequiredService
 function include/tessera/appfw/service_requirements.hpp tessera::appfw::find_missing_services
@@ -909,6 +917,7 @@ function include/tessera/appfw/service_requirements.hpp tessera::appfw::report_m
 function include/tessera/appfw/service_requirements.hpp tessera::appfw::report_unresolved_services
 
 header include/tessera/appfw/service_runner.hpp
+class include/tessera/appfw/service_runner.hpp tessera::appfw::ResourceAdmission
 class include/tessera/appfw/service_runner.hpp tessera::appfw::ServiceRunner
 class include/tessera/appfw/service_runner.hpp tessera::runtime::CompletionQueue
 struct include/tessera/appfw/service_runner.hpp tessera::appfw::ServiceRunnerConfig

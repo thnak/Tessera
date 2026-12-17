@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "tessera/appfw/memory_admission.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/platform/capability_requirement.hpp"
@@ -14,8 +15,11 @@
 
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace tessera::appfw {
+
+class ServiceAvailability;
 
 // ADR-050 section 4.1 state diagram:
 //
@@ -142,6 +146,25 @@ struct ServiceRegistration {
     // registration with `CapabilityUnmet` when `platform_caps()` does not satisfy it. The default
     // requires nothing.
     platform::CapabilityRequirement capabilities{};
+    // Reclaim priority (heavy-memory-v1 section 7). P4 is the pressure-unload rung; declaring P4
+    // requires `restartable == true` and no other registered service depending on this one
+    // (ADR-138 section 9.2).
+    ReclaimPriority priority = ReclaimPriority::P1;
+    // Explicit opt-in to per-service lifecycle control (ADR-138 section 9.2): only a service with
+    // `required == false` and `restartable == true` may be stopped/restarted individually.
+    // `prepare()` refuses a restartable (or P4) service that another service depends on.
+    bool restartable = false;
+    // Optional availability cell the runner updates as this service starts/stops (Started ->
+    // available, every other state -> unavailable). The same cell may be passed to
+    // `ServiceContext::provide`/`attach_availability` so `useService` consumers see a stopped P4
+    // service as unavailable. Borrowed; must outlive the runner.
+    ServiceAvailability* availability = nullptr;
+    // Admission record used when `ServiceRunnerConfig::admission` is set: the runner admits this
+    // service before every start (initial and restart) and releases the admission at stop. An
+    // empty declaration (all three classes 0) skips admission. `admission_name` is borrowed and
+    // must outlive the runner; empty falls back to the decimal ServiceId.
+    std::string_view admission_name{};
+    MemoryDeclaration admission_declaration{};
 };
 
 } // namespace tessera::appfw

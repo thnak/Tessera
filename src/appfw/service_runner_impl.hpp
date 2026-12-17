@@ -8,7 +8,9 @@
 #pragma once
 
 #include "service_bridge.hpp"
+#include "tessera/appfw/memory_admission.hpp"
 #include "tessera/appfw/service.hpp"
+#include "tessera/appfw/service_availability.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/appfw/service_runner.hpp"
@@ -19,6 +21,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <string_view>
 #include <vector>
 
 namespace tessera::appfw {
@@ -30,11 +33,30 @@ struct RunnerState {
     static constexpr double kInfinite = 1.0e300;
     static constexpr std::size_t kNoSlot = static_cast<std::size_t>(-1);
 
+    // Which sequence currently owns `inflight`. StartSequence/StopSequence are the whole-runner
+    // sequences; the rest are the per-service operations of stop_service/restart_service.
+    enum class Operation : std::uint8_t {
+        None,
+        StartSequence,
+        StopSequence,
+        StopOne,
+        RestartStop,
+        RestartStart,
+    };
+
     struct Slot {
         std::uint64_t id = 0;
         Service* service = nullptr;
         ServiceState state = ServiceState::Registered;
         bool required = false;
+        bool restartable = false;
+        ReclaimPriority priority = ReclaimPriority::P1;
+        ServiceAvailability* availability = nullptr;
+        std::string_view admission_name{};
+        // Decimal ServiceId fallback for the admission name when the registration leaves it empty.
+        char admission_label[24] = {};
+        MemoryDeclaration admission_declaration{};
+        AdmissionToken admission_token;
         // Bumped on every start/stop attempt; a report with a stale generation is dropped.
         std::uint32_t generation = 0;
         double deadline = kInfinite;
@@ -57,6 +79,19 @@ struct RunnerState {
     bool begin_start();
     bool begin_stop();
     void tick();
+
+    // Per-service operations (service_runner_restart.cpp).
+    std::expected<void, ServiceError> stop_service(ServiceId id);
+    std::expected<void, ServiceError> restart_service(ServiceId id);
+    // Admits a slot under the configured ResourceAdmission when needed; false on refusal.
+    [[nodiscard]] bool ensure_admitted(std::size_t slot);
+    void release_admission(std::size_t slot) noexcept;
+    // Starts one service outside the ordered sequence (restart path). Returns true when a start
+    // attempt is in flight; an admission refusal or a rejected queue post records Failed and
+    // returns false.
+    bool start_single(std::size_t slot);
+    // Publishes the availability cell (if any) for `state`.
+    void publish_availability(std::size_t slot, ServiceState state) noexcept;
 
     // The sequence (service_runner_sequence.cpp).
     void advance_start();
@@ -103,6 +138,7 @@ struct RunnerState {
     // abandonment counters rather than papered over.
     std::vector<std::unique_ptr<detail::Bridge>> orphans;
     ServicePhase phase = ServicePhase::Idle;
+    Operation operation = Operation::None;
     bool prepared = false;
     bool required_failure = false;
     double sequence_deadline = kInfinite;

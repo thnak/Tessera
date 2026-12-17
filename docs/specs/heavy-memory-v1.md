@@ -282,7 +282,9 @@ registry (composition-root borrowed object, bounded capacity, RAII `PressureRegi
 asking sinks largest-live-first with the level passed through. It is a complement to, not a
 replacement for, `rendering::memory::MemoryPressure` (framework caches): the rendering registry
 still owns evict-and-retry-once for allocation failures, this one owns the service ladder, and a
-host under real pressure drives both. The capture reference consumer (`CapturePressureHost`)
+host under real pressure drives both. `ServiceUnloadBridge` is the composition-root P4 sink that
+turns the `Unload` rung into `ServiceRunner::stop_service` (the registry still stops nothing
+itself). The capture reference consumer (`CapturePressureHost`)
 implements rungs 1–3 in accounting form: Advisory trims queued frames, High halves the arena cap
 (shrink-on-return), Critical degrades by stopping the step; `resume()` is the explicit recovery
 (rule 5).
@@ -383,7 +385,16 @@ no need figure. Essential bytes are never reclaimable at any priority; admission
 essential accounting is unmoved after a relieve. A P3 `PauseAndRelease` is **not** cancellation:
 the workload pauses and drops its progress expectation (watchdog idle mode), so a pressure
 pause never reads as a stall; a P4 `Unload` stops the service through the owner's stop path
-(`required=false`, restartable only).
+(`ServiceRunner::stop_service(ServiceId)`, only `required=false` and `restartable=true`; a P4
+service with a dependent is refused at `prepare()` with `HasDependents`, and a stop deadline
+overrun is terminal `Abandoned`). Nothing restarts automatically: the app calls
+`restart_service(ServiceId)` when it decides to reload, and before the restarted `start()` the
+runner re-runs `ResourceAdmission`; a refusal is that service's `Failed` start, not an app
+failure. `ServiceUnloadBridge` (`include/tessera/appfw/service_pressure_bridge.hpp`) is the
+composition-root sink that routes `ReclaimRung::Unload` to `stop_service` — the registry itself
+still knows nothing about the runner. A stopped service's `ServiceAvailability` cell makes
+`ServiceContext::find<T>()`/`handle<T>()`/`available()` report it unavailable (the may-be-absent
+form; P4 services have no service dependents).
 
 **Hysteresis recovery** (`PressureDetector`): the committed state machine
 Normal → Advisory → High → Critical (by the escalation table above) steps down **one rung per

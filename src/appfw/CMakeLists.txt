@@ -17,7 +17,10 @@ add_library(tessera_appfw_core STATIC
     service_bridge.cpp
     service_context.cpp
     service_runner.cpp
+    service_runner_restart.cpp
     service_runner_sequence.cpp
+    # ADR-138 section 9.2 (issue #1788): composition-root glue routing P4 Unload to stop_service.
+    service_pressure_bridge.cpp
     task_scope.cpp
     timer_host.cpp
     window_registry.cpp
@@ -601,7 +604,8 @@ if (TESSERA_BUILD_TESTS)
     add_executable(appfw_service_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_context_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_runner_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_runner_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_restart_tests.cpp)
     target_link_libraries(appfw_service_tests PRIVATE tessera_appfw_core)
     add_test(NAME appfw_service COMMAND appfw_service_tests)
 
@@ -1050,6 +1054,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_stuck_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/memory_admission_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_priority_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/service_unload_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_retention_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_leak_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_teardown_tests.cpp

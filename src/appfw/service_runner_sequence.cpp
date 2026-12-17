@@ -53,6 +53,7 @@ bool detail::RunnerState::publish_start(std::size_t slot) {
     Slot& entry = slots[slot];
     ++entry.generation;
     entry.state = ServiceState::Starting;
+    publish_availability(slot, entry.state);
     entry.cancel = runtime::CancellationSource{};
     entry.deadline =
         earlier(deadline_after(clock->now_seconds(), config.per_service_start_deadline_seconds),
@@ -91,6 +92,7 @@ bool detail::RunnerState::publish_stop(std::size_t slot) {
     Slot& entry = slots[slot];
     ++entry.generation;
     entry.state = ServiceState::Stopping;
+    publish_availability(slot, entry.state);
     entry.cancel = runtime::CancellationSource{};
     entry.deadline =
         earlier(deadline_after(clock->now_seconds(), config.per_service_stop_deadline_seconds),
@@ -118,6 +120,8 @@ bool detail::RunnerState::publish_stop(std::size_t slot) {
 void detail::RunnerState::mark_start_failed(std::size_t slot) {
     Slot& entry = slots[slot];
     entry.state = ServiceState::Failed;
+    release_admission(slot);
+    publish_availability(slot, entry.state);
     ++stats.failed;
     if (entry.required) {
         required_failure = true;
@@ -145,6 +149,7 @@ void detail::RunnerState::mark_start_failed(std::size_t slot) {
 void detail::RunnerState::finish_start() {
     inflight = kNoSlot;
     next = 0;
+    operation = Operation::None;
     phase = required_failure ? ServicePhase::Failed : ServicePhase::Running;
 }
 
@@ -155,6 +160,13 @@ void detail::RunnerState::advance_start() {
             if (budget_exhausted()) {
                 // Same reasoning as in `advance_stop`: no attempt can finish inside a budget that
                 // is already gone, so the remaining services are recorded as never started.
+                mark_start_failed(slot);
+                ++next;
+                continue;
+            }
+            if (!ensure_admitted(slot)) {
+                // Admission refusal is this service's Failed start, never an app failure; the
+                // ordered sequence continues with the services that do not depend on it.
                 mark_start_failed(slot);
                 ++next;
                 continue;
@@ -184,6 +196,7 @@ void detail::RunnerState::advance_stop() {
             // would exceed the budget or hand the service a deadline that has already passed; both
             // are worse than recording that it could not be stopped in time.
             slots[slot].state = ServiceState::Abandoned;
+            publish_availability(slot, slots[slot].state);
             ++stats.abandoned;
             continue;
         }
@@ -193,9 +206,11 @@ void detail::RunnerState::advance_stop() {
         // A stop that never got to run cannot be confirmed, so the service is Abandoned rather than
         // Stopped; shutdown still continues.
         slots[slot].state = ServiceState::Abandoned;
+        publish_availability(slot, slots[slot].state);
         ++stats.abandoned;
     }
     inflight = kNoSlot;
+    operation = Operation::None;
     phase = ServicePhase::Stopped;
 }
 
@@ -210,15 +225,20 @@ void detail::RunnerState::on_start_report(std::size_t slot, std::uint32_t genera
     if (status == ServiceStatus::Ok) {
         entry.state = ServiceState::Started;
         ++stats.started;
+        publish_availability(slot, entry.state);
     } else {
         mark_start_failed(slot);
     }
-    ++next;
     // The finished bridge is released here, one transition after its driver reported, so a driver
     // frame is never destroyed while it is still running.
     bridge.reset();
-    if (phase == ServicePhase::Starting) {
-        advance_start();
+    if (operation == Operation::StartSequence) {
+        ++next;
+        if (phase == ServicePhase::Starting) {
+            advance_start();
+        }
+    } else if (operation == Operation::RestartStart) {
+        operation = Operation::None;
     }
 }
 
@@ -232,13 +252,27 @@ void detail::RunnerState::on_stop_report(std::size_t slot, std::uint32_t generat
     if (status == ServiceStatus::Ok) {
         entry.state = ServiceState::Stopped;
         ++stats.stopped;
+        release_admission(slot);
     } else {
         entry.state = ServiceState::Abandoned;
         ++stats.abandoned;
     }
+    publish_availability(slot, entry.state);
     bridge.reset();
-    if (phase == ServicePhase::Stopping) {
-        advance_stop();
+    if (operation == Operation::StopSequence) {
+        if (phase == ServicePhase::Stopping) {
+            advance_stop();
+        }
+    } else if (operation == Operation::StopOne) {
+        operation = Operation::None;
+    } else if (operation == Operation::RestartStop) {
+        if (status == ServiceStatus::Ok) {
+            // Restart = stop, then re-run admission and start (ADR-138 section 9.2). A refused
+            // admission records the service's Failed start and ends the operation.
+            (void)start_single(slot);
+        } else {
+            operation = Operation::None;
+        }
     }
 }
 
@@ -259,6 +293,7 @@ void detail::RunnerState::abandon(std::size_t slot, ServiceState terminal) {
     }
     if (terminal == ServiceState::Abandoned) {
         entry.state = ServiceState::Abandoned;
+        publish_availability(slot, entry.state);
         ++stats.abandoned;
         return;
     }
@@ -276,6 +311,7 @@ bool detail::RunnerState::begin_start() {
     phase = ServicePhase::Starting;
     required_failure = false;
     next = 0;
+    operation = Operation::StartSequence;
     sequence_deadline = deadline_after(clock->now_seconds(), config.total_start_deadline_seconds);
     advance_start();
     return true;
@@ -285,8 +321,12 @@ bool detail::RunnerState::begin_stop() {
     if (phase != ServicePhase::Running && phase != ServicePhase::Failed) {
         return false;
     }
+    if (operation != Operation::None || inflight != kNoSlot) {
+        return false;
+    }
     phase = ServicePhase::Stopping;
     next = order_size;
+    operation = Operation::StopSequence;
     sequence_deadline = deadline_after(clock->now_seconds(), config.total_stop_deadline_seconds);
     advance_stop();
     return true;
@@ -300,17 +340,31 @@ void detail::RunnerState::tick() {
     if (clock->now_seconds() < slots[slot].deadline) {
         return;
     }
-    if (phase == ServicePhase::Starting) {
+    switch (operation) {
+    case Operation::StartSequence:
         // A start past its deadline is Failed (the diagram's Starting -> Failed edge), and its
         // dependents cannot start; the sequence continues with the services that do not need it.
         abandon(slot, ServiceState::Failed);
         ++next;
         advance_start();
         return;
-    }
-    if (phase == ServicePhase::Stopping) {
+    case Operation::StopSequence:
         abandon(slot, ServiceState::Abandoned);
         advance_stop();
+        return;
+    case Operation::StopOne:
+    case Operation::RestartStop:
+        // Per-service stop past its deadline: Abandoned is terminal for this run (ADR-138 9.2).
+        abandon(slot, ServiceState::Abandoned);
+        operation = Operation::None;
+        return;
+    case Operation::RestartStart:
+        // A restarted start past its deadline is that service's Failed start, not an app failure.
+        abandon(slot, ServiceState::Failed);
+        operation = Operation::None;
+        return;
+    case Operation::None:
+        return;
     }
 }
 

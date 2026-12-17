@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/appfw/service_availability.hpp"
 #include "tessera/appfw/service_id.hpp"
 
 #include <concepts>
@@ -60,10 +61,17 @@ public:
     // Composition root only: registers `implementation` under `T::kServiceId`. Rejects a frozen or
     // full context, and an id that is already taken (including by a different type).
     template<ProvidedService T, std::derived_from<T> Impl>
-    [[nodiscard]] std::expected<void, ServiceError> provide(Impl& implementation) {
+    [[nodiscard]] std::expected<void, ServiceError>
+    provide(Impl& implementation, const ServiceAvailability* availability = nullptr) {
         return add(T::kServiceId, service_type_tag<T>(),
-                   static_cast<void*>(static_cast<T*>(&implementation)));
+                   static_cast<void*>(static_cast<T*>(&implementation)), availability);
     }
+
+    // Binds the availability cell a per-service restartable entry publishes (ADR-138 section
+    // 9.2). Composition root only, before `freeze()`: a frozen context or an unknown id is an
+    // error. A context entry without a cell is always available, preserving the pre-#1788 shape.
+    [[nodiscard]] std::expected<void, ServiceError>
+    attach_availability(ServiceId id, const ServiceAvailability* availability);
 
     // Sorts the entries so lookups are a binary search. Idempotent.
     [[nodiscard]] std::expected<void, ServiceError> freeze();
@@ -78,10 +86,30 @@ public:
         detail_report_missing_service(T::kServiceId);
     }
 
-    // Optional service: null when neither this scope nor a parent has the id, or when it is
-    // registered under a different type.
+    // Optional service: null when neither this scope nor a parent has the id, when it is
+    // registered under a different type, or when its availability cell reports it stopped.
     template<ProvidedService T> T* find() const noexcept {
-        return static_cast<T*>(lookup(T::kServiceId, service_type_tag<T>()));
+        // Route through lookup() so the in-frame/miss audit sees this call, then consult the
+        // availability cell (the may-be-absent rule for stopped restartable services).
+        T* const service = static_cast<T*>(lookup(T::kServiceId, service_type_tag<T>()));
+        return service != nullptr && available<T>() ? service : nullptr;
+    }
+
+    // The availability-aware ("may be absent") form: a cheap cached pointer plus the cell the
+    // runner updates. Available whenever the service is provided and no cell says otherwise.
+    template<ProvidedService T> [[nodiscard]] ServiceHandle<T> handle() const noexcept {
+        const Entry* const entry = find_entry(T::kServiceId, service_type_tag<T>());
+        return entry != nullptr
+                   ? ServiceHandle<T>{static_cast<T*>(entry->service), entry->availability}
+                   : ServiceHandle<T>{};
+    }
+
+    // Current availability of a registered id (false when absent or its cell reports unavailable).
+    // `contains` deliberately ignores availability: startup validation asks whether a provider is
+    // registered, not whether it is running yet.
+    [[nodiscard]] bool available(ServiceId id) const noexcept;
+    template<ProvidedService T> [[nodiscard]] bool available() const noexcept {
+        return handle<T>().available();
     }
 
     [[nodiscard]] bool contains(ServiceId id) const noexcept;
@@ -104,12 +132,15 @@ private:
         std::uint64_t id = 0;
         const void* tag = nullptr;
         void* service = nullptr;
+        const ServiceAvailability* availability = nullptr;
     };
 
     // Walks this scope's chain. Before `freeze()` the entries are scanned linearly so a test may
     // look up early; the frozen path (the one on the hot contract) is the binary search.
     [[nodiscard]] void* lookup(ServiceId id, const void* tag) const noexcept;
-    std::expected<void, ServiceError> add(ServiceId id, const void* tag, void* service);
+    [[nodiscard]] const Entry* find_entry(ServiceId id, const void* tag) const noexcept;
+    std::expected<void, ServiceError> add(ServiceId id, const void* tag, void* service,
+                                          const ServiceAvailability* availability);
 
     // Declared here because `get` is a template: records the miss and terminates.
     [[noreturn]] static void detail_report_missing_service(ServiceId id) noexcept;

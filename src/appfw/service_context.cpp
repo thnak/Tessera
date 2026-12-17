@@ -41,8 +41,8 @@ ServiceContext::ServiceContext(std::size_t capacity, const ServiceContext* paren
       capacity_(capacity),
       parent_(parent) {}
 
-std::expected<void, ServiceError> ServiceContext::add(ServiceId id, const void* tag,
-                                                      void* service) {
+std::expected<void, ServiceError> ServiceContext::add(ServiceId id, const void* tag, void* service,
+                                                      const ServiceAvailability* availability) {
     if (frozen_) {
         return std::unexpected(ServiceError{ServiceErrorCode::Frozen, id, {}});
     }
@@ -57,8 +57,22 @@ std::expected<void, ServiceError> ServiceContext::add(ServiceId id, const void* 
     if (size_ >= capacity_) {
         return std::unexpected(ServiceError{ServiceErrorCode::CapacityExceeded, id, {}});
     }
-    entries_[size_++] = Entry{id.value, tag, service};
+    entries_[size_++] = Entry{id.value, tag, service, availability};
     return {};
+}
+
+std::expected<void, ServiceError>
+ServiceContext::attach_availability(ServiceId id, const ServiceAvailability* availability) {
+    if (frozen_) {
+        return std::unexpected(ServiceError{ServiceErrorCode::Frozen, id, {}});
+    }
+    for (std::size_t index = 0; index < size_; ++index) {
+        if (entries_[index].id == id.value) {
+            entries_[index].availability = availability;
+            return {};
+        }
+    }
+    return std::unexpected(ServiceError{ServiceErrorCode::UnknownService, id, {}});
 }
 
 std::expected<void, ServiceError> ServiceContext::freeze() {
@@ -71,16 +85,14 @@ std::expected<void, ServiceError> ServiceContext::freeze() {
     return {};
 }
 
-void* ServiceContext::lookup(ServiceId id, const void* tag) const noexcept {
-    if (FrameScope::active()) {
-        ++g_audit.in_frame;
-    }
+const ServiceContext::Entry* ServiceContext::find_entry(ServiceId id,
+                                                        const void* tag) const noexcept {
     for (const ServiceContext* scope = this; scope != nullptr; scope = scope->parent_) {
         if (!scope->frozen_) {
             for (std::size_t index = 0; index < scope->size_; ++index) {
                 const Entry& entry = scope->entries_[index];
                 if (entry.id == id.value && entry.tag == tag) {
-                    return entry.service;
+                    return &entry;
                 }
             }
             continue;
@@ -91,11 +103,36 @@ void* ServiceContext::lookup(ServiceId id, const void* tag) const noexcept {
             std::lower_bound(first, last, id.value,
                              [](const Entry& entry, std::uint64_t key) { return entry.id < key; });
         if (found != last && found->id == id.value && found->tag == tag) {
-            return found->service;
+            return found;
         }
+    }
+    return nullptr;
+}
+
+void* ServiceContext::lookup(ServiceId id, const void* tag) const noexcept {
+    if (FrameScope::active()) {
+        ++g_audit.in_frame;
+    }
+    const Entry* const found = find_entry(id, tag);
+    if (found != nullptr) {
+        // `get` is the required form (resolved once at mount); availability is consulted by
+        // `find`/`handle`/`available`, the may-be-absent form for stopped restartable services.
+        return found->service;
     }
     ++g_audit.missing;
     return nullptr;
+}
+
+bool ServiceContext::available(ServiceId id) const noexcept {
+    for (const ServiceContext* scope = this; scope != nullptr; scope = scope->parent_) {
+        for (std::size_t index = 0; index < scope->size_; ++index) {
+            const Entry& entry = scope->entries_[index];
+            if (entry.id == id.value) {
+                return entry.availability == nullptr || entry.availability->available();
+            }
+        }
+    }
+    return false;
 }
 
 bool ServiceContext::contains(ServiceId id) const noexcept {

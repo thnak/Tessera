@@ -78,6 +78,14 @@ enum class ServiceErrorCode : std::uint8_t {
     // The registration's declared capabilities are not met by this machine (ADR-119). Not a fault
     // of the service: the composition root skips an optional service and fails a required one.
     CapabilityUnmet,
+    // Per-service stop/restart (ADR-138 section 9.2): a required service cannot be stopped
+    // individually, a service not declared restartable cannot be, and a P4/restartable service
+    // with another registered service depending on it is a prepare() error (HasDependents).
+    RequiredService,
+    NotRestartable,
+    HasDependents,
+    // A self-contradictory registration (P4 without restartable).
+    InvalidRegistration,
 };
 
 struct ServiceError {
@@ -109,6 +117,14 @@ struct ServiceError {
         return "invalid state";
     case ServiceErrorCode::CapabilityUnmet:
         return "required platform capability is not available";
+    case ServiceErrorCode::RequiredService:
+        return "a required service cannot be stopped individually";
+    case ServiceErrorCode::NotRestartable:
+        return "the service is not restartable";
+    case ServiceErrorCode::HasDependents:
+        return "a restartable service has dependents";
+    case ServiceErrorCode::InvalidRegistration:
+        return "invalid service registration";
     }
     return "unknown";
 }

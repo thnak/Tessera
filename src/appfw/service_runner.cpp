@@ -7,6 +7,7 @@
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/platform/platform_caps.hpp"
 
+#include <charconv>
 #include <utility>
 
 namespace tessera::appfw {
@@ -54,14 +55,35 @@ std::expected<void, ServiceError> detail::RunnerState::add(const ServiceRegistra
     if (find_slot(registration.id) != kNoSlot) {
         return std::unexpected(ServiceError{ServiceErrorCode::DuplicateId, registration.id, {}});
     }
+    if (registration.priority == ReclaimPriority::P4 && !registration.restartable) {
+        return std::unexpected(
+            ServiceError{ServiceErrorCode::InvalidRegistration, registration.id, {}});
+    }
     Slot& slot = slots[registered];
     slot.id = registration.id.value;
     slot.service = &service;
     slot.required = registration.required;
+    slot.restartable = registration.restartable;
+    slot.priority = registration.priority;
+    slot.availability = registration.availability;
+    slot.admission_declaration = registration.admission_declaration;
+    if (!registration.admission_name.empty()) {
+        slot.admission_name = registration.admission_name;
+    } else if (!slot.admission_declaration.empty()) {
+        // Keep the admission service name alive inside the slot (no allocation, no borrowed name
+        // requirement when the composition root only has the ServiceId).
+        const auto [end, error] = std::to_chars(
+            slot.admission_label, slot.admission_label + sizeof(slot.admission_label) - 1, slot.id);
+        if (error == std::errc{}) {
+            *end = '\0';
+            slot.admission_name = std::string_view(slot.admission_label);
+        }
+    }
     slot.dependency_count = registration.depends_on.size();
     for (std::size_t index = 0; index < slot.dependency_count; ++index) {
         slot.dependencies[index] = registration.depends_on[index].value;
     }
+    publish_availability(registered, ServiceState::Registered);
     ++registered;
     return {};
 }
@@ -85,6 +107,29 @@ std::expected<void, ServiceError> detail::RunnerState::prepare() {
                                                     ServiceId{slot.dependencies[dependency]}});
             }
             slot.dependency_slots[dependency] = resolved;
+        }
+    }
+
+    // ADR-138 section 9.2: an individually stoppable (P4/restartable) service may not have a
+    // dependent. The graph must never have a hole at runtime, so this is a prepare() error rather
+    // than a stop-time surprise.
+    for (std::size_t index = 0; index < registered; ++index) {
+        const Slot& entry = slots[index];
+        if (!entry.restartable && entry.priority != ReclaimPriority::P4) {
+            continue;
+        }
+        for (std::size_t candidate = 0; candidate < registered; ++candidate) {
+            if (candidate == index) {
+                continue;
+            }
+            const Slot& consumer = slots[candidate];
+            for (std::size_t dependency = 0; dependency < consumer.dependency_count; ++dependency) {
+                if (consumer.dependency_slots[dependency] == index) {
+                    return std::unexpected(ServiceError{ServiceErrorCode::HasDependents,
+                                                        ServiceId{entry.id},
+                                                        ServiceId{consumer.id}});
+                }
+            }
         }
     }
 
@@ -171,6 +216,14 @@ void ServiceRunner::tick() {
     impl_->tick();
 }
 
+std::expected<void, ServiceError> ServiceRunner::stop_service(ServiceId id) {
+    return impl_->stop_service(id);
+}
+
+std::expected<void, ServiceError> ServiceRunner::restart_service(ServiceId id) {
+    return impl_->restart_service(id);
+}
+
 ServicePhase ServiceRunner::phase() const noexcept {
     return impl_->phase;
 }
@@ -180,7 +233,8 @@ bool ServiceRunner::prepared() const noexcept {
 }
 
 bool ServiceRunner::sequence_active() const noexcept {
-    return impl_->inflight != detail::RunnerState::kNoSlot;
+    return impl_->operation != detail::RunnerState::Operation::None ||
+           impl_->inflight != detail::RunnerState::kNoSlot;
 }
 
 ServiceRunnerStats ServiceRunner::stats() const noexcept {

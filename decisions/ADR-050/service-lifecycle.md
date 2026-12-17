@@ -10,6 +10,23 @@ heading. Each part is a verbatim slice of the former single file; the shared fro
 > Amended by [ADR-138](../ADR-138-media-engine.md) section 9.2 (Accepted, 2026-12-15): per-service
 > `stop_service`/`restart_service` for `required == false`, `restartable` services, app-driven
 > restart, and P4 only for services with no dependents.
+>
+> As implemented (#1788): `ServiceRegistration` carries the reclaim `priority` (`ReclaimPriority`;
+> P4 requires `restartable`) and the explicit `restartable` opt-in. `ServiceRunner::stop_service`
+> and `restart_service` take a `ServiceId` and return `std::expected<void, ServiceError>`; only a
+> `required == false && restartable == true` service in a steady `Running`/`Failed` phase is
+> eligible, anything else is an error value. `prepare()` refuses a P4/restartable service that
+> another registered service depends on (`HasDependents`), so the dependency graph never has a
+> runtime hole. The per-service states are `Started -> Stopping -> Stopped -> Starting -> Started`;
+> a stop past its deadline is `Abandoned`, which stays terminal for the run. A `restart_service`
+> on a `Started` service stops it first; before every restarted start (and the initial start when a
+> `ResourceAdmission` is configured on the runner) admission is re-run, and a refusal becomes that
+> service's `Failed` start, not an app failure. Nothing restarts automatically. A stopped service
+> publishes unavailable through its `ServiceAvailability` cell; `ServiceContext::find<T>()`,
+> `handle<T>()` and `available()` are the may-be-absent form for component consumers, while
+> `useService`'s required `get<T>()` stays for required dependencies (P4 services have no service
+> dependents). The P4 pressure `Unload` rung reaches `stop_service` through the composition-root
+> `ServiceUnloadBridge`; the registry still stops nothing itself.
 
 ```cpp
 class Service {                       // virtual dispatch: tens of objects, rare calls (measured, appendix)

@@ -39,6 +39,8 @@ class CompletionQueue;
 
 namespace tessera::appfw {
 
+class ResourceAdmission;
+
 namespace detail {
 struct RunnerState;
 }
@@ -99,6 +101,12 @@ struct ServiceRunnerConfig {
     // that owns a `TimerQueue` (the runtime loop fires it every tick) sets this so a service's
     // `join(stop_ctx)` actually resolves Abandoned at its deadline. Must outlive the runner.
     runtime::TimerQueue* timers = nullptr;
+    // Cross-service admission manager (heavy-memory-v1 section 4.4). When non-null, every service
+    // whose registration carries a non-empty `admission_declaration` is admitted before each start
+    // (the initial one and every restart) and released when it reaches Stopped or its start fails.
+    // A refusal is that service's Failed start, never an app failure. Borrowed; must outlive the
+    // runner. Null (the default) preserves the pre-#1788 behaviour.
+    ResourceAdmission* admission = nullptr;
 };
 
 struct ServiceRunnerStats {
@@ -143,6 +151,21 @@ public:
     // Deadline enforcement only: call once per tick. It never sleeps, blocks or runs service code
     // (the completion queue does that), so it is safe on the UI thread.
     void tick();
+
+    // Per-service stop/restart (ADR-138 section 9.2, issue #1788). Only a service registered with
+    // `required == false` and `restartable == true` is eligible; a required service, a
+    // non-restartable service, an unknown id, a terminal Abandoned service, or a call while the
+    // runner is not in a steady Running/Failed phase returns an error value. Accepted calls are
+    // asynchronous: `state_of(id)` moves to Stopping/Starting immediately, the completion queue
+    // advances it and `tick()` enforces the per-service stop deadline (overrun -> Abandoned, which
+    // stays terminal for this run). Nothing restarts automatically.
+    //
+    // `stop_service` requires the service to be Started. `restart_service` accepts a Started
+    // service (stop, then start), a Stopped service, or a Failed service (retry after a refused
+    // admission). Before each restarted start admission is re-run; a refusal becomes that
+    // service's Failed start (the runner phase stays Running, `required_failure()` stays false).
+    [[nodiscard]] std::expected<void, ServiceError> stop_service(ServiceId id);
+    [[nodiscard]] std::expected<void, ServiceError> restart_service(ServiceId id);
 
     [[nodiscard]] ServicePhase phase() const noexcept;
     [[nodiscard]] bool prepared() const noexcept;
