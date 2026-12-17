@@ -5,7 +5,7 @@
 // bars are always in the tree and the slot's class picks the layout (the previous bar is hidden and the current one widens to the single bar): adding or removing a node
 // re-styles and re-lays-out the whole scene (see IDIOMS.md, "Show and hide without changing the tree").
 
-export type ChartSlotProps = { h: float; p: float; compare: bool };
+export type ChartSlotProps = { h: double; p: double; compare: bool };
 
 export function ChartSlot({ h, p, compare }: ChartSlotProps) {
   return (

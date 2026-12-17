@@ -79,7 +79,9 @@ std::string key_part_type(const HookState& state, const LoweredHooks& out, const
 
 // A key part supplies a parameter when the types are equal, or an int supplies a float.
 bool key_type_fits(const std::string& supplied, const std::string& declared) {
-    return supplied.empty() || supplied == declared || (supplied == "int" && ir::is_floating_type(declared));
+    return supplied.empty() || supplied == declared ||
+           (supplied == "int" && ir::is_floating_type(declared)) ||
+           (ir::is_floating_type(supplied) && ir::is_floating_type(declared));
 }
 
 // pending-ui-v1.md section 3.1: the key parts must have the types of the method's parameters. The

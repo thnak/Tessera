@@ -205,7 +205,7 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
         // type, only `int` and `float`, and a `number` output failed IR validation at its first
         // real use (`useElementSize`, #1527).
         if (type == "number") {
-            type = "float";
+            type = "double";
         }
         behavior.outputs.push_back(ir::BehaviorOutput{info->outputs[output_index], type});
     }

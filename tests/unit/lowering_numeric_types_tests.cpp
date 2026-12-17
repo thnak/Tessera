@@ -38,7 +38,7 @@ void test_negative_literal_infers() {
         return;
     }
     check_eq(result->state[0].type, "int", "useState(-1) infers int");
-    check_eq(result->state[1].type, "float", "useState(-0.5) infers float");
+    check_eq(result->state[1].type, "double", "useState(-0.5) infers double");
 }
 
 } // namespace

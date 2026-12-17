@@ -13,7 +13,7 @@ import { Children } from "tessera";
 
 export type AspectRatioProps = {
   // width / height, unitless: 1.7778 for 16:9, 1 for a square.
-  ratio?: float;
+  ratio?: double;
   children: Children;
 };
 

@@ -21,7 +21,7 @@ export type ToastProps = {
   description?: string;
   variant?: string;
   placement?: string;
-  duration?: float;
+  duration?: double;
   actionLabel?: string;
   onAction?: () => void;
   closable?: boolean;

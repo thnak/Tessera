@@ -51,7 +51,7 @@ export function RangeSlider({
 }: RangeSliderProps) {
   const [ownLow, setOwnLow] = useState<int>(defaultLow);
   const [ownHigh, setOwnHigh] = useState<int>(defaultHigh);
-  const [width, setWidth] = useState<float>(0);
+  const [width, setWidth] = useState<double>(0);
   const [active, setActive] = useState<int>(0);
   const curHigh = clamp(controlled ? high : ownHigh, min, max);
   const curLow = clamp(controlled ? low : ownLow, min, curHigh);

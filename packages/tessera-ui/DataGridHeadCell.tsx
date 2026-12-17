@@ -59,9 +59,9 @@ export function DataGridHeadCell({
   moveLabel = "Move column",
   onMove,
 }: DataGridHeadCellProps) {
-  const [moving, setMoving] = useState<float>(0);
+  const [moving, setMoving] = useState<double>(0);
   const [drag, setDrag] = useState<bool>(false);
-  const [grab, setGrab] = useState<float>(0);
+  const [grab, setGrab] = useState<double>(0);
   const grip = resizable && width > 0;
   return (
     <View

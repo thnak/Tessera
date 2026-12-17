@@ -83,7 +83,7 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
             return "int";
         }
         if (std::holds_alternative<double>(expr.literal)) {
-            return "float";
+            return "double";
         }
         if (std::holds_alternative<std::string>(expr.literal)) {
             return "string";
@@ -348,7 +348,7 @@ std::string inferred_text_type_name(const ir::Expr& expr, const ir::Component& c
     case TextValueType::Int:
         return "int";
     case TextValueType::Float:
-        return "float";
+        return "double";
     case TextValueType::String:
         return "string";
     }

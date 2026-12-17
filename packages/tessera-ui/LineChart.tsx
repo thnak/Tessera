@@ -21,7 +21,7 @@
 import { ChartAxisY } from "./ChartAxisY";
 import { ChartGrid } from "./ChartGrid";
 
-export type LineChartProps = { label: string; id: string; min?: float; max?: float };
+export type LineChartProps = { label: string; id: string; min?: double; max?: double };
 
 export function LineChart({ label, id, min = 0, max = 100 }: LineChartProps) {
   return (

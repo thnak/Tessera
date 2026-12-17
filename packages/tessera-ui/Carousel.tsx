@@ -22,7 +22,7 @@ export function Carousel({ label, children }: CarouselProps) {
   const scrollerRef = useRef<Scroll>(null);
   const [atStart, setAtStart] = useState<bool>(true);
   const [atEnd, setAtEnd] = useState<bool>(false);
-  const [page, setPage] = useState<float>(0);
+  const [page, setPage] = useState<double>(0);
   return (
     <View role="group" aria-label={label} className="tcar">
       <View

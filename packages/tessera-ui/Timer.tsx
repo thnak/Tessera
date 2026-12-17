@@ -20,7 +20,7 @@
 export type TimerProps = {
   label: string;
   elapsed?: int;
-  startedAt?: float;
+  startedAt?: double;
   running?: boolean;
   showHours?: boolean;
 };

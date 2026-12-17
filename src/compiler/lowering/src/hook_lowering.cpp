@@ -362,7 +362,7 @@ void lower_animated(HookState& state, std::size_t index, LoweredHooks& out,
     // Animated values are sampled at the fixed timestep, so their IR type is the float of
     // docs/specs/ir-v1.md section 2; coercing the initial value is expression typing (slice 4).
     out.animated_values.push_back(ir::AnimatedValue{
-        prefixed("anim::", statement.names[0]), statement.names[0], "float", std::move(initial)});
+        prefixed("anim::", statement.names[0]), statement.names[0], "double", std::move(initial)});
     out.animated_index.push_back({statement.names[0], out.animated_values.back().id});
 }
 

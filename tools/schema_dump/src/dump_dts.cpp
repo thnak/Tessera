@@ -257,6 +257,7 @@ std::string dts() {
     out += "// Update with: tessera_schema_dump --write tests/golden/schema\n\n";
     out += "export type int = number;\n";
     out += "export type float = number;\n";
+    out += "export type double = number;\n";
     out += "export type bool = boolean;\n";
     out += "export type length = number | string;\n";
     out += "export type color = string;\n";

@@ -35,7 +35,7 @@ void test_state_forms() {
     check_eq(hooks.state[0].type, "int", "the written type argument becomes the IR type");
     check_eq(expr_text(hooks.state[0].initial.get()), "{\"kind\":\"ref\",\"id\":\"prop::initial\"}",
              "the initial value is a lowered expression");
-    check_eq(hooks.state[1].type, "float", "a fraction literal infers float");
+    check_eq(hooks.state[1].type, "double", "a fraction literal infers double");
     check_eq(expr_text(hooks.state[1].initial.get()), "{\"kind\":\"literal\",\"value\":0.5}",
              "the float initial is a float literal");
     check_eq(hooks.state[2].type, "string", "a string literal infers string");
@@ -109,7 +109,7 @@ void test_refs_and_animated_values() {
     check(hooks.find_ref("r") != nullptr, "the ref is indexed by name");
     check_eq(hooks.animated_values[0].id, "anim::v", "the animated value id");
     check_eq(hooks.animated_values[0].name, "v", "the animated value name");
-    check_eq(hooks.animated_values[0].type, "float", "an animated value is a float");
+    check_eq(hooks.animated_values[0].type, "double", "an animated value is a double");
     check_eq(expr_text(hooks.animated_values[0].initial.get()),
              "{\"kind\":\"literal\",\"value\":1.0}", "a fraction initial stays a float literal");
     check(hooks.find_animated("v") != nullptr, "the animated value is indexed by name");

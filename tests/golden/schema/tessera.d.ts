@@ -3,6 +3,7 @@
 
 export type int = number;
 export type float = number;
+export type double = number;
 export type bool = boolean;
 export type length = number | string;
 export type color = string;

@@ -33,7 +33,7 @@ export type PopoverProps = {
   showArrow?: boolean;
   side?: string;
   align?: string;
-  gap?: float;
+  gap?: double;
   onToggle?: () => void;
   children: Children;
 };

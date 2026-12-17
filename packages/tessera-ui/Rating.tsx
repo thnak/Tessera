@@ -22,8 +22,8 @@ export type RatingProps = {
   label: string;
   max?: int;
   half?: boolean;
-  defaultValue?: float;
-  value?: float;
+  defaultValue?: double;
+  value?: double;
   controlled?: boolean;
   readOnly?: boolean;
   disabled?: boolean;
@@ -41,12 +41,12 @@ export function Rating({
   disabled = false,
   onChange,
 }: RatingProps) {
-  const [own, setOwn] = useState<float>(defaultValue);
-  const top: float = toFloat(clamp(max, 1, 5));
-  const step: float = half ? 0.5 : 1.0;
-  const cut: float = half ? 0.5 : 0.0;
+  const [own, setOwn] = useState<double>(defaultValue);
+  const top: double = toFloat(clamp(max, 1, 5));
+  const step: double = half ? 0.5 : 1.0;
+  const cut: double = half ? 0.5 : 0.0;
   const locked = disabled || readOnly;
-  const current: float = clamp(controlled ? value : own, 0.0, top);
+  const current: double = clamp(controlled ? value : own, 0.0, top);
   return (
     <View
       role="slider"
@@ -59,7 +59,7 @@ export function Rating({
       aria-valuemax={top}
       className={`trt ${disabled ? "trt-disabled" : readOnly ? "trt-readonly" : "trt-enabled"}`}
       onKeyDown={(e: KeyEvent) => {
-        const next: float = locked ? current : e.key === "ArrowRight" ||
+        const next: double = locked ? current : e.key === "ArrowRight" ||
           e.key === "ArrowUp" ? clamp(current + step, 0.0, top) : e.key === "ArrowLeft" ||
           e.key === "ArrowDown" ? clamp(
             current - step,

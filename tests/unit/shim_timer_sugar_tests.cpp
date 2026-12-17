@@ -105,7 +105,7 @@ void test_use_now_is_a_float_cell_and_a_clock_start() {
     check(start != nullptr && start->method == "now" && start->callback.empty(),
           "a `now` start without a callback");
     const ir::State* cell = start != nullptr ? find_state(*lowered.nav, start->result) : nullptr;
-    check(cell != nullptr && cell->type == "float", "it writes a float state cell");
+    check(cell != nullptr && cell->type == "double", "it writes a double state cell");
     check(lowered.nav->services.size() == 1 &&
               lowered.nav->services[0].registry_id == "tessera.timers",
           "the TimerHost requirement is declared");

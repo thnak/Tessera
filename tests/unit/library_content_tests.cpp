@@ -83,7 +83,7 @@ int main() {
     }
     if (const ir::Component* timer = find_component(*result, "Timer")) {
         check(has_prop(*timer, "elapsed", "int"), "Timer elapsed is an int");
-        check(has_prop(*timer, "startedAt", "float"), "Timer startedAt is clock milliseconds");
+        check(has_prop(*timer, "startedAt", "double"), "Timer startedAt is clock milliseconds");
         check(timer->services.size() == 1 && timer->services[0].registry_id == "tessera.timers",
               "Timer ticks through the TimerHost (useNow)");
     }

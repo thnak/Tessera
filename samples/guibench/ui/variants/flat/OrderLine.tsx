@@ -18,7 +18,7 @@ export type OrderLineProps = {
   avatar: string;
   tone: string;
   status: string;
-  fill: float;
+  fill: double;
   amount: string;
 };
 

@@ -26,7 +26,7 @@ export type ToastCardProps = {
   title: string;
   description?: string;
   variant?: string;
-  duration?: float;
+  duration?: double;
   actionLabel?: string;
   onAction?: () => void;
   closable?: boolean;

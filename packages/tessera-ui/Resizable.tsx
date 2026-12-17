@@ -42,7 +42,7 @@ export function Resizable({
 }: ResizableProps) {
   const [own, setOwn] = useState<int>(size);
   const [dragging, setDragging] = useState<boolean>(false);
-  const [anchor, setAnchor] = useState<float>(0);
+  const [anchor, setAnchor] = useState<double>(0);
   const current = clamp(controlled ? size : own, min, max);
   const sign = edge === "start" ? -1 : 1;
   return (
