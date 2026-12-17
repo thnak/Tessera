@@ -2,6 +2,7 @@
 
 #include "clip_path_interpolation.hpp"
 #include "gradient_interpolation.hpp"
+#include "layer_geometry_interpolation.hpp"
 #include "shadow_interpolation.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
@@ -193,7 +194,8 @@ std::optional<style::ColorRgba> interpolate_color(const std::optional<style::Col
 bool is_empty(const PaintSample& sample) {
     if (sample.transform || sample.opacity || sample.color || sample.background_color ||
         sample.box_shadow || sample.text_shadow || sample.clip_path || sample.background_image ||
-        sample.filter || sample.backdrop_filter || sample.mask_image) {
+        sample.filter || sample.backdrop_filter || sample.mask_image || sample.background_size ||
+        sample.background_position || sample.background_repeat) {
         return false;
     }
     for (const auto& border : sample.border_colors) {
@@ -248,20 +250,26 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             // malformed one parses to no shadow at paint, exactly like a bad declaration.
             captured.box_shadow = declaration.value;
         } else if (property == "text-shadow" || property == "clip-path" ||
-                   property == "background-image" || property == "filter" ||
-                   property == "backdrop-filter" || property == "mask-image") {
-            // The rest of the paint-only whitelist (issue #1738), carried verbatim like
-            // `box-shadow` above: the paint pass owns each grammar and re-parses the text, a
+                   property == "background-image" || property == "background-size" ||
+                   property == "background-position" || property == "background-repeat" ||
+                   property == "filter" || property == "backdrop-filter" ||
+                   property == "mask-image") {
+            // The rest of the paint-only whitelist (issue #1738, #1883 slice 5), carried verbatim
+            // like `box-shadow` above: the paint pass owns each grammar and re-parses the text, a
             // `none` clears the authoritative value, and a malformed value paints nothing.
-            // `filter`/`backdrop-filter`/`mask-image` have no interpolator, so at blend time they
-            // hold the current tick; the other three blend through their animation interpolators.
+            // `background-size`/`background-position` blend as length lists, while
+            // `filter`/`backdrop-filter`/`mask-image`/`background-repeat` have no interpolator
+            // and hold the current tick.
             std::optional<std::string>& slot =
-                property == "text-shadow"        ? captured.text_shadow
-                : property == "clip-path"        ? captured.clip_path
-                : property == "background-image" ? captured.background_image
-                : property == "filter"           ? captured.filter
-                : property == "backdrop-filter"  ? captured.backdrop_filter
-                                                 : captured.mask_image;
+                property == "text-shadow"           ? captured.text_shadow
+                : property == "clip-path"           ? captured.clip_path
+                : property == "background-image"    ? captured.background_image
+                : property == "background-size"     ? captured.background_size
+                : property == "background-position" ? captured.background_position
+                : property == "background-repeat"   ? captured.background_repeat
+                : property == "filter"              ? captured.filter
+                : property == "backdrop-filter"     ? captured.backdrop_filter
+                                                    : captured.mask_image;
             slot = declaration.value;
         } else {
             for (int index = 0; index < 4; ++index) {
@@ -363,9 +371,16 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
         blended.background_image =
             blend_verbatim(source ? source->background_image : std::nullopt,
                            target.background_image, animation::interpolate_gradient_into);
+        blended.background_size =
+            blend_verbatim(source ? source->background_size : std::nullopt, target.background_size,
+                           animation::interpolate_layer_length_list_into);
+        blended.background_position = blend_verbatim(
+            source ? source->background_position : std::nullopt, target.background_position,
+            animation::interpolate_layer_length_list_into);
         blended.filter = target.filter;
         blended.backdrop_filter = target.backdrop_filter;
         blended.mask_image = target.mask_image;
+        blended.background_repeat = target.background_repeat;
         result[node] = blended;
     }
 }

@@ -63,16 +63,16 @@ template<typename T> using MaskValueList = LayerValueList<T>;
 
 // The comma-separated lists. nullopt when any entry is outside the grammar, the list is empty, or
 // it has more than `kMaxBackgroundLayers` entries.
-[[nodiscard]] inline std::optional<MaskValueList<MaskSize>> parse_mask_size_list(
-    std::string_view text) {
+[[nodiscard]] inline std::optional<MaskValueList<MaskSize>>
+parse_mask_size_list(std::string_view text) {
     return parse_layer_size_list(text);
 }
-[[nodiscard]] inline std::optional<MaskValueList<MaskPosition>> parse_mask_position_list(
-    std::string_view text) {
+[[nodiscard]] inline std::optional<MaskValueList<MaskPosition>>
+parse_mask_position_list(std::string_view text) {
     return parse_layer_position_list(text);
 }
-[[nodiscard]] inline std::optional<MaskValueList<MaskRepeat>> parse_mask_repeat_list(
-    std::string_view text) {
+[[nodiscard]] inline std::optional<MaskValueList<MaskRepeat>>
+parse_mask_repeat_list(std::string_view text) {
     return parse_layer_repeat_list(text);
 }
 [[nodiscard]] std::optional<MaskValueList<MaskMode>> parse_mask_mode_list(std::string_view text);

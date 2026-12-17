@@ -54,6 +54,12 @@ struct PaintSample {
     std::optional<std::string> filter;
     std::optional<std::string> backdrop_filter;
     std::optional<std::string> mask_image;
+    // Background layer geometry (issue #1883 slice 5), carried verbatim like `background-image`
+    // above: `background-size` and `background-position` blend as length lists, while
+    // `background-repeat` holds the current tick (CSS discrete).
+    std::optional<std::string> background_size;
+    std::optional<std::string> background_position;
+    std::optional<std::string> background_repeat;
 };
 
 // A sorted flat map of node id -> sample. std::map allocated a node per entry every tick (and a
@@ -145,11 +151,11 @@ private:
 // Adds the paint-visible declarations of one animation sample to `scene_node`'s entry. A
 // `transform` value is resolved against the node's current box (percentages and the default
 // `transform-origin`); malformed values are ignored. The string-valued paint properties
-// (`box-shadow`, `text-shadow`, `clip-path`, `background-image`, `filter`, `backdrop-filter`,
-// `mask-image`) are carried verbatim (the sampler already interpolated the blendable ones; the
-// paint pass parses them). Layout-feeding and text properties are never captured: a `width` or
-// `font-size` animation stays discrete per tick (its owner resolves it through style/layout, not
-// through this sample).
+// (`box-shadow`, `text-shadow`, `clip-path`, `background-image`, `background-size`,
+// `background-position`, `background-repeat`, `filter`, `backdrop-filter`, `mask-image`) are
+// carried verbatim (the sampler already interpolated the blendable ones; the paint pass parses
+// them). Layout-feeding and text properties are never captured: a `width` or `font-size` animation
+// stays discrete per tick (its owner resolves it through style/layout, not through this sample).
 void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                           const std::vector<style::Declaration>& declarations);
 

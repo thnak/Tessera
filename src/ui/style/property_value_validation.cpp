@@ -300,8 +300,7 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         if (detail::has_substitution_function(text)) {
             return true;
         }
-        const bool ok = property == "background-size"
-                            ? parse_layer_size_list(text).has_value()
+        const bool ok = property == "background-size" ? parse_layer_size_list(text).has_value()
                         : property == "background-position"
                             ? parse_layer_position_list(text).has_value()
                             : parse_layer_repeat_list(text).has_value();

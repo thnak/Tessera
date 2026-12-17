@@ -3210,6 +3210,14 @@ tessera_add_test_executable(background_geometry_interpolation_tests
     SOURCES background_geometry_interpolation_tests.cpp
     LIBS tessera_animation tessera_style)
 
+# Per-layer background geometry in the paint pass (issue #1883 slice 5): size, position, repeat,
+# tiling/clipping and the tile cap, through the paint stream and the deterministic CPU canvas.
+tessera_add_test_executable(paint_background_geometry_tests
+    TEST paint_background_geometry
+    SOURCES paint_background_geometry_tests.cpp
+    INCLUDES ${PROJECT_SOURCE_DIR}/tools/poc/batched2d
+    LIBS tessera_paint tessera_software tessera_style tessera_frame)
+
 # Where each mask layer's gradient is drawn: size, position, repeat/space/round, the box clip, layer
 # cycling, the tile cap and luminance stops, checked against the paint stream.
 # Retained layers in the paint pass (issue #617, offscreen-layers-retention.md): the question before

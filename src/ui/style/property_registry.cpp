@@ -112,10 +112,10 @@ PropertyRegistry::PropertyRegistry() {
         ShorthandInfo{{"border-top-left-radius", "border-top-right-radius",
                        "border-bottom-right-radius", "border-bottom-left-radius"},
                       ShorthandKind::Box4};
-    shorthands_["background"] = ShorthandInfo{
-        {"background-color", "background-image", "background-position", "background-size",
-         "background-repeat"},
-        ShorthandKind::Pair};
+    shorthands_["background"] =
+        ShorthandInfo{{"background-color", "background-image", "background-position",
+                       "background-size", "background-repeat"},
+                      ShorthandKind::Pair};
     shorthands_["mask"] = ShorthandInfo{{"mask-image", "mask-position", "mask-size", "mask-repeat",
                                          "mask-mode", "mask-origin", "mask-clip", "mask-composite"},
                                         ShorthandKind::Pair};

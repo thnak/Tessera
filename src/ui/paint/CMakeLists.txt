@@ -51,6 +51,7 @@ add_library(tessera_paint STATIC
     scene_style_sync.cpp
     subtree_paint_cache.cpp
     paint_gradient.cpp
+    paint_background_geometry.cpp
     paint_gradient_layers.cpp
     paint_mask_tiles.cpp
     paint_vector.cpp

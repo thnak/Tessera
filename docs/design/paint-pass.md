@@ -567,7 +567,7 @@ sRGB (V1); stops are interpolated premultiplied. A gradient layer is one quad ev
 [gpu/gradients.md](gpu/gradients.md), ADR-076), the CPU sink evaluates the same math per pixel; the 64-band
 linear and 32x32/64x64 radial/conic tessellations (`paint_sink.hpp`) remain only as the capability
 fallback. `repeating-*` keeps its authored stops: paint resolves px positions against the line/ray and
-the shader wraps the ramp over its period (gradients.md 3.1).`background-image` is a **layer list** painted bottom to top (#614): [background-layers.md](background-layers.md).
+the shader wraps the ramp over its period (gradients.md 3.1).`background-image` is a **layer list** painted bottom to top (#614): [background-layers.md](background-layers.md). Per-layer `background-size`/`position`/`repeat` tiles each layer inside the border box with the shared mask tiler: [background-layer-geometry.md](background-layer-geometry.md).
 
 ## 14. Isolated-layer seam (issue #242)The renderer can break its render pass without finishing the frame and copy one region of the frame
 target into an offscreen target: `Batched2DRenderer::break_pass()`/`resume_pass()` plus the RHI

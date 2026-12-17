@@ -55,6 +55,9 @@ constexpr std::string_view kCorpus[] = {
     "@scope (.a) { @scope (.b) { .nested { color: green } } }\n",
     // Isolation-boundary selectors (ADR-141 section 3): nested host/slotted arguments survive.
     ":host(.unit) .label { color: red } ::slotted(.item) { color: blue }\n",
+    // Background layer geometry (issue #1883 slice 5): the aggregate-backed lists round-trip.
+    ".g1 { background-image: linear-gradient(90deg, #000, #fff); background-size: 100% 66px; "
+    "background-position: bottom; background-repeat: no-repeat, repeat; }\n",
     "",
 };
 

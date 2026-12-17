@@ -298,8 +298,8 @@ std::optional<LayerPositionList> parse_layer_position_list(std::string_view text
 }
 
 std::optional<LayerRepeatList> parse_layer_repeat_list(std::string_view text) {
-    return parse_list<LayerRepeat>(text,
-                                   [](std::string_view entry) { return parse_layer_repeat(entry); });
+    return parse_list<LayerRepeat>(
+        text, [](std::string_view entry) { return parse_layer_repeat(entry); });
 }
 
 bool is_initial_layer_size(const LayerSize& size) noexcept {

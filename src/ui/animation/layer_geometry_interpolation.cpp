@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "layer_geometry_interpolation.hpp"
-
 #include "tessera/detail/text_util.hpp"
 
 #include <cctype>

@@ -81,6 +81,11 @@ bool color_animation_is_paint_only() {
                     !has_flag(dirty_for_property("border-left-color"), Dirty::Layout),
                 "color-only properties are paint-only") &&
          ok;
+    ok = expect(dirty_for_property("background-size") == (Dirty::Paint | Dirty::Render) &&
+                    dirty_for_property("background-position") == (Dirty::Paint | Dirty::Render) &&
+                    dirty_for_property("background-repeat") == (Dirty::Paint | Dirty::Render),
+                "background geometry is paint-only (a tile change repaints, never relayouts)") &&
+         ok;
     return ok;
 }
 

@@ -59,8 +59,7 @@ bool sizes() {
                    cover->width.kind == LayerLength::Kind::Auto,
                "cover is case-insensitive") &&
         expect(contain && contain->contain && !contain->cover, "contain") &&
-        expect(one && one->width.kind == LayerLength::Kind::Px &&
-                   near(one->width.value, 30.0f) &&
+        expect(one && one->width.kind == LayerLength::Kind::Px && near(one->width.value, 30.0f) &&
                    one->height.kind == LayerLength::Kind::Auto,
                "one length leaves the height auto") &&
         expect(two && two->width.kind == LayerLength::Kind::Percent &&
@@ -115,9 +114,7 @@ bool positions() {
                "three values name one edge offset and one bare edge");
     for (const char* bad : {"", "left right", "top bottom", "10px left", "top 10px 20px", "1em",
                             "left top bottom", "a b c d e"}) {
-        ok = expect(!parse_layer_position(bad),
-                    "a position outside the grammar is rejected") &&
-             ok;
+        ok = expect(!parse_layer_position(bad), "a position outside the grammar is rejected") && ok;
     }
     return ok;
 }
@@ -128,17 +125,17 @@ bool repeats() {
     const auto pair = parse_layer_repeat("space round");
     const auto one = parse_layer_repeat("no-repeat");
     const auto both = parse_layer_repeat("repeat");
-    bool ok = expect(x && x->x == LayerRepeatKind::Repeat && x->y == LayerRepeatKind::NoRepeat,
-                     "repeat-x is repeat no-repeat") &&
-              expect(y && y->x == LayerRepeatKind::NoRepeat && y->y == LayerRepeatKind::Repeat,
-                     "repeat-y is no-repeat repeat") &&
-              expect(pair && pair->x == LayerRepeatKind::Space && pair->y == LayerRepeatKind::Round,
-                     "two keywords are x then y") &&
-              expect(one && one->x == LayerRepeatKind::NoRepeat &&
-                         one->y == LayerRepeatKind::NoRepeat,
-                     "one keyword is both axes") &&
-              expect(both && both->x == LayerRepeatKind::Repeat && both->y == LayerRepeatKind::Repeat,
-                     "repeat is both axes");
+    bool ok =
+        expect(x && x->x == LayerRepeatKind::Repeat && x->y == LayerRepeatKind::NoRepeat,
+               "repeat-x is repeat no-repeat") &&
+        expect(y && y->x == LayerRepeatKind::NoRepeat && y->y == LayerRepeatKind::Repeat,
+               "repeat-y is no-repeat repeat") &&
+        expect(pair && pair->x == LayerRepeatKind::Space && pair->y == LayerRepeatKind::Round,
+               "two keywords are x then y") &&
+        expect(one && one->x == LayerRepeatKind::NoRepeat && one->y == LayerRepeatKind::NoRepeat,
+               "one keyword is both axes") &&
+        expect(both && both->x == LayerRepeatKind::Repeat && both->y == LayerRepeatKind::Repeat,
+               "repeat is both axes");
     for (const char* bad : {"", "repeat-x repeat", "stretch", "repeat repeat repeat"}) {
         ok = expect(!parse_layer_repeat(bad), "a repeat outside the grammar is rejected") && ok;
     }
@@ -149,22 +146,22 @@ bool lists_and_initial_values() {
     const auto sizes = parse_layer_size_list("10px, 20px 30px, cover");
     const auto positions = parse_layer_position_list("left top, right 10px bottom");
     const auto repeats = parse_layer_repeat_list("repeat-x, space round");
-    bool ok = expect(sizes && sizes->count == 3 &&
-                         sizes->at_layer(1).width.kind == LayerLength::Kind::Px &&
-                         near(sizes->at_layer(1).width.value, 20.0f),
-                     "a size list keeps one value per layer") &&
-              expect(sizes && near(sizes->at_layer(3).width.value, 10.0f) &&
-                         sizes->at_layer(5).cover,
-                     "a short size list repeats cyclically") &&
-              expect(positions && positions->count == 2 &&
-                         near(positions->at_layer(2).x.fraction, 0.0f) &&
-                         near(positions->at_layer(3).x.fraction, 1.0f),
-                     "a position list repeats cyclically") &&
-              expect(repeats && repeats->count == 2 &&
-                         repeats->at_layer(2).x == LayerRepeatKind::Repeat &&
-                         repeats->at_layer(2).y == LayerRepeatKind::NoRepeat &&
-                         repeats->at_layer(3).x == LayerRepeatKind::Space,
-                     "a repeat list repeats cyclically");
+    bool ok =
+        expect(sizes && sizes->count == 3 &&
+                   sizes->at_layer(1).width.kind == LayerLength::Kind::Px &&
+                   near(sizes->at_layer(1).width.value, 20.0f),
+               "a size list keeps one value per layer") &&
+        expect(sizes && near(sizes->at_layer(3).width.value, 10.0f) && sizes->at_layer(5).cover,
+               "a short size list repeats cyclically") &&
+        expect(positions && positions->count == 2 &&
+                   near(positions->at_layer(2).x.fraction, 0.0f) &&
+                   near(positions->at_layer(3).x.fraction, 1.0f),
+               "a position list repeats cyclically") &&
+        expect(repeats && repeats->count == 2 &&
+                   repeats->at_layer(2).x == LayerRepeatKind::Repeat &&
+                   repeats->at_layer(2).y == LayerRepeatKind::NoRepeat &&
+                   repeats->at_layer(3).x == LayerRepeatKind::Space,
+               "a repeat list repeats cyclically");
     const LayerSizeList empty_sizes;
     const LayerPositionList empty_positions;
     const LayerRepeatList empty_repeats;
@@ -200,8 +197,7 @@ bool supports_matches() {
         const auto parsed = parse_supports_condition(text);
         return parsed.ok && evaluate_supports(parsed.condition, registry);
     };
-    return expect(matches("(background-size: 100% 66px)") &&
-                      matches("(background-size: cover)") &&
+    return expect(matches("(background-size: 100% 66px)") && matches("(background-size: cover)") &&
                       matches("(background-position: right 10px bottom)") &&
                       matches("(background-repeat: no-repeat)"),
                   "valid geometry is supported") &&
@@ -216,17 +212,17 @@ bool registry_longhands_and_aggregates() {
     const PropertyInfo* size = registry.find("background-size");
     const PropertyInfo* position = registry.find("background-position");
     const PropertyInfo* repeat = registry.find("background-repeat");
-    bool ok = expect(size != nullptr && size->initial == "auto" && !size->inherited &&
-                         position != nullptr && position->initial == "0% 0%" &&
-                         !position->inherited && repeat != nullptr &&
-                         repeat->initial == "repeat" && !repeat->inherited,
-                     "the three longhands are registered with their initial values") &&
-              expect(registry.longhands("background") != nullptr &&
-                         registry.longhands("background")->size() == 5,
-                     "background expands to five longhands");
+    bool ok =
+        expect(size != nullptr && size->initial == "auto" && !size->inherited &&
+                   position != nullptr && position->initial == "0% 0%" && !position->inherited &&
+                   repeat != nullptr && repeat->initial == "repeat" && !repeat->inherited,
+               "the three longhands are registered with their initial values") &&
+        expect(registry.longhands("background") != nullptr &&
+                   registry.longhands("background")->size() == 5,
+               "background expands to five longhands");
     const auto size_good = registry.expand(Declaration{"background-size", "10px, cover", false, 0});
-    const auto pos_good =
-        registry.expand(Declaration{"background-position", "left top, right 10px bottom", false, 0});
+    const auto pos_good = registry.expand(
+        Declaration{"background-position", "left top, right 10px bottom", false, 0});
     const auto repeat_good =
         registry.expand(Declaration{"background-repeat", "repeat-x, space round", false, 0});
     ok = expect(size_good.declarations.size() == 1 && size_good.diagnostics.empty() &&
@@ -234,10 +230,10 @@ bool registry_longhands_and_aggregates() {
                     repeat_good.declarations.size() == 1 && repeat_good.diagnostics.empty(),
                 "valid lists are kept") &&
          ok;
-    for (const auto& [name, bad] : std::vector<std::pair<const char*, const char*>>{
-             {"background-size", "wat"},
-             {"background-position", "left right"},
-             {"background-repeat", "stretch"}}) {
+    for (const auto& [name, bad] :
+         std::vector<std::pair<const char*, const char*>>{{"background-size", "wat"},
+                                                          {"background-position", "left right"},
+                                                          {"background-repeat", "stretch"}}) {
         const auto rejected = registry.expand(Declaration{name, bad, false, 0});
         ok = expect(rejected.declarations.empty() && rejected.diagnostics.size() == 1,
                     "an invalid list drops the declaration with one diagnostic") &&
@@ -245,15 +241,18 @@ bool registry_longhands_and_aggregates() {
     }
     const auto substituted =
         registry.expand(Declaration{"background-size", "var(--size)", false, 0});
-    ok = expect(substituted.declarations.size() == 1, "a var() list is judged after substitution") &&
-         ok;
+    ok =
+        expect(substituted.declarations.size() == 1, "a var() list is judged after substitution") &&
+        ok;
 
     TypedTables tables;
     for (const auto& [property, text, kind] :
          std::vector<std::tuple<PropertyId, const char*, AggregateKind>>{
              {PropertyId::BackgroundSize, "100% 66px", AggregateKind::BackgroundSize},
-             {PropertyId::BackgroundPosition, "right 10px bottom", AggregateKind::BackgroundPosition},
-             {PropertyId::BackgroundRepeat, "no-repeat, repeat", AggregateKind::BackgroundRepeat}}) {
+             {PropertyId::BackgroundPosition, "right 10px bottom",
+              AggregateKind::BackgroundPosition},
+             {PropertyId::BackgroundRepeat, "no-repeat, repeat",
+              AggregateKind::BackgroundRepeat}}) {
         const auto typed = parse_typed_value(property, text, tables);
         ok = expect(typed && typed->tag == ValueTag::Ref &&
                         tables.aggregates.at(typed->payload).kind == kind,
@@ -298,29 +297,26 @@ bool shorthand() {
     const auto expand = [&](const char* value) {
         return registry.expand(Declaration{"background", value, false, 0});
     };
-    const auto full = expand(
-        "linear-gradient(red, blue) center / cover no-repeat #102030");
-    bool ok = expect(full.diagnostics.empty() && full.declarations.size() == 5,
-                     "the shorthand expands to five longhands") &&
-              expect(find(full, "background-image") &&
-                         find(full, "background-image")->value == "linear-gradient(red, blue)",
-                     "the image reaches background-image") &&
-              expect(find(full, "background-position") &&
-                         find(full, "background-position")->value == "center",
-                     "the position reaches background-position") &&
-              expect(find(full, "background-size") &&
-                         find(full, "background-size")->value == "cover",
-                     "the size reaches background-size") &&
-              expect(find(full, "background-repeat") &&
-                         find(full, "background-repeat")->value == "no-repeat",
-                     "the repeat reaches background-repeat") &&
-              expect(find(full, "background-color") &&
-                         find(full, "background-color")->value == "#102030",
-                     "the colour reaches background-color");
+    const auto full = expand("linear-gradient(red, blue) center / cover no-repeat #102030");
+    bool ok =
+        expect(full.diagnostics.empty() && full.declarations.size() == 5,
+               "the shorthand expands to five longhands") &&
+        expect(find(full, "background-image") &&
+                   find(full, "background-image")->value == "linear-gradient(red, blue)",
+               "the image reaches background-image") &&
+        expect(find(full, "background-position") &&
+                   find(full, "background-position")->value == "center",
+               "the position reaches background-position") &&
+        expect(find(full, "background-size") && find(full, "background-size")->value == "cover",
+               "the size reaches background-size") &&
+        expect(find(full, "background-repeat") &&
+                   find(full, "background-repeat")->value == "no-repeat",
+               "the repeat reaches background-repeat") &&
+        expect(find(full, "background-color") && find(full, "background-color")->value == "#102030",
+               "the colour reaches background-color");
 
     // The components may come in any order; the shorthand keeps position then size.
-    const auto mixed = expand(
-        "no-repeat #102030 linear-gradient(red, blue) bottom / 100% 66px");
+    const auto mixed = expand("no-repeat #102030 linear-gradient(red, blue) bottom / 100% 66px");
     ok = expect(mixed.diagnostics.empty() && find(mixed, "background-position") &&
                     find(mixed, "background-position")->value == "bottom" &&
                     find(mixed, "background-size") &&
@@ -366,16 +362,19 @@ bool shorthand() {
 
     for (const char* bad :
          {"", "linear-gradient(red, blue) border-box", "padding-box", "content-box", "fixed",
-          "local", "scroll", "linear-gradient(red, blue) center /", "linear-gradient(red, blue) / "
-          "cover", "linear-gradient(red, blue) left right", "linear-gradient(red, blue) 1px 2px 3px",
+          "local", "scroll", "linear-gradient(red, blue) center /",
+          "linear-gradient(red, blue) / "
+          "cover",
+          "linear-gradient(red, blue) left right", "linear-gradient(red, blue) 1px 2px 3px",
           "linear-gradient(red, blue) stretch", "linear-gradient(red, blue) repeat-x repeat",
           "linear-gradient(red, blue) url(a.png)", "url(a.png) red", "#112233, #445566",
           "linear-gradient(red, blue) linear-gradient(red, blue)",
           "none, none, none, none, none, none, none, none, none"}) {
         const auto rejected = expand(bad);
-        ok = expect(rejected.declarations.empty() && rejected.diagnostics.size() == 1,
-                    "an unsupported background rejects the whole declaration with one diagnostic") &&
-             ok;
+        ok =
+            expect(rejected.declarations.empty() && rejected.diagnostics.size() == 1,
+                   "an unsupported background rejects the whole declaration with one diagnostic") &&
+            ok;
     }
     return ok;
 }

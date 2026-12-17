@@ -79,6 +79,15 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
     if (sample.background_image) {
         style.set("background-image", *sample.background_image);
     }
+    if (sample.background_size) {
+        style.set("background-size", *sample.background_size);
+    }
+    if (sample.background_position) {
+        style.set("background-position", *sample.background_position);
+    }
+    if (sample.background_repeat) {
+        style.set("background-repeat", *sample.background_repeat);
+    }
     if (sample.filter) {
         style.set("filter", *sample.filter);
     }

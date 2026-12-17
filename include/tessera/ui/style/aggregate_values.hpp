@@ -5,8 +5,8 @@
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/layer_geometry.hpp"
 #include "tessera/ui/style/filter_value.hpp"
+#include "tessera/ui/style/layer_geometry.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/transform.hpp"
 

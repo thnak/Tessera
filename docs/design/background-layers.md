@@ -116,4 +116,6 @@ Regenerating it must not change a byte.
 
 - Radial and conic layers (#613, #617): a new `BackgroundLayerKind` enumerator plus its field.
 - `url()` layers: the same, once images are a `background-image` value the engine paints.
-- Per-layer `background-position`/`-size`/`-repeat`/`-clip`: the shorthand rejects them today.
+- Per-layer `background-position`/`-size`/`-repeat` landed with #1883 slice 5
+  ([background-layer-geometry.md](background-layer-geometry.md)); `-origin`/`-clip`/`-attachment`
+  stay rejected by the shorthand.

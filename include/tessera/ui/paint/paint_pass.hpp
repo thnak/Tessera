@@ -130,6 +130,9 @@ struct PaintStats {
     // Mask layers (issue #617) whose repeat needed more than 256 tiles, so only the first 256 were
     // drawn. Zero for a mask that fits; a non-zero count means a mask-size that is too small.
     std::size_t mask_layers_truncated = 0;
+    // Background layers (issue #1883 slice 5) whose geometry repeat needed more than 256 tiles,
+    // so only the first 256 were drawn. Zero when every layer fits or is on the fast path.
+    std::size_t background_layers_truncated = 0;
     // Layers the sink composited from pixels it retained (issue #617): their box, children and mask
     // were not emitted, so their nodes are counted in neither `nodes` nor the draw counters.
     std::size_t retained_layers = 0;

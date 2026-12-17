@@ -85,6 +85,42 @@ bool interpolation_blends_box_shadow() {
     return ok;
 }
 
+// `background-size`/`background-position` blend as length lists and `background-repeat` holds
+// the current tick, matching the keyframe sampler (issue #1883 slice 5).
+bool interpolation_blends_background_geometry() {
+    Node box(2);
+    box.set_bounds({0, 0, 100, 50});
+    const PaintSamples previous = sample_paint(box, {{"background-size", "100% 66px"},
+                                                     {"background-position", "0% 0%"},
+                                                     {"background-repeat", "no-repeat"}});
+    const PaintSamples current = sample_paint(box, {{"background-size", "100% 100px"},
+                                                    {"background-position", "50% 100%"},
+                                                    {"background-repeat", "repeat"}});
+    bool ok = expect(previous.size() == 1 && current.size() == 1 &&
+                         previous.at(2).background_size.has_value() &&
+                         previous.at(2).background_position.has_value() &&
+                         previous.at(2).background_repeat.has_value(),
+                     "capture keeps all three geometry longhands verbatim");
+    const PaintSamples mid = interpolate_paint_samples(previous, current, 0.5);
+    ok = expect(mid.at(2).background_size.has_value() && *mid.at(2).background_size == "100% 83px",
+                "alpha 0.5 blends background-size as a length list") &&
+         ok;
+    ok = expect(mid.at(2).background_position.has_value() &&
+                    *mid.at(2).background_position == "25% 50%",
+                "alpha 0.5 blends background-position as a length list") &&
+         ok;
+    ok = expect(mid.at(2).background_repeat.has_value() && *mid.at(2).background_repeat == "repeat",
+                "background-repeat holds the current tick") &&
+         ok;
+    ok = expect(*interpolate_paint_samples(previous, current, 0.0).at(2).background_size ==
+                        *previous.at(2).background_size &&
+                    *interpolate_paint_samples(previous, current, 1.0).at(2).background_size ==
+                        *current.at(2).background_size,
+                "alpha 0/1 reproduce the tick geometry") &&
+         ok;
+    return ok;
+}
+
 bool interpolation_blends_extended_paint_properties() {
     Node box(2);
     box.set_bounds({0, 0, 100, 50});
@@ -176,6 +212,7 @@ bool interpolation_blends_extended_paint_properties() {
 int main() {
     bool ok = true;
     ok = interpolation_blends_box_shadow() && ok;
+    ok = interpolation_blends_background_geometry() && ok;
     ok = interpolation_blends_extended_paint_properties() && ok;
     if (!ok) {
         tessera::testing::err() << "frame_pipeline_interpolation: FAILED\n";

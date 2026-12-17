@@ -4,6 +4,7 @@
 // linear or a radial gradient (issue #613). The layer list is walked bottom to top, which is the
 // CSS paint order, and each layer is resolved into the sink's own draw type.
 
+#include "paint_background_geometry.hpp"
 #include "paint_gradient.hpp"
 #include "paint_mask_tiles.hpp"
 #include "paint_properties.hpp"
@@ -351,6 +352,12 @@ void emit_layers(const style::BackgroundLayerList& list, const rhi::Rect& rect,
 
 } // namespace
 
+void emit_gradient_layer(const style::BackgroundLayer& layer, const rhi::Rect& tile,
+                         const RoundedClip& clip, float opacity, bool luminance, PaintSink& sink,
+                         PaintStats& stats) {
+    emit_gradient(layer, tile, clip, opacity, luminance, sink, stats);
+}
+
 void paint_gradient(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                     float opacity, PaintSink& sink, PaintStats& stats,
                     BackgroundLayerCache* const cache) {
@@ -363,7 +370,13 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
     if (list == nullptr || list->empty()) {
         return;
     }
-    emit_layers(*list, rect, corner_clip(style, rect), opacity, sink, stats);
+    const RoundedClip clip = corner_clip(style, rect);
+    const BackgroundGeometry geometry = resolve_background_geometry(style);
+    if (is_initial_background_geometry(geometry)) {
+        emit_layers(*list, rect, clip, opacity, sink, stats);
+        return;
+    }
+    emit_background_layers_tiled(*list, geometry, rect, clip, opacity, sink, stats);
 }
 
 bool has_mask_image(const style::ComputedStyle& style, BackgroundLayerCache* const cache) {

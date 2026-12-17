@@ -27,6 +27,13 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
                     float opacity, PaintSink& sink, PaintStats& stats,
                     BackgroundLayerCache* cache = nullptr);
 
+// One already-resolved layer drawn into `tile` (the background geometry tiler passes one tile at
+// a time). Exposed for `paint_background_geometry.cpp`; the gradient's own geometry resolves
+// against the tile rect, matching a full-box layer where the tile is the box.
+void emit_gradient_layer(const style::BackgroundLayer& layer, const rhi::Rect& tile,
+                         const RoundedClip& clip, float opacity, bool luminance, PaintSink& sink,
+                         PaintStats& stats);
+
 // The layer list `node` paints, or null when it has none: its code-set payload gradient wins, else
 // the stylesheet's `background-image`. A list is 1.6 KiB, so it is never copied on the way out: a
 // cache hit returns the cache's own entry, and only a payload gradient or an uncached parse is
