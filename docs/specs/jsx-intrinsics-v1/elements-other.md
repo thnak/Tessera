@@ -50,7 +50,11 @@ lowering and the cases that section does not state.
   `<source>` beats the fallback at any density; each group also carries its own `sizes`. A plain
   `srcSet` or `src` is one group, so its selection is unchanged. The rewrite writes this shape as
   `sources={[...]}` (ADR-092): an array of `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`
-  that is not a general expression and lowers to `Node::image_sources`, not a node prop.
+  that is not a general expression and lowers to `Node::image_sources`, not a node prop. Build-time
+  format filtering uses the target platform's decode-capability table (`windows` and `linux` decode
+  PNG, JPEG and WebP; `--target` selects the row, default host): a `<source type>` the target cannot
+  decode is dropped with a `TESSERA_JSX_PICTURE_SOURCE` warning naming the source and the target
+  (#1299 decision 2, #1359), and a picture left with no source for the target is an error.
 - **Load outcome (`onLoad` / `onError`, #1358, ADR-098).** The paint sink reports the outcome of each
   image draw through `ImageLoadObserver` (`include/tessera/ui/paint/image_load.hpp`,
   `PaintImageExtras::load_observer`): `loaded` with the winning candidate index, or `exhausted` once

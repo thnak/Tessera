@@ -53,6 +53,10 @@ inline constexpr std::size_t kDefaultCostRecordFields = 24;
 struct ProjectIdentity {
     std::string salt;
     std::filesystem::path root;
+    // `app.targets`: the platform ids the project declares (`windows`, `linux`), in document order,
+    // empty when the config omits the array. Build-time image format filtering picks the `--target`
+    // row (default: the host platform) from the same table (#1299 decision 2, #1359).
+    std::vector<std::string> targets;
     std::vector<PackageRootSpec> packages;
     DependenciesSpec dependencies;
     // `assets.theme` as a project-relative POSIX path, empty when the config names no theme asset.

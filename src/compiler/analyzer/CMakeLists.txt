@@ -81,7 +81,12 @@ target_include_directories(tessera_jsx_frontend
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        # The shared image decode-capability table (`tessera/compiler/image_capabilities.hpp`,
+        # #1299/#1359) lives at the repository include root; the front end links no IR library,
+        # so it names the directory directly (the same header-only shared-rule pattern as
+        # `tessera/compiler/spelling.hpp` on tessera_ir).
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
 
 target_compile_features(tessera_jsx_frontend PUBLIC cxx_std_23)
 

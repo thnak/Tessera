@@ -27,6 +27,10 @@ struct Options {
     // directory of the tessera.json that was found, else of the first input), so ids do not depend
     // on where the project is checked out.
     std::string root;
+    // --target: the target platform id whose image decode table decides build-time format
+    // filtering (#1299 decision 2, #1359). Default: the host platform (`windows` on Windows, else
+    // `linux`). Must be a row of the capability table (`windows`, `linux`).
+    std::string target;
     // --emit-ir FILE: write the canonical IR JSON of the lowered module and generate no C++
     // (docs/specs/ir-v1.md). --out is not required.
     std::string emit_ir_path;

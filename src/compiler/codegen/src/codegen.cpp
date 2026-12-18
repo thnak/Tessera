@@ -7,6 +7,7 @@
 #include "emit_store.hpp"
 #include "emit_types_header.hpp"
 #include "emit_vector.hpp"
+#include "image_target_scope.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -140,6 +141,7 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
         return std::unexpected(single(std::move(collision)));
     }
     const internal::InlineStyleResolverScope resolver_scope(options.inline_style_resolver);
+    const internal::ImageTargetScope image_target_scope(options.image_target);
     std::vector<GeneratedFile> files;
     std::string cycle_error;
     if (internal::reject_component_cycle(module, cycle_error)) {

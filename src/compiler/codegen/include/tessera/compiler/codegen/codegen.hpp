@@ -100,6 +100,11 @@ struct CodegenOptions {
     // Typed inline style lowering (ADR-085 slice 6). Null keeps the text setter calls, which is
     // what golden comparisons over the IR-only library use.
     const InlineStyleResolver* inline_style_resolver = nullptr;
+    // The target platform whose image decoders decide build-time format filtering of a structured
+    // `Image sources` list (#1299 decision 2, #1359), one of `windows`/`linux`. A group whose
+    // `type` the target cannot decode is left out; a list left with no group is an error. Empty
+    // uses the baseline PNG/JPEG/WebP decoder set.
+    std::string image_target;
 };
 
 // Generates the C++ files of every component of `module`, sorted by component name. The module name

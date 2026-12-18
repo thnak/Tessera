@@ -88,6 +88,9 @@ constexpr std::string_view kUsage =
     "                    above the first input); with a salt every node gets a numeric uiId\n"
     "  --root DIR        project root that source paths in the ids are relative to (default: the\n"
     "                    directory of tessera.json, else of the first input)\n"
+    "  --target TARGET   target platform id (`windows` or `linux`) whose image decoders decide\n"
+    "                    build-time `<source type>` filtering (#1299 decision 2); default: the\n"
+    "                    host platform\n"
     "  --verbose         report every file as written or unchanged\n"
     "  --remarks[=PASS]  also report what the optimize passes decided, all or one pass (ADR-097);\n"
     "                    in the diagnostics document they are records with severity `remark`\n"
@@ -181,9 +184,10 @@ int main(int argc, char** argv) {
                 return usage_error("`--dump-ir-after=` needs a pass name");
             }
         } else if (arg == "--out" || arg == "--namespace" || arg == "--salt" || arg == "--root" ||
-                   arg == "--emit-ir" || arg == "--ir-out" || arg == "--emit-library-cpp" ||
-                   arg == "--diagnostics-json" || arg == "--style-coverage" || arg == "--catalog" ||
-                   arg == "--dev-dir" || arg == "--coverage-css" || arg == "--list-outputs" ||
+                   arg == "--target" || arg == "--emit-ir" || arg == "--ir-out" ||
+                   arg == "--emit-library-cpp" || arg == "--diagnostics-json" ||
+                   arg == "--style-coverage" || arg == "--catalog" || arg == "--dev-dir" ||
+                   arg == "--coverage-css" || arg == "--list-outputs" ||
                    arg == "--import-i18next" || arg == "--ns" || arg == "--catalog-out") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
@@ -196,6 +200,8 @@ int main(int argc, char** argv) {
                 options.salt = value;
             } else if (arg == "--root") {
                 options.root = value;
+            } else if (arg == "--target") {
+                options.target = value;
             } else if (arg == "--emit-ir" || arg == "--ir-out") {
                 options.emit_ir_path = value;
             } else if (arg == "--emit-library-cpp") {

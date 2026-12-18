@@ -53,7 +53,7 @@ enum class ImageSrcClass : std::uint8_t { asset, network, rejected };
 // The normalized-asset-name rule mirrored from
 // include/tessera/ui/assets/asset_bundle.hpp (the normative statement is `assets.images` in
 // docs/specs/project-config-v1.md). On failure `reason` names the offending character or segment
-// (#1727). An empty `reason` is never returned with false. Defined in emit_image.cpp.
+// (#1727). An empty `reason` is never returned with false. Defined in emit_image_asset.cpp.
 [[nodiscard]] bool asset_name_ok(std::string_view name, std::string& reason);
 
 // Whether the node's `src` is an expression (a dynamic source, validated at run time).

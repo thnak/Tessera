@@ -15,6 +15,7 @@
 #include "dom_queries.hpp"
 #include "dom_substitutes.hpp"
 #include "hook_expansion_expander.hpp"
+#include "image_target_scope.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <algorithm>
@@ -151,8 +152,13 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
     dom::rewrite_storage(module, sink);
     // ADR-104 decision 2: `useAsyncEffect` becomes the `useEffect` of an async arrow.
     async_effect::rewrite_async_effects(module, sink);
-    expand_shims(module, sink, options.catalog_keys, options.used_catalog_keys,
-                 options.defaulted_catalog_keys);
+    {
+        // The `<picture>` rewrite runs inside the shim pass and reads the active image target for
+        // build-time `type` filtering (#1299 decision 2, #1359).
+        internal::ImageTargetScope image_target(options.image_target);
+        expand_shims(module, sink, options.catalog_keys, options.used_catalog_keys,
+                     options.defaulted_catalog_keys);
+    }
     if (!options.custom_hooks) {
         return metrics;
     }

@@ -9,6 +9,7 @@
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/node_kind_traits.hpp"
+#include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <string>
@@ -29,9 +30,10 @@ struct Rewritten {
     std::string codes;
     std::string suggestion;
     std::string message;
+    bool error = false;
 };
 
-Rewritten rewrite(std::string_view body) {
+Rewritten rewrite(std::string_view body, std::string_view image_target = {}) {
     const std::string source = wrap(body);
     auto parsed = parse_module(source);
     Rewritten out;
@@ -41,12 +43,19 @@ Rewritten rewrite(std::string_view body) {
     }
     const SourceMap map(source);
     DiagnosticSink sink(map, Limits{});
-    expand_shims(*parsed.root, sink);
+    if (image_target.empty()) {
+        expand_shims(*parsed.root, sink);
+    } else {
+        FrontEndOptions options;
+        options.image_target = std::string(image_target);
+        (void)expand_custom_hooks(*parsed.root, map, options, sink);
+    }
     out.dumped = dump(*parsed.root);
     for (const Diagnostic& diagnostic : sink.diagnostics()) {
         out.codes += std::string(diagnostic.code) + ";";
         out.suggestion = diagnostic.suggestion;
         out.message = diagnostic.message;
+        out.error = out.error || diagnostic.severity == Severity::Error;
     }
     return out;
 }
@@ -397,6 +406,49 @@ void test_picture() {
     check(https.codes.empty(), "an https source is kept without a warning");
     check(https.dumped.find("https://example.com/a.png") != std::string::npos,
           "the https candidate reaches the sources");
+    // #1359: the `<picture>` type filter is per target, and the warning names the source and the
+    // target. A format the target decodes is kept; when every `<source>` is dropped and the `<img>`
+    // names no fallback, "no source left" is an error (decision 2 of #1299).
+    const Rewritten linux_drop = rewrite("<picture><source srcSet=\"a.avif\" type=\"image/avif\" />"
+                                         "<img src=\"a.png\" alt=\"x\" /></picture>",
+                                         "linux");
+    check_eq(linux_drop.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
+             "a target without AVIF drops the AVIF source");
+    check_eq(linux_drop.codes, "TESSERA_JSX_PICTURE_SOURCE;",
+             "dropping an AVIF source for the target warns");
+    check(!linux_drop.error, "a dropped source with a fallback is a warning, not an error");
+    check(linux_drop.message.find("a.avif") != std::string::npos &&
+              linux_drop.message.find("linux") != std::string::npos,
+          "the warning names the source and the target: " + linux_drop.message);
+    const Rewritten linux_kept = rewrite("<picture><source srcSet=\"a.webp\" type=\"image/webp\" />"
+                                         "<img src=\"a.png\" alt=\"x\" /></picture>",
+                                         "linux");
+    check(linux_kept.codes.empty(), "a target that decodes WebP keeps the WebP source");
+    const Rewritten no_source_left =
+        rewrite("<picture><source srcSet=\"a.avif\" type=\"image/avif\" />"
+                "<img alt=\"x\" /></picture>",
+                "linux");
+    check(no_source_left.error, "no source left for the target is an error");
+    check_eq(no_source_left.codes, "TESSERA_JSX_PICTURE_SOURCE;",
+             "the no-source-left error keeps the picture code");
+    check(no_source_left.message.find("no source left") != std::string::npos &&
+              no_source_left.message.find("linux") != std::string::npos,
+          "the error names the target and the empty chain: " + no_source_left.message);
+    // A malformed srcSet keeps the `<img>` and warns TESSERA_JSX_PICTURE_SOURCE.
+    const Rewritten malformed =
+        rewrite("<picture><source srcSet=\"a.png 3q\" /><img src=\"a.png\" alt=\"x\" /></picture>");
+    check_eq(malformed.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
+             "a malformed source srcSet keeps the img");
+    check_eq(malformed.codes, "TESSERA_JSX_PICTURE_SOURCE;", "a malformed srcSet warns");
+
+    // A `<source>` outside a `<picture>` is not an HTML tag this subset maps: lowering refuses it.
+    const std::string imports = "import { View } from \"tessera\";\n";
+    const std::string outside = imports + "export function Pic() {\n"
+                                          "  return <View><source srcSet=\"a.png 1x\" /></View>;\n"
+                                          "}\n";
+    check_eq(lower_root_text(outside), "<lower-error:TESSERA_JSX_SUBSET_HTML_TAG>",
+             "a source outside a picture is refused");
+
     // Any other scheme is not a source V1 loads: dropped like the others, and the warning names the
     // real reason.
     const Rewritten url =

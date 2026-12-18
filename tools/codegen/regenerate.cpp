@@ -27,6 +27,7 @@
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ids/manifest.hpp"
+#include "tessera/compiler/image_capabilities.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
@@ -75,8 +76,10 @@ using internal::report_diagnostic;
 
 bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed> embeds,
                     const std::optional<EmbeddedTheme>& theme, const Options& options,
-                    std::vector<GeneratedFile>& files, Outcome& outcome, std::string_view input) {
-    const auto generated = generate_typed(module, embeds, theme, options.line_directives);
+                    std::vector<GeneratedFile>& files, Outcome& outcome, std::string_view input,
+                    std::string_view image_target) {
+    const auto generated =
+        generate_typed(module, embeds, theme, options.line_directives, image_target);
     if (!generated) {
         const CodegenErrors& errors = generated.error();
         report(outcome, true,
@@ -136,6 +139,22 @@ Outcome run_impl(const Options& options) {
     if (!identity) {
         return outcome;
     }
+    // Build-time image format filtering is per target platform (#1299 decision 2, #1359). The
+    // build targets its host unless --target picks another row of the capability table.
+    std::string image_target = options.target;
+    if (image_target.empty()) {
+#if defined(_WIN32)
+        image_target = "windows";
+#else
+        image_target = "linux";
+#endif
+    }
+    if (!tessera::compiler::image_target_known(image_target)) {
+        report(outcome, true,
+               "tessera_codegen: `--target " + image_target + "` is not a target: windows, linux");
+        outcome.exit_code = 2;
+        return outcome;
+    }
     if (!check_package_versions(*identity, outcome)) {
         return outcome;
     }
@@ -167,6 +186,7 @@ Outcome run_impl(const Options& options) {
                            : options.catalog_path;
     }
     jsx::FrontEndOptions front_end;
+    front_end.image_target = image_target;
     front_end.defaulted_catalog_keys = options.extract_catalog ? &catalog.defaulted : nullptr;
     front_end.catalog_keys = catalog.loaded ? &catalog.keys : nullptr;
     front_end.used_catalog_keys = catalog.loaded ? &catalog.used : nullptr;
@@ -294,7 +314,8 @@ Outcome run_impl(const Options& options) {
     }
 
     std::vector<GeneratedFile> files;
-    if (!generate_files(module, *embeds, theme, options, files, outcome, options.inputs.front())) {
+    if (!generate_files(module, *embeds, theme, options, files, outcome, options.inputs.front(),
+                        image_target)) {
         return outcome;
     }
 

@@ -94,8 +94,14 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       (`src/compiler/analyzer/src/svg_picture.cpp`, `src/compiler/lowering/src/node_image_sources.cpp`,
       `tests/unit/jsx_svg_tests.cpp`), and a `<source type>` outside PNG/JPEG/WebP is dropped at
       build with a `TESSERA_JSX_PICTURE_SOURCE` warning (decision 2; `tests/unit/codegen_cli_warning_tests.cpp`).
-      Remaining: `onLoad`/`onError` on `Image` and a per-target `type` table, both needing architecture
-      not yet present.
+      Per-target format filtering (#1359) uses the decode-capability table
+      (`include/tessera/compiler/image_capabilities.hpp`, `FrontEndOptions::image_target`,
+      `CodegenOptions::image_target`, `tessera_codegen --target` from `app.targets`): the warning
+      names the source and the target, and a picture left with no source for the target is an
+      error (`jsx_svg_tests`, `codegen_image_tests`, `codegen_cli_warning_tests`). `onLoad`/`onError`
+      landed in #1358 (ADR-098). Remaining under #1359: per-target asset-bundle filtering once a
+      target decoder set differs (e.g. AVIF through the #1791 decoder registry); the V1 `windows`
+      and `linux` rows both decode PNG, JPEG and WebP.
 - [x] #226: Focusable `View`: `tabIndex`, `autoFocus`, `onFocus`/`onBlur`/`onKeyDown`, `ref.focus()`. Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `schema_golden`; spec [common-and-events.md](../../docs/specs/jsx-intrinsics-v1/common-and-events.md) section 4.
 - [x] #229: Inline spans in `Text` (per-run class, `onClick`, `role="link"`) —
       `src/compiler/lowering/node_children.cpp` (span children + synthetic runs, `TESSERA_JSX_SPAN_*`),

@@ -4,7 +4,9 @@
 // section 5.1, issue #1299). Split from svg_rewrite.cpp, which owns the `<svg>`-to-`Path` folding
 // and is at its size budget.
 
+#include "image_target_scope.hpp"
 #include "svg_picture.hpp"
+#include "tessera/compiler/image_capabilities.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -114,61 +116,29 @@ ExprPtr candidate_expr(std::string_view entry, Span span) {
     return object;
 }
 
-// The MIME types this build can decode, mirroring `rendering::image::ImageFormat`
-// (`include/tessera/rendering/image/image_loader.hpp`, the normative source): PNG, JPEG and WebP.
-// Decision 2 of #1299 drops a `<source type>` outside this set at build time instead of shipping a
-// candidate the runtime can only fail to decode. The analyzer links no renderer, so the list is
-// mirrored here exactly as the codegen mirrors the asset-name rule.
-constexpr std::string_view kDecodableTypes[] = {"image/png", "image/jpeg", "image/webp"};
-
-// A `type` attribute reduced to its media type: parameters after `;` dropped, ASCII-lowercased,
-// outer blanks trimmed (HTML type attributes may carry `; codecs=...`).
-std::string media_type_of(std::string_view text) {
-    const std::size_t semicolon = text.find(';');
-    if (semicolon != std::string_view::npos) {
-        text = text.substr(0, semicolon);
-    }
-    while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) {
-        text.remove_suffix(1);
-    }
-    std::string type(text);
-    for (char& c : type) {
-        if (c >= 'A' && c <= 'Z') {
-            c = static_cast<char>(c - 'A' + 'a');
-        }
-    }
-    return type;
-}
-
-bool is_decodable_type(std::string_view type) {
-    for (const std::string_view candidate : kDecodableTypes) {
-        if (candidate == type) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Whether this build keeps the `<source>`: a source with no `type` always, a source whose `type`
-// names a decodable format, and nothing else. A source with a type the build cannot decode is
-// dropped with a warning rather than shipped (decision 2 of #1299).
-bool keeps_source(const JsxNode& source, DiagnosticSink& sink) {
+// Whether the active target keeps the `<source>`: a source with no `type` always, a source whose
+// `type` names a format the target decodes, and nothing else (issue #1299 decision 2, #1359).
+bool is_decodable_source(const JsxNode& source, std::string_view target) {
     const std::string* type = string_of(source, "type");
-    if (type == nullptr) {
-        return true;
+    return type == nullptr || image_format_decodable(target, *type);
+}
+
+// The warning for a dropped `<source type>`; it names the source (`srcSet`/`type`) and, when a
+// target is in force, the target.
+void warn_dropped_source(const JsxNode& source, DiagnosticSink& sink, std::string_view target) {
+    const std::string* type = string_of(source, "type");
+    const std::string* src_set = string_of(source, "srcSet");
+    std::string where = "`<source";
+    if (src_set != nullptr && !src_set->empty()) {
+        where += " srcSet=\"" + *src_set + "\"";
     }
-    if (is_decodable_type(media_type_of(*type))) {
-        return true;
-    }
+    where += " type=\"" + (type != nullptr ? *type : std::string()) + "\">`";
     sink.report(kPictureCode, Severity::Warning,
-                "`<source type=\"" + *type +
-                    "\">` is not a format this build decodes; the source "
-                    "is left out",
+                where + (target.empty()
+                             ? " is not a format this build decodes; the source is left out"
+                             : " is not a format target `" + std::string(target) +
+                                   "` decodes; the source is left out"),
                 source.span, "use image/png, image/jpeg or image/webp");
-    return false;
 }
 
 // One `srcSet` string as a `[{ src, x?, w? }, ...]` array, or null when an entry is malformed (the
@@ -224,6 +194,23 @@ bool srcset_names_url(std::string_view src_set) {
         }
     }
     return false;
+}
+
+// The warning for a `<source>` whose `srcSet` cannot become a group; keeps the `<img>` as the
+// fallback. A `srcSet` that names a URL is well-formed, just not something this build embeds
+// (network images are #1300), so it gets that reason instead of reading as malformed.
+void report_bad_srcset(const JsxNode& source, DiagnosticSink& sink) {
+    const std::string* src_set = string_of(source, "srcSet");
+    if (src_set != nullptr && srcset_names_url(*src_set)) {
+        sink.report(kPictureCode, Severity::Warning,
+                    "`<source>` names a URL whose scheme V1 does not load (only https:// "
+                    "and project paths, #1300), so the `<img>` is used",
+                    source.span, "use an https:// URL or a project-relative asset path");
+    } else {
+        sink.report(kPictureCode, Severity::Warning,
+                    "`<source>` has a dynamic or malformed `srcSet`; the `<img>` is used",
+                    source.span, "write the `srcSet` as a comma list of `url x` or `url w`");
+    }
 }
 
 // One `<source>` as a group `{ media?, sizes?, type?, candidates: [...] }` object, or null when its
@@ -323,15 +310,49 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
                    "add `<img src alt />` inside the picture");
         return;
     }
-    // Decision 2 of #1299: a source whose `type` this build cannot decode is dropped here, with a
-    // warning, before it can become a group the runtime would only fail to decode. The drop is a
-    // filter, not an error: a `<picture>` whose remaining sources still cover the window lowers as
-    // usual.
+    // Decision 2 of #1299: a source whose `type` the active target cannot decode is dropped here,
+    // with a warning naming the source and the target, before it can become a group the runtime
+    // would only fail to decode. The drop is a filter, not an error: a `<picture>` whose remaining
+    // sources (or `<img>` fallback) still cover the window lowers as usual.
+    const std::string_view target = internal::active_image_target();
     std::vector<const JsxNode*> kept;
+    std::vector<const JsxNode*> dropped;
     for (const JsxNode* source : sources) {
-        if (keeps_source(*source, sink)) {
+        if (is_decodable_source(*source, target)) {
             kept.push_back(source);
+        } else {
+            dropped.push_back(source);
         }
+    }
+    // No source left for the target is an error, not a warning (decision 2): the `<img>` fallback
+    // is a source too, so this only fires when every `<source>` was dropped and the `<img>` names
+    // no candidate of its own (a literal `src`/`srcSet`, or a dynamic expression whose value is
+    // settled at run time). The error replaces the per-source warnings so the first diagnostic a
+    // CLI surfaces is the reason the build stopped.
+    const auto has_fallback = [&](std::string_view name) {
+        for (const JsxAttribute& attribute : image->attributes) {
+            if (attribute.name != name) {
+                continue;
+            }
+            if (attribute.kind == JsxAttrKind::String) {
+                return !attribute.string_value.empty();
+            }
+            return true;
+        }
+        return false;
+    };
+    if (!sources.empty() && kept.empty() && !has_fallback("src") && !has_fallback("srcSet")) {
+        sink.error(kPictureCode,
+                   target.empty()
+                       ? "`<picture>` has no source left for this build: every `<source>` was "
+                         "dropped and the `<img>` has no fallback"
+                       : "`<picture>` has no source left for target `" + std::string(target) +
+                             "`: every `<source>` was dropped and the `<img>` has no fallback",
+                   picture.span, "keep a decodable source or add a fallback `<img src alt />`");
+        return;
+    }
+    for (const JsxNode* source : dropped) {
+        warn_dropped_source(*source, sink, target);
     }
     // A single media-less source is exactly the flat `srcSet` shape: copy its `srcSet`/`sizes` onto
     // the `<img>`, which the existing `Image` lowering and codegen already accept.
@@ -339,6 +360,12 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
         string_of(*kept.front(), "type") == nullptr) {
         const std::string* src_set = string_of(*kept.front(), "srcSet");
         if (src_set != nullptr && !src_set->empty()) {
+            if (!candidates_expr(*src_set, kept.front()->span)) {
+                report_bad_srcset(*kept.front(), sink);
+                JsxNode keep = std::move(*image);
+                picture = std::move(keep);
+                return;
+            }
             if (!has_attribute(*image, "srcSet")) {
                 image->attributes.push_back(
                     string_attribute("srcSet", *src_set, kept.front()->span));
@@ -368,20 +395,7 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
     for (const JsxNode* source : kept) {
         ExprPtr group = group_expr(*source, source->span);
         if (!group) {
-            // A `srcSet` that names a URL is well-formed, just not something this build embeds
-            // (network images are #1300); say so instead of calling it malformed.
-            const std::string* src_set = string_of(*source, "srcSet");
-            if (src_set != nullptr && srcset_names_url(*src_set)) {
-                sink.report(kPictureCode, Severity::Warning,
-                            "`<source>` names a URL whose scheme V1 does not load (only https:// "
-                            "and project paths, #1300), so the `<img>` is used",
-                            source->span, "use an https:// URL or a project-relative asset path");
-            } else {
-                sink.report(kPictureCode, Severity::Warning,
-                            "`<source>` has a dynamic or malformed `srcSet`; the `<img>` is used",
-                            source->span,
-                            "write the `srcSet` as a comma list of `url x` or `url w`");
-            }
+            report_bad_srcset(*source, sink);
             JsxNode keep = std::move(*image);
             picture = std::move(keep);
             return;

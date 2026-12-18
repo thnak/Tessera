@@ -8,6 +8,8 @@
 // candidate by device scale and falling back through the list on a failed load (#1299).
 
 #include "emit_image.hpp"
+#include "image_target_scope.hpp"
+#include "tessera/compiler/image_capabilities.hpp"
 #include "value_ops.hpp"
 
 #include <charconv>
@@ -184,65 +186,26 @@ bool parse_srcset(const ir::Node& node, std::string_view text, std::vector<SrcSe
 
 } // namespace
 
-// The normalized-asset-name rule of include/tessera/ui/assets/asset_bundle.hpp (codegen must not
-// link the UI, so the lines are mirrored here; the normative statement is `assets.images` in
-// docs/specs/project-config-v1.md). '/' is the only separator, one optional leading '/' is stripped
-// by the caller, no empty/"."/".." segments, no trailing '/', and only
-// A-Z a-z 0-9 '.' '_' '-' '+' '@' '~' '(' ')' '[' ']' '/'. Lookup is case-sensitive. On failure the
-// reason names the offending character or segment (#1727): a file renamed by an export tool must
-// not need a hex dump to find the one byte the charset refuses. Declared in emit_image.hpp (not
-// the anonymous namespace) because emit_image_remote.cpp's placeholder path shares it.
-bool asset_name_ok(std::string_view name, std::string& reason) {
-    if (name.empty()) {
-        reason = "the path is empty";
-        return false;
-    }
-    std::size_t segment_start = 0;
-    for (std::size_t index = 0; index <= name.size(); ++index) {
-        if (index == name.size() || name[index] == '/') {
-            const std::string_view segment = name.substr(segment_start, index - segment_start);
-            if (segment.empty()) {
-                reason = "an empty path segment";
-                return false;
-            }
-            if (segment == "." || segment == "..") {
-                reason = "the segment `" + std::string(segment) + "` is not allowed";
-                return false;
-            }
-            segment_start = index + 1;
-            continue;
-        }
-        const char c = name[index];
-        const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                             (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' ||
-                             c == '+' || c == '@' || c == '~' || c == '(' || c == ')' || c == '[' ||
-                             c == ']';
-        if (!allowed) {
-            const auto byte = static_cast<unsigned char>(c);
-            if (byte < 0x20 || byte == 0x7F) {
-                constexpr char kHex[] = "0123456789abcdef";
-                reason = "the control character U+00";
-                reason += kHex[(byte >> 4) & 0xF];
-                reason += kHex[byte & 0xF];
-            } else {
-                reason = "the character `" + std::string(1, c) + "`";
-            }
-            reason += " is not allowed in an asset name ([A-Za-z0-9._/+@~()\\[\\]/] and `/` "
-                      "separators only)";
-            return false;
-        }
-    }
-    return true;
-}
-
-// A structured `sources` list (ADR-092, #1299) lowers to one `ResponseSources`: each group's
-// candidates carry the group index, and the group's `sizes` becomes `group_sizes[group]`. The
-// runtime selects the first matching group (#1347), so no `src`/`srcSet` is read here.
+// A structured `sources` list (ADR-092, #1299) lowers to one `ResponseSources`: each kept group's
+// candidates carry the emitted group index, and the group's `sizes` becomes
+// `group_sizes[emitted]`. Build-time format filtering (decision 2, #1359) drops a group whose
+// `type` the active target cannot decode; the runtime never sees `type`. The runtime selects the
+// first matching group (#1347), so no `src`/`srcSet` is read here.
 bool emit_structured_sources(CppWriter& writer, const ir::Node& node, const std::string& paint,
                              std::string& error) {
+    const std::string_view target = active_image_target();
     std::size_t total = 0;
     for (const ir::ImageSourceGroup& group : node.image_sources) {
+        if (!image_format_decodable(target, group.type)) {
+            continue;
+        }
         total += group.candidates.size();
+    }
+    if (total == 0) {
+        return fail(error, "`Image` node `" + node.id + "` has no source left" +
+                               (target.empty() ? " for this build"
+                                               : " for target `" + std::string(target) + "`") +
+                               "; every source's `type` is not decodable by it");
     }
     if (total > kMaxImageSources) {
         return fail(error, "`Image` node `" + node.id + "` has " + std::to_string(total) +
@@ -252,8 +215,11 @@ bool emit_structured_sources(CppWriter& writer, const ir::Node& node, const std:
     writer.line("{");
     writer.line("    tessera::ui::paint::ResponseSources " + paint + "_sources;");
     std::size_t slot = 0;
-    for (std::size_t group = 0; group < node.image_sources.size(); ++group) {
-        const ir::ImageSourceGroup& entry = node.image_sources[group];
+    std::size_t emitted = 0;
+    for (const ir::ImageSourceGroup& entry : node.image_sources) {
+        if (!image_format_decodable(target, entry.type)) {
+            continue;
+        }
         for (const ir::ImageSourceFile& file : entry.candidates) {
             std::string normalized;
             if (!normalize_src(file.src, normalized, error)) {
@@ -264,16 +230,17 @@ bool emit_structured_sources(CppWriter& writer, const ir::Node& node, const std:
             text += file.x > 0.0f ? ", .x = " + float_text(file.x) : ", .x = 0.0f";
             text += file.w != 0 ? ", .w = " + std::to_string(file.w) : ", .w = 0";
             // The group's `media` is resolved at run time against the host's snapshot; an empty
-            // query always matches. `type` never reaches the runtime (a build-time filter, later).
+            // query always matches. `type` never reaches the runtime (filtered at build time).
             text += ", .media = " + escape_string(entry.media) + ", .media_matches = true";
-            text += ", .group = " + std::to_string(group) + "};";
+            text += ", .group = " + std::to_string(emitted) + "};";
             writer.line("    " + text);
             ++slot;
         }
         if (!entry.sizes.empty()) {
-            writer.line("    " + paint + "_sources.group_sizes[" + std::to_string(group) +
+            writer.line("    " + paint + "_sources.group_sizes[" + std::to_string(emitted) +
                         "] = " + escape_string(entry.sizes) + ";");
         }
+        ++emitted;
     }
     writer.line("    " + paint + "_sources.count = " + std::to_string(total) + ";");
     writer.line("    " + paint + ".image_mut().sources = " + paint + "_sources;");

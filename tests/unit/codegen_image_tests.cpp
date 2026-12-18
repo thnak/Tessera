@@ -414,6 +414,36 @@ void test_image_load_events_wire_trackers() {
     check(contains(source, "dispatch_image_loads();"), "flush_update calls the dispatcher");
 }
 
+// #1359: a structured `sources` group whose `type` the target cannot decode is left out of the
+// emitted payload; the remaining groups are renumbered contiguously and carry their own `sizes`.
+void test_structured_sources_target_filter() {
+    ir::IrModule module = make_sources_module();
+    child(module, 0).image_sources[0].type = "image/avif";
+    codegen::CodegenOptions options;
+    options.image_target = "linux";
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt, options);
+    check(result.has_value(), "a target-filtered sources module generates: " + first_error(result));
+    if (result) {
+        const std::string source = concatenated(*result);
+        check(!contains(source, "assets/wide.png"),
+              "the AVIF group is left out for a target without an AVIF decoder");
+        check(contains(source, "ImageSourceCandidate{.src = \"assets/hero.png\", .x = 0.0f, "
+                               ".w = 0, .media = \"\", .media_matches = true, .group = 0};"),
+              "the fallback becomes group 0 after the drop");
+        check(contains(source, "paint_node_2_sources.count = 1;"),
+              "the candidate count reflects the kept groups");
+        check(!contains(source, "group_sizes[0] = \"50vw\""),
+              "the dropped group's sizes is not emitted");
+    }
+    ir::IrModule empty = make_sources_module();
+    child(empty, 0).image_sources[0].type = "image/avif";
+    child(empty, 0).image_sources[1].type = "image/avif";
+    const codegen::CodegenResult none = codegen::generate(empty, {}, std::nullopt, options);
+    check(!none.has_value(), "a target left with no source fails the build");
+    check(contains(first_error(none), "no source left for target `linux`"),
+          "the error names the target: " + first_error(none));
+}
+
 } // namespace
 
 int main() {
@@ -431,6 +461,7 @@ int main() {
     test_srcset_no_descriptor_is_1x();
     test_sizes_emitted_with_w_candidates();
     test_structured_sources_emit();
+    test_structured_sources_target_filter();
     test_sizes_with_x_list_rejected();
     test_sizes_without_srcset_rejected();
     test_srcset_mixed_kinds_rejected();

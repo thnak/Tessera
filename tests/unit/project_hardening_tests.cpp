@@ -151,6 +151,21 @@ void test_locale_tags() {
             "a valid defaultLocale");
 }
 
+// #1359: `app.targets` is a subset of `windows`/`linux`, the same ids as the image
+// decode-capability table; a typo must fail the run instead of silently leaving the project with an
+// unknown target.
+void test_targets() {
+    constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory",)";
+    rejects(std::string(kHeader) + R"("targets":["macos"]}})", "`app.targets` entry `macos`",
+            "an unsupported app.targets entry");
+    rejects(std::string(kHeader) + R"("targets":[]}})", "at least one target",
+            "an empty app.targets array");
+    rejects(std::string(kHeader) + R"("targets":"linux"}})", "must be an array",
+            "a non-array app.targets");
+    accepts(std::string(kHeader) + R"("targets":["windows","linux"]}})",
+            "a valid app.targets array");
+}
+
 void test_limit_ceiling() {
     constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory"})";
     // #1504: a nesting depth that would recurse past the stack is refused at read time.
@@ -239,6 +254,7 @@ int main() {
 
     test_codegen_namespace();
     test_locale_tags();
+    test_targets();
     test_limit_ceiling();
     test_image_name_is_escaped();
 #ifndef _WIN32

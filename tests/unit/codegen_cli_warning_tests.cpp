@@ -87,6 +87,53 @@ int main(int argc, char** argv) {
         failed = true;
     }
 
+    // #1359: --target selects the decode-capability row; the warning names the source and the
+    // target, and a picture left with no source for that target fails the build.
+    const fs::path targeted_log = work / "targeted.log";
+    const int targeted = run_cli(cli,
+                                 "--write --target linux --out \"" + (work / "out2").string() +
+                                     "\" \"" + input.string() + "\"",
+                                 targeted_log);
+    const std::string targeted_text = read_file(targeted_log);
+    if (targeted != 0 || targeted_text.find("a.avif") == std::string::npos ||
+        targeted_text.find("target `linux`") == std::string::npos) {
+        tessera::testing::err() << "FAIL: --target linux warns naming the source and target (exit "
+                                << targeted << "): " << targeted_text << "\n";
+        failed = true;
+    }
+    const fs::path no_fallback = work / "NoFallback.tsx";
+    {
+        std::ofstream out(no_fallback, std::ios::binary | std::ios::trunc);
+        out << "export function W() {\n"
+               "  return <View><picture><source srcSet=\"a.avif\" type=\"image/avif\" />"
+               "<img alt=\"\" /></picture></View>;\n"
+               "}\n";
+    }
+    const fs::path empty_log = work / "empty.log";
+    const int empty_status = run_cli(cli,
+                                     "--write --target linux --out \"" + (work / "out3").string() +
+                                         "\" \"" + no_fallback.string() + "\"",
+                                     empty_log);
+    const std::string empty_text = read_file(empty_log);
+    if (empty_status != 1 ||
+        empty_text.find("no source left for target `linux`") == std::string::npos) {
+        tessera::testing::err() << "FAIL: a target left with no source fails the build (exit "
+                                << empty_status << "): " << empty_text << "\n";
+        failed = true;
+    }
+    // An unknown --target is a usage error (exit 2), not silently treated as the baseline set.
+    const fs::path bad_log = work / "bad-target.log";
+    const int bad_status = run_cli(cli,
+                                   "--write --target macos --out \"" + (work / "out4").string() +
+                                       "\" \"" + input.string() + "\"",
+                                   bad_log);
+    const std::string bad_text = read_file(bad_log);
+    if (bad_status != 2 || bad_text.find("not a target: windows, linux") == std::string::npos) {
+        tessera::testing::err() << "FAIL: an unknown --target exits 2 and lists the targets (exit "
+                                << bad_status << "): " << bad_text << "\n";
+        failed = true;
+    }
+
     fs::remove_all(work, error);
     if (failed) {
         return 1;

@@ -39,6 +39,12 @@ struct FrontEndOptions {
     // Value namespaces the file imports from other project files, keyed by the local name (#1034).
     // Owned by the caller; null when there are none. `collect_imported_namespaces` builds it.
     const NamespaceTable* imported_namespaces = nullptr;
+
+    // The target platform whose image decoders decide build-time format filtering (#1299 decision
+    // 2, #1359), one of `tessera.json` `app.targets` (`windows`, `linux`; the CLI validates it).
+    // A `<source type>` this target cannot decode is dropped with `TESSERA_JSX_PICTURE_SOURCE`
+    // naming the source and the target. Empty uses the baseline PNG/JPEG/WebP decoder set.
+    std::string image_target;
 };
 
 } // namespace tessera::compiler::jsx

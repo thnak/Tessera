@@ -15,6 +15,7 @@
 #include "regenerate_catalog.hpp"
 #include "regenerate_optimize.hpp"
 #include "tessera/appfw/permission.hpp"
+#include "tessera/compiler/image_capabilities.hpp"
 #include "tessera/compiler/spelling.hpp"
 #include "tessera/harness/json_parse.hpp"
 
@@ -139,6 +140,42 @@ bool read_packages(const tessera::harness::JsonValue& config, ProjectIdentity& i
 }
 
 namespace {
+
+// Reads the optional `app.targets` array (docs/specs/project-config-v1.md): each entry is a target
+// platform id of the build-time capability table (`windows`, `linux`). The array is required by the
+// spec for a new project, but tests and hand-written configs that compile a single file omit it;
+// an absent array is valid and leaves the target list empty. A wrong type, an empty list or an
+// unknown platform id is an error, not a silently ignored target.
+bool read_targets(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
+                  std::string& why) {
+    const tessera::harness::JsonValue* app = config.find("app");
+    if (app == nullptr || app->is_null()) {
+        return true;
+    }
+    const tessera::harness::JsonValue* targets = app->find("targets");
+    if (targets == nullptr || targets->is_null()) {
+        return true;
+    }
+    const tessera::harness::JsonValue::Array* entries = targets->as_array();
+    if (entries == nullptr) {
+        why = "`app.targets` must be an array of target platform ids";
+        return false;
+    }
+    if (entries->empty()) {
+        why = "`app.targets` must name at least one target platform";
+        return false;
+    }
+    for (const tessera::harness::JsonValue& entry : *entries) {
+        const std::optional<std::string_view> id = entry.as_string();
+        if (!id || id->empty() || !tessera::compiler::image_target_known(*id)) {
+            why = "`app.targets` entry `" + (id ? std::string(*id) : std::string()) +
+                  "` is not a target: windows, linux";
+            return false;
+        }
+        identity.targets.emplace_back(*id);
+    }
+    return true;
+}
 
 // Reads the optional `dependencies` object (project-config-v1.md): `includeDirs` (project-relative
 // directories), `linkLibraries`, `modules` (the closed set of opt-in framework modules) and
@@ -279,6 +316,10 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     std::string package_error;
     if (!read_packages(*parsed, identity, package_error)) {
         return fail(package_error);
+    }
+    std::string targets_error;
+    if (!read_targets(*parsed, identity, targets_error)) {
+        return fail(targets_error);
     }
     std::string dependencies_error;
     if (!read_dependencies(*parsed, identity, dependencies_error)) {

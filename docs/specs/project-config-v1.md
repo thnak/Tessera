@@ -45,7 +45,7 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 | `version` | string | yes | — | SemVer |
 | `entry` | string | yes | — | Must exist and end in `.tsx`/`.jsx` |
 | `namespace` | string | yes | — | C++ namespace root, `^[a-z][a-z0-9_]*$` |
-| `targets` | string[] | yes | — | Subset of `windows`, `linux`; `macos` (ADR-010, [macOS via MoltenVK, deferred](../../decisions/ADR-010-macos-via-moltenvk-deferred.md)) and `android` are not accepted in V1 (both are Big Step F items in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step)) |
+| `targets` | string[] | yes | — | Subset of `windows`, `linux`; `macos` (ADR-010, [macOS via MoltenVK, deferred](../../decisions/ADR-010-macos-via-moltenvk-deferred.md)) and `android` are not accepted in V1 (both are Big Step F items in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step)). The same ids name the build-time image decode-capability rows behind `tessera_codegen --target` (#1359) |
 | `renderer` | string | yes | — | `vulkan` in V1 |
 | `displayName` | string | title-cased `name` | Free text shown to people; [app-identity-v1.md](app-identity-v1.md) ([ADR-130](../../decisions/ADR-130-app-identity.md)) |
 | `icon` | string or object | default mark | SVG master path, or `{ svg, raster }`; platform icons are generated from it |

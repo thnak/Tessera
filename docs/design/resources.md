@@ -127,7 +127,12 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   `group == 0`), so its selection is unchanged. The fallback chain (decision 5) still walks the
   flat list in order, so a failed source falls through to the next matching candidate and, when the
   group is exhausted, to the `<img>` fallback — the deliberate divergence from a browser, which
-  never retries a `<picture>`.
+  never retries a `<picture>`. Build-time format filtering follows a per-target decode-capability
+  table (`include/tessera/compiler/image_capabilities.hpp`, #1299 decision 2, #1359): a `<source
+  type>` the target cannot decode is left out with a `TESSERA_JSX_PICTURE_SOURCE` warning naming the
+  source and the target, and a picture with no source left is a build error. `tessera_codegen
+  --target` selects the row (default: the host platform); V1's `windows` and `linux` rows both decode
+  PNG, JPEG and WebP.
 
 ## 3. GPU uploads
 

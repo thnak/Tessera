@@ -1183,6 +1183,14 @@ function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::
 function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::css_module::scan_module_css
 function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::css_module::scoped_name
 
+header include/tessera/compiler/image_capabilities.hpp
+struct include/tessera/compiler/image_capabilities.hpp tessera::compiler::ImageTargetDecoders
+function include/tessera/compiler/image_capabilities.hpp tessera::compiler::find_image_target_decoders
+function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_ascii_iequals
+function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_format_decodable
+function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_media_type_of
+function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_target_known
+
 header include/tessera/compiler/spelling.hpp
 class include/tessera/compiler/spelling.hpp tessera::compiler::spelling::detail::TypeParser
 function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::cpp_string_literal
