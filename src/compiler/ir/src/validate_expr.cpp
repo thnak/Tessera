@@ -33,7 +33,30 @@ constexpr std::string_view kFunctions[] = {
     // `/pattern/.test(text)`.
     "maxOf", "minOf", "regexTest",
     // ADR-140 section 2 (#1796): the array narrowing predicate (`Array.isArray`).
-    "isArray"};
+    "isArray",
+    // ADR-140 section 3.3 (#1798): the interpreter standard-library calls. They are interpreted
+    // tier only; codegen rejects them, and the evaluator implements them (ir-v1-expr.md 4.7).
+    "arrayJoin", "valueAt", "valueIndexOf", "valueLastIndexOf", "valueConcat", "arrayFlat",
+    "arrayReversed", "arrayToSpliced", "arrayWith", "arrayPush", "indexGet", "arrayMap",
+    "arrayFilter", "arrayFind", "arrayFindIndex", "arrayFindLast", "arrayFindLastIndex",
+    "arraySome", "arrayEvery", "arrayForEach", "arrayReduce", "arrayReduceRight", "arrayFlatMap",
+    "arraySort", "arraySlice", "arrayFrom", "stringCharAt", "stringCharCodeAt",
+    "stringFromCharCode", "stringPadStart", "stringPadEnd", "stringRepeat", "stringSubstring",
+    "stringTrimStart", "stringTrimEnd", "stringSplit", "stringReplace", "stringReplaceAll",
+    "stringFrom", "numberFrom", "numberParseInt", "numberParseFloat", "numberToString", "mathMax",
+    "mathMin", "mathPow", "mathSqrt", "mathCbrt", "mathExp", "mathLog", "mathLog2", "mathLog10",
+    "mathSin", "mathCos", "mathTan", "mathAsin", "mathAcos", "mathAtan", "mathAtan2", "mathHypot",
+    "mathTrunc", "mathSign", "mathAcosh", "mathAsinh", "mathAtanh", "mathCosh", "mathSinh",
+    "mathTanh", "mathExpm1", "mathLog1p", "mathFround", "mathClz32", "mathImul", "mathPi", "mathE",
+    "mathLn2", "mathLn10", "mathLog2e", "mathLog10e", "mathSqrt1_2", "mathSqrt2", "mathRandom",
+    "numberIsFinite", "numberIsNaN", "numberIsInteger", "numberIsSafeInteger",
+    "numberMaxSafeInteger", "numberMinSafeInteger", "numberEpsilon", "numberMaxValue",
+    "numberMinValue", "numberPositiveInfinity", "numberNegativeInfinity", "numberNaN", "objectOf",
+    "objectMerge", "objectEntries", "objectFromEntries", "jsonParse", "jsonStringify", "dateNow",
+    "dateFromMillis", "dateFromString", "dateFromFields", "dateUtc", "dateParse", "dateGetTime",
+    "dateGetUTCFullYear", "dateGetUTCMonth", "dateGetUTCDate", "dateGetUTCDay", "dateGetUTCHours",
+    "dateGetUTCMinutes", "dateGetUTCSeconds", "dateGetUTCMilliseconds", "dateToISOString",
+    "dateToJSON", "dateGetTimezoneOffset", "intlFormatNumber", "intlFormatDate"};
 // `element` is a named slot and `list<element>` an indexed one (ADR-131).
 constexpr std::string_view kPrimitiveTypes[] = {
     "bool",     "int",     "float", "string", "color", "length",  "node_ref",

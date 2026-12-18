@@ -4,6 +4,7 @@
 // lowered-IR facts) into the module's sorted unique `dynamicFeatures` list.
 
 #include "dynamic_features.hpp"
+#include "stdlib_lowering.hpp"
 #include "tessera/compiler/ir/component.hpp"
 #include "tessera/compiler/ir/node.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
@@ -31,6 +32,11 @@ void scan_expr(const ir::Expr* expr, std::vector<std::string>& features) {
         return;
     }
     switch (expr->kind) {
+    case ir::ExprKind::Call:
+        if (is_stdlib_call_name(expr->id)) {
+            add_feature(features, "stdlib");
+        }
+        break;
     case ir::ExprKind::Lambda:
     case ir::ExprKind::Invoke:
     case ir::ExprKind::ComponentRef:

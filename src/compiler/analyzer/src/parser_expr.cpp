@@ -294,6 +294,24 @@ ExprPtr Parser::parse_postfix() {
             // absent.
             const bool optional_chain = at_punct("?.");
             advance(LexMode::Code);
+            // ADR-140 section 3.3 (#1798): `a?.[k]` in the interpreted tier is an optional index
+            // read, kept as an OptionalMember with the `[]` operator and two operands.
+            if (optional_chain && at_punct("[")) {
+                if (tier_ != Tier::Interpreted) {
+                    fail("TESSERA_JSX_SUBSET_MEMBER",
+                         "optional index access is interpreted tier only", cur_.span);
+                    return nullptr;
+                }
+                advance(LexMode::Code);
+                ExprPtr key = parse_expr();
+                if (!key || !expect_punct("]", LexMode::Code)) {
+                    return nullptr;
+                }
+                operands.push_back(std::move(expr));
+                operands.push_back(std::move(key));
+                expr = make_operator(ExprKind::OptionalMember, begin, "[]", std::move(operands));
+                continue;
+            }
             // Reserved words are fine as property names: `row.type`.
             if (cur_.kind != TokenKind::Identifier && cur_.kind != TokenKind::Keyword) {
                 fail_unexpected("a property name");

@@ -184,6 +184,40 @@ std::optional<std::expected<Value, EvalError>> call_map_function(std::string_vie
             return std::unexpected(
                 EvalError{"TESSERA_IR_EVAL_ARITY", "`" + std::string(name) + "` takes one map"});
         }
+        const bool keys = name == "mapKeys";
+        // ADR-140 section 3.3 (#1798): `Object.keys`/`Object.values` share these names, and an
+        // interpreted object may be a map, a record or a JSON object (or a JSON array, whose keys
+        // are its decimal indexes).
+        if (const Record* record = args[0].as_record()) {
+            List out;
+            out.reserve(record->fields.size());
+            for (const RecordField& field : record->fields) {
+                out.push_back(keys ? Value::of_string(field.name) : field.value);
+            }
+            return Value::of_list(std::move(out));
+        }
+        if (const JsonValue* json = args[0].as_json()) {
+            List out;
+            if (json->kind == JsonValue::Kind::Object) {
+                out.reserve(json->members.size());
+                for (const auto& member : json->members) {
+                    out.push_back(keys ? Value::of_string(member.first) : member.second);
+                }
+                return Value::of_list(std::move(out));
+            }
+            if (json->kind == JsonValue::Kind::Array) {
+                out.reserve(json->items.size());
+                for (std::size_t i = 0; i < json->items.size(); ++i) {
+                    out.push_back(keys ? Value::of_string(std::to_string(i)) : json->items[i]);
+                }
+                return Value::of_list(std::move(out));
+            }
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_TYPE", "`" + std::string(name) +
+                                                      "` needs a map, record, "
+                                                      "object or array, got " +
+                                                      std::string(type_name(args[0]))});
+        }
         const MapValue* map = args[0].as_map();
         if (map == nullptr) {
             return std::unexpected(
@@ -193,7 +227,7 @@ std::optional<std::expected<Value, EvalError>> call_map_function(std::string_vie
         List out;
         out.reserve(map->entries.size());
         for (const auto& entry : map->entries) {
-            if (name == "mapKeys") {
+            if (keys) {
                 out.push_back(Value::of_string(entry.first));
             } else {
                 out.push_back(entry.second);

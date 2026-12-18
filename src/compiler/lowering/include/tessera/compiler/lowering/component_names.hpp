@@ -126,6 +126,7 @@ private:
         std::string name;
         const jsx::Expr* initializer = nullptr;
         std::string field;
+        std::optional<std::size_t> index;
     };
     struct TypedName {
         std::string name;

@@ -255,6 +255,11 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
     if (std::optional<ir::ExprPtr> dynamic = lower_dynamic_call(state, expr, callee)) {
         return std::move(*dynamic);
     }
+    // ADR-140 section 3.3 (#1798): interpreted-tier standard-library calls and their dynamic
+    // namespaces/methods (stdlib_lowering.cpp).
+    if (std::optional<ir::ExprPtr> lowered = lower_stdlib_call(state, expr, callee)) {
+        return std::move(*lowered);
+    }
     // Issue #1884: a spread argument is accepted only by the two extremum calls.
     if (has_spread_argument(expr) && !is_extremum_callee(callee)) {
         fail(state, kUnsupported,

@@ -72,6 +72,62 @@ ExprPtr Parser::parse_new_expression() {
              "use `Record<string, T>` or `new Map()` (ADR-111 item 4)");
         return nullptr;
     }
+    // ADR-140 section 3.3 (#1798): the interpreted tier also has `new Date(...)` and
+    // `new Intl.NumberFormat(...)` / `new Intl.DateTimeFormat(...)` with any number of arguments.
+    if (tier_ == Tier::Interpreted && cur_.kind == TokenKind::Identifier &&
+        (cur_.text == "Date" || cur_.text == "Intl")) {
+        ExprPtr callee = make_expr(ExprKind::Identifier, cur_.span.offset);
+        callee->text = std::string(cur_.text);
+        callee->span = cur_.span;
+        advance(LexMode::Code);
+        if (callee->text == "Intl") {
+            if (!at_punct(".")) {
+                fail_unexpected("`.` after `Intl`");
+                return nullptr;
+            }
+            advance(LexMode::Code);
+            if (cur_.kind != TokenKind::Identifier ||
+                (cur_.text != "NumberFormat" && cur_.text != "DateTimeFormat")) {
+                fail("TESSERA_JSX_SUBSET_CLASS",
+                     "only `new Intl.NumberFormat(...)` and `new Intl.DateTimeFormat(...)` are "
+                     "supported",
+                     cur_.span);
+                return nullptr;
+            }
+            std::vector<ExprPtr> operands;
+            operands.push_back(std::move(callee));
+            ExprPtr member = make_expr(ExprKind::Member, cur_.span.offset);
+            member->text = std::string(cur_.text);
+            member->span = cur_.span;
+            advance(LexMode::Code);
+            member->operands = std::move(operands);
+            if (!finish_node(*member)) {
+                return nullptr;
+            }
+            callee = std::move(member);
+        }
+        if (!expect_punct("(", LexMode::Code)) {
+            return nullptr;
+        }
+        ExprPtr call = make_expr(ExprKind::Call, begin);
+        call->boolean = true;
+        call->operands.push_back(std::move(callee));
+        while (!fatal_ && !at_punct(")")) {
+            ExprPtr argument = parse_expr();
+            if (!argument) {
+                return nullptr;
+            }
+            call->operands.push_back(std::move(argument));
+            if (!at_punct(",")) {
+                break;
+            }
+            advance(LexMode::Code);
+        }
+        if (!expect_punct(")", LexMode::Code)) {
+            return nullptr;
+        }
+        return finish_node(*call) ? std::move(call) : nullptr;
+    }
     if (cur_.kind != TokenKind::Identifier || (cur_.text != "Set" && cur_.text != "Map")) {
         fail("TESSERA_JSX_SUBSET_CLASS", "`new` is not supported", new_span,
              "use function components; the one `new` form is `new Set(list)`, a unique list");

@@ -258,6 +258,34 @@ ir::ExprPtr lower_index_read(LoweringState& state, const jsx::Expr& expr,
              "an element list is read by index only as a child, `{list[i]}` (ADR-131)", expr.span);
         return nullptr;
     }
+    // ADR-140 section 3.3 (#1798): an index read on an unknown/dynamic receiver (a JSON array or
+    // object from `JSON.parse` or a service) is `indexGet`, with the member path and `??` fallback
+    // folded around it. A declared list or map keeps its existing lowering below.
+    if (state.context.tier == jsx::Tier::Interpreted &&
+        (list_type.empty() || list_type == "unknown")) {
+        std::vector<ir::ExprPtr> first_args;
+        first_args.push_back(std::move(list));
+        first_args.push_back(std::move(key));
+        ir::ExprPtr result = ir::make_call("indexGet", std::move(first_args));
+        std::string_view rest = path;
+        while (!rest.empty()) {
+            const std::size_t dot = rest.find('.');
+            const std::string_view segment = rest.substr(0, dot);
+            std::vector<ir::ExprPtr> segment_args;
+            segment_args.push_back(std::move(result));
+            segment_args.push_back(ir::make_literal(std::string(segment)));
+            result = ir::make_call("indexGet", std::move(segment_args));
+            rest = dot == std::string_view::npos ? std::string_view() : rest.substr(dot + 1);
+        }
+        if (fallback != nullptr) {
+            ir::ExprPtr fallback_value = lower_expr(state, *fallback);
+            if (!fallback_value) {
+                return nullptr;
+            }
+            return ir::make_coalesce(std::move(result), std::move(fallback_value));
+        }
+        return result;
+    }
     const bool literal_index = key_source.kind == jsx::ExprKind::Number;
     const bool list_operation =
         list->kind == ir::ExprKind::ListFilter || list->kind == ir::ExprKind::ListSlice ||

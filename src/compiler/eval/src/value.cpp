@@ -22,6 +22,9 @@ Value Value::of_int(std::int32_t value) {
 Value Value::of_float(double value) {
     return Value{value};
 }
+Value Value::of_date(DateValue value) {
+    return Value{value};
+}
 Value Value::of_string(std::string value) {
     return Value{std::move(value)};
 }
@@ -70,6 +73,14 @@ bool identical(const Value& a, const Value& b) {
             return std::isnan(*left) && std::isnan(right);
         }
         return std::bit_cast<std::uint64_t>(*left) == std::bit_cast<std::uint64_t>(right);
+    }
+    if (const DateValue* left = a.as_date()) {
+        const DateValue& right = *b.as_date();
+        if (std::isnan(left->epoch_ms) || std::isnan(right.epoch_ms)) {
+            return std::isnan(left->epoch_ms) && std::isnan(right.epoch_ms);
+        }
+        return std::bit_cast<std::uint64_t>(left->epoch_ms) ==
+               std::bit_cast<std::uint64_t>(right.epoch_ms);
     }
     if (const List* left = a.as_list()) {
         const List& right = *b.as_list();
@@ -198,6 +209,9 @@ std::string_view type_name(const Value& value) {
     if (value.as_float() != nullptr) {
         return "float";
     }
+    if (value.as_date() != nullptr) {
+        return "date";
+    }
     if (value.as_string() != nullptr) {
         return "string";
     }
@@ -281,6 +295,9 @@ std::string describe(const Value& value) {
     }
     if (const double* number = value.as_float()) {
         return float_text(*number);
+    }
+    if (const DateValue* date = value.as_date()) {
+        return "Date(" + float_text(date->epoch_ms) + ")";
     }
     if (const std::string* text = value.as_string()) {
         return "\"" + *text + "\"";

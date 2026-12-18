@@ -41,7 +41,7 @@ public:
     [[nodiscard]] std::optional<LocalBinding> local_binding(std::string_view name) const override {
         for (auto it = locals_.rbegin(); it != locals_.rend(); ++it) {
             if (it->first == name && it->second != nullptr) {
-                return LocalBinding{it->second, std::string()};
+                return LocalBinding{it->second, std::string(), std::nullopt};
             }
         }
         return outer_ != nullptr ? outer_->local_binding(name) : std::nullopt;

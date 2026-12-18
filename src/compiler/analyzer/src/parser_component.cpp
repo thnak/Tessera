@@ -450,7 +450,7 @@ bool Parser::parse_const_statement(Statement& statement) {
             call_of_hook &&
             ((custom_hooks_ && is_hook_declaration_name(statement.init->operands[0]->text)) ||
              statement.init->operands[0]->text == "useForm");
-        if (!hook_call) {
+        if (!hook_call && tier_ != Tier::Interpreted) {
             fail("TESSERA_JSX_SUBSET_STATEMENT", "a renamed destructured binding is not supported",
                  statement.span, "write `const <field> = <init>.<field>;` for each field");
             return false;

@@ -46,6 +46,22 @@ bool is_rejected_array_method(std::string_view name) {
     return false;
 }
 
+// ADR-140 section 3.3 (#1798): the array methods the interpreted-tier standard library adds. The
+// mutating methods (`pop`, `shift`, `unshift`, `fill`, `reverse`, `splice`) and `forEach`/
+// `reduceRight` stay rejected.
+bool is_interpreted_array_method(std::string_view name) {
+    static constexpr std::string_view kMethods[] = {
+        "concat", "find",    "some", "every", "flat",    "flatMap",
+        "push",   "indexOf", "join", "at",    "forEach", "reduceRight",
+    };
+    for (const auto method : kMethods) {
+        if (name == method) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // ADR-090: the browser timing and animation entry points Tessera does not have. The message names
 // the replacement, so an author porting a web component is not left with a generic error.
 bool is_timing_function(std::string_view name) {
@@ -139,6 +155,12 @@ void Parser::check_call_rules(const Expr& call) {
         return;
     }
     if (is_rejected_array_method(method)) {
+        // ADR-140 section 3.3 (#1798): the interpreted tier accepts the non-mutating methods plus
+        // `push` on a local copy; the compiled tier keeps the subset rejection.
+        if (tier_ == Tier::Interpreted && is_interpreted_array_method(method)) {
+            note_dynamic("stdlib");
+            return;
+        }
         report("TESSERA_JSX_SUBSET_ARRAY_METHOD",
                "array method `." + method +
                    "` is not supported; `.map`, `.filter`, `.reduce`, `.slice`, `.sort` and "

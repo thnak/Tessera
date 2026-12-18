@@ -26,6 +26,13 @@ struct Null {
     [[nodiscard]] bool operator==(const Null&) const = default;
 };
 
+// ADR-140 section 3.3 (#1798): an instant on the evaluator's injected clock, stored as Unix
+// epoch milliseconds. Date formatting is always UTC here: nothing reads the host timezone, so a
+// `ManualClock` and a fixed input produce one answer on every machine.
+struct DateValue {
+    double epoch_ms = 0.0;
+};
+
 // A record value (ADR-051 slice 5). Declared here and defined below `Value`, because a field holds
 // a `Value` by value and `Value` holds a `Record` by value: the cycle is broken by making the
 // variant's alternative a pointer-free forward declaration that is completed before any use.
@@ -61,16 +68,17 @@ struct FunctionValue;
 struct ElementValue;
 
 struct Value {
-    std::variant<Null, bool, std::int32_t, double, std::string, List, std::shared_ptr<Record>,
-                 std::shared_ptr<MapValue>, std::shared_ptr<JsonValue>, std::shared_ptr<TupleValue>,
-                 std::shared_ptr<CastFailure>, std::shared_ptr<FunctionValue>,
-                 std::shared_ptr<ElementValue>>
+    std::variant<Null, bool, std::int32_t, double, DateValue, std::string, List,
+                 std::shared_ptr<Record>, std::shared_ptr<MapValue>, std::shared_ptr<JsonValue>,
+                 std::shared_ptr<TupleValue>, std::shared_ptr<CastFailure>,
+                 std::shared_ptr<FunctionValue>, std::shared_ptr<ElementValue>>
         data;
 
     [[nodiscard]] static Value null();
     [[nodiscard]] static Value of_bool(bool value);
     [[nodiscard]] static Value of_int(std::int32_t value);
     [[nodiscard]] static Value of_float(double value);
+    [[nodiscard]] static Value of_date(DateValue value);
     [[nodiscard]] static Value of_string(std::string value);
     [[nodiscard]] static Value of_list(List value);
     [[nodiscard]] static Value of_record(Record value);
@@ -89,6 +97,9 @@ struct Value {
     }
     [[nodiscard]] const double* as_float() const noexcept {
         return std::get_if<double>(&data);
+    }
+    [[nodiscard]] const DateValue* as_date() const noexcept {
+        return std::get_if<DateValue>(&data);
     }
     [[nodiscard]] const std::string* as_string() const noexcept {
         return std::get_if<std::string>(&data);

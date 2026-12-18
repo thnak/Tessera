@@ -75,38 +75,53 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
             return found->second;
         }
         // A dotted read into a record (ADR-051 slice 5) or a dynamic value (ADR-140 section 2):
-        // `state.count` is one ref id, so the longest scope prefix that names a record wins and
-        // the rest is a member path. Without this a record would be unusable -- the IR has no
-        // separate member-access expression, so the dot is part of the id (ir-v1-expr.md section
-        // 4.3, "dotted members").
-        const std::size_t dot = expr.id.rfind('.');
-        if (dot != std::string::npos) {
+        // `state.count` is one ref id, so the longest scope prefix wins and the rest is a member
+        // path. Without this a record would be unusable -- the IR has no separate member-access
+        // expression, so the dot is part of the id (ir-v1-expr.md section 4.3, "dotted
+        // members"). Walk the segments so a JSON object's nested member (`data.user.name`) reads
+        // through as well as a record's single level.
+        std::size_t dot = expr.id.rfind('.');
+        while (dot != std::string::npos) {
             const auto base = scope.find(expr.id.substr(0, dot));
             if (base != scope.end()) {
-                const std::string_view path = std::string_view(expr.id).substr(dot + 1);
-                if (const Record* record = base->second.as_record()) {
-                    if (const Value* member = record->find(path)) {
-                        return *member;
+                Value current = base->second;
+                std::string_view rest = std::string_view(expr.id).substr(dot + 1);
+                while (!rest.empty()) {
+                    const std::size_t next = rest.find('.');
+                    const std::string_view segment = rest.substr(0, next);
+                    if (const Record* record = current.as_record()) {
+                        const Value* member = record->find(segment);
+                        if (member == nullptr) {
+                            return fail("TESSERA_IR_EVAL_UNKNOWN_REF",
+                                        "`" + expr.id + "` names no member of record `" +
+                                            record->type + "`");
+                        }
+                        current = *member;
+                    } else if (const JsonValue* object = current.as_json();
+                               object != nullptr && object->kind == JsonValue::Kind::Object) {
+                        const Value* member = object->find(segment);
+                        if (member == nullptr) {
+                            return fail("TESSERA_IR_EVAL_UNKNOWN_REF",
+                                        "`" + expr.id + "` names no member of the JSON object");
+                        }
+                        current = *member;
+                    } else if (const MapValue* map = current.as_map()) {
+                        const Value* member = map->find(segment);
+                        if (member == nullptr) {
+                            return Value::null();
+                        }
+                        current = *member;
+                    } else {
+                        return fail("TESSERA_IR_EVAL_TYPE", "`" + expr.id + "` reads a field of " +
+                                                                std::string(type_name(current)) +
+                                                                ", not a record or object");
                     }
-                    return fail("TESSERA_IR_EVAL_UNKNOWN_REF", "`" + expr.id +
-                                                                   "` names no member of record `" +
-                                                                   record->type + "`");
+                    rest =
+                        next == std::string_view::npos ? std::string_view() : rest.substr(next + 1);
                 }
-                if (const JsonValue* object = base->second.as_json();
-                    object != nullptr && object->kind == JsonValue::Kind::Object) {
-                    if (const Value* member = object->find(path)) {
-                        return *member;
-                    }
-                    return fail("TESSERA_IR_EVAL_UNKNOWN_REF",
-                                "`" + expr.id + "` names no member of the JSON object");
-                }
-                if (const MapValue* map = base->second.as_map()) {
-                    if (const Value* member = map->find(path)) {
-                        return *member;
-                    }
-                    return Value::null();
-                }
+                return current;
             }
+            dot = dot == 0 ? std::string_view::npos : expr.id.rfind('.', dot - 1);
         }
         return unresolved_ref(expr, scope);
     }
@@ -165,6 +180,14 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
                 return *member;
             }
             return Value::null();
+        }
+        if (const JsonValue* array = base->as_json();
+            array != nullptr && array->kind == JsonValue::Kind::Array && expr.id == "length") {
+            return Value::of_int(static_cast<std::int32_t>(array->items.size()));
+        }
+        if (const JsonValue* text = base->as_json();
+            text != nullptr && text->kind == JsonValue::Kind::String && expr.id == "length") {
+            return Value::of_int(static_cast<std::int32_t>(text->text.size()));
         }
         if (const MapValue* map = base->as_map()) {
             if (const Value* member = map->find(expr.id)) {
@@ -437,7 +460,30 @@ std::expected<Value, EvalError> Evaluator::eval_call(const ir::Expr& expr, const
         }
         args.push_back(std::move(*value));
     }
-    return detail::call_function(expr.id, args);
+    // ADR-140 section 3.3 (#1798): every built-in call counts against the budget (one step plus
+    // any element operations it reports), and its result must fit the value-byte cap.
+    if (auto charged = charge_step(); !charged) {
+        return std::unexpected(std::move(charged.error()));
+    }
+    if (auto special = eval_stdlib_call(expr.id, args, depth)) {
+        if (!*special) {
+            return std::unexpected(std::move(special->error()));
+        }
+        Value result = std::move(**special);
+        auto fits = check_value_budget(expr.id, result);
+        if (!fits) {
+            return std::unexpected(std::move(fits.error()));
+        }
+        return result;
+    }
+    auto result = detail::call_function(expr.id, args);
+    if (!result) {
+        return result;
+    }
+    if (auto fits = check_value_budget(expr.id, *result); !fits) {
+        return std::unexpected(std::move(fits.error()));
+    }
+    return result;
 }
 
 } // namespace tessera::compiler::eval

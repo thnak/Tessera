@@ -15,9 +15,21 @@ add_library(tessera_ir_eval STATIC
     src/evaluator_list.cpp
     src/evaluator_message.cpp
     src/evaluator_service.cpp
+    src/evaluator_stdlib.cpp
+    src/evaluator_stdlib_intl.cpp
+    src/evaluator_stdlib_collections.cpp
     src/number_text.cpp
     src/operators.cpp
     src/pending.cpp
+    src/stdlib_array.cpp
+    src/stdlib_date.cpp
+    src/stdlib_dispatch.cpp
+    src/stdlib_json.cpp
+    src/stdlib_json_write.cpp
+    src/stdlib_math.cpp
+    src/stdlib_number.cpp
+    src/stdlib_object.cpp
+    src/stdlib_string.cpp
     src/value.cpp)
 
 target_include_directories(tessera_ir_eval

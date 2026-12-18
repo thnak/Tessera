@@ -201,6 +201,25 @@ ir::ExprPtr lower_expr_inner(LoweringState& state, const jsx::Expr& expr) {
     case jsx::ExprKind::OptionalMember: {
         // ADR-066 item 1: `a?.b` over an `optional<T>`. The base is lowered like any expression and
         // the field is kept by name; the validator checks that the base is an optional.
+        // ADR-140 section 3.3 (#1798): `a?.[k]` in the interpreted tier is the null-safe total
+        // `indexGet`.
+        if (expr.text == "[]" && expr.operands.size() == 2 && expr.operands[0] &&
+            expr.operands[1]) {
+            if (state.context.tier != jsx::Tier::Interpreted) {
+                fail(state, kUnsupported, "optional index access is interpreted tier only",
+                     expr.span, "compile the unit for the interpreted tier (ADR-140)");
+                return nullptr;
+            }
+            ir::ExprPtr base = lower_expr(state, *expr.operands[0]);
+            ir::ExprPtr key = base ? lower_expr(state, *expr.operands[1]) : nullptr;
+            if (!key) {
+                return nullptr;
+            }
+            std::vector<ir::ExprPtr> args;
+            args.push_back(std::move(base));
+            args.push_back(std::move(key));
+            return ir::make_call("indexGet", std::move(args));
+        }
         if (expr.operands.size() != 1 || !expr.operands[0]) {
             fail(state, kMalformed, "an optional field access needs one operand", expr.span);
             return nullptr;
@@ -291,6 +310,11 @@ ir::ExprPtr lower_expr_inner(LoweringState& state, const jsx::Expr& expr) {
         return ir::make_array(std::move(elements));
     }
     case jsx::ExprKind::Object:
+        // ADR-140 section 3.3 (#1798): a plain object literal is an interpreted-tier value
+        // (a JSON object built with objectOf/objectMerge); the compiled tier keeps the map form.
+        if (state.context.tier == jsx::Tier::Interpreted) {
+            return lower_stdlib_object(state, expr);
+        }
         if (is_map_object(expr)) {
             return lower_map_object(state, expr);
         }

@@ -4,7 +4,7 @@
 // the 500-line hard limit. With no budget installed the behavior is exactly the assignment the
 // evaluator always made.
 
-#include "tessera/compiler/eval/evaluator.hpp"
+#include "operators.hpp"
 
 #include <cstddef>
 #include <string>
@@ -96,10 +96,31 @@ std::size_t bytes_of(const Value& value, std::size_t limit) {
 } // namespace
 
 std::expected<void, EvalError> Evaluator::charge_step() {
-    ++steps_;
-    if (budget_.max_steps != 0 && steps_ > budget_.max_steps) {
+    return charge_steps(1);
+}
+
+std::expected<void, EvalError> Evaluator::charge_steps(std::size_t count) {
+    if (budget_.max_steps != 0 && count > budget_.max_steps) {
+        steps_ = budget_.max_steps + 1;
         return std::unexpected(EvalError{"TESSERA_IR_EVAL_BUDGET",
                                          "the handler ran more steps than the budget allows"});
+    }
+    if (budget_.max_steps != 0 && steps_ > budget_.max_steps - count) {
+        steps_ = budget_.max_steps + 1;
+        return std::unexpected(EvalError{"TESSERA_IR_EVAL_BUDGET",
+                                         "the handler ran more steps than the budget allows"});
+    }
+    steps_ += count;
+    return {};
+}
+
+std::expected<void, EvalError> Evaluator::check_value_budget(std::string_view what,
+                                                             const Value& value) {
+    if (budget_.max_value_bytes != 0 &&
+        detail::value_bytes(value, budget_.max_value_bytes) > budget_.max_value_bytes) {
+        return std::unexpected(
+            EvalError{"TESSERA_IR_EVAL_BUDGET",
+                      "`" + std::string(what) + "` would hold more bytes than the budget allows"});
     }
     return {};
 }
@@ -110,7 +131,7 @@ std::expected<void, EvalError> Evaluator::store(const ir::Action& action, Value&
         return charged;
     }
     if (budget_.max_value_bytes != 0 &&
-        bytes_of(value, budget_.max_value_bytes) > budget_.max_value_bytes) {
+        detail::value_bytes(value, budget_.max_value_bytes) > budget_.max_value_bytes) {
         return std::unexpected(
             EvalError{"TESSERA_IR_EVAL_BUDGET",
                       "`" + action.target + "` would hold more bytes than the budget allows"});
@@ -137,5 +158,13 @@ std::expected<void, EvalError> Evaluator::store(const ir::Action& action, Value&
     slot = std::move(value);
     return {};
 }
+
+namespace detail {
+
+std::size_t value_bytes(const Value& value, std::size_t limit) {
+    return bytes_of(value, limit);
+}
+
+} // namespace detail
 
 } // namespace tessera::compiler::eval

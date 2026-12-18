@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/compiler/eval/pending.hpp"
+#include "tessera/compiler/eval/stdlib.hpp"
 #include "tessera/compiler/eval/value.hpp"
 #include "tessera/compiler/ir/action.hpp"
 #include "tessera/compiler/ir/expr.hpp"
@@ -202,6 +203,33 @@ public:
     [[nodiscard]] std::expected<Value, EvalError>
     apply_function(const FunctionValue& function, std::span<const Value> args, std::size_t depth);
 
+    // ADR-140 section 3.3 (#1798): standard-library host seams. `Date` reads `clock` (null: epoch
+    // 0, the same deterministic answer a stopped `ManualClock` gives); `Intl` formatting uses the
+    // installed locale callbacks for `locale()`; `Math.random` uses `source` when installed, else
+    // a SplitMix64 stream seeded by `set_random_seed` (default seed 0). None ever reads a wall
+    // clock, the OS locale or an unseeded source.
+    void set_clock(const runtime::Clock* clock) noexcept {
+        clock_ = clock;
+    }
+    void set_locale(std::string locale) {
+        locale_ = std::move(locale);
+    }
+    [[nodiscard]] const std::string& locale() const noexcept {
+        return locale_;
+    }
+    void set_locale_callbacks(const LocaleCallbacks& callbacks) noexcept {
+        locale_callbacks_ = callbacks;
+    }
+    void set_random_source(RandomSourceFn source, void* context) noexcept {
+        random_source_ = source;
+        random_context_ = context;
+    }
+    void set_random_seed(std::uint64_t seed) noexcept {
+        random_source_ = nullptr;
+        random_context_ = nullptr;
+        random_state_ = seed;
+    }
+
 private:
     const std::vector<ir::RecordType>* record_types_ = nullptr;
     const std::vector<ir::Component>* components_ = nullptr;
@@ -292,6 +320,14 @@ private:
                                                        Value value, const Scope& scope);
     // Counts one step against the budget; an error once it is spent.
     [[nodiscard]] std::expected<void, EvalError> charge_step();
+    [[nodiscard]] std::expected<void, EvalError> charge_steps(std::size_t count);
+    // Refuses a call result or stored value larger than `max_value_bytes` (evaluator_budget.cpp).
+    [[nodiscard]] std::expected<void, EvalError> check_value_budget(std::string_view what,
+                                                                    const Value& value);
+    // ADR-140 section 3.3 (#1798): standard-library calls (evaluator_stdlib.cpp). `nullopt` means
+    // the name is not an interpreter standard-library function.
+    [[nodiscard]] std::optional<std::expected<Value, EvalError>>
+    eval_stdlib_call(std::string_view name, std::span<const Value> args, std::size_t depth);
 
     std::vector<Diagnostic> diagnostics_;
     std::unordered_set<const ir::Expr*> reported_;
@@ -306,6 +342,12 @@ private:
     std::size_t steps_ = 0;
     ServiceCallSink service_sink_ = nullptr;
     void* service_sink_context_ = nullptr;
+    const runtime::Clock* clock_ = nullptr;
+    std::string locale_ = "en_US";
+    LocaleCallbacks locale_callbacks_{};
+    RandomSourceFn random_source_ = nullptr;
+    void* random_context_ = nullptr;
+    std::uint64_t random_state_ = 0;
 };
 
 } // namespace tessera::compiler::eval

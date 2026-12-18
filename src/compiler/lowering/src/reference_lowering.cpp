@@ -69,6 +69,21 @@ ir::ExprPtr append_field(LoweringState& state, ir::ExprPtr base, std::string_vie
         return base;
     }
     if (base->kind != ir::ExprKind::Ref) {
+        if (state.context.tier == jsx::Tier::Interpreted) {
+            // ADR-140 section 3.3 (#1798): a dynamic object read after a call or literal is
+            // `indexGet` (total over records, maps and JSON objects).
+            std::string_view rest = field;
+            while (!rest.empty()) {
+                const std::size_t dot = rest.find('.');
+                const std::string_view segment = rest.substr(0, dot);
+                std::vector<ir::ExprPtr> args;
+                args.push_back(std::move(base));
+                args.push_back(ir::make_literal(std::string(segment)));
+                base = ir::make_call("indexGet", std::move(args));
+                rest = dot == std::string_view::npos ? std::string_view() : rest.substr(dot + 1);
+            }
+            return base;
+        }
         fail(state, kUnsupported,
              "`" + std::string(name) +
                  "` reads a field of a local whose initializer is not a reference, so it has no "
@@ -107,6 +122,13 @@ ir::ExprPtr inline_local(LoweringState& state, std::string_view name, jsx::Span 
     state.inlining.pop_back();
     if (!lowered) {
         return nullptr;
+    }
+    if (binding->index) {
+        // ADR-140 section 3.3 (#1798): `const [a, b] = list` reads `indexGet(list, i)`.
+        std::vector<ir::ExprPtr> index_args;
+        index_args.push_back(std::move(lowered));
+        index_args.push_back(ir::make_literal(static_cast<std::int64_t>(*binding->index)));
+        lowered = ir::make_call("indexGet", std::move(index_args));
     }
     return append_field(state, std::move(lowered), binding->field, name, span);
 }
@@ -276,6 +298,20 @@ ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr) {
         return nullptr;
     }
     if (status != ChainStatus::Ok) {
+        // ADR-140 section 3.3 (#1798): a member read whose base is not a dotted reference (a call
+        // result, a literal, an optional chain) is the total dynamic read `indexGet` in the
+        // interpreted tier.
+        if (state.context.tier == jsx::Tier::Interpreted && expr.kind == jsx::ExprKind::Member &&
+            expr.text != "[]" && expr.operands.size() == 1 && expr.operands[0]) {
+            ir::ExprPtr base = lower_expr(state, *expr.operands[0]);
+            if (!base) {
+                return nullptr;
+            }
+            std::vector<ir::ExprPtr> args;
+            args.push_back(std::move(base));
+            args.push_back(ir::make_literal(expr.text));
+            return ir::make_call("indexGet", std::move(args));
+        }
         fail(state, kUnsupported,
              "member access is an IR ref only on a prop object, a record-typed state or a loop "
              "item (jsx-subset-v1.md section 8.2)",

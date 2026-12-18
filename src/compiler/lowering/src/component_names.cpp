@@ -21,16 +21,32 @@ void ComponentNames::record_const_local(const jsx::Statement& statement, std::st
         return;
     }
     if (!statement.object_pattern.empty()) {
-        // An object pattern binds each listed field of the initializer to a local of the same name
-        // (the parser refuses a rename outside the experimental custom-hook path), so the local
-        // name is the field name and the inlined reference appends it to the initializer's id.
-        const_locals_.push_back({std::string(name), statement.init.get(), std::string(name)});
+        // An object pattern binds each listed field of the initializer to a local; a rename
+        // (`const { state: s } = io` in the interpreted tier) records the written key, not the
+        // local name, as the field to append.
+        std::string field(name);
+        for (const jsx::PatternBinding& binding : statement.object_pattern) {
+            if (binding.local == name && binding.nested.empty()) {
+                field = binding.key;
+                break;
+            }
+        }
+        const_locals_.push_back(
+            {std::string(name), statement.init.get(), std::move(field), std::nullopt});
         return;
     }
     if (statement.array_pattern) {
+        // ADR-140 section 3.3 (#1798): `const [a, b] = list` binds element i to names[i].
+        for (std::size_t i = 0; i < statement.names.size(); ++i) {
+            if (statement.names[i] == name) {
+                const_locals_.push_back(
+                    {std::string(name), statement.init.get(), std::string(), i});
+                return;
+            }
+        }
         return;
     }
-    const_locals_.push_back({std::string(name), statement.init.get(), std::string()});
+    const_locals_.push_back({std::string(name), statement.init.get(), std::string(), std::nullopt});
 }
 
 ComponentNames::ComponentNames(const rules::ComponentAnalysis& analysis) {
@@ -186,7 +202,7 @@ void ComponentNames::add_const_local(std::string name, const jsx::Expr* initiali
     if (type && !name.empty()) {
         typed_names_.push_back({name, std::move(*type)});
     }
-    const_locals_.push_back({std::move(name), initializer, std::string()});
+    const_locals_.push_back({std::move(name), initializer, std::string(), std::nullopt});
 }
 
 void ComponentNames::truncate_locals(std::size_t count) {
@@ -327,6 +343,7 @@ std::optional<LocalBinding> ComponentNames::local_binding(std::string_view sourc
         }
         LocalBinding binding;
         binding.initializer = local.initializer;
+        binding.index = local.index;
         // The pattern's own field comes first: `const { state } = io;` then `state.x` reads
         // `io.state.x`.
         binding.field = local.field;

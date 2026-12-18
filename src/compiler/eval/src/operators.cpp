@@ -222,6 +222,19 @@ std::expected<Value, EvalError> apply_unary(std::string_view op, const Value& va
                 "`" + std::string(op) + "` needs a number, got " + std::string(type_name(value)));
 }
 
+bool values_equal(const Value& a, const Value& b) {
+    if (a.is_number() && b.is_number()) {
+        return a.number() == b.number();
+    }
+    if (const JsonValue* json = a.as_json(); json != nullptr && b.as_json() == nullptr) {
+        return json_primitive_equals(*json, b);
+    }
+    if (const JsonValue* json = b.as_json(); json != nullptr && a.as_json() == nullptr) {
+        return json_primitive_equals(*json, a);
+    }
+    return identical(a, b);
+}
+
 std::optional<int> compare_order(const Value& left, const Value& right) {
     if (left.is_number() && right.is_number()) {
         const double a = left.number();
@@ -263,6 +276,35 @@ std::expected<std::string, EvalError> template_text(const Value& value) {
     }
     if (const double* number = value.as_float()) {
         return float_text(*number);
+    }
+    // ADR-140 section 3.3 (#1798): a dynamic JSON primitive, a Date or a JSON/list/record value in
+    // a template has the text `String(value)` gives it; a plain bool, null or function still has
+    // no text form, matching the generated C++ template rules.
+    if (const JsonValue* json = value.as_json()) {
+        switch (json->kind) {
+        case JsonValue::Kind::Null:
+            return std::string("null");
+        case JsonValue::Kind::Bool:
+            return std::string(json->boolean ? "true" : "false");
+        case JsonValue::Kind::Number:
+            return float_text(json->number);
+        case JsonValue::Kind::String:
+            return json->text;
+        case JsonValue::Kind::Array:
+        case JsonValue::Kind::Object:
+            break;
+        }
+    }
+    if (value.as_date() != nullptr) {
+        return string_from_value(value);
+    }
+    if (value.as_list() != nullptr || value.as_tuple() != nullptr || value.as_record() != nullptr ||
+        value.as_map() != nullptr || value.as_json() != nullptr) {
+        auto text = string_from_value(value);
+        if (!text) {
+            return std::unexpected(std::move(text.error()));
+        }
+        return std::move(*text);
     }
     return fail("TESSERA_IR_EVAL_TYPE",
                 "a " + std::string(type_name(value)) + " has no text form in a template");

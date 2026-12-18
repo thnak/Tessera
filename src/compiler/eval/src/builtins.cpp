@@ -322,6 +322,9 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
             return Value::of_int(
                 static_cast<std::int32_t>(std::min<std::size_t>(list->size(), kIntMax)));
         }
+        if (auto length = generic_length(args[0])) {
+            return Value::of_int(*length);
+        }
         return needs(name, "a string or a list");
     }
     // ADR-111 item 4: `new Set(list)`. Keeps the first of each equal element, in order; numbers
@@ -389,16 +392,9 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
         }
         // The list form of `includes` (ADR-111 item 3): element membership, numbers compared by
         // value (so 0.0 and -0.0 match, as in generated C++), everything else by `identical`.
-        if (name == "includes" && args[0].as_list() != nullptr) {
-            for (const Value& element : *args[0].as_list()) {
-                const bool same = element.is_number() && args[1].is_number()
-                                      ? element.number() == args[1].number()
-                                      : identical(element, args[1]);
-                if (same) {
-                    return Value::of_bool(true);
-                }
-            }
-            return Value::of_bool(false);
+        // ADR-140 section 3.3 (#1798): the list form also covers a tuple and a JSON array.
+        if (auto included = generic_includes(args[0], args[1])) {
+            return Value::of_bool(*included);
         }
         const std::string* text = args[0].as_string();
         const std::string* part = args[1].as_string();

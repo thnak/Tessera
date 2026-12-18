@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: MIT
+//
+// ADR-140 section 3.3 (#1798): end-to-end interpreted TSX for the standard library — array and
+// string methods, `Math`, object literals, JSON, dynamic member/index reads, optional chaining,
+// destructuring, template literals, `Date` and `Intl`. Each sample lowers, validates and builds a
+// scene; compiled-tier rejections that stay unchanged are pinned at the end.
+
+#include "scene_build.hpp"
+#include "tessera/compiler/eval/evaluator.hpp"
+#include "tessera/compiler/ids/assign_identity.hpp"
+#include "tessera/compiler/ir/expr.hpp"
+#include "tessera/compiler/ir/validate.hpp"
+#include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/lowering/node_lowering.hpp"
+#include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace {
+
+namespace eval = tessera::compiler::eval;
+namespace ir = tessera::compiler::ir;
+namespace jsx = tessera::compiler::jsx;
+namespace lowering = tessera::compiler::lowering;
+namespace rules = tessera::compiler::rules;
+
+int failures = 0;
+
+void check(bool condition, const std::string& message) {
+    if (!condition) {
+        tessera::testing::err() << "interpreter_stdlib_tsx: " << message << "\n";
+        ++failures;
+    }
+}
+
+void collect_texts(const tessera::ui::Node& node, std::vector<std::string>& out) {
+    if (const auto& paint = node.paint_data();
+        paint && paint->kind == tessera::ui::PaintKind::Text && !paint->text.empty()) {
+        out.push_back(paint->text);
+    }
+    for (const auto& child : node.children()) {
+        if (child) {
+            collect_texts(*child, out);
+        }
+    }
+}
+
+struct SceneOutcome {
+    std::string error;
+    std::vector<std::string> texts;
+    ir::IrModule module;
+};
+
+SceneOutcome evaluate_scene(std::string_view source, jsx::Tier tier = jsx::Tier::Interpreted) {
+    SceneOutcome out;
+    jsx::FrontEndOptions options;
+    options.tier = tier;
+    jsx::ModuleParseResult parsed = jsx::parse_module(source, {}, options);
+    if (!parsed.ok() || parsed.root == nullptr) {
+        out.error = parsed.diagnostics.empty() ? "parse failed"
+                                               : std::string(parsed.diagnostics.front().code) +
+                                                     ": " + parsed.diagnostics.front().message;
+        return out;
+    }
+    jsx::SourceMap map(source);
+    rules::AnalyzedModule analyzed = rules::analyze_module(*parsed.root, map);
+    if (analyzed.has_errors()) {
+        out.error = std::string(analyzed.diagnostics.front().code) + ": " +
+                    analyzed.diagnostics.front().message;
+        return out;
+    }
+    lowering::ModuleSource module_source{"ui/Test.tsx", parsed.root.get(), &analyzed, &map};
+    const std::vector<lowering::ModuleSource> sources{module_source};
+    auto lowered = lowering::lower_project(sources, "test");
+    if (!lowered) {
+        out.error = lowered.error().empty() ? "lower failed"
+                                            : std::string(lowered.error().front().code) + ": " +
+                                                  lowered.error().front().message;
+        return out;
+    }
+    out.module.name = lowered->name;
+    out.module.components = std::move(lowered->components);
+    out.module.bindings = std::move(lowered->bindings);
+    out.module.stylesheets = std::move(lowered->stylesheets);
+    out.module.types = std::move(lowered->types);
+    out.module.stores = std::move(lowered->stores);
+    out.module.dynamic_features = std::move(lowered->dynamic_features);
+    auto identity = tessera::compiler::ids::assign_identity(out.module, "test");
+    if (!identity) {
+        out.error = identity.error().message;
+        return out;
+    }
+    const auto diagnostics = ir::validate(out.module);
+    if (!diagnostics.empty()) {
+        out.error = std::string(diagnostics.front().code) + ": " + diagnostics.front().message;
+        return out;
+    }
+    const auto component =
+        std::find_if(out.module.components.begin(), out.module.components.end(),
+                     [](const ir::Component& candidate) { return candidate.name == "A"; });
+    if (component == out.module.components.end()) {
+        out.error = "component A not found";
+        return out;
+    }
+    tessera::ui::Node root(1);
+    eval::Scope scope;
+    tessera::compiler::codegen::cli::InstanceScopes instances;
+    tessera::compiler::codegen::cli::SceneBuildResult built =
+        tessera::compiler::codegen::cli::build_scene(*component, root, scope, &out.module,
+                                                     &instances);
+    if (!built.error.empty()) {
+        out.error = built.error;
+        return out;
+    }
+    collect_texts(root, out.texts);
+    return out;
+}
+
+bool has_text(const SceneOutcome& outcome, std::string_view text) {
+    return std::find(outcome.texts.begin(), outcome.texts.end(), text) != outcome.texts.end();
+}
+
+void expect_scene(std::string_view source, std::initializer_list<std::string_view> texts,
+                  std::string_view label) {
+    const SceneOutcome outcome = evaluate_scene(source);
+    if (!outcome.error.empty()) {
+        check(false, std::string(label) + ": " + outcome.error);
+        return;
+    }
+    for (const std::string_view text : texts) {
+        check(
+            has_text(outcome, text),
+            std::string(label) + " expected text `" + std::string(text) + "`: " + [&] {
+                std::string got;
+                for (const std::string& candidate : outcome.texts) {
+                    got += "[" + candidate + "]";
+                }
+                return got;
+            }());
+    }
+    check(std::find(outcome.module.dynamic_features.begin(), outcome.module.dynamic_features.end(),
+                    "stdlib") != outcome.module.dynamic_features.end(),
+          std::string(label) + " records the stdlib dynamic feature");
+}
+
+void test_array_and_string_methods() {
+    constexpr std::string_view source = R"tsx(export function A() {
+  return (
+    <View>
+      <Text>{[1, 2, 3].join("-")}</Text>
+      <Text>{"abc".repeat(2)}</Text>
+      <Text>{"7".padStart(3, "0")}</Text>
+      <Text>{[3, 1, 2].toSorted((a, b) => a - b).join(",")}</Text>
+      <Text>{[1, 2].concat([3, 4], 5).join(" ")}</Text>
+      <Text>{"a-b".replaceAll("-", ":")}</Text>
+      <Text>{[1, 2, 3].slice(1).join("")}</Text>
+      <Text>{"é".codePointAt(0)}</Text>
+      <Text>{"a".localeCompare("b")}</Text>
+    </View>
+  );
+})tsx";
+    expect_scene(source, {"1-2-3", "abcabc", "007", "1,2,3", "1 2 3 4 5", "a:b", "23", "233", "-1"},
+                 "array and string methods");
+}
+
+void test_math_and_callbacks() {
+    constexpr std::string_view source = R"tsx(export function A() {
+  const xs = [4, 1, 3];
+  return (
+    <View>
+      <Text>{Math.max(1, 5, 3)}</Text>
+      <Text>{Math.min(1, 5, 3)}</Text>
+      <Text>{Math.sqrt(9).toFixed(1)}</Text>
+      <Text>{xs.map((x) => x * 2).join(",")}</Text>
+      <Text>{xs.filter((x) => x > 1).length}</Text>
+      <Text>{xs.find((x) => x > 2)}</Text>
+      <Text>{xs.some((x) => x === 4) ? "yes" : "no"}</Text>
+      <Text>{xs.reduce((acc, x) => acc + x, 0)}</Text>
+    </View>
+  );
+})tsx";
+    expect_scene(source, {"5", "1", "3.0", "8,2,6", "2", "4", "yes", "8"},
+                 "Math and callback methods");
+}
+
+void test_object_literals_and_json() {
+    constexpr std::string_view source = R"tsx(export function A() {
+  const base = { a: 1, b: 2 };
+  const copy = { ...base, b: 9, c: 3 };
+  const doc = JSON.parse("{\"name\":\"Ada\",\"items\":[10,20]}");
+  const { name, items: xs } = doc;
+  const entries = Object.entries(copy);
+  return (
+    <View>
+      <Text>{copy.a}:{copy.b}:{copy.c}</Text>
+      <Text>{name}</Text>
+      <Text>{xs[1]}</Text>
+      <Text>{doc?.missing ?? "none"}</Text>
+      <Text>{xs?.[0] ?? "-"}</Text>
+      <Text>{entries.length}:{Object.keys(copy).join("|")}</Text>
+      <Text>{JSON.stringify(JSON.parse("[1, true, null]"))}</Text>
+    </View>
+  );
+})tsx";
+    expect_scene(source, {"1:9:3", "Ada", "20", "none", "10", "3:a|b|c", "[1,true,null]"},
+                 "object literals, JSON and destructuring");
+}
+
+void test_date_and_intl() {
+    constexpr std::string_view source = R"tsx(export function A() {
+  const epoch = new Date(0);
+  const iso = new Date("2024-02-29T12:34:56.789Z");
+  return (
+    <View>
+      <Text>{epoch.toISOString()}</Text>
+      <Text>{iso.getUTCFullYear()}:{iso.getUTCMonth()}:{iso.getUTCDate()}</Text>
+      <Text>{new Intl.NumberFormat("en-US", { style: "percent" }).format(0.25)}</Text>
+      <Text>{new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(12.5)}</Text>
+      <Text>{new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeZone: "UTC" }).format(epoch)}</Text>
+    </View>
+  );
+})tsx";
+    expect_scene(source, {"1970-01-01T00:00:00.000Z", "2024:1:29", "25%", "USD 12.50", "1/1/1970"},
+                 "Date and Intl");
+}
+
+void test_template_literals() {
+    constexpr std::string_view source = R"tsx(export function A() {
+  const xs = [1, 2, 3];
+  const name = "Tess";
+  return <View><Text>{`${name}:${xs.length}:${Math.max(2, 7)}`}</Text></View>;
+})tsx";
+    expect_scene(source, {"Tess:3:7"}, "template literal with stdlib values");
+}
+
+void test_compiled_tier_keeps_its_rejections() {
+    const SceneOutcome join = evaluate_scene(
+        R"tsx(export function A() { const xs = [1, 2]; return <Text>{xs.join(",")}</Text>; })tsx",
+        jsx::Tier::Compiled);
+    check(join.error.starts_with("TESSERA_JSX_SUBSET_ARRAY_METHOD"),
+          "compiled tier still rejects .join with the subset code");
+    const SceneOutcome date = evaluate_scene(
+        R"tsx(export function A() { const d = new Date(); return <Text>{"x"}</Text>; })tsx",
+        jsx::Tier::Compiled);
+    check(date.error.starts_with("TESSERA_JSX_SUBSET_CLASS"),
+          "compiled tier still rejects `new Date` with the class code");
+}
+
+} // namespace
+
+int main() {
+    test_array_and_string_methods();
+    test_math_and_callbacks();
+    test_object_literals_and_json();
+    test_date_and_intl();
+    test_template_literals();
+    test_compiled_tier_keeps_its_rejections();
+    if (failures != 0) {
+        return 1;
+    }
+    tessera::testing::out() << "interpreter_stdlib_tsx: ok\n";
+    return 0;
+}

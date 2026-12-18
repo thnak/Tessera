@@ -3865,6 +3865,21 @@ tessera_add_test_executable(interpreter_tier_eval_tests TEST interpreter_tier_ev
     SOURCES interpreter_tier_eval_tests.cpp
     LIBS tessera_lowering tessera_ir_eval)
 
+# ADR-140 section 3.3 (#1798): the interpreter standard library (table-driven per built-in).
+tessera_add_test_executable(interpreter_stdlib_eval_tests TEST interpreter_stdlib_eval
+    SOURCES interpreter_stdlib_eval_tests.cpp
+    LIBS tessera_ir_eval)
+
+# ADR-140 section 3.3 (#1798): Date/Intl/random host seams and the stdlib budget contract.
+tessera_add_test_executable(interpreter_stdlib_host_tests TEST interpreter_stdlib_host
+    SOURCES interpreter_stdlib_host_tests.cpp
+    LIBS tessera_ir_eval tessera_runtime)
+
+# ADR-140 section 3.3 (#1798): interpreted TSX end-to-end for the standard library.
+tessera_add_test_executable(interpreter_stdlib_tsx_tests TEST interpreter_stdlib_tsx
+    SOURCES interpreter_stdlib_tsx_tests.cpp
+    LIBS tessera_scene_preview tessera_lowering tessera_ir_eval tessera_ir_ids)
+
 # ADR-140 sections 3.1 and 3.2 (#1797): function values, closures, dynamic and recursive components.
 tessera_add_test_executable(interpreter_functions_tests TEST interpreter_functions
     SOURCES interpreter_function_tests.cpp

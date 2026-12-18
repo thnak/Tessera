@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -22,6 +23,9 @@ struct LocalBinding {
     // lowering appends `.state` to the reference the initializer lowers to. Empty for
     // `const x = e;`.
     std::string field;
+    // ADR-140 section 3.3 (#1798): an array-pattern binding (`const [a, b] = list;`) names the
+    // element at this index, lowered to `indexGet(initializer, index)`.
+    std::optional<std::size_t> index;
 };
 
 // Resolves a source reference chain to an IR reference id (docs/specs/ir-v1.md section 4).

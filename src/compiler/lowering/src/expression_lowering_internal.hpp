@@ -66,6 +66,12 @@ struct LoweringState {
 [[nodiscard]] std::string reference_chain(const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_template(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr);
+// ADR-140 section 3.3 (#1798): interpreted-tier standard-library calls and object literals
+// (stdlib_lowering.cpp). Nullopt when the call is not a standard-library form.
+[[nodiscard]] std::optional<ir::ExprPtr>
+lower_stdlib_call(LoweringState& state, const jsx::Expr& expr, const jsx::Expr& callee);
+[[nodiscard]] ir::ExprPtr lower_stdlib_object(LoweringState& state, const jsx::Expr& object);
+
 // ADR-140 section 3.1 (#1797): a call through a function value lowered to `invoke`
 // (call_function_lowering.cpp, split out of call_lowering.cpp at the size limit).
 [[nodiscard]] ir::ExprPtr lower_function_invoke(LoweringState& state, const jsx::Expr& call,
