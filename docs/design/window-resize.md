@@ -15,7 +15,7 @@ The B3 seams now have real Windows and Linux/X11 implementations:
 - [`include/tessera/hal/window.hpp`](../../include/tessera/hal/window.hpp) defines `WindowInsets`,
   `WindowMetrics`, `WindowEventType`/`WindowEvent`, `WindowDesc` (logical client size), the
   abstract `hal::Window` interface (`metrics`, `poll_events`, `show`, `hide`, `request_redraw`,
-  `close`), and `hal::create_window`. The header still carries no OS handle: the native handle is
+  `close`), and `Platform::create_window`. The header still carries no OS handle: the native handle is
   private to the platform source.
 - `src/platform/windows/window.cpp` implements the Win32 window with per-monitor DPI awareness
   v2, `WM_SIZE`/`WM_DPICHANGED`/`WM_SETFOCUS`/`WM_KILLFOCUS`/`WM_CLOSE`/`WM_SHOWWINDOW`
@@ -27,7 +27,7 @@ The B3 seams now have real Windows and Linux/X11 implementations:
   `WM_DELETE_WINDOW` -> `Close`, `XMapWindow`/`XUnmapWindow` show/hide, `XClearArea` redraw
   requests, and client-rect metrics whose DPI comes from the `Xft.dpi` Xresource (96 fallback,
   clamped to 48-768). CMake probes `find_package(X11 QUIET)` on Linux; without X11 the
-  `src/hal/window/window_stub.cpp` path is built and `create_window` returns `nullptr`.
+  `src/hal/window/window_stub.cpp` path is built and `Platform::create_window` returns `nullptr`.
   `src/hal/window/window_event_queue.hpp` is the private shared ring (resize coalescing).
 - [`include/tessera/rendering/rhi/swapchain.hpp`](../../include/tessera/rendering/rhi/swapchain.hpp)
   defines `SwapchainDesc` with opaque `native_window`/`native_display` handles supplied by the
@@ -51,12 +51,11 @@ The B3 seams now have real Windows and Linux/X11 implementations:
   `[vulkan]` hazard message. Missing
   handles, unsupported formats, a surface-incapable queue or no surface extension report
   `NotSupported`. A stale present (`present_needs_repaint`) recreates the swapchain and repaints in full.
-- Event-driven idling exists at the HAL seam: `hal::Window::wait_for_events` (Win32
-  `MsgWaitForMultipleObjectsEx` message pump; X11 `poll()` on the connection fd followed by an
-  `XPending` drain) and
-  `include/tessera/hal/window_wait.hpp`'s
-  `wait_for_events_until(window, deadline_seconds)`. `runtime::wait_for_next_frame` combines
-  that wait with the `FramePacer` deadline. The `batched2d_poc --windowed --frames N` path is the
+- Event-driven idling lives on the process platform (`hal::Platform::pump`/`run`, ADR-142):
+  Win32 `MsgWaitForMultipleObjectsEx` over the process message queue, X11 `poll()` on the one
+  connection fd plus registered sources, Wayland's bounded poll, Android's condition-variable wake.
+  `runtime::wait_for_next_frame(platform, pacer)` combines `Platform::pump` with the `FramePacer`
+  deadline. The `batched2d_poc --windowed --frames N` path is the
   end-to-end demo: hidden platform window -> `Swapchain::image_target` render -> present ->
   pacer/event wait, with resize/OutOfDate recovery; it is registered as
   `batched2d_windowed_smoke` on Windows and under Xvfb on Linux. The loop is driven by

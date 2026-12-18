@@ -364,9 +364,9 @@ links. It provides the section 2 platform edges as deterministic doubles:
 - `FakeWindow` implements `hal::Window`: normalized `WindowMetrics` (logical/physical pixels, DPI
   scale, insets, focus, occlusion, minimized), oldest-first `poll_events`, and scripted
   `resize`/`set_dpi_scale`/`set_focused`/`set_occluded`/`set_minimized`/`push_event`/`close`.
-  A resize derives physical pixels from the logical size and DPI scale. `wait_for_events` never
-  sleeps: it reports whether an event is already queued. The queue is capped at 64 events; the
-  oldest is dropped and counted.
+  A resize derives physical pixels from the logical size and DPI scale. The attached
+  `hal::ManualPlatform` owns the wait; its `pump` never sleeps and reports whether an event is
+  already queued. The queue is capped at 64 events; the oldest is dropped and counted.
 - `ManualClock` implements `SessionClock`: time starts at 0 (or an explicit start), moves only
   through `advance_us`/`advance_ms`, and saturates instead of wrapping, so runner budgets and step
   durations are reproducible.

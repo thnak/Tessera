@@ -141,6 +141,6 @@ What stands out, with the caveats above:
   rasterizer that runs inside the process, so the absolute figures are higher than on a GPU, and the runner's GPU
   memory reads 0 on a software Vulkan device. Repeat runs of Tessera differ by 1 to 3 MB.
 
-The remaining idle wakeups of Tessera are the window thread parking in 50 ms slices (`hal::wait_for_events_until`,
-kept so a stop from another thread is noticed within 50 ms) and the AT-SPI worker's 250 ms park. The appearance-portal
+The remaining idle wakeups of Tessera are the process platform's wake/event park (ADR-142; bounded where the
+backend has no unbounded wait) and the AT-SPI worker's 250 ms park. The appearance-portal
 worker used to add another 20 a second and now parks until `stop` interrupts it.

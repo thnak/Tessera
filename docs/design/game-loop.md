@@ -6,8 +6,8 @@ deterministic fixed-step accumulator is implemented in `src/runtime/fixed_step.*
 interface and deterministic `ManualClock` in `src/runtime/clock.*`, and a `RuntimeLoop` with
 render-on-demand/wake state in `src/runtime/runtime_loop.*`, a deadline-based `FramePacer`
 (`src/runtime/frame_pacer.*`), the HAL steady clock + bounded wait (`src/hal/timer/`),
-`runtime::SystemClock`, and the Windows HAL event wait (`hal::Window::wait_for_events`,
-`hal/window_wait.hpp`). The windowed `batched2d_poc` runs these together: `RuntimeLoop` on
+`runtime::SystemClock`, and the process platform loop (`hal::Platform`, ADR-142). The windowed
+`batched2d_poc` runs these together: `RuntimeLoop` on
 `runtime::SteadyClock` decides whether to render, `wait_for_next_frame` sleeps to the pacer deadline,
 and frames are presented asynchronously through a swapchain. `batched2d_poc --on-demand` runs the
 render-on-demand variant: a `Node` tree is dirtied, `FramePipeline` derives damage, and the loop
@@ -419,8 +419,26 @@ for (int frame = 0; frame < frames; ++frame) {
   (a timer for the next present deadline plus the edge-triggered wake sources of section 3.2:
   input, async completion posts, `request_frame()`), so input and completions are handled
   immediately and the loop never busy-waits. This idle wait is bounded by the next deadline and
-  holds no locks. The HAL seam for the platform part is `wait_for_events_until(window, deadline)`
-  from `hal/window_wait.hpp` (see [`hal.md`](hal.md) §1.2). `runtime::wait_for_next_frame(window, pacer)` (`runtime/frame_wait.hpp`) combines the FramePacer deadline with that wait; application loops call it between ticks (the windowed POC does, driving `RuntimeLoop::tick()` in continuous mode); `--on-demand` drives a scene through `RuntimeLoop` in render-on-demand mode, with scripted scene changes standing in for input. Acquire/present use the bounded state machine of [`async.md`](async.md). The app window driver (`WindowHost`, `src/app/window.cpp`) implements that policy through `app/idle_policy.hpp`: it turns `FramePacer::ready(now)` into the platform wait, joining the runtime timer and prompt deadlines (caret flip as its exact transition, in-flight text scale step as zero wait), never past the nearest deadline. When nothing is scheduled (uncapped settled pacer, no timer, no caret, no prompt work, no activity guard) `idle_wait_settled_seconds` returns `kNoDeadline` and the driver parks on one unbounded platform wait when the backend says `Window::supports_infinite_wait()` (Win32 `MsgWait*INFINITE`, X11 `poll(-1)`, Android wake condition variable); backends without one (Wayland, stubs) fall back to `kMaxIdleWaitSeconds` = 250 ms there, so the old settled clamp survives only as that fallback. It does not begin a host frame at all while the loop says nothing is due, calls `AppHost::end_frame()` on a frame the host did not make due so dirt cannot stay latched, and presents only a frame whose damage/redraw plan has regions (forced `run(max_frames > 0)` runs are the bounded CI exception). Teardown polls only the lists the driver submitted, under a bounded budget, never a device-wide `wait_idle()`; `run()` may be called again (the input queue is reattached on entry).
+  holds no locks. The HAL seam for the platform part is `Platform::pump(timeout)`/`run()` (ADR-142;
+  see [`hal.md`](hal.md) §1.2). `runtime::wait_for_next_frame(platform, pacer)`
+  (`runtime/frame_wait.hpp`) combines the FramePacer deadline with `Platform::pump`; application
+  loops call it between ticks (the windowed POC does, driving `RuntimeLoop::tick()` in continuous
+  mode); `--on-demand` drives a scene through `RuntimeLoop` in render-on-demand mode, with scripted
+  scene changes standing in for input. Acquire/present use the bounded state machine of
+  [`async.md`](async.md). The app window driver (`WindowHost`, `src/app/window.cpp`) implements
+  that policy through `app/idle_policy.hpp`: it turns `FramePacer::ready(now)` into the platform
+  wait, joining the runtime timer and prompt deadlines (caret flip as its exact transition,
+  in-flight text scale step as zero wait), never past the nearest deadline. When nothing is
+  scheduled (uncapped settled pacer, no timer, no caret, no prompt work, no activity guard)
+  `idle_wait_settled_seconds` returns `kNoDeadline` and the driver parks on one unbounded platform
+  wait when `Platform::supports_infinite_wait()` is true (Win32 `MsgWait*INFINITE`, X11 `poll(-1)`,
+  Android wake condition variable); backends without one (Wayland, Web, stubs) fall back to
+  `kMaxIdleWaitSeconds` = 250 ms there. It does not begin a host frame while the loop says nothing
+  is due, calls `AppHost::end_frame()` on a frame the host did not make due so dirt cannot stay
+  latched, and presents only a frame whose damage/redraw plan has regions (forced
+  `run(max_frames > 0)` runs are the bounded CI exception). Teardown polls only the lists the
+  driver submitted, under a bounded budget, never a device-wide `wait_idle()`; `run()` may be
+  called again (the input queue is reattached on entry).
 
 Suspend deferral (the activity guard, [`appfw-vs-gpui.md`](appfw-vs-gpui.md) section 9 item 4): capture/compute/export paths that must not be suspended acquire an RAII `app::ActivityGuard` against the device group's `ActivityRegistry` (`app/activity_guard.hpp`, in `tessera_app` because the driver is the reader; `app/idle_policy.hpp` stays pure arithmetic and only gains the join). While any guard is held, the settled/paused/no-damage parks (`WindowHost::run()`) and the group park (`WindowDevice::next_wait_seconds()`) clamp to `kActivityPollSeconds` = 10 ms instead of the idle clamp or infinite settled wait (`idle_wait_with_activity_seconds`, joined by `idle_wait_settled_seconds`), so a suspend landing on the long park cannot strand the held work; no frame is requested and nothing is presented for it. The park after a present is deliberately not shortened - it is the present cadence, bounded by the pacer deadline the held work paces against. Releasing the last guard restores the clamp on the next iteration (no latch). The held reasons stay visible through `ActivityRegistry::snapshot()`, one bounded `TESSERA_ACTIVITY` diagnostic line, and the `app.activity.active` / `app.activity.refused` metrics series; acquiring runs no formatted log.
 

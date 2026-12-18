@@ -21,9 +21,10 @@ an empty window set is `closed`, which `derive_app_state` maps to `Hidden`. With
 `test_tray_app_stays_alive_with_no_window` asserts exactly that row. So the *lifecycle* half of a
 tray app was already correct.
 
-**Layer 0 had no loop for it.** The only loop was `WindowHost::run()`, and it parks on *its own*
-window's event wait (`hal::wait_for_events_until`). An app with no window therefore had no loop at
-all: there was nothing to park on and nothing to tick. A tray app could only spin.
+**Layer 0 had no loop for it.** Before #181 the only loop was `WindowHost::run()`, parked on a
+window's own event wait; an app with no window had no loop at all. #181 gave the group its own loop,
+and ADR-142 moved the wait itself to the process `hal::Platform`: `WindowDevice` is the platform's
+`LoopClient`, so a zero-window group parks on the platform wake with no window to wait on.
 
 **And a hidden window still painted.** `WindowOptions::visible = false` created a window the user
 never sees, but the driver still acquired, painted and presented every frame - the smoke test
@@ -60,26 +61,24 @@ Showing latches a full repaint because nothing painted while hidden describes th
 request also marks the loop dirty, which is what wakes an on-demand loop that has been parked since
 the hide - without it, activation would show a window and then wait for an unrelated dirty source.
 
-### 2.2 `WindowDevice::run_windows` - the group's own loop
+### 2.2 `WindowDevice::run_windows` - the group loop on the process platform
 
-`run_windows(max_frames)` is the loop a window-less app runs. It pumps every registered window (via
-`pump_windows_once`, so a tray app that *does* have a window uses the same path), then parks for
-`next_wait_seconds()`.
+`run_windows(max_frames)` is the loop a window-less app runs. `WindowDevice` implements
+`hal::LoopClient`; `run_windows` sets the group run mode and calls `platform.run()`, so the process
+platform owns the one OS wait. Each `LoopClient::tick()` pumps every registered window (via
+`pump_windows_once`, so a tray app that *does* have a window uses the same path) and reports
+`next_deadline_seconds()` from `next_wait_seconds()`.
 
-`next_wait_seconds()` is the piece that makes a window-less loop possible: it is the nearer of the
-pacer's present deadline and the next timer, clamped to `kMaxIdleWaitSeconds` when neither schedules
-anything. With no window there is no platform event wait to join, so the park is a plain bounded
-sleep - which is exactly what a tray app does between activations. The clamp is what keeps it from
-sleeping forever: an uncapped pacer has no future deadline and a loop with no timer has none either.
+`next_wait_seconds()` is the nearer of the pacer's present deadline, the next timer and any
+behavior wake deadline; a window-less group ignores a pacer that would otherwise answer "render
+now" forever. When nothing is scheduled the platform parks unbounded if
+`Platform::supports_infinite_wait()` is true (Win32, X11, Android); Wayland, Web and stubs clamp to
+`kMaxIdleWaitSeconds`. A completion wake or timer ends the park through the platform's `WakeSource`.
 
-`request_stop()` ends the run at its next iteration boundary. It is the only way a window-less run
-can end, because there is no window whose close would stop it. The request is *consumed* rather than
-merely observed, so a second run is not stopped by the first one's request - the same re-entrancy
-rule `run()` follows.
-
-A bounded run (`max_frames > 0`) on a group with no window returns at once with `presented == 0`
-rather than parking for frames that cannot happen: a caller that asked for frames learns there is
-nothing to paint.
+`request_stop()` sets the run's stop flag and reports a zero deadline, so the platform returns at
+its next iteration boundary; the request is consumed by the run that observes it (a second run is
+not stopped by the first request). A bounded run (`max_frames > 0`) on a group with no window returns
+at once with `presented == 0` rather than parking for frames that cannot happen.
 
 ## 3. What the app does
 
@@ -91,7 +90,7 @@ appfw::Application app(runner, config);
 app::WindowDevice group;                     // one device, one loop, zero windows
 // ... services start, timers are scheduled, the tray item is registered by the shell module ...
 
-group.run_windows();                         // parks; paints nothing; services keep running
+group.run_windows();                         // platform park; paints nothing; services keep running
 
 // On activation, from the tray item's click action:
 auto root = build_main_window();
@@ -107,7 +106,9 @@ hide, and services observe both transitions in start order.
 
 - **The tray item itself.** `platform-shell-v1.md` section 6 owns the model (icon, tooltip, menu,
   click action) and the `shell` module owns the capability bits; `ShellCapability::Tray` already
-  exists. This slice is the lifecycle and loop half, which is what ADR-050 answer 1 asked for.
+  exists. ADR-142 landing 5 declared `TrayHost`/`NotificationHost` slots on `hal::Platform`; both
+  return null with one `TESSERA_PLATFORM_UNSUPPORTED` report where no OS implementation exists. This
+  slice is the lifecycle and loop half, which is what ADR-050 answer 1 asked for.
 - **Linux tray.** `platform-shell-v1.md` section 10 lists the Linux tray/status-item matrix as an
   open question, and section 9 records Linux tray as best-effort and not in V1.
 - **A window-less `Application` start.** ADR-050 answer 1 names this as a seam. It is not needed for

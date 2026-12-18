@@ -1,8 +1,8 @@
 # OS events and display capabilities v1
 
-Status: accepted for Big Step B3 (ADR-023, 2026-11-13); **first slice implemented** (normalized
-`OsEvent`/`DisplayInfo` types, the synthetic event injector, and Windows/X11 display capabilities —
-DPI/scale, refresh, work area, orientation, topology). Fold/posture/hinge backends, Android, iOS and
+Status: accepted for Big Step B3 (ADR-023, 2026-11-13); **implemented** for normalized
+`OsEvent`/`DisplayInfo`/`SystemEvent` types, the synthetic injector, Windows/X11/Wayland display and
+appearance sources, and the process platform queue (ADR-142). Fold/posture/hinge backends, Android, iOS and
 macOS are post-V1 and remain design here (window/swapchain path with resize/DPI/lifecycle, defined in
 [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step), section "Big Steps"). Researched
 against platform documentation
@@ -138,73 +138,50 @@ Evidence: `tests/unit/harness/cutout_tests.cpp` (ctest `cutout`): the count-0 de
 and more than `kMaxCutouts` cutouts, skipped bad rectangles, `SafeAreaChanged` coalescing in the fake
 and in the platform event ring, and the metrics dump.
 
-### 2.1 Implemented surface (first slice, 2026-11-14)
+### 2.1 Implemented surface and process platform
 
-The platform-neutral model is `tessera/hal/os_event.hpp` (`OsEventType`, `OsEvent`,
-`OsEventSequence`) plus `tessera/hal/display.hpp` (`WindowId`/`DisplayId`, `DisplayInfo`,
-`Orientation`, `ColorGamut`) and `tessera/hal/event_reason.hpp` (`EventReason`). The rules of §3 are
-pure functions there, so they are tested without an OS: `os_event_category`/`os_event_order_rank`
-(the fixed delivery order), `os_event_coalesces`, `os_event_requests_frame` (a wake source),
-`os_event_sequence_is_stale`, and `coalesce_window_events`.
+The normalized model is `os_event.hpp` (`OsEventType`, `OsEvent`, `OsEventSequence`), `display.hpp`
+(`WindowId`/`DisplayId`, `DisplayInfo`, `Orientation`, `ColorGamut`), `event_reason.hpp` and
+`system_event.hpp` (`SystemEvent`). The §3 rules are pure functions there (`os_event_order_rank`,
+coalescing, request-for-frame and sequence staleness helpers for both event kinds).
 
-`WindowMetrics` grew the display half of §2 rather than gaining a separate capability type:
-`display`, `refresh_hz`, `vrr`, `work_area`, `orientation`, `multi_window` and `picture_in_picture`,
-with one packed `DisplayAssumptions` byte carrying the four "this is the fallback, not a
-measurement" bits (ADR-023 rule 7). They are packed because the metrics are copied into every event;
-`kWindowMetricsSizeBudget` asserts the whole struct stays at 384 bytes. The per-monitor list is the
-separate `DisplayInfo` sequence `hal::Window::displays()` fills, capped at `kMaxDisplays`; it is
-**not** a field of the per-event metrics (a window copies its own capabilities into every event, not
-the whole topology).
+`WindowMetrics` carries the display fields (`display`, `refresh_hz`, `vrr`, `work_area`,
+`orientation`, `multi_window`, `picture_in_picture`) with packed `DisplayAssumptions` bits (ADR-023
+rule 7; `kWindowMetricsSizeBudget` = 384 bytes). `Platform::displays(span<DisplayInfo>)` fills the
+separate per-monitor list capped at `kMaxDisplays`; it is never a field of per-event metrics.
+`WindowEventType` includes the display, refresh, work-area, scale, theme and system-settings
+types; every `WindowEvent` carries `EventReason` and a `sequence`, and `os_event_type_for` maps the
+enum onto `OsEventType` and §3 ordering.
 
-`WindowEventType` gained `RefreshRateChanged`, `WorkAreaChanged`, `DisplayAdded`,
-`DisplayRemoved`, `DisplayChanged` and `ScaleChanged`; every `WindowEvent` now carries
-`EventReason` and a monotonic `sequence`. The mapping from this window path onto the full `OsEvent`
-taxonomy is total and table-driven (`os_event_type_for`), and §3's ordering is derived from the
-mapped `OsEventType`, so the two taxonomies cannot drift.
+Platform halves only **record**: Windows (`window_display_win.*`, `window_display_messages_win.*`,
+`window_dpi_win.*`) reads monitor/work area/scale/orientation and registers the monitor interface;
+X11 (`x11_display.*`, `x11_randr_monitors.*`) reads `_NET_WORKAREA` and RandR, with the process
+platform selecting the RandR notifications once per connection; Wayland's shared `WaylandOutputs`
+table answers `Platform::displays()`. The app driver (`src/app/window_lifecycle.cpp`) takes one
+metrics snapshot per tick, follows a refresh change through the pacer's rate-change path and
+re-reads topology when an event says it is stale. The synthetic injector is
+`include/tessera/hal/synthetic_events.hpp` (`SyntheticEventInjector`). Evidence: `os_event`,
+`os_event_display`, `window_win32`/`window_x11`/`window_wayland*`.
 
-Platform halves: Windows reads the monitor through `GetMonitorInfoW`/`EnumDisplaySettingsExW`/
-`GetDpiForMonitor` and registers the monitor device interface, so `WM_DISPLAYCHANGE`,
-`WM_DPICHANGED`, `WM_SETTINGCHANGE` (`SPI_SETWORKAREA`) and `WM_DEVICECHANGE` become normalized
-events (`src/platform/windows/window_display_win.*`, `window_display_messages_win.*`,
-`window_dpi_win.*`). X11 reads `_NET_WORKAREA` and RandR (`RRScreenChangeNotify`, `RRNotify`,
-`XRRGetMonitors`) and selects those masks at creation (`src/platform/linux/x11_display.*`,
-`x11_randr_monitors.*`). Both only **record**: the app's driver (`src/app/window_lifecycle.cpp`)
-takes one metrics snapshot at the tick boundary, follows a refresh change through the pacer's
-rate-change path, and re-reads the topology once per tick when an event says it is stale.
+### 2.2 OS appearance and process system events
 
-The synthetic injector is `tessera/hal/synthetic_events.hpp` (`SyntheticEventInjector`, `make_*_script()` fixtures): simulated clock, counter sequence, same coalescing, no platform API.
+`include/tessera/hal/appearance.hpp` defines `ColorSchemePreference` and `AppearancePreference`
+(one color-scheme value, `reduced_motion`, and one assumption bit per field). `Platform::appearance()`
+returns the LAST measured snapshot, not a query; the process platform owns one watcher, keeps the
+value current and raises a system event on a change (§2.7), so the owner re-reads the accessor at
+that tick's boundary. `WindowEventType::ThemeChanged` (mapping to `ThemeChanged`) and
+`WindowEventType::SystemSettingsChanged` (mapping to `ReducedMotionChanged`) stay the per-window
+events, neither carrying a value. `AppHost::set_appearance` applies the motion flag and re-resolves
+the prepared stylesheet's `@media (prefers-color-scheme)`/`(prefers-reduced-motion)` rules when
+either preference moves the resolved media context (ADR-048).
 
-Evidence: `tests/unit/os_event_tests.cpp` (ctest `os_event`) and `tests/unit/harness/os_event_display_tests.cpp` (ctest `os_event_display`: scripts, fallbacks, replay, the fake-window `poll_events` seam); both OS-free.
-
-### 2.2 OS appearance settings: color scheme and reduced motion (issue #187)
-
-The `Theme`/`ReducedMotion` rows of the platform tables below are implemented on Windows and Linux/X11. The normalized surface is `include/tessera/hal/appearance.hpp`:
-`ColorSchemePreference` (`Unspecified`, `Light`, `Dark`, `NoPreference`) plus a `reduced_motion` flag, with the ADR-023 rule 7 assumption bits, and `Window::appearance()` returns the last measured
-snapshot as a lock-free value. Two normalized events carry a change, neither with a value: `WindowEventType::ThemeChanged` (maps to this taxonomy's `ThemeChanged`) for a color-scheme change
-and `WindowEventType::SystemSettingsChanged` (maps to `ReducedMotionChanged`) for the motion toggle. The owner re-reads `Window::appearance()` at the tick boundary, which is the rule the first
-reduced-motion slice already used.
-
-Windows reads `SPI_GETCLIENTAREAANIMATION` and `AppsUseLightTheme` (`src/platform/windows/window_appearance_win.cpp`); `WM_SETTINGCHANGE` with the `ImmersiveColorSet`
-area and `SPI_SETCLIENTAREAANIMATION` classify to the two events. Linux/X11 observes the freedesktop settings portal (`org.freedesktop.appearance` `color-scheme` and `enable-animations`, plus the
-`SettingChanged` signal) on a worker thread with one D-Bus connection (`src/platform/linux/appearance_portal.{hpp,cpp}`), with GTK's `settings.ini` as the fallback and the
-documented light/motion-on default (both assumptions set) when neither is available. The `enable-animations` value is inverted: the portal says whether animations are allowed, the HAL says
-whether motion is reduced. The D-Bus client itself is the bottom-level `tessera_dbus` target (`src/dbus`, `include/tessera/dbus`), which the AT-SPI2 accessibility bridge also uses.
-
-Note the assumption contract: the app driver reads the preference once at creation and again at a settings event's tick boundary, so a machine with no settings source produces no event and keeps the
-default. The app half (`AppHost::set_appearance`) applies the motion flag to the animation runtime and re-resolves the stylesheet's `@media (prefers-color-scheme)`/`(prefers-reduced-motion)` rules
-against the new media context (ADR-048's resolve step) when **either** preference moved the resolved context — a media rule can be gated on either one, so a motion-only change must re-resolve too.
-
-Both Linux backends use the portal, which is session-wide rather than an X11 facility: the Wayland backend runs the same `AppearancePortal` watcher and emits `ThemeChanged` from its poll boundary. A
-build with only the Wayland backend links the same TU and the same `tessera_dbus` client.
-
-Evidence: `hal_appearance` (`tests/unit/hal_appearance_tests.cpp`: the model, the packed handoff, the portal value/`Read`/`SettingChanged` decode with a big-endian body, and the GTK parser),
-`app_host_appearance` (`tests/unit/app_host_appearance_tests.cpp`: the acceptance — media queries
-resolved from the startup appearance, `set_appearance` moving `reducedMotion` and the media
-evaluation, the motion-only cascade re-resolve asserted through the resolved background, and the fake
-window's event seam), and `appearance_portal`
-(`tests/unit/harness/appearance_portal_tests.cpp`: the absent-bus fallback and a real `settings.ini`
-read under `XDG_CONFIG_HOME`). All are deterministic with no bus, socket, clock or desktop. **Not
-exercised:** a live portal on a real desktop.
+Windows reads `SPI_GETCLIENTAREAANIMATION`/`AppsUseLightTheme` (`window_appearance_win.cpp`;
+`WM_SETTINGCHANGE` areas classify in `window_display_messages_win.cpp`). Linux X11 and Wayland each
+run one process `AppearanceState` (`appearance_state.hpp`, `appearance_portal.*`): one worker D-Bus
+connection (`src/dbus`) observes `org.freedesktop.portal.Settings` (`color-scheme`,
+`enable-animations` inverted), falling back to GTK `settings.ini`, then the documented light/motion-
+on defaults (a session with no bus or portal emits no event). Evidence: `hal_appearance`,
+`app_host_appearance`, `appearance_portal`.
 
 ### 2.3 System buttons: Back, Volume, Home, Recents, Power (issue #445)
 
@@ -248,6 +225,28 @@ A source with no finer signal reports the level it can honestly name (Windows lo
 
 `CaptureInterrupted` (device id), `CaptureResumed` (device id), `CaptureDeviceLost` (device id), `CaptureDevicesChanged` (none) and `CaptureBackgrounded` (device id) ride this path ([`media-capture-v1.md`](media-capture-v1.md) section 9.1) through `MediaCaptureService::set_event_handler`: the normalized value is `CaptureEvent`/`CaptureEventKind` in `capture_backend.hpp`. They are values, never OS callbacks: interruption pauses the session and finalizes a recording, resumption leaves the restart decision to the app, device loss closes the session with `device_lost` to pending calls, and backgrounding releases the hardware. No second event path exists.
 
+### 2.7 Process-level system events (`SystemEvent`)
+
+`hal::SystemEvent` (`include/tessera/hal/system_event.hpp`, ADR-142 section 4) is the process-level
+counterpart of `WindowEvent`: `type` (only `system_event_type_is_valid` types: display/capability,
+appearance/settings, power/session/system, input-device, memory-pressure and shutdown), platform
+stamped `sequence`, monotonic `timestamp_ns`, `display`, `reason` and `level`. Every `Platform` owns
+a bounded 64-entry queue: `inject_system_event()` validates, stamps or refuses stale/non-system
+events (counted) and wakes the loop; `poll_system_events()` coalesces per `(type, display)` through
+`coalesce_system_events()` and orders by the §3 rank before delivery at the tick boundary.
+
+Process sources in this layer: the Win32 message-only window (`win32_system_window.*`) receives
+`WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_THEMECHANGED` and monitor `WM_DEVICECHANGE`; X11's
+process observer maps RandR output events and its `AppearanceState` watcher publishes appearance
+deltas; Wayland's shared `WaylandOutputs` publishes output changes plus appearance deltas. Win32
+power/session/generic-device and Linux udev/logind mappings remain #1849; other platforms inject.
+
+`WindowHost` drains `poll_system_events()` once per tick beside window events and forwards the
+ordered batch to `LifecycleSink::on_system_events`; `appfw::Application::dispatch_system_events`
+maps Suspend/Resume/ShutdownRequested/MemoryPressure and publishes the observable
+`appfw::SystemEventBridge`. Evidence: `system_event_platform`, `system_event_bridge`, `web_platform`,
+`window_wayland_displays`, `window_x11`, `window_win32`.
+
 ## 3. Event ordering and delivery
 
 Per frame/tick:
@@ -264,7 +263,11 @@ platform callbacks -> raw queue
 
 - **Coalesce:** resize, move, DPI, refresh, pointer-move; keep the latest value and union of
   reasons. Never drop lifecycle/fold/power transitions.
-- **Sequence:** monotonically increasing per window/display; stale sequences are discarded.
+- **Sequence:** monotonically increasing per window/display (and one process sequence for
+  `SystemEvent`); stale sequences are discarded.
+- **System events:** `SystemEvent` uses the same rank and coalescing, delivered through
+  `Platform::poll_system_events()` at the tick boundary; `inject_system_event()` is the OS-free test
+  path.
 - **Reentrancy:** no user code inside the platform callback; no nested layout/render.
 - **Wake:** visible changes request a frame; hidden/occluded changes may only update state.
 - **Determinism:** recorded scripts inject the same `OsEvent` sequence; platform APIs are not
@@ -303,7 +306,9 @@ Compliance notes:
 - Do not fight the modal resize loop; coalesce and recreate on `WM_EXITSIZEMOVE` (or another
   point where no GPU frame is in flight; the exact boundary is defined in
   [`window-resize.md`](../design/window-resize.md)).
-- Re-query display topology/refresh/VRR after `WM_DISPLAYCHANGE`/device notifications.
+- Re-query display topology/refresh/VRR after `WM_DISPLAYCHANGE`/device notifications. The
+  process message-only window (`win32_system_window.*`) receives display and appearance broadcasts
+  for device-less `SystemEvent`s; `WM_POWERBROADCAST`/`WM_WTSSESSION_CHANGE` mapping is #1849.
 - `WM_SETTINGCHANGE` covers many accessibility/theme/work-area changes; inspect the parameter.
 - Never block the message loop with GPU/device waits.
 

@@ -168,7 +168,7 @@ the pacer, so with no damage and no pacer deadline it woke on the 250 ms clamp a
 second forever. `WindowHost::run()` now uses `idle_wait_settled_seconds` in its settled, paused and
 no-damage parks: it joins the timer and prompt deadlines (a due timer asks for zero wait), shortens
 under a held `ActivityGuard`, and returns `kNoDeadline` when nothing is scheduled so the driver can
-park on the backend's unbounded wait (`Window::supports_infinite_wait`). The 250 ms clamp remains
+park on the backend's unbounded wait (`Platform::supports_infinite_wait`). The 250 ms clamp remains
 only as the fallback for backends without an unbounded wait.
 
 This join is a precondition of the timer-backed activity deadline above, not a follow-up: without

@@ -475,7 +475,7 @@ upgrade restores the previous divisor. The rule is pure in
 a hard ceiling, and a cap already on a divisor moves to the next one; `FramePacer::update()`
 applies it at the next frame boundary with no blocking wait or swapchain recreation. Diagnostics:
 `WindowFrameStats::present_cap_hz`, `present_interval_seconds`, `present_cap_changes`. Its divisor
-base is `hal::Window::display_refresh_hz()`, validated by the pure
+base is `Platform::displays()` (per-display refresh), validated by the pure
 [`refresh_rate.hpp`](../../include/tessera/hal/refresh_rate.hpp): Windows reads the current mode of
 the window's monitor (`MonitorFromWindow`/`GetMonitorInfoW`/`EnumDisplaySettingsExW`), Linux/X11 the
 active RandR CRTC mode when the extension is present (unknown otherwise or without mode timing, as

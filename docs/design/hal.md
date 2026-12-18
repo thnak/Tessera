@@ -1,13 +1,13 @@
 # HAL and platform layer
 
-Status: the B2 timer and clipboard seams are implemented (`tessera_hal_timer`,
-`tessera_hal_clipboard`); the rest of
-`src/hal/` and `src/platform/` is design for Big Step B3 (window/swapchain path; see
-[AGENTS.md Big Steps](../../AGENTS.md#big-steps-group-work-dont-micro-step)). Decision record:
+Status: the timer, window surface/input, process platform loop/wake and OS connection, display
+topology/refresh, appearance, system events and clipboard seams are implemented in `src/hal/` and
+`src/platform/` (`tessera_hal_timer`, `tessera_hal_window`, `tessera_hal_platform`,
+`tessera_hal_clipboard`); section 10 records the remaining slices. Decision records:
 [ADR-020](../../decisions/ADR-020-window-resize-and-lifecycle.md) (window resize and lifecycle; OS
-compliance lives in the HAL) and
-[ADR-023](../../decisions/ADR-023-os-event-normalization-and-foldables.md) (OS event normalization
-and foldables).
+compliance lives in the HAL), [ADR-023](../../decisions/ADR-023-os-event-normalization-and-foldables.md)
+(OS event normalization and foldables) and
+[ADR-142](../../decisions/ADR-142-process-platform-layer.md) (process-level platform layer).
 Mobile-specific surface/input/IME/accessibility/declarations are in
 [`mobile-integration.md`](mobile-integration.md).
 
@@ -25,7 +25,7 @@ or `NSWindow*`.
 | Input | pointer, keyboard, touch, pen, wheel, IME, focus/capture | WM_POINTER/WM_KEY, XInput2/XKB, wl_seat, Android MotionEvent, NSEvent |
 | Lifecycle | activate/deactivate, show/hide, minimize/restore, suspend/resume, lock/unlock, shutdown | WM_*, X11/Wayland, Android Activity/scene, Cocoa |
 | Power | AC/battery, battery saver, thermal, screen on/off | power GUIDs, logind/UPower, Android PowerManager, NSProcessInfo |
-| Timer | monotonic clock, bounded idle wait, frame deadlines | `src/hal/timer/` (portable), window event wait in §1.2 |
+| Timer | monotonic clock, bounded idle wait, frame deadlines | `src/hal/timer/` (portable), process platform wait in §1.2 |
 | Filesystem | paths, watch, atomic write, asset roots | Win32, inotify/FSEvents, Android assets |
 | Graphics | surface creation/destruction, resize handshake | Vulkan surface extensions per platform |
 | Audio | optional notification/UI sounds | miniaudio (optional; see [`dependencies.md`](../specs/dependencies.md)) |
@@ -48,53 +48,52 @@ Resize/DPI/lifecycle rules are in [`window-resize.md`](window-resize.md).
 The UI thread may idle in `wait_until_seconds` between ticks because the wait is bounded by the
 next deadline and holds no locks; [ADR-021](../../decisions/ADR-021-async-runtime.md) treats this
 as idling rather than blocking. Early wakeups from input and `request_frame()` are provided by the
-B3 window event wait (§1.2), not by this portable primitive; async completions joined it with
-issue #842 - see the wake paragraph in §1.2.
+process platform wake (§1.2), not by this portable primitive; async completions join it through the
+same platform wake - see the wake paragraph in §1.2.
 `runtime::SystemClock` (`src/runtime/system_clock.*`) is the only runtime adapter and delegates
 here; `src/hal/` never depends on `src/runtime/`.
 
-### 1.2 Window event wait (implemented, Windows and Linux/X11)
+### 1.2 Process platform loop and wake (implemented, ADR-142)
 
-**Completion wake (issue #842).** A worker that posts a completion has to end a parked UI thread
-early, or every async result in a settled app arrives at the idle clamp (`kMaxIdleWaitSeconds`,
-up to 250 ms) rather than when it is ready. `hal::WakeSource` (`include/tessera/hal/wake_source.hpp`)
-is the primitive the host installs: Linux joins an `eventfd` beside the display fd in `poll()`,
-Windows adds a manual-reset event (`wake_source_win32.cpp`; `drain()` clears it, so a wait observes the signal without consuming it) to the `MsgWaitForMultipleObjectsEx` handle list, and a window-less
-group waits on it directly. `CompletionQueue::set_wake` fires it once per empty -> non-empty edge,
-so a burst is one wake. The wake only ends the park; the next tick still drains the queue on the UI
-thread, and the clamp stays as the safety net rather than the latency path. A platform with no
-primitive returns null from `create_wake_source`, which is the documented bounded-sleep fallback.
-Measured wake-to-return latency of a parked window wait under Xvfb (`window_x11`, 20 trials, a burst of three wakes each): X11 median 0.05 ms, max 0.07 ms. On Windows (`window_wait`, the same 20 trials and burst, Release, local desktop) the median is 0.02 ms and the worst trial 0.04 to 17 ms across runs, so a wake ends the park in well under one pacer interval rather than at the 250 ms clamp. The X11 window did not override `set_wake_source` until this was measured, so the eventfd never joined its poll; the `window_x11` test now guards it. A window-less group (the tray app) is covered by `app_window_tray`: it parks on the wake and a worker's post ends the park in milliseconds. That test also found two defects in `WindowDevice::run_windows`: with no window the pacer never presents, so `next_wait_seconds()` answered "render now" forever and the group spun at full CPU instead of parking, and a stop requested by a completion still waited out one idle park. Both are fixed.
+`hal::Platform` (`include/tessera/hal/platform.hpp`) is the one per-process object created by
+`create_platform(PlatformDesc)`. `PlatformDesc` selects `LoopMode::Owned` (Tessera runs `run()`) or
+`LoopMode::HostPumped` (the host calls `pump()`), and `headless` selects `hal::ManualPlatform` (a
+manual clock, injected events and no OS connection). The app's `WindowDevice` owns the process
+platform and implements `LoopClient` (`tick()`, `next_deadline_seconds()`);
+`WindowHost::run()` is a one-window group over `WindowDevice::run_host()`.
 
-`hal::Window::wait_for_events(timeout_seconds)` idles on the owning thread while pumping OS
-messages and returns `true` when at least one normalized `WindowEvent` is queued (or a close or
-coalesced redraw wake is pending), `false` on timeout. Negative timeouts are clamped to zero; a
-finite wait is bounded. A non-finite timeout is the settled park: backends override
-`Window::supports_infinite_wait()` when they can block until an event arrives (Win32
-`MsgWaitForMultipleObjectsEx(INFINITE)`, X11 `poll(-1)`, Android's wake condition variable), and
-the driver falls back to the 250 ms clamp for backends that cannot (Wayland, stubs). On Windows the wait also returns `true` while the application's
-input queue (`set_input_queue`, see [`input.md`](input.md) section 2.1) holds unconsumed input.
-The Win32 implementation (`src/platform/windows/window.cpp`)
-waits with `MsgWaitForMultipleObjectsEx` (`QS_ALLINPUT`, bounded millisecond timeout) and then
-drains with `PeekMessage`/`DispatchMessage`, preserving queue order and resize coalescing. The
-Linux implementation (`src/platform/linux/window.cpp`) `poll()`s the Xlib connection fd with a
-millisecond timeout rounded up from the remaining budget, then drains `XPending`/`XNextEvent`; a
-foreign-thread call returns `false` and a dead connection idles out the remaining budget once
-instead of spinning. Both platform paths only record events, so no user code runs from inside the
-wait.
-Platforms without an event source (macOS until its backend lands, and Linux configured without
-X11) keep the bounded `wait_until_seconds` fallback that returns `false`.
+- `pump(timeout_seconds)` waits at most `min(timeout, client->next_deadline_seconds())` (`0` polls
+  without blocking), drains the OS into the windows' normalized queues, runs registered
+  `EventSourceDesc` callbacks (`add_source`/`remove_source` for fds and handles), calls
+  `LoopClient::tick()` while it answers "again", and returns
+  `PumpResult{events_dispatched, next_deadline_seconds}`.
+- `run()` loops `pump(infinity)` until `stop()`; `stop()` and `wake()` are the only cross-thread
+  calls. `supports_infinite_wait()` is true on Win32, X11, Android and `ManualPlatform`; Wayland,
+  Web (`HostPumped`) and the stub clamp the settled wait to `kMaxIdleWaitSeconds` (250 ms).
+- `wake_handle()` exposes `{fd, os_event}` for a host-owned loop. The completion queue's wake is
+  installed once on the platform (`CompletionQueue::set_wake`), not per window; the next tick
+  drains the completion queue on the UI thread.
+- `create_window`, `displays()`, `appearance()`, `poll_system_events`,
+  `inject_system_event()` and `clipboard()` complete the interface; `tray()`/`notifications()`
+  stay null where unimplemented (section 1.3).
+- One OS connection per process: Win32 owns one window class and one message-only system window;
+  X11 one `Display*` and one RandR subscription; Wayland one `wl_display` and registry; Android the
+  host-looped native window; Web is `HostPumped` under `requestAnimationFrame`. Windows borrow
+  that connection and never wait on their own; `Window::poll_events` remains the non-blocking
+  drain of each window's normalized event queue.
 
-`include/tessera/hal/window_wait.hpp` adds
-`wait_for_events_until(window, deadline_seconds)`: it slices a finite platform wait so a wakeup
-cannot overshoot `deadline_seconds` and returns `WaitOutcome::Event` as soon as the window reports
-an event, or `WaitOutcome::Deadline` otherwise (a past deadline returns immediately); a non-finite
-deadline is one unbounded `wait_for_events(infinity)` call. Runtime
-integration should idle between ticks by computing the next `FramePacer` deadline and calling
-`wait_for_events_until(window, deadline)`; `RuntimeLoop::tick()` behavior is unchanged until that
-runtime slice lands.
+**Wake latency.** `hal::WakeSource` (`include/tessera/hal/wake_source.hpp`) is the process wake
+primitive: Linux joins an `eventfd` into the platform poll, Windows adds a manual-reset event
+(`wake_source_win32.cpp`; `drain()` observes without consuming) to `MsgWaitForMultipleObjectsEx`,
+and `ManualPlatform` uses `create_manual_wake_source()`. A burst of completions is one wake; the
+wake ends the park and the next tick drains completions. A platform with no wake primitive returns
+null from `create_wake_source` and keeps the bounded fallback. Measured wake-to-return latency on
+X11 under Xvfb (`window_x11`, 20 trials, bursts of three wakes) is a median of 0.05 ms (max
+0.07 ms); on Windows (`window_wait`) the median is 0.02 ms and the worst trial 0.04-17 ms across
+runs, well under one pacer interval. The window-less tray group (`app_window_tray`) parks on the
+platform wake.
 
-### 1.3 Clipboard seam (implemented)
+### 1.3 Clipboard and OS service slots (implemented)
 
 `include/tessera/hal/clipboard.hpp` (`tessera_hal_clipboard`) is the only clipboard surface UI code
 sees; editable text never calls an OS API directly:
@@ -102,35 +101,38 @@ sees; editable text never calls an OS API directly:
 - `Clipboard::read_text()` / `write_text(std::string_view)` are UTF-8-only and return
   `std::expected` values. Both directions are bounded by `kMaxClipboardBytes` (64 KiB): a larger
   write fails with `TooLarge`, a larger native read fails with `TooLarge` rather than truncating.
-  An empty clipboard reads as an empty string.
-- Failure values: `Unsupported` (no backend for this platform/session), `Busy` (contention beyond
-  the retry budget), `TooLarge`, `Failed`. Failures never throw and never block indefinitely.
-- Backends: `MemoryClipboard` (deterministic tests / headless) and `UnsupportedClipboard` (reports
-  `Unsupported` for both operations); each `hal::Platform` owns the process clipboard and lends it
-  through `Platform::clipboard()` (ADR-142 landing 5). Win32 implements
-  `CF_UNICODETEXT` with bounded UTF-16 <-> UTF-8 conversion and a bounded `OpenClipboard` retry:
-  at most 4 attempts with 1 ms between them (<= 3 ms), then `Busy` - the UI thread never spins.
-  Linux/X11 (selection protocol), macOS (`NSPasteboard`) and Android (ClipboardManager bridge)
-  currently report `Unsupported`; their slices are deferred.
+  An empty clipboard reads as an empty string. Failure values are `Unsupported`, `Busy`,
+  `TooLarge` and `Failed`; failures never throw and never block indefinitely.
+- Each `hal::Platform` owns the process clipboard and lends it through `Platform::clipboard()`
+  (ADR-142 landing 5); `create_memory_clipboard()` remains for tests and `MemoryClipboard` /
+  `UnsupportedClipboard` are the value backends. There is no free native factory. Win32 implements
+  `CF_UNICODETEXT` with bounded UTF-16 <-> UTF-8 conversion and a bounded `OpenClipboard` retry
+  (at most 4 attempts with 1 ms between them, then `Busy`). Android has a cached
+  `ClipboardManager` bridge (`nativeClipboardAttach`/`nativeClipboardChanged`); Linux/X11, Wayland
+  and Web construct `UnsupportedClipboard`.
+- `TrayHost` and `NotificationHost` (`include/tessera/hal/tray_host.hpp`,
+  `notification_host.hpp`) are the process service slots; no OS implementation exists yet, so
+  `Platform::tray()`/`notifications()` return null and report `TESSERA_PLATFORM_UNSUPPORTED` once
+  per platform instance.
 - The edit controller consumes only this seam (`EditController::set_clipboard` wires the Ctrl+C/X/V
   chords; the copy/cut/paste commands take a `Clipboard&`), so tests and headless hosts inject the
   in-memory backend.
 
-### 1.4 Display refresh query (implemented, Windows and Linux/X11)
+### 1.4 Display topology and refresh (implemented, Windows/X11/Wayland)
 
-`hal::Window::display_refresh_hz()` is the window's only display-refresh source (runtime-config-v1.md
-section 6.2). It returns Hz, or the documented "unknown" value `kUnknownRefreshHz` (0): a platform
-without a query, a failed OS call, or a value outside the sane bounds of
-[`refresh_rate.hpp`](../../include/tessera/hal/refresh_rate.hpp) is unknown, never a guess, and the
-call never throws. The value handling, the sane bounds and the explicit-option precedence are pure
-functions in that header, so tests cover them without a display; a window's implementation is only
-the OS read. Windows reads the current mode of the monitor the window is on
-(`MonitorFromWindow`/`GetMonitorInfoW`/`EnumDisplaySettingsExW`), Linux/X11 reads the active RandR
-CRTC mode when the extension is present (`TESSERA_X11_RANDR`; a build without libXrandr compiles the
-unknown path), and every other platform reports unknown. It is not a per-frame query: the app window
-host reads it once at creation, and an explicit `WindowOptions::refresh_hz` wins over it. Monitor
-changes are not tracked in this slice; the OS-event display-capabilities item in
-[`os-events-v1.md`](../specs/os-events-v1.md) owns that.
+`Platform::displays(span<DisplayInfo>)` fills the process's current topology (at most
+`kMaxDisplays`); each `DisplayInfo` carries bounds, scale, `refresh_hz` and `refresh_hz_assumed`, HDR
+and color gamut. The value rules (`kUnknownRefreshHz`, `sanitize_display_refresh_hz`,
+`resolve_display_refresh_hz`, `refresh_hz_from_display_mode`) live in
+[`refresh_rate.hpp`](../../include/tessera/hal/refresh_rate.hpp). Win32 `query_win32_displays` reads
+GDI/DisplayConfig; X11 `query_x11_displays` and `x11_randr_monitors.*` use RandR 1.5; Wayland fills
+from the shared `WaylandOutputs` registry. Android, Web and the stub report no topology and the
+assumed appearance.
+
+It is not a per-frame query: the window driver resolves `WindowOptions::refresh_hz` once at
+creation from `Platform::displays()` plus `WindowMetrics::display` (an explicit option wins) and
+re-reads topology once per tick after a display event (section 1.6). Display and appearance
+changes also publish process-level `SystemEvent`s (section 4 and `os-events-v1.md`).
 
 ### 1.5 Cursor shape (implemented, Windows and Linux/X11)
 `hal::Window::set_cursor(hal::CursorShape)` is the pointer-shape seam (window-chrome-v1.md section
@@ -164,7 +166,7 @@ otherwise cost three bytes per copy. `kAssumedDisplayRefreshHz` (60) and `kAssum
 are the documented fallbacks (ADR-023 rule 7) and the flags are what stop a fallback being read as a
 measurement. There is **no** separate `DisplayCapabilities` type: the metrics are the per-event
 snapshot, copied with every event, so they stay cheap and allocation-free. The per-monitor topology
-is the separate `DisplayInfo` list `hal::Window::displays()` fills (at most `kMaxDisplays`), re-read
+is the separate `DisplayInfo` list `Platform::displays()` fills (at most `kMaxDisplays`), re-read
 once per tick after a `DisplayAdded`/`DisplayRemoved`/`DisplayChanged` event - never polled per frame.
 
 `kWindowMetricsSizeBudget` (384 bytes) is a `static_assert` on `sizeof(WindowMetrics)`: the struct is
@@ -182,17 +184,25 @@ Platform halves, all of which only record:
 
 - Windows (`src/platform/windows/window_display_win.*`, `window_display_messages_win.*`,
   `window_dpi_win.*`): `GetMonitorInfoW` + `EnumDisplaySettingsExW` + `GetDpiForMonitor` fill the
-  metrics (work area, refresh, per-monitor scale, orientation) and `displays()`; the monitor device
-  interface (`RegisterDeviceNotificationW`) plus `WM_DISPLAYCHANGE`/`WM_DPICHANGED`/
-  `WM_SETTINGCHANGE` become the normalized events.
-- Linux/X11 (`src/platform/linux/x11_display.*`, `x11_randr_monitors.*`): `_NET_WORKAREA` for the
-  work area, RandR for the monitor list and the active CRTC's refresh, with
-  `RRScreenChangeNotify`/`RRNotify` selected at creation (and `XRRUpdateConfiguration` before any
-  RandR read).
+  metrics (work area, refresh, per-monitor scale, orientation) and `Platform::displays()`; the
+  monitor device interface (`RegisterDeviceNotificationW`) plus `WM_DISPLAYCHANGE`/`WM_DPICHANGED`/
+  `WM_SETTINGCHANGE` become the normalized events, and the process `Win32SystemWindow` message-only
+  window receives process-wide display/appearance broadcasts.
+- Linux/X11 (`src/platform/linux/x11_display.*`, `x11_randr_monitors.*`, `platform_x11.cpp`):
+  `_NET_WORKAREA` for the work area, RandR for the monitor list and the active CRTC's refresh;
+  `Platform` selects `RRScreenChangeNotify`/`RRNotify` once on its one connection (with
+  `XRRUpdateConfiguration` before any RandR read) and forwards process events to `SystemEvent`s.
+- Wayland (`src/platform/linux/window_wayland_output.*`, `platform_wayland.cpp`): the shared
+  `WaylandOutputs` table answers `displays()` and turns output add/change/remove batches into
+  `SystemEvent`s; surface enter/leave stays per window.
 
 The app driver (`src/app/window_lifecycle.cpp`) takes one metrics snapshot at the tick boundary,
 follows a refresh change through the pacer's existing rate-change path (no stall, no swapchain
-recreation), and re-reads the topology once per tick. The synthetic injector
+recreation), re-reads the topology once per tick, and drains `poll_system_events()` into
+`LifecycleSink::on_system_events` (forwarded to `appfw::SystemEventBridge`). `SystemEvent`
+(`include/tessera/hal/system_event.hpp`) is the process-level counterpart of `WindowEvent`: a
+bounded 64-entry queue, one monotonic sequence, section-3 coalescing/order, and `inject_system_event`
+for OS-free tests. The synthetic injector
 (`include/tessera/hal/synthetic_events.hpp`) provides the deterministic scripts: resize/DPI storm,
 display hotplug, scale change and refresh change.
 
@@ -211,17 +221,16 @@ platforms. The surface is `include/tessera/hal/appearance.hpp`:
   `NoPreference` answer, and `AppearancePreference::assumed` carries one bit per field so a
   fallback can never be read as a measurement (ADR-023 rule 7). `resolve_color_scheme` applies the
   documented light fallback and reports whether it resolved or assumed.
-- `Window::appearance()` is the platform-neutral read. It returns the LAST measured snapshot, not a
-  query: a platform that has a settings source keeps the value current and raises an event on a
-  change, so the owner re-reads the accessor at that tick's boundary instead of polling. It is
-  required to be cheap and non-blocking (an atomic load in the Linux implementation), so it is safe
-  on the frame path.
+- `Platform::appearance()` is the platform-neutral read. It returns the LAST measured snapshot, not
+  a query: a platform with a settings source keeps the value current and raises a `SystemEvent` on
+  a change, so the owner re-reads the accessor at that tick's boundary instead of polling. It is
+  cheap and non-blocking (an atomic load in the Linux implementation), safe on the frame path.
 - The change is the existing normalized path, not a bespoke callback: `WindowEventType::ThemeChanged`
   (new, mapping to the taxonomy's `ThemeChanged`) for a color-scheme change and the already-shipped
   `WindowEventType::SystemSettingsChanged` for the motion toggle. Both carry no value, exactly like
   the Win32 reduced-motion slice did, so no platform puts a preference inside a window event.
 - ADR-020 holds: no D-Bus type, portal name or registry path appears in this header or in
-  `Window::appearance()`. The portal decode is `include/tessera/hal/portal_appearance.hpp`, which
+  `Platform::appearance()`. The portal decode is `include/tessera/hal/portal_appearance.hpp`, which
   names the freedesktop interface only in comments; the values it decodes are the enums above.
 
 Platform halves, both of which only record:
@@ -268,11 +277,10 @@ background — and the fake window's `ThemeChanged`/`SystemSettingsChanged` seam
 three are deterministic with no bus, socket, clock or desktop, so they run identically on the
 Windows and Linux gating lanes. Not exercised: a live portal on a real desktop.
 
-Both Linux backends read the portal. It is session-wide, not an X11 facility, so
-`src/platform/linux/window_wayland.cpp` runs the same `AppearancePortal` watcher and turns
-`take_change()` into `ThemeChanged` at its poll boundary exactly as the X11 backend does; the TU is
-therefore compiled whenever either backend is present, and a Wayland-only box kept the documented
-fallback only because it had no source before.
+The portal is session-wide, not an X11 facility: `platform_x11.cpp` and `platform_wayland.cpp` each
+own one process `detail::AppearanceState` watcher (`appearance_state.hpp`) and publish
+`ThemeChanged`/`ReducedMotionChanged` as `SystemEvent`s at their pump boundary. Windows uses the
+registry-backed preference query in `window_appearance_win.cpp` and its message-only window.
 
 ## 2. Core types
 
@@ -324,42 +332,45 @@ struct PowerState {
 [`window-resize.md`](window-resize.md) section 1 with different field types for logical size). `FoldInfo` is defined in
 [`os-events-v1.md`](../specs/os-events-v1.md).
 
-## 3. Interfaces (target shape)
+## 3. Interfaces (implemented, ADR-142)
 
-The process-level shape that replaces the sketch below is `hal::Platform`
-([ADR-142](../../decisions/ADR-142-process-platform-layer.md)); landing 1 ships the interface and the headless `hal::ManualPlatform`.
+The process-level shape is `hal::Platform` (`include/tessera/hal/platform.hpp`), implemented by
+Win32, X11, Wayland, Android, Web, the stub and the deterministic `ManualPlatform`. The SDL-style
+sketch below was superseded by this layer; the authoritative signatures are the headers, repeated
+here in condensed form:
 
 ```cpp
-class WindowSystem {
+class Platform {
 public:
-    virtual ~WindowSystem() = default;
     virtual std::unique_ptr<Window> create_window(const WindowDesc&) = 0;
-    virtual std::span<const DisplayInfo> displays() const = 0;
-    virtual void poll_events(EventQueue&) = 0;   // never blocks
-};
-
-class Window {
-public:
-    virtual ~Window() = default;
-    virtual WindowMetrics metrics() const = 0;
-    virtual void set_title(std::string_view) = 0;
-    virtual void set_size(Extent2D logical) = 0;
-    virtual void request_close() = 0;
-    virtual GraphicsSurface& surface() = 0;
-};
-
-class GraphicsSurface {
-public:
-    virtual ~GraphicsSurface() = default;
-    virtual SurfaceDesc desc() const = 0;
-    virtual void resize(Extent2D physical, float scale) = 0;
-    virtual void retire_old() = 0;              // after frames in flight
+    virtual void set_client(LoopClient*) = 0;      // borrowed; outlives the loop
+    virtual void run() = 0;                        // Owned mode; returns after stop()
+    virtual PumpResult pump(double timeout_seconds) = 0; // one iteration; 0 polls only
+    virtual bool supports_infinite_wait() const noexcept = 0;
+    virtual void stop() noexcept = 0;              // any thread
+    virtual void wake() noexcept = 0;              // any thread, idempotent
+    virtual WakeHandle wake_handle() const noexcept = 0;
+    virtual SourceId add_source(const EventSourceDesc&) = 0;
+    virtual void remove_source(SourceId) noexcept = 0;
+    virtual std::size_t displays(std::span<DisplayInfo>) const = 0;
+    virtual AppearancePreference appearance() const noexcept = 0;
+    virtual std::size_t poll_system_events(std::span<SystemEvent>) = 0;
+    virtual bool inject_system_event(SystemEvent) = 0;
+    virtual Clipboard& clipboard() noexcept = 0;
+    virtual TrayHost* tray() noexcept;              // null; reports once
+    virtual NotificationHost* notifications() noexcept; // null; reports once
 };
 ```
 
-These are target interfaces, not implemented headers. Keep them small; add a method only when
-a real feature needs it ([ADR-003](../../decisions/ADR-003-thin-rhi-and-batched-2d-renderer.md), thin RHI and batched 2D
-renderer, whose "thin" rule applies to the HAL too; RHI = render hardware interface).
+`LoopClient` (`loop_client.hpp`), `PlatformDesc`/`LoopMode` (`platform_desc.hpp`),
+`EventSourceDesc`/`WakeHandle` (`event_source.hpp`), `SystemEvent` (`system_event.hpp`),
+`TrayHost`/`NotificationHost` (`tray_host.hpp`/`notification_host.hpp`), `Clipboard`
+(`clipboard.hpp`) and `Window` (`window.hpp`) each have their own header. `Window` keeps only
+surface and input: metrics, input/IME, cursor, chrome, native handle, `poll_events`, redraw, close
+and live-resize callbacks. `rhi::Swapchain` owns GPU surface creation through `Device::create_swapchain`
+with the opaque native handles `Window` reports; `Platform` owns the OS connection and window class.
+Keep the interface small; add a method only when a real feature needs it (ADR-003's thin rule
+applies to the HAL too).
 
 ## 4. Event delivery
 
@@ -378,20 +389,23 @@ platform callback -> record raw event (no user code)
 
 ## 5. Platform matrix
 
-| Capability | Windows | X11 | Wayland | Android | macOS |
-|---|---|---|---|---|---|
-| Window create/show | Win32 | Xlib/xcb | xdg-shell (implemented, #155) | Activity/native window | Cocoa |
-| Resize/DPI | `WM_SIZE`, `WM_DPICHANGED` | `ConfigureNotify`, RandR | `xdg_toplevel.configure` + `ack` (implemented: compositor-owned size; scale stays 1.0 until wl_output/fractional-scale lands) | `onConfigurationChanged`, `WindowMetrics` | `NSWindowDelegate` |
-| Display topology | DisplayConfig, `WM_DISPLAYCHANGE` | RandR | `wl_output`/`zxdg_output_v1` | `DisplayManager` | `NSScreen` |
-| Refresh/VRR | DXGI/DisplayConfig | RandR/Present | `wl_output`, `wp_presentation` | `Display.Mode`, `Surface.setFrameRate` | `NSScreen.maximumFramesPerSecond`, CVDisplayLink |
-| Power/thermal | power GUIDs, `WM_POWERBROADCAST` | logind/UPower | logind | `PowerManager` | `NSProcessInfo` |
-| Fold/posture | no standard hinge API | no standard | compositor-specific | Jetpack WindowManager | no mainstream foldable |
-| IME | `WM_IME_*` | XIM/IC | `zwp_text_input_v3` | `InputConnection` | `NSTextInputClient` |
-| Clipboard (UTF-8 text) | Win32 `CF_UNICODETEXT` | unsupported stub (selection deferred) | unsupported stub | deferred | deferred |
+| Capability | Windows | X11 | Wayland | Android | Web (Wasm) | macOS |
+|---|---|---|---|---|---|---|
+| Process platform/loop | `Win32Platform`, `MsgWaitForMultipleObjectsEx` | `X11Platform`, `poll` on one `Display*` | `WaylandPlatform`, poll clamp | `AndroidPlatform`, wake CV | `WebPlatform`, `HostPumped` rAF | stubbed/planned |
+| Unbounded idle | yes | yes | clamp 250 ms | yes (wake CV) | no (host-driven) | — |
+| Window create/show | Win32 | Xlib/xcb | xdg-shell (implemented, #155) | Activity/native window | browser/window host | Cocoa |
+| Resize/DPI | `WM_SIZE`, `WM_DPICHANGED` | `ConfigureNotify`, RandR | `xdg_toplevel.configure` + `ack` (scale 1.0 until fractional-scale lands) | `onConfigurationChanged`, `WindowMetrics` | browser resize | `NSWindowDelegate` |
+| Display topology | DisplayConfig/GDI (`Platform::displays`) | RandR 1.5 (`Platform::displays`) | shared `WaylandOutputs` | empty/assumed | empty/assumed | `NSScreen` |
+| Appearance | registry (`Platform::appearance`) | portal/GTK watcher | portal/GTK watcher | assumed | assumed | planned |
+| System events | message-only window: display/appearance | RandR + appearance `SystemEvent`s | output + appearance `SystemEvent`s | injection queue | injection queue | — |
+| Clipboard (UTF-8 text) | Win32 `CF_UNICODETEXT` | unsupported stub | unsupported stub | cached ClipboardManager bridge | unsupported stub | deferred |
+| Tray / notifications | `tray()`/`notifications()` null (reported once) | null | null | null | null | — |
+| Power/thermal/fold | #1849 / no hinge API | logind/UPower planned | logind planned | `PowerManager`/Jetpack WM | host | `NSProcessInfo` |
+| IME | `WM_IME_*` | XIM/IC | `zwp_text_input_v3` | `InputConnection` | browser IME | `NSTextInputClient` |
 
-Wayland rows are the #155 slice: window create/show/hide/close, the configure/ack handshake,
-compositor-owned resize, activated/suspended lifecycle, and a `VK_KHR_wayland_surface` present
-surface are implemented, and `wl_seat` pointer + keyboard normalize into the input queue
+Wayland rows are implemented: one `wl_display` per process, window create/show/hide/close, the
+configure/ack handshake, compositor-owned resize, activated/suspended lifecycle, a
+`VK_KHR_wayland_surface` present surface, and the shared `WaylandOutputs`/appearance watchers, and `wl_seat` pointer + keyboard normalize into the input queue
 (`window_wayland_seat.cpp`). The keyboard compiles the compositor's keymap with xkbcommon
 (`window_wayland_xkb.cpp`): layout-level logical keys (a scancode with no `ui::KeyCode` on the
 layout, such as a Cyrillic letter, falls back to its QWERTY position so shortcuts survive), `Text`
@@ -477,7 +491,7 @@ See [`window-resize.md`](window-resize.md) for the state machine and
 
 - Synthetic event scripts per platform: resize, DPI, display hotplug, refresh/VRR, fold,
   suspend/resume, lock/unlock, IME, power/thermal.
-- A fake HAL for unit tests: deterministic `WindowSystem`/`Window`/`GraphicsSurface`.
+- A fake platform for unit tests: deterministic `ManualPlatform`/`Window` doubles.
 - Timer seam: pure boundary math, prompt return for past deadlines, and a non-decreasing clock,
   without real sleeps for scheduling assertions.
 - Golden mode (deterministic reference-image tests, [`golden-tests-v1.md`](../specs/golden-tests-v1.md)) never calls platform APIs.
@@ -488,49 +502,24 @@ See [`window-resize.md`](window-resize.md) for the state machine and
 
 - `src/hal/timer/` is implemented (`tessera_hal_timer`): monotonic clock + bounded idle wait.
 - `src/hal/clipboard/` is implemented (`tessera_hal_clipboard`): UTF-8 text seam bounded at 64 KiB
-  with `MemoryClipboard`/`UnsupportedClipboard` backends and the Win32 `CF_UNICODETEXT` backend
-  (bounded retry; Linux/X11, macOS and Android report `Unsupported` this slice). It is registered
-  from `src/hal/window/CMakeLists.txt` until the root CMakeLists lists the directory directly.
-- `src/hal/window/` provides `tessera_hal_window` and `hal::create_window`. The Win32
-  implementation lives in `src/platform/windows/window.cpp`; the X11 implementation lives in
-  `src/platform/linux/window.cpp` and the Wayland implementation in
-  `src/platform/linux/window_wayland.cpp` + `window_wayland_shell.cpp` (generated xdg-shell client
-  code). On Linux the selector in `src/platform/linux/window_linux.cpp` chooses per session:
-  `WAYLAND_DISPLAY` set and the Wayland backend compiled in -> Wayland, otherwise X11 when
-  `DISPLAY` is set, otherwise the stub. `TESSERA_WINDOW_BACKEND=x11|wayland` pins the backend for
-  diagnostics and tests. Other platforms, and Linux configurations without X11 or Wayland, build a
-  stub that returns `nullptr`. Window creation, normalized resize/DPI/focus/close events,
-  owner-thread destruction, and the event-driven `wait_for_events` idle wait are covered by
-  `window_win32`/`window_wait` on Windows, `window_x11` on Linux (skipped when `DISPLAY` is unset)
-  and `window_wayland` (skipped with a diagnostic when `WAYLAND_DISPLAY` is unset or the
-  compositor is unreachable). `include/tessera/hal/window_wait.hpp` supplies the deadline-bounded
-  `wait_for_events_until` helper for the runtime/frame pacer. Wiring that helper into
-  `RuntimeLoop` is still pending; the loop's tick behavior is unchanged.
-- Wayland (issue #155): the backend owns the `wl_display` connection, binds `wl_compositor` and
-  `xdg_wm_base` only (no `wl_seat`/`wl_output`/`wl_shm` this slice), answers the mandatory
-  `xdg_wm_base.ping` and acks every `xdg_surface.configure` before a buffer commit, and reports the
-  compositor-owned size through `WindowMetrics` (`dpi_scale` stays 1.0, `display_refresh_hz()`
-  stays `kUnknownRefreshHz` - both documented "no source bound yet" answers). Normalized events:
-  `Resize` from the toplevel configure, `Focus`/`Blur` from the `activated` state,
-  `Occluded`/`Restored` from `suspended` (xdg-shell 6), and `Close` from `xdg_toplevel.close` or
-  `Window::close()`. The presentation half is `VK_KHR_wayland_surface`: the swapchain builds
-  `VkWaylandSurfaceCreateInfoKHR` from `native_handle()` (`wl_display*` + `wl_surface*`) and
-  presents through the same bounded acquire/present path as X11. Deliberately not in this slice:
-  xkbcommon text, key repeat, touch, cursor shape, fractional scale,
-  decorations, popups and a Wayland full-screen
-  request (`supports_fullscreen()` stays false; a compositor-initiated fullscreen is still reported
-  through the metrics). Tests: `window_wayland` (window only, skips without a compositor) and
-  `vulkan_swapchain_wayland` (window + Vulkan present, skips without a compositor/device/surface
-  extension; verified headless under weston + lavapipe).
-- Wayland input: the shell binds the first `wl_seat` (version <= 5) and follows its capabilities at
-  runtime. `wl_pointer` enter/motion/button/axis become `PointerMove`/`PointerDown`/`PointerUp`/`Wheel`
-  (axis units / 10 = notches, web sign; leaving with a button down is `PointerCancel`), and
-  `wl_keyboard` enter/leave/key/modifiers become `Focus`/`Blur`/`KeyDown`/`KeyUp`. Without
-  xkbcommon the keymap fd is closed unread: keys are evdev scancodes at QWERTY positions and the
-  modifier mask uses the conventional xkb bit order, so no `Text` is produced yet. Pure rules:
-  `window_wayland_input_translation.cpp` (`wayland_input_translation` test, runs everywhere);
-  protocol path: `window_wayland_input` against the in-process fake compositor in
-  `tests/unit/harness/fake_wayland_compositor.hpp`.
+  with `MemoryClipboard`/`UnsupportedClipboard` backends, the Win32 `CF_UNICODETEXT` backend and
+  the Android cached bridge; `Platform::clipboard()` owns the process instance.
+- `src/hal/window/` provides `tessera_hal_window` (window surface/input and metrics) and
+  `src/hal/platform/` provides `tessera_hal_platform` (`hal::Platform`, `ManualPlatform`, factory).
+  The Win32 window lives in `src/platform/windows/window.cpp`; X11 in
+  `src/platform/linux/window.cpp`; Wayland in `window_wayland.cpp` + `window_wayland_shell.cpp`
+  (generated xdg-shell client code). On Linux `make_linux_platform` chooses per session:
+  `TESSERA_WINDOW_BACKEND=x11|wayland` pins; otherwise `WAYLAND_DISPLAY` with the Wayland backend
+  compiled in selects Wayland, X11 follows, then the stub. Window creation, normalized
+  resize/DPI/focus/close events, owner-thread destruction and the platform loop are covered by
+  `window_win32`/`window_wait` on Windows, `window_x11` on Linux (skipped without `DISPLAY`),
+  `window_wayland` and `platform_loop` on every lane.
+- Wayland: `WaylandPlatform` owns one `wl_display` per process; the backend binds `wl_compositor`,
+  `xdg_wm_base`, `wl_seat` (pointer, keyboard, touch) and the shared `wl_output` registry, supports
+  xkbcommon keymaps + Compose, `zwp_text_input_v3` IME, cursor shape (`wp_cursor_shape_v1`) and
+  `VK_KHR_wayland_surface` present through the same bounded swapchain path. Tests: the
+  `window_wayland*` suites against the in-process fake compositor and `vulkan_swapchain_wayland`
+  under headless weston. Fractional scale, decorations and popups remain follow-ups.
 - Full-screen and the custom-caption seam (issue #232) are implemented on Win32 and X11.
   `include/tessera/hal/fullscreen.hpp` is the platform-neutral `FullscreenState` bookkeeping (a
   repeated request is a no-op, the pre-enter outer bounds are recorded once and consumed on exit, a
@@ -558,7 +547,7 @@ See [`window-resize.md`](window-resize.md) for the state machine and
   `native_display` + `native_window` (`Display*` + `Window` on X11, `wl_display*` + `wl_surface*` on
   Wayland) handles supplied by the HAL. `DeviceDesc::surface` (`rhi::SurfacePlatform`) is the
   additive RHI 1.4 field that tells the device which family the window belongs to: `Auto` resolves
-  from the session environment exactly like `create_window()` (Wayland first, then X11), while an
+  from the session environment exactly like `create_platform()`/`Platform::create_window()` (Wayland first, then X11), while an
   explicit value pins it; the window driver passes the HAL window's own family, so a Linux build
   with both backends never builds the wrong surface. Win32, Xlib and Wayland are implemented; other
   configurations report `NotSupported`. The Xlib smoke test runs under Xvfb with lavapipe and the
@@ -584,9 +573,9 @@ See [`window-resize.md`](window-resize.md) for the state machine and
   synthetic events with `XSendEvent`; `window_x11_real_input` drives the window through the XTEST
   extension (what `xdotool` uses) so the X server itself generates the pointer, wheel, key and
   focus events (verified under Xvfb on Linux; it skips without `DISPLAY` or libXtst). There is
-  no occlusion/minimize signal, no RandR
-  or display-hotplug handling, and DPI is a global `Xft.dpi` heuristic (96 fallback). Wayland is a
-  separate backend (issue #155). See [`window-resize.md`](window-resize.md) §0.
+  no occlusion/minimize signal; RandR 1.5 supplies display topology, refresh and hotplug (§1.4,
+  §1.6), while DPI falls back to the global `Xft.dpi` heuristic (96). Wayland is a separate backend
+  (issue #155). See [`window-resize.md`](window-resize.md) §0.
 - Pointer capture (issue #1096): `include/tessera/hal/pointer_capture.hpp` defines `PointerCaptureMode`
   (None, Confine, Lock); `Window::set_pointer_capture()` returns false when unsupported (the default) and
   `WindowMetrics::pointer_capture` reports the resolved mode. Only the fake window implements it so far

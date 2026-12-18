@@ -1,10 +1,11 @@
 # Multi-window: one device, one loop, many windows
 
-Status: implemented (issue #228). This note records the ownership split the refactor chose, why the
-per-device caches moved where they did, and what it deliberately leaves for later slices. The
-prerequisite decision is [ADR-050](../../decisions/ADR-050/README.md) answer 3 ("multi-window: yes on
-desktop in V1, as its own slice after one loop and one device per `Application` replace today's
-per-window device, loop and blocking `run()`").
+Status: implemented (issue #228); the process platform layer landed in ADR-142 (#1853). This note
+records the ownership split the refactor chose, why the per-device caches moved where they did, and
+what it deliberately leaves for later slices. The prerequisite decision is
+[ADR-050](../../decisions/ADR-050/README.md) answer 3 ("multi-window: yes on desktop in V1, as its
+own slice after one loop and one device per `Application` replace today's per-window device, loop and
+blocking `run()`").
 
 ## 1. The problem this fixes
 
@@ -22,6 +23,7 @@ The refactor introduces one owner above the windows and moves everything device-
 
 | Object | Owner | Why |
 |---|---|---|
+| `hal::Platform` | **shared** (`WindowDevice`; one per group) | the process OS connection, loop, wake, displays/appearance, system-event queue and clipboard (ADR-142) |
 | `rhi::Device` | **shared** (`WindowDevice`) | one GPU device per app; a second device duplicates every cache and every allocation |
 | `DeviceRecoveryController` | **shared** | device loss is a property of the device, not of a window |
 | `Batched2DRenderer` | **shared** | it owns the vertex ring, the offscreen pool and the glass pipelines, all device-scoped |
@@ -31,7 +33,7 @@ The refactor introduces one owner above the windows and moves everything device-
 | `RuntimeLoop` | **shared** | one tick drives every window; the loop is the app's clock, not a window's |
 | `FramePacer` | **shared** | one present deadline for the app, so two windows cannot drift into two pacing regimes |
 | `rhi::Swapchain` | **per window** | a swapchain is bound to one surface, and a surface to one window |
-| `hal::Window` | **per window** | the platform window |
+| `hal::Window` | **per window** | the platform window; surface and input only, borrowing the platform's OS connection |
 | `AppHost` (scene, style, layout, paint) | **per window** | each window has its own scene tree and its own layout |
 | `ui::InputPump`, `FocusManager`, caret | **per window** | input and focus are per window by definition |
 | `AccessibilityHost` | **per window** | a UIA/AT-SPI root is per window |
@@ -99,14 +101,23 @@ sample compiles unchanged. What is new is the owner:
 That overload is the compatibility seam: a one-window app links and behaves as before, and a
 multi-window app constructs one `WindowDevice` and N hosts.
 
+ADR-142 added the process layer below the group: `WindowDevice` owns one `hal::Platform`
+(`WindowDevice::platform()`), which holds the one OS connection, wait, wake, display/appearance
+source and system-event queue. `WindowHost::platform()` exposes the same borrow to app shells.
+`WindowHost::run()` is a one-window group over `WindowDevice::run_host()`, and
+`WindowDevice::run_windows()` drives a zero-or-more-window group through `Platform::run()`; both
+register the device as the platform's `LoopClient`, so there is one wait for the whole process.
+Windows borrow the platform connection and never wait or open their own.
+
 ## 7. What is not here
 
 - **Per-window `RuntimeLoop`.** One loop is the point; a window that wants its own tick rate is a
   later decision, not a missing feature.
 - **Window groups with independent devices.** A second device is a second GPU context; nothing in V1
   needs one.
-- **Tray apps** (#181) and **native surfaces** (AF6), both of which now have the shared device they
-  need.
+- **Tray apps** (#181) and **native surfaces** (AF6), both of which now have the shared device and
+  process platform they need. Tray/notification OS services are declared slots only
+  (`Platform::tray()`/`notifications()` return null; see [`tray-apps.md`](tray-apps.md)).
 
 The `Application`-level window registry that used to be listed here landed in #180; section 10
 records it.
@@ -159,7 +170,7 @@ The two rules the aggregation adds, both asserted row by row in `appfw_window_re
 
 **Layer 0 owns the walk.** `WindowDevice` keeps the live window list (`register_window` in a host's
 constructor, `unregister_window` in its destructor) and `pump_windows_once()` gives every window one
-bounded iteration. Two things had to move for that to be correct, and both were found by the
+bounded iteration; `Platform::run()`/`pump()` supply the one process wait and wake behind it. Two things had to move for that to be correct, and both were found by the
 two-window pacing case rather than by reading the code:
 
 1. **The tick is the group's.** `RuntimeLoop::tick()` *consumes* the render request, so a second

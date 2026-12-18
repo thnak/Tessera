@@ -81,7 +81,7 @@ std::unique_ptr<hal::Window> create_android_window(ANativeWindow* window,
                                                    const WindowDesc& desc, float dpi_scale);
 ```
 
-`hal::create_window()` keeps returning `nullptr` on Android, which is the documented "no backend"
+`Platform::create_window()` keeps returning `nullptr` on Android when no surface token is set, the documented "no backend"
 answer: no `WindowDesc` can produce a surface on its own. A host calls `create_android_window`
 instead, and the backend takes its own `ANativeWindow_acquire` reference so the host may release
 its own at any point.
@@ -114,7 +114,7 @@ struct WindowOptions {
 The token is opaque for the same reason `AccessibilityHostHandle` is: only a platform translation
 unit may interpret it, so `include/tessera/app/window.hpp` stays OS-free (ADR-020 rule 1). On
 Android it is the `ANativeWindow*` from the `SurfaceView`/`TextureView` holder or `NativeActivity`,
-and `hal::create_window` returns `nullptr` when it is null — the documented "no surface yet" answer.
+and `Platform::create_window` returns `nullptr` when it is null — the documented "no surface yet" answer.
 
 ### 3.3 The app shell
 
@@ -479,9 +479,9 @@ and ticks it from the caret callback:
 
 1. **A wake seam.** `request_redraw` was a no-op on Android, so a static scene never woke to run the
    tick - and a finger that holds still sends no `MotionEvent`, so the timeout had nothing to fire
-   on. `wait_for_events` is now interruptible: `request_redraw` sets a flag under its own mutex and
-   notifies a condition variable, and the wait keeps the same bounded timeout, so a caller that
-   never asks for a frame still throttles. Measured on the emulator: six screenshots 250 ms apart
+   on. The Android platform's condition-variable wait is interruptible: `request_redraw`/`wake()`
+   signals the CV (and the platform loop consumes it), with the bounded timeout still applied, so a
+   caller that never asks for a frame throttles while input and completions wake at once. Measured on the emulator: six screenshots 250 ms apart
    show the caret pixel alternating visible/hidden.
 2. **The right box.** `caret_field_for_shell` read `node.bounds()`, which is **parent-relative**,
    while a touch is **window-relative**. The field sits 24 px inside its parent, so every caret

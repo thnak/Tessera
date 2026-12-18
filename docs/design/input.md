@@ -105,8 +105,8 @@ window's thread, so the queue's single producer is the UI thread.
   `CompositionUpdate` and/or committed `EditText` (result first), bounded UTF-8 with UTF-16
   code-unit offsets and at most 512 units per string; messages are returned handled. Candidate
   windows are deferred.
-- **Focus and waking:** `WM_SETFOCUS`/`WM_KILLFOCUS` also emit `Focus`/`Blur`; `wait_for_events`
-  returns true while the queue holds input, which is what lets a render-on-demand loop sleep.
+- **Focus and waking:** `WM_SETFOCUS`/`WM_KILLFOCUS` also emit `Focus`/`Blur`; `Platform::pump`
+  wakes on input routed into the window queue, which lets a render-on-demand loop sleep.
 - **Not yet:** dead keys, per-key physical `code`, OS-level pointer capture, IME candidate-window
   styling/positioning, and pen tilt.
 
