@@ -42,7 +42,7 @@ inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 4;
 // the declaration as unknown. 6: `background-position`, `background-repeat` and `background-size`
 // are registered longhands (issue #1883 slice 5), so a blob carrying them now computes and paints
 // them instead of dropping them as unknown.
-inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 6;
+inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 7;
 
 enum class BlobErrorCode : std::uint8_t {
     Truncated,

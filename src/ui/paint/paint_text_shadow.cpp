@@ -226,8 +226,15 @@ TextShadowList parse_text_shadows(const style::ComputedStyle& style,
 TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
                                            const rhi::Color& current_color) {
     TextShadowList list;
-    if (const auto* aggregate = style.aggregate(style::PropertyId::TextShadow)) {
-        if (const auto* typed = std::get_if<style::TextShadowListValue>(aggregate)) {
+    const style::TextShadowListValue* typed_ref = nullptr;
+    if (const auto* overlay = style.paint_overlay(); overlay != nullptr && overlay->text_shadow) {
+        typed_ref = &*overlay->text_shadow;
+    } else if (const auto* aggregate = style.aggregate(style::PropertyId::TextShadow)) {
+        typed_ref = std::get_if<style::TextShadowListValue>(aggregate);
+    }
+    if (typed_ref != nullptr) {
+        const style::TextShadowListValue* typed = typed_ref;
+        {
             for (std::size_t i = 0; i < typed->count && i < kMaxTextShadows; ++i) {
                 const style::TextShadowValue& value = typed->items[i];
                 TextShadow shadow;

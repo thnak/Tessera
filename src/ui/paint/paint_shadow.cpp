@@ -254,8 +254,19 @@ BoxShadowList parse_box_shadows(const style::ComputedStyle& style,
 BoxShadowList parse_box_shadows_uncached(const style::ComputedStyle& style,
                                          const rhi::Color& current_color) {
     BoxShadowList list;
-    if (const auto* aggregate = style.aggregate(style::PropertyId::BoxShadow)) {
-        if (const auto* typed = std::get_if<style::BoxShadowListValue>(aggregate)) {
+    const style::BoxShadowListValue* typed_override = nullptr;
+    if (const auto* overlay = style.paint_overlay(); overlay != nullptr && overlay->box_shadow) {
+        typed_override = &*overlay->box_shadow;
+    }
+    const style::BoxShadowListValue* typed_ref = nullptr;
+    if (typed_override != nullptr) {
+        typed_ref = typed_override;
+    } else if (const auto* aggregate = style.aggregate(style::PropertyId::BoxShadow)) {
+        typed_ref = std::get_if<style::BoxShadowListValue>(aggregate);
+    }
+    if (typed_ref != nullptr) {
+        const style::BoxShadowListValue* typed = typed_ref;
+        {
             for (std::size_t i = 0; i < typed->count && i < kMaxBoxShadows; ++i) {
                 const style::BoxShadowValue& value = typed->items[i];
                 BoxShadow shadow;

@@ -12,6 +12,7 @@ struct ColorRgba {
     float g = 0.0f;
     float b = 0.0f;
     float a = 1.0f;
+    [[nodiscard]] bool operator==(const ColorRgba&) const = default;
 };
 
 struct ColorParseResult {

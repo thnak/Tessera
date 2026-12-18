@@ -446,6 +446,26 @@ slimmer retained layout node attack, not this ADR.
   scroll, animation), `alloc_per_frame_tests`, and layout/paint/text consumers of typed hand-built
   styles (`typed_style_consumers`); memory probes are unchanged (279 bytes/node, zero growth).
   Tests updated: `parse_counters`, `typed_inline_style`, `typed_style_consumers`,
-  `typed_aggregate`, `computed_value`, `stylesheet_blob`. Remaining for #1871: raw/untyped
-  fallback interpolators in paint and animation (open grammars, relative-unit/`calc()` holes) still
-  parse their own text; typed steady frames never reach them.
+  `typed_aggregate`, `computed_value`, `stylesheet_blob`.
+  7g (done, 2026-12-18): raw/untyped fallback interpolators in paint and animation are now
+  conservative holes only. `clip-path` has a typed `ClipPathValue` record with one shared parser
+  (`clip_path_values.cpp`); `mask-mode`/`-origin`/`-clip`/`-composite` and `object-position` join
+  the aggregate table (`AggregateKind` 17-21; engine schema 7), and paint readers for shadows,
+  clip-path, background layers/geometry, filters, backdrop-filter, mask layers/geometry and
+  object-position read the typed value first. `SampledPaintValues`/`SampledRawPaintValues` carry
+  the typed paint-only keyframe samples (shared with the paint sample, applied as a lazy
+  `ComputedStyle` paint overlay); keyframes sample typed paint records and scalars with typed
+  interpolation/formatters (`paint_typed.cpp`, `paint_format.cpp`), and the overlay writes only
+  typed declarations. The old paint clip-path grammar and the duplicate text shadow/clip/geometry
+  parsers are deleted or delegate to the typed parser; keyframe text fallback is reached only when
+  an endpoint is a real hole (`var()`, `calc()`, relative unit or open grammar), which keeps the
+  documented raw fallback. `typed_paint_animation_tests` runs steady frames of every paint-only
+  animation property and asserts zero parses for all `ParseKind`s; `frame_alloc_probe` and
+  `alloc_per_frame_tests` stay at zero parses, memory rows are unchanged, and
+  `typed_aggregates`/paint/shadow/filter/mask/clip-path/animation/transition/frame suites pass.
+  Conservative fallbacks kept for genuinely untyped/open grammars only: the text entry points of
+  `shadow_interpolation`, `clip_path_interpolation`, `gradient_interpolation`,
+  `layer_geometry_interpolation` and `transform_interpolation` (raw holes and direct text
+  callers), `keyframe_text` (unmatched/mismatched/registered unsupported endpoints),
+  `composition` (a boundary text form) and transition-start snapshots; none is reached by a typed
+  steady frame. Remaining for #1871: none.

@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <utility>
+#include <variant>
 
 namespace tessera::ui::paint::detail {
 
@@ -93,17 +94,35 @@ std::optional<ShapeClipDraw> clip_path_draw(const style::ComputedStyle& style,
     if (!parsed_paint_style(style).has_clip_path) {
         return std::nullopt;
     }
-    const style::StyleValue text = style.keyword_or_raw(style::PropertyId::ClipPath);
-    if (text == nullptr) {
-        return std::nullopt;
+    ClipShape shape;
+    const style::ClipPathValue* typed_ref = nullptr;
+    if (const auto* overlay = style.paint_overlay(); overlay != nullptr && overlay->clip_path) {
+        typed_ref = &*overlay->clip_path;
+    } else if (const auto* aggregate = style.aggregate(style::PropertyId::ClipPath)) {
+        typed_ref = std::get_if<style::ClipPathValue>(aggregate);
     }
-    const ClipPathParse parsed = parse_clip_path(*text, rect);
-    if (parsed.invalid || parsed.unsupported || parsed.shape.is_none()) {
-        return std::nullopt;
+    if (typed_ref != nullptr) {
+        bool unsupported = false;
+        shape = resolve_clip_path_value(*typed_ref, rect, unsupported);
+        if (unsupported) {
+            return std::nullopt;
+        }
+    }
+    if (typed_ref == nullptr && shape.is_none()) {
+        // Raw/hole fallback (`var()`, `calc()`, an unsupported form): parse once for the value.
+        const style::StyleValue text = style.keyword_or_raw(style::PropertyId::ClipPath);
+        if (text == nullptr) {
+            return std::nullopt;
+        }
+        const ClipPathParse parsed = parse_clip_path(*text, rect);
+        if (parsed.invalid || parsed.unsupported || parsed.shape.is_none()) {
+            return std::nullopt;
+        }
+        shape = std::move(parsed.shape);
     }
     ShapeClipDraw draw;
-    draw.record = to_clip_record(parsed.shape, rect);
-    draw.vertices = parsed.shape.vertices;
+    draw.record = to_clip_record(shape, rect);
+    draw.vertices = shape.vertices;
     return map_shape_frame(std::move(draw), frame);
 }
 
@@ -136,16 +155,33 @@ std::optional<NodeClip> clip_path_shape(const style::ComputedStyle& style, const
     if (!parsed_paint_style(style).has_clip_path) {
         return std::nullopt;
     }
-    const style::StyleValue text = style.keyword_or_raw(style::PropertyId::ClipPath);
-    if (text == nullptr) {
-        return std::nullopt;
+    const rendering::rhi::Rect reference{0.0f, 0.0f, box.width, box.height};
+    ClipShape shape;
+    const style::ClipPathValue* typed_ref = nullptr;
+    if (const auto* overlay = style.paint_overlay(); overlay != nullptr && overlay->clip_path) {
+        typed_ref = &*overlay->clip_path;
+    } else if (const auto* aggregate = style.aggregate(style::PropertyId::ClipPath)) {
+        typed_ref = std::get_if<style::ClipPathValue>(aggregate);
     }
-    const ClipPathParse parsed =
-        parse_clip_path(*text, rhi::Rect{0.0f, 0.0f, box.width, box.height});
-    if (parsed.invalid || parsed.unsupported || parsed.shape.is_none()) {
-        return std::nullopt;
+    if (typed_ref != nullptr) {
+        bool unsupported = false;
+        shape = resolve_clip_path_value(*typed_ref, reference, unsupported);
+        if (unsupported || shape.is_none()) {
+            return std::nullopt;
+        }
     }
-    const ClipShape& shape = parsed.shape;
+    if (typed_ref == nullptr && shape.is_none()) {
+        // Raw/hole fallback, as in `clip_path_draw`.
+        const style::StyleValue text = style.keyword_or_raw(style::PropertyId::ClipPath);
+        if (text == nullptr) {
+            return std::nullopt;
+        }
+        const ClipPathParse parsed = parse_clip_path(*text, reference);
+        if (parsed.invalid || parsed.unsupported || parsed.shape.is_none()) {
+            return std::nullopt;
+        }
+        shape = parsed.shape;
+    }
     NodeClip out;
     switch (shape.kind) {
     case ClipShape::Kind::None:

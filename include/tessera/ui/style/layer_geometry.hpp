@@ -28,6 +28,8 @@ struct LayerLength {
     enum class Kind : unsigned char { Auto, Px, Percent };
     Kind kind = Kind::Auto;
     float value = 0.0f;
+
+    [[nodiscard]] bool operator==(const LayerLength&) const = default;
 };
 
 struct LayerSize {
@@ -35,23 +37,31 @@ struct LayerSize {
     bool contain = false;
     LayerLength width;
     LayerLength height;
+
+    [[nodiscard]] bool operator==(const LayerSize&) const = default;
 };
 
 // An offset along one axis: `(area - tile) * fraction + px`. `right 10px` is fraction 1, px -10.
 struct LayerPositionAxis {
     float fraction = 0.0f;
     float px = 0.0f;
+
+    [[nodiscard]] bool operator==(const LayerPositionAxis&) const = default;
 };
 
 // The default is `0% 0%`, the CSS initial `background-position`/`mask-position`.
 struct LayerPosition {
     LayerPositionAxis x;
     LayerPositionAxis y;
+
+    [[nodiscard]] bool operator==(const LayerPosition&) const = default;
 };
 
 struct LayerRepeat {
     LayerRepeatKind x = LayerRepeatKind::Repeat;
     LayerRepeatKind y = LayerRepeatKind::Repeat;
+
+    [[nodiscard]] bool operator==(const LayerRepeat&) const = default;
 };
 
 // A fixed-size list, so parsing stays allocation-free like the layer list.
@@ -63,6 +73,7 @@ template<typename T> struct LayerValueList {
     [[nodiscard]] T at_layer(std::size_t layer) const {
         return count == 0 ? T{} : values[layer % count];
     }
+    [[nodiscard]] bool operator==(const LayerValueList&) const = default;
 };
 
 using LayerSizeList = LayerValueList<LayerSize>;

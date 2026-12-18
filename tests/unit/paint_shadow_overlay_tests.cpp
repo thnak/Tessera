@@ -13,6 +13,7 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <map>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -78,7 +79,12 @@ int main() {
     styles.set(1, style);
 
     tessera::ui::frame::PaintSamples samples;
-    samples[1].box_shadow = "none";
+    {
+        auto overlaid = tessera::ui::style::SampledPaintValues{};
+        overlaid.box_shadow = tessera::ui::style::BoxShadowListValue{};
+        samples[1].paint =
+            std::make_shared<const tessera::ui::style::SampledPaintValues>(std::move(overlaid));
+    }
     const tessera::ui::frame::InterpolationPaintView cleared(&samples);
     RecordingSink cleared_sink;
     tessera::ui::paint::PaintContext cleared_context;
@@ -87,7 +93,16 @@ int main() {
     bool ok = expect(cleared_stats.shadows == 0,
                      "a `none` animated shadow clears the static shadow at paint");
 
-    samples[1].box_shadow = "4px 0 0 0 #00ff00";
+    {
+        auto overlaid = tessera::ui::style::SampledPaintValues{};
+        tessera::ui::style::BoxShadowListValue shadow;
+        shadow.count = 1;
+        shadow.items[0].offset_x = 4.0f;
+        shadow.items[0].color = tessera::ui::style::ColorRgba{0.0f, 1.0f, 0.0f, 1.0f};
+        overlaid.box_shadow = shadow;
+        samples[1].paint =
+            std::make_shared<const tessera::ui::style::SampledPaintValues>(std::move(overlaid));
+    }
     const tessera::ui::frame::InterpolationPaintView green(&samples);
     RecordingSink green_sink;
     tessera::ui::paint::PaintContext green_context;

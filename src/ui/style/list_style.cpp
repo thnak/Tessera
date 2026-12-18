@@ -10,7 +10,6 @@
 namespace tessera::ui::style {
 namespace {
 
-using tessera::detail::lower;
 using tessera::detail::trim;
 
 constexpr std::array<std::pair<std::string_view, ListStyleType>, 11> kTypes{{
@@ -63,9 +62,9 @@ std::string roman(std::uint32_t ordinal, bool upper) {
 } // namespace
 
 std::optional<ListStyleType> parse_list_style_type(std::string_view value) {
-    const std::string word = lower(trim(value));
+    const std::string_view word = trim(value);
     for (const auto& [name, type] : kTypes) {
-        if (word == name) {
+        if (tessera::detail::equals_lower(word, name)) {
             return type;
         }
     }
@@ -73,8 +72,9 @@ std::optional<ListStyleType> parse_list_style_type(std::string_view value) {
 }
 
 bool is_supported_list_style_position(std::string_view value) {
-    const std::string word = lower(trim(value));
-    return word == "outside" || word == "inside";
+    const std::string_view word = trim(value);
+    return tessera::detail::equals_lower(word, "outside") ||
+           tessera::detail::equals_lower(word, "inside");
 }
 
 bool is_bullet_marker(ListStyleType type) {
@@ -120,10 +120,11 @@ std::string format_counter_number(ListStyleType type, std::int32_t ordinal) {
 
 std::optional<ListStyleImage> parse_list_style_image(std::string_view value) {
     const std::string_view text = trim(value);
-    if (lower(text) == "none") {
+    if (tessera::detail::equals_lower(text, "none")) {
         return ListStyleImage{};
     }
-    if (text.size() < 6 || lower(text.substr(0, 4)) != "url(" || text.back() != ')') {
+    if (text.size() < 6 || !tessera::detail::equals_lower(text.substr(0, 4), "url(") ||
+        text.back() != ')') {
         return std::nullopt;
     }
     std::string_view inner = trim(text.substr(4, text.size() - 5));

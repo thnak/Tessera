@@ -11,6 +11,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/computed_value.hpp"
 
+#include <cmath>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -56,30 +57,34 @@ bool interpolation_blends_box_shadow() {
         sample_paint(box, {{"box-shadow", "0px 0px 0px 0px rgb(255, 0, 0)"}});
     const PaintSamples current =
         sample_paint(box, {{"box-shadow", "20px 0px 0px 0px rgb(0, 0, 255)"}});
-    bool ok =
-        expect(previous.size() == 1 && current.size() == 1 &&
-                   previous.at(2).box_shadow.has_value() && current.at(2).box_shadow.has_value(),
-               "both ticks carry a box-shadow sample");
+    bool ok = expect(previous.size() == 1 && current.size() == 1 && previous.at(2).paint &&
+                         previous.at(2).paint->box_shadow.has_value() && current.at(2).paint &&
+                         current.at(2).paint->box_shadow.has_value(),
+                     "both ticks carry a typed box-shadow sample");
     const PaintSamples at_zero = interpolate_paint_samples(previous, current, 0.0);
     const PaintSamples mid = interpolate_paint_samples(previous, current, 0.5);
     const PaintSamples at_one = interpolate_paint_samples(previous, current, 1.0);
-    ok = expect(at_zero.at(2).box_shadow.has_value() &&
-                    *at_zero.at(2).box_shadow == *previous.at(2).box_shadow &&
-                    *at_one.at(2).box_shadow == *current.at(2).box_shadow,
+    ok = expect(at_zero.at(2).paint && at_zero.at(2).paint->box_shadow &&
+                    *at_zero.at(2).paint->box_shadow == *previous.at(2).paint->box_shadow &&
+                    at_one.at(2).paint && at_one.at(2).paint->box_shadow &&
+                    *at_one.at(2).paint->box_shadow == *current.at(2).paint->box_shadow,
                 "alpha 0/1 reproduce the tick shadows") &&
          ok;
     // The blend goes through the shadow interpolator: the offset lerps and the colour mixes, so
     // the midpoint is a 10px shadow between red and blue, not either endpoint.
-    ok = expect(mid.at(2).box_shadow.has_value() &&
-                    mid.at(2).box_shadow->find("10px") != std::string::npos,
+    ok = expect(mid.at(2).paint && mid.at(2).paint->box_shadow &&
+                    mid.at(2).paint->box_shadow->count == 1 &&
+                    std::abs(mid.at(2).paint->box_shadow->items[0].offset_x - 10.0f) < 0.01f &&
+                    mid.at(2).paint->box_shadow->items[0].color.r > 0.4f &&
+                    mid.at(2).paint->box_shadow->items[0].color.b > 0.4f,
                 "alpha 0.5 blends the shadow list") &&
          ok;
     // A pair the interpolator cannot blend (mixed `inset`) holds the current tick discrete.
     const PaintSamples inset =
         sample_paint(box, {{"box-shadow", "inset 0px 0px 0px 0px rgb(0, 0, 0)"}});
     const PaintSamples blended_inset = interpolate_paint_samples(inset, current, 0.5);
-    ok = expect(blended_inset.at(2).box_shadow.has_value() &&
-                    *blended_inset.at(2).box_shadow == *current.at(2).box_shadow,
+    ok = expect(blended_inset.at(2).paint && blended_inset.at(2).paint->box_shadow &&
+                    *blended_inset.at(2).paint->box_shadow == *current.at(2).paint->box_shadow,
                 "an unblendable shadow pair holds the current tick") &&
          ok;
     // A shadow the current tick no longer samples is dropped, not held (the caller's style owns
@@ -103,27 +108,38 @@ bool interpolation_blends_background_geometry() {
     const PaintSamples current = sample_paint(box, {{"background-size", "100% 100px"},
                                                     {"background-position", "50% 100%"},
                                                     {"background-repeat", "repeat"}});
-    bool ok = expect(previous.size() == 1 && current.size() == 1 &&
-                         previous.at(2).background_size.has_value() &&
-                         previous.at(2).background_position.has_value() &&
-                         previous.at(2).background_repeat.has_value(),
-                     "capture keeps all three geometry longhands verbatim");
+    bool ok = expect(previous.size() == 1 && current.size() == 1 && previous.at(2).paint &&
+                         previous.at(2).paint->background_size.has_value() &&
+                         previous.at(2).paint->background_position.has_value() &&
+                         previous.at(2).paint->background_repeat.has_value(),
+                     "capture keeps all three geometry longhands typed");
     const PaintSamples mid = interpolate_paint_samples(previous, current, 0.5);
-    ok = expect(mid.at(2).background_size.has_value() && *mid.at(2).background_size == "100% 83px",
+    ok = expect(mid.at(2).paint && mid.at(2).paint->background_size.has_value() &&
+                    mid.at(2).paint->background_size->count == 1 &&
+                    mid.at(2).paint->background_size->values[0].width.kind ==
+                        tessera::ui::style::LayerLength::Kind::Percent &&
+                    std::abs(mid.at(2).paint->background_size->values[0].height.value - 83.0f) <
+                        0.01f,
                 "alpha 0.5 blends background-size as a length list") &&
          ok;
-    ok = expect(mid.at(2).background_position.has_value() &&
-                    *mid.at(2).background_position == "25% 50%",
+    ok = expect(mid.at(2).paint->background_position.has_value() &&
+                    mid.at(2).paint->background_position->count == 1 &&
+                    std::abs(mid.at(2).paint->background_position->values[0].x.fraction - 0.25f) <
+                        0.001f &&
+                    std::abs(mid.at(2).paint->background_position->values[0].y.fraction - 0.5f) <
+                        0.001f,
                 "alpha 0.5 blends background-position as a length list") &&
          ok;
-    ok = expect(mid.at(2).background_repeat.has_value() && *mid.at(2).background_repeat == "repeat",
+    ok = expect(mid.at(2).paint->background_repeat.has_value() &&
+                    *mid.at(2).paint->background_repeat == *current.at(2).paint->background_repeat,
                 "background-repeat holds the current tick") &&
          ok;
-    ok = expect(*interpolate_paint_samples(previous, current, 0.0).at(2).background_size ==
-                        *previous.at(2).background_size &&
-                    *interpolate_paint_samples(previous, current, 1.0).at(2).background_size ==
-                        *current.at(2).background_size,
-                "alpha 0/1 reproduce the tick geometry") &&
+    ok = expect(
+             *interpolate_paint_samples(previous, current, 0.0).at(2).paint->background_size ==
+                     *previous.at(2).paint->background_size &&
+                 *interpolate_paint_samples(previous, current, 1.0).at(2).paint->background_size ==
+                     *current.at(2).paint->background_size,
+             "alpha 0/1 reproduce the tick geometry") &&
          ok;
     return ok;
 }
@@ -139,16 +155,19 @@ bool interpolation_blends_extended_paint_properties() {
     const PaintSamples text_current =
         sample_paint(box, {{"text-shadow", "20px 0px 0px rgb(0, 0, 255)"}});
     const PaintSamples text_mid = interpolate_paint_samples(text_previous, text_current, 0.5);
-    ok = expect(text_mid.at(2).text_shadow.has_value() &&
-                    text_mid.at(2).text_shadow->find("10px") != std::string::npos,
+    ok = expect(text_mid.at(2).paint && text_mid.at(2).paint->text_shadow.has_value() &&
+                    text_mid.at(2).paint->text_shadow->count == 1 &&
+                    std::abs(text_mid.at(2).paint->text_shadow->items[0].offset_x - 10.0f) < 0.01f,
                 "alpha 0.5 blends the text-shadow list") &&
          ok;
     ok =
-        expect(*interpolate_paint_samples(text_previous, text_current, 0.0).at(2).text_shadow ==
-                       *text_previous.at(2).text_shadow &&
-                   *interpolate_paint_samples(text_previous, text_current, 1.0).at(2).text_shadow ==
-                       *text_current.at(2).text_shadow,
-               "text-shadow alpha 0/1 reproduce the tick values") &&
+        expect(
+            *interpolate_paint_samples(text_previous, text_current, 0.0).at(2).paint->text_shadow ==
+                    *text_previous.at(2).paint->text_shadow &&
+                *interpolate_paint_samples(text_previous, text_current, 1.0)
+                        .at(2)
+                        .paint->text_shadow == *text_current.at(2).paint->text_shadow,
+            "text-shadow alpha 0/1 reproduce the tick values") &&
         ok;
 
     // `clip-path` blends through the shape interpolator: the inset edges lerp.
@@ -156,15 +175,15 @@ bool interpolation_blends_extended_paint_properties() {
     const PaintSamples clip_current =
         sample_paint(box, {{"clip-path", "inset(20px 40px 60px 80px)"}});
     const PaintSamples clip_mid = interpolate_paint_samples(clip_previous, clip_current, 0.5);
-    ok = expect(clip_mid.at(2).clip_path.has_value() &&
-                    clip_mid.at(2).clip_path->find("10px") != std::string::npos &&
-                    clip_mid.at(2).clip_path->find("20px") != std::string::npos,
+    ok = expect(clip_mid.at(2).paint && clip_mid.at(2).paint->clip_path.has_value() &&
+                    std::abs(clip_mid.at(2).paint->clip_path->at(0).value - 10.0f) < 0.01f &&
+                    std::abs(clip_mid.at(2).paint->clip_path->at(1).value - 20.0f) < 0.01f,
                 "alpha 0.5 blends the clip-path insets") &&
          ok;
     // A shape pair the interpolator cannot blend (different functions) holds the current tick.
     const PaintSamples circle = sample_paint(box, {{"clip-path", "circle(10px at 50% 50%)"}});
     const PaintSamples clip_discrete = interpolate_paint_samples(clip_previous, circle, 0.5);
-    ok = expect(*clip_discrete.at(2).clip_path == *circle.at(2).clip_path,
+    ok = expect(*clip_discrete.at(2).paint->clip_path == *circle.at(2).paint->clip_path,
                 "an unblendable clip-path pair holds the current tick") &&
          ok;
 
@@ -174,9 +193,11 @@ bool interpolation_blends_extended_paint_properties() {
     const PaintSamples grad_current = sample_paint(
         box, {{"background-image", "linear-gradient(90deg, #0000ff 0%, #0000ff 100%)"}});
     const PaintSamples grad_mid = interpolate_paint_samples(grad_previous, grad_current, 0.5);
-    ok = expect(grad_mid.at(2).background_image.has_value() &&
-                    *grad_mid.at(2).background_image != *grad_previous.at(2).background_image &&
-                    *grad_mid.at(2).background_image != *grad_current.at(2).background_image,
+    ok = expect(grad_mid.at(2).paint && grad_mid.at(2).paint->background_image.has_value() &&
+                    *grad_mid.at(2).paint->background_image !=
+                        *grad_previous.at(2).paint->background_image &&
+                    *grad_mid.at(2).paint->background_image !=
+                        *grad_current.at(2).paint->background_image,
                 "alpha 0.5 blends the background-image gradient") &&
          ok;
 
@@ -184,24 +205,36 @@ bool interpolation_blends_extended_paint_properties() {
     // (the discrete behaviour the sampler itself uses), never blended and never cleared.
     const PaintSamples filter_previous = sample_paint(box, {{"filter", "blur(0px)"}});
     const PaintSamples filter_current = sample_paint(box, {{"filter", "blur(8px)"}});
-    ok = expect(*interpolate_paint_samples(filter_previous, filter_current, 0.5).at(2).filter ==
-                    "blur(8px)",
-                "filter holds the current tick (no interpolator)") &&
+    ok = expect(
+             interpolate_paint_samples(filter_previous, filter_current, 0.5).at(2).paint->filter ==
+                 filter_current.at(2).paint->filter,
+             "filter holds the current tick (no interpolator)") &&
          ok;
     const PaintSamples glass_previous = sample_paint(box, {{"backdrop-filter", "blur(0px)"}});
     const PaintSamples glass_current = sample_paint(box, {{"backdrop-filter", "blur(12px)"}});
-    ok = expect(
-             *interpolate_paint_samples(glass_previous, glass_current, 0.5).at(2).backdrop_filter ==
-                 "blur(12px)",
-             "backdrop-filter holds the current tick") &&
+    ok = expect(interpolate_paint_samples(glass_previous, glass_current, 0.5)
+                        .at(2)
+                        .paint->backdrop_filter == glass_current.at(2).paint->backdrop_filter,
+                "backdrop-filter holds the current tick") &&
          ok;
     const PaintSamples mask_previous =
         sample_paint(box, {{"mask-image", "linear-gradient(90deg, #000 0%, #000 100%)"}});
     const PaintSamples mask_current =
         sample_paint(box, {{"mask-image", "linear-gradient(90deg, #fff 0%, #fff 100%)"}});
-    ok = expect(*interpolate_paint_samples(mask_previous, mask_current, 0.5).at(2).mask_image ==
-                    *mask_current.at(2).mask_image,
-                "mask-image holds the current tick") &&
+    ok = expect(
+             interpolate_paint_samples(mask_previous, mask_current, 0.5).at(2).paint->mask_image ==
+                 mask_current.at(2).paint->mask_image,
+             "mask-image holds the current tick") &&
+         ok;
+
+    // A genuinely untyped hole stays on the raw fallback and still blends/discretely holds.
+    const PaintSamples hole_previous = sample_paint(box, {{"box-shadow", "1em 0 0 0 #ff0000"}});
+    const PaintSamples hole_current = sample_paint(box, {{"box-shadow", "3em 0 0 0 #0000ff"}});
+    ok = expect(hole_previous.at(2).raw_paint && hole_current.at(2).raw_paint &&
+                    interpolate_paint_samples(hole_previous, hole_current, 0.5)
+                        .at(2)
+                        .raw_paint->box_shadow.has_value(),
+                "an untyped shadow hole keeps the raw fallback") &&
          ok;
 
     // Every extended field follows the drop-don't-hold rule: absent from the current tick means

@@ -6,6 +6,7 @@
 #include "tessera/ui/style/color.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -253,6 +254,27 @@ void compose_sample_span(std::span<const AnimationSample> earlier, const Animati
         if (auto composed = compose_values(declaration.property, underlying->value,
                                            declaration.value, entry.timing.composition)) {
             declaration.value = std::move(*composed);
+            // Keep the typed slot consistent with the composed text: a same-kind scalar pair
+            // composes directly; anything else clears the stale endpoint so the overlay reads the
+            // composed text (composition remains a boundary form).
+            const style::ComputedValue lhs = underlying->typed;
+            const style::ComputedValue rhs = declaration.typed;
+            declaration.typed = style::ComputedValue{};
+            const bool scalar =
+                lhs.tag == rhs.tag &&
+                (lhs.tag == style::ValueTag::Number || lhs.tag == style::ValueTag::Percent ||
+                 ((lhs.tag == style::ValueTag::Length || lhs.tag == style::ValueTag::Time ||
+                   lhs.tag == style::ValueTag::Angle) &&
+                  lhs.unit == rhs.unit));
+            if (scalar) {
+                char buffer[64] = {};
+                const float total = lhs.as_float() + rhs.as_float();
+                std::snprintf(buffer, sizeof(buffer), "%.4f", total);
+                float rounded = std::strtof(buffer, nullptr);
+                style::ComputedValue value = lhs;
+                value.payload = std::bit_cast<std::uint32_t>(rounded);
+                declaration.typed = value;
+            }
         }
     }
 }

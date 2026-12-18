@@ -70,7 +70,7 @@ payload (every element takes at least one byte), so a hostile count cannot drive
 header (24 bytes)
   magic            4   "TSSB"
   format_version   u32 4
-  engine_schema    u32 5
+  engine_schema    u32 7
   source_hash      u64 FNV-1a 64 of the input CSS text (0 when prepared from a parsed tree)
   payload_size     u32 bytes after the header; must equal the remaining length exactly
 payload
@@ -107,7 +107,9 @@ Shared structures:
   payload is an index into the typed keyword, colour or aggregate table above; the loader checks
   all bounds and the enum ranges. The aggregate entry's kind (0 None, 1 BackgroundLayers,
   2 BoxShadows, 3 TextShadows, 4 Filter, 5 BackdropFilter, 6 Transform, 7 TransformOrigin,
-  8 Translate, 9 Rotate, 10 Scale) and trimmed text are serialized; the loader reparses the text
+  8 Translate, 9 Rotate, 10 Scale, 11 BackgroundSize, 12 BackgroundPosition, 13 BackgroundRepeat,
+  14 BorderSpacing, 15 ScrollbarColor, 16 ClipPath, 17 MaskMode, 18 MaskOrigin, 19 MaskClip,
+  20 MaskComposite, 21 ObjectPosition) and trimmed text are serialized; the loader reparses the text
   once and rejects a value that does not parse or a table that does not re-intern to the same
   indices. Copying a table preserves entry order. The body's string table therefore starts with the
   keywords in table order, because they are written before the layers and items.
@@ -136,9 +138,11 @@ Shared structures:
   body; it was **1** before that.
 - `engine_schema` changes when an engine change alters what prepared data means without changing the
   layout (new selector forms, different shorthand expansion, new supported at-rules). A mismatch is
-  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **5**
-  since `animation-timeline` became a registered longhand (issue #1721): a blob carrying it now binds
-  its animation to the frame's root scroller instead of dropping the declaration. It was **3** since
+  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **7**
+  since ADR-085 slice 7 remainder appended the clip-path/mask/object-position aggregate kinds (it
+  was **6** when background geometry appended its three kinds). It was **5** when
+  `animation-timeline` became a registered longhand (issue #1721): a blob carrying it now binds its
+  animation to the frame's root scroller instead of dropping the declaration. It was **3** since
   the CSS Grid longhands landed (issue #249): `display: grid` and the `grid-*` declarations are
   kept and laid out as a grid, where an engine that wrote them under 2 either dropped them as
   unsupported or laid the container out as a flex container. It was **2** from `::part()` matching

@@ -52,6 +52,13 @@ constexpr std::string_view kSheet = R"css(
   translate: 5px 10%;
   rotate: 30deg;
   scale: 2 150%;
+  clip-path: inset(10% 20px round 4px);
+  mask-mode: luminance, alpha;
+  mask-origin: content-box, padding-box;
+  mask-clip: border-box, no-clip;
+  mask-composite: exclude;
+  object-fit: cover;
+  object-position: right 10px bottom 5px;
 }
 .hole {
   background-image: var(--bg);
@@ -84,6 +91,10 @@ bool parse_and_table_shapes() {
     const auto backdrop = parse_typed_value(PropertyId::BackdropFilter, "blur(3px)", tables);
     const auto background =
         parse_typed_value(PropertyId::BackgroundImage, "linear-gradient(red, blue)", tables);
+    const auto clip = parse_typed_value(PropertyId::ClipPath, "inset(10% 20px)", tables);
+    const auto mask_mode = parse_typed_value(PropertyId::MaskMode, "luminance, alpha", tables);
+    const auto object_position =
+        parse_typed_value(PropertyId::ObjectPosition, "right 10px bottom 5px", tables);
     const auto none = parse_typed_value(PropertyId::Transform, "none", tables);
     const auto hole = parse_typed_value(PropertyId::Transform, "translate(var(--x), 2px)", tables);
     bool ok = expect(transform && transform->tag == ValueTag::Ref &&
@@ -111,6 +122,19 @@ bool parse_and_table_shapes() {
                     tables.aggregates.at(background->payload).kind ==
                         AggregateKind::BackgroundLayers,
                 "background-image parses to a Ref") &&
+         ok;
+    ok = expect(clip && clip->tag == ValueTag::Ref &&
+                    tables.aggregates.at(clip->payload).kind == AggregateKind::ClipPath,
+                "clip-path parses to a Ref") &&
+         ok;
+    ok = expect(mask_mode && mask_mode->tag == ValueTag::Ref &&
+                    tables.aggregates.at(mask_mode->payload).kind == AggregateKind::MaskMode,
+                "mask-mode parses to a Ref") &&
+         ok;
+    ok = expect(object_position && object_position->tag == ValueTag::Ref &&
+                    tables.aggregates.at(object_position->payload).kind ==
+                        AggregateKind::ObjectPosition,
+                "object-position parses to a Ref") &&
          ok;
     ok = expect(none && none->tag == ValueTag::Keyword &&
                     tables.keywords.text(none->payload) == "none",
@@ -270,6 +294,8 @@ bool consumers_read_typed_aggregates_without_parsing() {
         const auto backdrop = tessera::ui::paint::detail::backdrop_filter_value(style);
         const auto outsets = tessera::ui::paint::detail::shadow_outsets(style);
         const auto text_outsets = tessera::ui::paint::detail::text_shadow_outsets(style);
+        const auto clip = tessera::ui::paint::detail::clip_path_shape(
+            style, tessera::rendering::rhi::Rect{0.0f, 0.0f, 100.0f, 100.0f});
         const tessera::rendering::rhi::Mat3 matrix = compute_transform(
             std::get_if<TransformValue>(transform), std::get_if<TransformOriginValue>(origin),
             std::get_if<TranslateValue>(translate), std::get_if<RotateValue>(rotate),
@@ -280,8 +306,17 @@ bool consumers_read_typed_aggregates_without_parsing() {
              ok;
         ok = expect(box.count == 2 && box.items[1].inset && box.items[1].color.a > 0.0f &&
                         text.count == 1 && text.items[0].blur == 2.0f && filter.has_value() &&
-                        backdrop.has_value() && outsets.blurred && text_outsets.blurred,
-                    "typed shadows/filters resolve to the same paint values") &&
+                        backdrop.has_value() && outsets.blurred && text_outsets.blurred &&
+                        clip.has_value() && clip->kind == tessera::ui::NodeClip::Kind::RoundedRect,
+                    "typed shadows/filters/clip-path resolve to the same paint values") &&
+             ok;
+        const auto* mask_mode_aggregate = style.aggregate(PropertyId::MaskMode);
+        const auto* object_position = style.aggregate(PropertyId::ObjectPosition);
+        ok = expect(mask_mode_aggregate != nullptr &&
+                        std::get_if<LayerValueList<MaskMode>>(mask_mode_aggregate) != nullptr &&
+                        object_position != nullptr &&
+                        std::get_if<LayerPositionList>(object_position) != nullptr,
+                    "typed mask and object-position aggregates read from the style") &&
              ok;
         ok = expect(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
                         parse_count(ParseKind::Color) == 0,

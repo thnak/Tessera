@@ -38,6 +38,13 @@ using detail::transformed_aabb;
 // the pipeline (issue #735, slice B). They are not needed here, and GCC rejects an unused
 // file-local function under -Werror.
 
+bool sample_has_reach(const PaintSample& sample) {
+    const auto any = [](const auto& values) {
+        return values && (values->box_shadow || values->text_shadow || values->filter);
+    };
+    return any(sample.paint) || any(sample.raw_paint);
+}
+
 rendering::RedrawPlan normalized_plan(rendering::RedrawPlan plan, rendering::rhi::Extent2D target,
                                       const rendering::RedrawPolicy& policy) {
     if (!rendering::should_full_redraw(plan, target, policy)) {
@@ -213,7 +220,8 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
                 continue;
             }
             capture_paint_sample(current_samples_, *target, sample.declarations,
-                                 sample.transform ? &*sample.transform : nullptr);
+                                 sample.transform ? &*sample.transform : nullptr, sample.paint,
+                                 sample.raw_paint);
         }
     }
 
@@ -332,23 +340,27 @@ FrameRender FramePipeline::finish_frame(Node& root) {
         for (const auto& [node_id, sample] : view.samples()) {
             // An interpolated reach property (`box-shadow` since #1731; `text-shadow` and
             // `filter` since #1738) can paint past the authoritative style's synced outsets:
-            // damage the union of this frame's sampled reach and the previous frame's, so a
-            // growing halo paints its new pixels and a shrinking one clears its old ones. The
-            // bounds already carry the node's box; the reach grows them like
-            // `node_damage_rect` does.
-            if (sample.box_shadow || sample.text_shadow || sample.filter) {
+            // damage the union of this and the previous frame's sampled reach, so a growing halo
+            // paints its new pixels and a shrinking one clears its old ones. The bounds already
+            // carry the node's box; the reach grows them like `node_damage_rect` does.
+            if (sample_has_reach(sample)) {
                 Node* const found = lookup.find(node_id);
                 if (found != nullptr && found->rendered()) {
                     const Node& node = *found;
                     style::ComputedStyle overlaid;
-                    if (sample.box_shadow) {
-                        overlaid.set("box-shadow", *sample.box_shadow);
+                    if (sample.raw_paint) {
+                        if (sample.raw_paint->box_shadow) {
+                            overlaid.set("box-shadow", *sample.raw_paint->box_shadow);
+                        }
+                        if (sample.raw_paint->text_shadow) {
+                            overlaid.set("text-shadow", *sample.raw_paint->text_shadow);
+                        }
+                        if (sample.raw_paint->filter) {
+                            overlaid.set("filter", *sample.raw_paint->filter);
+                        }
                     }
-                    if (sample.text_shadow) {
-                        overlaid.set("text-shadow", *sample.text_shadow);
-                    }
-                    if (sample.filter) {
-                        overlaid.set("filter", *sample.filter);
+                    if (sample.paint) {
+                        overlaid.apply_paint_overlay(sample.paint);
                     }
                     const paint::detail::ShadowOutsets box_reach =
                         paint::detail::shadow_outsets(overlaid);
@@ -439,9 +451,7 @@ FrameRender FramePipeline::finish_frame(Node& root) {
         });
         std::erase_if(last_shadow_samples_, [&view](const auto& entry) {
             const auto sample = view.samples().find(entry.first);
-            return sample == view.samples().end() ||
-                   (!sample->second.box_shadow && !sample->second.text_shadow &&
-                    !sample->second.filter);
+            return sample == view.samples().end() || !sample_has_reach(sample->second);
         });
         result.damage.rects = damage_->rects().size();
         result.damage.full_redraw = damage_->full_redraw();

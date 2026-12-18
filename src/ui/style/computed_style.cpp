@@ -27,6 +27,8 @@ const ComputedStyle::Entries& ComputedStyle::empty_entries() {
 
 struct ComputedStyle::Derived {
     std::atomic<std::uint64_t> digest{0};
+    // The paint-only animation overlay (ADR-085 slice 7); shared with the sample that produced it.
+    std::shared_ptr<const SampledPaintValues> paint_overlay;
     struct Slot {
         std::atomic<void*> value{nullptr};
         void (*release)(void*) = nullptr; // written once by the thread that stored `value`
@@ -96,6 +98,30 @@ const void* ComputedStyle::derived_publish(DerivedSlot slot, void* value,
     }
     release(value);
     return expected;
+}
+
+void ComputedStyle::apply_paint_overlay(std::shared_ptr<const SampledPaintValues> values) {
+    if (properties_ == nullptr) {
+        properties_ = std::make_shared<Storage>();
+    } else if (properties_.use_count() > 1) {
+        properties_ = clone_storage(*properties_, 0);
+    } else {
+        delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel);
+    }
+    auto* fresh = new Derived;
+    fresh->paint_overlay = std::move(values);
+    if (Derived* existing = properties_->derived.load(std::memory_order_acquire)) {
+        delete existing;
+    }
+    properties_->derived.store(fresh, std::memory_order_release);
+}
+
+const SampledPaintValues* ComputedStyle::paint_overlay() const noexcept {
+    if (properties_ == nullptr) {
+        return nullptr;
+    }
+    const Derived* table = properties_->derived.load(std::memory_order_acquire);
+    return table != nullptr ? table->paint_overlay.get() : nullptr;
 }
 
 ComputedStyle::Entries& ComputedStyle::mutable_entries() {

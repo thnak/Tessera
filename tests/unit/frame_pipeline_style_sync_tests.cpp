@@ -262,51 +262,67 @@ bool capture_keeps_only_paint_visible_properties() {
                 "percentages resolve against the node box") &&
          ok;
 
-    // An animated `box-shadow` is paint-only state (its reach is damage, never layout), so a tick
-    // sample must carry it to the paint pass: dropped here, the authoritative style's static
-    // shadow is all paint ever sees (issue #1731). The value is carried verbatim; the paint pass
-    // parses it, and the sampler has already interpolated it between ticks.
+    // Paint-only typed values (ADR-085 slice 7) are captured as parsed records, never text to
+    // re-parse in paint: shadows, clip-path, background layers/geometry and discrete filters/masks.
     const PaintSamples shadowed = sample_paint(box, {{"box-shadow", "8px 0px 0px 0px #ff0000"}});
-    ok = expect(shadowed.size() == 1 && shadowed.at(2).box_shadow.has_value() &&
-                    *shadowed.at(2).box_shadow == "8px 0px 0px 0px #ff0000",
-                "an animated box-shadow is captured for paint") &&
+    ok = expect(shadowed.size() == 1 && shadowed.at(2).paint &&
+                    shadowed.at(2).paint->box_shadow.has_value() &&
+                    shadowed.at(2).paint->box_shadow->count == 1 &&
+                    near(shadowed.at(2).paint->box_shadow->items[0].offset_x, 8.0f) &&
+                    shadowed.at(2).raw_paint == nullptr,
+                "an animated box-shadow is captured typed for paint") &&
          ok;
-
-    // The rest of the paint-only whitelist (issue #1738) rides the same verbatim path: each is
-    // paint state whose interpolator already ran at sample time (or, for filter/backdrop/mask,
-    // which has no interpolator, hold-target discrete semantics at blend time).
     const PaintSamples text_shadowed = sample_paint(box, {{"text-shadow", "2px 3px 4px #00ff00"}});
-    ok = expect(text_shadowed.size() == 1 && text_shadowed.at(2).text_shadow.has_value() &&
-                    *text_shadowed.at(2).text_shadow == "2px 3px 4px #00ff00",
-                "an animated text-shadow is captured for paint") &&
+    ok = expect(text_shadowed.size() == 1 && text_shadowed.at(2).paint &&
+                    text_shadowed.at(2).paint->text_shadow.has_value() &&
+                    text_shadowed.at(2).paint->text_shadow->count == 1 &&
+                    near(text_shadowed.at(2).paint->text_shadow->items[0].offset_x, 2.0f) &&
+                    near(text_shadowed.at(2).paint->text_shadow->items[0].blur, 4.0f),
+                "an animated text-shadow is captured typed for paint") &&
          ok;
     const PaintSamples clipped = sample_paint(box, {{"clip-path", "inset(10px 20px 30px 40px)"}});
-    ok = expect(clipped.size() == 1 && clipped.at(2).clip_path.has_value() &&
-                    *clipped.at(2).clip_path == "inset(10px 20px 30px 40px)",
-                "an animated clip-path is captured for paint") &&
+    ok = expect(clipped.size() == 1 && clipped.at(2).paint &&
+                    clipped.at(2).paint->clip_path.has_value() &&
+                    clipped.at(2).paint->clip_path->kind ==
+                        tessera::ui::style::ClipPathValue::Kind::Inset &&
+                    near(clipped.at(2).paint->clip_path->at(0).value, 10.0f) &&
+                    near(clipped.at(2).paint->clip_path->at(3).value, 40.0f),
+                "an animated clip-path is captured typed for paint") &&
          ok;
     const PaintSamples gradient = sample_paint(
         box, {{"background-image", "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)"}});
-    ok = expect(gradient.size() == 1 && gradient.at(2).background_image.has_value() &&
-                    *gradient.at(2).background_image ==
-                        "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)",
-                "an animated background-image is captured for paint") &&
+    ok = expect(gradient.size() == 1 && gradient.at(2).paint &&
+                    gradient.at(2).paint->background_image.has_value() &&
+                    gradient.at(2).paint->background_image->count == 1 &&
+                    gradient.at(2).paint->background_image->layers[0].kind ==
+                        tessera::ui::style::BackgroundLayerKind::LinearGradient,
+                "an animated background-image is captured typed for paint") &&
          ok;
     const PaintSamples filtered = sample_paint(box, {{"filter", "blur(4px)"}});
-    ok = expect(filtered.size() == 1 && filtered.at(2).filter.has_value() &&
-                    *filtered.at(2).filter == "blur(4px)",
-                "an animated filter is captured for paint") &&
+    ok = expect(filtered.size() == 1 && filtered.at(2).paint &&
+                    filtered.at(2).paint->filter.has_value(),
+                "an animated filter is captured typed for paint") &&
          ok;
     const PaintSamples glassed = sample_paint(box, {{"backdrop-filter", "blur(6px)"}});
-    ok = expect(glassed.size() == 1 && glassed.at(2).backdrop_filter.has_value() &&
-                    *glassed.at(2).backdrop_filter == "blur(6px)",
-                "an animated backdrop-filter is captured for paint") &&
+    ok = expect(glassed.size() == 1 && glassed.at(2).paint &&
+                    glassed.at(2).paint->backdrop_filter.has_value(),
+                "an animated backdrop-filter is captured typed for paint") &&
          ok;
     const PaintSamples masked =
         sample_paint(box, {{"mask-image", "linear-gradient(90deg, #000 0%, #fff 100%)"}});
-    ok = expect(masked.size() == 1 && masked.at(2).mask_image.has_value() &&
-                    *masked.at(2).mask_image == "linear-gradient(90deg, #000 0%, #fff 100%)",
-                "an animated mask-image is captured for paint") &&
+    ok = expect(masked.size() == 1 && masked.at(2).paint &&
+                    masked.at(2).paint->mask_image.has_value() &&
+                    masked.at(2).paint->mask_image->count == 1 &&
+                    masked.at(2).paint->mask_image->layers[0].kind ==
+                        tessera::ui::style::BackgroundLayerKind::LinearGradient,
+                "an animated mask-image is captured typed for paint") &&
+         ok;
+    // A genuinely untyped hole (relative unit) stays on the raw fallback instead of guessing.
+    const PaintSamples hole = sample_paint(box, {{"box-shadow", "1em 0 0 0 #ff0000"}});
+    ok = expect(hole.size() == 1 && hole.at(2).raw_paint &&
+                    hole.at(2).raw_paint->box_shadow.has_value() &&
+                    *hole.at(2).raw_paint->box_shadow == "1em 0 0 0 #ff0000",
+                "an untyped shadow hole keeps the raw fallback") &&
          ok;
     return ok;
 }

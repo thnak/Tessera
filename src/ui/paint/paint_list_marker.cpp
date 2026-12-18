@@ -93,7 +93,7 @@ bool is_list_item_display(const style::ComputedStyle& style) {
     if (display == nullptr) {
         return false;
     }
-    return tessera::detail::lower(tessera::detail::trim(*display)) == "list-item";
+    return tessera::detail::equals_lower(tessera::detail::trim(*display), "list-item");
 }
 
 std::string marker_image_asset(const style::ComputedStyle& style, const PaintContext& context) {
@@ -164,7 +164,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     std::optional<std::string> content_override;
     if (const auto content = marker.keyword_or_raw(style::PropertyId::Content);
         content != nullptr && context.styles != nullptr &&
-        tessera::detail::lower(tessera::detail::trim(*content)) != "normal") {
+        !tessera::detail::equals_lower(tessera::detail::trim(*content), "normal")) {
         content_override = context.styles->marker_content(node, *content);
     }
     if (content_override && content_override->empty()) {

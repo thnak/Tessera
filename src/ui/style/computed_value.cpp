@@ -308,7 +308,10 @@ bool keeps_raw_text(PropertyId property) noexcept {
     case PropertyId::GridTemplateAreas:
     case PropertyId::GridTemplateColumns:
     case PropertyId::GridTemplateRows:
-    case PropertyId::ObjectPosition:
+    case PropertyId::AnimationName:
+    case PropertyId::ContainerName:
+    case PropertyId::ViewTransitionName:
+    case PropertyId::AnchorName:
         return true;
     default:
         return false;

@@ -21,35 +21,35 @@
 namespace tessera::ui::style {
 namespace {
 
-using tessera::detail::lower;
+using tessera::detail::equals_lower;
 using tessera::detail::trim;
 
 constexpr float kRootFontPx = 16.0f;
 
-std::string value_text(const ComputedStyle& style, PropertyId id) {
+std::string_view value_text(const ComputedStyle& style, PropertyId id) {
     // Typed delta first: a single keyword projects without building the derived text view; a
-    // compound value (`x mandatory`, `start end`) stays raw and is read from storage.
+    // compound value (`x mandatory`, `start end`) stays raw and is read from storage. Comparisons
+    // below are allocation-free case-insensitive so no per-node copy is made on the steady path.
     if (const auto typed = style.find_typed(id)) {
         if (typed->tag == ValueTag::Keyword || typed->tag == ValueTag::InlineKeyword) {
-            return std::string(style.typed_keyword(id));
+            return style.typed_keyword(id);
         }
         return {};
     }
     const auto value = style.find(id);
-    return value == nullptr ? std::string() : lower(trim(*value));
+    return value == nullptr ? std::string_view{} : trim(*value);
 }
 
 // Splits on spaces, at most four words (the longest valid value of these properties is two).
-std::size_t split_words(const std::string& text, std::array<std::string_view, 4>& out) {
+std::size_t split_words(std::string_view text, std::array<std::string_view, 4>& out) {
     std::size_t count = 0;
     std::size_t start = std::string::npos;
     for (std::size_t i = 0; i <= text.size() && count < out.size(); ++i) {
-        const bool space =
-            i == text.size() || std::isspace(static_cast<unsigned char>(text[i])) != 0;
+        const bool space = i == text.size() || tessera::detail::is_css_whitespace(text[i]);
         if (!space && start == std::string::npos) {
             start = i;
         } else if (space && start != std::string::npos) {
-            out[count++] = std::string_view(text).substr(start, i - start);
+            out[count++] = text.substr(start, i - start);
             start = std::string::npos;
         }
     }
@@ -131,42 +131,42 @@ SnapInsets insets_of(const ComputedStyle& style, PropertyId top, PropertyId righ
 }
 
 SnapAlign align_of(std::string_view word) {
-    if (word == "start") {
+    if (equals_lower(word, "start")) {
         return SnapAlign::Start;
     }
-    if (word == "end") {
+    if (equals_lower(word, "end")) {
         return SnapAlign::End;
     }
-    if (word == "center") {
+    if (equals_lower(word, "center")) {
         return SnapAlign::Center;
     }
     return SnapAlign::None;
 }
 
-SnapContainer container_of(const ComputedStyle& style, const std::string& type) {
+SnapContainer container_of(const ComputedStyle& style, std::string_view type) {
     SnapContainer out;
     std::array<std::string_view, 4> words{};
     const std::size_t count = split_words(type, words);
-    if (count == 0 || words[0] == "none") {
+    if (count == 0 || equals_lower(words[0], "none")) {
         return out;
     }
     const std::string_view axis = words[0];
-    if (axis == "x" || axis == "inline") {
+    if (equals_lower(axis, "x") || equals_lower(axis, "inline")) {
         out.axis = SnapAxis::X;
-    } else if (axis == "y" || axis == "block") {
+    } else if (equals_lower(axis, "y") || equals_lower(axis, "block")) {
         out.axis = SnapAxis::Y;
-    } else if (axis == "both") {
+    } else if (equals_lower(axis, "both")) {
         out.axis = SnapAxis::Both;
     }
-    out.strictness = count > 1 && words[1] == "mandatory" ? SnapStrictness::Mandatory
-                                                          : SnapStrictness::Proximity;
+    out.strictness = count > 1 && equals_lower(words[1], "mandatory") ? SnapStrictness::Mandatory
+                                                                      : SnapStrictness::Proximity;
     out.padding = insets_of(style, PropertyId::ScrollPaddingTop, PropertyId::ScrollPaddingRight,
                             PropertyId::ScrollPaddingBottom, PropertyId::ScrollPaddingLeft);
     return out;
 }
 
 // `scroll-snap-align: <block> <inline>?`: one value applies to both axes.
-SnapArea area_of(const ComputedStyle& style, const std::string& align) {
+SnapArea area_of(const ComputedStyle& style, std::string_view align) {
     SnapArea out;
     std::array<std::string_view, 4> words{};
     const std::size_t count = split_words(align, words);
@@ -178,7 +178,7 @@ SnapArea area_of(const ComputedStyle& style, const std::string& align) {
     if (out.x != SnapAlign::None || out.y != SnapAlign::None) {
         out.margin = insets_of(style, PropertyId::ScrollMarginTop, PropertyId::ScrollMarginRight,
                                PropertyId::ScrollMarginBottom, PropertyId::ScrollMarginLeft);
-        out.stop_always = value_text(style, PropertyId::ScrollSnapStop) == "always";
+        out.stop_always = equals_lower(value_text(style, PropertyId::ScrollSnapStop), "always");
     }
     return out;
 }

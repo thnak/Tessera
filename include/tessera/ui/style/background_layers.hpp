@@ -50,6 +50,8 @@ struct BackgroundLayer {
     // Meaningful for `LinearGradient` and `RadialGradient`: the parsed value, whose own `kind` and
     // `repeating` flag carry the shape and the repeating form.
     GradientValue gradient;
+
+    [[nodiscard]] bool operator==(const BackgroundLayer&) const;
 };
 
 // CSS order: `layers[0]` is the topmost layer and `layers[count - 1]` is painted first.
@@ -57,6 +59,7 @@ struct BackgroundLayerList {
     std::array<BackgroundLayer, kMaxBackgroundLayers> layers{};
     std::size_t count = 0;
 
+    [[nodiscard]] bool operator==(const BackgroundLayerList&) const = default;
     [[nodiscard]] bool empty() const {
         return count == 0;
     }

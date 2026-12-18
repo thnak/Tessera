@@ -26,8 +26,11 @@ bool is(const style::ComputedStyle& style, const char* property, std::string_vie
     return value != nullptr && *value == keyword;
 }
 
-// Trimmed, lower-cased value of a computed property; empty when the property is absent.
-std::string keyword_value(const style::ComputedStyle& style, const char* property) {
+// Trimmed, lower-cased value of a computed property; empty when the property is absent. A typed
+// keyword is already lower-case and trimmed, so the steady path returns its view without
+// allocating; a raw/hand-built value falls back to `storage`.
+std::string_view keyword_view(const style::ComputedStyle& style, const char* property,
+                              std::string& storage) {
     const auto id = style::property_id(property);
     if (id == style::PropertyId::Count) {
         return {};
@@ -36,7 +39,13 @@ std::string keyword_value(const style::ComputedStyle& style, const char* propert
     if (value == nullptr) {
         return {};
     }
-    std::string token(*value);
+    const std::string_view token = *value;
+    const bool simple = std::all_of(token.begin(), token.end(), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+    });
+    if (simple) {
+        return token;
+    }
     std::size_t first = 0;
     while (first < token.size() && std::isspace(static_cast<unsigned char>(token[first])) != 0) {
         ++first;
@@ -45,12 +54,11 @@ std::string keyword_value(const style::ComputedStyle& style, const char* propert
     while (last > first && std::isspace(static_cast<unsigned char>(token[last - 1])) != 0) {
         --last;
     }
-    token = token.substr(first, last - first);
-    std::transform(token.begin(), token.end(), token.begin(),
+    storage.assign(token.substr(first, last - first));
+    std::transform(storage.begin(), storage.end(), storage.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return token;
+    return storage;
 }
-
 } // namespace
 
 // `start`/`end` are logical keywords: the inline start is the right edge under RTL, so the same
@@ -58,7 +66,8 @@ std::string keyword_value(const style::ComputedStyle& style, const char* propert
 // physical; an unknown value (including the unimplemented `justify`) falls back to the logical
 // start, as before.
 PaintTextAlign computed_text_align(const style::ComputedStyle& style) {
-    const std::string token = keyword_value(style, "text-align");
+    std::string storage;
+    const std::string_view token = keyword_view(style, "text-align", storage);
     if (token == "center") {
         return PaintTextAlign::Center;
     }
@@ -68,13 +77,15 @@ PaintTextAlign computed_text_align(const style::ComputedStyle& style) {
     if (token == "left") {
         return PaintTextAlign::Start;
     }
-    const bool rtl = keyword_value(style, "direction") == "rtl";
+    std::string rtl_storage;
+    const bool rtl = keyword_view(style, "direction", rtl_storage) == "rtl";
     const bool physical_end = (token == "end") != rtl;
     return physical_end ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 
 std::optional<PaintTextAlign> computed_text_align_last(const style::ComputedStyle& style) {
-    const std::string token = keyword_value(style, "text-align-last");
+    std::string storage;
+    const std::string_view token = keyword_view(style, "text-align-last", storage);
     if (token.empty() || token == "auto") {
         return std::nullopt;
     }
@@ -89,7 +100,8 @@ std::optional<PaintTextAlign> computed_text_align_last(const style::ComputedStyl
     if (token == "left") {
         return PaintTextAlign::Start;
     }
-    const bool rtl = keyword_value(style, "direction") == "rtl";
+    std::string rtl_storage;
+    const bool rtl = keyword_view(style, "direction", rtl_storage) == "rtl";
     return (token == "end") != rtl ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 

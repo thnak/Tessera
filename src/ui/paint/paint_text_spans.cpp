@@ -172,10 +172,16 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
             run.background = *fill;
             run.background.a *= opacity;
         }
-        // The em-relative shift is taken against the paragraph's size, not the span's own.
-        const std::string shift_value = span_style.value_text(style::PropertyId::VerticalAlign);
-        if (!shift_value.empty()) {
-            run.shift = style::vertical_align_shift(shift_value, base_style.font_size);
+        // The em-relative shift is taken against the paragraph's size, not the span's own. Typed
+        // values resolve without allocating derived text (ADR-085 slice 7); raw holes fall back.
+        if (const auto typed_shift =
+                style::vertical_align_shift_typed(span_style, base_style.font_size)) {
+            run.shift = *typed_shift;
+        } else {
+            const std::string shift_value = span_style.value_text(style::PropertyId::VerticalAlign);
+            if (!shift_value.empty()) {
+                run.shift = style::vertical_align_shift(shift_value, base_style.font_size);
+            }
         }
     }
 

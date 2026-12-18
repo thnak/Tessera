@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 
 #include <algorithm>
@@ -156,6 +157,43 @@ float vertical_align_shift(std::string_view value, float font_size) {
         return kSuperShiftEm * font_size;
     }
     return parse_signed_length(token, font_size).value_or(0.0f);
+}
+
+std::optional<float> vertical_align_shift_typed(const ComputedStyle& style, float font_size) {
+    const auto typed = style.effective_typed(PropertyId::VerticalAlign);
+    if (!typed) {
+        return std::nullopt;
+    }
+    if (typed->tag == ValueTag::Keyword || typed->tag == ValueTag::InlineKeyword) {
+        const std::string_view keyword = style.typed_keyword(PropertyId::VerticalAlign);
+        if (keyword == "sub") {
+            return -kSubShiftEm * font_size;
+        }
+        if (keyword == "super") {
+            return kSuperShiftEm * font_size;
+        }
+        if (keyword == "baseline" || keyword == "top" || keyword == "middle" ||
+            keyword == "bottom") {
+            return 0.0f;
+        }
+        return std::nullopt;
+    }
+    if (typed->tag == ValueTag::Length) {
+        const float number = typed->as_float();
+        switch (typed->unit) {
+        case Unit::Px:
+            return number;
+        case Unit::Em:
+        case Unit::Rem:
+            return number * font_size;
+        default:
+            return std::nullopt;
+        }
+    }
+    if (typed->tag == ValueTag::Number && typed->as_float() == 0.0f) {
+        return 0.0f;
+    }
+    return std::nullopt;
 }
 
 } // namespace tessera::ui::style

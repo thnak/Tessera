@@ -2,6 +2,7 @@
 
 #include "paint_properties.hpp"
 #include "paint_text_rules.hpp"
+#include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 
 #include <algorithm>
@@ -21,10 +22,20 @@ constexpr float kUnderlineDescentFraction = 0.4f;
 constexpr float kStrikeHeightEm = 0.3f;
 
 bool is_current_color(std::string_view value) {
-    std::string lowered(value);
-    std::transform(lowered.begin(), lowered.end(), lowered.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return lowered.find("currentcolor") != std::string::npos;
+    constexpr std::string_view kWord = "currentcolor";
+    if (value.size() < kWord.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i + kWord.size() <= value.size(); ++i) {
+        bool same = true;
+        for (std::size_t j = 0; j < kWord.size() && same; ++j) {
+            same = tessera::detail::ascii_lower(value[i + j]) == kWord[j];
+        }
+        if (same) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace

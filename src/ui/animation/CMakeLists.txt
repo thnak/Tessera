@@ -7,9 +7,12 @@ add_library(tessera_animation STATIC
     easing_linear.cpp
     keyframe_text.cpp
     keyframes.cpp
+    keyframes_paint.cpp
     gradient_interpolation.cpp
     layer_geometry_interpolation.cpp
     motion_path.cpp
+    paint_typed.cpp
+    paint_format.cpp
     property_dirty.cpp
     runtime.cpp
     runtime_names.cpp

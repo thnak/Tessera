@@ -4,9 +4,11 @@
 
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/background_layers.hpp"
+#include "tessera/ui/style/clip_path_values.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/layer_geometry.hpp"
+#include "tessera/ui/style/mask_layers.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/transform.hpp"
 #include "tessera/ui/style/typed_value.hpp"
@@ -36,11 +38,15 @@ struct BoxShadowValue {
     ColorRgba color{};
     bool current_color = false;
     bool inset = false;
+
+    [[nodiscard]] bool operator==(const BoxShadowValue&) const = default;
 };
 
 struct BoxShadowListValue {
     std::array<BoxShadowValue, kMaxTypedBoxShadows> items{};
     std::size_t count = 0;
+
+    [[nodiscard]] bool operator==(const BoxShadowListValue&) const = default;
 };
 
 struct TextShadowValue {
@@ -49,11 +55,15 @@ struct TextShadowValue {
     float blur = 0.0f;
     ColorRgba color{};
     bool current_color = false;
+
+    [[nodiscard]] bool operator==(const TextShadowValue&) const = default;
 };
 
 struct TextShadowListValue {
     std::array<TextShadowValue, kMaxTypedTextShadows> items{};
     std::size_t count = 0;
+
+    [[nodiscard]] bool operator==(const TextShadowListValue&) const = default;
 };
 
 // `border-spacing`: one length for both axes or horizontal then vertical (ADR-085 slice 7f). The
@@ -91,13 +101,24 @@ enum class AggregateKind : std::uint8_t {
     // `border-spacing` and `scrollbar-color` (ADR-085 slice 7f), appended for the same reason.
     BorderSpacing,
     ScrollbarColor,
+    // `clip-path` and the mask-only layer lists (ADR-085 slice 7 remainder), appended for the
+    // same reason. Mask size/position/repeat share the background kinds (same value model).
+    ClipPath,
+    MaskMode,
+    MaskOrigin,
+    MaskClip,
+    MaskComposite,
+    // `object-position` (ADR-085 slice 7 remainder): one `<position>`, stored as the shared
+    // layer-position model (fraction + px per axis).
+    ObjectPosition,
 };
 
 using AggregateValue =
     std::variant<std::monostate, BackgroundLayerList, BoxShadowListValue, TextShadowListValue,
                  Filter, BackdropFilter, TransformValue, TransformOriginValue, TranslateValue,
                  RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList,
-                 BorderSpacingValue, ScrollbarColorValue>;
+                 BorderSpacingValue, ScrollbarColorValue, ClipPathValue, LayerValueList<MaskMode>,
+                 LayerValueList<MaskBox>, LayerValueList<MaskComposite>>;
 
 // The aggregate family of a registered longhand, or `None` when the property is scalar/string.
 [[nodiscard]] AggregateKind aggregate_kind_for(PropertyId property) noexcept;

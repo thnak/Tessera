@@ -230,6 +230,14 @@ static std::optional<float> parse_uniform_radius(const style::ComputedStyle& sty
 }
 
 static bool declares_shadow(const style::ComputedStyle& style, style::PropertyId id) {
+    if (const auto* overlay = style.paint_overlay()) {
+        if (id == style::PropertyId::BoxShadow && overlay->box_shadow) {
+            return overlay->box_shadow->count != 0;
+        }
+        if (id == style::PropertyId::TextShadow && overlay->text_shadow) {
+            return overlay->text_shadow->count != 0;
+        }
+    }
     if (const auto typed = style.effective_typed(id)) {
         if (typed->tag == style::ValueTag::Ref || typed->tag == style::ValueTag::InlineRef) {
             return true;
@@ -318,10 +326,15 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.has_z_index = source.contains("z-index");
             parsed.has_transform = source.contains("transform") || source.contains("translate") ||
                                    source.contains("rotate") || source.contains("scale");
-            parsed.has_filter = source.contains("filter");
+            const style::SampledPaintValues* const overlay = source.paint_overlay();
+            parsed.has_filter =
+                source.contains("filter") || (overlay != nullptr && overlay->filter.has_value());
             parsed.has_backdrop_filter =
-                source.contains("backdrop-filter") || source.contains("-webkit-backdrop-filter");
-            parsed.has_background_image = source.contains("background-image");
+                source.contains("backdrop-filter") || source.contains("-webkit-backdrop-filter") ||
+                (overlay != nullptr && overlay->backdrop_filter.has_value());
+            parsed.has_background_image =
+                source.contains("background-image") ||
+                (overlay != nullptr && overlay->background_image.has_value());
             parsed.mask_image = declared_mask_image(source);
             // `has_mask_image` stays false until the paint pass resolves it through the layer
             // cache (paint_gradient.cpp); the cache miss parses once and stores the verdict
@@ -341,7 +354,8 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.border_collapse =
                 keyword_text(source, style::PropertyId::BorderCollapse) == "collapse";
             parsed.has_outline = source.contains("outline-style");
-            parsed.has_clip_path = source.contains("clip-path");
+            parsed.has_clip_path = source.contains("clip-path") ||
+                                   (overlay != nullptr && overlay->clip_path.has_value());
             return parsed;
         });
 }

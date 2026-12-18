@@ -7,10 +7,12 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -38,29 +40,13 @@ struct PaintSample {
     std::optional<style::ColorRgba> background_color;
     // Border colors in paint order: top, right, bottom, left.
     std::array<std::optional<style::ColorRgba>, 4> border_colors;
-    // The `box-shadow` value verbatim (issue #1731): a shadow list is paint-only state whose
-    // interpolator already ran at sample time, so the tick pair blends the two strings with the
-    // animation shadow interpolator rather than re-parsing here. Carried as text because the
-    // paint pass owns the shadow grammar (lengths, `currentColor`, layer caps).
-    std::optional<std::string> box_shadow;
-    // The remaining paint-only verbatim values (issue #1738): each is paint state the paint pass
-    // parses itself - `text-shadow` and `clip-path` and `background-image` blend with their
-    // animation interpolators between ticks, exactly like `box-shadow` above, while `filter`,
-    // `backdrop-filter` and `mask-image` have no interpolator and hold the current tick. A `none`
-    // value is a real sample (it clears the authoritative style's value); a malformed one parses
-    // to nothing at paint, exactly like a bad declaration.
-    std::optional<std::string> text_shadow;
-    std::optional<std::string> clip_path;
-    std::optional<std::string> background_image;
-    std::optional<std::string> filter;
-    std::optional<std::string> backdrop_filter;
-    std::optional<std::string> mask_image;
-    // Background layer geometry (issue #1883 slice 5), carried verbatim like `background-image`
-    // above: `background-size` and `background-position` blend as length lists, while
-    // `background-repeat` holds the current tick (CSS discrete).
-    std::optional<std::string> background_size;
-    std::optional<std::string> background_position;
-    std::optional<std::string> background_repeat;
+    // The paint-only aggregate values (ADR-085 slice 7): shadows, clip-path, background layers and
+    // geometry, filters and mask-image, held typed so the paint overlay applies them without
+    // re-parsing. Shared with the animation sample that produced them; null when none was sampled.
+    // `raw_paint` is the text fallback for a genuinely untyped hole (`var()`, relative unit,
+    // `calc()`) and stays null on typed steady frames.
+    std::shared_ptr<const style::SampledPaintValues> paint;
+    std::shared_ptr<const style::SampledRawPaintValues> raw_paint;
 };
 
 // A sorted flat map of node id -> sample. std::map allocated a node per entry every tick (and a
@@ -157,9 +143,12 @@ private:
 // carried verbatim (the sampler already interpolated the blendable ones; the paint pass parses
 // them). Layout-feeding and text properties are never captured: a `width` or `font-size` animation
 // stays discrete per tick (its owner resolves it through style/layout, not through this sample).
-void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
-                          const std::vector<style::Declaration>& declarations,
-                          const style::TransformValue* sampled_transform = nullptr);
+void capture_paint_sample(
+    PaintSamples& samples, const Node& scene_node,
+    const std::vector<style::Declaration>& declarations,
+    const style::TransformValue* sampled_transform = nullptr,
+    const std::shared_ptr<const style::SampledPaintValues>& sampled_paint = {},
+    const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw = {});
 
 // Blends two consecutive tick samples for a render that is `alpha` of the way from `previous` to
 // `current` (alpha is expected in [0, 1]; anything else is clamped). The result has exactly the

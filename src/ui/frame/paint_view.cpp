@@ -45,41 +45,45 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
                             style::inline_color_value(*sample.border_colors[index]));
         }
     }
-    if (sample.box_shadow) {
-        // `set` drops the style's derived values (the paint parse and the shadow list), so paint
-        // re-parses this value instead of serving the authoritative style's cached shadow: a
-        // `none` sample clears a static shadow the same way.
-        style.set("box-shadow", *sample.box_shadow);
+    if (sample.raw_paint) {
+        const style::SampledRawPaintValues& raw = *sample.raw_paint;
+        // Raw fallback values (relative-unit/calc() holes) still parse from text; the typed
+        // values below ride the overlay and never parse on steady frames.
+        if (raw.box_shadow) {
+            style.set("box-shadow", *raw.box_shadow);
+        }
+        if (raw.text_shadow) {
+            style.set("text-shadow", *raw.text_shadow);
+        }
+        if (raw.clip_path) {
+            style.set("clip-path", *raw.clip_path);
+        }
+        if (raw.background_image) {
+            style.set("background-image", *raw.background_image);
+        }
+        if (raw.background_size) {
+            style.set("background-size", *raw.background_size);
+        }
+        if (raw.background_position) {
+            style.set("background-position", *raw.background_position);
+        }
+        if (raw.background_repeat) {
+            style.set("background-repeat", *raw.background_repeat);
+        }
+        if (raw.filter) {
+            style.set("filter", *raw.filter);
+        }
+        if (raw.backdrop_filter) {
+            style.set("backdrop-filter", *raw.backdrop_filter);
+        }
+        if (raw.mask_image) {
+            style.set("mask-image", *raw.mask_image);
+        }
     }
-    // The extended verbatim properties (issue #1738) ride the same `set`: it invalidates the paint
-    // parse, so paint re-reads the sampled text (and the derived has_* flags) instead of the
-    // authoritative style's cached verdicts.
-    if (sample.text_shadow) {
-        style.set("text-shadow", *sample.text_shadow);
-    }
-    if (sample.clip_path) {
-        style.set("clip-path", *sample.clip_path);
-    }
-    if (sample.background_image) {
-        style.set("background-image", *sample.background_image);
-    }
-    if (sample.background_size) {
-        style.set("background-size", *sample.background_size);
-    }
-    if (sample.background_position) {
-        style.set("background-position", *sample.background_position);
-    }
-    if (sample.background_repeat) {
-        style.set("background-repeat", *sample.background_repeat);
-    }
-    if (sample.filter) {
-        style.set("filter", *sample.filter);
-    }
-    if (sample.backdrop_filter) {
-        style.set("backdrop-filter", *sample.backdrop_filter);
-    }
-    if (sample.mask_image) {
-        style.set("mask-image", *sample.mask_image);
+    // Paint-only typed values are applied as one derived overlay last: any `set`/`set_typed`
+    // mutation drops the derived block, so the overlay must be attached after every scalar write.
+    if (sample.paint) {
+        style.apply_paint_overlay(sample.paint);
     }
 }
 

@@ -135,6 +135,10 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
     for (const style::ComputedValue& typed : before.typed_delta()) {
         properties.push_back(property_name(typed.id));
     }
+    for (const auto& [property, value] : before.custom_delta()) {
+        (void)value;
+        properties.push_back(property);
+    }
     for (const auto& [property, value] : after.raw_delta()) {
         (void)value;
         if (!property.starts_with("--")) {
@@ -144,15 +148,30 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
     for (const style::ComputedValue& typed : after.typed_delta()) {
         properties.push_back(property_name(typed.id));
     }
+    for (const auto& [property, value] : after.custom_delta()) {
+        (void)value;
+        properties.push_back(property);
+    }
     std::sort(properties.begin(), properties.end());
     properties.erase(std::unique(properties.begin(), properties.end()), properties.end());
     for (const std::string_view property : properties) {
         const style::PropertyId id = style::property_id(property);
+        std::string to;
+        std::string from;
         if (id == style::PropertyId::Count) {
-            continue;
+            if (!property.starts_with("--")) {
+                continue;
+            }
+            if (const style::StyleValue value = after.find(property); value != nullptr) {
+                to.assign(*value);
+            }
+            if (const style::StyleValue value = before.find(property); value != nullptr) {
+                from.assign(*value);
+            }
+        } else {
+            to = after.value_text(id);
+            from = before.value_text(id);
         }
-        const std::string to = after.value_text(id);
-        const std::string from = before.value_text(id);
         if (from.empty() || to.empty() || from == to) {
             continue;
         }

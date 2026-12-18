@@ -98,6 +98,10 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
     if (!parsed_paint_style(style).has_background_image) {
         return nullptr;
     }
+    if (const auto* overlay = style.paint_overlay();
+        overlay != nullptr && overlay->background_image) {
+        return overlay->background_image->empty() ? nullptr : &*overlay->background_image;
+    }
     if (const auto* aggregate = style.aggregate(style::PropertyId::BackgroundImage)) {
         if (const auto* typed = std::get_if<style::BackgroundLayerList>(aggregate)) {
             return typed->empty() ? nullptr : typed;

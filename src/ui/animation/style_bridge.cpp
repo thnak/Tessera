@@ -36,6 +36,17 @@ std::string displayed_value(const AnimationRuntime& runtime, std::uint64_t targe
     return {};
 }
 
+// True when either style's effective value text differs (views, no per-node string copies).
+bool value_changed(const style::ComputedStyle& before, const style::ComputedStyle& after,
+                   style::PropertyId id) {
+    const style::StyleValue lhs = before.find(id);
+    const style::StyleValue rhs = after.find(id);
+    if ((lhs == nullptr) != (rhs == nullptr)) {
+        return true;
+    }
+    return lhs != nullptr && *lhs != *rhs;
+}
+
 // True when the declaration list actually animates something. A zero duration completes on the same
 // tick, so the new computed value already applies and starting an entry would only leave a settled
 // fill behind; CSS gives a zero-duration transition no run either.
@@ -99,9 +110,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                     // the first 200 ms of a 200 ms transition, still short of the end after twice
                     // that) instead of finishing.
                     const style::PropertyId id = style::property_id(spec.property);
-                    const bool changed =
-                        id != style::PropertyId::Count &&
-                        (found->second.style.value_text(id) != current.value_text(id));
+                    const bool changed = id != style::PropertyId::Count &&
+                                         value_changed(found->second.style, current, id);
                     if (!changed) {
                         continue;
                     }

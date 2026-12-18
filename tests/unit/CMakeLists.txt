@@ -1652,6 +1652,10 @@ target_link_libraries(typed_aggregate_tests PRIVATE
 target_compile_features(typed_aggregate_tests PRIVATE cxx_std_23)
 add_test(NAME typed_aggregates COMMAND typed_aggregate_tests)
 
+tessera_add_test_executable(typed_paint_animation_tests TEST typed_paint_animation
+    SOURCES typed_paint_animation_tests.cpp
+    LIBS tessera_frame tessera_runtime)
+
 add_executable(typed_inline_style_tests
     typed_inline_style_tests.cpp)
 target_link_libraries(typed_inline_style_tests PRIVATE

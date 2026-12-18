@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: MIT
 
+#include "animation_paint_values.hpp"
 #include "clip_path_interpolation.hpp"
 #include "gradient_interpolation.hpp"
 #include "layer_geometry_interpolation.hpp"
+#include "paint_sample_detail.hpp"
 #include "shadow_interpolation.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/symbol.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -220,9 +225,7 @@ std::optional<style::ColorRgba> interpolate_color(const std::optional<style::Col
 
 bool is_empty(const PaintSample& sample) {
     if (sample.transform || sample.opacity || sample.color || sample.background_color ||
-        sample.box_shadow || sample.text_shadow || sample.clip_path || sample.background_image ||
-        sample.filter || sample.backdrop_filter || sample.mask_image || sample.background_size ||
-        sample.background_position || sample.background_repeat) {
+        sample.paint || sample.raw_paint) {
         return false;
     }
     for (const auto& border : sample.border_colors) {
@@ -233,16 +236,47 @@ bool is_empty(const PaintSample& sample) {
     return true;
 }
 
+template<typename T, typename Interp>
+void blend_typed_field(std::optional<T>& out, const T* source, const std::optional<T>& target,
+                       float fraction, Interp interp) {
+    if (!target) {
+        return;
+    }
+    if (source != nullptr && !(*source == *target)) {
+        if (const auto mixed = interp(*source, *target, fraction)) {
+            out = *mixed;
+            return;
+        }
+    }
+    out = *target;
+}
+
+std::optional<std::string>
+blend_verbatim(const std::optional<std::string>& from, const std::optional<std::string>& to,
+               bool (*interpolate_into)(std::string&, std::string_view, std::string_view, double),
+               double fraction) {
+    if (!to) {
+        return std::nullopt;
+    }
+    if (from && *from != *to) {
+        std::string mixed;
+        if (interpolate_into(mixed, *from, *to, fraction)) {
+            return mixed;
+        }
+    }
+    return to;
+}
+
 } // namespace
 
 void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                           const std::vector<style::Declaration>& declarations,
-                          const style::TransformValue* sampled_transform) {
+                          const style::TransformValue* sampled_transform,
+                          const std::shared_ptr<const style::SampledPaintValues>& sampled_paint,
+                          const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw) {
     if (declarations.empty()) {
         return;
     }
-    // `transform-origin` may come after `transform` in the same list; resolve the whole tick's
-    // origin first so the matrix does not depend on declaration order.
     style::TransformOriginValue origin_value;
     bool has_origin = false;
     for (const style::Declaration& declaration : declarations) {
@@ -253,8 +287,24 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
     const style::TransformOriginValue* origin = has_origin ? &origin_value : nullptr;
 
     PaintSample captured;
+    style::SampledPaintValues extra_typed;
+    style::SampledRawPaintValues extra_raw;
+    bool have_extra_typed = false;
+    bool have_extra_raw = false;
     for (const style::Declaration& declaration : declarations) {
         const std::string& property = declaration.property;
+        const style::PropertyId id = style::property_id(property);
+        if (paint_sample_detail::paint_only_property(id)) {
+            const bool in_paint = sampled_paint != nullptr &&
+                                  paint_sample_detail::paint_field_present(*sampled_paint, id);
+            const bool in_raw =
+                sampled_raw != nullptr && paint_sample_detail::raw_field_present(*sampled_raw, id);
+            if (!in_paint && !in_raw) {
+                paint_sample_detail::extract_paint_value(declaration, id, extra_typed, extra_raw,
+                                                         have_extra_typed, have_extra_raw);
+            }
+            continue;
+        }
         if (property == "transform") {
             const TransformInput* typed_transform = nullptr;
             TransformInput from_declaration;
@@ -282,33 +332,6 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                 captured.background_color = *color;
             }
-        } else if (property == "box-shadow") {
-            // Paint-only (issue #1731): the reach damages, it never lays out. Carried verbatim -
-            // a `none` value is a real sample (it clears the authoritative shadow), and a
-            // malformed one parses to no shadow at paint, exactly like a bad declaration.
-            captured.box_shadow = declaration.value;
-        } else if (property == "text-shadow" || property == "clip-path" ||
-                   property == "background-image" || property == "background-size" ||
-                   property == "background-position" || property == "background-repeat" ||
-                   property == "filter" || property == "backdrop-filter" ||
-                   property == "mask-image") {
-            // The rest of the paint-only whitelist (issue #1738, #1883 slice 5), carried verbatim
-            // like `box-shadow` above: the paint pass owns each grammar and re-parses the text, a
-            // `none` clears the authoritative value, and a malformed value paints nothing.
-            // `background-size`/`background-position` blend as length lists, while
-            // `filter`/`backdrop-filter`/`mask-image`/`background-repeat` have no interpolator
-            // and hold the current tick.
-            std::optional<std::string>& slot =
-                property == "text-shadow"           ? captured.text_shadow
-                : property == "clip-path"           ? captured.clip_path
-                : property == "background-image"    ? captured.background_image
-                : property == "background-size"     ? captured.background_size
-                : property == "background-position" ? captured.background_position
-                : property == "background-repeat"   ? captured.background_repeat
-                : property == "filter"              ? captured.filter
-                : property == "backdrop-filter"     ? captured.backdrop_filter
-                                                    : captured.mask_image;
-            slot = declaration.value;
         } else {
             for (int index = 0; index < 4; ++index) {
                 if (property == kBorderColorProperties[index]) {
@@ -320,10 +343,12 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             }
         }
     }
-    // Layout- and text-feeding declarations leave no entry, so a width/font animation is provably
-    // invisible to the interpolation view.
+    captured.paint = paint_sample_detail::merge_paint_values(sampled_paint, std::move(extra_typed),
+                                                             have_extra_typed);
+    captured.raw_paint =
+        paint_sample_detail::merge_raw_values(sampled_raw, std::move(extra_raw), have_extra_raw);
     if (!is_empty(captured)) {
-        samples[scene_node.id()] = captured;
+        samples[scene_node.id()] = std::move(captured);
     }
 }
 
@@ -345,8 +370,6 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
             source = &found->second;
         }
         PaintSample blended;
-        // A field the current tick no longer sets is dropped, not held: the caller's style provider
-        // owns the reverted value, and holding the last animated one would override it forever.
         if (source != nullptr && source->transform && target.transform) {
             blended.transform = interpolate_matrix(*source->transform, *target.transform, fraction);
         } else {
@@ -366,59 +389,88 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
                 interpolate_color(source ? source->border_colors[index] : std::nullopt,
                                   target.border_colors[index], fraction);
         }
-        // A shadow list blends with the animation shadow interpolator (the same one that sampled
-        // the two ticks), so a render between ticks shows the shadow midway. A pair it cannot
-        // blend (mixed `inset`, `currentColor`) holds the current tick's value, the discrete
-        // fallback the sampler itself uses - never an empty clear.
-        if (target.box_shadow) {
-            blended.box_shadow = target.box_shadow;
-            if (source != nullptr && source->box_shadow &&
-                *source->box_shadow != *target.box_shadow) {
-                std::string mixed;
-                if (animation::interpolate_box_shadow_into(mixed, *source->box_shadow,
-                                                           *target.box_shadow, fraction)) {
-                    blended.box_shadow = std::move(mixed);
-                }
+        if (target.paint) {
+            const style::SampledPaintValues* src =
+                source != nullptr ? source->paint.get() : nullptr;
+            style::SampledPaintValues out;
+            blend_typed_field(
+                out.box_shadow, src ? (src->box_shadow ? &*src->box_shadow : nullptr) : nullptr,
+                target.paint->box_shadow, fraction,
+                [](const style::BoxShadowListValue& a, const style::BoxShadowListValue& b,
+                   float f) { return animation::interpolate_box_shadow_typed(a, b, f); });
+            blend_typed_field(
+                out.text_shadow, src ? (src->text_shadow ? &*src->text_shadow : nullptr) : nullptr,
+                target.paint->text_shadow, fraction,
+                [](const style::TextShadowListValue& a, const style::TextShadowListValue& b,
+                   float f) { return animation::interpolate_text_shadow_typed(a, b, f); });
+            blend_typed_field(
+                out.clip_path, src ? (src->clip_path ? &*src->clip_path : nullptr) : nullptr,
+                target.paint->clip_path, fraction,
+                [](const style::ClipPathValue& a, const style::ClipPathValue& b, float f) {
+                    return animation::interpolate_clip_path_typed(a, b, f);
+                });
+            blend_typed_field(
+                out.background_image,
+                src ? (src->background_image ? &*src->background_image : nullptr) : nullptr,
+                target.paint->background_image, fraction,
+                [](const style::BackgroundLayerList& a, const style::BackgroundLayerList& b,
+                   float f) { return animation::interpolate_background_image_typed(a, b, f); });
+            blend_typed_field(
+                out.background_size,
+                src ? (src->background_size ? &*src->background_size : nullptr) : nullptr,
+                target.paint->background_size, fraction,
+                [](const style::LayerSizeList& a, const style::LayerSizeList& b, float f) {
+                    return animation::interpolate_background_size_typed(a, b, f);
+                });
+            blend_typed_field(
+                out.background_position,
+                src ? (src->background_position ? &*src->background_position : nullptr) : nullptr,
+                target.paint->background_position, fraction,
+                [](const style::LayerPositionList& a, const style::LayerPositionList& b, float f) {
+                    return animation::interpolate_background_position_typed(a, b, f);
+                });
+            // Discrete or held properties: the current tick owns them.
+            out.background_repeat = target.paint->background_repeat;
+            out.filter = target.paint->filter;
+            out.backdrop_filter = target.paint->backdrop_filter;
+            out.mask_image = target.paint->mask_image;
+            if (!out.empty()) {
+                blended.paint = std::make_shared<const style::SampledPaintValues>(std::move(out));
             }
         }
-        // The extended verbatim properties (issue #1738) follow the same rule: blend through the
-        // property interpolator when the pair blends, hold the current tick when it does not.
-        // `filter`, `backdrop-filter` and `mask-image` have no interpolator, so they always hold
-        // the current tick - the discrete switch the sampler itself would use.
-        const auto blend_verbatim = [&](const std::optional<std::string>& from,
-                                        const std::optional<std::string>& to,
-                                        bool (*interpolate_into)(std::string&, std::string_view,
-                                                                 std::string_view, double)) {
-            if (!to) {
-                return std::optional<std::string>{};
+        if (target.raw_paint) {
+            const style::SampledRawPaintValues* src =
+                source != nullptr ? source->raw_paint.get() : nullptr;
+            style::SampledRawPaintValues out;
+            out.box_shadow =
+                blend_verbatim(src ? src->box_shadow : std::nullopt, target.raw_paint->box_shadow,
+                               animation::interpolate_box_shadow_into, fraction);
+            out.text_shadow =
+                blend_verbatim(src ? src->text_shadow : std::nullopt, target.raw_paint->text_shadow,
+                               animation::interpolate_text_shadow_into, fraction);
+            out.clip_path =
+                blend_verbatim(src ? src->clip_path : std::nullopt, target.raw_paint->clip_path,
+                               animation::interpolate_clip_path_into, fraction);
+            out.background_image = blend_verbatim(src ? src->background_image : std::nullopt,
+                                                  target.raw_paint->background_image,
+                                                  animation::interpolate_gradient_into, fraction);
+            out.background_size = blend_verbatim(
+                src ? src->background_size : std::nullopt, target.raw_paint->background_size,
+                animation::interpolate_layer_length_list_into, fraction);
+            out.background_position =
+                blend_verbatim(src ? src->background_position : std::nullopt,
+                               target.raw_paint->background_position,
+                               animation::interpolate_layer_length_list_into, fraction);
+            out.filter = target.raw_paint->filter;
+            out.backdrop_filter = target.raw_paint->backdrop_filter;
+            out.mask_image = target.raw_paint->mask_image;
+            out.background_repeat = target.raw_paint->background_repeat;
+            if (!out.empty()) {
+                blended.raw_paint =
+                    std::make_shared<const style::SampledRawPaintValues>(std::move(out));
             }
-            if (from && *from != *to) {
-                std::string mixed;
-                if (interpolate_into(mixed, *from, *to, fraction)) {
-                    return std::optional<std::string>{std::move(mixed)};
-                }
-            }
-            return to;
-        };
-        blended.text_shadow =
-            blend_verbatim(source ? source->text_shadow : std::nullopt, target.text_shadow,
-                           animation::interpolate_text_shadow_into);
-        blended.clip_path = blend_verbatim(source ? source->clip_path : std::nullopt,
-                                           target.clip_path, animation::interpolate_clip_path_into);
-        blended.background_image =
-            blend_verbatim(source ? source->background_image : std::nullopt,
-                           target.background_image, animation::interpolate_gradient_into);
-        blended.background_size =
-            blend_verbatim(source ? source->background_size : std::nullopt, target.background_size,
-                           animation::interpolate_layer_length_list_into);
-        blended.background_position = blend_verbatim(
-            source ? source->background_position : std::nullopt, target.background_position,
-            animation::interpolate_layer_length_list_into);
-        blended.filter = target.filter;
-        blended.backdrop_filter = target.backdrop_filter;
-        blended.mask_image = target.mask_image;
-        blended.background_repeat = target.background_repeat;
-        result[node] = blended;
+        }
+        result[node] = std::move(blended);
     }
 }
 

@@ -40,6 +40,8 @@ struct GradientStopValue {
     // owning shape's `StopPositions` marks this stop as a length it is px instead.
     float offset = 0.0f;
     ColorRgba color;
+
+    [[nodiscard]] bool operator==(const GradientStopValue&) const = default;
 };
 
 // Which stops of a shape still wait for the box. Empty (the common case) means every offset is a
@@ -72,6 +74,8 @@ struct LinearGradientValue {
     std::array<GradientStopValue, kMaxGradientStops> stops{};
     StopPositions positions;
     std::size_t stop_count = 0;
+
+    [[nodiscard]] bool operator==(const LinearGradientValue&) const = default;
 };
 
 // `radial-gradient()` shape. `circle` has one radius; `ellipse` (the default) has two.
@@ -92,6 +96,7 @@ enum class RadialSize : std::uint8_t {
 struct RadialPosition {
     float x = 0.5f;
     float y = 0.5f;
+    [[nodiscard]] bool operator==(const RadialPosition&) const = default;
 };
 
 struct RadialGradientValue {
@@ -104,6 +109,8 @@ struct RadialGradientValue {
     std::array<GradientStopValue, kMaxGradientStops> stops{};
     StopPositions positions;
     std::size_t stop_count = 0;
+
+    [[nodiscard]] bool operator==(const RadialGradientValue&) const = default;
 };
 
 // `conic-gradient()` (issue #617). The ramp sweeps clockwise from `from_angle_degrees` around
@@ -117,6 +124,8 @@ struct ConicGradientValue {
     std::array<GradientStopValue, kMaxGradientStops> stops{};
     StopPositions positions;
     std::size_t stop_count = 0;
+
+    [[nodiscard]] bool operator==(const ConicGradientValue&) const = default;
 };
 
 // The tagged union a `background-image` gradient resolves to. `repeating` is carried rather than

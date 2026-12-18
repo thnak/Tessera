@@ -201,7 +201,8 @@ void FramePipeline::sample_zero_time(Node& root) {
             continue;
         }
         capture_paint_sample(current_samples_, *target, sample.declarations,
-                             sample.transform ? &*sample.transform : nullptr);
+                             sample.transform ? &*sample.transform : nullptr, sample.paint,
+                             sample.raw_paint);
         interpolated_valid_ = false;
         if (const auto captured = current_samples_.find(sample.target);
             captured != current_samples_.end() && !previous_samples_.contains(sample.target)) {

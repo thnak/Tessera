@@ -7,10 +7,14 @@
 
 #include "paint_content.hpp"
 #include "paint_image.hpp"
+#include "paint_typed.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/layer_geometry.hpp"
+
+#include <variant>
 
 namespace tessera::ui::paint::detail {
 
@@ -50,7 +54,7 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     // apart. The prop is then the fallback, so an `Image fit="cover"` with no stylesheet rule keeps
     // its cover. `parse_object_fit` maps the keyword; an unparsable declared value keeps the prop.
     draw.fit = payload.fit;
-    if (style.contains("object-fit")) {
+    if (declares_property(style, style::PropertyId::ObjectFit)) {
         if (const auto value = style.keyword_or_raw(style::PropertyId::ObjectFit);
             value != nullptr) {
             if (const std::optional<paint::ImageFit> parsed = parse_object_fit(*value)) {
@@ -58,13 +62,29 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
             }
         }
     }
-    // `object-position` (issue #1311) is read only when declared, like `object-fit`; a value this
-    // grammar does not model (an `em` length) keeps the centred initial.
-    if (const auto value = style.keyword_or_raw(style::PropertyId::ObjectPosition);
-        style.contains("object-position") && value != nullptr) {
-        if (const std::optional<paint::ObjectPosition> parsed =
-                parse_object_position(tessera::detail::lower(tessera::detail::trim(*value)))) {
-            draw.position = *parsed;
+    // `object-position` (issue #1311) is read only when declared, like `object-fit`. The prepared
+    // aggregate carries the typed position (fraction + px per axis, ADR-085 slice 7); a raw
+    // fallback parses only hand-built/unsupported holes.
+    if (declares_property(style, style::PropertyId::ObjectPosition)) {
+        bool parsed = false;
+        if (const auto* aggregate = style.aggregate(style::PropertyId::ObjectPosition)) {
+            if (const auto* list = std::get_if<style::LayerPositionList>(aggregate)) {
+                if (list->count != 0) {
+                    const style::LayerPosition position = list->values[0];
+                    draw.position.x = paint::ObjectPositionAxis{position.x.fraction, position.x.px};
+                    draw.position.y = paint::ObjectPositionAxis{position.y.fraction, position.y.px};
+                    parsed = true;
+                }
+            }
+        }
+        if (!parsed) {
+            if (const auto value = style.keyword_or_raw(style::PropertyId::ObjectPosition);
+                value != nullptr) {
+                if (const std::optional<paint::ObjectPosition> raw = parse_object_position(
+                        tessera::detail::lower(tessera::detail::trim(*value)))) {
+                    draw.position = *raw;
+                }
+            }
         }
     }
     draw.tint = *tint;

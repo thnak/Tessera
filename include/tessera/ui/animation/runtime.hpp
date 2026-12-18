@@ -116,6 +116,8 @@ struct AnimationEntry {
     // The sampled `transform` aggregate (interpolated in typed form) retained beside the cached
     // declarations so a frozen/settled re-emission and paint capture need no text re-parse.
     std::optional<style::TransformValue> cached_transform;
+    std::shared_ptr<const style::SampledPaintValues> cached_paint;
+    std::shared_ptr<const style::SampledRawPaintValues> cached_raw_paint;
     bool cache_valid = false;
     // True only when the cache was stored by a settled (fills-loop) emission. A fill that just
     // finished this tick carries an ACTIVE-run cache (its elapsed was clamped to the end after
@@ -152,6 +154,11 @@ struct AnimationSample {
     // The interpolated typed `transform` list, when this sample animates `transform` (ADR-085
     // slice 7f). Paint capture resolves the matrix from it without parsing the declaration text.
     std::optional<style::TransformValue> transform;
+    // The typed paint-only aggregate values of this sample (ADR-085 slice 7): shadows, clip-path,
+    // background layers/geometry, filters and mask-image. Shared with the paint sample (no copy);
+    // null when the sample has none. `raw_paint` holds the text fallback for untyped holes.
+    std::shared_ptr<const style::SampledPaintValues> paint;
+    std::shared_ptr<const style::SampledRawPaintValues> raw_paint;
     // True for a value the runtime already reported and that cannot have changed since: a
     // fill-forwards sample whose elapsed time is pinned, or a scroll-driven sample at a settled
     // offset (issue #1721 slice 2). The sample is still delivered, because style overlays are

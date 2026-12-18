@@ -65,7 +65,7 @@ std::optional<InsideMarker> inside_marker(const Node& text, StyleProvider& style
     const auto position = marker.item_style.keyword_or_raw(style::PropertyId::ListStylePosition);
     const auto type_value = marker.item_style.keyword_or_raw(style::PropertyId::ListStyleType);
     if (position == nullptr || type_value == nullptr ||
-        tessera::detail::lower(tessera::detail::trim(*position)) != "inside") {
+        !tessera::detail::equals_lower(tessera::detail::trim(*position), "inside")) {
         return std::nullopt;
     }
     const std::optional<style::ListStyleType> type = style::parse_list_style_type(*type_value);

@@ -24,6 +24,7 @@ add_library(tessera_style STATIC
     inline_style_setters.cpp
     aggregate_table.cpp
     aggregate_values.cpp
+    clip_path_values.cpp
     shadow_values.cpp
     transform_value.cpp
     transform_eval.cpp

@@ -1,20 +1,26 @@
 // SPDX-License-Identifier: MIT
 
+#include "animation_paint_values.hpp"
+#include "clip_path_interpolation.hpp"
 #include "keyframe_text.hpp"
+#include "keyframes_paint.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/property_registration.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/symbol.hpp"
 #include "transform_typed.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -172,12 +178,16 @@ void assign_transform_from_declarations(std::optional<style::TransformValue>* ou
 
 void sample_at_into(std::vector<style::Declaration>& result, const style::KeyframeBlock& keyframes,
                     double progress, const std::vector<style::PropertyRegistration>* registrations,
-                    std::optional<style::TransformValue>* out_transform) {
+                    std::optional<style::TransformValue>* out_transform,
+                    std::shared_ptr<const style::SampledPaintValues>* out_paint,
+                    std::shared_ptr<const style::SampledRawPaintValues>* out_raw) {
     if (out_transform != nullptr) {
         out_transform->reset();
     }
+    keyframes_paint::PaintState paint_state;
     if (keyframes.steps.empty()) {
         result.resize(0);
+        keyframes_paint::publish_paint(std::move(paint_state), out_paint, out_raw);
         return;
     }
 
@@ -190,11 +200,15 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
     if (upper == 0) {
         result = keyframes.steps.front().declarations;
         assign_transform_from_declarations(out_transform, result);
+        keyframes_paint::populate_all_paint(paint_state, result);
+        keyframes_paint::publish_paint(std::move(paint_state), out_paint, out_raw);
         return;
     }
     if (upper >= keyframes.steps.size()) {
         result = keyframes.steps.back().declarations;
         assign_transform_from_declarations(out_transform, result);
+        keyframes_paint::populate_all_paint(paint_state, result);
+        keyframes_paint::publish_paint(std::move(paint_state), out_paint, out_raw);
         return;
     }
 
@@ -243,9 +257,18 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
             if (declaration.property == "transform") {
                 assign_transform(out_transform, declaration);
             }
+            (void)keyframes_paint::populate_endpoint_paint(paint_state, declaration);
             continue;
         }
         const std::string& property = declaration.property;
+        {
+            const style::PropertyId paint_id = style::property_id(property);
+            if (paint_id != style::PropertyId::Count &&
+                keyframes_paint::blend_typed_paint(paint_state, paint_id, declaration, target, t,
+                                                   sampled)) {
+                continue;
+            }
+        }
         if (property == "transform") {
             const auto from_view = typed_transform_view(declaration);
             const auto to_view = typed_transform_view(*target);
@@ -300,8 +323,50 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                 continue;
             }
         }
+        // Typed scalar interpolation (lengths/percentages/times/angles/numbers): the sampler
+        // blends the parsed records directly and writes the canonical CSS text, never re-parsing
+        // the endpoint strings on steady frames. Mismatched units/tags fall through to the text
+        // fallback, where the typed slot is cleared so the overlay never carries a stale endpoint.
+        {
+            const style::ComputedValue& lhs = declaration.typed;
+            const style::ComputedValue& rhs = target->typed;
+            const bool same_scalar =
+                lhs.tag == rhs.tag &&
+                (lhs.tag == style::ValueTag::Length ? lhs.unit == rhs.unit
+                 : lhs.tag == style::ValueTag::Time ? lhs.unit == rhs.unit
+                                                    : lhs.tag != style::ValueTag::None);
+            if (same_scalar &&
+                (lhs.tag == style::ValueTag::Length || lhs.tag == style::ValueTag::Percent ||
+                 lhs.tag == style::ValueTag::Time || lhs.tag == style::ValueTag::Angle ||
+                 lhs.tag == style::ValueTag::Number)) {
+                const float value =
+                    round_text_number(static_cast<double>(lhs.as_float()) +
+                                      (static_cast<double>(rhs.as_float()) - lhs.as_float()) * t);
+                style::ComputedValue blended = lhs;
+                blended.payload = std::bit_cast<std::uint32_t>(value);
+                format_keyframe_number_into(sampled.value, value);
+                if (lhs.tag == style::ValueTag::Length) {
+                    sampled.value += style::unit_suffix(lhs.unit);
+                } else if (lhs.tag == style::ValueTag::Percent) {
+                    sampled.value += '%';
+                } else if (lhs.tag == style::ValueTag::Time) {
+                    sampled.value += lhs.unit == style::Unit::Millis ? "ms" : "s";
+                } else if (lhs.tag == style::ValueTag::Angle) {
+                    sampled.value += "deg";
+                }
+                sampled.typed = blended;
+                continue;
+            }
+        }
         interpolate_keyframe_value_into(sampled.value, property, declaration.value, target->value,
                                         t, find_keyframe_registration(registrations, property));
+        sampled.typed = style::ComputedValue{};
+        {
+            const style::PropertyId paint_id = style::property_id(property);
+            if (keyframes_paint::paint_only_property(paint_id)) {
+                keyframes_paint::store_raw_paint(paint_state, paint_id, sampled.value);
+            }
+        }
     }
     for (const style::Declaration& declaration : to.declarations) {
         if (last_of(to.declarations, declaration.property) == &declaration &&
@@ -310,6 +375,7 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
             if (declaration.property == "transform") {
                 assign_transform(out_transform, declaration);
             }
+            (void)keyframes_paint::populate_endpoint_paint(paint_state, declaration);
         }
     }
     // Sort only the written prefix, then shrink the logical size. The tail slots at or past
@@ -321,6 +387,7 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                   return l.property < r.property;
               });
     result.resize(written);
+    keyframes_paint::publish_paint(std::move(paint_state), out_paint, out_raw);
 }
 
 } // namespace
@@ -329,9 +396,17 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
                            const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
                            double elapsed_seconds,
                            const std::vector<style::PropertyRegistration>* registrations,
-                           std::optional<style::TransformValue>* out_transform) {
+                           std::optional<style::TransformValue>* out_transform,
+                           std::shared_ptr<const style::SampledPaintValues>* out_paint,
+                           std::shared_ptr<const style::SampledRawPaintValues>* out_raw) {
     if (out_transform != nullptr) {
         out_transform->reset();
+    }
+    if (out_paint != nullptr) {
+        out_paint->reset();
+    }
+    if (out_raw != nullptr) {
+        out_raw->reset();
     }
     // No `out.clear()` here: clearing destroys the retained declarations (and their string
     // buffers), which is exactly the re-allocation this form exists to avoid. Every path below
@@ -353,7 +428,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
             return;
         }
         sample_at_into(out, keyframes, eased_progress(timing, 0.0, 0.0), registrations,
-                       out_transform);
+                       out_transform, out_paint, out_raw);
         return;
     }
 
@@ -361,7 +436,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
     if (timing.duration <= 0.0) {
         if (fill_forwards) {
             sample_at_into(out, keyframes, eased_progress(timing, 1.0, 0.0), registrations,
-                           out_transform);
+                           out_transform, out_paint, out_raw);
         } else {
             out.resize(0);
         }
@@ -379,7 +454,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
         const double iteration = exact ? std::max(0.0, whole - 1.0) : whole;
         const double local = exact ? 1.0 : timing.iterations - whole;
         sample_at_into(out, keyframes, eased_progress(timing, local, iteration), registrations,
-                       out_transform);
+                       out_transform, out_paint, out_raw);
         return;
     }
 
@@ -387,7 +462,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
     const double iteration = std::floor(iteration_position);
     const double local = iteration_position - iteration;
     sample_at_into(out, keyframes, eased_progress(timing, local, iteration), registrations,
-                   out_transform);
+                   out_transform, out_paint, out_raw);
 }
 
 std::vector<style::Declaration>

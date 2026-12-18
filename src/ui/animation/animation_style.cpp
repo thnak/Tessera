@@ -20,6 +20,26 @@ std::string value(const style::ComputedStyle& style, const char* property) {
     return id == style::PropertyId::Count ? std::string{} : style.value_text(id);
 }
 
+// True when the style's own delta declares `id`, even with an empty value (an explicit
+// `animation-name: ""` still shadows the shorthand). Registry defaults live outside the delta.
+bool declared(const style::ComputedStyle& style, style::PropertyId id) {
+    if (id == style::PropertyId::Count) {
+        return false;
+    }
+    const std::string_view name = style::property_name(id);
+    for (const auto& entry : style.raw_delta()) {
+        if (entry.first == name) {
+            return true;
+        }
+    }
+    for (const style::ComputedValue& entry : style.typed_delta()) {
+        if (entry.id == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 AnimationParseResult parse_style_animations(const style::ComputedStyle& style) {
@@ -35,7 +55,7 @@ namespace {
 AnimationParseResult parse_animations_uncached(const style::ComputedStyle& style) {
     AnimationParseResult result;
     const std::string names = value(style, "animation-name");
-    if (!names.empty()) {
+    if (!names.empty() || declared(style, style::PropertyId::AnimationName)) {
         result = parse_animation_longhands(
             names, value(style, "animation-duration"), value(style, "animation-timing-function"),
             value(style, "animation-delay"), value(style, "animation-iteration-count"),
@@ -75,7 +95,7 @@ TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& sty
     // authoritative.
     TransitionParseResult result;
     const std::string properties = value(style, "transition-property");
-    if (!properties.empty()) {
+    if (!properties.empty() || declared(style, style::PropertyId::TransitionProperty)) {
         result = parse_transition_longhands(properties, value(style, "transition-duration"),
                                             value(style, "transition-delay"),
                                             value(style, "transition-timing-function"));

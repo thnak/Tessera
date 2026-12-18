@@ -13,6 +13,12 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
     if (!parsed_paint_style(style).has_backdrop_filter) {
         return std::nullopt;
     }
+    if (const auto* overlay = style.paint_overlay();
+        overlay != nullptr && overlay->backdrop_filter.has_value()) {
+        return overlay->backdrop_filter->none()
+                   ? std::nullopt
+                   : std::optional<style::BackdropFilter>{*overlay->backdrop_filter};
+    }
     const auto read = [&style](style::PropertyId id) -> std::optional<style::BackdropFilter> {
         if (const auto* aggregate = style.aggregate(id)) {
             if (const auto* typed = std::get_if<style::BackdropFilter>(aggregate)) {
@@ -43,6 +49,11 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
 std::optional<style::Filter> filter_value(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).has_filter) {
         return std::nullopt;
+    }
+    if (const auto* overlay = style.paint_overlay();
+        overlay != nullptr && overlay->filter.has_value()) {
+        return overlay->filter->none() ? std::nullopt
+                                       : std::optional<style::Filter>{*overlay->filter};
     }
     if (const auto* aggregate = style.aggregate(style::PropertyId::Filter)) {
         if (const auto* typed = std::get_if<style::Filter>(aggregate)) {

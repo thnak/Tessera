@@ -301,9 +301,14 @@ bool interpolation_overlay_geometry_reaches_paint() {
     StubStyles styles;
     styles.set(2, styled({{"background-image", kVertical}}));
     PaintSamples samples;
-    samples[2].background_size = "100% 66px";
-    samples[2].background_position = "bottom";
-    samples[2].background_repeat = "no-repeat";
+    {
+        auto overlaid = tessera::ui::style::SampledPaintValues{};
+        overlaid.background_size = tessera::ui::style::parse_layer_size_list("100% 66px");
+        overlaid.background_position = tessera::ui::style::parse_layer_position_list("bottom");
+        overlaid.background_repeat = tessera::ui::style::parse_layer_repeat_list("no-repeat");
+        samples[2].paint =
+            std::make_shared<const tessera::ui::style::SampledPaintValues>(std::move(overlaid));
+    }
     const InterpolationPaintView view(&samples);
     PaintContext context;
     context.view = &view;

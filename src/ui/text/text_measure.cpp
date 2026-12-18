@@ -296,8 +296,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
         !thickness.empty()) {
         result.decoration_thickness = style::text_decoration_thickness(thickness, result.font_size);
     }
-    if (const std::string align = computed.value_text(style::PropertyId::VerticalAlign);
-        !align.empty()) {
+    if (const auto typed = style::vertical_align_shift_typed(computed, result.font_size)) {
+        result.baseline_shift = *typed;
+    } else if (const std::string align = computed.value_text(style::PropertyId::VerticalAlign);
+               !align.empty()) {
         result.baseline_shift = style::vertical_align_shift(align, result.font_size);
     }
     return result;

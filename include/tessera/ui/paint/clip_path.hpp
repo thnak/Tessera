@@ -4,6 +4,7 @@
 
 #include "tessera/rendering/gpu/clip_records.hpp"
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/style/clip_path_values.hpp"
 
 #include <cstdint>
 #include <string_view>
@@ -74,8 +75,14 @@ struct ClipPathParse {
     bool invalid = false;
 };
 
+// Resolves a typed basic shape against `box`, the reference box in target pixels.
+[[nodiscard]] ClipShape resolve_clip_path_value(const style::ClipPathValue& value,
+                                                const rendering::rhi::Rect& box, bool& unsupported);
+
 // Parses a `clip-path` value against `box`, the reference box in target pixels. `value` is the
-// computed string, so a `var()` or a `calc()` has already been resolved by the cascade.
+// computed string, so a `var()` or a `calc()` has already been resolved by the cascade. Thin
+// adapter over the one typed parser (`parse_clip_path_value`), kept for the raw/hole fallback and
+// the tests that exercise the grammar directly.
 [[nodiscard]] ClipPathParse parse_clip_path(std::string_view value,
                                             const rendering::rhi::Rect& box);
 

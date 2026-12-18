@@ -7,6 +7,7 @@
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registration.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 #include "tessera/ui/style/style_environment.hpp"
@@ -151,8 +152,8 @@ public:
     // happen together, after any `set` the caller has already made; a name in both is not a
     // supported mix.
     void erase_all(std::vector<std::string> properties);
-    // The effective value: the entry this style holds itself, else the registry default it was
-    // computed against. A pointer stays valid while any holder of the style lives.
+    // The effective value: this style's entry else the registry default, valid while a holder
+    // lives.
     [[nodiscard]] StyleValue find(std::string_view property) const;
     // The same read by a registered property's id (ADR-085): no name normalisation and, for a style
     // computed against the registry's defaults, the default is one array read instead of a hash of
@@ -163,8 +164,7 @@ public:
     [[nodiscard]] std::optional<ComputedValue> find_typed(PropertyId property) const;
     // The typed entries this style holds itself, sorted by `PropertyId` (ADR-085 slice 2).
     [[nodiscard]] std::span<const ComputedValue> typed_delta() const noexcept;
-    // The raw text delta: only values with no typed form (holes, open-ended lists/keywords). Sorted
-    // by name; the typed delta's text is derived on demand and never stored (slice 7e).
+    // Raw text delta for untyped holes/open lists; the typed delta's text is derived on demand.
     [[nodiscard]] const std::vector<std::pair<std::string, std::string>>& raw_delta() const;
     // Typed readers for migrated consumers (ADR-085 slice 4); raw/unsettled values stay null/empty.
     [[nodiscard]] std::optional<ColorRgba> typed_color(PropertyId property) const noexcept;
@@ -173,17 +173,18 @@ public:
     [[nodiscard]] std::optional<ComputedValue> effective_typed(PropertyId property) const noexcept;
     // Parsed aggregate when the typed delta/initial carries a Ref (ADR-085 slice 5); else null.
     [[nodiscard]] const AggregateValue* aggregate(PropertyId property) const noexcept;
-    // The aggregate table's canonical text for a Ref/InlineRef delta entry, without building the
-    // full derived text view (ADR-085 slice 7e); null when the property has no aggregate entry.
+    // Aggregate table text for a Ref/InlineRef entry, without the derived view (ADR-085 slice 7e).
     [[nodiscard]] std::optional<std::string_view>
     aggregate_text(PropertyId property) const noexcept;
-    // Keyword text for a keyword property (typed keyword or raw/default text), else null: reads a
-    // frame-path keyword without building the derived text delta (ADR-085 slice 7e).
+    // Keyword text (typed or raw/default), read without the derived text delta (ADR-085 slice 7e).
     [[nodiscard]] StyleValue keyword_or_raw(PropertyId property) const noexcept;
     // Canonical CSS text of one property's effective value, without building the full text delta.
     [[nodiscard]] std::string value_text(PropertyId property) const;
     // Keeps the typed tables alive with the storage; inherited entries carry parent tables.
     void attach_typed_tables(std::shared_ptr<const TypedTables> tables);
+    // Per-paint typed overlay (ADR-085 slice 7): held in derived, read first, never inherited.
+    void apply_paint_overlay(std::shared_ptr<const SampledPaintValues> values);
+    [[nodiscard]] const SampledPaintValues* paint_overlay() const noexcept;
     [[nodiscard]] const std::shared_ptr<const TypedTables>& typed_tables_ptr() const noexcept;
     [[nodiscard]] bool contains(std::string_view property) const;
     // The entries this style holds *itself*, sorted by property name (byte order): a delta over the

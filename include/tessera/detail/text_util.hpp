@@ -73,6 +73,19 @@ inline constexpr std::string_view kCssWhitespace = " \t\r\n\f";
     return lower(trim(text));
 }
 
+// Allocation-free ASCII case-insensitive equality (keywords are lower-case).
+[[nodiscard]] inline bool equals_lower(std::string_view text, std::string_view keyword) noexcept {
+    if (text.size() != keyword.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        if (ascii_lower(text[i]) != keyword[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Splits `text` on `separator` at parenthesis depth 0, so a separator inside a function call stays
 // inside its part. The parts are views into `text` and are NOT trimmed: a caller that wants trimmed
 // parts maps `trim` over them, because trimming is a grammar decision (a gradient's stop list wants

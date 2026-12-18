@@ -4,6 +4,7 @@
 #include "paint_gradient.hpp"
 #include "paint_mask_tiles.hpp"
 
+#include <type_traits>
 #include <variant>
 
 namespace tessera::ui::paint::detail {
@@ -28,6 +29,26 @@ void read_geometry(const style::ComputedStyle& style, style::PropertyId property
             out = list;
         }
     };
+    if (const auto* overlay = style.paint_overlay()) {
+        const T* over = nullptr;
+        if constexpr (std::is_same_v<T, style::LayerSizeList>) {
+            if (overlay->background_size) {
+                over = &*overlay->background_size;
+            }
+        } else if constexpr (std::is_same_v<T, style::LayerPositionList>) {
+            if (overlay->background_position) {
+                over = &*overlay->background_position;
+            }
+        } else if constexpr (std::is_same_v<T, style::LayerRepeatList>) {
+            if (overlay->background_repeat) {
+                over = &*overlay->background_repeat;
+            }
+        }
+        if (over != nullptr) {
+            keep(*over);
+            return;
+        }
+    }
     if (const auto* aggregate = style.aggregate(property)) {
         if (const auto* typed = std::get_if<T>(aggregate)) {
             keep(*typed);

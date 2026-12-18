@@ -55,4 +55,24 @@ inline std::string_view typed_keyword(const style::ComputedStyle& style, style::
     return style.typed_keyword(id);
 }
 
+// Whether the style's own delta declares `id` (raw or typed), with no name normalisation or
+// allocation. Registry defaults live outside the delta, matching `ComputedStyle::contains`.
+inline bool declares_property(const style::ComputedStyle& style, style::PropertyId id) {
+    if (id == style::PropertyId::Count) {
+        return false;
+    }
+    const std::string_view name = style::property_name(id);
+    for (const auto& entry : style.raw_delta()) {
+        if (entry.first == name) {
+            return true;
+        }
+    }
+    for (const style::ComputedValue& entry : style.typed_delta()) {
+        if (entry.id == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace tessera::ui::paint::detail

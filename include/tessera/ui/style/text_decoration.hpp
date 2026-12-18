@@ -9,6 +9,8 @@
 // Value grammar of `text-decoration-*` and `vertical-align` (docs/design/text-decoration.md). One
 // definition shared by the registry validator, `@supports`, the shorthand expansion and
 // `text_style_from`, so a value the stylesheet accepts is a value the paint pass can draw.
+#include "tessera/ui/style/cascade.hpp"
+
 namespace tessera::ui::style {
 
 // Bits of the computed `text-decoration-line` set. `none` is the empty set.
@@ -55,5 +57,11 @@ inline constexpr float kUnderlineOffsetAuto = -1.0e9f;
 inline constexpr float kSubShiftEm = 0.2f;
 inline constexpr float kSuperShiftEm = 0.33f;
 [[nodiscard]] float vertical_align_shift(std::string_view value, float font_size);
+
+// The baseline shift from a typed `vertical-align` value (ADR-085 slice 7): keywords and signed
+// px/em/rem lengths resolve without re-reading CSS text. Nullopt leaves the raw/text fallback for
+// a style that carries no typed value.
+[[nodiscard]] std::optional<float> vertical_align_shift_typed(const ComputedStyle& style,
+                                                              float font_size);
 
 } // namespace tessera::ui::style

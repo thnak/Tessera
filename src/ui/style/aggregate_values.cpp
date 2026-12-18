@@ -41,6 +41,24 @@ AggregateKind aggregate_kind_for(PropertyId property) noexcept {
         return AggregateKind::BorderSpacing;
     case PropertyId::ScrollbarColor:
         return AggregateKind::ScrollbarColor;
+    case PropertyId::ClipPath:
+        return AggregateKind::ClipPath;
+    case PropertyId::MaskSize:
+        return AggregateKind::BackgroundSize;
+    case PropertyId::MaskPosition:
+        return AggregateKind::BackgroundPosition;
+    case PropertyId::MaskRepeat:
+        return AggregateKind::BackgroundRepeat;
+    case PropertyId::MaskMode:
+        return AggregateKind::MaskMode;
+    case PropertyId::MaskOrigin:
+        return AggregateKind::MaskOrigin;
+    case PropertyId::MaskClip:
+        return AggregateKind::MaskClip;
+    case PropertyId::MaskComposite:
+        return AggregateKind::MaskComposite;
+    case PropertyId::ObjectPosition:
+        return AggregateKind::ObjectPosition;
     default:
         return AggregateKind::None;
     }
@@ -119,6 +137,12 @@ std::optional<AggregateValue> parse_aggregate_value(AggregateKind kind, std::str
     }
     case AggregateKind::BackgroundPosition: {
         if (const auto list = parse_layer_position_list(text)) {
+            return AggregateValue{*list};
+        }
+        return std::nullopt;
+    }
+    case AggregateKind::ObjectPosition: {
+        if (const auto list = parse_layer_position_list(text); list && list->count == 1) {
             return AggregateValue{*list};
         }
         return std::nullopt;
@@ -202,6 +226,37 @@ std::optional<AggregateValue> parse_aggregate_value(AggregateKind kind, std::str
             return std::nullopt;
         }
         return AggregateValue{ScrollbarColorValue{thumb.color, track.color}};
+    }
+    case AggregateKind::ClipPath: {
+        const ClipPathValueResult parsed = parse_clip_path_value(text);
+        if (parsed.invalid || parsed.unsupported || parsed.value.is_none()) {
+            return std::nullopt;
+        }
+        return AggregateValue{parsed.value};
+    }
+    case AggregateKind::MaskMode: {
+        if (const auto list = parse_mask_mode_list(text)) {
+            return AggregateValue{*list};
+        }
+        return std::nullopt;
+    }
+    case AggregateKind::MaskOrigin: {
+        if (const auto list = parse_mask_origin_list(text)) {
+            return AggregateValue{*list};
+        }
+        return std::nullopt;
+    }
+    case AggregateKind::MaskClip: {
+        if (const auto list = parse_mask_clip_list(text)) {
+            return AggregateValue{*list};
+        }
+        return std::nullopt;
+    }
+    case AggregateKind::MaskComposite: {
+        if (const auto list = parse_mask_composite_list(text)) {
+            return AggregateValue{*list};
+        }
+        return std::nullopt;
     }
     case AggregateKind::None:
         return std::nullopt;
