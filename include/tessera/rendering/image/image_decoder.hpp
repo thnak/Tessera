@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/image/image_loader.hpp"
+#include "tessera/rendering/image/image_metadata.hpp"
 #include "tessera/rendering/image/image_resize.hpp"
 #include "tessera/runtime/async.hpp"
 
@@ -112,6 +113,7 @@ struct ImageInfo {
     std::uint32_t frame_count = 1;
     bool animated = false;
     bool hdr = false;
+    ImageMetadata metadata; // filled by the framework from the encoded container
 
     [[nodiscard]] bool operator==(const ImageInfo&) const noexcept = default;
 };

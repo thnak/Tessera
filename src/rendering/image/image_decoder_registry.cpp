@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 
+#include "icc_profile.hpp"
+#include "image_metadata_internal.hpp"
 #include "tessera/rendering/image/image_decoder_registry.hpp"
+#include "tessera/rendering/image/image_metadata.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace tessera::rendering::image {
@@ -154,7 +158,74 @@ struct Probed {
     return Probed{decoder, *probe};
 }
 
-} // namespace
+
+[[nodiscard]] std::optional<detail::IccProfile>
+prepare_icc(const detail::ContainerMetadata& container) {
+    if (!container.icc_present || container.icc_failed || container.icc.empty()) {
+        return std::nullopt;
+    }
+    auto parsed = detail::IccProfile::parse(container.icc);
+    if (!parsed.has_value()) {
+        // A malformed or unsupported (for example CMYK/LUT) ICC profile is metadata, not pixels:
+        // keep the authored decode so one bad profile cannot fail the image.
+        return std::nullopt;
+    }
+    return std::move(*parsed);
+}
+
+[[nodiscard]] std::expected<void, ImageError>
+check_staged_limits(const DecodedImage& image, const ImageLimits& limits) {
+    if (image.width == 0U || image.height == 0U || image.source_width == 0U ||
+        image.source_height == 0U) {
+        return std::unexpected(ImageError::malformed);
+    }
+    if (image.width > limits.max_width || image.height > limits.max_height ||
+        image.source_width > limits.max_width || image.source_height > limits.max_height) {
+        return std::unexpected(ImageError::limit_exceeded);
+    }
+    const std::uint64_t raster_pixels = static_cast<std::uint64_t>(image.width) * image.height;
+    const std::uint64_t source_pixels =
+        static_cast<std::uint64_t>(image.source_width) * image.source_height;
+    if (raster_pixels > limits.max_pixels || source_pixels > limits.max_pixels) {
+        return std::unexpected(ImageError::limit_exceeded);
+    }
+    if (image.width > image.source_width || image.height > image.source_height) {
+        return std::unexpected(ImageError::malformed);
+    }
+    const std::uint64_t expected = raster_pixels * 4U;
+    if (image.rgba.size() != expected) {
+        return std::unexpected(ImageError::malformed);
+    }
+    return {};
+}
+
+[[nodiscard]] std::expected<void, ImageError>
+apply_metadata_stages(DecodedImage& image, const ImageMetadata& metadata,
+                      const std::optional<detail::IccProfile>& icc, const ImageLimits& limits) {
+    if (metadata.orientation != ImageOrientation::identity) {
+        image = apply_orientation(image, metadata.orientation);
+    }
+    const auto staged = check_staged_limits(image, limits);
+    if (!staged.has_value()) {
+        return std::unexpected(staged.error());
+    }
+    if (icc.has_value()) {
+        const auto applied = icc->apply(image);
+        if (!applied.has_value()) {
+            return std::unexpected(applied.error());
+        }
+    }
+    return {};
+}
+
+[[nodiscard]] DecodeTarget provider_target(DecodeTarget target, const ImageMetadata& metadata) noexcept {
+    if (!target.original() && orientation_swaps_axes(metadata.orientation)) {
+        std::swap(target.width, target.height);
+    }
+    return target;
+}
+
+}
 
 bool ImageSignature::matches(std::span<const std::uint8_t> bytes) const noexcept {
     if (!valid() || bytes.size() < length) {
@@ -277,7 +348,9 @@ ImageDecoderRegistry::probe(std::span<const std::uint8_t> bytes, ImageLimits lim
     if (!probed.has_value()) {
         return std::unexpected(probed.error());
     }
-    return probed->info;
+    ImageInfo info = probed->info;
+    info.metadata = read_image_metadata(bytes);
+    return info;
 }
 
 std::expected<DecodedImage, ImageError>
@@ -299,8 +372,11 @@ ImageDecoderRegistry::decode(std::span<const std::uint8_t> bytes, ImageLimits li
     if (cancel.cancelled()) {
         return std::unexpected(ImageError::cancelled);
     }
+    const detail::ContainerMetadata container = detail::parse_image_container(bytes);
+    const std::optional<detail::IccProfile> icc = prepare_icc(container);
     ImageInput input{bytes, limits};
-    auto decoded = safe_decode(*probed->decoder, input, target, cancel);
+    auto decoded = safe_decode(*probed->decoder, input,
+                               provider_target(target, container.metadata), cancel);
     if (!decoded.has_value()) {
         return std::unexpected(decoded.error());
     }
@@ -310,6 +386,10 @@ ImageDecoderRegistry::decode(std::span<const std::uint8_t> bytes, ImageLimits li
     const auto valid = validate_decoded(*decoded, probed->info, limits);
     if (!valid.has_value()) {
         return std::unexpected(valid.error());
+    }
+    const auto staged = apply_metadata_stages(*decoded, container.metadata, icc, limits);
+    if (!staged.has_value()) {
+        return std::unexpected(staged.error());
     }
     return decoded;
 }
@@ -333,8 +413,11 @@ ImageDecoderRegistry::decode_sequence(std::span<const std::uint8_t> bytes, Image
     if (cancel.cancelled()) {
         return std::unexpected(ImageError::cancelled);
     }
+    const detail::ContainerMetadata container = detail::parse_image_container(bytes);
+    const std::optional<detail::IccProfile> icc = prepare_icc(container);
     ImageInput input{bytes, limits};
-    auto sequence = safe_decode_sequence(*probed->decoder, input, target, cancel);
+    auto sequence = safe_decode_sequence(*probed->decoder, input,
+                                         provider_target(target, container.metadata), cancel);
     if (!sequence.has_value()) {
         return std::unexpected(sequence.error());
     }
@@ -366,6 +449,18 @@ ImageDecoderRegistry::decode_sequence(std::span<const std::uint8_t> bytes, Image
                sequence->height != sequence->frames.front().image.source_height) {
         return std::unexpected(ImageError::malformed);
     }
+    for (ImageFrame& frame : sequence->frames) {
+        const auto staged = apply_metadata_stages(frame.image, container.metadata, icc, limits);
+        if (!staged.has_value()) {
+            return std::unexpected(staged.error());
+        }
+        if (frame.image.source_width != sequence->frames.front().image.source_width ||
+            frame.image.source_height != sequence->frames.front().image.source_height) {
+            return std::unexpected(ImageError::malformed);
+        }
+    }
+    sequence->width = sequence->frames.front().image.source_width;
+    sequence->height = sequence->frames.front().image.source_height;
     sequence->format = probed->info.format;
     return sequence;
 }
