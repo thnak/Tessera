@@ -305,6 +305,12 @@ tick:
   through). A `race` gives its children a `JoinScope` token linked to the run's, cancelled when the winner resolved
   and on any exit of the step, so the losers stop and the run's token is untouched. `appfw/async_join.hpp` is included
   by `async_effect_host.hpp`. The tests (`codegen_async_join_tsx_runtime`) drive all five forms on the manual clock.
+- **Async effect host (ADR-104).** `WindowDevice` owns a completion queue, a `TaskScope` and an `AsyncEffectHost`
+  over the same clock and timer queue as its `TimerHost` and provides them in `services()`; `TestApp` provides the
+  same three over a `ManualClock`. The group loop drains the device queue (and drains it explicitly per tick when a
+  host attached another loop queue). An uncaught failure routes through the host's sink, which the device points at
+  the diagnostics logger (`Async` category) and the `async.effect.failures` counter; an app root replaces it for a
+  boundary route. The tests (`app_window_services`, `appfw_async_effect_host`) drive both paths.
 - Shutdown cancels scopes, drains bounded queues, and waits with a timeout; no infinite join (worker pools return a `ShutdownOutcome`; see section 3.1).
 
 ## 6. GPU waits and present

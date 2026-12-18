@@ -10,6 +10,7 @@
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
+#include "window_async_effects.hpp"
 #include "window_config.hpp"
 #include "window_image.hpp"
 #include "window_impl.hpp" // complete `WindowHost::Impl` for the T4 metrics clear in ~WindowDevice
@@ -28,13 +29,18 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
       // The group's activity table (app/activity_guard.hpp): built once from the options'
       // borrowed diagnostics collaborators, in declaration order with the other group state.
       activity_registry_(ActivityRegistry::kDefaultCapacity, options.logger, options.metrics),
-      timer_host_(clock_, timers_, platform_.get()) {
+      timer_host_(clock_, timers_, platform_.get()),
+      async_(std::make_unique<detail::WindowAsyncEffects>(clock_, timers_, options.logger,
+                                                          options.metrics)) {
     // Issue #1611: the one wall-clock read of the timer path, so `useNow` reads Unix ms.
     timer_host_.set_epoch_offset_ms(appfw::system_epoch_offset_ms(clock_));
     // A fresh scope cannot refuse its first service or its freeze; if it ever does, the app still
     // runs, only without app-provided timers, so this reports instead of failing the window.
     if (auto provided = services_.provide<appfw::TimerHost>(timer_host_); !provided) {
         std::fputs("tessera: the window could not provide its TimerHost\n", stderr);
+    }
+    if (auto provided = services_.provide<appfw::AsyncEffectHost>(async_->host); !provided) {
+        std::fputs("tessera: the window could not provide its AsyncEffectHost\n", stderr);
     }
     if (auto frozen = services_.freeze(); !frozen) {
         std::fputs("tessera: the window service scope could not be frozen\n", stderr);
@@ -45,6 +51,8 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     }
     loop_ = std::make_unique<runtime::RuntimeLoop>(clock_);
     loop_->set_timer_queue(&timers_);
+    loop_->set_completion_queue(&async_->completions);
+    set_completion_wake(&async_->completions);
     recovery_ = std::make_unique<runtime::DeviceRecoveryController>(*device_);
     loop_->set_device_recovery(recovery_.get());
     install_network_images(options);
@@ -59,15 +67,6 @@ WindowDevice::~WindowDevice() {
         loop_->set_device_recovery(nullptr);
     }
     release_presentation();
-}
-
-void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
-    if (completions == nullptr || platform_ == nullptr) {
-        return;
-    }
-    // The platform owns the process wake (ADR-142); a post from any thread ends its parked wait.
-    completions->set_wake([](void* context) { static_cast<hal::Platform*>(context)->wake(); },
-                          platform_.get());
 }
 
 bool WindowDevice::register_window(WindowHost& window) noexcept {
@@ -111,6 +110,7 @@ std::size_t WindowDevice::pump_windows_once() {
     // - which is exactly the bug the two-window pacing case caught. The tick is taken here and
     // handed to every window, so one tick can produce one frame per window.
     const runtime::RuntimeTick tick = loop_->tick();
+    pump_async_completions();
     std::size_t presented = 0;
     // The size is read once: a window that closes during its own iteration unregisters itself, and
     // walking a shrinking list by index would skip the window that moved into the freed slot.
@@ -458,6 +458,7 @@ bool WindowDevice::tick() {
         // are the same as `pump_windows_once`.
         target.prepare_run_tick();
         const runtime::RuntimeTick tick = loop_->tick();
+        pump_async_completions();
         if (run_target_->pump_once(tick, false)) {
             ++run_stats_.presented;
             pacer_.present(hal::steady_now_seconds());

@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: MIT
+//
+// The group's async effect services (ADR-104 follow-up 3, issue #1524): construction, default
+// failure routing to ADR-025 diagnostics, the completion wake, and draining the group's own queue
+// when a host attached another one to the loop.
+
+#include "tessera/app/window_device.hpp"
+#include "tessera/diagnostics/log.hpp"
+#include "tessera/hal/platform.hpp"
+#include "tessera/runtime/clock.hpp"
+#include "tessera/runtime/timer_queue.hpp"
+#include "window_async_effects.hpp"
+
+#include <string>
+#include <string_view>
+#include <utility>
+
+namespace tessera::app::detail {
+namespace {
+
+// Bounded like the host's last-failure text, so a failing effect that re-runs every frame cannot
+// grow the log line or the allocation.
+constexpr std::size_t kMaxEffectNameBytes = 64;
+constexpr std::size_t kMaxMessageBytes = 256;
+
+} // namespace
+
+WindowAsyncEffects::WindowAsyncEffects(runtime::Clock& clock, runtime::TimerQueue& timers,
+                                       diagnostics::Logger* log,
+                                       diagnostics::MetricsRegistry* metric)
+    : scope(clock, completions),
+      host(scope, clock, timers, completions),
+      logger(log),
+      metrics(metric) {
+    if (metrics != nullptr) {
+        failures_metric = metrics->add_counter("async.effect.failures");
+    }
+    host.set_failure_sink(&WindowAsyncEffects::failure_sink, this);
+}
+
+std::size_t WindowAsyncEffects::drain(std::size_t budget) {
+    return completions.run(budget);
+}
+
+void WindowAsyncEffects::failure_sink(void* context, std::string_view effect,
+                                      std::string_view message) noexcept {
+    static_cast<WindowAsyncEffects*>(context)->route_failure(effect, message);
+}
+
+void WindowAsyncEffects::route_failure(std::string_view effect, std::string_view message) noexcept {
+    if (metrics != nullptr) {
+        metrics->increment(failures_metric);
+    }
+    if (logger == nullptr) {
+        return;
+    }
+    try {
+        std::string text;
+        text.reserve(40 + kMaxEffectNameBytes + kMaxMessageBytes);
+        text.append("async effect `");
+        text.append(effect.substr(0, kMaxEffectNameBytes));
+        text.append("` failed: ");
+        text.append(message.substr(0, kMaxMessageBytes));
+        (void)logger->log(diagnostics::LogLevel::Error, diagnostics::LogCategory::Async,
+                          std::move(text));
+    } catch (...) {
+        // Failure routing is noexcept (it runs inside the effect host's report_failure); an
+        // allocation failure here must not escape into the frame loop.
+    }
+}
+
+} // namespace tessera::app::detail
+
+namespace tessera::app {
+
+void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
+    if (completions == nullptr || platform_ == nullptr) {
+        return;
+    }
+    // The platform owns the process wake (ADR-142); a post from any thread ends its parked wait.
+    completions->set_wake([](void* context) { static_cast<hal::Platform*>(context)->wake(); },
+                          platform_.get());
+}
+
+appfw::AsyncEffectHost& WindowDevice::async_effect_host() noexcept {
+    return async_->host;
+}
+
+void WindowDevice::pump_async_completions() {
+    constexpr std::size_t kDrainBudget = 64;
+    if (async_ == nullptr || loop_ == nullptr) {
+        return;
+    }
+    runtime::CompletionQueue& queue = async_->completions;
+    // With the loop draining this queue itself (the common case) its tick already ran it.
+    if (loop_->completion_queue() == &queue || queue.empty()) {
+        return;
+    }
+    (void)async_->drain(kDrainBudget);
+    if (!queue.empty()) {
+        // More than one tick's budget queued: keep the loop awake for the remainder rather than
+        // parking on a completion the loop's own queue check cannot see.
+        loop_->request_frame();
+    }
+}
+
+} // namespace tessera::app

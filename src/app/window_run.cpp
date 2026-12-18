@@ -350,6 +350,7 @@ void WindowHost::Impl::live_resize_frame_body() {
     // here before the loop decides whether this iteration renders (#1890).
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
     const runtime::RuntimeTick tick = loop->tick();
+    group->pump_async_completions();
     if (!tick.should_render) {
         return;
     }

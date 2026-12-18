@@ -355,11 +355,17 @@ useEffect(() => {
   An uncaught error runs the optional fourth argument `onError`, a parameterless or `(e)` arrow of setter, dispatch and
   service calls only (`TESSERA_REACT_HOOK_ARG`, also on a sync effect); without it the run ends and
   `AsyncEffectHost::report_failure` records it (counted, last text, optional sink), never thrown into the frame loop.
+  A window app's `WindowDevice` installs the diagnostics sink: the failure logs once as an `Async`-category error
+  record (paths redacted, text bounded) and increments the `async.effect.failures` counter. An app root that wants a
+  boundary route replaces the sink through `AsyncEffectHost::set_failure_sink`.
 - **Lifetime.** The body is a task under the `AsyncEffectHost` service the component requires (`tessera.async_effects`,
   added implicitly); a changed dependency and unmount cancel it, and the task checks its token before every resume, so a
   cancelled run never reaches its next setter. Nothing runs inline (the first step posts to the completion queue); a full
-  scope refuses the run. `sleep` is on the injected clock and shares the timers' pause.
-- **Not yet** (ADR-104 follow-up): `await` of another `Task<T>`, host-failure boundary routing, `WindowDevice` host.
+  scope refuses the run. `sleep` is on the injected clock and shares the timers' pause. `WindowDevice::services()` and
+  `WindowHost::services()` provide the host on the group's clock, timer queue and completion queue next to `TimerHost`;
+  a host that attached another loop queue still drains the group's own queue every tick.
+- **Not yet** (ADR-104 follow-up): `await` of another `Task<T>`. A compiled error-boundary root is not wired to the sink
+  on its own; the app root installs its boundary route through `AsyncEffectHost::set_failure_sink`.
 
 ### 12.3 Async handlers and promise chains (ADR-124)
 

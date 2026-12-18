@@ -13,6 +13,7 @@
 #include "tessera/runtime/timer_queue.hpp"
 #include "tessera/testing/err_stream.hpp"
 
+#include <string>
 #include <string_view>
 
 namespace {
@@ -206,6 +207,35 @@ void test_invalid_sleep_ends_the_run_quietly() {
     check(rig.scope.failed() == 0, "it is not a failure");
 }
 
+struct FailureProbe {
+    int calls = 0;
+    std::string effect;
+    std::string message;
+};
+
+void capture_failure(void* context, std::string_view effect, std::string_view message) {
+    auto* probe = static_cast<FailureProbe*>(context);
+    ++probe->calls;
+    probe->effect.assign(effect);
+    probe->message.assign(message);
+}
+
+void test_uncaught_failure_is_counted_and_kept_bounded() {
+    Rig rig;
+    const std::string long_text(600, 'x');
+    rig.host.report_failure("demo::Load", long_text);
+    check(rig.host.failures() == 1, "the host counted the failure");
+    check(rig.host.last_failure().size() == 256, "the last failure text is bounded to 256 bytes");
+    check(rig.scope.failed() == 0, "a reported failure is not a scope exception");
+
+    FailureProbe probe;
+    rig.host.set_failure_sink(&capture_failure, &probe);
+    rig.host.report_failure("demo::Save", "network down");
+    check(probe.calls == 1 && probe.effect == "demo::Save" && probe.message == "network down",
+          "the installed sink receives the effect and message");
+    check(rig.host.failures() == 2, "the failure counter still increments");
+}
+
 } // namespace
 
 int main() {
@@ -217,6 +247,7 @@ int main() {
     test_closing_the_scope_ends_every_run();
     test_a_full_scope_refuses_and_nothing_runs_detached();
     test_invalid_sleep_ends_the_run_quietly();
+    test_uncaught_failure_is_counted_and_kept_bounded();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

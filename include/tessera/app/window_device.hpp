@@ -71,10 +71,12 @@ namespace detail {
 class TextStack;
 class VectorStack;
 class ImageStack;
+struct WindowAsyncEffects;
 } // namespace detail
 } // namespace tessera::app
 
 namespace tessera::appfw {
+class AsyncEffectHost;
 class NetImageHost;
 } // namespace tessera::appfw
 
@@ -121,10 +123,9 @@ struct WindowDeviceOptions {
     // cache only for the first network image: an app without one starts no thread and opens no
     // socket. False leaves the source to the app (a test's `ScopedRemoteImageSource`).
     bool network_images = true;
-    // Diagnostics collaborators for the group's activity registry (app/activity_guard.hpp):
-    // borrowed, both may be null. The driver passes each window's `WindowOptions` logger/metrics
-    // for a private group; a group handed in by the caller keeps its own (null by default, so a
-    // caller that wants the `app.activity.*` series attaches them here before constructing).
+    // Diagnostics collaborators for the group's activity registry (app/activity_guard.hpp) and
+    // async effect failures: borrowed, both may be null. The driver passes each window's
+    // `WindowOptions` logger/metrics for a private group; a caller-provided group keeps its own.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;
     // Names the app's directory under the platform cache base (`platform_cache_root`). The
@@ -207,20 +208,23 @@ public:
         return activity_registry_;
     }
 
-    // The built-in services of the group (ADR-104 follow-up 3, issue #1611): today the
-    // `TimerHost` (`tessera.timers`) that timer effects and `useNow` require, on this group's
-    // clock and timer queue and anchored to the Unix epoch once at construction. Frozen, so a
-    // root component can `mount(services())` directly, or an app passes it as the parent of its
-    // own scope (`ServiceContext(capacity, &group.services())`). `WindowHost::services()` is the
-    // per-window child scope that puts a surface-paused TimerHost (ADR-104 follow-up 4) in front;
-    // this group host has no surface gate. An armed timer is the loop's next deadline; with none
-    // armed nothing is scheduled, so a static app still idles.
+    // The built-in services of the group (ADR-104 follow-up 3, issues #1611 and #1524):
+    // `TimerHost` (`tessera.timers`) and `AsyncEffectHost` (`tessera.async_effects`), on this
+    // group's clock, timer queue and completion queue. Frozen, so a root component can
+    // `mount(services())` directly, or an app passes it as the parent of its own scope.
+    // `WindowHost::services()` puts a surface-paused TimerHost in front; this host has no gate.
     [[nodiscard]] const appfw::ServiceContext& services() const noexcept {
         return services_;
     }
     [[nodiscard]] appfw::TimerHost& timer_host() noexcept {
         return timer_host_;
     }
+    // Issue #1524: the group's async effect host; a failure goes to the diagnostics logger
+    // (category Async) and the `async.effect.failures` counter unless a sink is installed.
+    [[nodiscard]] appfw::AsyncEffectHost& async_effect_host() noexcept;
+    // Drains the group's own async completion queue when a host attached another queue to the
+    // loop (`WindowHost::attach_completions`); a no-op when the loop already drains it.
+    void pump_async_completions();
 
     // Installs the cross-thread wake a parked run joins (issue #842). Passing the group's
     // `CompletionQueue` installs a wake fired once per empty -> non-empty edge, so a worker's post
@@ -438,6 +442,7 @@ private:
     // Issue #1611: borrows `clock_` and `timers_`, so it is declared after both; `services_`
     // holds a pointer to it, so it is declared after it. The platform precedes them (ADR-142).
     appfw::TimerHost timer_host_;
+    std::unique_ptr<detail::WindowAsyncEffects> async_;
     appfw::ServiceContext services_{4};
     enum class RunMode : std::uint8_t { None, Group, Host };
     RunMode run_mode_ = RunMode::None;

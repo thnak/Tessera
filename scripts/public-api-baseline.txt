@@ -186,6 +186,7 @@ class include/tessera/app/window_device.hpp tessera::app::WindowHost
 class include/tessera/app/window_device.hpp tessera::app::detail::ImageStack
 class include/tessera/app/window_device.hpp tessera::app::detail::TextStack
 class include/tessera/app/window_device.hpp tessera::app::detail::VectorStack
+class include/tessera/app/window_device.hpp tessera::appfw::AsyncEffectHost
 class include/tessera/app/window_device.hpp tessera::appfw::NetImageHost
 class include/tessera/app/window_device.hpp tessera::diagnostics::Logger
 class include/tessera/app/window_device.hpp tessera::diagnostics::MetricsRegistry
@@ -193,6 +194,7 @@ class include/tessera/app/window_device.hpp tessera::hal::Platform
 class include/tessera/app/window_device.hpp tessera::ui::paint::RemoteImageSource
 struct include/tessera/app/window_device.hpp tessera::app::WindowDeviceOptions
 struct include/tessera/app/window_device.hpp tessera::app::WindowOptions
+struct include/tessera/app/window_device.hpp tessera::app::detail::WindowAsyncEffects
 alias include/tessera/app/window_device.hpp tessera::app::rhi
 constant include/tessera/app/window_device.hpp tessera::app::kFramesInFlightPerWindow
 constant include/tessera/app/window_device.hpp tessera::app::kMaxWindowsPerDevice

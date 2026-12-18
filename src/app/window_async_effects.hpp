@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+//
+// The group's async effect services (ADR-104 follow-up 3, issue #1524): the completion queue,
+// `TaskScope` and `AsyncEffectHost` `WindowDevice` owns and provides next to its `TimerHost`.
+// Private to src/app; see `window_async_effects.cpp` for the failure routing and drain rules.
+
+#pragma once
+
+#include "tessera/appfw/async_effect_host.hpp"
+#include "tessera/appfw/task_scope.hpp"
+#include "tessera/diagnostics/metrics.hpp"
+#include "tessera/runtime/async.hpp"
+
+#include <cstddef>
+#include <string_view>
+
+namespace tessera::runtime {
+class Clock;
+class TimerQueue;
+} // namespace tessera::runtime
+
+namespace tessera::diagnostics {
+class Logger;
+} // namespace tessera::diagnostics
+
+namespace tessera::app::detail {
+
+struct WindowAsyncEffects {
+    // Declared first so the scope and host, which borrow it, are destroyed before it.
+    runtime::CompletionQueue completions;
+    appfw::TaskScope scope;
+    appfw::AsyncEffectHost host;
+    diagnostics::Logger* logger = nullptr;
+    diagnostics::MetricsRegistry* metrics = nullptr;
+    std::size_t failures_metric = diagnostics::MetricsRegistry::kInvalidMetric;
+
+    // The clock, timer queue and diagnostics collaborators are borrowed and must outlive this
+    // object. Registers the `async.effect.failures` counter when a metrics registry is provided
+    // and installs the default diagnostics failure sink.
+    WindowAsyncEffects(runtime::Clock& clock, runtime::TimerQueue& timers, diagnostics::Logger* log,
+                       diagnostics::MetricsRegistry* metric);
+
+    // Runs queued task continuations (the loop calls this when an attached queue replaced the
+    // group's own; see `WindowDevice::pump_async_completions`). Returns how many ran.
+    std::size_t drain(std::size_t budget);
+
+private:
+    static void failure_sink(void* context, std::string_view effect,
+                             std::string_view message) noexcept;
+    void route_failure(std::string_view effect, std::string_view message) noexcept;
+};
+
+} // namespace tessera::app::detail

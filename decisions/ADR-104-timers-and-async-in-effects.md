@@ -9,7 +9,7 @@
   (no imperative animation), [ADR-069](ADR-069-awaitable-declares-no-resume.md), [ADR-021](ADR-021-async-runtime.md)
   (never block the UI thread), [async.md](../docs/design/async.md), [jsx-subset-v1-jsx.md](../docs/specs/jsx-subset-v1-jsx.md)
   section 12.1, [ir-v1.md](../docs/specs/ir-v1.md) sections 2 and 2.1, issues #1524 and #1526
-- History: **Accepted** for timers (implemented); async effects **implemented in a constrained form** (`await sleep(ms)`, awaiting an `async` manifest service method, `try/catch/finally`, the `useEffect(() => { void run(); async function run() { ... } })` spelling and an `onError` callback; see "Implemented slice" 1-3)
+- History: **Accepted** for timers (implemented); async effects **implemented in a constrained form** (`await sleep(ms)`, awaiting an `async` manifest service method, `try/catch/finally`, the `useEffect(() => { void run(); async function run() { ... } })` spelling, an `onError` callback, the `WindowDevice` host and diagnostics failure routing; see "Implemented slice" 1-4)
 
 ## Context
 
@@ -158,12 +158,31 @@ What landed of decision 2, and where it deliberately narrows the text above:
   (`Fallback`: wrapper spelling + `onError` over the fake catalog and the no-wiring `TestApp` host), and the
   `codegen_async_effect` golden (`Pulse.g.hpp`: both spellings, `sleep`, `onError` `try` wrapper, cancellation rethrow).
 
+### Implemented slice 4 (issue #1524, host wiring and diagnostics)
+
+- **Window host.** `WindowDevice` owns a `CompletionQueue`, a `TaskScope` and an `AsyncEffectHost` over its `Clock`
+  and `TimerQueue`, provides the host in `services()` next to `TimerHost` (so `WindowHost::services()` resolves it
+  through the parent scope), and exposes `async_effect_host()`. The group loop drains the device queue by default; a
+  host that attached another completion queue (`WindowHost::attach_completions`) still drains the device's queue
+  each tick (`WindowDevice::pump_async_completions`), so an attached queue never strands an effect run.
+- **Failure routing.** `WindowDevice` installs the `AsyncEffectHost` failure sink: `report_failure` increments the
+  `async.effect.failures` counter (when the group has a `MetricsRegistry`) and logs one `Error`/`Async` record
+  through the borrowed `diagnostics::Logger` (the logger redacts paths; the message is bounded to 256 bytes). An app
+  root replaces the sink (`async_effect_host().set_failure_sink`) to route failures to its error boundary (ADR-025);
+  no exception crosses the frame loop.
+- **Tests.** `app_window_services` (service resolution, a run drained by the group loop, a run drained with another
+  queue attached, default diagnostics record + counter, sink replacement) and `appfw_async_effect_host` (failure
+  counter, bounded last text, installed sink).
+
 ## Consequences
 
 - Timers cost one `TimerSlot` (16 bytes) per call site and one queue entry while armed; nothing is allocated per
   fire. Arming copies the callback into the queue once.
 - A component that uses a timer now needs a `TimerHost` in its service scope. The window's device group provides one next
   to the loop's `TimerQueue` (`WindowDevice::services()`, #1611), and `TestApp` does the same on its `ManualClock`.
+- A component with an async effect needs an `AsyncEffectHost` in its service scope. `WindowDevice::services()` and
+  `TestApp` provide one over their clock, timer queue and completion queue; the device's default failure sink logs to
+  the diagnostics logger and the `async.effect.failures` counter.
 - ADR-090 stands: the clamp and the rejection of `requestAnimationFrame` keep timers from becoming a render loop.
 
 ## Alternatives considered
@@ -175,15 +194,15 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 ## Follow-up
 
-Open and exact: (1) the rest of async effects, Decision 2 (`onError` and the `useEffect(() => { void run(); async function
-run() { ... } })` spelling landed in slice 3; still open: routing a host failure to the boundary/diagnostics, `await` of
-another `Task<T>`, and providing `AsyncEffectHost` from `WindowDevice`/`Application` next to `TimerHost` (`TestApp` does
-now); the service awaits and
-`try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611): `WindowDevice` (the loop's owner, which every `WindowHost` presents through)
-provides a `TimerHost` on its clock and timer queue, anchored once with `system_epoch_offset_ms`, in a frozen
-`services()` scope (the group host has no surface gate; `WindowHost::services()` puts its own
-surface-gated `TimerHost` in front), and `TestApp` provides one on its `ManualClock`, plus the
-`AsyncEffectHost` above; (4) done (#1526): per-surface hidden/occluded pause through a `TimerHost`
+Open and exact: (1) the rest of async effects, Decision 2 (`onError`, the
+`useEffect(() => { void run(); async function run() { ... } })` spelling, `WindowDevice` host wiring and diagnostics
+failure routing landed in slices 3-4; still open: `await` of another `Task<T>`, and a compiled error-boundary root
+installing the sink through the `AsyncEffectHost` seam; the service awaits and `try/catch` landed, see slice 2);
+(2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611/#1524):
+`WindowDevice` (the loop's owner, which every `WindowHost` presents through) provides a `TimerHost` on its clock and
+timer queue, anchored once with `system_epoch_offset_ms`, and an `AsyncEffectHost` on its completion queue, in a frozen
+`services()` scope (the group host has no surface gate; `WindowHost::services()` puts its own surface-gated
+`TimerHost` in front), and `TestApp` provides both on its `ManualClock`; (4) done (#1526): per-surface hidden/occluded pause through a `TimerHost`
 `TimerGate` (a per-window `TimerHost` in `WindowHost::services()` and the preview's
 background/screen-off platform life), with the `{ keepAlive: true }` opt-out on raw timers,
 `useTimeout`, `useInterval`, `useDebouncedValue` and `useNow`; (5) done: a literal `setInterval`

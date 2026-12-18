@@ -211,6 +211,9 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # The shared device, per-device caches and runtime loop one app's windows present through
         # (issue #228, docs/design/multi-window.md).
         window_device.cpp
+        # The group's async effect services (ADR-104 follow-up 3, issue #1524).
+        window_async_effects.cpp
+        window_async_effects.hpp
         # The frame path: acquire, paint, present, and the swapchain pacing sample. Split out of
         # window.cpp when the multi-window refactor pushed it past its size budget.
         window_frame.cpp
