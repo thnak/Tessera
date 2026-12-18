@@ -43,7 +43,7 @@ both parts, so every `section N` reference stays valid.
 | `stylesheets` | StylesheetRef[] | no | One per imported `.css` (`id`, `path`, `hash` = `fnv1a64:` of the file bytes), sorted by path. A `*.module.css` also carries `classes` (section 1.1) |
 | `types` | RecordType[] | no | Declared record types, sorted by `name` (section 2.2). Omitted when a module declares no record |
 | `stores` | Store[] | no | The zustand-shim stores, sorted by `name` (section 2.3). Omitted when a module declares none |
-| `dynamicFeatures` | string[] | no | ADR-140 section 1 (#1796): the dynamic features the units use, sorted and unique (`array-is-array`, `cast`, `tuple`, `type-guard`, `typeof`, `unknown`; [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 19). Omitted when empty, so a compiled-only module is byte-identical to the IR before it |
+| `dynamicFeatures` | string[] | no | ADR-140 section 1 (#1796): the dynamic features the units use, sorted and unique (`array-is-array`, `cast`, `dynamic-component`, `dynamic-element`, `function-value`, `recursive-component`, `tuple`, `type-guard`, `typeof`, `unknown`; [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 19). Omitted when empty, so a compiled-only module is byte-identical to the IR before it |
 
 ### 1.1 Scoped classes of a CSS module (additive, issue #463)
 
@@ -325,8 +325,8 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `id` | string | yes | Debug key, unique within the component |
 | `uiId` | string | yes | uint64 decimal string; stable automation/trace identity |
 | `automationId` | string/null | no | Explicit uint64 override; must equal `uiId` |
-| `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement`, `Component`, `Slot`, `Stage`, `Stage3D`, `FlowFigure`, `FlowFigureItem`, `Canvas` (P18, [`canvas-seam.md`](../design/canvas-seam.md): a leaf box painted by a registered foreign surface; additive, `irVersion` stays `1`) |
-| `component` | string | for `Component` | Id of the referenced component (section 3.4) |
+| `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement`, `Component`, `Slot`, `Stage`, `Stage3D`, `FlowFigure`, `FlowFigureItem`, `Canvas` (P18, [`canvas-seam.md`](../design/canvas-seam.md): a leaf box painted by a registered foreign surface; additive, `irVersion` stays `1`), `Dynamic` (interpreted tier, #1797) |
+| `component` | string | for `Component` | Id of the referenced component (section 3.4); absent on a dynamic component when `componentExpr` is present |
 | `mount` | string | no | Only on a `Component` that carries `condition` ([ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md) slice 6): absent builds the branch on its first show, `eager` builds it with its owner, `idle` builds it when the scene is quiet. Additive, `irVersion` stays `1` |
 | `lazy` | bool | no | Only on a `Component` (ADR-121): the instance comes from a `lazy(() => import(...))` binding, a commitment to build it on its first show; written only when true. An ineligible `lazy` instance is `TESSERA_LAZY_INELIGIBLE` |
 | `element` | string | for `CustomElement` and `Stage3D` | Static element id from `ui/elements.json` (`CustomElement`), or the Stage catalog id from `src/stage/stage_elements.json` (`Stage3D`, section 3.8) |
@@ -343,15 +343,15 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `itemTemplate` | Node/null | for `VirtualList`/`VirtualGrid` | The static item template of a virtual collection (section 3.5) |
 | `provider` | string | no | ADR-066 item 5 (issue #802): the module-scope context a `<Ctx.Provider>` provides. The node is a wrapper whose children are the provided subtree |
 | `providerValue` | Expr/null | only with `provider` | The provided value, a pure expression of its component's props and state. A record-typed context makes this a record value (section 4.3). A handler-valued context carries a `handlerRef` expression naming a declared handler (or `null`), or a record value whose handler members are `handlerRef` expressions (issue #1612) |
+| `componentExpr` | Expr/null | no | ADR-140 section 3.2 (#1797, interpreted tier, additive): the run-time component tag value of a dynamic `Component`; when present `component` is absent |
+| `dynamic` | Expr/null | no | ADR-140 section 3.1 (#1797, interpreted tier, additive): the child expression of a `Dynamic` node (renders an element, text, list, or nothing); a `Dynamic` node carries none of the other node fields |
+| `spreadProps` | Expr[] | no | ADR-140 section 3.2 (#1797, interpreted tier, additive): the `{...expr}` list merged into a dynamic component's props, later entries overriding earlier ones |
 | `sources` | Group[] | no | [ADR-092](../../decisions/ADR-092-structured-image-sources.md) (#1299): a structured responsive source list on an `Image`, omitted when empty so a module without `<picture>` is byte-identical. Each group is `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`, in priority order (first matching `media` wins, the `<img>` fallback last); it lowers to one `paint::ResponseSources` with per-group priority and `sizes`. A group and a group's candidates are capped at 8; a candidate names a non-empty `src` and at most one of `x`/`w` |
 
-Node kinds are closed in V1; the list above, with `Component` and `Slot` (section 3.4), is the complete list. A reference to a project or library component is a `Component` node; there is no dynamic
-component type. `CustomElement` is an intrinsic native-render node, not a dynamic component type; see [`custom-elements-v1.md`](custom-elements-v1.md).
+Node kinds are closed in V1; the list above, with `Component` and `Slot` (section 3.4), is the complete list. A reference to a project or library component is a `Component` node; in the interpreted tier a dynamic component is a `Component` with `componentExpr` and a run-time child is `Dynamic`. `CustomElement` is an intrinsic native-render node, not a dynamic component type; see [`custom-elements-v1.md`](custom-elements-v1.md).
 
-`VirtualList` and `VirtualGrid` are collection nodes defined in
-[`virtualization-v1.md`](virtualization-v1.md). They carry a data-source ref/list, a static item
-template, overscan/estimate/gap, a required item key, and optional sticky headers. They do not
-represent VM/container virtualization or a virtual DOM.
+`VirtualList` and `VirtualGrid` are collection nodes defined in [`virtualization-v1.md`](virtualization-v1.md). They carry a data-source ref/list, a static item
+template, overscan/estimate/gap, a required item key, and optional sticky headers. They do not represent VM/container virtualization or a virtual DOM.
 
 ## 3.5 Virtual collections
 

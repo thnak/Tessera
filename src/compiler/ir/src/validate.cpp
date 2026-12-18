@@ -56,6 +56,9 @@ bool visit_components(ValidationContext& context, const std::string& id,
             if (cycle) {
                 return;
             }
+            if (reference.component.empty()) {
+                return; // dynamic component expression: resolved and bounded at run time
+            }
             if (!visit_components(context, reference.component, color, reported)) {
                 return;
             }
@@ -77,6 +80,13 @@ bool visit_components(ValidationContext& context, const std::string& id,
 }
 
 void check_component_cycles(ValidationContext& context) {
+    // ADR-140 section 3.2 (#1797): interpreted units may declare recursive components, bounded by
+    // the scene walk's depth budget; the IR records that with `recursive-component` in
+    // `dynamicFeatures`. Compiled units keep the acyclic-reference rule below.
+    if (std::find(context.module.dynamic_features.begin(), context.module.dynamic_features.end(),
+                  "recursive-component") != context.module.dynamic_features.end()) {
+        return;
+    }
     std::unordered_map<std::string, int> color;
     bool reported = false;
     for (const Component& component : context.module.components) {

@@ -12,7 +12,9 @@ set(_tessera_lowering_core_sources
     src/effect_lowering.cpp
     src/timer_lowering.cpp
     src/call_lowering.cpp
+    src/call_function_lowering.cpp
     src/dynamic_call_lowering.cpp
+    src/dynamic_component_lowering.cpp
     src/dynamic_features.cpp
     src/method_lowering.cpp
     src/component_lowering.cpp
@@ -25,6 +27,8 @@ set(_tessera_lowering_core_sources
     src/node_custom_element.cpp
     src/custom_element_records.cpp
     src/expression_lowering.cpp
+    src/function_lowering.cpp
+    src/jsx_expression_lowering.cpp
     src/handler_actions.cpp
     src/context_handler_lowering.cpp
     src/handler_chain.cpp
@@ -69,6 +73,7 @@ set(_tessera_lowering_core_sources
     src/observable_lowering.cpp
     src/project_path.cpp
     src/prop_records.cpp
+    src/prop_type_lowering.cpp
     src/record_lowering.cpp
     src/record_prop_lowering.cpp
     src/slot_lowering.cpp

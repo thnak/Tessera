@@ -61,6 +61,8 @@ std::string_view node_kind_name(NodeKind kind) {
         return "AudioPlayer";
     case NodeKind::Markdown:
         return "Markdown";
+    case NodeKind::Dynamic:
+        return "Dynamic";
     }
     return "";
 }
@@ -276,6 +278,34 @@ ExprPtr make_check_cast(std::string type, ExprPtr value) {
     auto expr = make_expr(ExprKind::CheckCast);
     expr->type = std::move(type);
     expr->operands.push_back(std::move(value));
+    return expr;
+}
+
+ExprPtr make_lambda(std::vector<std::string> params, ExprPtr body) {
+    auto expr = make_expr(ExprKind::Lambda);
+    expr->params = std::move(params);
+    expr->operands.push_back(std::move(body));
+    return expr;
+}
+
+ExprPtr make_invoke(ExprPtr callee, std::vector<ExprPtr> args) {
+    auto expr = make_expr(ExprKind::Invoke);
+    expr->operands.push_back(std::move(callee));
+    for (ExprPtr& arg : args) {
+        expr->operands.push_back(std::move(arg));
+    }
+    return expr;
+}
+
+ExprPtr make_component_ref(std::string id) {
+    auto expr = make_expr(ExprKind::ComponentRef);
+    expr->id = std::move(id);
+    return expr;
+}
+
+ExprPtr make_element(std::shared_ptr<Node> element) {
+    auto expr = make_expr(ExprKind::Element);
+    expr->element = std::move(element);
     return expr;
 }
 

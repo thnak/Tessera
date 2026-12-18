@@ -72,9 +72,36 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
                            "`) needs the project's components, which this build was not given");
     }
     const ir::Component* callee = find_callee(node);
+    if (node.component_expr) {
+        if (!resolve_dynamic_component(node, host, depth, callee)) {
+            return false;
+        }
+        if (callee == nullptr) {
+            return true; // a function component or element value built into the host directly
+        }
+    }
     if (callee == nullptr) {
         return unsupported("a user component instance (`" + node.id + "`) names `" +
                            node.component + "`, which is not in the project");
+    }
+    host.set_component_name(callee->name);
+    if (component_depth_ >= kMaxPreviewDepth) {
+        return fail("TESSERA_IR_EVAL_DEPTH: component recursion exceeded the depth budget (" +
+                    std::to_string(kMaxPreviewDepth) + ")");
+    }
+    struct DepthGuard {
+        std::size_t& depth;
+        explicit DepthGuard(std::size_t& value)
+            : depth(value) {
+            ++depth;
+        }
+        ~DepthGuard() {
+            --depth;
+        }
+    } depth_guard(component_depth_);
+    std::map<std::string, eval::Value> spread_props;
+    if (!evaluate_spread_props(node, spread_props)) {
+        return false;
     }
     const std::string key = instance_key_ + "/" + node.id + loop_path_;
     // The callee's scope: a state cell the instance already has is kept (the rebuild after a
@@ -102,12 +129,21 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
             continue;
         }
         const auto given = node.props.find(prop.name);
+        const auto spread = spread_props.find(prop.name);
         const eval::Scope empty;
         const bool from_caller = given != node.props.end() && given->second != nullptr;
-        const ir::ExprPtr& source = from_caller ? given->second : prop.default_value;
         eval::Value value = eval::Value::null();
-        if (source != nullptr) {
-            auto evaluated = evaluator_.evaluate(*source, from_caller ? *scope_ : empty);
+        if (from_caller) {
+            auto evaluated = evaluator_.evaluate(*given->second, *scope_);
+            if (!evaluated) {
+                return fail("prop `" + prop.name + "` of `" + node.id +
+                            "`: " + evaluated.error().code + ": " + evaluated.error().message);
+            }
+            value = std::move(*evaluated);
+        } else if (spread != spread_props.end()) {
+            value = spread->second;
+        } else if (prop.default_value != nullptr) {
+            auto evaluated = evaluator_.evaluate(*prop.default_value, empty);
             if (!evaluated) {
                 return fail("prop `" + prop.name + "` of `" + node.id +
                             "`: " + evaluated.error().code + ": " + evaluated.error().message);

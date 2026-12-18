@@ -39,28 +39,28 @@ void test_roles_of_every_arrow() {
 void test_unannotated_arrow_that_is_not_setter_only_is_rejected() {
     const auto call = analyze(component(kState + "  const f = () => { go(); };\n"));
     check_eq(describe_all(*call),
-             "TESSERA_REACT_BIND_MISSING | 4:3 | const f = () => { go(); }; | handler `f` has no "
-             "`// Note: bind::<id>` annotation and its body is not made of setter calls, service "
-             "calls and conditional calls only\n",
-             "a call that is not a setter");
+             "TESSERA_JSX_SUBSET_FUNCTION_VALUE | 4:3 | const f = () => { go(); }; | function "
+             "value `f` is a dynamic feature and is interpreted tier only (write a setter-only "
+             "arrow or add `// Note: bind::<id>` in the compiled tier)\n",
+             "a call that is not a setter is a function value");
     check_eq(call->analyzed.diagnostics[0].suggestion,
-             "add `// Note: bind::<id>` on the line before it, or reduce the body to setter calls "
-             "and conditional calls",
-             "the suggestion offers both fixes");
+             "compile the unit for the interpreted tier (ADR-140), add `// Note: bind::<id>` on "
+             "the line before it, or reduce the body to setter calls and conditional calls",
+             "the suggestion offers the interpreted tier and both compiled fixes");
     check(!call->analyzed.components[0].ok, "the component is flagged");
     check_eq(role_text(call->analyzed.components[0]), "Other ", "a rejected arrow has role Other");
 
     const auto mixed = analyze(component(kState + "  const f = () => { setCount(1); go(); };\n"));
     check(mixed->analyzed.diagnostics.size() == 1 &&
-              mixed->analyzed.diagnostics[0].code == "TESSERA_REACT_BIND_MISSING",
+              mixed->analyzed.diagnostics[0].code == "TESSERA_JSX_SUBSET_FUNCTION_VALUE",
           "one non-setter statement is enough");
     const auto value = analyze(component(kState + "  const f = () => count + 1;\n"));
     check(value->analyzed.diagnostics.size() == 1 &&
-              value->analyzed.diagnostics[0].code == "TESSERA_REACT_BIND_MISSING",
+              value->analyzed.diagnostics[0].code == "TESSERA_JSX_SUBSET_FUNCTION_VALUE",
           "an expression body that is not a setter call");
     const auto empty = analyze(component(kState + "  const f = () => {};\n"));
     check(empty->analyzed.diagnostics.size() == 1 &&
-              empty->analyzed.diagnostics[0].code == "TESSERA_REACT_BIND_MISSING",
+              empty->analyzed.diagnostics[0].code == "TESSERA_JSX_SUBSET_FUNCTION_VALUE",
           "an empty body is not an inline handler");
     const auto not_setter = analyze(component(kState + "  const f = () => v.get();\n"));
     check(not_setter->analyzed.diagnostics.size() == 1,
@@ -156,12 +156,12 @@ void test_declared_arrow_order_of_reports() {
     const auto fixture = analyze(component(kState + "  const a = () => { one(); };\n"
                                                     "  const b = () => { two(); };\n"));
     check_eq(describe_all(*fixture),
-             "TESSERA_REACT_BIND_MISSING | 4:3 | const a = () => { one(); }; | handler `a` has "
-             "no `// Note: bind::<id>` annotation and its body is not made of setter calls, "
-             "service calls and conditional calls only\n"
-             "TESSERA_REACT_BIND_MISSING | 5:3 | const b = () => { two(); }; | handler `b` has "
-             "no `// Note: bind::<id>` annotation and its body is not made of setter calls, "
-             "service calls and conditional calls only\n",
+             "TESSERA_JSX_SUBSET_FUNCTION_VALUE | 4:3 | const a = () => { one(); }; | function "
+             "value `a` is a dynamic feature and is interpreted tier only (write a setter-only "
+             "arrow or add `// Note: bind::<id>` in the compiled tier)\n"
+             "TESSERA_JSX_SUBSET_FUNCTION_VALUE | 5:3 | const b = () => { two(); }; | function "
+             "value `b` is a dynamic feature and is interpreted tier only (write a setter-only "
+             "arrow or add `// Note: bind::<id>` in the compiled tier)\n",
              "one report per arrow, in source order");
 }
 

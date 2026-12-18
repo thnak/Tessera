@@ -208,6 +208,22 @@ bool Parser::parse_component_body(ModuleItem& item) {
     // reads, so a helper that declares a `switch` is parsed rather than skipped. The distinction is
     // made after the body is seen, because the body is what says which kind of helper it is.
     if (item.kind == ItemKind::Helper && !helper_has_switch()) {
+        if (tier_ == Tier::Interpreted) {
+            // ADR-140 section 3.1 (#1797): a local helper function in the interpreted tier is a
+            // callable function value. Its body is parsed as a block of const locals and a final
+            // return; the lowering turns it into a lambda.
+            std::vector<ExprPtr> statements;
+            if (!parse_statement_list(statements)) {
+                return false;
+            }
+            if (!expect_punct("}", LexMode::Code)) {
+                return false;
+            }
+            ExprPtr block = make_expr(ExprKind::Block, item.name_span.offset);
+            block->operands = std::move(statements);
+            item.helper_body = std::move(block);
+            return true;
+        }
         int depth = 1;
         while (!fatal_ && depth > 0) {
             if (cur_.kind == TokenKind::Eof) {
@@ -257,35 +273,6 @@ bool Parser::parse_component_body(ModuleItem& item) {
         return false;
     }
     advance(LexMode::Code);
-    return true;
-}
-
-bool Parser::parse_statement(ModuleItem& item) {
-    Statement statement;
-    const std::uint32_t begin = cur_.span.offset;
-    if (cur_.is_keyword("const")) {
-        if (!parse_const_statement(statement)) {
-            return false;
-        }
-    } else {
-        statement.kind = StatementKind::Expression;
-        statement.init = parse_expr();
-        if (!statement.init) {
-            return false;
-        }
-        expect_semicolon();
-    }
-    statement.span = span_from(begin);
-    // ADR-050 section 3.1 (issue #177): remember a `useService` binding so a later `nav.push(...)`
-    // is left to the rules pass instead of being taken for an array method.
-    if (statement.kind == StatementKind::Const && !statement.array_pattern &&
-        statement.names.size() == 1 && statement.init && statement.init->kind == ExprKind::Call &&
-        !statement.init->operands.empty() &&
-        statement.init->operands[0]->kind == ExprKind::Identifier &&
-        statement.init->operands[0]->text == "useService") {
-        service_bindings_.insert(statement.names.front());
-    }
-    item.body.push_back(std::move(statement));
     return true;
 }
 

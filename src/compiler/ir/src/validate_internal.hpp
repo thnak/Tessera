@@ -94,6 +94,15 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
 void require_expr(ValidationContext& context, const ComponentScope& scope, const LocalNames& locals,
                   const Expr* expr, const SourceSpan& where, const std::string& what,
                   bool record_value_allowed = false);
+// ADR-140 sections 3.1 and 3.2 (#1797): dynamic-component and dynamic-child node fields
+// (validate_function_node.cpp).
+void validate_node_function_shape(ValidationContext& context, const Node& node);
+void validate_node_function_exprs(ValidationContext& context, const ComponentScope& scope,
+                                  const LocalNames& locals, const Node& node);
+// ADR-140 sections 3.1 and 3.2 (#1797): `lambda`, `invoke`, `componentRef` and `element`
+// expression shapes (validate_function_expr.cpp).
+void validate_function_expr(ValidationContext& context, const ComponentScope& scope,
+                            const LocalNames& locals, const Expr& expr, const SourceSpan& where);
 // ADR-104: timer actions belong to an effect (validate_timers.cpp).
 void validate_timer_use(ValidationContext& context, const Component& component);
 // ADR-104 decision 2: `await` actions belong to the top level of an async effect's handler

@@ -43,6 +43,12 @@ Value Value::of_tuple(TupleValue value) {
 Value Value::of_cast_failure(CastFailure value) {
     return Value{std::make_shared<CastFailure>(std::move(value))};
 }
+Value Value::of_function(FunctionValue value) {
+    return Value{std::make_shared<FunctionValue>(std::move(value))};
+}
+Value Value::of_element(ElementValue value) {
+    return Value{std::make_shared<ElementValue>(std::move(value))};
+}
 
 double Value::number() const noexcept {
     if (const std::int32_t* integer = as_int()) {
@@ -173,6 +179,12 @@ bool identical(const Value& a, const Value& b) {
         const CastFailure& right = *b.as_cast_failure();
         return left->expected == right.expected && left->reason == right.reason;
     }
+    if (const FunctionValue* left = a.as_function()) {
+        return left == b.as_function();
+    }
+    if (const ElementValue* left = a.as_element()) {
+        return left == b.as_element();
+    }
     return true; // both null
 }
 
@@ -207,10 +219,19 @@ std::string_view type_name(const Value& value) {
     if (value.as_cast_failure() != nullptr) {
         return "cast-error";
     }
+    if (value.as_function() != nullptr) {
+        return "function";
+    }
+    if (value.as_element() != nullptr) {
+        return "element";
+    }
     return "null";
 }
 
 std::string_view typeof_name(const Value& value) {
+    if (value.as_function() != nullptr) {
+        return "function";
+    }
     if (value.as_string() != nullptr) {
         return "string";
     }
@@ -246,6 +267,12 @@ bool is_array_value(const Value& value) noexcept {
 }
 
 std::string describe(const Value& value) {
+    if (value.as_function() != nullptr) {
+        return "<function>";
+    }
+    if (value.as_element() != nullptr) {
+        return "<element>";
+    }
     if (const bool* flag = value.as_bool()) {
         return *flag ? "true" : "false";
     }

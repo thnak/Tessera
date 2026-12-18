@@ -3832,6 +3832,11 @@ tessera_add_test_executable(interpreter_tier_eval_tests TEST interpreter_tier_ev
     SOURCES interpreter_tier_eval_tests.cpp
     LIBS tessera_lowering tessera_ir_eval)
 
+# ADR-140 sections 3.1 and 3.2 (#1797): function values, closures, dynamic and recursive components.
+tessera_add_test_executable(interpreter_functions_tests TEST interpreter_functions
+    SOURCES interpreter_function_tests.cpp
+    LIBS tessera_scene_preview tessera_lowering tessera_ir_eval tessera_ir_ids)
+
 # ADR-140 (#1796): the IR validation and JSON of dynamic expressions and dynamicFeatures.
 add_executable(ir_dynamic_tests ir_dynamic_tests.cpp)
 target_link_libraries(ir_dynamic_tests PRIVATE tessera_test_ir_samples tessera_ir)

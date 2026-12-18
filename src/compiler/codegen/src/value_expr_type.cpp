@@ -408,6 +408,13 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         // A checked cast keeps the value's type, which this inference does not track for a dynamic
         // target; text positions stay untyped rather than guessing.
         return std::nullopt;
+    case ir::ExprKind::Lambda:
+    case ir::ExprKind::Invoke:
+    case ir::ExprKind::ComponentRef:
+    case ir::ExprKind::Element:
+        // ADR-140 section 3.1/3.2 (#1797): interpreted-tier dynamic expressions; codegen rejects
+        // them before reaching type inference.
+        return std::nullopt;
     }
     return std::nullopt;
 }

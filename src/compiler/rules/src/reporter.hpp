@@ -105,6 +105,9 @@ void check_hooks(Context& ctx);          // hooks.cpp: symbols and forms, then t
 void check_hook_placement(Context& ctx); // hook_placement.cpp: nesting and declaration order
 void classify_arrows(Context& ctx);      // arrows.cpp: roles, BIND_MISSING, effect returns
 void classify_declared_arrow(Context& ctx, const jsx::Statement& statement); // arrows_declared.cpp
+// ADR-140 section 3.1 (#1797): interpreted-tier declared arrows outside the handler roles are
+// function value locals (arrows_declared.cpp).
+void reclassify_interpreted_function_values(Context& ctx, const std::vector<jsx::Statement>& body);
 // network.cpp: ADR-124 decision 13 (issue #1571 slice 0). A `fetch(...)` nothing chains or awaits
 // is `TESSERA_JSX_ASYNC_UNCONSUMED`.
 void check_network_consumed(Context& ctx);

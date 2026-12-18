@@ -246,6 +246,13 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
         error = "a list or record-update expression has no generated IR-source form yet "
                 "(ADR-066 item 3)";
         return false;
+    case ir::ExprKind::Lambda:
+    case ir::ExprKind::Invoke:
+    case ir::ExprKind::ComponentRef:
+    case ir::ExprKind::Element:
+        error = "an interpreted-tier function, component or element value has no generated "
+                "IR-source form (ADR-140)";
+        return false;
     }
     // Binary, Unary and Conditional take one `ExprPtr` per operand — `make_binary` is
     // `(op, left, right)` — while `Call` and `Array` take a container. Passing an operand vector to

@@ -192,6 +192,9 @@ private:
     // parser_primary.cpp
     ExprPtr parse_primary();
     ExprPtr parse_parenthesized_or_arrow();
+    // ADR-140 section 3.1 (#1797): `function [Name](params): T { ... }`, parsed as an arrow
+    // function value in the interpreted tier.
+    ExprPtr parse_function_value(std::uint32_t begin, bool require_name);
     // `async () => { ... }`, the callback of `useAsyncEffect` (ADR-104 decision 2).
     ExprPtr parse_async_arrow();
     // Issue #1524: `async function run() { ... }` inside a `useEffect` callback body.
@@ -212,6 +215,7 @@ private:
         std::vector<std::string> array_pattern;
         TypePtr return_type;
     };
+    bool parse_function_signature(ArrowSignature& signature, std::string& name);
     ExprPtr parse_arrow(std::uint32_t begin, ArrowSignature signature);
     // ADR-066 item 2: the statements a handler block body may hold.
     bool parse_statement_list(std::vector<ExprPtr>& statements);

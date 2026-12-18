@@ -139,6 +139,10 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::Message:
     case ExprKind::TypeGuard:
     case ExprKind::CheckCast:
+    case ExprKind::Lambda:
+    case ExprKind::Invoke:
+    case ExprKind::ComponentRef:
+    case ExprKind::Element:
         return true;
     case ExprKind::HandlerRef:
         // Issue #1612: a handler member's value is a compile-time handler reference.

@@ -215,6 +215,10 @@ struct ModuleItem {
     // return type carrying the parameter name and the target type; `guard_body` is the returned
     // predicate expression, evaluated with the parameter bound.
     ExprPtr guard_body;
+    // ADR-140 section 3.1 (#1797): a module-scope helper function body, parsed only for the
+    // interpreted tier (compiled units keep skipping unrelated lowercase helpers). The body is a
+    // `Block` of `const` locals and one final `return` expression.
+    ExprPtr helper_body;
 };
 
 // One record alias this module imports from a declaring file, for the router shim's outlet

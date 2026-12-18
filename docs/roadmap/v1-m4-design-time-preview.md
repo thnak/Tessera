@@ -255,7 +255,7 @@ functions and #944's retained layers.
 ## Added 2026-12-15 (ADR-140, TSX interpreter tier)
 
 - [x] Tier mechanism and value model — [#1796](https://github.com/thnak/Tessera/issues/1796): `FrontEndOptions::tier`, `TESSERA_TIER_DYNAMIC_*`, IR `dynamicFeatures`, `unknown`/JSON/tuple evaluator values, narrowing and checked casts; specs `jsx-subset-v1-jsx.md` section 19 and `ir-v1.md` section 1; tests `interpreter_tier`, `ir_dynamic`, `ir_eval_dynamic`.
-- [ ] Function values, closures, dynamic and recursive components — [#1797](https://github.com/thnak/Tessera/issues/1797).
+- [x] Function values, closures, dynamic and recursive components — [#1797](https://github.com/thnak/Tessera/issues/1797): `lambda`/`invoke`/`element`/`componentRef` IR, render props, callbacks through props, HOCs, functional state setters, dynamic components and children, recursive components with depth budgets, compiled-tier `TESSERA_JSX_SUBSET_FUNCTION_VALUE`; `dynamicFeatures` `function-value`/`dynamic-component`/`dynamic-element`/`recursive-component`; tests `interpreter_function_tests`.
 - [ ] Standard library — [#1798](https://github.com/thnak/Tessera/issues/1798).
 - [ ] Run-time CSS and unit imports — [#1799](https://github.com/thnak/Tessera/issues/1799).
 - [ ] Compiled-component registry — [#1800](https://github.com/thnak/Tessera/issues/1800).

@@ -486,6 +486,7 @@ void classify_arrows(Context& ctx) {
                      [](const ArrowInfo& a, const ArrowInfo& b) {
                          return a.arrow->span.offset < b.arrow->span.offset;
                      });
+    reclassify_interpreted_function_values(ctx, body);
 }
 
 } // namespace tessera::compiler::rules

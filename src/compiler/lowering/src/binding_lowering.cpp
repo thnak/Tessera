@@ -113,6 +113,13 @@ void lower_declared_arrow_hook(HookState& state, std::size_t index, LoweredHooks
                   statement.span);
         return;
     }
+    // ADR-140 section 3.1 (#1797): in the interpreted tier an un-annotated arrow that is not a
+    // setter-only inline handler is a local function value; its initializer is inlined at each
+    // use by the name resolver, so it creates no handler record.
+    if (context.tier == jsx::Tier::Interpreted && info->role == rules::ArrowRole::Other &&
+        statement.bind_id.empty()) {
+        return;
+    }
     std::vector<ir::Param> params = lower_handler_params(state, arrow);
     if (state.error) {
         return;

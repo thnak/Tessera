@@ -101,6 +101,90 @@ void test_dynamic_expression_json() {
           "the IR JSON writes the isArray call");
 }
 
+void test_function_value_ir() {
+    expect(
+        "a lambda binds its parameters over its body",
+        [](ir::IrModule& m) {
+            handler_value(m).value = ir::make_lambda(
+                {"x"}, ir::make_binary("+", ir::make_ref("x"), ir::make_literal(1)));
+        },
+        "");
+    expect(
+        "a lambda rejects a duplicate parameter",
+        [](ir::IrModule& m) {
+            handler_value(m).value = ir::make_lambda({"x", "x"}, ir::make_ref("x"));
+        },
+        kMalformed);
+    expect(
+        "an invoke validates its callee and arguments",
+        [](ir::IrModule& m) {
+            std::vector<ir::ExprPtr> call_args;
+            call_args.push_back(ir::make_literal(2));
+            handler_value(m).value =
+                ir::make_invoke(ir::make_lambda({}, ir::make_literal(1)), std::move(call_args));
+        },
+        "");
+    expect(
+        "an invoke needs a callee operand",
+        [](ir::IrModule& m) { handler_value(m).value = ir::make_invoke(nullptr, {}); }, kMalformed);
+    expect(
+        "a component reference must resolve",
+        [](ir::IrModule& m) { handler_value(m).value = ir::make_component_ref("comp::Missing"); },
+        kUnresolved);
+    expect(
+        "an element value needs a node template",
+        [](ir::IrModule& m) { handler_value(m).value = ir::make_element(nullptr); }, kMalformed);
+    expect(
+        "a Dynamic node needs its expression",
+        [](ir::IrModule& m) {
+            ir::Node dynamic;
+            dynamic.kind = ir::NodeKind::Dynamic;
+            dynamic.id = "node::99";
+            dynamic.ui_id = "99";
+            dynamic.source = span(910, 1, 1, 1, 1, 2);
+            list(m).root.children.push_back(std::move(dynamic));
+        },
+        kMalformed);
+    expect(
+        "a Dynamic node carries a literal expression as a valid child",
+        [](ir::IrModule& m) {
+            ir::Node dynamic;
+            dynamic.kind = ir::NodeKind::Dynamic;
+            dynamic.id = "node::99";
+            dynamic.ui_id = "99";
+            dynamic.source = span(910, 1, 1, 1, 1, 2);
+            dynamic.dynamic_expr = ir::make_literal(1);
+            list(m).root.children.push_back(std::move(dynamic));
+        },
+        "");
+
+    auto lambda = ir::make_lambda({"x"}, ir::make_ref("x"));
+    lambda->id = "f";
+    const std::string lambda_json = ir::to_text(ir::expr_to_json(lambda.get()));
+    check(lambda_json.find("\"kind\": \"lambda\"") != std::string::npos &&
+              lambda_json.find("\"name\": \"f\"") != std::string::npos &&
+              lambda_json.find("\"params\"") != std::string::npos &&
+              lambda_json.find("\"body\"") != std::string::npos,
+          "the IR JSON writes the lambda shape");
+    std::vector<ir::ExprPtr> invoke_args;
+    invoke_args.push_back(ir::make_literal(1));
+    auto invoke = ir::make_invoke(ir::make_component_ref("comp::List"), std::move(invoke_args));
+    const std::string invoke_json = ir::to_text(ir::expr_to_json(invoke.get()));
+    check(invoke_json.find("\"kind\": \"invoke\"") != std::string::npos &&
+              invoke_json.find("\"callee\"") != std::string::npos &&
+              invoke_json.find("\"args\"") != std::string::npos,
+          "the IR JSON writes the invoke shape");
+    auto node = std::make_shared<ir::Node>();
+    node->kind = ir::NodeKind::Text;
+    node->id = "node::9";
+    node->ui_id = "9";
+    auto element = ir::make_element(node);
+    const std::string element_json = ir::to_text(ir::expr_to_json(element.get()));
+    check(element_json.find("\"kind\": \"element\"") != std::string::npos &&
+              element_json.find("\"element\"") != std::string::npos,
+          "the IR JSON writes the element template");
+}
+
 void test_dynamic_features_field() {
     ir::IrModule module = make_valid_module();
     check(ir::write_ir_json(module).find("\"dynamicFeatures\"") == std::string::npos,
@@ -118,6 +202,7 @@ void test_dynamic_features_field() {
 int main() {
     test_dynamic_expressions_validate();
     test_dynamic_expression_json();
+    test_function_value_ir();
     test_dynamic_features_field();
     return finish("ir_dynamic");
 }

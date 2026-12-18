@@ -64,6 +64,32 @@ void check_preview_body(Context& ctx, const jsx::Statement& statement) {
 
 } // namespace
 
+void reclassify_interpreted_function_values(Context& ctx, const std::vector<jsx::Statement>& body) {
+    // ADR-140 section 3.1 (#1797): in the interpreted tier a declared arrow whose role is `Other`
+    // is a function value local, not a handler. The name resolver inlines its initializer like any
+    // other `const` local, so reclassify the symbol; compiled units keep the error that
+    // `classify_declared_arrow` reported above.
+    if (ctx.module.tier != jsx::Tier::Interpreted) {
+        return;
+    }
+    for (const jsx::Statement& statement : body) {
+        if (statement.kind != jsx::StatementKind::Const || !statement.init ||
+            statement.init->kind != jsx::ExprKind::Arrow) {
+            continue;
+        }
+        const ArrowInfo* info = ctx.out.find_arrow(statement.init.get());
+        if (info == nullptr || info->role != ArrowRole::Other) {
+            continue;
+        }
+        for (Symbol& symbol : ctx.out.symbols) {
+            if (symbol.kind == SymbolKind::Handler && symbol.statement < body.size() &&
+                &body[symbol.statement] == &statement) {
+                symbol.kind = SymbolKind::Local;
+            }
+        }
+    }
+}
+
 void classify_declared_arrow(Context& ctx, const jsx::Statement& statement) {
     const Expr& arrow = *statement.init;
     if (arrow.is_async && !statement.bind_id.empty()) {
@@ -97,16 +123,20 @@ void classify_declared_arrow(Context& ctx, const jsx::Statement& statement) {
                         : "an `await` in a `catch` or `finally` body, a loop or a promise helper "
                           "is not supported");
         add_arrow(ctx, arrow, ArrowRole::Other);
+    } else if (ctx.module.tier == jsx::Tier::Interpreted) {
+        // ADR-140 section 3.1 (#1797): in the interpreted tier an arrow that is neither a native
+        // handler nor an inline setter handler is a function value (a local helper or closure).
+        add_arrow(ctx, arrow, ArrowRole::Other);
     } else {
         const std::string name = statement.names.empty() ? std::string() : statement.names[0];
         ctx.error(
-            "TESSERA_REACT_BIND_MISSING",
-            "handler `" + name +
-                "` has no `// Note: bind::<id>` annotation and its body is not made of setter "
-                "calls, service calls and conditional calls only",
+            "TESSERA_JSX_SUBSET_FUNCTION_VALUE",
+            "function value `" + name +
+                "` is a dynamic feature and is interpreted tier only (write a setter-only arrow "
+                "or add `// Note: bind::<id>` in the compiled tier)",
             statement.span,
-            "add `// Note: bind::<id>` on the line before it, or reduce the body to setter "
-            "calls and conditional calls");
+            "compile the unit for the interpreted tier (ADR-140), add `// Note: bind::<id>` on the "
+            "line before it, or reduce the body to setter calls and conditional calls");
         add_arrow(ctx, arrow, ArrowRole::Other);
     }
 }

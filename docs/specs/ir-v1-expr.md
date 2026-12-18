@@ -35,9 +35,14 @@ V1 expressions are pure and statically analyzable:
 | `handlerRef` | `{ "kind": "handlerRef", "id": "handler::1", "type": "handler<string>" }` | a declared handler carried by a static-context provider (issue #1612); resolved at compile time to a provider thunk, never a run-time function value. Valid only as a provider value or a handler-typed record member |
 | `typeGuard` | `{ "kind": "typeGuard", "param": "v", "value": Expr, "predicate": Expr }` | ADR-140 section 2 (#1796): a user type guard call; `param` is bound in the predicate's own scope, the predicate is a `bool` expression and the result is a `bool`. Interpreted tier only, additive and omitted when unused |
 | `checkCast` | `{ "kind": "checkCast", "type": "Box", "value": Expr }` | ADR-140 section 2 (#1796): a checked cast; `type` is an IR type (`unknown`, `tuple<T1,...>`, `list<T>`, `optional<T>`, `map<string,V>` or a declared record). The result is the converted value or a `CastFailure` value, never an exception or undefined behavior. Interpreted tier only, additive and omitted when unused |
+| `lambda` | `{ "kind": "lambda", "name": "f", "params": ["x"], "body": Expr }` | ADR-140 section 3.1 (#1797): a function value; optional `name` binds the function inside its own body for recursion, and the evaluator captures the creating scope by value (render capture semantics). Interpreted tier only, additive |
+| `invoke` | `{ "kind": "invoke", "callee": Expr, "args": [Expr] }` | ADR-140 section 3.1 (#1797): call a function value; the callee must evaluate to a function and the argument count must equal `params`. Interpreted tier only, additive |
+| `componentRef` | `{ "kind": "componentRef", "id": "comp::Card" }` | ADR-140 section 3.2 (#1797): a declared component used as a value. Interpreted tier only, additive |
+| `element` | `{ "kind": "element", "element": Node }` | ADR-140 sections 3.1 and 3.2 (#1797): a JSX element or fragment as a value; `element` is the node template (section 3 of ir-v1.md), and the evaluator captures the creating scope so the template builds in that render. Interpreted tier only, additive |
 
 Rejected: member access on arbitrary objects, indexing anything but a list (`listIndex`) or a map (`mapGet`), assignments,
-function expressions, `await`, `yield`, `new`, dynamic imports, and any call with side effects.
+`await`, `yield`, `new`, dynamic imports, and any call with side effects. Function expressions are the `lambda` form in
+the interpreted tier and are rejected in the compiled tier.
 
 **`optionalField` and `coalesce` (additive, ADR-066 item 1).** Both are optional in the format: a
 module that writes neither is byte-identical to the IR before them, so `irVersion` stays `1`
@@ -481,7 +486,7 @@ text, not a re-parsed model.
 | `Stage` / `Stage3D` | `kind`, `element` (a `Stage3D`), catalog `props`, `Stage3D` `children` | child kinds, no style/events/text/key/condition/loop on a `Stage3D` (`TESSERA_IR_STAGE`), clock refs only in `Stage3D` props and only the three fields (`TESSERA_IR_STAGE_CLOCK`), a clock reading prop inside the frame grammar and at most 64 ops (`TESSERA_IR_STAGE_FRAME`) |
 | dotted `ref` member | the `id` string with its `.member` path | the base resolves, and every segment is a member of the declared record (`TESSERA_IR_UNRESOLVED`) |
 | `listIndex` | `list`, `index`, `field` when present, `fallback` | three operands, a literal index is an `int`, `field` is dotted names (`TESSERA_IR_MALFORMED`); a declared list is a value list (`TESSERA_IR_SLOT` for `list<element>`, `TESSERA_IR_UNSUPPORTED` otherwise) whose `field` names members (`TESSERA_IR_UNRESOLVED`) |
-| dynamic expressions (ADR-140) | `typeof` unary, `isArray` call, `typeGuard`, `checkCast` | operand counts, `typeGuard` binds `param` only in its predicate, `checkCast` target validates as a type (`TESSERA_IR_MALFORMED`/`TESSERA_IR_UNSUPPORTED`) |
+| dynamic expressions and function values (ADR-140) | `typeof` unary, `isArray` call, `typeGuard`, `checkCast`, `lambda`, `invoke`, `componentRef`, `element`, `componentExpr`/`dynamic`/`spreadProps` | operand counts, `typeGuard` binds `param` only in its predicate, `checkCast` target validates as a type, `lambda` params unique and in scope, `componentRef` resolves, `componentExpr` only on `Component`, `dynamic` only on `Dynamic`, `spreadProps` only on `Component` (`TESSERA_IR_MALFORMED`/`TESSERA_IR_UNRESOLVED`/`TESSERA_IR_UNSUPPORTED`) |
 
 Deliberately not covered: intrinsic prop/event schemas (the IR is a leaf and does not link
 `tessera_schema`), the `Children` type of a prop other than the `children` declaration, a dotted
@@ -550,7 +555,7 @@ record cannot be an effect dependency.
   (`tests/golden/ir/resource.json` is the one golden that has them).
 - The `Overlay` kind (ir-v1.md section 3.7, ADR-081) is additive on the same terms: it adds a kind and
   no field, so `irVersion` stays `1` and a module without one writes the same bytes as before.
-- ADR-140 dynamic expressions (`typeof`, `isArray`, `typeGuard`, `checkCast`), types `unknown`/`tuple<...>` and the module `dynamicFeatures` list are additive and optional: a module without them writes the same bytes as before (`irVersion` stays `1`). Codegen rejects them as interpreted-tier only (`TESSERA_CODEGEN_UNSUPPORTED`).
+- ADR-140 dynamic expressions (`typeof`, `isArray`, `typeGuard`, `checkCast`, `lambda`, `invoke`, `componentRef`, `element`), the `Dynamic` node kind, dynamic-component fields and the module `dynamicFeatures` list are additive and optional: a module without them writes the same bytes as before (`irVersion` stays `1`). Codegen rejects them as interpreted-tier only (`TESSERA_CODEGEN_UNSUPPORTED`).
 - The `Stage` and `Stage3D` kinds, the `stage::clock.*` references and the frame functions (ir-v1.md section 3.8,
   ADR-126) are additive on the same terms: no new field, `irVersion` stays `1`, and a module without a Stage writes
   the same bytes as before. A consumer that does not know the kinds rejects the module (`TESSERA_IR_MALFORMED`).

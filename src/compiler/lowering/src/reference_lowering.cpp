@@ -84,7 +84,11 @@ ir::ExprPtr append_field(LoweringState& state, ir::ExprPtr base, std::string_vie
 // visiting stack catches `const a = a;` and a longer cycle (`const a = b; const b = a;`) before the
 // recursion runs out of stack, and reports a named code instead of crashing.
 ir::ExprPtr inline_local(LoweringState& state, std::string_view name, jsx::Span span) {
-    const std::optional<LocalBinding> binding = state.context.names->local_binding(name);
+    const NameResolver* resolver = resolver_of(state);
+    if (resolver == nullptr) {
+        return nullptr;
+    }
+    const std::optional<LocalBinding> binding = resolver->local_binding(name);
     if (!binding || binding->initializer == nullptr) {
         return nullptr;
     }
@@ -117,14 +121,38 @@ ir::ExprPtr resolve_name(LoweringState& state, std::string_view name, jsx::Span 
             return ir::make_ref(std::string(name));
         }
     }
-    if (state.context.names == nullptr) {
+    const NameResolver* resolver = resolver_of(state);
+    if (resolver == nullptr) {
+        // A helper or component value stays reachable without a component resolver.
+        const std::size_t dot2 = name.find('.');
+        const std::string_view helper_name =
+            dot2 == std::string_view::npos ? name : name.substr(0, dot2);
+        if (state.context.tier == jsx::Tier::Interpreted && dot2 == std::string_view::npos) {
+            for (const std::string& active : state.function_stack) {
+                if (active == helper_name) {
+                    return ir::make_ref(std::string(name));
+                }
+            }
+            if (state.context.functions != nullptr) {
+                for (const FunctionBinding& function : *state.context.functions) {
+                    if (function.name == helper_name && function.body != nullptr) {
+                        return lower_helper_function(state, function);
+                    }
+                }
+            }
+            for (const ComponentRef& component : state.context.component_refs) {
+                if (component.name == helper_name) {
+                    return ir::make_component_ref(component.id);
+                }
+            }
+        }
         fail(state, kUnresolved,
              "`" + std::string(name) +
                  "` cannot be resolved: no name resolver is configured for this expression",
              span);
         return nullptr;
     }
-    std::optional<std::string> id = state.context.names->resolve(name);
+    std::optional<std::string> id = resolver->resolve(name);
     if (!id || id->empty()) {
         // A name a nested expression scope binds (`state.scope`, checked above) shadows a `const`
         // local of the same spelling, exactly as a handler parameter does in `local_binding`: it
@@ -136,6 +164,14 @@ ir::ExprPtr resolve_name(LoweringState& state, std::string_view name, jsx::Span 
                 return ir::make_ref(std::string(name));
             }
         }
+        // ADR-140 section 3.1 (#1797): inside a named function value, its own name resolves to
+        // the enclosing lambda (bound by the evaluator when the function runs), before a const
+        // local of the same spelling is inlined.
+        if (state.context.tier == jsx::Tier::Interpreted && dot == std::string_view::npos &&
+            std::find(state.function_stack.begin(), state.function_stack.end(), name) !=
+                state.function_stack.end()) {
+            return ir::make_ref(std::string(name));
+        }
         // Not a prop, state, ref or animated value: it may still be a `const` local, which the IR
         // inlines instead of referencing (decision 8).
         if (ir::ExprPtr inlined = inline_local(state, name, span)) {
@@ -143,6 +179,22 @@ ir::ExprPtr resolve_name(LoweringState& state, std::string_view name, jsx::Span 
         }
         if (state.error) {
             return nullptr; // the initializer reported its own diagnostic
+        }
+        // ADR-140 section 3.1/3.2 (#1797): a module helper or component declaration used as a
+        // value in the interpreted tier.
+        if (state.context.tier == jsx::Tier::Interpreted && dot == std::string_view::npos) {
+            if (state.context.functions != nullptr) {
+                for (const FunctionBinding& function : *state.context.functions) {
+                    if (function.name == name && function.body != nullptr) {
+                        return lower_helper_function(state, function);
+                    }
+                }
+            }
+            for (const ComponentRef& component : state.context.component_refs) {
+                if (component.name == name) {
+                    return ir::make_component_ref(component.id);
+                }
+            }
         }
         fail(state, kUnresolved,
              "`" + std::string(name) +
@@ -175,10 +227,11 @@ ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr) {
     // (component_names.cpp), which is how the resolver marks it here; a shadowed local or a
     // scope-bound name never resolves that way, so those keep their ordinary meaning.
     if (expr.kind == jsx::ExprKind::Member && expr.text == "current" && expr.operands.size() == 1 &&
-        expr.operands[0] && expr.operands[0]->kind == jsx::ExprKind::Identifier &&
-        state.context.names != nullptr) {
+        expr.operands[0] && expr.operands[0]->kind == jsx::ExprKind::Identifier) {
         const std::string& base_name = expr.operands[0]->text;
-        const std::optional<std::string> resolved = state.context.names->resolve(base_name);
+        const NameResolver* resolver = resolver_of(state);
+        const std::optional<std::string> resolved =
+            resolver != nullptr ? resolver->resolve(base_name) : std::nullopt;
         if (resolved && resolved->starts_with("ref::")) {
             fail(state, kUnsupported,
                  "`" + base_name +

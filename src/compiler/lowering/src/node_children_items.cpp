@@ -56,6 +56,15 @@ bool is_run_item(const ChildItem& item) {
     return item.kind == ChildItem::Kind::Text || item.kind == ChildItem::Kind::Expression;
 }
 
+// ADR-140 section 3.1 (#1797): a `Text` child expression is text even when it could yield an
+// element elsewhere; the dynamic-child form applies only to containers.
+ChildItem as_text_child(ChildItem item) {
+    if (item.kind == ChildItem::Kind::Dynamic) {
+        item.kind = ChildItem::Kind::Expression;
+    }
+    return item;
+}
+
 // Section 3.4: `{children}` of a component that declares the slot is the Slot position, not an
 // ordinary expression child. The name resolver maps the destructured `children` prop to
 // `prop::children`; a local of the same name resolves to itself and is unaffected.
@@ -99,6 +108,38 @@ bool is_props_children_member(const NodeState& state, const jsx::Expr& expr) {
     const std::optional<std::string> id =
         state.names.resolve(expr.operands[0]->text + "." + expr.text);
     return id.has_value() && *id == "prop::children";
+}
+
+// ADR-140 section 3.1/3.2 (#1797): in the interpreted tier an expression child may evaluate to a
+// JSX element value (`{render()}` from a render prop, `{renderItem(item)}`, a callback result).
+// Such a child becomes an IR `Dynamic` node evaluated by the scene walk; a non-element scalar
+// still becomes a Text node, so the common-subset text forms keep their behavior.
+bool may_yield_element(const NodeState& state, const jsx::Expr& expr) {
+    if (state.context.tier != jsx::Tier::Interpreted) {
+        return false;
+    }
+    if (expr.kind == jsx::ExprKind::Call) {
+        return true;
+    }
+    if (expr.kind == jsx::ExprKind::Identifier) {
+        if (const std::optional<LocalBinding> binding = state.names.local_binding(expr.text);
+            binding && binding->initializer != nullptr) {
+            const jsx::Expr& initializer = *binding->initializer;
+            return initializer.kind == jsx::ExprKind::Arrow ||
+                   initializer.kind == jsx::ExprKind::Call ||
+                   initializer.kind == jsx::ExprKind::Identifier;
+        }
+        return false;
+    }
+    if (expr.kind == jsx::ExprKind::Conditional && expr.operands.size() == 3) {
+        return (expr.operands[1] && may_yield_element(state, *expr.operands[1])) ||
+               (expr.operands[2] && may_yield_element(state, *expr.operands[2]));
+    }
+    if (expr.kind == jsx::ExprKind::Binary && expr.text == "&&" && expr.operands.size() == 2 &&
+        expr.operands[1]) {
+        return may_yield_element(state, *expr.operands[1]);
+    }
+    return false;
 }
 
 bool flatten_children(NodeState& state, const jsx::JsxNode& parent, std::vector<ChildItem>& items,
@@ -192,6 +233,10 @@ bool flatten_children(NodeState& state, const jsx::JsxNode& parent, std::vector<
                 } else {
                     items.push_back(ChildItem{ChildItem::Kind::Element, expr.jsx.get(), nullptr});
                 }
+                break;
+            }
+            if (may_yield_element(state, expr)) {
+                items.push_back(ChildItem{ChildItem::Kind::Dynamic, child.get(), &expr});
                 break;
             }
             items.push_back(ChildItem{ChildItem::Kind::Expression, child.get(), &expr});
@@ -396,6 +441,19 @@ bool append_node_item(NodeState& state, const ChildItem& item, ir::Node& parent)
             child->presence = item.presence;
         }
         parent.children.push_back(std::move(*child));
+        return true;
+    }
+    if (item.kind == ChildItem::Kind::Dynamic) {
+        ir::Node dynamic;
+        dynamic.kind = ir::NodeKind::Dynamic;
+        dynamic.id = next_node_id(state);
+        dynamic.source =
+            to_source_span(state.context.source_map, item.node->span, state.context.file);
+        dynamic.dynamic_expr = lower_node_expression(state, *item.expr);
+        if (!dynamic.dynamic_expr) {
+            return false;
+        }
+        parent.children.push_back(std::move(dynamic));
         return true;
     }
     std::vector<ir::Node> produced;

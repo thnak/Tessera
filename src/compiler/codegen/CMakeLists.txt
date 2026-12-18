@@ -386,6 +386,7 @@ set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_children.cpp
     # A user component instance (issue #594): props, the callee's own scope, and `Slot` splicing.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_instance.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_runtime.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_dynamic.cpp
     # The library-Form collection of the scene walk (issue #1140 item 4): seeds, Field
     # rules and submit/reset button ownership for the session's form binding.

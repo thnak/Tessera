@@ -140,6 +140,27 @@ std::expected<void, EvalError> Evaluator::run_flow(std::span<const ir::Action> a
         if (!value) {
             return std::unexpected(std::move(value.error()));
         }
+        // ADR-140 section 3.1 (#1797): the functional setter form `setX(previous => next)` reads
+        // the cell's current value. A function value stored into a cell is not a state value, so
+        // only a Set action applies it as an updater.
+        if (state_target) {
+            if (const FunctionValue* updater = value->as_function();
+                updater != nullptr && updater->component == nullptr) {
+                if (updater->params.size() > 1) {
+                    return fail("TESSERA_IR_EVAL_ARITY",
+                                "a state updater takes zero or one parameter");
+                }
+                std::vector<Value> update_args;
+                if (updater->params.size() == 1) {
+                    update_args.push_back(target->second);
+                }
+                auto applied = apply_function(*updater, update_args, 0);
+                if (!applied) {
+                    return std::unexpected(std::move(applied.error()));
+                }
+                value = std::move(*applied);
+            }
+        }
         if (target->second.as_float() != nullptr && value->as_int() != nullptr) {
             *value = Value::of_float(value->number());
         }

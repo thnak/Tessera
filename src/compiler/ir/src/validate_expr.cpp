@@ -35,9 +35,9 @@ constexpr std::string_view kFunctions[] = {
     // ADR-140 section 2 (#1796): the array narrowing predicate (`Array.isArray`).
     "isArray"};
 // `element` is a named slot and `list<element>` an indexed one (ADR-131).
-constexpr std::string_view kPrimitiveTypes[] = {"bool",    "int",    "float",    "string",
-                                                "color",   "length", "node_ref", "children",
-                                                "element", "vec2",   "vec3",     "vec4"};
+constexpr std::string_view kPrimitiveTypes[] = {
+    "bool",     "int",     "float", "string", "color", "length",  "node_ref",
+    "children", "element", "vec2",  "vec3",   "vec4",  "function"};
 
 template<std::size_t N> bool contains(const std::string_view (&list)[N], std::string_view value) {
     return std::find(std::begin(list), std::end(list), value) != std::end(list);
@@ -434,6 +434,14 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
             validate_type(context, expr->type, where, true);
         }
         operands(1, "a checked cast");
+        break;
+    case ExprKind::Lambda:
+    case ExprKind::Invoke:
+    case ExprKind::ComponentRef:
+    case ExprKind::Element:
+        // ADR-140 sections 3.1 and 3.2 (#1797): function values, invocation, component references
+        // and JSX element values (validate_function_expr.cpp).
+        validate_function_expr(context, scope, locals, *expr, where);
         break;
     }
 }

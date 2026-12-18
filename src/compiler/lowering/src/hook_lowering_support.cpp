@@ -26,6 +26,15 @@ void configure_module_context(HookLoweringContext& context, const jsx::Module& m
             context.type_guards.push_back(
                 TypeGuardBinding{item.name, item.type->text, item.guard_body.get()});
         }
+        if (item.kind == jsx::ItemKind::Helper && item.helper_body) {
+            FunctionBinding binding;
+            binding.name = item.name;
+            for (const jsx::HelperParam& param : item.helper_params) {
+                binding.params.push_back(param.name);
+            }
+            binding.body = item.helper_body.get();
+            context.functions.push_back(std::move(binding));
+        }
     }
 }
 
@@ -65,6 +74,8 @@ ir::ExprPtr lower_component_expression(HookState& state, const jsx::Expr& expr,
     context.tier = state.context.tier;
     context.type_guards = &state.context.type_guards;
     context.declared_types = &state.context.declared_types;
+    context.functions = &state.context.functions;
+    context.component_refs = state.context.component_refs;
     ExpressionLoweringResult lowered = lower_expression(expr, context);
     if (!lowered) {
         if (!state.error && !lowered.error().empty()) {

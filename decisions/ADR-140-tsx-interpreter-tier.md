@@ -3,9 +3,9 @@
 - Status: Accepted
 - Date: 2026-12-15
 - Area: compiler
-- Issues: #1796, #1802
+- Issues: #1796, #1797, #1802
 - Amends: ADR-024, ADR-122
-- Evidence: Accepted (owner, 2026-12-15); sections 1, 2 and 5 are implemented (#1796, #1802) in [evaluator.cpp](../src/compiler/eval/src/evaluator.cpp) and [eval_bench.cpp](../tools/poc/genui_spike/eval_bench.cpp); sections 3-8 are pending.
+- Evidence: Accepted (owner, 2026-12-15); sections 1, 2 and 5 are implemented (#1796, #1802) in [evaluator.cpp](../src/compiler/eval/src/evaluator.cpp) and [eval_bench.cpp](../tools/poc/genui_spike/eval_bench.cpp); sections 3.1 and 3.2 are implemented (#1797); the rest of sections 3-8 is pending.
 - Related: [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI; amended by section 9),
   [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries; items 1 and 2 amended by
   section 9), [ADR-082](ADR-082-add-on-packages-and-extension-api.md) (add-ons; tier 3 UI slots),
@@ -25,7 +25,7 @@
   library feature the interpreted tier accepts and the compiled tier does not. **Host** = the app
   object that owns interpreted units (`GenUiHost` of ADR-122 is one). **Unit** = one interpreted
   source with its imports, compiled to shared immutable IR.
-- History: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist; sections 1, 2 and 5 are implemented (#1796, #1802); everything in sections 3 to 8 that goes beyond them is not implemented.
+- History: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist; sections 1, 2 and 5 are implemented (#1796, #1802), and sections 3.1 and 3.2 (#1797); everything else in sections 3 to 8 that goes beyond them is not implemented.
 
 ## Context
 
@@ -262,7 +262,9 @@ project walk), the cost is reported by the size check, and the owner's acceptanc
 ## Follow-up
 
 - Issues: #1796 tier mechanism and value model (sections 1, 2 — implemented); #1797 function values and dynamic
-  components (sections 3.1, 3.2); #1798 standard library (section 3.3); #1799 run-time CSS and
+  components (sections 3.1, 3.2 — implemented; function values, JSX values and dynamic components reuse
+  `TESSERA_JSX_SUBSET_FUNCTION_VALUE` as the compiled-tier diagnostic, while recursive components keep
+  the compiled `TESSERA_IR_CYCLE` error and gain `recursive-component` in `dynamicFeatures`); #1798 standard library (section 3.3); #1799 run-time CSS and
   modules (section 3.4); #1800 compiled-component registry (section 4); #1801 trust profiles and
   the four hosts (sections 6, 7); #1802 evaluator benchmark and the bytecode threshold (section 5 —
   implemented, evidence in section 5.1).

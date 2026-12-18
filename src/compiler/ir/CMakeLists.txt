@@ -34,10 +34,12 @@ add_library(tessera_ir STATIC
     src/validate_animation.cpp
     src/validate_join.cpp
     src/validate_expr.cpp
+    src/validate_function_expr.cpp
     src/validate_list_expr.cpp
     src/validate_image_sources.cpp
     src/validate_media_sources.cpp
     src/validate_node.cpp
+    src/validate_function_node.cpp
     src/validate_fragment.cpp
     src/validate_overlay.cpp
     src/validate_slot.cpp

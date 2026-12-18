@@ -146,6 +146,82 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
     return inner;
 }
 
+// ADR-140 section 3.1 (#1797): a `function` value in the interpreted tier. `cur_` is the first
+// token after the `function` keyword. A named function expression records its name in `text` so
+// the evaluator can bind the closure to itself for recursion.
+bool Parser::parse_function_signature(ArrowSignature& signature, std::string& name) {
+    name.clear();
+    if (cur_.kind == TokenKind::Identifier) {
+        name = std::string(cur_.text);
+        advance(LexMode::Code);
+    }
+    if (!expect_punct("(", LexMode::Code)) {
+        return false;
+    }
+    while (!fatal_ && !at_punct(")")) {
+        if (!at_name()) {
+            fail_unexpected("a parameter name");
+            return false;
+        }
+        signature.params.emplace_back(cur_.text);
+        advance(LexMode::Code);
+        TypePtr type;
+        if (at_punct(":")) {
+            advance(LexMode::Code);
+            type = parse_type_expr();
+            if (!type) {
+                return false;
+            }
+        }
+        signature.types.push_back(std::move(type));
+        if (!at_punct(",")) {
+            break;
+        }
+        advance(LexMode::Code);
+    }
+    if (!expect_punct(")", LexMode::Code)) {
+        return false;
+    }
+    if (at_punct(":")) {
+        advance(LexMode::Code);
+        signature.return_type = parse_type_expr();
+        if (!signature.return_type) {
+            return false;
+        }
+    }
+    return true;
+}
+
+ExprPtr Parser::parse_function_value(std::uint32_t begin, bool require_name) {
+    ArrowSignature signature;
+    std::string name;
+    if (!parse_function_signature(signature, name)) {
+        return nullptr;
+    }
+    if (require_name && name.empty()) {
+        fail_unexpected("a function name");
+        return nullptr;
+    }
+    if (!expect_punct("{", LexMode::Code)) {
+        return nullptr;
+    }
+    std::vector<ExprPtr> body;
+    if (!parse_statement_list(body)) {
+        return nullptr;
+    }
+    if (!expect_punct("}", LexMode::Code)) {
+        return nullptr;
+    }
+    ExprPtr expr = make_expr(ExprKind::Arrow, begin);
+    expr->params = std::move(signature.params);
+    expr->param_types = std::move(signature.types);
+    expr->return_type = std::move(signature.return_type);
+    expr->operands = std::move(body);
+    expr->arrow_block_body = true;
+    expr->text = std::move(name);
+    return finish_node(*expr) ? std::move(expr) : nullptr;
+}
+
 // `{ a, b: c }` of an arrow parameter: shorthand and renamed members, no defaults, no nesting.
 bool Parser::parse_param_pattern(std::vector<ParamBinding>& pattern) {
     advance(LexMode::Code); // past `{`

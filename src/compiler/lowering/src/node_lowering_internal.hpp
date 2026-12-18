@@ -86,7 +86,7 @@ void fail_node(NodeState& state, std::string_view code, std::string_view message
 
 // The expression lowering context for a component node: its names, declared props, states and
 // record table (used by static_type and index dispatch).
-[[nodiscard]] ExpressionLoweringContext node_expression_context(const NodeState& state);
+[[nodiscard]] ExpressionLoweringContext node_expression_context(NodeState& state);
 // Lowers one pure expression with the component's names (slice 5 + the analysis symbol table).
 [[nodiscard]] ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr,
                                                 bool frame_functions = false);
@@ -130,9 +130,36 @@ struct ElementInfo {
     // ADR-121: the component was bound by `lazy(() => import(...))`. Last, so the positional
     // initializers of the alias rows stay valid.
     bool lazy = false;
+    // ADR-140 section 3.2 (#1797): a dynamic component tag (`<C/>`), lowered to a component node
+    // whose `component_expr` evaluates the tag's value. Empty when the tag is static.
+    std::string dynamic_tag{};
 };
 [[nodiscard]] std::optional<ElementInfo> resolve_element(NodeState& state,
                                                          const jsx::JsxNode& element);
+// ADR-140 section 3.2 (#1797): a dynamic component tag (`<C/>`) resolves to a Component node
+// with `component_expr`; `dynamic` is set true when the tag names a value (and the compiled tier
+// reported its diagnostic), so static resolution does not also report an unknown tag.
+// `assign_component_target` writes the static component id or the dynamic tag expression
+// (dynamic_component_lowering.cpp).
+[[nodiscard]] std::optional<ElementInfo>
+resolve_dynamic_element(NodeState& state, const jsx::JsxNode& element, bool& dynamic);
+[[nodiscard]] bool assign_component_target(NodeState& state, const jsx::JsxNode& element,
+                                           const ElementInfo& info, ir::Node& node);
+// ADR-140 section 3.2 (#1797): `{...expr}` on a dynamic component whose record fields are not
+// known at lowering time. Nullopt when the attribute is not a dynamic spread; otherwise whether
+// the spread lowered (false after a diagnostic).
+[[nodiscard]] std::optional<bool> lower_dynamic_component_spread(NodeState& state,
+                                                                 const ElementInfo& info,
+                                                                 const jsx::JsxAttribute& attribute,
+                                                                 ir::Node& node);
+// An `onX` component attribute name: event attributes by convention (component-lowering contract).
+[[nodiscard]] inline bool is_event_name(std::string_view name) {
+    return name.size() > 2 && name[0] == 'o' && name[1] == 'n' && name[2] >= 'A' && name[2] <= 'Z';
+}
+// ADR-140 section 3.1 (#1797): an arrow written on a non-event component prop is a function value
+// passed through props, not an event callback.
+[[nodiscard]] bool is_interpreted_function_prop(const NodeState& state, std::string_view name,
+                                                const jsx::Expr& value);
 
 // Slice 9: attributes and children of a `Component` node. Props are accepted by name (their types
 // are checked by slice 4); callback props are events; children are the caller's slot content.
@@ -270,7 +297,7 @@ struct AttributeInfo {
 // One flattened JSX child of an element: a text node, an expression container, an element, a
 // conditional/loop child or the slot position (node_children_items.cpp).
 struct ChildItem {
-    enum class Kind : std::uint8_t { Text, Expression, Element, Conditional, Loop, Slot };
+    enum class Kind : std::uint8_t { Text, Expression, Element, Conditional, Loop, Slot, Dynamic };
 
     Kind kind = Kind::Text;
     const jsx::JsxNode* node = nullptr; // Text node, expression container or element
@@ -288,6 +315,9 @@ struct ChildItem {
 };
 
 [[nodiscard]] bool is_run_item(const ChildItem& item);
+// ADR-140 section 3.1 (#1797): a `Dynamic` child item treated as an ordinary text expression
+// inside a `Text` node.
+[[nodiscard]] ChildItem as_text_child(ChildItem item);
 // ADR-066 item 1: `StrictMode`/`Profiler` contribute no node, so their children are spliced.
 [[nodiscard]] bool is_passthrough_element(const jsx::JsxNode& element);
 [[nodiscard]] bool flatten_children(NodeState& state, const jsx::JsxNode& parent,

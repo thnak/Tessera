@@ -62,7 +62,9 @@ field	ir	ir-v1::2.2 Record types (additive, ADR-051)::source	SourceSpan	yes	-
 field	ir	ir-v1::3. Node::automationId	string/null	no	-
 field	ir	ir-v1::3. Node::children	Node[]	no	-
 field	ir	ir-v1::3. Node::component	string	no	-
+field	ir	ir-v1::3. Node::componentExpr	Expr/null	no	-
 field	ir	ir-v1::3. Node::condition	Expr/null	no	-
+field	ir	ir-v1::3. Node::dynamic	Expr/null	no	-
 field	ir	ir-v1::3. Node::element	string	no	-
 field	ir	ir-v1::3. Node::events	object	no	-
 field	ir	ir-v1::3. Node::id	string	yes	-
@@ -77,6 +79,7 @@ field	ir	ir-v1::3. Node::provider	string	no	-
 field	ir	ir-v1::3. Node::providerValue	Expr/null	no	-
 field	ir	ir-v1::3. Node::source	SourceSpan	yes	-
 field	ir	ir-v1::3. Node::sources	Group[]	no	-
+field	ir	ir-v1::3. Node::spreadProps	Expr[]	no	-
 field	ir	ir-v1::3. Node::style	object	no	-
 field	ir	ir-v1::3. Node::text	Expr/null	no	-
 field	ir	ir-v1::3. Node::uiId	string	yes	-

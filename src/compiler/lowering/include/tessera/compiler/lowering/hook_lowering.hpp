@@ -31,20 +31,6 @@
 // element.
 namespace tessera::compiler::lowering {
 
-// Slice 9: a component tag that the component being lowered may reference (declared in the same
-// file, or imported from another project file). `id` is the IR component id of the declaration.
-struct ComponentRef {
-    std::string name; // tag as written
-    std::string id;   // `comp::<Name>`
-    // True for a component bound by an `import` statement. An imported name shadows an intrinsic
-    // element of the same name in that file (issue #291, jsx-subset-v1.md section 4); a component
-    // declared in the same file does not.
-    bool imported = false;
-    // True for a component bound by `lazy(() => import("./X"))` (ADR-121): its instances carry
-    // `ir::Node::lazy`, a commitment to build on the first show.
-    bool lazy = false;
-};
-
 // Issue #463: a CSS module bound in one file by `import styles from "./X.module.css"`. `classes` is
 // the scan's class map (sorted by `local`, unique), so a `styles.<ident>` resolves without a second
 // read of the CSS file; `path` is the project-relative path its diagnostics name.
@@ -130,6 +116,8 @@ struct HookLoweringContext {
     jsx::Tier tier = jsx::Tier::Compiled;
     std::vector<TypeGuardBinding> type_guards{};
     std::vector<std::string> declared_types{};
+    // ADR-140 section 3.1 (#1797): the module-scope helper functions of the interpreted unit.
+    std::vector<FunctionBinding> functions{};
 };
 
 // ADR-140 sections 1 and 2 (#1796): fill the tier, declared type names and module-scope type

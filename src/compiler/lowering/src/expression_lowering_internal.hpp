@@ -14,6 +14,8 @@
 // template). Not installed: only src/compiler/lowering includes it.
 namespace tessera::compiler::lowering::internal {
 
+struct NodeState;
+
 struct LoweringState {
     const ExpressionLoweringContext& context;
     std::optional<jsx::Diagnostic> error; // the first error; later calls are ignored
@@ -24,7 +26,36 @@ struct LoweringState {
     // item. `resolve_name` consults this before the resolver, so the name resolves to itself (an
     // action local, as a handler parameter does) and cannot leak past the scope it was pushed for.
     std::vector<std::string> scope;
+    // ADR-140 section 3.1 (#1797): the name resolver active inside a function value body (the
+    // component resolver extended with the body's block consts, or a helper-only resolver).
+    const NameResolver* active_names = nullptr;
+    // ADR-140 section 3.1 (#1797): module helpers currently being lowered, so a self-call becomes
+    // a reference to the enclosing lambda's own name instead of inlining forever.
+    std::vector<std::string> function_stack;
+    // ADR-140 section 3.1/3.2 (#1797): the node-lowering state when this expression is inside a
+    // component (the context's opaque pointer), so a function body's JSX can use the node rules.
+    NodeState* node_state = nullptr;
 };
+
+// The resolver an expression uses: the active function-body resolver when set, else the context.
+[[nodiscard]] inline const NameResolver* resolver_of(const LoweringState& state) {
+    return state.active_names != nullptr ? state.active_names : state.context.names;
+}
+
+// ADR-140 section 3.1 (#1797): an Arrow AST value lowered to an IR `Lambda` expression
+// (function_lowering.cpp).
+[[nodiscard]] ir::ExprPtr lower_function_value(LoweringState& state, const jsx::Expr& arrow);
+// ADR-140 section 3.1 (#1797): a module helper lowered to an IR `Lambda` expression.
+[[nodiscard]] ir::ExprPtr lower_helper_function(LoweringState& state,
+                                                const FunctionBinding& function);
+// ADR-140 section 3.1 (#1797): lower a function's statement block (const locals and a final
+// `return`) with the parameters bound; null after reporting. `outer` is the resolver of the
+// scope the function was written in, or null for a module helper.
+[[nodiscard]] ir::ExprPtr lower_function_body(LoweringState& state, const jsx::Expr* body,
+                                              std::string_view owner, const NameResolver* outer);
+// ADR-140 section 3.1/3.2 (#1797): a JSX element or fragment as a first-class value, lowered
+// through the node rules into an IR `element` expression (jsx_expression_lowering.cpp).
+[[nodiscard]] ir::ExprPtr lower_jsx_expression(LoweringState& state, const jsx::Expr& expr);
 
 [[nodiscard]] ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_literal(LoweringState& state, const jsx::Expr& expr);
@@ -35,6 +66,10 @@ struct LoweringState {
 [[nodiscard]] std::string reference_chain(const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_template(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr);
+// ADR-140 section 3.1 (#1797): a call through a function value lowered to `invoke`
+// (call_function_lowering.cpp, split out of call_lowering.cpp at the size limit).
+[[nodiscard]] ir::ExprPtr lower_function_invoke(LoweringState& state, const jsx::Expr& call,
+                                                const jsx::Expr& callee);
 // ADR-140 section 2 (#1796): a user type guard call or `Array.isArray(value)`, the dynamic calls
 // of the interpreted tier. Nullopt when `callee` is neither, so the ordinary call rules apply; an
 // engaged null result means an error was recorded in `state`.

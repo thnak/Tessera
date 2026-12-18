@@ -250,12 +250,6 @@ inline const std::vector<Case> kCases = {
             "  return <B/>;\n"
             "}\n",
             17, 18, 2),
-    fixture("TESSERA_REACT_BIND_MISSING", "react-bind-missing", Entry::kRules,
-            "function A() {\n"
-            "  const f = () => { go(); };\n"
-            "  return <View/>;\n"
-            "}\n",
-            17, 26, 2),
     fixture("TESSERA_REACT_BIND_POSITION", "react-bind-position", Entry::kModule,
             "// Note: bind::x\nfunction A() { return <A/>; }\n", 0, 16),
     // The switch-off path: with `custom_hooks` off a `use...` function is still the pre-#645
@@ -493,5 +487,8 @@ inline const std::vector<Skip> kSkips = {
      "needs declared prop, state and event types; no stage emits it yet"},
     {"TESSERA_REACT_SETTER_IN_RENDER", "analyzer (later slice)",
      "reserved: needs setter and call-site analysis; no stage emits it yet"},
+    {"TESSERA_REACT_BIND_MISSING", "rules (retired)",
+     "ADR-140 section 3.1 (#1797): compiled tier function values report "
+     "TESSERA_JSX_SUBSET_FUNCTION_VALUE instead; no pass emits this code today"},
 };
 } // namespace jsx_registry

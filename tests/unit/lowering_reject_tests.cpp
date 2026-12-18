@@ -53,8 +53,9 @@ void test_array_literals_lower_and_other_aggregates_are_rejected() {
 
     check_eq(first_code(lower("{ a: 1 }", &kNames).result), "TESSERA_IR_UNSUPPORTED",
              "object literal code");
-    check_eq(first_code(lower("() => 1", &kNames).result), "TESSERA_IR_UNSUPPORTED", "arrow code");
-    check_eq(first_code(lower("<View/>", &kNames).result), "TESSERA_IR_UNSUPPORTED",
+    check_eq(first_code(lower("() => 1", &kNames).result), "TESSERA_JSX_SUBSET_FUNCTION_VALUE",
+             "arrow code");
+    check_eq(first_code(lower("<View/>", &kNames).result), "TESSERA_JSX_SUBSET_FUNCTION_VALUE",
              "JSX inside an expression code");
 }
 

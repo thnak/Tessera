@@ -91,6 +91,10 @@ ExprPtr Parser::parse_primary() {
         if (word == "new") {
             return parse_new_expression();
         }
+        if (word == "function" && tier_ == Tier::Interpreted) {
+            advance(LexMode::Code); // past `function`
+            return parse_function_value(begin, false);
+        }
         return parse_rejected_keyword();
     }
     case TokenKind::Punct:
@@ -138,7 +142,7 @@ ExprPtr Parser::parse_rejected_keyword() {
         suggestion = "use named imports";
     } else if (word == "function") {
         code = "TESSERA_JSX_SUBSET_FUNCTION_VALUE";
-        suggestion = "declare a handler";
+        suggestion = "compile the unit for the interpreted tier (ADR-140), or declare a handler";
     } else if (word == "typeof" || word == "void" || word == "delete" || word == "in" ||
                word == "instanceof") {
         code = "TESSERA_JSX_SUBSET_OPERATOR";

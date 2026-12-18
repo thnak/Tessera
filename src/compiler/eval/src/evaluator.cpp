@@ -296,6 +296,29 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         return eval_type_guard(expr, scope, depth);
     case ir::ExprKind::CheckCast: // ADR-140 section 2 (#1796)
         return eval_check_cast(expr, scope, depth);
+    case ir::ExprKind::Lambda: // ADR-140 section 3.1 (#1797)
+        return eval_lambda(expr, scope, depth);
+    case ir::ExprKind::Invoke: // ADR-140 section 3.1 (#1797)
+        return eval_invoke(expr, scope, depth);
+    case ir::ExprKind::ComponentRef: // ADR-140 section 3.2 (#1797)
+        return eval_component_ref(expr);
+    case ir::ExprKind::Element: { // ADR-140 section 3.1/3.2 (#1797)
+        if (!expr.element) {
+            return malformed("an element value has no node template");
+        }
+        if (auto charged = charge_step(); !charged) {
+            return std::unexpected(std::move(charged.error()));
+        }
+        ElementValue element;
+        element.node = expr.element.get();
+        element.captured.reserve(scope.size());
+        for (const auto& [name, value] : scope) {
+            element.captured.emplace_back(name, value);
+        }
+        std::sort(element.captured.begin(), element.captured.end(),
+                  [](const auto& left, const auto& right) { return left.first < right.first; });
+        return Value::of_element(std::move(element));
+    }
     case ir::ExprKind::Call:
         return eval_call(expr, scope, depth);
     case ir::ExprKind::Array: {

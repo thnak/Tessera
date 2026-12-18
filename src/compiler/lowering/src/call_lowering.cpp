@@ -113,8 +113,9 @@ SliceReceiver slice_receiver_kind(const LoweringState& state, const jsx::Expr& r
     }
     if (receiver.kind == jsx::ExprKind::Identifier || receiver.kind == jsx::ExprKind::Member) {
         const std::string chain = reference_chain(receiver);
-        if (!chain.empty() && state.context.names != nullptr) {
-            const std::optional<std::string> declared = state.context.names->declared_type(chain);
+        const NameResolver* resolver = resolver_of(state);
+        if (!chain.empty() && resolver != nullptr) {
+            const std::optional<std::string> declared = resolver->declared_type(chain);
             if (declared && is_string_type(*declared)) {
                 return SliceReceiver::String;
             }
@@ -411,6 +412,11 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         if (is_string_method(callee.text)) {
             return lower_string_method(state, expr, receiver);
         }
+        if (state.context.tier == jsx::Tier::Interpreted) {
+            // ADR-140 section 3.1 (#1797): `props.render(item)` / `record.fn(item)` invokes a
+            // function value held by a prop or record member.
+            return lower_function_invoke(state, expr, callee);
+        }
         fail(state, kUnsupported,
              "`." + callee.text +
                  "` is not a pure method; V1 accepts `filter`, `map`, `reduce`, `findIndex`, "
@@ -454,6 +460,11 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         return lower_extremum(state, expr, callee);
     }
     if (!is_pure_function(callee.text, state.context.frame_functions)) {
+        if (state.context.tier == jsx::Tier::Interpreted) {
+            // ADR-140 section 3.1 (#1797): `f(x)`, `helper(x)`, `render(x)` invoke a function
+            // value (a local closure, a module helper, a prop or a component declaration).
+            return lower_function_invoke(state, expr, callee);
+        }
         fail(state, kUnsupported,
              "`" + callee.text + "` is not a pure function of ir-v1.md section 4.2", callee.span,
              "call only min, max, clamp, abs, floor, ceil, round, toInt, toFloat, length or "

@@ -72,6 +72,20 @@ public:
         return locals_.size();
     }
     void truncate_locals(std::size_t count);
+    // ADR-140 section 3.1/3.2 (#1797): a full scope mark for a function body lowered against the
+    // component's node state, so its parameters and block `const` locals are visible to JSX inside
+    // the body and do not leak after it.
+    struct ScopeMark {
+        std::size_t locals = 0;
+        std::size_t local_types = 0;
+        std::size_t const_locals = 0;
+        std::size_t typed_names = 0;
+    };
+    [[nodiscard]] ScopeMark mark_scope() const {
+        return ScopeMark{locals_.size(), local_types_.size(), const_locals_.size(),
+                         typed_names_.size()};
+    }
+    void restore_scope(ScopeMark mark);
     // The local names currently in scope, outermost first (issue #1196: a handler written inside a
     // list template reads the template's item and index through them).
     [[nodiscard]] std::span<const std::string> locals() const {

@@ -10,6 +10,8 @@
 
 namespace tessera::compiler::ir {
 
+struct Node;
+
 // docs/specs/ir-v1.md section 4.
 //
 // `OptionalField` and `Coalesce` are the two additive kinds of ADR-066 item 1 (`a?.b` and `a ?? b`
@@ -91,6 +93,20 @@ enum class ExprKind : std::uint8_t {
     // The result is the converted value or a CastFailure value when the shape does not fit;
     // never an exception or undefined behavior. The interpreted tier only.
     CheckCast,
+    // ADR-140 section 3.1 (#1797): a function value (closure). `params` names the parameters in
+    // order and `operands[0]` is the body expression. The interpreted tier only.
+    Lambda,
+    // ADR-140 section 3.1 (#1797): invoke a function value. `operands[0]` is the callee and the
+    // rest are arguments. The interpreted tier only.
+    Invoke,
+    // ADR-140 section 3.2 (#1797): a declared component used as a value (`<C/>` where `C` is
+    // computed at run time, or a component passed to a higher-order component). `id` names the
+    // component (`comp::Name`). The interpreted tier only.
+    ComponentRef,
+    // ADR-140 section 3.1/3.2 (#1797): a JSX element as a first-class value (a render prop's
+    // result, a function component returned by an HOC, a dynamic child). Carries the node template
+    // the scene walk builds in the evaluator's captured scope. The interpreted tier only.
+    Element,
 };
 
 struct Null {};
@@ -125,10 +141,14 @@ struct Expr {
     std::string id2; // ListSort: second comparator binding (`"less"` only); ListMap: the index
                      // binding; ListReduce: the item binding
     std::string op;  // Binary, Unary; ListSort: mode
+    std::vector<std::string> params; // Lambda: parameter names in order
     std::vector<ExprPtr> operands;   // Binary, Unary, Conditional, Call
     std::vector<TemplatePart> parts; // Template
     std::string type;                // Record: the declared record name
     std::vector<RecordField> fields; // Record: one entry per member value, in member order
+    // Element: the JSX node template as a value. Shared so copying an Expr keeps the template
+    // immutable and the IR tree remains acyclic (the template owns its own expressions).
+    std::shared_ptr<Node> element;
 };
 
 ExprPtr make_literal(LiteralValue value);
@@ -194,6 +214,15 @@ ExprPtr make_type_guard(std::string param, ExprPtr value, ExprPtr predicate);
 // ADR-140 section 2 (#1796): a checked cast of `value` to `type`; returns the converted value or
 // a CastFailure value, never an error.
 ExprPtr make_check_cast(std::string type, ExprPtr value);
+
+// ADR-140 section 3.1 (#1797): a function value with the parameter names and one body expression.
+ExprPtr make_lambda(std::vector<std::string> params, ExprPtr body);
+// ADR-140 section 3.1 (#1797): call a function value with arguments.
+ExprPtr make_invoke(ExprPtr callee, std::vector<ExprPtr> args);
+// ADR-140 section 3.2 (#1797): a component declaration as a value (`comp::<Name>`).
+ExprPtr make_component_ref(std::string id);
+// ADR-140 section 3.1/3.2 (#1797): a JSX element as a value, carrying its node template.
+ExprPtr make_element(std::shared_ptr<Node> element);
 
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);

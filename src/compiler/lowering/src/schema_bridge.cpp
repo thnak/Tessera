@@ -35,10 +35,6 @@ const schema::PropRow* find_prop(std::span<const schema::PropRow> props, std::st
 }
 
 // `on` followed by an uppercase letter is the event-prop shape of subset 10.6.
-bool is_event_name(std::string_view name) {
-    return name.size() > 2 && name[0] == 'o' && name[1] == 'n' && name[2] >= 'A' && name[2] <= 'Z';
-}
-
 std::optional<ir::NodeKind> ir_node_kind(std::string_view ir_kind) {
     if (ir_kind == "View") {
         return ir::NodeKind::View;
@@ -140,7 +136,7 @@ std::string next_node_id(NodeState& state) {
     return "node::" + std::to_string(state.next_node_id++);
 }
 
-ExpressionLoweringContext node_expression_context(const NodeState& state) {
+ExpressionLoweringContext node_expression_context(NodeState& state) {
     ExpressionLoweringContext context{state.context.source_map, state.context.file, &state.names};
     // Issue #1610: the declared types an index read dispatches on.
     context.props = state.context.declared_props;
@@ -149,6 +145,9 @@ ExpressionLoweringContext node_expression_context(const NodeState& state) {
     context.tier = state.context.tier;
     context.type_guards = &state.context.type_guards;
     context.declared_types = &state.context.declared_types;
+    context.functions = &state.context.functions;
+    context.component_refs = state.context.component_refs;
+    context.node_state = &state;
     return context;
 }
 
@@ -256,6 +255,13 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
     }
     // An imported component shadows an intrinsic of the same name in this file (issue #291), so the
     // library `Button` is reachable as `<Button>`; a file without the import keeps the intrinsic.
+    bool dynamic = false;
+    if (auto info = resolve_dynamic_element(state, element, dynamic)) {
+        return info;
+    }
+    if (dynamic) {
+        return std::nullopt;
+    }
     for (const ComponentRef& reference : state.context.component_refs) {
         if (reference.imported && reference.name == element.tag) {
             ElementInfo info;

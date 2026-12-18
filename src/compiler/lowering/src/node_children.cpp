@@ -221,7 +221,12 @@ bool lower_inline_span_children(NodeState& state, const std::vector<ChildItem>& 
     return true;
 }
 
-bool lower_text_children(NodeState& state, const std::vector<ChildItem>& items, ir::Node& node) {
+bool lower_text_children(NodeState& state, const std::vector<ChildItem>& raw_items,
+                         ir::Node& node) {
+    // ADR-140 section 3.1 (#1797): a `Text` child expression is text, not a dynamic container
+    // child.
+    std::vector<ChildItem> items = raw_items;
+    std::transform(items.begin(), items.end(), items.begin(), as_text_child);
     if (state.span_depth > 0) {
         return lower_span_text(state, items, node);
     }

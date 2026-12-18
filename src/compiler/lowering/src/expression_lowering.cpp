@@ -300,17 +300,19 @@ ir::ExprPtr lower_expr_inner(LoweringState& state, const jsx::Expr& expr) {
              expr.span);
         return nullptr;
     case jsx::ExprKind::Arrow:
-        fail(state, kUnsupported,
-             "a function value is not an IR expression; handlers are lowered separately "
-             "(slice 6)",
-             expr.span);
-        return nullptr;
+        // ADR-140 section 3.1 (#1797): arrows and function expressions are first-class function
+        // values in the interpreted tier; the compiled tier reports the tier diagnostic.
+        if (state.context.tier != jsx::Tier::Interpreted) {
+            fail(state, "TESSERA_JSX_SUBSET_FUNCTION_VALUE",
+                 "a function value is a dynamic feature and is interpreted tier only", expr.span,
+                 "compile the unit for the interpreted tier (ADR-140), or declare a handler");
+            return nullptr;
+        }
+        return lower_function_value(state, expr);
     case jsx::ExprKind::Jsx:
-        fail(state, kUnsupported,
-             "JSX inside an expression is lowered with the node rules, not the expression rules "
-             "(slice 7)",
-             expr.span);
-        return nullptr;
+        // ADR-140 section 3.1/3.2 (#1797): a JSX element as a value (a render prop result or a
+        // function component body); the compiled tier reports the tier diagnostic.
+        return lower_jsx_expression(state, expr);
     case jsx::ExprKind::Spread:
         fail(state, kUnsupported, "a spread is only valid inside an array literal", expr.span,
              "write `[...items, value]`");
@@ -390,7 +392,8 @@ namespace tessera::compiler::lowering {
 
 ExpressionLoweringResult lower_expression(const jsx::Expr& expr,
                                           const ExpressionLoweringContext& context) {
-    internal::LoweringState state{context, std::nullopt, {}, {}};
+    internal::LoweringState state{context, std::nullopt, {}, {}, nullptr, {}, nullptr};
+    state.node_state = static_cast<internal::NodeState*>(context.node_state);
     ir::ExprPtr lowered = internal::lower_expr(state, expr);
     if (!lowered && !state.error) {
         // Defensive: every branch above reports before returning null.

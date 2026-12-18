@@ -448,6 +448,12 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
     }
     case ir::ExprKind::HandlerRef:
         return fail("a handler reference is only valid as a context provider value");
+    case ir::ExprKind::Lambda:
+    case ir::ExprKind::Invoke:
+    case ir::ExprKind::ComponentRef:
+    case ir::ExprKind::Element:
+        return fail("dynamic function, component and element values are interpreted tier only "
+                    "(ADR-140)");
     }
     return fail("unsupported expression kind");
 }

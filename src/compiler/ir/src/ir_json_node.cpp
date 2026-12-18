@@ -259,6 +259,41 @@ JsonValue expr_to_json(const Expr* expr) {
         json.set("type", JsonValue::string(expr->type));
         json.set("value", expr_to_json(operand(*expr, 0)));
         break;
+    case ExprKind::Lambda: {
+        // ADR-140 section 3.1 (#1797): a function value.
+        json.set("kind", JsonValue::string("lambda"));
+        if (!expr->id.empty()) {
+            json.set("name", JsonValue::string(expr->id));
+        }
+        JsonValue params = JsonValue::array();
+        for (const std::string& param : expr->params) {
+            params.push(JsonValue::string(param));
+        }
+        json.set("params", std::move(params));
+        json.set("body", expr_to_json(operand(*expr, 0)));
+        break;
+    }
+    case ExprKind::Invoke: {
+        // ADR-140 section 3.1 (#1797): a function value call.
+        json.set("kind", JsonValue::string("invoke"));
+        json.set("callee", expr_to_json(operand(*expr, 0)));
+        JsonValue args = JsonValue::array();
+        for (std::size_t i = 1; i < expr->operands.size(); ++i) {
+            args.push(expr_to_json(operand(*expr, i)));
+        }
+        json.set("args", std::move(args));
+        break;
+    }
+    case ExprKind::ComponentRef:
+        // ADR-140 section 3.2 (#1797): a component declaration used as a value.
+        json.set("kind", JsonValue::string("componentRef"));
+        json.set("id", JsonValue::string(expr->id));
+        break;
+    case ExprKind::Element:
+        // ADR-140 section 3.1/3.2 (#1797): a JSX element as a value.
+        json.set("kind", JsonValue::string("element"));
+        json.set("element", expr->element ? to_json(*expr->element) : JsonValue{});
+        break;
     }
     return json;
 }
@@ -307,6 +342,19 @@ JsonValue to_json(const Node& node) {
     }
     if (!node.component.empty()) {
         json.set("component", JsonValue::string(node.component));
+    }
+    if (node.component_expr) {
+        json.set("componentExpr", expr_to_json(node.component_expr.get()));
+    }
+    if (node.dynamic_expr) {
+        json.set("dynamic", expr_to_json(node.dynamic_expr.get()));
+    }
+    if (!node.spread_props.empty()) {
+        JsonValue spreads = JsonValue::array();
+        for (const ExprPtr& spread : node.spread_props) {
+            spreads.push(expr_to_json(spread.get()));
+        }
+        json.set("spreadProps", std::move(spreads));
     }
     if (!node.mount.empty()) {
         json.set("mount", JsonValue::string(node.mount));

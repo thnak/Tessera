@@ -115,10 +115,7 @@ void NodeWalker::check_shape(const Node& node) {
         context.report("TESSERA_IR_MALFORMED", "only a CustomElement or a Stage3D has `element`",
                        node.source);
     }
-    if (component && context.component_ids.count(node.component) == 0) {
-        context.report("TESSERA_IR_UNRESOLVED", "unresolved component `" + node.component + "`",
-                       node.source);
-    }
+    validate_node_function_shape(context, node);
     if (component && !node.children.empty()) {
         // Section 3.4 and ADR-131: the caller's content fills slots the target declares.
         validate_slot_content(context, node);
@@ -466,6 +463,7 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
     validate_expr(context, scope, locals, node.text.get(), node.source);
     check_condition(node);
     validate_expr(context, scope, locals, node.condition.get(), node.source);
+    validate_node_function_exprs(context, scope, locals, node);
     // The children of a Component node are the caller's slot content (section 3.4).
     const bool children_are_content = node_kind_traits(node.kind).takes_slot_children;
     for (const auto& child : node.children) {

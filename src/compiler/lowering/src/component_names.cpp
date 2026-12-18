@@ -6,6 +6,7 @@
 #include "hook_lowering_internal.hpp"
 #include "tessera/compiler/lowering/component_names.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <utility>
 
@@ -195,6 +196,13 @@ void ComponentNames::truncate_locals(std::size_t count) {
     }
 }
 
+void ComponentNames::restore_scope(ScopeMark mark) {
+    locals_.resize(std::min(mark.locals, locals_.size()));
+    local_types_.resize(std::min(mark.local_types, local_types_.size()));
+    const_locals_.resize(std::min(mark.const_locals, const_locals_.size()));
+    typed_names_.resize(std::min(mark.typed_names, typed_names_.size()));
+}
+
 std::optional<std::string> ComponentNames::resolve(std::string_view source_name) const {
     for (const std::string& local : locals_) {
         if (local == source_name) {
@@ -312,7 +320,8 @@ std::optional<LocalBinding> ComponentNames::local_binding(std::string_view sourc
         base = source_name.substr(0, dot);
         field = source_name.substr(dot + 1);
     }
-    for (const ConstLocal& local : const_locals_) {
+    for (auto it = const_locals_.rbegin(); it != const_locals_.rend(); ++it) {
+        const ConstLocal& local = *it;
         if (local.name != base) {
             continue;
         }
@@ -368,9 +377,9 @@ std::optional<std::string> ComponentNames::declared_type(std::string_view source
     if (source_name.find('.') != std::string_view::npos) {
         return std::nullopt;
     }
-    for (const TypedName& typed : typed_names_) {
-        if (typed.name == source_name) {
-            return typed.type;
+    for (auto it = typed_names_.rbegin(); it != typed_names_.rend(); ++it) {
+        if (it->name == source_name) {
+            return it->type;
         }
     }
     for (const TypedName& prop : declared_props_) {

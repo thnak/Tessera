@@ -85,6 +85,10 @@ enum class NodeKind : std::uint8_t {
     // children by the MarkdownBinding; added last like Canvas/Video so existing enumerators keep
     // their numeric values.
     Markdown,
+    // ADR-140 section 3.1/3.2 (#1797): an expression child whose value is evaluated at run time
+    // (`{render()}`): a JSX element value is built in place, a scalar becomes a Text node, and
+    // null/false renders nothing. Added last like the other additive kinds; interpreted tier only.
+    Dynamic,
 };
 
 std::string_view node_kind_name(NodeKind kind);
@@ -120,6 +124,16 @@ struct Node {
     SourceSpan source;
     std::string element;   // CustomElement
     std::string component; // Component
+    // ADR-140 section 3.2 (#1797): a dynamic component tag (`<C/>`). When set, `component` is empty
+    // and `component_expr` evaluates to a component function value (a component reference,
+    // closure or HOC result). Interpreted tier only.
+    ExprPtr component_expr;
+    // ADR-140 section 3.1/3.2 (#1797): a dynamic child expression (`{render()}`), evaluated to an
+    // element, a scalar or nothing. Interpreted tier only.
+    ExprPtr dynamic_expr;
+    // ADR-140 section 3.2 (#1797): `{...props}` on a dynamic component, whose record fields are
+    // merged into the callee's props at build time.
+    std::vector<ExprPtr> spread_props;
     // Component with a `condition`: when its branch is built (ADR-087 slice 6). Empty is the
     // default, on its first show; "eager" builds it with its owner, "idle" builds it when the scene
     // is quiet.

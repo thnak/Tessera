@@ -84,6 +84,10 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
         fail(context.error,
              "a Slot (`" + node.id + "`) is a child position, not a node the build() tree creates");
         return NodeEmitContext::Outcome::Failed;
+    case ir::NodeKind::Dynamic:
+        fail(context.error,
+             "a dynamic child (`" + node.id + "`) is interpreted tier only (ADR-140)");
+        return NodeEmitContext::Outcome::Failed;
     default:
         break;
     }

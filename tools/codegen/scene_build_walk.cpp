@@ -173,8 +173,17 @@ bool Builder::build_node_scoped(const ir::Node& node, ui::Node& parent, std::siz
 
 bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t depth) {
     if (depth > kMaxPreviewDepth) {
+        if (component_depth_ != 0) {
+            return fail("TESSERA_IR_EVAL_DEPTH: component recursion exceeded the depth budget (" +
+                        std::to_string(kMaxPreviewDepth) + ")");
+        }
         return fail("the tree nests deeper than the preview allows (" +
                     std::to_string(kMaxPreviewDepth) + ")");
+    }
+    if (node.kind == ir::NodeKind::Dynamic) {
+        // ADR-140 section 3.1 (#1797): the node owns no scene node of its own; its expression
+        // decides what is built (an element, a Text, or nothing).
+        return build_dynamic_node(node, parent, depth);
     }
     if (++result_.nodes > kMaxPreviewNodes) {
         return fail("the tree has more nodes than the preview allows (" +

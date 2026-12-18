@@ -12,6 +12,7 @@
 #include "tessera/compiler/lowering/name_resolver.hpp"
 
 #include <expected>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,6 +26,30 @@ struct TypeGuardBinding {
     std::string name;
     std::string param;
     const jsx::Expr* predicate = nullptr;
+};
+
+// ADR-140 section 3.1 (#1797): a module-scope helper function in the interpreted tier. `body` is
+// the parsed `Block` expression (const locals and a final `return`).
+struct FunctionBinding {
+    std::string name;
+    std::vector<std::string> params;
+    const jsx::Expr* body = nullptr;
+};
+
+// Slice 9: a component tag that the component being lowered may reference (declared in the same
+// file, or imported from another project file). `id` is the IR component id of the declaration.
+// ADR-140 section 3.2 (#1797): the same bindings make a component name a first-class value in
+// the interpreted tier (a dynamic component or a higher-order component argument).
+struct ComponentRef {
+    std::string name; // tag as written
+    std::string id;   // `comp::<Name>`
+    // True for a component bound by an `import` statement. An imported name shadows an intrinsic
+    // element of the same name in that file (issue #291, jsx-subset-v1.md section 4); a component
+    // declared in the same file does not.
+    bool imported = false;
+    // True for a component bound by `lazy(() => import("./X"))` (ADR-121): its instances carry
+    // `ir::Node::lazy`, a commitment to build on the first show.
+    bool lazy = false;
 };
 
 // Everything lowering needs that the AST does not carry: the source map for spans, the
@@ -51,6 +76,14 @@ struct ExpressionLoweringContext {
     // points.
     const std::vector<TypeGuardBinding>* type_guards = nullptr;
     const std::vector<std::string>* declared_types = nullptr;
+    // ADR-140 section 3.1/3.2 (#1797): the interpreted tier's module helpers and component
+    // declarations, usable as function values.
+    const std::vector<FunctionBinding>* functions = nullptr;
+    std::span<const ComponentRef> component_refs{};
+    // ADR-140 section 3.1/3.2 (#1797): internal node-lowering state, when a function body's JSX is
+    // lowered inside a component node (null for the single-expression entry points). The lowerer
+    // reads it only to lower a JSX element value through the node rules.
+    void* node_state = nullptr;
 };
 
 // The lowerer stops at the first error, so this holds exactly one entry today. It is a vector so

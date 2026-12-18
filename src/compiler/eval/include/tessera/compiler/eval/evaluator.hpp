@@ -191,8 +191,20 @@ public:
         record_types_ = types;
     }
 
+    // ADR-140 section 3.2 (#1797): the module's components, so a `componentRef` value resolves to
+    // the declared component. The table must outlive the evaluator's use.
+    void set_components(const std::vector<ir::Component>* components) noexcept {
+        components_ = components;
+    }
+
+    // ADR-140 section 3.1 (#1797): call a function value with `args` at `depth`; a closure binds
+    // its captured render scope and parameters over it. Exposed for the functional setter form.
+    [[nodiscard]] std::expected<Value, EvalError>
+    apply_function(const FunctionValue& function, std::span<const Value> args, std::size_t depth);
+
 private:
     const std::vector<ir::RecordType>* record_types_ = nullptr;
+    const std::vector<ir::Component>* components_ = nullptr;
     std::unordered_set<std::string> binary32_;
 
     // ADR-140 section 2 (#1796): user type guards and checked casts (evaluator_dynamic.cpp).
@@ -244,6 +256,12 @@ private:
     eval_template(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     [[nodiscard]] std::expected<Value, EvalError> eval_call(const ir::Expr& expr,
                                                             const Scope& scope, std::size_t depth);
+    // ADR-140 section 3 (#1797): function values, invocations and component references.
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_lambda(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_invoke(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    [[nodiscard]] std::expected<Value, EvalError> eval_component_ref(const ir::Expr& expr);
     [[nodiscard]] std::expected<Value, EvalError>
     eval_message(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     // ADR-111: `[...a, x]` and the `forEach` handler loop (evaluator_list.cpp).

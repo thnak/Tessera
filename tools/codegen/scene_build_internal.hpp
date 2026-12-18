@@ -47,6 +47,7 @@ public:
           instances_(instances) {
         if (module_ != nullptr) {
             evaluator_.set_record_types(&module_->types);
+            evaluator_.set_components(&module_->components);
         }
     }
 
@@ -119,6 +120,19 @@ private:
     bool build_slot_content(const ir::Node& instance, const std::string& name,
                             std::optional<std::size_t> entry, ui::Node& parent, std::size_t depth);
 
+    // ADR-140 sections 3.1 and 3.2 (#1797): interpreted-tier runtime forms
+    // (scene_build_runtime.cpp): a dynamic child expression, a JSX element value, a dynamic
+    // component tag and a function component, plus the record spreads a dynamic component accepts.
+    bool build_dynamic_node(const ir::Node& node, ui::Node& parent, std::size_t depth);
+    bool build_element_value(const eval::ElementValue& element, ui::Node& parent,
+                             std::size_t depth);
+    bool build_function_component(const ir::Node& node, ui::Node& host,
+                                  const eval::FunctionValue& function, std::size_t depth);
+    bool resolve_dynamic_component(const ir::Node& node, ui::Node& host, std::size_t depth,
+                                   const ir::Component*& callee);
+    bool evaluate_spread_props(const ir::Node& node, std::map<std::string, eval::Value>& out);
+    bool build_scalar_child(const eval::Value& value, ui::Node& parent);
+
     // Everything an instance replaces while its callee builds, restored when it is done.
     struct Context {
         eval::Scope* scope = nullptr;
@@ -167,6 +181,11 @@ private:
     eval::PendingSession* pending_ = nullptr;
     std::uint64_t next_node_id_ = 2; // 1 is the window content root the caller owns
     int loop_depth_ = 0;
+    // ADR-140 section 3.2 (#1797): nested component/function-component builds, bounded so a
+    // runaway recursive component reports the depth budget instead of exhausting the stack.
+    std::size_t component_depth_ = 0;
+    // ADR-140 section 3.1 (#1797): dynamic element values need a distinct instance path per build.
+    std::size_t dynamic_occurrence_ = 0;
     // The component's `ref` declarations, borrowed from the IR for the duration of one build.
     const std::vector<ir::Ref>* component_refs_ = nullptr;
     // Issue #1140 item 4: the enclosing library Forms of the node being built, innermost last,

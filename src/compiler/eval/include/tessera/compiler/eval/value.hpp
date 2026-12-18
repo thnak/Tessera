@@ -11,6 +11,12 @@
 #include <variant>
 #include <vector>
 
+namespace tessera::compiler::ir {
+struct Expr;
+struct Component;
+struct Node;
+} // namespace tessera::compiler::ir
+
 namespace tessera::compiler::eval {
 
 struct Value;
@@ -46,10 +52,19 @@ struct JsonValue;
 struct TupleValue;
 struct CastFailure;
 
+// ADR-140 section 3.1 (#1797): a first-class function value. A closure is an immutable,
+// reference-counted value: `captured` is the snapshot of the render scope at the moment the
+// function value was created (React capture semantics), and `body`/`params` describe the IR
+// expression the evaluator runs when the value is invoked. There are no classes, prototypes,
+// `this` binding or reference cycles, so reference counting is complete.
+struct FunctionValue;
+struct ElementValue;
+
 struct Value {
     std::variant<Null, bool, std::int32_t, double, std::string, List, std::shared_ptr<Record>,
                  std::shared_ptr<MapValue>, std::shared_ptr<JsonValue>, std::shared_ptr<TupleValue>,
-                 std::shared_ptr<CastFailure>>
+                 std::shared_ptr<CastFailure>, std::shared_ptr<FunctionValue>,
+                 std::shared_ptr<ElementValue>>
         data;
 
     [[nodiscard]] static Value null();
@@ -63,6 +78,8 @@ struct Value {
     [[nodiscard]] static Value of_json(JsonValue value);
     [[nodiscard]] static Value of_tuple(TupleValue value);
     [[nodiscard]] static Value of_cast_failure(CastFailure value);
+    [[nodiscard]] static Value of_function(FunctionValue value);
+    [[nodiscard]] static Value of_element(ElementValue value);
 
     [[nodiscard]] const bool* as_bool() const noexcept {
         return std::get_if<bool>(&data);
@@ -84,6 +101,8 @@ struct Value {
     [[nodiscard]] const JsonValue* as_json() const noexcept;
     [[nodiscard]] const TupleValue* as_tuple() const noexcept;
     [[nodiscard]] const CastFailure* as_cast_failure() const noexcept;
+    [[nodiscard]] const FunctionValue* as_function() const noexcept;
+    [[nodiscard]] const ElementValue* as_element() const noexcept;
     [[nodiscard]] bool is_number() const noexcept {
         return as_int() != nullptr || as_float() != nullptr;
     }
@@ -188,6 +207,36 @@ struct CastFailure {
 
 inline const CastFailure* Value::as_cast_failure() const noexcept {
     const auto* held = std::get_if<std::shared_ptr<CastFailure>>(&data);
+    return held == nullptr ? nullptr : held->get();
+}
+
+// ADR-140 section 3.1 (#1797): a function value (closure). `body` is the IR expression body,
+// `params` its parameter names in order, `captured` the render-time scope snapshot and
+// `component` the declared component the value stands for when it came from a component
+// reference (`<Card/>` passed as a value). Empty `component` is an ordinary lambda.
+struct FunctionValue {
+    std::string name;
+    std::vector<std::string> params;
+    const ir::Expr* body = nullptr;
+    std::vector<std::pair<std::string, Value>> captured;
+    const ir::Component* component = nullptr;
+};
+
+inline const FunctionValue* Value::as_function() const noexcept {
+    const auto* held = std::get_if<std::shared_ptr<FunctionValue>>(&data);
+    return held == nullptr ? nullptr : held->get();
+}
+
+// ADR-140 section 3.1/3.2 (#1797): a JSX element as a value. `node` is the immutable IR node
+// template and `captured` the render-time scope snapshot the scene walk builds it in (so a render
+// prop sees the values of the render that created it, as in React).
+struct ElementValue {
+    const ir::Node* node = nullptr;
+    std::vector<std::pair<std::string, Value>> captured;
+};
+
+inline const ElementValue* Value::as_element() const noexcept {
+    const auto* held = std::get_if<std::shared_ptr<ElementValue>>(&data);
     return held == nullptr ? nullptr : held->get();
 }
 

@@ -26,10 +26,6 @@
 namespace tessera::compiler::lowering::internal {
 namespace {
 
-bool is_event_name(std::string_view name) {
-    return name.size() > 2 && name[0] == 'o' && name[1] == 'n' && name[2] >= 'A' && name[2] <= 'Z';
-}
-
 // `implied_param` is the scalar type of an unannotated arrow parameter, known only for a callback
 // attribute of a library-lowered tag (`input type="range"` `onChange`, #1072).
 bool is_callback_param_type(std::string_view type) {
@@ -254,8 +250,9 @@ bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& 
     // callback prop too (docs/specs/component-model-v1.md section 3, `Form`'s `validate`). The
     // target's declared prop record decides whether it is a callback; codegen rejects a value prop
     // bound as an event and vice versa.
-    if (value.kind == jsx::ExprKind::Arrow || (value.kind == jsx::ExprKind::Identifier &&
-                                               state.hooks.find_handler(value.text) != nullptr)) {
+    if (!is_interpreted_function_prop(state, name, value) &&
+        (value.kind == jsx::ExprKind::Arrow || (value.kind == jsx::ExprKind::Identifier &&
+                                                state.hooks.find_handler(value.text) != nullptr))) {
         return lower_component_event(state, name, value, span, node);
     }
     // ADR-131: JSX, a conditional of JSX or an element array fills a named or indexed slot.
@@ -431,6 +428,13 @@ bool lower_component_attributes(NodeState& state, const jsx::JsxNode& element,
         }
         switch (attribute.kind) {
         case jsx::JsxAttrKind::Spread:
+            if (const std::optional<bool> spread =
+                    lower_dynamic_component_spread(state, info, attribute, node)) {
+                if (!*spread) {
+                    return false;
+                }
+                continue;
+            }
             if (!lower_spread(state, attribute, node)) {
                 return false;
             }

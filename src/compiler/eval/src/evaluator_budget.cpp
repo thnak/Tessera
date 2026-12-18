@@ -71,6 +71,25 @@ std::size_t bytes_of(const Value& value, std::size_t limit) {
             }
         }
     }
+    if (const FunctionValue* function = value.as_function()) {
+        for (const std::string& param : function->params) {
+            total += param.size();
+        }
+        for (const auto& [name, captured] : function->captured) {
+            total += name.size() + bytes_of(captured, limit);
+            if (total > limit) {
+                return total;
+            }
+        }
+    }
+    if (const ElementValue* element = value.as_element()) {
+        for (const auto& [name, captured] : element->captured) {
+            total += name.size() + bytes_of(captured, limit);
+            if (total > limit) {
+                return total;
+            }
+        }
+    }
     return total;
 }
 
