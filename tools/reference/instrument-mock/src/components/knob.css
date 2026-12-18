@@ -20,7 +20,7 @@
   touch-action: none;
 }
 
-.tknob-dial > span {
+.tknob-dial span {
   position: absolute;
   pointer-events: none;
 }

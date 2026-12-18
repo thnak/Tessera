@@ -91,7 +91,51 @@
   pointer-events: none;
 }
 
-.tselect option {
-  background-color: var(--mat-level-0);
+/* The Tessera port renders the options as an always-visible listbox inside the same recessed slot
+   (#1132); the chevron sits at the first-row height. */
+.tselect-list {
+  height: auto;
+  min-height: 36px;
+  padding: 3px;
+  padding-inline-end: 3px;
+  flex-direction: column;
+  gap: 2px;
+  cursor: default;
+}
+
+.tselect .tselect-list {
+  padding-inline-end: 3px;
+}
+
+.tselect-option {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0px var(--control-padding-x);
+  border-radius: var(--radius-md);
   color: var(--on-surface);
+}
+
+.tselect-option:hover {
+  background-color: var(--surface-hover);
+}
+
+.tselect-option-on {
+  background: linear-gradient(180deg, var(--mat-raised-a), var(--mat-raised-b));
+  box-shadow: var(--mat-raised-shadow);
+}
+
+.tselect-option-disabled {
+  color: var(--on-surface-muted);
+  cursor: default;
+}
+
+.tselect-option:focus-visible {
+  outline: 2px solid var(--ring, var(--mat-focus-ring));
+  outline-offset: -2px;
+}
+
+.tselect-chevron-list {
+  top: 18px;
+  margin-top: 0px;
 }

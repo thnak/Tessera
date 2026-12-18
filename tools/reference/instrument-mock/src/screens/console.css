@@ -234,7 +234,7 @@
   flex: 4 1 300px;
 }
 
-.tconsole-group + .tconsole-group {
+.tconsole-group-seam {
   border-left: 1.5px dotted var(--mat-inverse-line);
 }
 
@@ -335,14 +335,14 @@
     display: none;
   }
 
-  .tconsole-group + .tconsole-group {
+  .tconsole-group-seam {
     border-left: 0;
     border-top: 1.5px dotted var(--mat-inverse-line);
     margin-top: var(--space-4);
     padding-top: var(--space-6);
   }
 
-  .tconsole-group + .tconsole-group .tconsole-group-name {
+  .tconsole-group-seam .tconsole-group-name {
     top: var(--space-2);
   }
 }

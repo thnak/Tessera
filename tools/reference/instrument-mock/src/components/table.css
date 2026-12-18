@@ -76,7 +76,7 @@
   color: var(--on-surface);
 }
 
-.ttable-row:last-child .ttable-cell {
+.ttable-row-last .ttable-cell {
   box-shadow: none;
 }
 

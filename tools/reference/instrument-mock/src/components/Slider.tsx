@@ -1,27 +1,26 @@
 // SPDX-License-Identifier: MIT
 
 // A horizontal slider with the Slider primitive's keyboard contract (arrows +-step, PageUp/Down
-// +-10 steps, Home/End, clamped) plus pointer drag, which the Tessera primitive cannot do yet (a
-// handler cannot read layout bounds). Parts: `tslider` (root), `tslider-header`, `tslider-label`,
+// +-10 steps, Home/End, clamped). Parts: `tslider` (root), `tslider-header`, `tslider-label`,
 // `tslider-value` (mono readout), `tslider-control` (the focusable role=slider), `tslider-track`,
 // `tslider-fill`, `tslider-thumb`.
-import { useId, useRef, type KeyboardEvent, type PointerEvent } from "react";
+// Port note: pointer drag used `getBoundingClientRect`, `clientX` and `setPointerCapture` (no DOM or
+// browser globals in the subset); the keyboard contract is kept and the drag is dropped as a
+// documented conservative substitution (the library `Range`/`Slider` primitive now uses
+// `onPointerDown`/`onPointerMove` with node-local `e.x` and `e.width`). Values are `int` like the
+// library `Range`.
 import "./slider.css";
 
 export type SliderProps = {
   label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
+  value: int;
+  onChange?: (value: int) => void;
+  min?: int;
+  max?: int;
+  step?: int;
   unit?: string;
   disabled?: boolean;
 };
-
-function clamp(v: number, lo: number, hi: number) {
-  return Math.min(hi, Math.max(lo, v));
-}
 
 export function Slider({
   label,
@@ -33,68 +32,50 @@ export function Slider({
   unit = "",
   disabled = false,
 }: SliderProps) {
-  const id = useId();
-  const trackRef = useRef<HTMLSpanElement>(null);
-  const fraction = (value - min) / (max - min);
-
-  const setFromPointer = (clientX: number) => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0) return;
-    const raw = min + ((clientX - rect.left) / rect.width) * (max - min);
-    onChange(clamp(Math.round(raw / step) * step, min, max));
-  };
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    const moves: Record<string, number> = {
-      ArrowRight: value + step,
-      ArrowUp: value + step,
-      ArrowLeft: value - step,
-      ArrowDown: value - step,
-      PageUp: value + step * 10,
-      PageDown: value - step * 10,
-      Home: min,
-      End: max,
-    };
-    if (e.key in moves) {
-      e.preventDefault();
-      onChange(clamp(moves[e.key], min, max));
-    }
-  };
-
-  const onPointerDown = (e: PointerEvent) => {
-    if (disabled) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setFromPointer(e.clientX);
-  };
-
+  // A float literal keeps the percentage a float: both value and bounds are int (the library
+  // Range uses int), and `int / int` would truncate the thumb to 0% or 100%.
+  const percent = ((value - min) * 100.0) / (max - min);
   return (
     <div className={`tslider ${disabled ? "tslider-disabled" : ""}`}>
       <div className="tslider-header">
-        <span className="tslider-label m-micro" id={id}>
-          {label}
-        </span>
-        <span className="tslider-value m-well m-glow mono">
-          {value}
-          {unit}
-        </span>
+        <span className="tslider-label m-micro">{label}</span>
+        <span className="tslider-value m-well m-glow mono">{`${value}${unit}`}</span>
       </div>
       <div
         className="tslider-control"
         role="slider"
-        tabIndex={disabled ? -1 : 0}
-        aria-labelledby={id}
+        tabIndex={0}
+        aria-label={label}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}
-        aria-valuetext={`${value}${unit}`}
-        aria-disabled={disabled || undefined}
-        onKeyDown={disabled ? undefined : onKeyDown}
-        onPointerDown={onPointerDown}
-        onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && setFromPointer(e.clientX)}
+        aria-disabled={disabled}
+        onKeyDown={(e) => {
+          const next =
+            e.key === "ArrowRight" || e.key === "ArrowUp"
+              ? Math.min(max, value + step)
+              : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                ? Math.max(min, value - step)
+                : e.key === "PageUp"
+                  ? Math.min(max, value + step * 10)
+                  : e.key === "PageDown"
+                    ? Math.max(min, value - step * 10)
+                    : e.key === "Home"
+                      ? min
+                      : e.key === "End"
+                        ? max
+                        : value;
+          if (next !== value) {
+            e.preventDefault();
+            if (!disabled && onChange) {
+              onChange(next);
+            }
+          }
+        }}
       >
-        <span className="tslider-track m-well" ref={trackRef}>
-          <span className="tslider-fill" style={{ width: `${fraction * 100}%` }} />
-          <span className="tslider-thumb" style={{ left: `${fraction * 100}%` }} />
+        <span className="tslider-track m-well">
+          <span className="tslider-fill" style={{ width: `${percent}%` }} />
+          <span className="tslider-thumb" style={{ left: `${percent}%` }} />
         </span>
       </div>
     </div>

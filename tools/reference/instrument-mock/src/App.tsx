@@ -1,70 +1,29 @@
 // SPDX-License-Identifier: MIT
 
-// The mock app: shell, three screens, two dialogs and the theme switch. The screen lives in the URL
-// hash (#/dashboard, #/settings, #/controls) and the theme in ?theme=<id>, so a screenshot script
-// can open any combination directly.
-import { useEffect, useState } from "react";
+// The mock app: shell, three screens, two dialogs and the theme switch.
+// Port note: the URL hash route (#/dashboard, #/settings, #/controls) and ?theme=<id> query live in
+// the browser (`window.location`, `history.replaceState`, `hashchange`, `document.documentElement
+// .dataset`), which are DOM APIs and not in the subset. The mock starts on Dashboard with the light
+// theme and switches in memory; a Tessera port reads routes and themes from its own router/settings.
+import { useState, type TextChangeEvent } from "react";
 import { Button } from "./components/Button";
 import { Dialog } from "./components/Dialog";
 import { Segmented } from "./components/Segmented";
 import { Select } from "./components/Select";
 import { TextField } from "./components/TextField";
 import { AppBar } from "./components/shell/AppBar";
-import { Sidebar, type NavGroup } from "./components/shell/Sidebar";
+import { Sidebar } from "./components/shell/Sidebar";
 import { StatusBar } from "./components/shell/StatusBar";
 import { Controls } from "./screens/Controls";
 import { Dashboard } from "./screens/Dashboard";
 import { Settings } from "./screens/Settings";
 
-const themes = [
-  { value: "instrument-light", label: "LT", title: "Light" },
-  { value: "instrument-dark", label: "DK", title: "Dark" },
-  { value: "instrument-high-contrast", label: "HC", title: "High contrast" },
-];
-
-const screens = ["dashboard", "settings", "controls"] as const;
-type Screen = (typeof screens)[number];
-
-const nav: NavGroup[] = [
-  { heading: "Monitor", items: [{ id: "dashboard", label: "Dashboard", count: 2 }] },
-  { heading: "Configure", items: [{ id: "settings", label: "Settings" }] },
-  { heading: "Reference", items: [{ id: "controls", label: "Controls" }] },
-];
-
-function initialScreen(): Screen {
-  const id = window.location.hash.replace("#/", "");
-  return (screens as readonly string[]).includes(id) ? (id as Screen) : "dashboard";
-}
-
-function initialTheme(): string {
-  const id = new URLSearchParams(window.location.search).get("theme") ?? "";
-  return themes.some((t) => t.value === id) ? id : "instrument-light";
-}
-
 export function App() {
-  const [screen, setScreen] = useState<Screen>(initialScreen);
-  const [theme, setTheme] = useState(initialTheme);
-  const [dialog, setDialog] = useState<"none" | "capture" | "reset">("none");
+  const [screen, setScreen] = useState("dashboard");
+  const [theme, setTheme] = useState("instrument-light");
+  const [dialog, setDialog] = useState("none");
   const [channel, setChannel] = useState("bus-a/pressure");
   const [message, setMessage] = useState("Ready");
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
-  // Back/forward and typed hashes change the screen without a reload.
-  useEffect(() => {
-    const onHash = () => setScreen(initialScreen());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-
-  const navigate = (id: string) => {
-    setScreen(id as Screen);
-    window.history.replaceState(null, "", `${window.location.search}#/${id}`);
-  };
-
-  const close = () => setDialog("none");
 
   return (
     <div className="tshell">
@@ -80,10 +39,34 @@ export function App() {
           { label: "Rec", state: "warn" },
           { label: "Cal", state: "off" },
         ]}
-        actions={<Segmented inverse label="Theme" value={theme} options={themes} onChange={setTheme} />}
+        actions={
+          <Segmented
+            inverse
+            label="Theme"
+            value={theme}
+            options={[
+              { value: "instrument-light", label: "LT", title: "Light" },
+              { value: "instrument-dark", label: "DK", title: "Dark" },
+              { value: "instrument-high-contrast", label: "HC", title: "High contrast" },
+            ]}
+            onChange={(i: int) =>
+              setTheme(i === 0 ? "instrument-light" : i === 1 ? "instrument-dark" : "instrument-high-contrast")
+            }
+          />
+        }
       />
       <div className="tshell-middle">
-        <Sidebar groups={nav} current={screen} onNavigate={navigate} />
+        <Sidebar
+          items={[
+            { id: "dashboard", label: "Dashboard", count: 2, target: 0, ordinal: "01", group: "Monitor" },
+            { id: "settings", label: "Settings", target: 1, ordinal: "02", group: "Configure" },
+            { id: "controls", label: "Controls", target: 2, ordinal: "03", group: "Reference" },
+          ]}
+          current={screen}
+          onNavigate={(target: int) =>
+            setScreen(target === 0 ? "dashboard" : target === 1 ? "settings" : "controls")
+          }
+        />
         <main className="tshell-main">
           {screen === "dashboard" ? <Dashboard onNewCapture={() => setDialog("capture")} /> : null}
           {screen === "settings" ? (
@@ -105,16 +88,16 @@ export function App() {
         open={dialog === "capture"}
         title="New capture"
         index="06"
-        onClose={close}
+        onClose={() => setDialog("none")}
         actions={
           <>
-            <Button variant="secondary" onClick={close}>
+            <Button variant="secondary" onClick={() => setDialog("none")}>
               Cancel
             </Button>
             <Button
               onClick={() => {
                 setMessage(`Started ${channel}`);
-                close();
+                setDialog("none");
               }}
             >
               Start capture
@@ -123,11 +106,15 @@ export function App() {
         }
       >
         <p>Records the channel into the ring buffer until you stop it or the buffer fills.</p>
-        <TextField label="Channel" value={channel} onChange={setChannel} mono />
+        <TextField
+          label="Channel"
+          value={channel}
+          onChange={(e: TextChangeEvent) => setChannel(e.target.value)}
+          mono
+        />
         <Select
           label="Duration"
           value="until-stop"
-          onChange={() => undefined}
           options={[
             { value: "until-stop", label: "Until stopped" },
             { value: "60", label: "1 minute" },
@@ -139,17 +126,17 @@ export function App() {
         open={dialog === "reset"}
         title="Reset bench?"
         index="03"
-        onClose={close}
+        onClose={() => setDialog("none")}
         actions={
           <>
-            <Button variant="secondary" onClick={close}>
+            <Button variant="secondary" onClick={() => setDialog("none")}>
               Keep settings
             </Button>
             <Button
               variant="danger"
               onClick={() => {
                 setMessage("Bench reset");
-                close();
+                setDialog("none");
               }}
             >
               Reset bench

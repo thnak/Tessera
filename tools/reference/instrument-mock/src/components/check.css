@@ -36,21 +36,21 @@
   transform: rotate(45deg);
 }
 
-.tcheck-input:checked + .tcheck-box {
+.tcheck[aria-checked="true"] .tcheck-box {
   border-color: var(--mat-accent-b);
   background: linear-gradient(180deg, var(--mat-accent-a), var(--mat-accent-b));
   box-shadow: var(--mat-raised-shadow); /* tessera-gap: inset-shadow */
 }
 
-.tcheck-input:checked + .tcheck-box .tcheck-mark {
+.tcheck[aria-checked="true"] .tcheck-mark {
   display: block;
 }
 
-.tcheck:hover .tcheck-input:not(:checked) + .tcheck-box {
+.tcheck[aria-checked="false"]:hover .tcheck-box {
   border-color: var(--on-surface);
 }
 
-.tcheck-input:focus-visible + .tcheck-box {
+.tcheck:focus-visible .tcheck-box {
   outline: 2px solid var(--ring, var(--mat-focus-ring));
   outline-offset: 2px;
 }
@@ -74,7 +74,7 @@
 }
 
 .tcheck-disabled .tcheck-box,
-.tcheck-disabled .tcheck-input:checked + .tcheck-box {
+.tcheck-disabled .tcheck[aria-checked="true"] .tcheck-box {
   border-color: var(--mat-level-4);
   background: var(--mat-level-3);
   box-shadow: none;
@@ -86,7 +86,7 @@
 
 /* Radio: round socket with an LED. */
 .tcheck-radio .tcheck-box,
-.tcheck-radio .tcheck-input:checked + .tcheck-box {
+.tcheck-radio .tcheck[aria-checked="true"] .tcheck-box {
   border-radius: 50%;
   border-color: var(--border-strong);
   background: linear-gradient(180deg, var(--mat-recess-a), var(--mat-recess-b));

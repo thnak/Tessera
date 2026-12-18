@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-// A checkbox. The native input stays in the tree (visually hidden) for keyboard, form and
-// accessibility; the visible parts are `tcheck-box` (with the `tcheck-mark` tick) and
-// `tcheck-label`. The same frame draws the radio dot (`tcheck-radio`).
+// A checkbox. Parts: `tcheck-box` (with the `tcheck-mark` tick) and `tcheck-label`. The same frame
+// draws the radio dot (`tcheck-radio`).
+// Port note: the native checkbox input lowers onto the library `Checkbox` (needs its import), so the
+// port draws the same frame as a focusable `role="checkbox"` View with aria-checked and click/Space
+// activation; check.css keys the checked state off `aria-checked`.
 import "./check.css";
 
 export type CheckboxProps = {
@@ -13,23 +15,35 @@ export type CheckboxProps = {
   description?: string;
 };
 
-export function Checkbox({ label, checked, onChange, disabled = false, description }: CheckboxProps) {
+export function Checkbox({
+  label,
+  checked,
+  onChange,
+  disabled = false,
+  description = "",
+}: CheckboxProps) {
   return (
-    <label className={`tcheck ${disabled ? "tcheck-disabled" : ""}`}>
-      <input
-        type="checkbox"
-        className="tcheck-input visually-hidden"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      <span className="tcheck-box" aria-hidden="true">
+    <div
+      role="checkbox"
+      tabIndex={0}
+      aria-label={label}
+      aria-checked={checked ? "true" : "false"}
+      aria-disabled={disabled}
+      className={`tcheck ${disabled ? "tcheck-disabled" : ""}`}
+      onClick={() => {
+        !disabled && onChange(!checked);
+      }}
+      onKeyDown={(e) => {
+        (e.key === " " || e.key === "Enter") && !disabled && onChange(!checked);
+      }}
+    >
+      <div className="tcheck-box" aria-hidden="true">
         <span className="tcheck-mark" />
-      </span>
-      <span className="tcheck-text">
+      </div>
+      <div className="tcheck-text">
         <span className="tcheck-label">{label}</span>
-        {description ? <span className="tcheck-description">{description}</span> : null}
-      </span>
-    </label>
+        {description !== "" ? <span className="tcheck-description">{description}</span> : null}
+      </div>
+    </div>
   );
 }

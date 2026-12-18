@@ -5,48 +5,53 @@
 // colour-only. Parts: `tchart`, `tchart-screen` (the WELL), `tchart-axis-y`, `tchart-tick`,
 // `tchart-plot`, `tchart-grid`, `tchart-limit`, `tchart-bar` (`tchart-bar-over`), `tchart-axis-x`,
 // `tchart-legend`.
+// Port notes: numeric `number` becomes `float`; the top-level tick list is spelled out (top-level
+// constants do not resolve in values yet); `Math.round` becomes the pure `round`; optional `limit`
+// uses a 0 sentinel; `figcaption`/key/label wrappers that hold a span plus dynamic text become View
+// `div`s.
 import "./chart.css";
 
 export type BarChartProps = {
   label: string;
-  values: number[];
+  values: float[];
   xLabels: string[];
-  max: number;
-  limit?: number;
+  max: float;
+  limit?: float;
   unit: string;
 };
 
-const ticks = [1, 0.75, 0.5, 0.25, 0];
-
-export function BarChart({ label, values, xLabels, max, limit, unit }: BarChartProps) {
+export function BarChart({ label, values, xLabels, max, limit = 0, unit }: BarChartProps) {
   const peak = Math.max(...values);
-  const summary = `${label}: ${values.length} samples, peak ${peak} ${unit}` +
-    (limit !== undefined ? `, ${values.filter((v) => v > limit).length} over the ${limit} ${unit} limit` : "");
+  const summary =
+    `${label}: ${values.length} samples, peak ${peak} ${unit}` +
+    (limit > 0 ? `, ${values.filter((v) => v > limit).length} over the ${limit} ${unit} limit` : "");
   return (
     <figure className="tchart">
       <div className="tchart-screen m-well">
         <div className="tchart-body" role="img" aria-label={summary}>
           <div className="tchart-axis-y mono" aria-hidden="true">
-            {ticks.map((t) => (
-              <span key={t} className="tchart-tick">
-                {Math.round(max * t)}
-              </span>
-            ))}
+            <span className="tchart-tick">{round(max)}</span>
+            <span className="tchart-tick">{round(max * 0.75)}</span>
+            <span className="tchart-tick">{round(max * 0.5)}</span>
+            <span className="tchart-tick">{round(max * 0.25)}</span>
+            <span className="tchart-tick">{round(max * 0)}</span>
           </div>
           <div className="tchart-plot">
-            {ticks.map((t) => (
-              <span key={t} className="tchart-grid" style={{ bottom: `${t * 100}%` }} />
-            ))}
-            {limit !== undefined ? (
-              <span className="tchart-limit" style={{ bottom: `${(limit / max) * 100}%` }}>
+            <span className="tchart-grid" style={{ bottom: "100%" }} />
+            <span className="tchart-grid" style={{ bottom: "75%" }} />
+            <span className="tchart-grid" style={{ bottom: "50%" }} />
+            <span className="tchart-grid" style={{ bottom: "25%" }} />
+            <span className="tchart-grid" style={{ bottom: "0%" }} />
+            {limit > 0 ? (
+              <div className="tchart-limit" style={{ bottom: `${(limit / max) * 100}%` }}>
                 <span className="tchart-limit-text mono m-glow-warn">LIMIT {limit}</span>
-              </span>
+              </div>
             ) : null}
             <div className="tchart-bars">
               {values.map((v, i) => (
                 <span
                   key={i}
-                  className={`tchart-bar ${limit !== undefined && v > limit ? "tchart-bar-over" : ""}`}
+                  className={`tchart-bar ${limit > 0 && v > limit ? "tchart-bar-over" : ""}`}
                   style={{ height: `${(v / max) * 100}%` }}
                 />
               ))}
@@ -61,16 +66,18 @@ export function BarChart({ label, values, xLabels, max, limit, unit }: BarChartP
           ))}
         </div>
       </div>
-      <figcaption className="tchart-legend m-micro">
-        <span className="tchart-key">
-          <span className="m-led m-led-on" aria-hidden="true" /> {unit}
-        </span>
-        {limit !== undefined ? (
-          <span className="tchart-key">
-            <span className="m-led m-led-warn" aria-hidden="true" /> over limit
-          </span>
+      <div className="tchart-legend m-micro">
+        <div className="tchart-key">
+          <span className="m-led m-led-on" aria-hidden="true" />
+          <span>{unit}</span>
+        </div>
+        {limit > 0 ? (
+          <div className="tchart-key">
+            <span className="m-led m-led-warn" aria-hidden="true" />
+            <span>over limit</span>
+          </div>
         ) : null}
-      </figcaption>
+      </div>
     </figure>
   );
 }

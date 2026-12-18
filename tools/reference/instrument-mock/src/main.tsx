@@ -3,12 +3,10 @@
 import "./generated/tokens.css";
 import "./styles/base.css";
 import "./styles/material.css";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
 import { App } from "./App";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Port entry: the browser-only createRoot bootstrap was dropped for the Tessera port; tsconfig still
+// includes this file, so it exposes the root component as a plain function.
+export function Main() {
+  return <App />;
+}

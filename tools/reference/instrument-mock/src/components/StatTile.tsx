@@ -4,6 +4,8 @@
 // `tstat-value` (mono, tabular, glowing), `tstat-unit`, `tstat-delta` (`tstat-delta-good|bad|flat`,
 // an LED plus an arrow glyph so the trend is not colour-only), `tstat-meter` + `tstat-meter-fill`
 // (a segmented LED bar, 0..1).
+// Port note: the top-level `arrows` map becomes an inline ternary and the optional `meter` uses a
+// 0 sentinel (Tessera has no `undefined` value and top-level object constants do not lower yet).
 import "./stat.css";
 
 export type Trend = "up" | "down" | "flat";
@@ -13,34 +15,41 @@ export type StatTileProps = {
   value: string;
   unit?: string;
   delta?: string;
-  trend?: Trend;
+  trend?: "up" | "down" | "flat";
   // Whether "up" is good (throughput) or bad (latency, errors): picks the LED colour.
   upIsGood?: boolean;
-  meter?: number;
+  meter?: float;
 };
 
-const arrows: Record<Trend, string> = { up: "▲", down: "▼", flat: "▬" };
-
-export function StatTile({ label, value, unit, delta, trend = "flat", upIsGood = true, meter }: StatTileProps) {
+export function StatTile({
+  label,
+  value,
+  unit = "",
+  delta = "",
+  trend = "flat",
+  upIsGood = true,
+  meter = 0,
+}: StatTileProps) {
   const good = trend === "flat" ? "flat" : (trend === "up") === upIsGood ? "good" : "bad";
   const led = good === "good" ? "m-led-ok" : good === "bad" ? "m-led-warn" : "";
   return (
     <div className="tstat m-well">
-      <span className="tstat-label m-micro">{label}</span>
-      <span className="tstat-figure">
-        <span className="tstat-value mono m-glow">{value}</span>
-        {unit ? <span className="tstat-unit mono">{unit}</span> : null}
-      </span>
-      {delta ? (
-        <span className={`tstat-delta tstat-delta-${good} mono`}>
+      <div className="tstat-label m-micro">{label}</div>
+      <div className="tstat-figure">
+        <div className="tstat-value mono m-glow">{value}</div>
+        {unit !== "" ? <div className="tstat-unit mono">{unit}</div> : null}
+      </div>
+      {delta !== "" ? (
+        <div className={`tstat-delta tstat-delta-${good} mono`}>
           <span className={`m-led ${led}`} aria-hidden="true" />
-          <span aria-hidden="true">{arrows[trend]}</span> {delta}
-        </span>
+          <span aria-hidden="true">{trend === "up" ? "▲" : trend === "down" ? "▼" : "▬"}</span>
+          <span>{delta}</span>
+        </div>
       ) : null}
-      {meter !== undefined ? (
-        <span className="tstat-meter" aria-hidden="true">
-          <span className="tstat-meter-fill" style={{ width: `${Math.round(meter * 100)}%` }} />
-        </span>
+      {meter > 0 ? (
+        <div className="tstat-meter" aria-hidden="true">
+          <div className="tstat-meter-fill" style={{ width: `${round(meter * 100)}%` }} />
+        </div>
       ) : null}
     </div>
   );

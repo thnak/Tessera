@@ -8,24 +8,25 @@
 // Parts: `tknob` (root), `tknob-dial` (focusable), `tknob-ticks`, `tknob-ticks-on`, `tknob-arc`,
 // `tknob-knurl`, `tknob-cap`, `tknob-pointer`, `tknob-led`, `tknob-min`, `tknob-max`,
 // `tknob-caption`, `tknob-label`, `tknob-value`.
-import { useId, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+// Port notes: pointer drag used `setPointerCapture` and `clientY` (no DOM/browser globals) and is
+// dropped; keyboard stepping is kept (the optional `onChange` lets macro knobs render static). The
+// `format` callback prop returned a string (not an IR callback form) and is replaced by integer
+// `precision` and `unit` props. The two `<>` branches are wrapper `div`s (Tessera conditional
+// branches take one element); knob.css matches descendant spans.
 import "./knob.css";
 
 export type KnobProps = {
   label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
+  value: float;
+  onChange?: (value: float) => void;
+  min?: float;
+  max?: float;
+  step?: float;
   size?: "lg" | "sm";
-  format?: (value: number) => string;
+  precision?: int;
+  unit?: string;
   ends?: [string, string];
 };
-
-function clamp(v: number, lo: number, hi: number) {
-  return Math.min(hi, Math.max(lo, v));
-}
 
 export function Knob({
   label,
@@ -35,60 +36,49 @@ export function Knob({
   max = 100,
   step = 1,
   size = "lg",
-  format = (v) => String(v),
+  precision = 0,
+  unit = "",
   ends = ["MIN", "MAX"],
 }: KnobProps) {
-  const id = useId();
-  const drag = useRef<{ y: number; v: number } | null>(null);
   const fraction = (value - min) / (max - min);
-  const geometry = { "--deg": `${fraction * 270}deg`, "--rot": `${fraction * 270 - 135}deg` } as CSSProperties;
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    const moves: Record<string, number> = {
-      ArrowRight: value + step,
-      ArrowUp: value + step,
-      ArrowLeft: value - step,
-      ArrowDown: value - step,
-      PageUp: value + step * 10,
-      PageDown: value - step * 10,
-      Home: min,
-      End: max,
-    };
-    if (e.key in moves) {
-      e.preventDefault();
-      onChange(clamp(moves[e.key], min, max));
-    }
-  };
-
-  // Drag up to increase: 160px of travel covers the whole range.
-  const onPointerDown = (e: PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { y: e.clientY, v: value };
-  };
-  const onPointerMove = (e: PointerEvent) => {
-    if (!drag.current) return;
-    const raw = drag.current.v + ((drag.current.y - e.clientY) / 160) * (max - min);
-    onChange(clamp(Math.round(raw / step) * step, min, max));
-  };
-
   return (
-    <div className={`tknob tknob-${size}`} style={geometry}>
+    <div
+      className={`tknob tknob-${size}`}
+      style={{ "--deg": `${fraction * 270}deg`, "--rot": `${fraction * 270 - 135}deg` }}
+    >
       <div
         className="tknob-dial"
         role="slider"
         tabIndex={0}
-        aria-labelledby={id}
+        aria-label={label}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}
-        aria-valuetext={format(value)}
-        onKeyDown={onKeyDown}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={() => (drag.current = null)}
+        onKeyDown={(e) => {
+          const next =
+            e.key === "ArrowRight" || e.key === "ArrowUp"
+              ? Math.min(max, value + step)
+              : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                ? Math.max(min, value - step)
+                : e.key === "PageUp"
+                  ? Math.min(max, value + step * 10)
+                  : e.key === "PageDown"
+                    ? Math.max(min, value - step * 10)
+                    : e.key === "Home"
+                      ? min
+                      : e.key === "End"
+                        ? max
+                        : value;
+          if (e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === "PageUp" || e.key === "PageDown" || e.key === "Home" || e.key === "End") {
+            e.preventDefault();
+            if (onChange) {
+              onChange(next);
+            }
+          }
+        }}
       >
         {size === "lg" ? (
-          <>
+          <div>
             <span className="tknob-ticks" aria-hidden="true" />
             <span className="tknob-ticks-on" aria-hidden="true" />
             <span className="tknob-arc-glow" aria-hidden="true">
@@ -99,9 +89,9 @@ export function Knob({
             <span className="tknob-pointer" aria-hidden="true" />
             <span className="tknob-min" aria-hidden="true">{ends[0]}</span>
             <span className="tknob-max" aria-hidden="true">{ends[1]}</span>
-          </>
+          </div>
         ) : (
-          <>
+          <div>
             <span className="tknob-arc-glow" aria-hidden="true">
               <span className="tknob-arc" />
             </span>
@@ -109,14 +99,14 @@ export function Knob({
             <span className="tknob-knurl" aria-hidden="true" />
             <span className="tknob-led" aria-hidden="true" />
             <span className="tknob-pointer" aria-hidden="true" />
-          </>
+          </div>
         )}
       </div>
       <div className="tknob-caption">
-        <span className="tknob-label" id={id}>
-          {label}
+        <span className="tknob-label">{label}</span>
+        <span className={`tknob-value mono ${size === "lg" ? "m-well m-glow" : ""}`}>
+          {`${value.toFixed(precision)}${unit}`}
         </span>
-        <span className={`tknob-value mono ${size === "lg" ? "m-well m-glow" : ""}`}>{format(value)}</span>
       </div>
     </div>
   );

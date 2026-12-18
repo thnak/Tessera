@@ -3,7 +3,9 @@
 // A labelled native <select>. Parts: `tfield` (root), `tfield-label`, `tselect` (control frame),
 // `tfield-control`, `tselect-chevron`, `tfield-hint`. Native keeps the platform list, typeahead and
 // accessibility; the Tessera port would compose ListNavigation in a dropdown layer instead.
-import { useId } from "react";
+// Port note: `<select>`/`<option>` have no Tessera alias yet (#1132); the port renders the options as
+// an always-visible `role="listbox"` of `role="option"` rows in the same recessed slot, and its
+// callback carries the option index (a string-valued callback prop has no IR form yet, #1091).
 import "./field.css";
 
 export type SelectOption = { value: string; label: string };
@@ -12,7 +14,7 @@ export type SelectProps = {
   label: string;
   value: string;
   options: SelectOption[];
-  onChange: (value: string) => void;
+  onChange?: (index: int) => void;
   hint?: string;
   disabled?: boolean;
   compact?: boolean;
@@ -24,38 +26,50 @@ export function Select({
   value,
   options,
   onChange,
-  hint,
+  hint = "",
   disabled = false,
   compact = false,
   hideLabel = false,
 }: SelectProps) {
-  const id = useId();
   return (
     <div className={`tfield ${disabled ? "tfield-disabled" : ""}`}>
-      <label className={hideLabel ? "visually-hidden" : "tfield-label m-micro"} htmlFor={id}>
-        {label}
-      </label>
+      <div className={hideLabel ? "visually-hidden" : "tfield-label m-micro"}>{label}</div>
       <div className={`tselect ${compact ? "tselect-compact" : ""}`}>
-        <select
-          id={id}
-          className="tfield-control"
-          value={value}
-          disabled={disabled}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          onChange={(e) => onChange(e.target.value)}
+        <div
+          className="tfield-control tselect-list"
+          role="listbox"
+          aria-label={label}
+          aria-disabled={disabled}
         >
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
+          {options.map((o, i) => (
+            <div
+              key={o.value}
+              role="option"
+              tabIndex={0}
+              aria-label={o.label}
+              aria-selected={o.value === value}
+              className={`tselect-option ${o.value === value ? "tselect-option-on" : ""} ${disabled ? "tselect-option-disabled" : ""}`}
+              onClick={() => {
+                if (!disabled && onChange) {
+                  onChange(i);
+                }
+              }}
+              onKeyDown={(e) => {
+                if ((e.key === " " || e.key === "Enter") && !disabled && onChange) {
+                  onChange(i);
+                }
+              }}
+            >
               {o.label}
-            </option>
+            </div>
           ))}
-        </select>
-        <span className="tselect-chevron" aria-hidden="true" />
+        </div>
+        <span className="tselect-chevron tselect-chevron-list" aria-hidden="true" />
       </div>
-      {hint ? (
-        <span id={`${id}-hint`} className="tfield-note">
-          {hint}
-        </span>
+      {hint !== "" ? (
+        <div className="tfield-note">
+          <span>{hint}</span>
+        </div>
       ) : null}
     </div>
   );

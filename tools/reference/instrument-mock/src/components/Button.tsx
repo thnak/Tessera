@@ -5,6 +5,10 @@
 // tbtn-<size>`, `tbtn-disabled`). button-extra.css turns it into a tactile key (raised gradient,
 // lift on hover, sink on press) from the material tokens. `forceState` paints hover/active/focus
 // without the pointer so the Controls screen can show every state side by side.
+// Port note: `type` is kept in the props type for callers, but a dynamic `type={type}` on a native
+// `<button>` is not a literal HTML type in the Tessera subset; the port renders `type="button"`.
+// `variant`/`forceState` are relaxed to `string` so the Controls matrix can pass a mapped string
+// (the compiler does not resolve the exported string-union alias in prop position).
 import type { ReactNode } from "react";
 import "../../../../../packages/tessera-ui/button.css";
 import "./button-extra.css";
@@ -13,14 +17,14 @@ import "./button-extra.css";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dark";
 
 export type ButtonProps = {
-  variant?: ButtonVariant;
+  variant?: string;
   size?: "md" | "sm";
   disabled?: boolean;
-  forceState?: "hover" | "active" | "focus";
+  forceState?: string;
   type?: "button" | "submit";
   label?: string;
   onClick?: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function Button({
@@ -28,7 +32,6 @@ export function Button({
   size = "md",
   disabled = false,
   forceState,
-  type = "button",
   label,
   onClick,
   children,
@@ -36,7 +39,7 @@ export function Button({
   const state = disabled ? "tbtn-disabled" : forceState ? `is-${forceState}` : "tbtn-idle";
   return (
     <button
-      type={type}
+      type="button"
       className={`tbtn tbtn-${variant} tbtn-${size} ${state}`}
       disabled={disabled}
       aria-label={label}
