@@ -21,6 +21,8 @@ namespace {
         return AssetImageError::malformed;
     case rendering::image::ImageError::limit_exceeded:
         return AssetImageError::limit_exceeded;
+    case rendering::image::ImageError::cancelled:
+        return AssetImageError::malformed;
     }
     return AssetImageError::malformed;
 }

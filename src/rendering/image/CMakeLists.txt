@@ -2,7 +2,9 @@
 
 add_library(tessera_image STATIC
     image_decode_cache.cpp
+    image_decoder_registry.cpp
     image_loader.cpp
+    stb_image_decoder.cpp
     image_resize.cpp
     downscale_kernels.cpp
     downscale_kernels_x86.cpp
@@ -19,6 +21,7 @@ target_compile_features(tessera_image PUBLIC cxx_std_23)
 # (decode of embedded image assets), so its license/notice/SBOM rows are updated with this slice.
 target_link_libraries(tessera_image PUBLIC
     tessera_hal_caps
+    tessera_runtime
     tessera_rhi
     tessera_stb
     tessera_jpeg
@@ -91,6 +94,11 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(webp_decode_tests PRIVATE
         TESSERA_IMAGE_FIXTURE_DIR="${TESSERA_IMAGE_FIXTURE_DIR}")
     add_test(NAME webp_decode COMMAND webp_decode_tests)
+
+    add_executable(image_decoder_registry_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/image_decoder_registry_tests.cpp)
+    target_link_libraries(image_decoder_registry_tests PRIVATE tessera_image)
+    add_test(NAME image_decoder_registry COMMAND image_decoder_registry_tests)
 
     add_executable(image_texture_cache_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/image_texture_cache_tests.cpp)

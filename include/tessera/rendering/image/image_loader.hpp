@@ -28,6 +28,10 @@ struct ImageLimits {
     std::uint32_t max_width = 4096;
     std::uint32_t max_height = 4096;
     std::uint32_t max_pixels = 16U * 1024U * 1024U; // 16 MP decoded raster
+    // Animation caps (issue #1791): a provider cannot make the framework materialise more frames
+    // or more total decoded bytes than these from a hostile file. Zero is invalid_argument.
+    std::uint32_t max_frames = 256;
+    std::size_t max_sequence_bytes = 64U * 1024U * 1024U; // 64 MiB across all frames
 
     [[nodiscard]] bool operator==(const ImageLimits&) const noexcept = default;
 };
@@ -35,9 +39,10 @@ struct ImageLimits {
 enum class ImageError : std::uint8_t {
     invalid_argument = 0, // empty input or zero/nonsense limits
     input_too_large,      // encoded bytes exceed limits.max_input_bytes
-    unsupported_format,   // not PNG/JPEG/WebP (or a 16-bit PNG we deliberately do not decode yet)
-    malformed,            // the decoder rejected the bytes
-    limit_exceeded,       // decoded width/height/pixel budget exceeded
+    unsupported_format,   // no registered decoder claims the signature (or an unsupported variant)
+    malformed,            // the decoder rejected the bytes or returned an invalid raster
+    limit_exceeded,       // declared or decoded dimensions/frames/pixels exceed limits
+    cancelled,            // the caller's cancellation token fired before or during decode
 };
 
 // A decoded image: tightly packed, straight-alpha RGBA8, top-down, no padding. Decoding is a pure

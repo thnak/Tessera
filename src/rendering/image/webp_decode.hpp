@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/rendering/image/image_decoder.hpp"
 #include "tessera/rendering/image/image_loader.hpp"
 
 #include <cstdint>
@@ -31,5 +32,13 @@ struct WebpInfo {
 };
 [[nodiscard]] std::expected<WebpInfo, ImageError>
 probe_webp_size(std::span<const std::uint8_t> bytes);
+
+// Decode a WebP as a frame sequence (animated format: every composed canvas in display order with
+// its duration; a still WebP is a one-frame sequence). Each frame is reduced to `target` and the
+// framework limits are enforced before pixels are retained. Leading per-frame durations are in
+// milliseconds; `loop_count` is 0 for infinite playback.
+[[nodiscard]] std::expected<FrameSequence, ImageError>
+decode_webp_sequence(std::span<const std::uint8_t> bytes, const ImageLimits& limits,
+                     DecodeTarget target, runtime::CancellationToken cancel);
 
 } // namespace tessera::rendering::image
