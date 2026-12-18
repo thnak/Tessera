@@ -154,7 +154,11 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // compile and behave unchanged; a backend that implements them persists a driver pipeline cache
 // blob keyed by the device/driver identity. Null implements it for tests, Vulkan and D3D12
 // implement the driver blob.
-inline constexpr std::uint32_t kRhiVersionMinor = 30;
+// 1.31 (2026-12-18): additive abstract resource-state transitions (ADR-146, issue #1854):
+// `ResourceState`, `ResourceStateTransition` (resource_state.hpp) and the defaulted
+// `CommandList::transition_resources` batch. Empty batches are a no-op and the default throws for
+// a non-empty batch; Vulkan, D3D12, WebGPU, Metal and null lower or record the states.
+inline constexpr std::uint32_t kRhiVersionMinor = 31;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

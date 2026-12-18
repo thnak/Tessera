@@ -6,6 +6,7 @@
 #include "tessera/rendering/rhi/device_status.hpp"
 #include "tessera/rendering/rhi/draw3d.hpp"
 #include "tessera/rendering/rhi/pipeline_cache.hpp"
+#include "tessera/rendering/rhi/resource_state.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/rendering/rhi/texture_region.hpp"
 #include "tessera/rendering/rhi/timestamp.hpp"
@@ -21,25 +22,19 @@
 #include <span>
 #include <stdexcept>
 #include <vector>
-
 namespace tessera::rendering::rhi {
-
 class Buffer {
 public:
     virtual ~Buffer() = default;
-
     [[nodiscard]] virtual std::size_t size() const = 0;
-
     // Both throw std::out_of_range when [offset, offset + size) does not lie inside the buffer,
     // and std::runtime_error if the memory cannot be mapped.
     virtual void write(const void* data, std::size_t size, std::size_t offset = 0) = 0;
     virtual void read(void* data, std::size_t size, std::size_t offset = 0) const = 0;
 };
-
 class Texture {
 public:
     virtual ~Texture() = default;
-
     [[nodiscard]] virtual Extent2D extent() const = 0;
     [[nodiscard]] virtual TextureFormat format() const = 0;
     // 1 or 4 (MSAA storage resource); multisampled textures cannot be sampled by the 2D pipeline.
@@ -50,12 +45,10 @@ public:
     [[nodiscard]] virtual std::uint32_t levels() const {
         return 1;
     }
-
     // Uploads one tightly packed image (offset 0, extent.width * extent.height * bytes-per-pixel).
     // Dynamic atlas updates use this instead of recreating the GPU resource. Only valid for
     // sample_count == 1.
     virtual void write(const void* data, std::size_t size) = 0;
-
     // Uploads one rectangle (RHI 1.9). `data` points at the region's first texel; `row_pitch` is
     // the byte distance between two source rows (0 = tightly packed). Validation is
     // `checked_region_pitch` (texture_region.hpp): a region outside the extent throws
@@ -65,16 +58,13 @@ public:
     virtual void write_region(const TextureRegion& region, const void* data,
                               std::size_t row_pitch) = 0;
 };
-
 class Pipeline {
 public:
     virtual ~Pipeline() = default;
-
     // Sample count the pipeline was created for; it must equal the target's sample count.
     [[nodiscard]] virtual std::uint32_t sample_count() const {
         return 1;
     }
-
     // True when the pipeline's layout declares the read-only storage buffer set
     // (`PipelineDesc::storage_buffer`, RHI 1.12, ADR-068), so a caller binding a storage buffer
     // asks this first: binding one it does not declare is an error, not a no-op.
@@ -82,18 +72,15 @@ public:
         return false;
     }
 };
-
 // A compiled compute pipeline plus the one descriptor set its buffers are bound through (RHI 1.16).
 class ComputePipeline {
 public:
     virtual ~ComputePipeline() = default;
     [[nodiscard]] virtual std::uint32_t storage_buffer_count() const = 0;
 };
-
 class RenderTarget {
 public:
     virtual ~RenderTarget() = default;
-
     [[nodiscard]] virtual Extent2D extent() const = 0;
     [[nodiscard]] virtual TextureFormat format() const = 0;
     // 1 or 4. A 4x target owns a multisample render image plus a 1-sample resolve image; readback
@@ -303,6 +290,17 @@ public:
     virtual void copy_buffer_to_texture(const Buffer& /*source*/, Texture& /*destination*/,
                                         const BufferTextureCopy& /*copy*/) {
         throw std::runtime_error("copy_buffer_to_texture: supports_buffer_texture_copy() is false");
+    }
+
+    // RHI 1.31 (ADR-146, issue #1854): batched abstract resource-state transitions, recorded
+    // outside a render pass. Exactly one resource per entry and a defined after state; before ==
+    // after is a no-op. Backends lower the batch to native barriers (or track it where the API has
+    // no explicit barrier). The default throws for a non-empty batch.
+    virtual void transition_resources(std::span<const ResourceStateTransition> transitions) {
+        if (!transitions.empty()) {
+            throw std::runtime_error(
+                "transition_resources: this backend has no abstract resource transitions");
+        }
     }
 
     // Synchronous submit: returns once the GPU has finished. For offscreen rendering, readback

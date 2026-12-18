@@ -343,6 +343,8 @@ public:
     // RHI 1.17 (vulkan_buffer_texture_copy.cpp, ADR-072).
     void copy_buffer_to_texture(const rhi::Buffer& source, rhi::Texture& destination,
                                 const rhi::BufferTextureCopy& copy) override;
+    // RHI 1.31 abstract resource-state transitions (vulkan_resource_state.cpp, ADR-146).
+    void transition_resources(std::span<const rhi::ResourceStateTransition> transitions) override;
     void set_viewport(const rhi::Viewport& viewport) override;
     void set_scissor(const rhi::Scissor& scissor) override;
     void push_constants(const void* data, std::size_t size) override;

@@ -16,6 +16,12 @@ tessera_add_test_executable(buffer_texture_copy_null_tests TEST buffer_texture_c
     SOURCES rhi/buffer_texture_copy_null_tests.cpp
     LIBS tessera_rhi_null)
 
+# RHI 1.31 abstract resource transitions (ADR-146, issue #1854) on the null backend: the shared
+# validation matrix, recorded order, empty no-op and render-pass refusal.
+tessera_add_test_executable(resource_state_null_tests TEST resource_state_null
+    SOURCES rhi/resource_state_null_tests.cpp
+    LIBS tessera_rhi_null)
+
 add_executable(rhi_buffer_bounds_tests
     rhi/rhi_buffer_bounds_tests.cpp)
 target_link_libraries(rhi_buffer_bounds_tests PRIVATE tessera_rhi_null)
@@ -1316,6 +1322,16 @@ if (TARGET tessera_rhi_vulkan)
     add_test(NAME vulkan_seam_validation COMMAND vulkan_seam_validation_tests)
     set_tests_properties(vulkan_seam_validation PROPERTIES
         SKIP_REGULAR_EXPRESSION "vulkan_seam_validation: skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+    # RHI 1.31 abstract resource transitions (ADR-146, issue #1854) on Vulkan: barriers around a
+    # render pass, before == after no-op, and refusals, all with zero validation errors.
+    add_executable(resource_state_vulkan_tests
+        vulkan/resource_state_vulkan_tests.cpp)
+    target_link_libraries(resource_state_vulkan_tests PRIVATE tessera_rhi_vulkan)
+    add_test(NAME resource_state_vulkan COMMAND resource_state_vulkan_tests)
+    set_tests_properties(resource_state_vulkan PROPERTIES
+        SKIP_REGULAR_EXPRESSION "resource_state_vulkan: skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 endif()
 

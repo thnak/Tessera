@@ -74,6 +74,16 @@ struct NullBufferTextureCopy {
     rhi::TextureFormat texture_format = rhi::TextureFormat::R8G8B8A8Unorm;
 };
 
+// One transition_resources() request, in recording order (RHI 1.31, ADR-146, issue #1854). The null
+// backend applies no barrier; this record is what a structural test asserts.
+struct NullResourceStateTransition {
+    const rhi::RenderTarget* target = nullptr;
+    const rhi::Texture* texture = nullptr;
+    const rhi::Buffer* buffer = nullptr;
+    rhi::ResourceState before = rhi::ResourceState::Undefined;
+    rhi::ResourceState after = rhi::ResourceState::Undefined;
+};
+
 // Every recorded operation, in command-buffer order. The counters below answer "how many"; this log
 // answers "in what order", which is what the composite seam has to pin (attachment -> copy ->
 // sample -> composite) and what a counter cannot express.
@@ -100,6 +110,8 @@ enum class NullCommandKind : std::uint8_t {
     ComputeBarrier,
     CopyBuffer,
     Submit,
+    // RHI 1.31 abstract resource-state transitions (ADR-146, issue #1854).
+    TransitionResources,
 };
 
 // One dispatch or dispatch_indirect request, in recording order. For an indirect one the counts are
@@ -144,6 +156,11 @@ struct NullCommandStats {
     std::vector<NullDispatchRecord> dispatches;
     std::vector<NullSampledTargetBind> sampled_targets;
     std::vector<NullStorageBufferBind> storage_buffer_records;
+    // RHI 1.31 abstract resource-state transitions (ADR-146): one entry per requested transition,
+    // in recording order, plus the number of non-empty calls.
+    std::uint32_t transition_calls = 0;
+    std::uint32_t transitions = 0;
+    std::vector<NullResourceStateTransition> resource_state_transitions;
     // Ordered log of everything the list recorded.
     std::vector<NullCommandKind> command_order;
     // Sample count of the most recent begin_render_pass target (1 or 4).
@@ -244,6 +261,8 @@ public:
                      rhi::Filter filter) override;
     void copy_buffer_to_texture(const rhi::Buffer& source, rhi::Texture& destination,
                                 const rhi::BufferTextureCopy& copy) override;
+    // RHI 1.31 (ADR-146): validated with the shared helper and recorded; empty is a no-op.
+    void transition_resources(std::span<const rhi::ResourceStateTransition> transitions) override;
     // Compute (null_compute.cpp). Validated like the Vulkan backend, then recorded.
     void bind_compute_pipeline(const rhi::ComputePipeline& pipeline) override;
     void bind_compute_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;

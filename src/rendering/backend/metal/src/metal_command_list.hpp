@@ -55,6 +55,8 @@ public:
                      std::size_t size) override;
     void copy_buffer_to_texture(const rhi::Buffer& source, rhi::Texture& destination,
                                 const rhi::BufferTextureCopy& copy) override;
+    // RHI 1.31 (ADR-146): validated; Metal has no layouts and hazard-tracked access.
+    void transition_resources(std::span<const rhi::ResourceStateTransition> transitions) override;
 
     void submit() override;
     void submit_async() override;

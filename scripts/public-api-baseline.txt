@@ -2571,6 +2571,7 @@ struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullDrawRecord
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullIndexBufferBind
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullIndexedDrawRecord
+struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullResourceStateTransition
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullSampledTargetBind
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullStorageBufferBind
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullTargetRegionCopy
@@ -2741,6 +2742,14 @@ constant include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::
 
 header include/tessera/rendering/rhi/pipeline_cache.hpp
 struct include/tessera/rendering/rhi/pipeline_cache.hpp tessera::rendering::rhi::DeviceIdentity
+
+header include/tessera/rendering/rhi/resource_state.hpp
+class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::Buffer
+class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::RenderTarget
+class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::Texture
+struct include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::ResourceStateTransition
+enum include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::ResourceState
+function include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::validate_resource_state_transition
 
 header include/tessera/rendering/rhi/swapchain.hpp
 class include/tessera/rendering/rhi/swapchain.hpp tessera::rendering::rhi::RenderTarget

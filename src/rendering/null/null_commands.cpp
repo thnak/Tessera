@@ -240,6 +240,28 @@ void NullCommandList::copy_buffer_to_texture(const rhi::Buffer& source, rhi::Tex
                               buffer->usage(), texture->extent(), texture->format()});
 }
 
+void NullCommandList::transition_resources(
+    std::span<const rhi::ResourceStateTransition> transitions) {
+    if (in_pass_) {
+        throw std::logic_error("null transition_resources: render pass is still active");
+    }
+    if (transitions.empty()) {
+        return;
+    }
+    for (const rhi::ResourceStateTransition& transition : transitions) {
+        rhi::validate_resource_state_transition(
+            transition, transition.target != nullptr ? transition.target->presentable() : false);
+    }
+    ++stats_.transition_calls;
+    stats_.command_order.push_back(NullCommandKind::TransitionResources);
+    for (const rhi::ResourceStateTransition& transition : transitions) {
+        ++stats_.transitions;
+        stats_.resource_state_transitions.push_back(
+            NullResourceStateTransition{transition.target, transition.texture, transition.buffer,
+                                        transition.before, transition.after});
+    }
+}
+
 void NullCommandList::submit() {
     stats_.command_order.push_back(NullCommandKind::Submit);
     submitted_ = true;

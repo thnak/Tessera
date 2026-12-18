@@ -390,6 +390,21 @@ void MetalCommandList::blit_target(const rhi::RenderTarget& source,
     [blit endEncoding];
 }
 
+void MetalCommandList::transition_resources(
+    std::span<const rhi::ResourceStateTransition> transitions) {
+    require_outside_pass("transition_resources");
+    if (transitions.empty()) {
+        return;
+    }
+    for (const rhi::ResourceStateTransition& transition : transitions) {
+        rhi::validate_resource_state_transition(
+            transition, transition.target != nullptr ? transition.target->presentable() : false);
+    }
+    // Metal has no image layouts and hazard-tracks access itself; a transition is a recording
+    // boundary that closes an open compute encoder, like the other non-render commands.
+    end_encoder();
+}
+
 void MetalCommandList::encode_signal_and_commit() {
     if (command_buffer_ == nil) {
         // Nothing was recorded; there is nothing to submit and no value to hand out.

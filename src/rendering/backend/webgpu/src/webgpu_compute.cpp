@@ -317,6 +317,21 @@ void WebGpuComputeCommands::copy_buffer(const rhi::Buffer& source, rhi::Buffer& 
 // samples. The RHI pitch is already a multiple of 256 bytes (`checked_buffer_texture_copy`), which
 // is WebGPU's own bytesPerRow rule, so the region maps one to one. The copy is its own encoder
 // command, so it ends the compute pass and is ordered after the dispatches recorded before it.
+void WebGpuComputeCommands::transition_resources(
+    std::span<const rhi::ResourceStateTransition> transitions) {
+    require_outside_render_pass("transition_resources");
+    if (transitions.empty()) {
+        return;
+    }
+    for (const rhi::ResourceStateTransition& transition : transitions) {
+        rhi::validate_resource_state_transition(
+            transition, transition.target != nullptr ? transition.target->presentable() : false);
+    }
+    // WebGPU tracks texture/buffer usage through its pass and copy encoders and has no explicit
+    // barrier API, so the batch only marks a compute-pass boundary.
+    end_compute_pass();
+}
+
 void WebGpuComputeCommands::copy_buffer_to_texture(const rhi::Buffer& source,
                                                    rhi::Texture& destination,
                                                    const rhi::BufferTextureCopy& copy) {

@@ -3,11 +3,15 @@
 Status: design note for [ADR-146](../../../decisions/ADR-146-frame-graph-and-os-compositor.md)
 (accepted 2026-12-16, issue [#1854](https://github.com/thnak/Tessera/issues/1854)). The decision and
 the ordered landings are in the ADR; this note records the rationale, the shapes and the limits.
-Landing 1 (section 3-4 model and compiler, plan cache, null-backend recording) and the graph-side
-of landing 2 (abstract transition derivation and transient lifetime/pool/aliasing planning) are
-implemented in `include/tessera/rendering/frame_graph/`, `src/rendering/frame_graph/` and the
-`frame_graph_compile`, `frame_graph_order`, `frame_graph_record`, `frame_graph_resources` and `frame_graph_resources` tests; the additive RHI
-transition seam/backend lowering and the window-path switch remain.
+Landing 1 (section 3-4 model and compiler, plan cache, null-backend recording), the graph-side of
+landing 2 (abstract transition derivation and transient lifetime/pool/aliasing planning) and the
+additive RHI 1.31 transition seam (`ResourceState`/`ResourceStateTransition` and
+`CommandList::transition_resources` with null, Vulkan, D3D12, WebGPU and Metal lowering) are
+implemented in `include/tessera/rendering/frame_graph/`, `src/rendering/frame_graph/`,
+`include/tessera/rendering/rhi/resource_state.hpp` and the backends, covered by the
+`frame_graph_compile`, `frame_graph_order`, `frame_graph_record`, `frame_graph_resources`,
+`resource_state_null` and `resource_state_vulkan` tests; execution-side render-pass grouping and the
+window-path switch remain.
 Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
 [`offscreen-layers.md`](offscreen-layers.md), [`../window-resize.md`](../window-resize.md),
 [`../dirty-rendering.md`](../dirty-rendering.md), ADR-003, ADR-083 (superseded), ADR-142.

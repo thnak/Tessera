@@ -29,6 +29,8 @@ public:
                             rhi::Offset2D destination_offset) override;
     void blit_target(const rhi::RenderTarget& source, const rhi::RenderTarget& destination,
                      rhi::Filter filter) override;
+    // RHI 1.31 abstract resource-state transitions (d3d12_resource_state.cpp, ADR-146).
+    void transition_resources(std::span<const rhi::ResourceStateTransition> transitions) override;
     void submit() override;
     void submit_async() override;
     [[nodiscard]] bool is_complete() const override;

@@ -41,9 +41,11 @@ int main() {
     // `Swapchain::supports_oversized_present()`; 1.25 added `Swapchain::supports_copy_present()`
     // (ADR-083); 1.26 added `Backend::D3D12`; 1.27 added the second sampled image
     // (`PipelineDesc::second_sampled`, slot-1 sampled bind); 1.28 added the draw-3D seam
-    // (depth format/state, indexed draws, `draw3d_capabilities()`, ADR-099). All are additive.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 29 ||
-        rhi::kRhiVersion != ((1u << 16) | 29u)) {
+    // (depth format/state, indexed draws, `draw3d_capabilities()`, ADR-099); 1.29 added the
+    // allocation-failure seam; 1.30 added the persistent pipeline-cache surface; 1.31 added
+    // abstract resource-state transitions (ADR-146). All are additive.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 31 ||
+        rhi::kRhiVersion != ((1u << 16) | 31u)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }

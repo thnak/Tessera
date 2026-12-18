@@ -78,6 +78,7 @@ add_library(tessera_rhi_d3d12 STATIC
     src/d3d12_buffer_texture.cpp
     src/d3d12_command_list.cpp
     src/d3d12_command_list_copy.cpp
+    src/d3d12_resource_state.cpp
     src/d3d12_device.cpp
     src/d3d12_device_bindings.cpp
     src/d3d12_device_memory.cpp

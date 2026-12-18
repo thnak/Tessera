@@ -277,6 +277,8 @@ public:
                      std::size_t size) override;
     void copy_buffer_to_texture(const rhi::Buffer& source, rhi::Texture& destination,
                                 const rhi::BufferTextureCopy& copy) override;
+    // RHI 1.31 (ADR-146): validated; WebGPU tracks usage itself, so this is a pass boundary.
+    void transition_resources(std::span<const rhi::ResourceStateTransition> transitions) override;
 
 protected:
     [[nodiscard]] virtual WGPUCommandEncoder compute_encoder() const = 0;
