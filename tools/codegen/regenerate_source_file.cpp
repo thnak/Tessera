@@ -46,8 +46,14 @@ void SourceFile::finish(const jsx::Limits& limits, const jsx::FrontEndOptions& o
     // diagnostic name the call site (section 8).
     expansion_sink = std::make_unique<jsx::DiagnosticSink>(map, limits);
     expansion = jsx::expand_custom_hooks(*parsed.root, map, options, *expansion_sink);
+    rules::HookAllowlist allowlist;
+    if (options.allowed_hooks != nullptr) {
+        allowlist.allowed = options.allowed_hooks;
+        allowlist.strict = options.hooks_strict;
+    }
     analyzed =
-        rules::analyze_module(*parsed.root, map, limits, nullptr, &expansion.call_sites, services);
+        rules::analyze_module(*parsed.root, map, limits, nullptr, &expansion.call_sites, services,
+                              options.allowed_hooks != nullptr ? &allowlist : nullptr);
 }
 
 bool SourceFile::parses() const {

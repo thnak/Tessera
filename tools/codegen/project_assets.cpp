@@ -136,6 +136,61 @@ bool read_ui_cost(const tessera::harness::JsonValue& config, ProjectIdentity& id
     return true;
 }
 
+// Reads the optional `ui.hooks` object (project-config-v1.md): `allowed` is the list of hooks the
+// project may call (empty is valid and allows none) and `strict` turns a call outside the list into
+// an error (default true) rather than a warning. A config without `ui.hooks` is unrestricted, so
+// older projects keep compiling.
+bool read_ui_hooks(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
+                   std::string& why) {
+    const tessera::harness::JsonValue* ui = config.find("ui");
+    const tessera::harness::JsonValue* hooks = ui != nullptr ? ui->find("hooks") : nullptr;
+    if (hooks == nullptr || hooks->is_null()) {
+        return true;
+    }
+    const tessera::harness::JsonValue::Object* entries = hooks->as_object();
+    if (entries == nullptr) {
+        why = "`ui.hooks` must be an object";
+        return false;
+    }
+    for (const tessera::harness::JsonValue::Member& member : *entries) {
+        if (member.first == "allowed") {
+            const tessera::harness::JsonValue::Array* list = member.second.as_array();
+            if (list == nullptr) {
+                why = "`ui.hooks.allowed` must be an array of hook names";
+                return false;
+            }
+            identity.hooks_allowed.clear();
+            for (const tessera::harness::JsonValue& entry : *list) {
+                const std::optional<std::string_view> name = entry.as_string();
+                if (!name || name->empty()) {
+                    why = "every `ui.hooks.allowed` entry must be a non-empty string";
+                    return false;
+                }
+                if (std::ranges::find(identity.hooks_allowed, *name) ==
+                    identity.hooks_allowed.end()) {
+                    identity.hooks_allowed.emplace_back(*name);
+                }
+            }
+            identity.has_hooks_allowed = true;
+        } else if (member.first == "strict") {
+            const std::optional<bool> strict = member.second.as_bool();
+            if (!strict) {
+                why = "`ui.hooks.strict` must be true or false";
+                return false;
+            }
+            identity.hooks_strict = *strict;
+        } else {
+            why = "`ui.hooks." + std::string(member.first) + "` is not a hook setting";
+            return false;
+        }
+    }
+    if (!identity.has_hooks_allowed) {
+        why = "`ui.hooks.allowed` is required when `ui.hooks` is present";
+        return false;
+    }
+    return true;
+}
+
 bool normalize_project_path(std::string_view raw, std::string& out, std::string& why) {
     if (raw.empty()) {
         why = "must be a non-empty project-relative path";

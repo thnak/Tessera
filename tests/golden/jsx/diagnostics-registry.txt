@@ -70,6 +70,7 @@ TESSERA_REACT_HOOK_CYCLE	react-hook-cycle	hook `useA` calls itself, directly or 
 TESSERA_REACT_HOOK_DEP	react-hook-dep	`limit` of `useWatch` is an effect dependency, so it must be passed a plain name
 TESSERA_REACT_HOOK_DEPTH	react-hook-depth	expanding `useH9` is deeper than 8 levels
 TESSERA_REACT_HOOK_FORM	react-hook-form	`useState` is not written in its accepted form
+TESSERA_REACT_HOOK_NOT_ALLOWED	react-hook-not-allowed	hook `useState` is not in `ui.hooks.allowed`
 TESSERA_REACT_HOOK_ORDER	react-hook-order	`count` is used before the hook that declares it
 TESSERA_REACT_HOOK_RETURN	react-hook-return	a whole-value binding of an object return has no run-time record
 TESSERA_REACT_HOOK_SIZE	react-hook-size	expanding the hooks of `A` adds 401 statements, more than 400

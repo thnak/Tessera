@@ -5,6 +5,7 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/hook_manifest.hpp"
+#include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/rules/component_analysis.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
 
@@ -42,6 +43,9 @@ struct Context {
     // project has none. `useService<T>()` resolves `T` against it and a service call is checked
     // against its methods.
     const services::ServicesManifest* services = nullptr;
+    // The project's `ui.hooks` allowlist (project-config-v1.md, issue #1559), or null when the
+    // project config declares none.
+    const HookAllowlist* hook_allowlist = nullptr;
     // The module's zustand-shim store services (docs/design/store-i18n-shims.md); always visible to
     // `useService<T>()`, like the built-in interfaces. A manifest entry of the same name wins.
     const std::deque<services::ManifestService>* store_services = nullptr;

@@ -38,7 +38,8 @@ enum class Entry {
     kRules,
     kExpansion,
     kNoCustomHooks,
-    kServices
+    kServices,
+    kHookPolicy
 };
 
 struct Case {
@@ -490,8 +491,6 @@ inline const std::vector<Skip> kSkips = {
      "outside this registry's source scan and fixtures"},
     {"TESSERA_JSX_TYPE_MISMATCH", "type/lowering",
      "needs declared prop, state and event types; no stage emits it yet"},
-    {"TESSERA_REACT_HOOK_NOT_ALLOWED", "hook manifest",
-     "reserved: it depends on ui.hooks.allowed, so no stage emits it yet"},
     {"TESSERA_REACT_SETTER_IN_RENDER", "analyzer (later slice)",
      "reserved: needs setter and call-site analysis; no stage emits it yet"},
 };

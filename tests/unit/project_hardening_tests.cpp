@@ -192,6 +192,56 @@ void test_limit_ceiling() {
           "a bounded maxNestingDepth accepts a deep-but-legal file: " + messages_of(outcome));
 }
 
+// Issue #1559: `ui.hooks.allowed` turns a known hook the project did not allow into
+// `TESSERA_REACT_HOOK_NOT_ALLOWED`: an error under `strict` (default), a warning when false, and
+// absent `ui.hooks` leaves the project unrestricted. A malformed block is a config error.
+void test_hook_allowlist() {
+    constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory"})";
+    rejects(std::string(kHeader) + R"(,"ui":{"hooks":5}})", "`ui.hooks` must be an object",
+            "a non-object ui.hooks");
+    rejects(std::string(kHeader) + R"(,"ui":{"hooks":{"allowed":"useState"}}})",
+            "must be an array of hook names", "a non-array ui.hooks.allowed");
+    rejects(std::string(kHeader) + R"(,"ui":{"hooks":{"allowed":[""]}}})",
+            "must be a non-empty string", "an empty ui.hooks.allowed entry");
+    rejects(std::string(kHeader) + R"(,"ui":{"hooks":{"strict":true}}})",
+            "`ui.hooks.allowed` is required", "ui.hooks with no allowed list");
+    rejects(std::string(kHeader) + R"(,"ui":{"hooks":{"allowed":[],"other":1}}})",
+            "`ui.hooks.other` is not a hook setting", "an unknown ui.hooks key");
+    rejects(std::string(kHeader) + R"(,"ui":{"hooks":{"allowed":[],"strict":"yes"}}})",
+            "`ui.hooks.strict` must be true or false", "a non-boolean ui.hooks.strict");
+    accepts(std::string(kHeader) + R"(,"ui":{"hooks":{"allowed":[]}}})",
+            "a config with no hooks block");
+
+    std::error_code ignored;
+    const fs::path work = fs::current_path(ignored) / "project-hardening-scratch";
+    const auto run_with = [&](std::string_view hooks) {
+        static int counter = 0;
+        const fs::path dir = work / ("hooks-" + std::to_string(counter++));
+        fs::remove_all(dir, ignored);
+        Fixture fixture{dir, dir, 0, {}};
+        fixture.configure(std::string(kHeader) + R"(,"ui":{"hooks":)" + std::string(hooks) + "}}");
+        write_file(fixture.project / "ui" / "App.tsx", "export function App() {\n"
+                                                       "  const [n, setN] = useState<int>(0);\n"
+                                                       "  return <View/>;\n"
+                                                       "}\n");
+        return fixture.run();
+    };
+    const cli::Outcome denied = run_with(R"({"allowed":["useEffect"]})");
+    check(denied.exit_code == 1, "strict (default) rejects a hook outside ui.hooks.allowed");
+    const std::string denied_log = messages_of(denied);
+    check(contains(denied_log, "TESSERA_REACT_HOOK_NOT_ALLOWED"),
+          "the diagnostic code is TESSERA_REACT_HOOK_NOT_ALLOWED: " + denied_log);
+    check(contains(denied_log, "useState"), "the diagnostic names the hook: " + denied_log);
+    const cli::Outcome warned = run_with(R"({"allowed":["useEffect"],"strict":false})");
+    check(warned.exit_code == 0, "strict false keeps the run succeeding: " + messages_of(warned));
+    check(contains(messages_of(warned), "TESSERA_REACT_HOOK_NOT_ALLOWED"),
+          "strict false still reports the warning");
+    const cli::Outcome allowed = run_with(R"({"allowed":["useState"]})");
+    check(allowed.exit_code == 0 &&
+              !contains(messages_of(allowed), "TESSERA_REACT_HOOK_NOT_ALLOWED"),
+          "an allowed hook reports no HOOK_NOT_ALLOWED: " + messages_of(allowed));
+}
+
 // #1477: the image header copies each asset name into a C++ literal, so a name with a quote or a
 // control byte is escaped and cannot break the header; the check in the collector is the other
 // half of the rule.
@@ -256,6 +306,7 @@ int main() {
     test_locale_tags();
     test_targets();
     test_limit_ceiling();
+    test_hook_allowlist();
     test_image_name_is_escaped();
 #ifndef _WIN32
     test_symlink_escape();

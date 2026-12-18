@@ -6,7 +6,7 @@ Two checks over `tests/golden/perf/hook_cost.json`:
 
   --coverage   static, no build: every hook the front end accepts has a ledger row. The required set is
                the core hooks named in the `TESSERA_REACT_UNKNOWN_HOOK` message of
-               src/compiler/rules/src/hooks.cpp plus every hook of src/compiler/analyzer/hooks-manifest.json.
+               src/compiler/rules/src/hook_unknown.cpp plus every hook of src/compiler/analyzer/hooks-manifest.json.
                A row is either `measured` (names a probe that exists in the ledger and a fixture that
                exists on disk) or `unmeasured` (with a reason). A hook cannot be added without a row, so
                it cannot be added without a declared cost, or a written reason there is none yet.
@@ -37,7 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "tests" / "golden" / "perf" / "hook_cost.json"
 MANIFEST = ROOT / "src" / "compiler" / "analyzer" / "hooks-manifest.json"
-RULES = ROOT / "src" / "compiler" / "rules" / "src" / "hooks.cpp"
+RULES = ROOT / "src" / "compiler" / "rules" / "src" / "hook_unknown.cpp"
 FIXTURES = ROOT / "tests" / "fixtures" / "hook_cost"
 BASELINE = "Plain"
 PROBE_CANDIDATES = (

@@ -337,6 +337,10 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     if (!read_ui_cost(*parsed, identity, cost_error)) {
         return fail(cost_error);
     }
+    std::string hooks_error;
+    if (!read_ui_hooks(*parsed, identity, hooks_error)) {
+        return fail(hooks_error);
+    }
     std::string compiler_error;
     if (!read_compiler(*parsed, identity, compiler_error)) {
         return fail(compiler_error);

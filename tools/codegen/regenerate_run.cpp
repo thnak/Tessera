@@ -55,12 +55,17 @@ bool check_sources(const std::vector<std::unique_ptr<SourceFile>>& sources, Outc
                 return false;
             }
         }
-        if (source->analyzed.has_errors()) {
-            if (!source->analyzed.diagnostics.empty()) {
-                report_diagnostic(outcome, source->path, source->analyzed.diagnostics.front());
-            } else {
-                report(outcome, true, source->path + ": analysis failed");
+        // Warnings are reported even when the run continues (issue #1559: `ui.hooks.strict: false`
+        // makes a hook outside `ui.hooks.allowed` a warning); the first error stops the file.
+        for (const jsx::Diagnostic& diagnostic : source->analyzed.diagnostics) {
+            report_diagnostic(outcome, source->path, diagnostic);
+            if (diagnostic.severity == jsx::Severity::Error) {
+                outcome.exit_code = 1;
+                return false;
             }
+        }
+        if (source->analyzed.has_errors()) {
+            report(outcome, true, source->path + ": analysis failed");
             outcome.exit_code = 1;
             return false;
         }

@@ -17,6 +17,7 @@
 
 #include "jsx_diagnostics_cases.hpp"
 #include "jsx_diagnostics_cases_async.hpp"
+#include "jsx_diagnostics_cases_hooks.hpp"
 #include "jsx_diagnostics_cases_tier.hpp"
 #include "jsx_test_util.hpp"
 #include "tessera/compiler/jsx/diagnostic_registry.hpp"
@@ -55,6 +56,7 @@ const std::vector<jsx_registry::Case>& all_cases() {
         std::vector<jsx_registry::Case> all = jsx_registry::kCases;
         all.insert(all.end(), jsx_registry::kAsyncCases.begin(), jsx_registry::kAsyncCases.end());
         all.insert(all.end(), jsx_registry::kTierCases.begin(), jsx_registry::kTierCases.end());
+        all.insert(all.end(), jsx_registry::kHookCases.begin(), jsx_registry::kHookCases.end());
         return all;
     }();
     return merged;
@@ -124,6 +126,19 @@ std::vector<Diagnostic> run_case(const jsx_registry::Case& test, const std::stri
         }
         const SourceMap map(test.source);
         return rules::analyze_module(*parsed.root, map, test.limits).diagnostics;
+    }
+    case jsx_registry::Entry::kHookPolicy: {
+        const ModuleParseResult parsed = parse_module(test.source, test.limits);
+        check(parsed.ok(), "hook policy fixture parses cleanly: " + where);
+        if (!parsed.root) {
+            return {};
+        }
+        const SourceMap map(test.source);
+        const std::vector<std::string> allowed = {"useEffect"};
+        const rules::HookAllowlist policy{&allowed, true};
+        return rules::analyze_module(*parsed.root, map, test.limits, nullptr, nullptr, nullptr,
+                                     &policy)
+            .diagnostics;
     }
     case jsx_registry::Entry::kServices: {
         // The services fixtures need a project manifest: one `Navigator` with `push` and `back`.

@@ -190,6 +190,8 @@ Outcome run_impl(const Options& options) {
     front_end.defaulted_catalog_keys = options.extract_catalog ? &catalog.defaulted : nullptr;
     front_end.catalog_keys = catalog.loaded ? &catalog.keys : nullptr;
     front_end.used_catalog_keys = catalog.loaded ? &catalog.used : nullptr;
+    front_end.allowed_hooks = identity->has_hooks_allowed ? &identity->hooks_allowed : nullptr;
+    front_end.hooks_strict = identity->hooks_strict;
     // Project-relative names are required with a salt (they feed the ids) and with package roots
     // (bare specifiers match against them); either way the form is POSIX and checkout-independent.
     const bool project_paths = !identity->salt.empty() || !identity->packages.empty();

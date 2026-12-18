@@ -81,6 +81,12 @@ struct ProjectIdentity {
     std::uint64_t image_max_decoded_bytes = 67108864;
     // `ui.limits.*`: the JSX front end limits, the compiled-in defaults unless the config sets one.
     tessera::compiler::jsx::Limits limits;
+    // `ui.hooks` (project-config-v1.md): the hook allowlist when the config declares one
+    // (`has_hooks_allowed` is false when `ui.hooks` is absent, so an old config is unrestricted),
+    // and whether a hook outside the list is an error (true) or a warning (false).
+    bool has_hooks_allowed = false;
+    std::vector<std::string> hooks_allowed;
+    bool hooks_strict = true;
     // `ui.cost.*`: the limits of the cost warnings (compiler-diagnostics-v1.md section 3.2), the
     // compiled-in defaults unless the config sets one; 0 turns a check off.
     // Plain numbers, not `lowering::CostLimits`: this header is included by targets that do not see

@@ -42,7 +42,7 @@ cell and two allocations at build), which is what the ledger exists to show next
 ## 3. The gate
 
 1. **Coverage (static).** The required set is the core hooks named in the `TESSERA_REACT_UNKNOWN_HOOK` message of
-   `src/compiler/rules/src/hooks.cpp` plus every hook of `src/compiler/analyzer/hooks-manifest.json`. Each needs a row
+   `src/compiler/rules/src/hook_unknown.cpp` plus every hook of `src/compiler/analyzer/hooks-manifest.json`. Each needs a row
    in the ledger: `measured` (naming probes that exist, with their fixtures) or `unmeasured` (with a written reason).
    A new hook cannot land without one of the two, so its cost is declared, or the lack of a number is stated where a
    reviewer reads it. This runs in `scripts/gates.py`, which has no build tree.
@@ -91,7 +91,7 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
 | 1. Per-hook ledger and gate | Done for the hooks that compile without a developer member or a host (above); the rest are `unmeasured` rows with reasons |
 | 1b. Unmeasured hooks | `useEffect`, `useLayoutEffect` (need a `bind::` member, so a scaffolded developer class per fixture), `useReducer` (a reducer declaration), the 16 manifest behavior hooks (an `Instance` plus an argument vector per use, needs a target ref) and the 6 environment-kind hooks (need a host environment in the probe). Next slice |
 | 2. Engine link audit | Done for the minimal no-hook and one-behavior binaries (`hook_link`); per-behavior factories replace registry calls in generated code. A full app-level link and `--gc-sections` are not measured |
-| 3. Provider check at compile time | Partial: codegen rejects a behavior not in the engine registry (`TESSERA_BEHAVIOR_UNKNOWN`) and an environment provider the engine does not provide (`TESSERA_HOOK_PROVIDER_MISSING`), and `hook_provider_manifest` pins the manifest/registry/codegen contract. The project-manifest allowlist (`ui.hooks.allowed`, `TESSERA_REACT_HOOK_NOT_ALLOWED`) and the used-hook set in `tessera-variant.json` are not implemented yet |
+| 3. Provider check at compile time | Partial: codegen rejects a behavior not in the engine registry (`TESSERA_BEHAVIOR_UNKNOWN`) and an environment provider the engine does not provide (`TESSERA_HOOK_PROVIDER_MISSING`), `hook_provider_manifest` pins the manifest/registry/codegen contract, and `ui.hooks.allowed` enforces the project-manifest hook allowlist (`TESSERA_REACT_HOOK_NOT_ALLOWED`, strict or warning; `project_hardening`). The used-hook set in `tessera-variant.json` is not implemented yet |
 | 4. Dead-hook elimination in IR | Not started |
 | 5. Rare per-node state in a side table | Not started; the node side of the byte ledger is [node-footprint.md](node-footprint.md) section 6 |
 

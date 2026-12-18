@@ -8,6 +8,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 // Front-end switches (ADR-065, docs/specs/custom-hooks-v1.md).
 namespace tessera::compiler::jsx {
@@ -54,6 +55,13 @@ struct FrontEndOptions {
     // A `<source type>` this target cannot decode is dropped with `TESSERA_JSX_PICTURE_SOURCE`
     // naming the source and the target. Empty uses the baseline PNG/JPEG/WebP decoder set.
     std::string image_target;
+
+    // `tessera.json` `ui.hooks.allowed` (project-config-v1.md, issue #1559), owned by the caller;
+    // null when the project has no `ui.hooks` allowlist and every known hook is accepted. When set,
+    // a known hook not in the list is `TESSERA_REACT_HOOK_NOT_ALLOWED`, an error when
+    // `hooks_strict` is true and a warning otherwise.
+    const std::vector<std::string>* allowed_hooks = nullptr;
+    bool hooks_strict = true;
 };
 
 } // namespace tessera::compiler::jsx

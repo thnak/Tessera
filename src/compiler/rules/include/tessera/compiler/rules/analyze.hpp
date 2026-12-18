@@ -10,7 +10,18 @@
 #include "tessera/compiler/rules/analyzed_module.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
 
+#include <vector>
+
 namespace tessera::compiler::rules {
+
+// The project's hook allowlist (`tessera.json` `ui.hooks`, project-config-v1.md, issue #1559).
+// `allowed` is null when the project config has no allowlist (every known hook is accepted); when
+// set, a known hook not in the list is `TESSERA_REACT_HOOK_NOT_ALLOWED`, an error when `strict` is
+// true and a warning otherwise. The hook still lowers normally in both cases.
+struct HookAllowlist {
+    const std::vector<std::string>* allowed = nullptr;
+    bool strict = true;
+};
 
 // Tier 1 declaration-dependent checks of docs/design/jsx-ir-lowering.md section 3 that exist so
 // far: hook placement, order and forms, arrow roles, `return` placement in effects, effect
@@ -36,6 +47,7 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
                               const jsx::Limits& limits = {},
                               const jsx::HookManifest* manifest = nullptr,
                               const jsx::CallSiteMap* call_sites = nullptr,
-                              const services::ServicesManifest* services = nullptr);
+                              const services::ServicesManifest* services = nullptr,
+                              const HookAllowlist* hooks = nullptr);
 
 } // namespace tessera::compiler::rules

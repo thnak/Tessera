@@ -73,7 +73,7 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 | `sourceDirs` | string[] | yes | — | Directories containing components |
 | `include` | string[] | no | `["**/*.tsx", "**/*.jsx"]` | Glob patterns |
 | `exclude` | string[] | no | `["**/*.test.*", "**/node_modules/**"]` | Glob patterns |
-| `hooks.allowed` | string[] | yes | — | Subset of `useState`, `useEffect`, `useRef`, `useAnimatedValue` (the V1 core hooks, see [`component-model-v1.md`](component-model-v1.md)) and the library hooks `useTheme`, `useThemeState`, `useBreakpoint` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 7.1) |
+| `hooks.allowed` | string[] | when `ui.hooks` is present | no restriction | Hook names the project may call: the V1 core hooks, shim/service hooks, and the built-in manifest's environment and behavior hooks ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 7, [`behavior-hooks-v1.md`](behavior-hooks-v1.md) section 3). Empty allows none. When `ui.hooks` (and therefore this key) is absent the project is unrestricted, so older configs keep compiling. An entry that names no hook simply matches nothing |
 | `hooks.strict` | boolean | no | `true` | Severity of `TESSERA_REACT_HOOK_NOT_ALLOWED` for a known hook missing from `hooks.allowed`: error when `true`, warning when `false`. A hook name that is neither a core hook nor in the manifest is always an error (`TESSERA_REACT_UNKNOWN_HOOK`); a project-declared `use...` function is a custom hook and is expanded ([`custom-hooks-v1.md`](custom-hooks-v1.md)) |
 | `limits.maxFileBytes` | integer | no | `1048576` | Front-end limit: largest source file, in bytes; greater than 0, at most `16777216` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 15) |
 | `limits.maxTokens` | integer | no | `200000` | Front-end limit: tokens per file; greater than 0, at most `4194304` |
@@ -437,7 +437,7 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 1. `schemaVersion` must be `2` (`1` is refused with a migration hint).
 2. `app.entry` must exist and be a component file.
 3. `app.renderer` must be `vulkan` in V1.
-4. `ui.hooks.allowed` must be a subset of the supported hooks.
+4. `ui.hooks` must be an object with an `allowed` array of non-empty strings and an optional boolean `strict`; unknown keys are errors. Each known hook call the list omits is `TESSERA_REACT_HOOK_NOT_ALLOWED` (issue #1559).
 5. `bindings.manifest` must be under `codegen.outDir`.
 6. `codegen.outDir` must not be inside `ui.sourceDirs`.
 7. `build.staticRuntime` must be `true`.

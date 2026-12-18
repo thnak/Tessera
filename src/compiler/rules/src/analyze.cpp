@@ -54,7 +54,8 @@ const jsx::HookManifest& builtin_hook_manifest() {
 AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& map,
                               const jsx::Limits& limits, const jsx::HookManifest* manifest,
                               const jsx::CallSiteMap* call_sites,
-                              const services::ServicesManifest* services) {
+                              const services::ServicesManifest* services,
+                              const HookAllowlist* hook_policy) {
     const jsx::HookManifest& hooks = manifest != nullptr ? *manifest : builtin_hook_manifest();
     jsx::DiagnosticSink sink(map, limits);
     AnalyzedModule result;
@@ -87,6 +88,7 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
         Context ctx{item, analysis, sink, hooks, module, call_sites};
         ctx.module_contexts = &contexts;
         ctx.services = services;
+        ctx.hook_allowlist = hook_policy;
         ctx.store_services = &result.store_services;
         check_hooks(ctx);
         check_contexts(ctx);

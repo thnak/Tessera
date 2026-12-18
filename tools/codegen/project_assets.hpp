@@ -47,4 +47,9 @@ namespace tessera::compiler::codegen::cli::internal {
 [[nodiscard]] bool read_ui_cost(const tessera::harness::JsonValue& config,
                                 ProjectIdentity& identity, std::string& why);
 
+// Reads the optional `ui.hooks` object (`allowed` and optional `strict`, project-config-v1.md).
+// Absent leaves `has_hooks_allowed` false (no restriction); malformed entries set `why`.
+[[nodiscard]] bool read_ui_hooks(const tessera::harness::JsonValue& config,
+                                 ProjectIdentity& identity, std::string& why);
+
 } // namespace tessera::compiler::codegen::cli::internal
