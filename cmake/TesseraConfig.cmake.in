@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: MIT
+#
+# Tessera package config (issue #1846). Usage:
+#
+#   find_package(Tessera 0.0.1 CONFIG REQUIRED COMPONENTS app_window ...)
+#   target_link_libraries(my_app PRIVATE Tessera::app_window)
+#
+# Every exported library is a component named after its target without the `tessera_` prefix
+# (`app_window`, `app`, `scene`, `style`, `appfw_core`, ...); `find_package(Tessera COMPONENTS a b)`
+# marks Tessera_<name>_FOUND and fails a REQUIRED request naming a target this package does not carry.
+# Consumers can also use the helper functions tessera_add_app() and
+# tessera_add_component_library() defined in TesseraApp.cmake.
+
+@PACKAGE_INIT@
+
+# Static linking is a hard requirement (ADR-012): the package is built with the static MSVC CRT, so
+# the consuming project must choose it before find_package()/add_subdirectory().
+if (MSVC AND @TESSERA_STATIC_RUNTIME@ AND NOT CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "^MultiThreaded")
+    message(FATAL_ERROR
+        "Tessera is built with the static C/C++ runtime; set "
+        "CMAKE_MSVC_RUNTIME_LIBRARY \"MultiThreaded$<$<CONFIG:Debug>:Debug>\" before "
+        "find_package(Tessera).")
+endif ()
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+if (@TESSERA_CONFIG_NEEDS_VULKAN@)
+    find_dependency(Vulkan)
+endif ()
+if (@TESSERA_CONFIG_NEEDS_X11@ AND UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
+    find_dependency(X11)
+endif ()
+if (@TESSERA_CONFIG_NEEDS_CURL@)
+    find_dependency(CURL)
+endif ()
+
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraDeps.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraTargets.cmake")
+
+# The bundled component library (packages/tessera-ui) and font pack travel with the install; the
+# app helpers copy tessera-ui into a project whose tessera.json names packages/tessera-ui.
+if (NOT DEFINED TESSERA_PACKAGES_DIR)
+    set(TESSERA_PACKAGES_DIR "${PACKAGE_PREFIX_DIR}/@TESSERA_PACKAGE_INSTALL_SUBDIR@")
+endif ()
+
+# Components are the exported target names. `Tessera::` and the full `tessera_` target spelling are
+# accepted too, so `COMPONENTS app_window`, `COMPONENTS Tessera::app_window` and
+# `COMPONENTS tessera_app_window` all resolve to Tessera::app_window.
+set(Tessera_VERSION "@PROJECT_VERSION@")
+foreach (_tessera_comp IN LISTS Tessera_FIND_COMPONENTS)
+    set(_tessera_found FALSE)
+    set(_tessera_name "${_tessera_comp}")
+    if (_tessera_name MATCHES "^Tessera::(.+)$")
+        set(_tessera_name "${CMAKE_MATCH_1}")
+    elseif (_tessera_name MATCHES "^tessera_(.+)$")
+        set(_tessera_name "${CMAKE_MATCH_1}")
+    endif ()
+    if (TARGET "Tessera::${_tessera_name}")
+        set(_tessera_found TRUE)
+    endif ()
+    set(Tessera_${_tessera_comp}_FOUND ${_tessera_found})
+endforeach ()
+
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraApp.cmake")
+check_required_components(Tessera)

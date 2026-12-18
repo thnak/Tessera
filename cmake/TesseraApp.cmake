@@ -1,0 +1,300 @@
+# SPDX-License-Identifier: MIT
+#
+# Application build helpers installed with the Tessera package and available from a checkout
+# (FetchContent / add_subdirectory), issue #1846:
+#
+#   tessera_add_app(<target>
+#       [ENTRY <ui/App.tsx>] [TSX <files...>] [SOURCES <files...>]
+#       [NAMESPACE <ns>] [ROOT <project root>] [DEV_DIR <developer source dir>]
+#       [GENERATED_DIR <dir>] [PACKAGES_DIR <dir>] [LIBRARIES <targets...>])
+#
+#   tessera_add_component_library(<target>
+#       [TSX <files...>] [SOURCES <files...>]
+#       [NAMESPACE <ns>] [ROOT <project root>] [DEV_DIR <developer source dir>]
+#       [GENERATED_DIR <dir>] [PACKAGES_DIR <dir>] [LIBRARIES <targets...>])
+#
+# Both run the TSX compiler (`tessera_codegen`) as a build step over the project's TSX import graph
+# and compile the generated code through one fixed-name amalgamation translation unit
+# (`--amalgamate`, issue #1846). The build system therefore needs no hand-kept output list: the
+# generated base headers and generated/scaffolded `.cpp` files are discovered by the compiler at
+# build time, and adding a component to TSX only needs that file to be passed (or be imported by
+# the entry). Developer classes in DEV_DIR (default <root>/src) are written once by the generator,
+# never rewritten, and their `.cpp` files are supplied through SOURCES by the project.
+
+include_guard(GLOBAL)
+
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraAssets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraAddOns.cmake" OPTIONAL)
+
+# The compiler executable: the build-tree target in a checkout, the installed imported executable
+# (`Tessera::codegen_cli`) from a find_package() prefix, or an explicit TESSERA_CODEGEN_EXECUTABLE.
+function(_tessera_codegen_tool out)
+    if (TARGET tessera_codegen_cli)
+        set(_tool tessera_codegen_cli)
+    elseif (TARGET Tessera::codegen_cli)
+        set(_tool Tessera::codegen_cli)
+    elseif (DEFINED TESSERA_CODEGEN_EXECUTABLE AND NOT TESSERA_CODEGEN_EXECUTABLE STREQUAL "")
+        set(_tool "${TESSERA_CODEGEN_EXECUTABLE}")
+    else ()
+        message(FATAL_ERROR
+            "Tessera: tessera_codegen is not available. Use find_package(Tessera CONFIG) from an "
+            "installed package, add_subdirectory/FetchContent of a checkout, or set "
+            "TESSERA_CODEGEN_EXECUTABLE to a built tessera_codegen binary.")
+    endif ()
+    set(${out} "${_tool}" PARENT_SCOPE)
+endfunction()
+
+# Where the bundled tessera-ui package root lives: TESSERA_PACKAGES_DIR from the caller or the
+# installed package config, or <checkout>/packages for a checkout. Empty when none is present.
+function(_tessera_default_packages out)
+    if (DEFINED TESSERA_PACKAGES_DIR AND EXISTS "${TESSERA_PACKAGES_DIR}/tessera-ui")
+        set(${out} "${TESSERA_PACKAGES_DIR}" PARENT_SCOPE)
+        return()
+    endif ()
+    get_filename_component(_checkout "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+    if (EXISTS "${_checkout}/packages/tessera-ui")
+        set(${out} "${_checkout}/packages" PARENT_SCOPE)
+        return()
+    endif ()
+    get_filename_component(_prefix "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
+    if (EXISTS "${_prefix}/share/tessera/packages/tessera-ui")
+        set(${out} "${_prefix}/share/tessera/packages" PARENT_SCOPE)
+        return()
+    endif ()
+    set(${out} "" PARENT_SCOPE)
+endfunction()
+
+# Package roots are project-relative (`tessera.json` packages[].root = packages/tessera-ui), so the
+# bundled tessera-ui is staged beside the project's sources when missing. Never overwrites.
+function(_tessera_stage_packages root packages_dir)
+    if (packages_dir STREQUAL "" OR NOT EXISTS "${packages_dir}/tessera-ui")
+        return()
+    endif ()
+    # Only projects whose tessera.json declares package roots (`packages`) use the bundled library;
+    # a TSX-only project must not have packages/ copied into its source tree.
+    set(_config "${root}/tessera.json")
+    if (NOT EXISTS "${_config}")
+        return()
+    endif ()
+    file(READ "${_config}" _text)
+    string(JSON _entry ERROR_VARIABLE _error GET "${_text}" packages)
+    if (_error OR _entry STREQUAL "null")
+        return()
+    endif ()
+    if (NOT EXISTS "${root}/packages/tessera-ui")
+        file(COPY "${packages_dir}/tessera-ui" DESTINATION "${root}/packages")
+    endif ()
+endfunction()
+
+function(_tessera_abs out value base)
+    if (IS_ABSOLUTE "${value}")
+        set(${out} "${value}" PARENT_SCOPE)
+    else ()
+        get_filename_component(_abs "${value}" ABSOLUTE BASE_DIR "${base}")
+        set(${out} "${_abs}" PARENT_SCOPE)
+    endif ()
+endfunction()
+
+# The codegen custom command shared by both helpers. Sets <amalgamation_var> to the fixed-name
+# translation unit that is the command's OUTPUT and adds it to the target's sources.
+function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs amalgamation_var)
+    _tessera_codegen_tool(_tool)
+    string(MAKE_C_IDENTIFIER "${target}" _ident)
+    set(_amalgamation "${gen}/${_ident}_generated.cpp")
+    set(_tsx_abs "")
+    foreach (_tsx IN LISTS tsx_inputs)
+        _tessera_abs(_tsx_abs "${_tsx}" "${root}")
+        list(APPEND _tsx_abs "${_tsx_abs}")
+    endforeach ()
+    if (NOT _tsx_abs)
+        message(FATAL_ERROR
+            "Tessera: ${target} needs a TSX entry (ENTRY <file> or TSX <files...>)")
+    endif ()
+
+    # Every source-like input that can change the generated code, so an edit to an imported TSX,
+    # stylesheet, locale, element manifest or developer class reruns the compiler. CONFIGURE_DEPENDS
+    # re-globs when files are added.
+    file(GLOB_RECURSE _inputs CONFIGURE_DEPENDS
+        "${root}/ui/*.tsx" "${root}/ui/*.ts" "${root}/ui/*.css" "${root}/ui/*.json"
+        "${root}/locales/*.json" "${root}/tessera.json"
+        "${root}/src/*.hpp" "${root}/src/*.h")
+    if (EXISTS "${packages_dir}/tessera-ui")
+        file(GLOB_RECURSE _package_inputs CONFIGURE_DEPENDS
+            "${packages_dir}/tessera-ui/*.tsx" "${packages_dir}/tessera-ui/*.css"
+            "${packages_dir}/tessera-ui/*.json")
+        list(APPEND _inputs ${_package_inputs})
+    endif ()
+
+    set(_addon_outputs "")
+    set(_addon_inputs "")
+    if (COMMAND tessera_add_on_files)
+        tessera_add_on_files(_addon_outputs _addon_inputs NAMESPACE "${ns}"
+            GENERATED_DIR "${gen}" PROJECT_ROOT "${root}")
+    endif ()
+
+    add_custom_command(
+        OUTPUT "${_amalgamation}" ${_addon_outputs}
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${gen}"
+        COMMAND $<TARGET_FILE:${_tool}> --write --out "${gen}" --namespace "${ns}"
+                --root "${root}" --dev-dir "${dev_dir}"
+                --amalgamate "${_amalgamation}" ${_tsx_abs}
+        DEPENDS ${_tool} ${_tsx_abs} ${_inputs} ${_addon_inputs}
+        WORKING_DIRECTORY "${root}"
+        COMMENT "Generating ${target} from TSX"
+        VERBATIM)
+    set(${amalgamation_var} "${_amalgamation}" PARENT_SCOPE)
+endfunction()
+
+function(_tessera_library_list out)
+    set(_libs "")
+    foreach (_name IN LISTS ARGN)
+        if (TARGET "${_name}")
+            list(APPEND _libs "${_name}")
+        endif ()
+    endforeach ()
+    set(${out} "${_libs}" PARENT_SCOPE)
+endfunction()
+
+# ---------------------------------------------------------------------------------------------
+# tessera_add_app
+# ---------------------------------------------------------------------------------------------
+function(tessera_add_app target)
+    cmake_parse_arguments(ARG ""
+        "ENTRY;NAMESPACE;ROOT;DEV_DIR;GENERATED_DIR;PACKAGES_DIR"
+        "TSX;SOURCES;LIBRARIES" ${ARGN})
+    if (ARG_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR
+            "tessera_add_app(${target}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
+    endif ()
+    if (ARG_ROOT)
+        _tessera_abs(_root "${ARG_ROOT}" "${CMAKE_CURRENT_SOURCE_DIR}")
+    else ()
+        set(_root "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif ()
+    if (NOT ARG_NAMESPACE)
+        string(MAKE_C_IDENTIFIER "${target}" _namespace)
+    else ()
+        set(_namespace "${ARG_NAMESPACE}")
+    endif ()
+    if (ARG_GENERATED_DIR)
+        _tessera_abs(_gen "${ARG_GENERATED_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
+    else ()
+        set(_gen "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    endif ()
+    if (ARG_DEV_DIR)
+        _tessera_abs(_dev "${ARG_DEV_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+    else ()
+        set(_dev "${_root}/src")
+    endif ()
+    if (ARG_PACKAGES_DIR)
+        _tessera_abs(_packages "${ARG_PACKAGES_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+    else ()
+        _tessera_default_packages(_packages)
+    endif ()
+    _tessera_stage_packages("${_root}" "${_packages}")
+
+    set(_tsx ${ARG_TSX})
+    if (ARG_ENTRY)
+        list(APPEND _tsx "${ARG_ENTRY}")
+    endif ()
+    if (NOT _tsx)
+        set(_tsx "${_root}/ui/App.tsx")
+    endif ()
+    _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
+        "${_packages}" "${_tsx}" _amalgamation)
+
+    set(_sources ${ARG_SOURCES})
+    add_executable(${target} ${_sources} "${_amalgamation}")
+    target_include_directories(${target} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        "${_root}/src"
+        "${_root}"
+        "${_gen}"
+        "${_gen}/src")
+    target_compile_features(${target} PRIVATE cxx_std_23)
+
+    set(_libs ${ARG_LIBRARIES})
+    if (NOT _libs)
+        if (TARGET Tessera::app_window)
+            list(APPEND _libs Tessera::app_window)
+        elseif (TARGET Tessera::app)
+            list(APPEND _libs Tessera::app)
+        endif ()
+        list(APPEND _libs Tessera::harness_image Tessera::element_scene)
+        _tessera_library_list(_libs ${_libs})
+    endif ()
+    if (_libs)
+        target_link_libraries(${target} PRIVATE ${_libs})
+    endif ()
+    if (COMMAND tessera_apply_add_ons)
+        tessera_apply_add_ons(${target} PROJECT_ROOT "${_root}")
+    endif ()
+    set_target_properties(${target} PROPERTIES TESSERA_GENERATED_DIR "${_gen}")
+    message(STATUS "Tessera: app ${target} -> generated from ${_tsx} into ${_gen}")
+endfunction()
+
+# ---------------------------------------------------------------------------------------------
+# tessera_add_component_library
+# ---------------------------------------------------------------------------------------------
+function(tessera_add_component_library target)
+    cmake_parse_arguments(ARG ""
+        "NAMESPACE;ROOT;DEV_DIR;GENERATED_DIR;PACKAGES_DIR"
+        "TSX;SOURCES;LIBRARIES" ${ARGN})
+    if (ARG_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR
+            "tessera_add_component_library(${target}): unknown arguments "
+            "${ARG_UNPARSED_ARGUMENTS}")
+    endif ()
+    if (ARG_ROOT)
+        _tessera_abs(_root "${ARG_ROOT}" "${CMAKE_CURRENT_SOURCE_DIR}")
+    else ()
+        set(_root "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif ()
+    if (NOT ARG_NAMESPACE)
+        string(MAKE_C_IDENTIFIER "${target}" _namespace)
+    else ()
+        set(_namespace "${ARG_NAMESPACE}")
+    endif ()
+    if (ARG_GENERATED_DIR)
+        _tessera_abs(_gen "${ARG_GENERATED_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
+    else ()
+        set(_gen "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    endif ()
+    if (ARG_DEV_DIR)
+        _tessera_abs(_dev "${ARG_DEV_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+    else ()
+        set(_dev "${_root}/src")
+    endif ()
+    if (ARG_PACKAGES_DIR)
+        _tessera_abs(_packages "${ARG_PACKAGES_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+    else ()
+        _tessera_default_packages(_packages)
+    endif ()
+    _tessera_stage_packages("${_root}" "${_packages}")
+    _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
+        "${_packages}" "${ARG_TSX}" _amalgamation)
+
+    add_library(${target} STATIC ${ARG_SOURCES} "${_amalgamation}")
+    target_include_directories(${target} PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        "${_root}/src"
+        "${_root}"
+        "${_gen}"
+        "${_gen}/src")
+    target_compile_features(${target} PUBLIC cxx_std_23)
+
+    set(_libs ${ARG_LIBRARIES})
+    if (NOT _libs)
+        _tessera_library_list(_libs
+            Tessera::scene Tessera::style Tessera::behavior Tessera::animation
+            Tessera::layout Tessera::text_edit)
+    endif ()
+    if (_libs)
+        target_link_libraries(${target} PUBLIC ${_libs})
+    endif ()
+    if (COMMAND tessera_apply_add_ons)
+        tessera_apply_add_ons(${target} PROJECT_ROOT "${_root}")
+    endif ()
+    set_target_properties(${target} PROPERTIES TESSERA_GENERATED_DIR "${_gen}")
+    message(STATUS "Tessera: component library ${target} -> generated from ${ARG_TSX} into ${_gen}")
+endfunction()

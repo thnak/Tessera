@@ -137,14 +137,26 @@ option(TESSERA_ISA_SSE2 "Compile the x86-64 SSE2 kernels" ON)
 option(TESSERA_ISA_AVX2 "Compile the x86-64 AVX2 kernels" ON)
 option(TESSERA_ISA_AVX512 "Compile the x86-64 AVX-512 (F+BW) kernels" ON)
 option(TESSERA_ISA_NEON "Compile the AArch64 NEON kernels (none exist yet)" ON)
-option(TESSERA_BUILD_POC "Build Phase 0 proof-of-concept tools" ON)
-option(TESSERA_BUILD_TESTS "Build unit tests" ON)
+# Consuming Tessera as a subproject (FetchContent or add_subdirectory, issue #1846): tests, PoCs,
+# galleries and the repository-only tools default OFF so the parent project builds only the framework.
+# A top-level build keeps every repository default unchanged. `tessera new` projects and the samples
+# still force tests/PoCs OFF themselves, so their behavior is unchanged.
+if (PROJECT_IS_TOP_LEVEL)
+    set(_tessera_subproject_default ON)
+else ()
+    set(_tessera_subproject_default OFF)
+endif ()
+option(TESSERA_BUILD_TOOLS
+    "Build the repository-only command-line tools (schema_dump, corpus, icons, mcp, ...)"
+    ${_tessera_subproject_default})
+option(TESSERA_BUILD_POC "Build Phase 0 proof-of-concept tools" ${_tessera_subproject_default})
+option(TESSERA_BUILD_TESTS "Build unit tests" ${_tessera_subproject_default})
 # The gallery sample is the generated-component showcase (samples/gallery). Its page table
 # includes every generated component base (header-only CRTP templates), so a sanitizer build of
 # its TUs is massively slower than the application build; the asan/tsan presets turn it off
 # (issue #1891) while the gating Linux lane still builds and goldens it.
 option(TESSERA_BUILD_GALLERY
-    "Build the gallery sample, runtime tests and lavapipe goldens" ON)
+    "Build the gallery sample, runtime tests and lavapipe goldens" ${_tessera_subproject_default})
 option(TESSERA_BUILD_VULKAN "Build the Vulkan backend and PoC" ON)
 option(TESSERA_BUILD_D3D12 "Build the native Direct3D 12 backend (Windows only; needs TESSERA_SHADER_CROSS)" OFF)
 option(TESSERA_BUILD_WEBGPU
@@ -273,7 +285,10 @@ endif()
 # the client code src/platform/linux/window_wayland.cpp links against.
 include(cmake/TesseraWayland.cmake)
 
-add_subdirectory(third_party)
+# Excluded from the root install rules so third-party projects' own install/export rules never
+# run or collide with the Tessera package (cmake/tessera_sdk.cmake installs their archives and
+# notices explicitly). Linking targets still build them as dependencies.
+add_subdirectory(third_party EXCLUDE_FROM_ALL)
 add_subdirectory(src/rendering/rhi)
 add_subdirectory(src/rendering/memory)
 add_subdirectory(src/rendering/gpu)
@@ -373,23 +388,28 @@ add_subdirectory(src/compiler/codegen)
 # links the scene-free tokenizer only, so it sits beside codegen rather than under `src/ui`.
 add_subdirectory(src/compiler/css_module)
 add_subdirectory(src/compiler/format)
-add_subdirectory(tools/schema_dump)
-# Front-end corpus measurement (spike #660, ADR-066): runs the parser and the Tier-1 rules over a
-# corpus of React/TSX files and reports the frequency of each rejection. A measurement tool, not a
-# shipped artifact; it links the front end and the rules only.
-add_subdirectory(tools/corpus)
-# `tessera icons add` (ADR-047 item 8): build-time Iconify import with the license gate.
-add_subdirectory(tools/icons)
+# The build-host tools an application needs (`tessera new`/identity generation and, transitively,
+# the codegen CLI) are always built; a subproject cannot generate its app without them.
+if (TESSERA_BUILD_TOOLS)
+    add_subdirectory(tools/schema_dump)
+    # Front-end corpus measurement (spike #660, ADR-066): runs the parser and the Tier-1 rules over
+    # a corpus of React/TSX files and reports the frequency of each rejection. A measurement tool,
+    # not a shipped artifact; it links the front end and the rules only.
+    add_subdirectory(tools/corpus)
+    # `tessera icons add` (ADR-047 item 8): build-time Iconify import with the license gate.
+    add_subdirectory(tools/icons)
+    # `tessera-mcp` (issue #172): the stdio adapter a design-time client drives. It links the harness
+    # and nothing under `src/compiler` or `src/harness` learns about MCP, so the protocol stays at
+    # the edge.
+    add_subdirectory(tools/mcp)
+    # `tessera port-check` (ADR-058 section 5 item 1, issue #546): reads a Vite project's
+    # package.json and classifies each dependency by how much of it ports. It links nothing - the
+    # class table and a narrow manifest reader - so it builds on every lane, including a
+    # cross-compile where nothing else in tools/ can run.
+    add_subdirectory(tools/port-check)
+    add_subdirectory(tools/fmt)
+endif ()
 add_subdirectory(tools/identity)
-# `tessera-mcp` (issue #172): the stdio adapter a design-time client drives. It links the harness and
-# nothing under `src/compiler` or `src/harness` learns about MCP, so the protocol stays at the edge.
-add_subdirectory(tools/mcp)
-# `tessera port-check` (ADR-058 section 5 item 1, issue #546): reads a Vite project's package.json
-# and classifies each dependency by how much of it ports. It links nothing - the class table and a
-# narrow manifest reader - so it builds on every lane, including a cross-compile where nothing else
-# in tools/ can run.
-add_subdirectory(tools/port-check)
-add_subdirectory(tools/fmt)
 
 # docs/specs/shader-manifest-v1.md sections 1 and 5: the manifest is a repository build input and
 # `tessera_schema` validates it before glslc. The checker target must exist before the Vulkan
@@ -520,11 +540,16 @@ if (TESSERA_BUILD_SERVICE_RESOLVE_BENCH)
     add_subdirectory(tools/poc/service_resolve)
 endif()
 
-# The streaming dashboard sample (issue #184): GPU-free, so it builds on every lane.
-add_subdirectory(samples/stream_dashboard)
+# The streaming dashboard sample (issue #184): GPU-free, so it builds on every lane. It is part of
+# the repository's samples/tools set, not a framework target a consuming project links.
+if (TESSERA_BUILD_POC OR TESSERA_BUILD_TOOLS)
+    add_subdirectory(samples/stream_dashboard)
+endif ()
 
 # Memory-layout dump of the per-node objects (docs/design/performance-findings.md, perf reports).
-add_subdirectory(tools/perf)
+if (TESSERA_BUILD_TOOLS)
+    add_subdirectory(tools/perf)
+endif ()
 
 if (TESSERA_BUILD_POC AND TESSERA_ENABLE_THORVG)
     add_subdirectory(tools/poc/thorvg_spike)
@@ -637,3 +662,8 @@ include(cmake/tessera_variant.cmake)
 # Ship the project license, third-party notices and the generated license bundle with an install.
 # Kept last so the module can see every option and target defined above.
 include(cmake/tessera_packaging.cmake)
+
+# CMake package (install/export + TesseraConfig.cmake) and the app-scaffolding functions
+# (`tessera_add_app` / `tessera_add_component_library`), issue #1846. Included after every target is
+# defined so the export walk sees the complete graph.
+include(cmake/tessera_sdk.cmake)
