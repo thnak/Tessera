@@ -106,10 +106,12 @@ Implemented, and run headless (see the runtime run at the end of this section).
   unspecified). A custom trigger needs named slots or ref props.
 - The trigger reports `aria-haspopup="dialog"` and `aria-expanded` (ADR-100 added `aria-haspopup`).
 - `dismissOnEscape` and `dismissOnOutside` are expressible now but not Popover props: layer defaults apply.
+- Issue #1890 scope: a Popover is click-owned and has no hover-leave dismissal, so no anchor-to-content grace region is needed; the menu-aim geometry and a future hover-owned variant are recorded in [`use-menu-aim-v1.md`](../use-menu-aim-v1.md) section 6.
 
 **Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded` false to true, one overlay-layer entry holding a `dialog` named by the label with `tpop-arrow` first, a second trigger click closes, Escape and an outside press close, focus returns to a keyboard-focused trigger. Component fix: the panel is now `tabIndex={-1}`; a panel of plain text had nothing focusable, so the host took no focus in and had nothing to restore. Controlled mode is not on the gallery page and is not covered.
 
 ## 10. Decisions and open questions
 
 - DEC1: `onToggle` (not `onOpenChange`) to match Accordion.
+- DEC2 (issue #1890): no `useMenuAim` on Popover — content does not dismiss on pointer leave, so adding hover intent would not prevent any flicker and could delay clicks; a hover-opened popover variant would use the same hook.
 - Open: custom trigger, an arrow that follows a flipped side.

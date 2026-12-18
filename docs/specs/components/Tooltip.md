@@ -44,7 +44,7 @@ information, and it never takes focus.
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | A Tooltip MUST be one `<Overlay layer="tooltip" anchor={trigger} side="top" align="center" gap={6} focus="none">`. | ADR-081; tooltips never take focus |
-| FR2 | Pointer enter on the trigger MUST show the hint; pointer leave MUST hide it, unless the trigger still holds keyboard focus. | Hover disclosure |
+| FR2 | Pointer enter on the trigger MUST show the hint; pointer leave MUST hide it unless the pointer stays inside the `useMenuAim` triangle/hint box or the trigger still holds keyboard focus. | Hover disclosure, issue #1890 grace |
 | FR3 | The hint MUST stay transparent until the `delay` passes (stylesheet animation delay); reduced motion MUST show it at once. | No TSX timer in V1 |
 | FR4 | Escape MUST hide it (host dismissal calls `onDismiss`, which clears both hover and focus state). | WCAG 1.4.13 dismissible |
 | FR6 | Keyboard focus on a wrapped control MUST show the hint; focus leaving MUST hide it, unless the pointer is still over the trigger. Hover and focus are independent booleans and the hint shows while either holds. | Keyboard disclosure (WCAG 1.4.13) |
@@ -63,7 +63,7 @@ AV1: a theme may change colour, radius, padding, type size, motion tokens.
 |---|---|---|
 | AR1 | The trigger wrapper MUST carry `aria-describedby` equal to the hint's id, and the hint MUST be `role="tooltip"`. | 1.3.1, 4.1.2 |
 | AR2 | The hint MUST NOT take focus and MUST NOT be the only source of information. | 1.4.13 |
-| AR3 | The hint SHOULD stay while the pointer is over it. Gap: the tooltip layer takes no hits, so moving onto it hides it (the host default). | 1.4.13 |
+| AR3 | The hint SHOULD stay while the pointer is over it. Resolved by issue #1890: the aim geometry uses the hint box even though the tooltip layer takes no hits, so the hint stays while the pointer is over its box or in the triangle toward it. | 1.4.13 |
 
 ## 6. Anatomy, parts and theming
 
@@ -76,13 +76,13 @@ AV1: a theme may change colour, radius, padding, type size, motion tokens.
 
 ## 7. Relationships
 
-Composes `View`, `Text`; hooks `useRef`, `useState`, `useId`. Layer: tooltip layer. Pairs with any control.
+Composes `View`, `Text`; hooks `useRef`, `useState`, `useId`, `useEffect`, `useMenuAim`. Layer: tooltip layer. Pairs with any control.
 
 ## 8. Verification map
 
 | Rule | Test | Failure signal |
 |---|---|---|
-| FR1 to FR6, AR1 to AR3 | `gallery_wavec_runtime` `test_tooltip`; `var()` in `animation-delay` unverified by a test | Hint shows with no delay, takes focus |
+| FR1 to FR6, AR1 to AR3 | `gallery_wavec_runtime` `test_tooltip`; `use_menu_aim` geometry/state for the hint box grace; `var()` in `animation-delay` unverified by a test | Hint shows with no delay, takes focus; flickers leaving toward hint |
 
 ## 9. Current state and JSX-subset limits
 
@@ -93,6 +93,7 @@ so the wrapper's `onFocus`/`onBlur` sees a wrapped control's focus. Hover and fo
 booleans (`shown = hovered || focused`), so the pointer leaving while focused (or focus leaving
 while hovered) does not hide the hint under the other.
 
+- Issue #1890 added the `useMenuAim` grace: leaving the trigger toward the hint stays up while the pointer is in the triangle or hint box; focus remains independent and leaving the triangle clears only hover.
 - The delay is a CSS animation delay, not a timer (no `useTimeout` in the TSX subset): the entry is mounted at once
   and transparent for the delay, so it is in the accessibility tree during it. Escape still dismisses.
 - `side` is a prop (ADR-100), read when the hint opens; the host flips it when the side does not fit. It is
@@ -105,4 +106,5 @@ while hovered) does not hide the hint under the other.
 - DEC1: wrap the trigger (Children) rather than take a ref prop, which is unspecified.
 - DEC2: hover and focus are independent booleans (`shown = hovered || focused`), so neither
   dismisses the hint while the other still holds.
+- DEC3 (issue #1890): AR3's hover grace uses the hint box through the aim geometry, not pointer hits; the tooltip layer still takes no hits.
 - Open: a timer hook.

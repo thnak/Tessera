@@ -98,7 +98,7 @@ Evidence gap: no test yet; the integrator registers the headless expectations in
 
 ## 9. Current state
 
-Implemented, pending verification. Gap: the Children slot inside an item is conditional (one copy); if the compiler rejects a slot in a conditional branch, `customLabel` must become a second item component. No submenu.
+Implemented, pending verification. Gap: the Children slot inside an item is conditional (one copy); if the compiler rejects a slot in a conditional branch, `customLabel` must become a second item component. No submenu, so issue #1890's menu-aim scope does not apply to this single click/focus-owned panel level; a future mega-menu variant with submenu levels calls `useMenuAim` once per list/panel pair (`docs/specs/use-menu-aim-v1.md` section 6).
 
 ## 10. Decisions and open questions
 

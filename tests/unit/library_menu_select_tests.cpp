@@ -248,6 +248,20 @@ export function MenuPage() {
                 check(literal_prop(item->root, "aria-haspopup").empty() &&
                           item->root.props.count("aria-haspopup") == 1,
                       "aria-haspopup is an expression on the item");
+                // Issue #1890: hover intent is the useMenuAim behavior over the item and its
+                // submenu panel, and its outputs are effect dependencies.
+                check(item->behaviors.size() == 1 && item->behaviors.front().hook == "useMenuAim" &&
+                          item->behaviors.front().behavior == "menu_aim" &&
+                          item->behaviors.front().targets.size() == 2,
+                      "MenuItem attaches useMenuAim to its item and submenu panel");
+                bool leaving_dep = false;
+                for (const ir::Effect& effect : item->effects) {
+                    for (const std::string& dep : effect.deps) {
+                        leaving_dep =
+                            leaving_dep || dep.find("beh::aim.leaving") != std::string::npos;
+                    }
+                }
+                check(leaving_dep, "MenuItem's aim effect depends on the leaving output");
             }
             const ir::Component* menu = component(*module, "Menu");
             const ir::Node* overlay =

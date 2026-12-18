@@ -138,6 +138,12 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 - [x] Behavior hooks in the front end: spec #638, analyzer and lowering #639, code generation
       #641 — all closed; the slices landed ahead of ADR-064's Acceptance (the ADR itself stays
       Proposed, item 6 Accepted).
+- [x] #1890: `useMenuAim` menu-aim hover intent (ADR-144, `docs/specs/use-menu-aim-v1.md`): pure
+      triangle geometry (`menu_aim_geometry`), native state machine with 150 ms idle and a
+      host-owned wake deadline (`menu_aim`, `DeadlineTable`, `MenuAimArbiter`), manifest/registry
+      entry, effect dependency support for behavior outputs, MenuItem submenu hover intent,
+      HoverCard/Tooltip gap grace, and Studio workbench menus via `menu-aim.js` (Node manual-clock
+      geometry/state trace in `preview_workbench_menus`).
 - [x] Custom hooks by inlining: #645 expansion pass, #646 diagnostics, #647 typings, member
       names and preview state carry, #648 documentation sweep — all closed; landed ahead of
       ADR-065's Acceptance (the ADR itself stays Proposed).

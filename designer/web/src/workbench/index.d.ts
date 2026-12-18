@@ -262,6 +262,48 @@ export function navigate(menus: readonly { items: MenuEntry[]; mnemonic?: string
 export function openByMnemonic(menus: readonly { items: MenuEntry[]; mnemonic?: string }[], letter: string): MenuNav | null;
 export function focusedItem(menus: readonly { items: MenuEntry[] }[], nav: MenuNav): MenuEntry | null;
 
+export interface AimPoint {
+  x: number;
+  y: number;
+}
+export interface AimRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+export type AimRectLike = Partial<AimRect> & { left?: number; top?: number };
+export interface AimTriangle {
+  apex: AimPoint;
+  nearA: AimPoint;
+  nearB: AimPoint;
+}
+export interface AimSample {
+  holding: boolean;
+  leaving: boolean;
+  idle: boolean;
+  deadline: number | null;
+}
+export interface MenuAimState {
+  start(key: string, point: AimPoint): void;
+  stop(): void;
+  holds(point: AimPoint, rects?: { anchorRect?: AimRectLike | null; panelRect?: AimRectLike | null }): boolean;
+  sample(point: AimPoint, rects: { anchorRect?: AimRectLike | null; panelRect?: AimRectLike | null }, nowMs: number): AimSample;
+  tick(nowMs: number): { idle: boolean; deadline: number | null };
+  activeKey(): string | null;
+  apex(): AimPoint | null;
+  deadline(): number | null;
+  idleMs(): number;
+}
+export const DEFAULT_MENU_AIM_IDLE_MS: number;
+export function aimRect(rect: AimRectLike | null | undefined): AimRect | null;
+export function menuAimNearCorners(apex: AimPoint, panel: AimRectLike): [AimPoint, AimPoint] | null;
+export function menuAimTriangle(apex: AimPoint, panel: AimRectLike): AimTriangle | null;
+export function menuAimInTriangle(point: AimPoint, triangle: AimTriangle | null): boolean;
+export function menuAimInRect(point: AimPoint, rect: AimRectLike | null | undefined): boolean;
+export function menuAimOnRectEdge(point: AimPoint, rect: AimRectLike | null | undefined): boolean;
+export function createMenuAimState(options?: { idleMs?: number }): MenuAimState;
+
 export interface RankItem {
   id: string;
   label: string;

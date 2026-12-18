@@ -22,6 +22,7 @@
 #include "tessera/ui/behavior/instance.hpp"
 #include "tessera/ui/behavior/overflow.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/behavior_forward.hpp"
 
 #include <cstdint>
 #include <array>
@@ -160,6 +161,8 @@ namespace topnav_demo {
       Menu child_11_;
       std::uint64_t child_11_prop_label_hash_ = 0;
       std::uint64_t child_11_prop_align_hash_ = 0;
+      // The router attach_behaviors() was given, so an item created later joins it.
+      tessera::ui::InputRouter* behavior_router_ = nullptr;
       // Interpolated text for the node with pre-order index 5 (PaintData only; never a layout input).
       tessera::ui::Node* text_node_5_ = nullptr;
       std::string text_node_5_value_;
@@ -276,6 +279,10 @@ namespace topnav_demo {
       void update_behavior_options();
       // Detach in reverse declaration order. Idempotent.
       void detach_behaviors();
+      // Run the callback option bound to a fired accelerator binding (pass
+      // InputDispatchResult::accelerator_fired after a dispatch), here or in a
+      // nested component. True when a handler ran.
+      bool dispatch_behavior_accelerator(std::uint32_t fired);
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // Refresh the declared props of the component instances this component owns.
@@ -1130,6 +1137,9 @@ namespace topnav_demo {
       if (this->scheduler_ != nullptr) {
         tessera_out.child_12->attach_scheduler(*this->scheduler_);
       }
+      if (this->behavior_router_ != nullptr) {
+        tessera_out.child_12->attach_behaviors(*this->behavior_router_);
+      }
       node_12->set_item_key(static_cast<std::uint64_t>(static_cast<int>(tessera_index)));
       return node_12;
     }
@@ -1242,6 +1252,7 @@ namespace topnav_demo {
             if (tessera_next_items[tessera_next].child_12 != nullptr) {
               if (this->mounted_) { tessera::appfw::mount_child(*tessera_next_items[tessera_next].child_12, this->mount_context_); }
               if (this->scheduler_ != nullptr) { tessera_next_items[tessera_next].child_12->attach_scheduler(*this->scheduler_); }
+              if (this->behavior_router_ != nullptr) { tessera_next_items[tessera_next].child_12->attach_behaviors(*this->behavior_router_); }
             }
             parent.insert_child(insert_at + tessera_next, std::move(tessera_revived.node));
           }
@@ -1267,6 +1278,7 @@ namespace topnav_demo {
             continue;
           }
           if (tessera_old_items[tessera_slot].child_12 != nullptr) {
+            if (behavior_router_ != nullptr) { tessera_old_items[tessera_slot].child_12->detach_behaviors(); }
             if (mounted_) { tessera_old_items[tessera_slot].child_12->unmount(); }
             if (scheduler_ != nullptr) { tessera_old_items[tessera_slot].child_12->detach_scheduler(*scheduler_); }
           }
@@ -1439,6 +1451,14 @@ namespace topnav_demo {
       args_beh_overflow_.push_back(tessera::ui::behavior::make_arg(prop_moreReserved_));
       args_beh_overflow_.push_back(tessera::ui::behavior::make_arg(prop_moreGap_));
       this->beh_overflow_.attach(&tessera::ui::behavior::create_overflow, tessera::ui::behavior::Targets{targets_beh_overflow_}, services, tessera::ui::behavior::ArgsView{args_beh_overflow_});
+      behavior_router_ = &router;
+      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_12_items_[tessera_item];
+        if (tessera_slot.child_12 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_12->attach_behaviors(router);
+      }
     }
     template <class Self>
     inline void TopNavBase<Self>::refresh_behaviors() {
@@ -1456,10 +1476,37 @@ namespace topnav_demo {
           this->mark_all_dirty();
           this->schedule_update();
       }
+      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_12_items_[tessera_item];
+        if (tessera_slot.child_12 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_12->refresh_behaviors();
+      }
+    }
+    template <class Self>
+    inline bool TopNavBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+      using namespace TopNav_detail;
+      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_12_items_[tessera_item];
+        if (tessera_slot.child_12 != nullptr &&
+            tessera::ui::dispatch_behavior_accelerator_of(*tessera_slot.child_12, fired)) {
+            return true;
+        }
+      }
+      return false;
     }
     template <class Self>
     inline void TopNavBase<Self>::detach_behaviors() {
       using namespace TopNav_detail;
+      for (std::size_t tessera_item = list_12_items_.size(); tessera_item-- > 0;) {
+        auto& tessera_slot = list_12_items_[tessera_item];
+        if (tessera_slot.child_12 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_12->detach_behaviors();
+      }
+      behavior_router_ = nullptr;
       this->beh_overflow_.detach();
     }
     template <class Self>
@@ -1475,6 +1522,13 @@ namespace topnav_demo {
       if (outputs_after != outputs_before) {
           this->mark_all_dirty();
           this->schedule_update();
+      }
+      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_12_items_[tessera_item];
+        if (tessera_slot.child_12 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_12->tick_behaviors(now_s);
       }
     }
     template <class Self>

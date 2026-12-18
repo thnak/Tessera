@@ -29,6 +29,15 @@ const { createContext } = await load('context.js');
 const { createRegistry } = await load('registry.js');
 const { validateMenus, walkMenus, buildMenuBar, buildToolbar, buildItems } = await load('menus.js');
 const { CLOSED, navigate, openByMnemonic, focusedItem } = await load('menu-nav.js');
+const {
+  DEFAULT_MENU_AIM_IDLE_MS,
+  menuAimNearCorners,
+  menuAimTriangle,
+  menuAimInTriangle,
+  menuAimInRect,
+  menuAimOnRectEdge,
+  createMenuAimState,
+} = await load('menu-aim.js');
 
 const COMMANDS = json('commands.json').commands;
 const MENUS = json('menus.json');
@@ -265,6 +274,67 @@ await test('nav: a disabled item is focusable and inert; Alt+letter opens by mne
   assert.equal(openByMnemonic(menus, 'q'), null, 'no menu has the mnemonic Q');
   assert.equal(press(menus, nav, 'Tab').effect.type, 'close');
   assert.equal(press(menus, nav, 'Tab').nav.open, false);
+});
+
+await test('menu aim geometry: near corners pick the facing edge on any side; ties are deterministic', () => {
+  const panel = { x: 160, y: 20, width: 120, height: 100 };
+  assert.deepEqual(menuAimNearCorners({ x: 100, y: 70 }, panel), [{ x: 160, y: 20 }, { x: 160, y: 120 }], 'end side picks the left edge');
+  assert.deepEqual(menuAimNearCorners({ x: 300, y: 70 }, { x: 20, y: 20, width: 120, height: 100 }), [{ x: 140, y: 20 }, { x: 140, y: 120 }], 'RTL picks the right edge');
+  assert.deepEqual(menuAimNearCorners({ x: 160, y: 200 }, { x: 100, y: 20, width: 120, height: 100 }), [{ x: 220, y: 120 }, { x: 100, y: 120 }], 'a panel above picks bottom corners in tie order');
+  assert.deepEqual(menuAimNearCorners({ x: 160, y: 20 }, { x: 100, y: 120, width: 120, height: 100 }), [{ x: 100, y: 120 }, { x: 220, y: 120 }], 'a panel below picks top corners');
+  assert.deepEqual(menuAimNearCorners({ x: 100, y: 70 }, { x: 100, y: 20, width: 120, height: 100 }), [{ x: 100, y: 20 }, { x: 100, y: 120 }], 'left-axis tie is TL then BL');
+  const triangle = menuAimTriangle({ x: 100, y: 70 }, panel);
+  assert.equal(DEFAULT_MENU_AIM_IDLE_MS, 150);
+  assert.ok(menuAimInTriangle({ x: 130, y: 70 }, triangle), 'cone midpoint is inside');
+  assert.ok(menuAimInTriangle({ x: 160, y: 20 }, triangle), 'near corner is inside');
+  assert.ok(menuAimInTriangle({ x: 130, y: 45 }, triangle), 'an edge point is inside');
+  assert.ok(!menuAimInTriangle({ x: 160, y: 190 }, triangle), 'below the cone is outside');
+  assert.ok(!menuAimInTriangle({ x: 90, y: 70 }, triangle), 'behind the apex is outside');
+  assert.ok(!menuAimInTriangle({ x: 200, y: 70 }, triangle), 'beyond the panel edge is outside');
+  const flat = menuAimTriangle({ x: 100, y: 70 }, { x: 160, y: 20, width: 0, height: 100 });
+  assert.ok(!menuAimInTriangle({ x: 160, y: 70 }, flat), 'a zero-width panel never traps the pointer');
+  assert.ok(menuAimInRect({ x: 160, y: 20 }, panel), 'panel top-left is inclusive');
+  assert.ok(menuAimInRect({ x: 280, y: 120 }, panel), 'panel bottom-right is inclusive');
+  assert.ok(!menuAimInRect({ x: 159.9, y: 20 }, panel), 'just outside is out');
+  assert.ok(menuAimOnRectEdge({ x: 160, y: 50 }, panel), 'left edge is an edge');
+  assert.ok(!menuAimOnRectEdge({ x: 200, y: 50 }, panel), 'interior is not an edge');
+});
+
+await test('menu aim state: triangle hold, immediate leave, panel hold, 150 ms idle with manual clock', () => {
+  const aim = createMenuAimState();
+  const anchorRect = { x: 10, y: 40, width: 140, height: 30 };
+  const panelRect = { x: 160, y: 20, width: 120, height: 100 };
+  aim.start('row-a', { x: 80, y: 55 });
+  assert.equal(aim.activeKey(), 'row-a');
+  assert.equal(aim.apex().x, 80);
+  // A sample on the anchor re-roots the apex at that sample.
+  let result = aim.sample({ x: 70, y: 50 }, { anchorRect, panelRect }, 1000);
+  assert.deepEqual([result.holding, result.leaving, aim.apex().x, aim.apex().y], [true, false, 70, 50], 'anchor sample holds and re-roots');
+  // Diagonal over a sibling inside the triangle keeps holding.
+  result = aim.sample({ x: 140, y: 95 }, { anchorRect, panelRect }, 1010);
+  assert.deepEqual([result.holding, result.leaving], [true, false], 'inside the triangle holds');
+  assert.ok(aim.holds({ x: 140, y: 95 }, { anchorRect, panelRect }), 'holds is pure and agrees');
+  assert.equal(result.deadline, 1160, 'idle deadline is sample time plus 150 ms');
+  // On the panel keeps holding and clears the idle timer.
+  result = aim.sample({ x: 220, y: 70 }, { anchorRect, panelRect }, 1020);
+  assert.deepEqual([result.holding, result.leaving, result.deadline], [true, false, null], 'the panel itself holds with no idle deadline');
+  // Leaving the triangle switches immediately, no fixed delay.
+  result = aim.sample({ x: 120, y: 112 }, { anchorRect, panelRect }, 1030);
+  assert.deepEqual([result.holding, result.leaving, result.deadline], [false, true, null], 'outside the triangle leaves at once');
+  // Resting over a sibling inside the triangle fires idle exactly at 150 ms, never before.
+  result = aim.sample({ x: 140, y: 95 }, { anchorRect, panelRect }, 2000);
+  assert.equal(result.deadline, 2150);
+  assert.equal(aim.tick(2149).idle, false, '149 ms is before the threshold');
+  assert.equal(aim.tick(2150).idle, true, '150 ms reaches the threshold');
+  assert.equal(aim.tick(2200).idle, true, 'the reached idle state stays until a new sample');
+  // A new sample restarts the idle clock and clears the reached state.
+  result = aim.sample({ x: 145, y: 95 }, { anchorRect, panelRect }, 2300);
+  assert.deepEqual([result.idle, result.deadline], [false, 2450], 'a new sample resets idle and re-arms the deadline');
+  assert.equal(aim.tick(2449).idle, false);
+  // Stop clears the aim state.
+  aim.stop();
+  assert.equal(aim.activeKey(), null);
+  assert.equal(aim.sample({ x: 140, y: 95 }, { anchorRect, panelRect }, 3000).holding, false);
 });
 
 finish('preview_workbench_menus');

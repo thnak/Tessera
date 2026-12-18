@@ -25,5 +25,15 @@ export { createKeymap, parseChord, formatChord, chordProblem, reservedProblem, s
 export { createRegistry, validateRecords, checkIntegrity } from "./registry.js";
 export { validateMenus, walkMenus, buildMenuBar, buildItems, buildContextMenu, buildToolbar } from "./menus.js";
 export { CLOSED, navigate, openByMnemonic, focusedItem } from "./menu-nav.js";
+export {
+  DEFAULT_MENU_AIM_IDLE_MS,
+  aimRect,
+  menuAimNearCorners,
+  menuAimTriangle,
+  menuAimInTriangle,
+  menuAimInRect,
+  menuAimOnRectEdge,
+  createMenuAimState,
+} from "./menu-aim.js";
 export { fuzzyMatch, rankItems, createRecentList, commandItems, parseInput, parseLine, createArgFlow, needsPrompt } from "./palette.js";
 export { createNotifications } from "./notifications.js";

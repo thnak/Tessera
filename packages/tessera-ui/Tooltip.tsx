@@ -9,6 +9,11 @@
 // it under the other. The trigger carries `aria-describedby` pointing at the hint (`role="tooltip"`),
 // so the hint is a description, never the only source of the control's name.
 //
+// Hover intent (issue #1890, docs/specs/use-menu-aim-v1.md): `useMenuAim` bridges the trigger and
+// the hint with the same triangle as HoverCard, so leaving the trigger toward the hint keeps the
+// hint up; the tooltip layer still takes no hits, so the geometry uses the hint box, never a hover
+// target. Focus stays independent: a leave clears hover only, never focus.
+//
 // `delay` is `fast`, `normal` (default) or `slow`. V1 has no timer in TSX, so the delay is the
 // stylesheet's: the hint mounts at once and fades in after `--motion-fast`, `--motion-normal` or
 // `--motion-slow` (an animation delay), staying transparent until then; reduced motion shows it
@@ -18,7 +23,7 @@
 // expression, read when the hint opens.
 // Parts: `ttip-root`, `ttip-trigger`, `ttip` and `ttip-<delay>`, from `tooltip.css`.
 
-import { Children, useId, useRef, useState } from "tessera";
+import { Children, useEffect, useId, useMenuAim, useRef, useState } from "tessera";
 
 export type TooltipProps = { text: string; delay?: string; side?: string; children: Children };
 
@@ -27,7 +32,14 @@ export function Tooltip({ text, delay = "normal", side = "top", children }: Tool
   const [focused, setFocused] = useState<bool>(false);
   const shown = hovered || focused;
   const trigger = useRef<View>(null);
+  const hint = useRef<View>(null);
   const hintId = useId();
+  const aim = useMenuAim(trigger, hint, { active: hovered || focused, idleMs: 150 });
+  useEffect(() => {
+    if (aim.leaving) {
+      setHovered(false);
+    }
+  }, [aim.leaving]);
   return (
     <View className="ttip-root">
       <View
@@ -35,7 +47,6 @@ export function Tooltip({ text, delay = "normal", side = "top", children }: Tool
         aria-describedby={hintId}
         className="ttip-trigger"
         onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => setHovered(false)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
       >
@@ -55,7 +66,7 @@ export function Tooltip({ text, delay = "normal", side = "top", children }: Tool
           setFocused(false);
         }}
       >
-        <View role="tooltip" id={hintId} className={`ttip ttip-${delay}`}><Text>{text}</Text></View>
+        <View ref={hint} role="tooltip" id={hintId} className={`ttip ttip-${delay}`}><Text>{text}</Text></View>
       </Overlay>
     </View>
   );

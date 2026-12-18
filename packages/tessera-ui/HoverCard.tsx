@@ -15,7 +15,7 @@
 // Parts: `thc`, `thc-trigger`, `thc-card`, `thc-body`, `thc-actions` and `thc-action`, from
 // `hovercard.css`.
 
-import { Children, useId, useRef, useState } from "tessera";
+import { Children, useId, useEffect, useMenuAim, useRef, useState } from "tessera";
 
 export type HoverCardProps = {
   triggerLabel: string;
@@ -35,8 +35,18 @@ export function HoverCard({
   children,
 }: HoverCardProps) {
   const [shown, setShown] = useState<bool>(false);
+  const [anchorHovered, setAnchorHovered] = useState<bool>(false);
+  const [cardHovered, setCardHovered] = useState<bool>(false);
+  const [focused, setFocused] = useState<bool>(false);
   const trigger = useRef<View>(null);
+  const card = useRef<View>(null);
   const cardId = useId();
+  const aim = useMenuAim(trigger, card, { active: shown, idleMs: 150 });
+  useEffect(() => {
+    if (shown && aim.leaving && !focused && !anchorHovered && !cardHovered) {
+      setShown(false);
+    }
+  }, [shown, aim.leaving, focused, anchorHovered, cardHovered]);
   return (
     <View className={`thc ${shown ? "thc-open" : "thc-closed"}`}>
       <View
@@ -47,10 +57,16 @@ export function HoverCard({
         aria-describedby={cardId}
         aria-expanded={shown ? "true" : "false"}
         className="thc-trigger"
-        onPointerEnter={() => setShown(true)}
-        onPointerLeave={() => setShown(false)}
-        onFocus={() => setShown(true)}
-        onBlur={() => setShown(false)}
+        onPointerEnter={() => {
+          setAnchorHovered(true);
+          setShown(true);
+        }}
+        onPointerLeave={() => setAnchorHovered(false)}
+        onFocus={() => {
+          setFocused(true);
+          setShown(true);
+        }}
+        onBlur={() => setFocused(false)}
       >
         <Text>{triggerLabel}</Text>
       </View>
@@ -63,15 +79,21 @@ export function HoverCard({
         gap={6}
         focus="none"
         id="hovercard"
-        onDismiss={() => setShown(false)}
+        onDismiss={() => {
+          setShown(false);
+          setFocused(false);
+          setAnchorHovered(false);
+          setCardHovered(false);
+        }}
       >
         <View
+          ref={card}
           role="group"
           id={cardId}
           aria-label={triggerLabel}
           className="thc-card"
-          onPointerEnter={() => setShown(true)}
-          onPointerLeave={() => setShown(false)}
+          onPointerEnter={() => setCardHovered(true)}
+          onPointerLeave={() => setCardHovered(false)}
         >
           <View className="thc-body">{children}</View>
           {actionLabel !== "" && (

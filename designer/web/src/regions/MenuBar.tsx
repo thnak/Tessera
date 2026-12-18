@@ -9,7 +9,25 @@
 // they differ in where the popup sits, not in how it behaves.
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { CLOSED, focusedItem, navigate, type MenuEntry, type MenuNav } from "../workbench/index.js";
+import {
+  CLOSED,
+  createMenuAimState,
+  focusedItem,
+  navigate,
+  type AimRect,
+  type MenuEntry,
+  type MenuNav,
+} from "../workbench/index.js";
+
+const safeKey = (key: string): string => key.replace(/[^A-Za-z0-9_-]/g, "_");
+const aimNow = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const elementRect = (element: Element | null): AimRect | null => {
+  if (!(element instanceof HTMLElement)) {
+    return null;
+  }
+  const box = element.getBoundingClientRect();
+  return { x: box.x, y: box.y, width: box.width, height: box.height };
+};
 
 type Menus = readonly { id?: string; title?: string; mnemonic?: string; items: MenuEntry[] }[];
 
@@ -21,6 +39,12 @@ export interface MenuController {
   close: () => void;
   /** Handles a key inside the menu surface; returns true when it consumed the event. */
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  /** Pointer hover over a menu entry, with the aim geometry deciding whether a sibling switch is allowed. */
+  hoverEntry: (entry: MenuEntry, index: number, level: number, event: React.MouseEvent<HTMLElement>) => void;
+  /** Pointer travel across the menu surface: advances the aim state and its idle deadline. */
+  onPointerMove: (event: React.PointerEvent<HTMLElement>) => void;
+  /** Leaving the menu surface drops a hover-opened submenu from the current aim level. */
+  onPointerLeave: () => void;
   /** The submenu key a pointer is hovering, shown open without moving focus. */
   peek: string | null;
   setPeek: (key: string | null) => void;
@@ -46,8 +70,32 @@ export function useMenuController(
   const returnTo = useRef<HTMLElement | null>(null);
   const navRef = useRef(nav);
   navRef.current = nav;
+  const peekRef = useRef<string | null>(peek);
+  peekRef.current = peek;
+  const aimRef = useRef<ReturnType<typeof createMenuAimState> | null>(null);
+  if (aimRef.current === null) {
+    aimRef.current = createMenuAimState({ idleMs: 150 });
+  }
+  const aimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aimMeta = useRef<{ key: string; level: number; index: number } | null>(null);
+  const pendingHover = useRef<{ entry: MenuEntry; index: number; level: number } | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const { onOpenChange } = options;
   const wasOpen = useRef(false);
+
+  const clearAimTimer = useCallback(() => {
+    if (aimTimer.current !== null) {
+      clearTimeout(aimTimer.current);
+      aimTimer.current = null;
+    }
+  }, []);
+
+  const stopAim = useCallback(() => {
+    clearAimTimer();
+    aimRef.current?.stop();
+    aimMeta.current = null;
+    pendingHover.current = null;
+  }, [clearAimTimer]);
 
   const setNav = useCallback((next: MenuNav) => {
     navRef.current = next;
@@ -63,9 +111,10 @@ export function useMenuController(
   }, []);
 
   const close = useCallback(() => {
+    stopAim();
     setNav({ ...navRef.current, open: false, stack: [] });
     setPeek(null);
-  }, [setNav]);
+  }, [setNav, stopAim]);
 
   const rememberFocus = useCallback((element: Element | null) => {
     if (element instanceof HTMLElement && !surface.current?.contains(element)) {
@@ -75,11 +124,13 @@ export function useMenuController(
 
   const open = useCallback(
     (bar: number, last = false) => {
+      stopAim();
+      setPeek(null);
       const items = menus[bar]?.items ?? [];
       const order = items.map((item, index) => (item.kind === "separator" ? -1 : index)).filter((index) => index >= 0);
       setNav({ bar, open: true, stack: [last ? (order.at(-1) ?? 0) : (order[0] ?? 0)] });
     },
-    [menus, setNav],
+    [menus, setNav, stopAim],
   );
 
   const activate = useCallback(
@@ -108,6 +159,7 @@ export function useMenuController(
         event.stopPropagation();
       }
       setNav(result.nav);
+      stopAim();
       setPeek(null);
       const effect = result.effect;
       if (effect === null) {
@@ -128,7 +180,7 @@ export function useMenuController(
         options.onExit?.();
       }
     },
-    [menus, options, restore, setNav],
+    [menus, options, restore, setNav, stopAim],
   );
 
   // Focus follows the navigation state: the item at the end of the stack when a menu is open, the bar
@@ -161,7 +213,160 @@ export function useMenuController(
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
   }, [nav.open, close]);
 
-  return { nav, setNav, open, close, onKeyDown, peek, setPeek, rememberFocus, surface, activate };
+  const applyHover = useCallback(
+    (entry: MenuEntry, index: number, level: number, point: { x: number; y: number } | null) => {
+      const current = navRef.current;
+      if (!current.open) {
+        return;
+      }
+      setNav({ ...current, stack: [...current.stack.slice(0, level), index] });
+      pendingHover.current = null;
+      if (entry.kind === "submenu") {
+        setPeek(entry.key);
+        if (point !== null) {
+          aimRef.current?.start(entry.key, point);
+          aimMeta.current = { key: entry.key, level, index };
+        }
+      } else {
+        setPeek(null);
+        aimRef.current?.stop();
+        aimMeta.current = null;
+      }
+    },
+    [setNav],
+  );
+
+  const scheduleAim = useCallback(
+    (deadline: number | null) => {
+      clearAimTimer();
+      if (deadline === null) {
+        return;
+      }
+      const delay = Math.max(0, deadline - aimNow());
+      aimTimer.current = setTimeout(() => {
+        aimTimer.current = null;
+        const result = aimRef.current?.tick(aimNow());
+        if (result === undefined || !result.idle) {
+          return;
+        }
+        const pending = pendingHover.current;
+        if (pending === null) {
+          return;
+        }
+        pendingHover.current = null;
+        clearAimTimer();
+        applyHover(pending.entry, pending.index, pending.level, pointer.current);
+      }, delay);
+    },
+    [applyHover, clearAimTimer],
+  );
+
+  const dropAimLevel = useCallback(
+    (meta: { key: string; level: number; index: number } | null) => {
+      clearAimTimer();
+      aimRef.current?.stop();
+      aimMeta.current = null;
+      pendingHover.current = null;
+      if (meta !== null) {
+        const keep = meta.level + 1;
+        const current = navRef.current;
+        setNav({ ...current, stack: current.stack.slice(0, keep) });
+      }
+      setPeek(null);
+    },
+    [clearAimTimer, setNav],
+  );
+
+  const hoverEntry = useCallback(
+    (entry: MenuEntry, index: number, level: number, event: React.MouseEvent<HTMLElement>) => {
+      const current = navRef.current;
+      if (!current.open) {
+        return;
+      }
+      const point = { x: event.clientX, y: event.clientY };
+      pointer.current = point;
+      const meta = aimMeta.current;
+      const activeKey = meta?.key ?? peekRef.current;
+      if (activeKey !== null && activeKey !== entry.key) {
+        const activePanel = document.getElementById(`menu-${safeKey(activeKey)}`);
+        const target = event.currentTarget;
+        const insideActivePanel = activePanel !== null && target instanceof Node && activePanel.contains(target);
+        if (!insideActivePanel && activePanel !== null) {
+          const panelRect = elementRect(activePanel);
+          const anchorRect = elementRect(document.getElementById(`mi-${safeKey(activeKey)}`));
+          if (
+            panelRect !== null &&
+            aimRef.current !== null &&
+            aimRef.current.holds(point, { anchorRect, panelRect }) &&
+            aimRef.current.sample(point, { anchorRect, panelRect }, aimNow()).holding
+          ) {
+            // Aiming at the open submenu: ignore this sibling hover; the idle wake switches to it.
+            pendingHover.current = { entry, index, level };
+            scheduleAim(aimRef.current.deadline());
+            return;
+          }
+        }
+        // Left the triangle (or entered a nested entry inside the open panel): switch immediately.
+        clearAimTimer();
+        aimRef.current?.stop();
+        aimMeta.current = null;
+        pendingHover.current = null;
+      } else if (activeKey === entry.key && entry.kind === "submenu") {
+        aimRef.current?.start(entry.key, point);
+        aimMeta.current = { key: entry.key, level, index };
+        pendingHover.current = null;
+      }
+      applyHover(entry, index, level, point);
+    },
+    [applyHover, clearAimTimer, scheduleAim],
+  );
+
+  const onPointerMove = useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      const current = navRef.current;
+      if (!current.open) {
+        return;
+      }
+      pointer.current = { x: event.clientX, y: event.clientY };
+      const meta = aimMeta.current;
+      if (meta === null) {
+        return;
+      }
+      const panel = document.getElementById(`menu-${safeKey(meta.key)}`);
+      if (panel === null || aimRef.current === null) {
+        return;
+      }
+      const panelRect = elementRect(panel);
+      const anchorRect = elementRect(document.getElementById(`mi-${safeKey(meta.key)}`));
+      const result = aimRef.current.sample(pointer.current, { anchorRect, panelRect }, aimNow());
+      if (result.leaving) {
+        dropAimLevel(meta);
+        return;
+      }
+      scheduleAim(result.deadline);
+    },
+    [dropAimLevel, scheduleAim],
+  );
+
+  const onPointerLeave = useCallback(() => {
+    dropAimLevel(aimMeta.current);
+  }, [dropAimLevel]);
+
+  return {
+    nav,
+    setNav,
+    open,
+    close,
+    onKeyDown,
+    hoverEntry,
+    onPointerMove,
+    onPointerLeave,
+    peek,
+    setPeek,
+    rememberFocus,
+    surface,
+    activate,
+  };
 }
 
 function glyph(entry: MenuEntry): string {
@@ -187,7 +392,7 @@ export function MenuList({
   labelledBy: string;
   id: string;
 }) {
-  const { nav, setNav, setPeek, peek, activate } = controller;
+  const { nav, peek, activate } = controller;
   const focused = nav.stack[level];
   return (
     <ul className="menu-popup" role="menu" id={id} aria-labelledby={labelledBy} data-level={level}>
@@ -215,10 +420,7 @@ export function MenuList({
               aria-expanded={isSubmenu ? expanded : undefined}
               aria-keyshortcuts={entry.chord === "" ? undefined : entry.chord}
               title={entry.enabled ? (entry.description || undefined) : entry.reason}
-              onMouseEnter={() => {
-                setNav({ ...nav, stack: [...nav.stack.slice(0, level), index] });
-                setPeek(isSubmenu ? entry.key : null);
-              }}
+              onMouseEnter={(event) => controller.hoverEntry(entry, index, level, event)}
               onClick={() => {
                 if (isSubmenu) {
                   const first = entry.items.findIndex((child) => child.kind !== "separator");
@@ -306,6 +508,8 @@ export function MenuBar({
       className={`menubar-wrap${phone ? " is-phone" : ""}`}
       ref={surface as React.RefObject<HTMLDivElement>}
       onKeyDown={controller.onKeyDown}
+      onPointerMove={controller.onPointerMove}
+      onPointerLeave={controller.onPointerLeave}
       onFocus={(event) => rememberFocus(event.relatedTarget)}
     >
       <div role="menubar" aria-label="Application menu" className="menubar">

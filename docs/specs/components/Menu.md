@@ -18,7 +18,7 @@ Implements the draft [DropdownMenu](DropdownMenu.md) contract on the declarative
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | Menu: `label`, `triggerLabel`, `disabled`, `align`, Children; MenuItem: `label`, `shortcut`, `disabled`, `submenu`, `onSelect`, Children (the submenu); MenuGroup: `label`, Children; MenuSeparator: none | FR1-FR11 |
+| Props | Menu: `label`, `triggerLabel`, `disabled`, `align`, Children; MenuItem: `label`, `shortcut`, `disabled`, `submenu`, `onSelect`, Children (the submenu); MenuGroup: `label`, Children; MenuSeparator: none | FR1-FR12 |
 | Behavior | The trigger opens a `menu` popup; activating an item runs it and closes; roving focus and typeahead | FR1-FR8 |
 | Accessibility | `button` trigger with `aria-expanded` and `aria-haspopup="menu"`, `menu` popup, `menuitem` rows, `group` | AR1-AR5 |
 | Overlay | One non-modal `overlay`-layer entry anchored to the trigger the component owns | section 7 |
@@ -65,6 +65,7 @@ A list of actions behind one trigger: profile menus, row actions, "more" buttons
 | FR8 | A MenuSeparator MUST be `presentation`, hidden from the a11y tree and unfocusable. | Not a stop |
 | FR10 | A click on a disabled item, and a click, Enter or Space on a submenu item, MUST stop propagating (`e.stopPropagation()`, ADR-100) so the popup's close never runs and the menu stays open. | Exact disabled clicks and submenus |
 | FR11 | A submenu MUST open to the end side of its item (a second `<Overlay>` anchored to the item) on a click, Enter, Space or ArrowRight; ArrowLeft, Escape or an outside press MUST close it and return focus to the item; choosing one of its entries MUST close the submenu. | Nested menu pattern |
+| FR12 | Hover intent (issue #1890): a submenu MUST also open on pointer hover of its item through `useMenuAim`, stay open while the pointer is over the item, the submenu or the dynamic aim triangle, ignore sibling hovers inside that triangle, and close immediately on leaving it; resting inside the triangle for 150 ms (`idle`) closes the hover-opened submenu so the item under the pointer can take over. A keyboard-opened submenu MUST NOT be closed by pointer leave; ARIA and keyboard paths are unchanged. | Hover-open without a fixed switch delay; touch stays click-only |
 | FR9 | Every popup rule MUST sit on the node's own class, never under `.tmenu`. | The popup is mounted outside the Menu's subtree |
 
 | State | Carried by | Painted by |
@@ -113,7 +114,7 @@ Composes `View`/`Text` and the `Overlay` element; hooks: `useState`, `useRef`. R
 |---|---|---|---|
 | FR2, FR5, FR7, FR8, AR1, AR2 | `library_menu_select` (Overlay node, anchor, roles, service) | static | wrong IR |
 | FR9, section 6 | `library_menu_select` class coverage of `menu.css` | static | unstyled class |
-| FR10, FR11 | `library_menu_select` (the item's handler holds `stopPropagation`, the submenu Overlay is `end`/`start` with a `menu` child, `align` is an expression), `lowering_stop_propagation`, `event_stop_propagation` (the request survives the binding copy and stops the bubble), `overlay_binding` (reactive options) | the menu closes on a disabled click |
+| FR10, FR11, FR12 | `library_menu_select` (the item's handler holds `stopPropagation`, the submenu Overlay is `end`/`start` with a `menu` child, `align` is an expression), `lowering_stop_propagation`, `event_stop_propagation` (the request survives the binding copy and stops the bubble), `overlay_binding` (reactive options); `use_menu_aim` geometry, state machine and 150 ms idle on a manual clock; `lowering_behaviors` (`useMenuAim` hook in MenuItem) | the menu closes on a disabled click; submenu flickers across sibling items |
 | FR1, FR3, FR4, FR6, AR3 | Evidence gap: headless test pending registration (`_registration/Menu.txt`) | open, closed, disabled | wrong state |
 
 ## 9. Current state
@@ -139,4 +140,5 @@ Implemented and run headless (see the runtime run at the end of this section). R
 - DEC1: close on activation by bubbling to the popup, because a slot child cannot reach its Menu.
 - DEC2: the trigger is owned by the Menu (overlay-lowering.md open point c): no ref crosses a prop.
 - DEC3: submenus are a `submenu` flag on `MenuItem`, not a new component, so the registry and the gallery keep one name per concept.
+- DEC4 (issue #1890): hover-open is a separate `hoverOpen` state from the keyboard/click `subOpen`, so pointer leave or idle closes only the hover-opened level; `idle` is the output state (no `onActivate` callback) and `blocked` suppresses sibling hover-open.
 - Open: a context so a nested choice closes its ancestors.

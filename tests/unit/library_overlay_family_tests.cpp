@@ -265,6 +265,21 @@ export function HoverPage() {
                       literal_prop(*overlay, "side").empty(),
                   "the HoverCard side is an expression");
             check(card != nullptr && !card->refs.empty(), "the trigger ref is declared");
+            check(card != nullptr && card->behaviors.size() == 1 &&
+                      card->behaviors.front().hook == "useMenuAim" &&
+                      card->behaviors.front().behavior == "menu_aim" &&
+                      card->behaviors.front().targets.size() == 2,
+                  "HoverCard bridges the gap with useMenuAim on trigger and card");
+            bool leaving_dep = false;
+            if (card != nullptr) {
+                for (const ir::Effect& effect : card->effects) {
+                    for (const std::string& dep : effect.deps) {
+                        leaving_dep =
+                            leaving_dep || dep.find("beh::aim.leaving") != std::string::npos;
+                    }
+                }
+            }
+            check(leaving_dep, "HoverCard's aim effect depends on the leaving output");
         }
         check_classes("HoverCard.tsx", "hovercard.css", "thc", {"thc-closed"});
     }

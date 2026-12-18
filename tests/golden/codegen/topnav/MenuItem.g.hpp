@@ -13,6 +13,9 @@
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_requirements.hpp"
 #include "tessera/appfw/overlay_service.hpp"
+#include "tessera/ui/behavior/instance.hpp"
+#include "tessera/ui/behavior/menu_aim.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -90,8 +93,12 @@ namespace topnav_demo {
     private:
       // useState `subOpen`.
       bool state_subOpen_ = false;
+      // useState `hoverOpen`.
+      bool state_hoverOpen_ = false;
       // useRef `itemRef` (assigned in build() to its target node).
       tessera::ui::Node* ref_itemRef_ = nullptr;
+      // useRef `panelRef` (assigned in build() to its target node).
+      tessera::ui::Node* ref_panelRef_ = nullptr;
       // Interpolated text for the node with pre-order index 2 (PaintData only; never a layout input).
       tessera::ui::Node* text_node_2_ = nullptr;
       std::string text_node_2_value_;
@@ -142,6 +149,13 @@ namespace topnav_demo {
       std::string meta_6_aria_aria_label_value_;
       std::uint64_t meta_6_aria_aria_label_hash_ = 0;
       bool meta_6_aria_aria_label_set_ = false;
+      // useEffect `effect::inline1` state (deps hash, run counter, active flag).
+      tessera::ui::EffectState effect_inline1_state_;
+      // ADR-064 item 7: the behavior instances. Each is attached after its target node
+      // exists, updated when its hashed value options change, and detached in reverse
+      // order at unmount. The rules live in the engine, not here.
+      tessera::ui::behavior::Instance beh_aim_;
+      std::vector<tessera::ui::behavior::ArgValue> args_beh_aim_;
       // ADR-050 section 3.1: the `useService<T>()` requirements. attach_services()
       // resolves each one exactly once and keeps only the typed pointer.
       std::tuple<tessera::appfw::OverlayService*> services_ = {};
@@ -177,6 +191,16 @@ namespace topnav_demo {
       void mount();
       void update_effects();
       void unmount();
+      // ADR-064 item 7: attach after build(), when every ref holds its node.
+      void attach_behaviors(tessera::ui::InputRouter& router);
+      // Recompute outputs from the interaction state, after a dispatch; no hash.
+      void refresh_behaviors();
+      // Drive every deadline once per frame (a Toast timer; #1376). Free with none.
+      void tick_behaviors(double now_s);
+      // Re-evaluate the value options at each flush; the engine updates on a change.
+      void update_behavior_options();
+      // Detach in reverse declaration order. Idempotent.
+      void detach_behaviors();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // A hand call: marks every cell dirty, then runs flush_update() (headless tests).
@@ -192,9 +216,10 @@ namespace topnav_demo {
       static constexpr std::size_t kBit_prop_onSelect_ = 3;
       static constexpr std::size_t kBit_prop_shortcut_ = 4;
       static constexpr std::size_t kBit_prop_submenu_ = 5;
-      static constexpr std::size_t kBit_state_subOpen_ = 6;
+      static constexpr std::size_t kBit_state_hoverOpen_ = 6;
+      static constexpr std::size_t kBit_state_subOpen_ = 7;
     private:
-      tessera::ui::DirtyMask<8> dirty_ = tessera::ui::DirtyMask<8>::all();
+      tessera::ui::DirtyMask<9> dirty_ = tessera::ui::DirtyMask<9>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -210,15 +235,17 @@ namespace topnav_demo {
       void detach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void schedule_update();
       void set_subOpen(bool value);
+      void set_hoverOpen(bool value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
       void apply_children_1();
-      void handler_1(const tessera::ui::ClickEvent& e);
-      void handler_2(const tessera::ui::KeyEventInfo& e);
-      void handler_3(const tessera::ui::Event& event);
+      void handler_1(const tessera::ui::Event& event);
+      void handler_2(const tessera::ui::ClickEvent& e);
+      void handler_3(const tessera::ui::KeyEventInfo& e);
       void handler_4(const tessera::ui::Event& event);
-      void handler_5(const tessera::ui::KeyEventInfo& e);
+      void handler_5(const tessera::ui::Event& event);
+      void handler_6(const tessera::ui::KeyEventInfo& e);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -227,7 +254,46 @@ namespace topnav_demo {
       [[nodiscard]] const bool& disabled() const { return prop_disabled_; }
       [[nodiscard]] const bool& submenu() const { return prop_submenu_; }
       [[nodiscard]] const bool& subOpen() const { return state_subOpen_; }
+      [[nodiscard]] const bool& hoverOpen() const { return state_hoverOpen_; }
       [[nodiscard]] tessera::ui::Node* ref_itemRef() const { return ref_itemRef_; }
+      [[nodiscard]] tessera::ui::Node* ref_panelRef() const { return ref_panelRef_; }
+      // The behavior outputs, read by the expressions that reference them. Before the
+      // first attach and after detach each holds its manifest default.
+      [[nodiscard]] bool beh_aim_hovered() const {
+          const auto outputs = beh_aim_.outputs();
+          if (outputs.size() <= 0 || outputs[0].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[0].boolean;
+      }
+      [[nodiscard]] bool beh_aim_aiming() const {
+          const auto outputs = beh_aim_.outputs();
+          if (outputs.size() <= 1 || outputs[1].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[1].boolean;
+      }
+      [[nodiscard]] bool beh_aim_leaving() const {
+          const auto outputs = beh_aim_.outputs();
+          if (outputs.size() <= 2 || outputs[2].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[2].boolean;
+      }
+      [[nodiscard]] bool beh_aim_idle() const {
+          const auto outputs = beh_aim_.outputs();
+          if (outputs.size() <= 3 || outputs[3].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[3].boolean;
+      }
+      [[nodiscard]] bool beh_aim_blocked() const {
+          const auto outputs = beh_aim_.outputs();
+          if (outputs.size() <= 4 || outputs[4].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[4].boolean;
+      }
       // The compile-time requirement predicate the service<T>() accessor asserts on.
       template <class T>
       static constexpr bool has_service_v =
@@ -252,7 +318,7 @@ namespace topnav_demo {
           static_assert(tessera::appfw::ProvidedService<T>,
                         "TESSERA_CG_SERVICE_NOT_INTERFACE: component `MenuItem` can only resolve a service interface (a type with `kServiceId`), not this type");
           static_assert(!tessera::appfw::ProvidedService<T> || has_service_v<T>,
-                        "TESSERA_CG_SERVICE_UNDECLARED: component `MenuItem` needs a `useService<T>()` declaration for this service type; declared: `tessera::appfw::OverlayService` (ui/MenuItem.tsx:71:7)");
+                        "TESSERA_CG_SERVICE_UNDECLARED: component `MenuItem` needs a `useService<T>()` declaration for this service type; declared: `tessera::appfw::OverlayService` (ui/MenuItem.tsx:95:7)");
       };
       // Declared and never defined: the discarded branch of service<T>() is only ever
       // instantiated after both static_asserts have already rejected the type.
@@ -274,7 +340,7 @@ namespace topnav_demo {
       [[nodiscard]] static std::span<const tessera::appfw::RequiredService>
       required_services() noexcept {
           static constexpr tessera::appfw::RequiredService kRequired[] = {
-              {tessera::appfw::OverlayService::kServiceId, "tessera::appfw::OverlayService", "MenuItem", "ui/MenuItem.tsx:71:7"},
+              {tessera::appfw::OverlayService::kServiceId, "tessera::appfw::OverlayService", "MenuItem", "ui/MenuItem.tsx:95:7"},
           };
           return kRequired;
       }
@@ -338,62 +404,72 @@ namespace topnav_demo {
         live = nullptr;
       }
       // text binding of node::2 reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_text_2 = tessera::ui::DirtyMask<8>::of({2, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_text_2 = tessera::ui::DirtyMask<9>::of({2, 8});
       // text binding of node::3 reads: prop::shortcut.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_text_3 = tessera::ui::DirtyMask<8>::of({4, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_text_3 = tessera::ui::DirtyMask<9>::of({4, 8});
       // text binding of node::4 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_text_4 = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_text_4 = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::1 `aria-disabled` reads: prop::disabled.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_disabled = tessera::ui::DirtyMask<8>::of({1, 7});
-      // meta binding of node::1 `aria-expanded` reads: state::subOpen.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_expanded = tessera::ui::DirtyMask<8>::of({6, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_disabled = tessera::ui::DirtyMask<9>::of({1, 8});
+      // meta binding of node::1 `aria-expanded` reads: state::hoverOpen state::subOpen.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_expanded = tessera::ui::DirtyMask<9>::of({6, 7, 8});
       // meta binding of node::1 `aria-haspopup` reads: prop::submenu.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_haspopup = tessera::ui::DirtyMask<8>::of({5, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_haspopup = tessera::ui::DirtyMask<9>::of({5, 8});
       // meta binding of node::1 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<8>::of({2, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<9>::of({2, 8});
       // meta binding of node::1 `className` reads: prop::disabled.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_className = tessera::ui::DirtyMask<8>::of({1, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_className = tessera::ui::DirtyMask<9>::of({1, 8});
       // meta binding of node::1 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_role = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_role = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::2 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_2_className = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_2_className = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::3 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_3_className = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_3_className = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::4 `aria-hidden` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_4_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_4_aria_hidden = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::4 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_4_className = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_4_className = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::5 `id` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_5_id = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_5_id = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::6 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_aria_label = tessera::ui::DirtyMask<8>::of({2, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_6_aria_label = tessera::ui::DirtyMask<9>::of({2, 8});
       // meta binding of node::6 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_className = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_6_className = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::6 `focusGroup` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_focusGroup = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_6_focusGroup = tessera::ui::DirtyMask<9>::of({8});
       // meta binding of node::6 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_role = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_6_role = tessera::ui::DirtyMask<9>::of({8});
       // cond binding of node::3 reads: prop::shortcut.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_cond_3 = tessera::ui::DirtyMask<8>::of({4, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_cond_3 = tessera::ui::DirtyMask<9>::of({4, 8});
       // cond binding of node::4 reads: prop::submenu.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_cond_4 = tessera::ui::DirtyMask<8>::of({5, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_cond_4 = tessera::ui::DirtyMask<9>::of({5, 8});
       template <class Self>
       struct Thunks {
         static void event_adapter_1_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<MenuItemBase<Self>*>(context);
-          component->stop_propagation_requested_ = false; component->handler_1(tessera::ui::click_event(event)); if (component->stop_propagation_requested_) { component->stop_propagation_requested_ = false; event.stop_propagation(); }
+          component->stop_propagation_requested_ = false; component->handler_2(tessera::ui::click_event(event)); if (component->stop_propagation_requested_) { component->stop_propagation_requested_ = false; event.stop_propagation(); }
         }
         static void event_adapter_1_onKeyDown(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<MenuItemBase<Self>*>(context);
-          component->handler_2(tessera::ui::key_event_info(event));
+          component->handler_3(tessera::ui::key_event_info(event));
         }
         static void event_adapter_6_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<MenuItemBase<Self>*>(context);
-          component->handler_4(event);
+          component->handler_5(event);
         }
         static void event_adapter_6_onKeyDown(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<MenuItemBase<Self>*>(context);
-          component->handler_5(tessera::ui::key_event_info(event));
+          component->handler_6(tessera::ui::key_event_info(event));
+        }
+        static std::uint64_t dep_hash_0(const MenuItemBase<Self>& component) {
+          std::uint64_t hash = tessera::ui::kEffectHashSeed;
+          hash = tessera::ui::effect_hash(hash, component.prop_submenu_);
+          hash = tessera::ui::effect_hash(hash, component.prop_disabled_);
+          hash = tessera::ui::effect_hash(hash, component.beh_aim_hovered());
+          hash = tessera::ui::effect_hash(hash, component.beh_aim_blocked());
+          hash = tessera::ui::effect_hash(hash, component.beh_aim_leaving());
+          hash = tessera::ui::effect_hash(hash, component.beh_aim_idle());
+          return hash;
         }
       };
     }
@@ -405,7 +481,7 @@ namespace topnav_demo {
     template <class Self>
     inline void MenuItemBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace MenuItem_detail;
-      // node::1 events={onClick:handler::1,onKeyDown:handler::2}
+      // node::1 events={onClick:handler::2,onKeyDown:handler::3}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(661103134472306302ull + node_id_base_));
       node_1->set_element_kind("View");
       meta_1_class_node_ = node_1.get();
@@ -444,7 +520,7 @@ namespace topnav_demo {
       this->text_node_4_ = node_4.get();
       this->branch_4_owned_ = std::move(node_4);
       // node::5 (an Overlay owns its content; the host mounts it while open)
-      // node::6 events={onClick:handler::4,onKeyDown:handler::5}
+      // node::6 events={onClick:handler::5,onKeyDown:handler::6}
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11840705963591140076ull + node_id_base_));
       node_6->set_element_kind("View");
       meta_6_aria_aria_label_node_ = node_6.get();
@@ -453,6 +529,7 @@ namespace topnav_demo {
       node_6->set_role(tessera::ui::AriaRole::Menu);
       node_6->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_6_onClick, this);
       node_6->bind_event(tessera::ui::EventType::KeyDown, &Thunks<Self>::event_adapter_6_onKeyDown, this);
+      this->ref_panelRef_ = node_6.get();
       node_6->set_typeahead(true);
       node_6->set_focus_group(tessera::ui::Node::FocusGroup::Vertical);
       // node::7 (the caller's slot content attaches here)
@@ -553,7 +630,7 @@ namespace topnav_demo {
       if (dirty_.intersects(kDirty_meta_1_aria_expanded)) {
         TESSERA_BINDING_RAN(this, "meta:1:aria-expanded");
         std::uint64_t meta_1_aria_aria_expanded_hash = tessera::ui::kEffectHashSeed;
-        if (state_subOpen_) {
+        if (state_subOpen_ || state_hoverOpen_) {
           meta_1_aria_aria_expanded_hash = tessera::ui::effect_hash(meta_1_aria_aria_expanded_hash, std::string_view("true"));
         } else {
           meta_1_aria_aria_expanded_hash = tessera::ui::effect_hash(meta_1_aria_aria_expanded_hash, std::string_view("false"));
@@ -562,7 +639,7 @@ namespace topnav_demo {
             meta_1_aria_aria_expanded_hash_ = meta_1_aria_aria_expanded_hash;
             meta_1_aria_aria_expanded_set_ = true;
             std::string next_meta_1_aria_aria_expanded;
-            if (state_subOpen_) {
+            if (state_subOpen_ || state_hoverOpen_) {
               next_meta_1_aria_aria_expanded += format_value("true");
             } else {
               next_meta_1_aria_aria_expanded += format_value("false");
@@ -669,7 +746,7 @@ namespace topnav_demo {
       // node::5 (<Overlay>): `open` is the only input that opens or closes it.
       if (this->overlay_5_binding_) {
         this->overlay_5_binding_->set_anchor(this->ref_itemRef_ != nullptr ? this->ref_itemRef_->id() : 0);
-        this->overlay_5_binding_->update(static_cast<bool>(((state_subOpen_ && prop_submenu_) && (!prop_disabled_))));
+        this->overlay_5_binding_->update(static_cast<bool>(((prop_submenu_ && (!prop_disabled_)) && (state_subOpen_ || state_hoverOpen_))));
       }
       dirty_.clear(consumed_dirty);
     }
@@ -728,6 +805,7 @@ namespace topnav_demo {
     template <class Self>
     inline void MenuItemBase<Self>::mount() {
       using namespace MenuItem_detail;
+      update_effects();
       // node::5 (<Overlay>): the binding needs the window's OverlayHost.
       if (auto* overlay_service = std::get<tessera::appfw::OverlayService*>(services_); overlay_service != nullptr) {
         tessera::ui::OverlaySpec base;
@@ -755,13 +833,31 @@ namespace topnav_demo {
           }
         });
         this->overlay_5_binding_->set_on_dismiss([this](tessera::ui::OverlayDismissReason) {
-          this->handler_3(tessera::ui::Event{});
+          this->handler_4(tessera::ui::Event{});
         });
       }
     }
     template <class Self>
     inline void MenuItemBase<Self>::update_effects() {
       using namespace MenuItem_detail;
+      // effect::inline1 (handler::1)
+      if (tessera::ui::effect_needs_run(effect_inline1_state_, Thunks<Self>::dep_hash_0(*this))) {
+        handler_1(tessera::ui::Event{});
+      }
+      apply_state();
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::update() {
+      using namespace MenuItem_detail;
+      mark_all_dirty();
+      flush_update();
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::flush_update() {
+      using namespace MenuItem_detail;
+      update_behavior_options();
+      update_effects();
+      apply_state();
     }
     template <class Self>
     inline void MenuItemBase<Self>::unmount() {
@@ -775,18 +871,7 @@ namespace topnav_demo {
         }
         this->overlay_5_binding_.reset();
       }
-    }
-    template <class Self>
-    inline void MenuItemBase<Self>::update() {
-      using namespace MenuItem_detail;
-      mark_all_dirty();
-      flush_update();
-    }
-    template <class Self>
-    inline void MenuItemBase<Self>::flush_update() {
-      using namespace MenuItem_detail;
-      update_effects();
-      apply_state();
+      tessera::ui::effect_mark_cleaned(effect_inline1_state_);
     }
     template <class Self>
     inline void MenuItemBase<Self>::note_dirty(std::size_t bit) {
@@ -828,14 +913,107 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
+    inline void MenuItemBase<Self>::set_hoverOpen(bool value) {
+      using namespace MenuItem_detail;
+      if (state_hoverOpen_ == value) {
+        return;
+      }
+      state_hoverOpen_ = std::move(value);
+      dirty_.set(kBit_state_hoverOpen_);
+      schedule_update();
+    }
+    template <class Self>
     inline tessera::ui::StateSnapshot MenuItemBase<Self>::snapshot_state() const {
       using namespace MenuItem_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::subOpen", state_subOpen_));
+      snapshot.push_back(tessera::ui::state_cell("state::hoverOpen", state_hoverOpen_));
       return snapshot;
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_1(const tessera::ui::ClickEvent& e) {
+    inline void MenuItemBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+      using namespace MenuItem_detail;
+      const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
+      const std::array<tessera::ui::Node*, 2> targets_beh_aim_{ref_itemRef_, ref_panelRef_};
+      args_beh_aim_.clear();
+      args_beh_aim_.push_back(tessera::ui::behavior::make_arg(((prop_submenu_ && (!prop_disabled_)) && (state_subOpen_ || state_hoverOpen_))));
+      args_beh_aim_.push_back(tessera::ui::behavior::make_arg(150));
+      this->beh_aim_.attach(&tessera::ui::behavior::create_menu_aim, tessera::ui::behavior::Targets{targets_beh_aim_}, services, tessera::ui::behavior::ArgsView{args_beh_aim_});
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::refresh_behaviors() {
+      using namespace MenuItem_detail;
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_hovered());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_aiming());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_leaving());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_idle());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_blocked());
+      if (this->beh_aim_.attached()) {
+        this->beh_aim_.refresh(tessera::ui::behavior::ArgsView{args_beh_aim_});
+      }
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_hovered());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_aiming());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_leaving());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_idle());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_blocked());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
+      }
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::detach_behaviors() {
+      using namespace MenuItem_detail;
+      this->beh_aim_.detach();
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::tick_behaviors(double now_s) {
+      using namespace MenuItem_detail;
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_hovered());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_aiming());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_leaving());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_idle());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_blocked());
+      this->beh_aim_.tick(now_s);
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_hovered());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_aiming());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_leaving());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_idle());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_aim_blocked());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
+      }
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::update_behavior_options() {
+      using namespace MenuItem_detail;
+      args_beh_aim_.clear();
+      args_beh_aim_.push_back(tessera::ui::behavior::make_arg(((prop_submenu_ && (!prop_disabled_)) && (state_subOpen_ || state_hoverOpen_))));
+      args_beh_aim_.push_back(tessera::ui::behavior::make_arg(150));
+      this->beh_aim_.update(tessera::ui::behavior::ArgsView{args_beh_aim_});
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::handler_1(const tessera::ui::Event& event) {
+      using namespace MenuItem_detail;
+      (void)event;
+      if ((((prop_submenu_ && (!prop_disabled_)) && beh_aim_hovered()) && (!beh_aim_blocked()))) {
+      state_hoverOpen_ = true;
+      dirty_.set(kBit_state_hoverOpen_);
+      }
+      if ((beh_aim_leaving() || beh_aim_idle())) {
+      state_hoverOpen_ = false;
+      dirty_.set(kBit_state_hoverOpen_);
+      }
+      update_behavior_options();
+      schedule_update();
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::handler_2(const tessera::ui::ClickEvent& e) {
       using namespace MenuItem_detail;
       (void)e;
       if ((prop_disabled_ || prop_submenu_)) {
@@ -845,29 +1023,33 @@ namespace topnav_demo {
       state_subOpen_ = (!state_subOpen_);
       dirty_.set(kBit_state_subOpen_);
       }
+      if (((!prop_disabled_) && prop_submenu_)) {
+      state_hoverOpen_ = false;
+      dirty_.set(kBit_state_hoverOpen_);
+      }
       if ((((!prop_disabled_) && (!prop_submenu_)) && prop_onSelect_)) {
       if (prop_onSelect_) {
       prop_onSelect_();
       }
       }
+      update_behavior_options();
+      update_effects();
       schedule_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_2(const tessera::ui::KeyEventInfo& e) {
+    inline void MenuItemBase<Self>::handler_3(const tessera::ui::KeyEventInfo& e) {
       using namespace MenuItem_detail;
       (void)e;
       if ((((tessera::ui::key_is(e, "ArrowRight")) && (!prop_disabled_)) && prop_submenu_)) {
       state_subOpen_ = true;
       dirty_.set(kBit_state_subOpen_);
       }
-      schedule_update();
-    }
-    template <class Self>
-    inline void MenuItemBase<Self>::handler_3(const tessera::ui::Event& event) {
-      using namespace MenuItem_detail;
-      (void)event;
-      state_subOpen_ = false;
-      dirty_.set(kBit_state_subOpen_);
+      if ((((tessera::ui::key_is(e, "ArrowRight")) && (!prop_disabled_)) && prop_submenu_)) {
+      state_hoverOpen_ = false;
+      dirty_.set(kBit_state_hoverOpen_);
+      }
+      update_behavior_options();
+      update_effects();
       schedule_update();
     }
     template <class Self>
@@ -876,16 +1058,36 @@ namespace topnav_demo {
       (void)event;
       state_subOpen_ = false;
       dirty_.set(kBit_state_subOpen_);
+      state_hoverOpen_ = false;
+      dirty_.set(kBit_state_hoverOpen_);
+      update_behavior_options();
+      update_effects();
       schedule_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_5(const tessera::ui::KeyEventInfo& e) {
+    inline void MenuItemBase<Self>::handler_5(const tessera::ui::Event& event) {
+      using namespace MenuItem_detail;
+      (void)event;
+      state_subOpen_ = false;
+      dirty_.set(kBit_state_subOpen_);
+      state_hoverOpen_ = false;
+      dirty_.set(kBit_state_hoverOpen_);
+      update_behavior_options();
+      update_effects();
+      schedule_update();
+    }
+    template <class Self>
+    inline void MenuItemBase<Self>::handler_6(const tessera::ui::KeyEventInfo& e) {
       using namespace MenuItem_detail;
       (void)e;
       if ((((tessera::ui::key_is(e, "Enter")) || (tessera::ui::key_is(e, " "))) || (tessera::ui::key_is(e, "ArrowLeft")))) {
       state_subOpen_ = false;
       dirty_.set(kBit_state_subOpen_);
+      state_hoverOpen_ = false;
+      dirty_.set(kBit_state_hoverOpen_);
       }
+      update_behavior_options();
+      update_effects();
       schedule_update();
     }
   }
