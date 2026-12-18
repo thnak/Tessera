@@ -236,8 +236,9 @@ controller recovers on a later tick, and rendering resumes with validation on.
 
 ## 10. Deferred/open
 
-- Render thread vs UI-thread recording and submission: measured and reported by the spike of
-  issue #1855; no decision yet. Frame-graph design (#1854) must not preclude either answer.
+- Render thread vs UI-thread recording and submission: measured in the spike report
+  [`render-thread.md`](render-thread.md) (issue #1855); no decision yet. Frame-graph design (#1854)
+  must not preclude either answer.
 - Cross-queue synchronization and async compute.
 - General render graph/culling/reordering.
 - Timeline-semaphore sharing across devices.

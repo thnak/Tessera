@@ -246,7 +246,11 @@ budget still gates the reference scene, which does not interleave textures.
 recorded paint is 75 ms in the #241 measurement (43-46 ms for a full paint on the same machine in the
 #474/#487 runs), about eleven to nineteen times the 4 ms trigger and 2.6-4.5x the 60 Hz frame budget
 (16.7 ms), so the trigger is currently exceeded; issue #241 records the measurement and the V1
-design is unchanged pending that discussion. The paint number is draw-list building only: glyph
+design is unchanged pending that discussion. The #1855 spike report
+([`gpu/render-thread.md`](gpu/render-thread.md)) measured the UI-thread prompt-to-present split for
+`samples/notes`, the closest 4K upload path for 100 MP frames and Stage Tier 0, and recommends
+keeping UI-thread recording for ordinary 2D UI pending hardware-GPU/100 MP measurements; note that a
+render thread would move record/submit, not the paint-pass draw-list build measured here. The paint number is draw-list building only: glyph
 rasterization is excluded because the benchmark runs without a font, and a full paint still paints
 all 12 000 nodes because the paint-pass cull only applies to a damaged plan. "First style + layout"
 includes the

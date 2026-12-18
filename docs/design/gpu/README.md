@@ -22,6 +22,7 @@ or asset decoding. Those have their own docs.
 |---|---|
 | [`rhi.md`](rhi.md) | Device/resource/command contract, lifetime, errors |
 | [`frames.md`](frames.md) | Frame lifecycle, in-flight frames, barriers, uploads, resize |
+| [`render-thread.md`](render-thread.md) | Render-thread vs UI-thread recording spike: current single-thread recording, measured splits, ADR-021/determinism cost, recommendation (#1855) |
 | [`resources.md`](resources.md) | Buffers/textures/targets/samplers/memory |
 | [`pipelines.md`](pipelines.md) | Pipeline cache, descriptors, vertex layout, shaders |
 | [`box-shadow-clipping.md`](box-shadow-clipping.md) | An outer `box-shadow` is painted only outside the rounded border box: the vertex carve, the strip fallback, corner triangles, tests (#461) |

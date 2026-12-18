@@ -21,7 +21,7 @@ branches on a duration; the brackets only write fields.
 | `FrameDiagnosticsSample::layout_ms` | same | the layout pass → `finish_frame` return (includes the damage derivation) |
 | `FrameRender::damage_ms` | `FramePipeline::finish_frame` | the whole damage stage inside `finish_frame` |
 | `FrameRender::paint_ms` → sample `paint_ms` | `FramePipeline::paint_frame` overloads; `AppHost::paint_scene` | context build + one paint pass |
-| `FrameDiagnosticsSample::record_ms` | `WindowHost::Impl::render_and_present` → `AppHost::observe_render_stages` | command-list creation through the last recorded command on the UI thread |
+| `FrameDiagnosticsSample::record_ms` | `WindowHost::Impl::render_and_present` → `AppHost::observe_render_stages` | command-list creation and command recording outside the host paint pass on the UI thread (disjoint from `paint_ms`) |
 | `FrameDiagnosticsSample::submit_ms` | same | the `submit_async()` call on the UI thread |
 | `FrameDiagnosticsSample::frame_ms` | `AppHost::Impl::record_frame_diagnostics` | `style_ms + layout_ms + paint_ms + record_ms + submit_ms` |
 
@@ -113,7 +113,7 @@ With `TESSERA_ENABLE_TRACING=ON`, the same production stages emit scoped CPU zon
 | `layout` | same, around `run_layout_pass` | nested inside the frame zone |
 | `paint` | `FramePipeline::paint_frame`, `AppHost::paint_scene` | context build + paint |
 | `upload` | `WindowHost::Impl::render_and_present` | outer zone: command recording through submit |
-| `record` | same, nested in `upload` | command-list creation through the last recorded command (issue #1855) |
+| `record` | same, nested in `upload` | command recording outside the paint pass, split around the `paint` zone when a frame paints (issue #1855) |
 | `submit` | same, nested in `upload` | the `submit_async()` call (issue #1855) |
 | `present` | same, around `swapchain->present` | CPU wait of the present call |
 | `service.start` / `service.stop` | `ServiceRunner` bridge coroutine | spans the service task |
