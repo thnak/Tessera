@@ -134,15 +134,15 @@ def format_table(summaries: list[dict], args) -> str:
         f"target={args.frame_target}",
         "",
         "| scene | presented | gpu p50 | cpu p50 | style | layout | paint | record | submit "
-        "| record+submit % |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| stages total | record+submit % |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summaries:
         lines.append(
             f"| {row['scene']} | {row['presented']}/{row['frames']} "
             f"| {row['gpu_p50']:.3f} | {row['cpu_p50']:.3f} "
             f"| {row['style_p50']:.3f} | {row['layout_p50']:.3f} | {row['paint_p50']:.3f} "
-            f"| {row['record_p50']:.3f} | {row['submit_p50']:.3f} "
+            f"| {row['record_p50']:.3f} | {row['submit_p50']:.3f} | {row['total_p50']:.3f} "
             f"| {row['record_submit_pct']:.1f}% |"
         )
     lines.append("")

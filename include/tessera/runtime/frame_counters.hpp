@@ -72,13 +72,13 @@ struct FrameDiagnosticsSample {
     // Production stage durations of this frame in milliseconds (Phase 1, perf-diagnostics-wiring):
     // the cascade/style-sync half (`style_ms`), the host layout-gate pass including the settle
     // rounds it drives (`layout_ms`), and this frame's paint pass (`paint_ms`); the window driver
-    // adds the UI-thread record and submit stages (`record_ms`: command-list creation through the
-    // last recorded command, `submit_ms`: the asynchronous submit call, issue #1855). `frame_ms`
-    // is their CPU total. All are 0 when no clock was installed or a ManualClock never advanced,
-    // so a deterministic run reads a written 0, never a wall time. `damage_ms` lives on
-    // `FrameRender`, not here: damage is bracketed inside `finish_frame`, and the host folds it
-    // into the recorded sample only as part of its own style/layout bracket. Observational only:
-    // nothing branches on a duration.
+    // adds the UI-thread record and submit stages (`record_ms`: command-list creation and command
+    // recording outside the host paint pass, `submit_ms`: the asynchronous submit call, issue
+    // #1855). `frame_ms` is their CPU total. All are 0 when no clock was installed or a
+    // ManualClock never advanced, so a deterministic run reads a written 0, never a wall time.
+    // `damage_ms` lives on `FrameRender`, not here: damage is bracketed inside `finish_frame`, and
+    // the host folds it into the recorded sample only as part of its own style/layout bracket.
+    // Observational only: nothing branches on a duration.
     double style_ms = 0.0;
     double layout_ms = 0.0;
     double paint_ms = 0.0;

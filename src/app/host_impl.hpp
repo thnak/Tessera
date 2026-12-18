@@ -419,8 +419,9 @@ struct AppHost::Impl {
     double last_paint_ms = 0.0;
     // Render-driver stages stamped by `observe_render_stages()` (issue #1855) for the frame
     // `end_frame()` records; begin_frame and the record reset them so an unpainted or skipped frame
-    // reports 0. Record includes command-list creation through the last recorded command; submit
-    // is the asynchronous RHI submit call on the UI thread.
+    // reports 0. Record covers command-list creation and command recording outside the host paint
+    // pass (paint is timed separately as `last_paint_ms`); submit is the asynchronous RHI submit
+    // call on the UI thread.
     double last_record_ms = 0.0;
     double last_submit_ms = 0.0;
     // The opt-in allocation hook (Phase 1): a cumulative count a counting-operator-new binary

@@ -223,11 +223,15 @@ int main(int argc, char** argv) {
     if (draw_cache_mb >= 0) {
         options.runtime.draw_list_cache_budget_mb = static_cast<std::uint32_t>(draw_cache_mb);
     }
-    if (frame_target == "hybrid") {
+    if (frame_target == "off") {
+        // The runtime default is Hybrid (ADR-083), so `off` must be selected explicitly or the
+        // bench's mode label would misreport the frame target it measured (#1855).
+        options.runtime.frame_target = tessera::FrameTargetMode::Off;
+    } else if (frame_target == "hybrid") {
         options.runtime.frame_target = tessera::FrameTargetMode::Hybrid;
     } else if (frame_target == "always") {
         options.runtime.frame_target = tessera::FrameTargetMode::Always;
-    } else if (frame_target != "off") {
+    } else {
         std::cerr << "notes: --frame-target takes off, hybrid or always\n";
         return 2;
     }

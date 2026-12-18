@@ -191,12 +191,16 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     const bool offscreen = paint->offscreen;
     diagnostics::TraceSpan upload_trace(options.trace, "upload", diagnostics::TraceCategory::Rhi,
                                         stats.frames + 1, 0);
-    // UI-thread record stage (issue #1855): command-list creation through the last recorded
-    // command. The trace span and the millisecond timer read the same steady clock as the frame
+    // UI-thread record stage (issue #1855): command-list creation and command recording outside
+    // the paint pass (the host's paint_scene time is the separate paint stage, so the split is
+    // disjoint). The trace spans and the millisecond timer read the same steady clock as the frame
     // observation below, so the measured split matches the driver's CPU frame time.
     const double record_start_s = hal::steady_now_seconds();
-    diagnostics::TraceSpan record_trace(options.trace, "record", diagnostics::TraceCategory::Rhi,
-                                        stats.frames + 1, 0);
+    double record_mark_s = record_start_s;
+    double record_accum_ms = 0.0;
+    diagnostics::TraceSpan record_pre(options.trace, "record", diagnostics::TraceCategory::Rhi,
+                                      stats.frames + 1, 0);
+    std::optional<diagnostics::TraceSpan> record_post;
     auto commands = device->create_command_list();
     // Arm the GPU timestamp pair before the first command is recorded. A false return (the probe
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
@@ -270,8 +274,16 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
                 context.canvas = clear_color;
             }
         }
+        // Exclude the host's paint pass from the record bracket: paint_scene emits the draw-list
+        // ops into the sink and is already timed as `paint_ms` by AppHost::paint_scene.
+        const double paint_start_s = hal::steady_now_seconds();
+        record_accum_ms += (paint_start_s - record_mark_s) * 1000.0;
+        record_pre.end();
         const ui::paint::PaintStats painted =
             partial ? host->paint_scene(*clipped, context) : host->paint_scene(*sink(), context);
+        record_mark_s = hal::steady_now_seconds();
+        record_post.emplace(options.trace, "record", diagnostics::TraceCategory::Rhi,
+                            stats.frames + 1, 0);
         stats.painted_nodes = static_cast<std::uint32_t>(painted.nodes);
         stats.culled_subtrees = static_cast<std::uint32_t>(painted.culled_subtrees);
         // The last SVG acquire of this frame has happened: submit the queued GPU rasters now, so
@@ -320,9 +332,13 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     if (paint->scaled) {
         ++stats.scaled_frames;
     }
-    record_trace.end();
+    record_pre.end();
+    if (record_post) {
+        record_post->end();
+    }
     const double submit_start_s = hal::steady_now_seconds();
-    const double record_ms = (submit_start_s - record_start_s) * 1000.0;
+    record_accum_ms += (submit_start_s - record_mark_s) * 1000.0;
+    const double record_ms = record_accum_ms;
     double submit_ms = 0.0;
     {
         diagnostics::TraceSpan submit_trace(options.trace, "submit",
