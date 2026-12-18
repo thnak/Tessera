@@ -246,7 +246,8 @@ different states; the model has both.
   (preview in a collapsed side group), `preview-focus` (Canvas maximized beside a narrow editor),
   `side-by-side` (Editor | Canvas, panel area open). `view.layoutPreset` applies one through
   `applyPreset`, which goes through reconcile like a stored layout; the previous layout is kept for one
-  undo step ("Undo layout change" in the notification). Saving user presets is deferred to W8.
+  undo step ("Undo layout change" in the notification). Named user presets (at most 12, per viewer, under
+  `tessera.studio.layout.presets`) landed in W8; see [studio-workbench-v1.md](studio-workbench-v1.md) section 2.6.
 - **Zen mode** (`Ctrl+K Z`) sets `shell.zen`: it hides menu bar, toolbar, activity bar, side bar,
   panel area and status bar without modifying `collapsed`; `Esc Esc` or the command exits. Zen is
   transient (`serializeLayout`, `exportLayout` and `loadLayout` clear it), so a reload never starts in

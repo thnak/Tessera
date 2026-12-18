@@ -508,7 +508,7 @@ VS = Visual Studio. "Chord" = VS Code default unless noted.
 | Keybindings JSON | `keybindings.json`, conflict display, chords | done (W8): overrides document, recorder, conflict rows, import/export (section 2.6) | done (W8) |
 | Settings UI | `Ctrl+,` search + JSON | done (W8): `Ctrl+,` dialog with Keyboard shortcuts, Layout and Appearance tabs; no search box over settings | done (W8) |
 | Zen mode | `Ctrl+K Z`, hides chrome, `Esc Esc` | done (transient, never stored; gate in `workbench_commands_dock.mjs`) | done (W7) |
-| Layout presets | VS: Window > Apply Window Layout, Save; VS Code: layout picker, customize layout | done: four presets, one Undo step | done (W7) |
+| Layout presets | VS: Window > Apply Window Layout, Save; VS Code: layout picker, customize layout | done: four presets, one Undo step; named saved layouts and layout JSON import/export in Settings (W8) | done (W7, W8) |
 | Toggle side bar / panel | `Ctrl+B`, `Ctrl+J` | `view.toggleSideBar` (`Ctrl+B`) and `view.togglePanelArea` (`Ctrl+J`), gated in `workbench_commands_dock.mjs` | done (W5b, #561) |
 | Focus cycling | `F6`, `Ctrl+1..3` groups | `F6` / `Shift+F6` ring over every region | done (W7; `Ctrl+1` not capturable, use `F6`) |
 | Panel keyboard move | VS Code: command "Move View/Panel To..." | `Alt+Shift+Arrow`, tab menu Move Left/Right/Top/Bottom/Into Group, live message | done (W7) |

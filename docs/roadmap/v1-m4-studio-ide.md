@@ -22,7 +22,13 @@ command palette / quick open / context menus, notifications, and the flexlayout 
 - [ ] #563: W6: rewrite `scripts/ci/preview_browser_layout.mjs` for the dock.
 - [ ] #564: W7: keyboard model (F6 region cycle, move-panel commands, separator resize, zen mode,
       layout presets, a11y audit).
-- [ ] #565: W8: keybindings JSON and settings UI (Ctrl+,), layout and override import/export.
+- [x] #565: W8: keybindings JSON and settings UI (Ctrl+,), layout and override import/export.
+      Landed in #1022: `designer/web/src/workbench/keybindings.js`, `workbench/layout-io.ts`,
+      `regions/SettingsDialog.tsx`, `regions/KeybindingsPane.tsx`, `regions/JsonTransfer.tsx`,
+      `page-settings.ts`; gated by `preview_workbench_keybindings.mjs`, `workbench_layout.mjs`,
+      `preview_studio_smoke.mjs`, and developer-run `preview_browser_settings.mjs`; docs
+      `studio-workbench-v1.md` section 2.6, `studio-workbench-core.md` section 5b,
+      `guides/studio-keyboard.md`.
 - [ ] #566: W9: MCP projection of the command registry (`commands-tools.json` generator).
 - [ ] #516: dockable preview panes (Scene, Diagnostics, Canvas) in VS Code style.
 - [ ] #589: studio: sash snap, double-click reset and collapse below `minSize` (layout spec §4.4) —

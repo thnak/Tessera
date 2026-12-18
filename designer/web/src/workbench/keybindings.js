@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// User keybinding overrides (`studio-workbench-v1.md` section 2.3, slice W8 #565): the document that is stored,
+// User keybinding overrides (`studio-workbench-v1.md` section 2.6, built on section 2.3, slice W8 #565): the document that is stored,
 // exported and imported, its validation, the edits the settings UI makes to it, the conflict report, and the
 // table the keyboard-shortcuts pane lists.
 //
@@ -24,6 +24,30 @@ const NOT_A_KEY = new Set(["CONTROL", "SHIFT", "ALT", "ALTGRAPH", "META", "OS", 
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** The UTF-8 byte length of a string, so the 64 KiB import cap counts bytes and not UTF-16 code units. */
+function utf8Length(text) {
+  let bytes = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(index + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        index += 1;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
+
 /**
  * Checks a parsed or textual overrides document against the command records.
  *
@@ -37,7 +61,7 @@ const isObject = (value) => typeof value === "object" && value !== null && !Arra
 export function validateOverrides(input, commands) {
   let doc = input;
   if (typeof input === "string") {
-    if (input.length > MAX_KEYBINDINGS_BYTES) {
+    if (utf8Length(input) > MAX_KEYBINDINGS_BYTES) {
       return { ok: false, errors: [`the document is larger than ${MAX_KEYBINDINGS_BYTES} bytes`] };
     }
     try {
@@ -86,7 +110,11 @@ export function validateOverrides(input, commands) {
       errors.push(`${at}: command '${id}' was retired${typeof record.replacedBy === "string" ? `; use '${record.replacedBy}'` : ""}`);
       return;
     }
-    const problem = removal ? (parseChord(entry.key) === null ? `malformed chord '${entry.key}'` : null) : chordProblem(entry.key);
+    if (record.status !== "live") {
+      errors.push(`${at}: command '${id}' is reserved for a later slice`);
+      return;
+    }
+    const problem = chordProblem(entry.key);
     if (problem !== null) {
       errors.push(`${at}: ${problem}`);
       return;
@@ -241,7 +269,12 @@ export function saveOverrides(storage, overrides) {
   }
   try {
     if (overrides.length === 0) {
-      storage.removeItem?.(KEYBINDINGS_STORAGE_KEY);
+      if (typeof storage.removeItem === "function") {
+        storage.removeItem(KEYBINDINGS_STORAGE_KEY);
+      } else {
+        // A minimal StorageLike without removeItem still clears the overrides by storing an empty document.
+        storage.setItem(KEYBINDINGS_STORAGE_KEY, serializeOverrides([]));
+      }
     } else {
       storage.setItem(KEYBINDINGS_STORAGE_KEY, serializeOverrides(overrides));
     }

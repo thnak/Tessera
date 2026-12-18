@@ -160,7 +160,7 @@ the preview canvas -- and the page remains its host.
 
 | Region (`designer-studio-v1.md` section 3) | Component |
 |---|---|
-| studio chrome (title bar, menu bar, toolbar, device chip; issue #557) | `regions/WorkbenchChrome.tsx`, `regions/MenuBar.tsx`, driven by `page-workbench.ts` ([core](studio-workbench-core.md)); `regions/GalleryRegion.tsx` |
+| studio chrome (title bar, menu bar, toolbar, device chip; issue #557) | `regions/WorkbenchChrome.tsx`, `regions/MenuBar.tsx`, driven by `page-workbench.ts` ([core](studio-workbench-core.md)); `regions/GalleryRegion.tsx`; the settings dialog (W8 #565: `view.openSettings`, `Ctrl+,`) is `regions/SettingsDialog.tsx`, `regions/KeybindingsPane.tsx`, `regions/JsonTransfer.tsx`, driven by `page-settings.ts` over `workbench/keybindings.js` and `workbench/layout-io.ts`, storing overrides and saved layouts per viewer in `localStorage` |
 | the project tree (left column) | `regions/ProjectTree.tsx`, over `lib/project.ts` |
 | the code column (middle: tabs, editor) | `regions/CodeRegion.tsx` |
 | the preview column (right: the view switch, the three panes; the device picker is the Device menu) | `regions/PreviewColumn.tsx`, `regions/ViewPanes.tsx`, `regions/CanvasPane.tsx` |

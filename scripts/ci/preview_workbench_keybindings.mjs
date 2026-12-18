@@ -6,9 +6,9 @@
 //
 // Pure Node, no browser and no build: `designer/web/src/workbench/keybindings.js` is plain ES modules. It proves:
 //
-//  1. Validation: a good document, the array shorthand, and a clear refusal for each bad shape (unknown or
-//     retired command, malformed or browser-reserved chord, bad or unknown-key when, newer version, not JSON,
-//     oversize). A refusal is all-or-nothing.
+//  1. Validation: a good document, the array shorthand, and a clear refusal for each bad shape (unknown,
+//     reserved or retired command, malformed or browser-reserved chord, bad or unknown-key when, newer
+//     version, not JSON, oversize in UTF-8 bytes). A refusal is all-or-nothing.
 //  2. Merge: rebinding replaces the default chord (the old chord no longer fires, the new one does), clearing
 //     unbinds, resetting restores, and the bindings survive a serialize and validate round trip.
 //  3. Conflicts: the rows list the commands sharing a chord, and `collisionsFor` warns before a chord is taken.
@@ -83,14 +83,22 @@ await test('validate: each bad shape is refused with a sentence that names it', 
   assert.match(errorsOf([{ key: 'Mod+K', command: '-no.suchCommand' }]), /unknown command/);
   assert.match(errorsOf([{ key: 'Mod+Shift+', command: 'view.zenMode' }]), /malformed chord/);
   assert.match(errorsOf([{ key: 'Mod+T', command: 'view.zenMode' }]), /reserved by the browser/);
+  assert.match(errorsOf([{ key: 'Mod+T', command: '-view.toggleSideBar' }]), /reserved by the browser/, 'a removal is checked for reserved chords too');
   assert.match(errorsOf([{ key: 'Mod+K', command: 'view.zenMode', when: 'a &&' }]), /when 'a &&'/);
   assert.match(errorsOf([{ key: 'Mod+K', command: 'view.zenMode', when: 'nobody.publishes' }]), /unknown context key/);
   assert.match(errorsOf('['.padEnd(kb.MAX_KEYBINDINGS_BYTES + 1, ' ')), /larger than/);
+  const multibyte = 'é'.repeat(kb.MAX_KEYBINDINGS_BYTES / 2 + 1);
+  assert.ok(multibyte.length < kb.MAX_KEYBINDINGS_BYTES, 'the sample is under the cap in UTF-16 code units');
+  assert.match(errorsOf(multibyte), /larger than/, 'the 64 KiB cap counts UTF-8 bytes');
   const many = Array.from({ length: kb.MAX_OVERRIDES + 1 }, () => ({ key: 'Mod+K', command: 'view.zenMode' }));
   assert.match(errorsOf(many), /the limit is/);
 });
 
-await test('validate: a retired command is refused with its replacement; one bad entry refuses the whole document', () => {
+await test('validate: a reserved command is refused; a retired command names its replacement', () => {
+  const reserved = COMMANDS.find((record) => record.status === 'reserved');
+  assert.ok(reserved !== undefined, 'the command table has a reserved command');
+  assert.match(errorsOf([{ key: 'Mod+K', command: reserved.id }]), /reserved/);
+  assert.match(errorsOf([{ key: 'Mod+K', command: `-${reserved.id}` }]), /reserved/);
   const retired = COMMANDS.find((record) => record.status === 'removed');
   if (retired !== undefined) {
     assert.match(errorsOf([{ key: 'Mod+K', command: retired.id }]), /was retired/);
@@ -165,6 +173,12 @@ await test('storage: a rebind survives a reload (save, then a fresh registry loa
   assert.equal(resolveKey(registry, ev('L', { ctrlKey: true, shiftKey: true })).id, 'view.zenMode');
   kb.saveOverrides(storage, []);
   assert.equal(storage.getItem(kb.KEYBINDINGS_STORAGE_KEY), null, 'no overrides clears the key');
+  // A minimal StorageLike without removeItem still clears the overrides by storing an empty document.
+  const minimalMap = new Map();
+  const minimal = { getItem: (key) => minimalMap.get(key) ?? null, setItem: (key, value) => minimalMap.set(key, value) };
+  assert.equal(kb.saveOverrides(minimal, [{ key: 'Mod+Shift+L', command: 'view.zenMode' }]), true);
+  assert.equal(kb.saveOverrides(minimal, []), true);
+  assert.deepEqual(kb.loadOverrides(minimal, COMMANDS), { overrides: [], notice: null });
 });
 
 await test('storage: a throwing, missing or corrupt store falls back to the defaults and never throws', () => {
