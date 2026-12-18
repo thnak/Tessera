@@ -113,6 +113,11 @@ struct Options {
     // --list-outputs: after a successful run, write the generated files' paths (in `output_dir`,
     // sorted, one per line) to this file so a build rule can declare them as outputs (#1224).
     std::string list_outputs_path;
+    // --amalgamate: after a successful write, write one C++ translation unit that includes every
+    // generated and scaffolded `.cpp` of the module in `output_dir`. A build system that runs the
+    // compiler as a custom command then has one fixed source path to compile without knowing the
+    // import graph at configure time (issue #1846, tessera_add_app).
+    std::string amalgamate_path;
     // --remarks[=PASS]: also report what the optimize passes decided (ADR-097 section 4), as
     // `remark` records of the diagnostics document and lines on the console. `remarks_pass`
     // limits them to one pass; empty means all.
