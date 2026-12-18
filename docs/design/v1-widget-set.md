@@ -165,18 +165,26 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   `IconButton` is named by `label`, its glyph is decorative.
 - Roles: `tablist`/`tab`/`tabpanel`; `button`; `link` (Enter follows, Space does not); a Chip is a
   `checkbox` (Space toggles; `removable` adds a sibling `button` named `removeLabel` that calls
-  `onRemove`, #1077); a Banner and an EmptyState are a
-  `status` (an `alert` Banner variant needs a conditional `role` and a second Slot, which codegen
-  rejects today; left to a follow-up).
-- Runtime (the only engine change): `Tabs` is a `focusGroup="horizontal"`, so one Tab stop and the
-  arrows rove (skipping `aria-disabled` tabs); `InputRouter` now clicks the `tab` an arrow landed on
-  as it does a `radio` (automatic activation, Home/End only move), and Space and Enter click a focused
-  `tab` (`ClickSynthesizer`).
-- Gallery: the `widgets` page with goldens per theme and right-to-left
+  `onRemove`, #1077); a Banner's message is an `alert` with `aria-live="assertive"` for `warning`
+  and `danger` and a `status` (`polite`) for `info` and `success`, chosen by a conditional role and
+  `aria-live` expression; an EmptyState is a `status`. `role`, `aria-live` and `focusGroup` accept
+  runtime expressions applied as dynamic metadata (a condition cannot be two static branches over
+  one Children slot), and a Banner uses that rather than a second slot-free path.
+- Runtime: `Tabs` is a `focusGroup` of its `orientation` axis (`horizontal` by default; `vertical`
+  adds `aria-orientation="vertical"` and stacks the strip through `ttabs-vertical`), so one Tab stop
+  and the arrows of the axis rove (skipping `aria-disabled` tabs); `InputRouter` now clicks the
+  `tab` an arrow landed on as it does a `radio` (automatic activation, Home/End only move), and
+  Space and Enter click a focused `tab` (`ClickSynthesizer`). `focusGroup` joins `role`/`aria-*` as
+  dynamic metadata in generated C++ and the preview, with an unknown expression value acting as
+  `"both"`.
+- Gallery: the `widgets` page (horizontal and vertical Tabs, warning/danger/success Banners and the
+  removable Chip) with goldens per theme and right-to-left
   (`tests/golden/gallery/widgets_*.png`) and `gallery_widgets_runtime`, a headless test through the
   real `InputRouter`.
-- Not done: a Banner action slot beyond Dismiss, vertical Tabs, parity twins
-  (`tools/parity`) for these pages.
+- Parity twin (#1035): `tools/parity/widgets.html` against `gallery --page widgets`
+  (`parity_gate.py --page widgets --width 640 --height 760`), plain CSS like `controls` and
+  `foundations`.
+- Not done: a Banner action slot beyond the Dismiss button.
 
 ## 8. TextField, TextAreaField, List and ListItem (#240, #1083)
 

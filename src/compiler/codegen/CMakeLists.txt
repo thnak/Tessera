@@ -132,6 +132,8 @@ add_library(tessera_codegen STATIC
     src/emit_window.cpp
     src/interpolation.cpp
     src/interpolation_format.cpp
+    src/emit_metadata.cpp
+    src/emit_focus_group.cpp
     src/value_ops.cpp
     src/value_expr_type.cpp
     src/text_type_declared.cpp)

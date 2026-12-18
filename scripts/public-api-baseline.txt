@@ -8981,6 +8981,7 @@ prop packages/tessera-ui/TableRow.tsx TableRow.striped
 component packages/tessera-ui/Tabs.tsx Tabs
 prop packages/tessera-ui/Tabs.tsx Tabs.children
 prop packages/tessera-ui/Tabs.tsx Tabs.label
+prop packages/tessera-ui/Tabs.tsx Tabs.orientation
 
 component packages/tessera-ui/TextAreaField.tsx TextAreaField
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.defaultValue

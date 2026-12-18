@@ -77,9 +77,9 @@ Evidence gap: no test yet; the integrator registers the headless expectations in
 
 ## 9. Current state
 
-Implemented, pending verification (not yet built or run). Vertical orientation and overflow menu are not provided (`focusGroup` is a literal prop).
+Implemented, pending verification (not yet built or run). Vertical orientation and overflow menu are not provided (the component keeps its horizontal focus group; `focusGroup` accepts an expression since #1077).
 
 ## 10. Decisions and open questions
 
-- DEC1: horizontal only, because `focusGroup` must be a literal.
+- DEC1: horizontal only; the component keeps a literal horizontal `focusGroup`.
 - DEC2: own `ToolbarSeparator` instead of the Divider component, to control margins in a dense row.

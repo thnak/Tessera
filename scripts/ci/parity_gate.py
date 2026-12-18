@@ -69,6 +69,8 @@ PAGES = {
     "controls": {"module_css": False},
     # Plain CSS; the golden size is 520x420, so pass `--width 520 --height 420` (#240).
     "foundations": {"module_css": False},
+    # Plain CSS; the golden size is 640x760, so pass `--width 640 --height 760` (#240, #1077).
+    "widgets": {"module_css": False},
 }
 
 

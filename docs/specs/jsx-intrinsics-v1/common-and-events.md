@@ -32,6 +32,7 @@ that of subset spec 10.2 and [`component-model-v1.md`](../component-model-v1.md)
 | `aria-checked` | `"true"`, `"false"`, `"mixed"` | E | - | `props["aria-checked"]` | same | `checked/mixed` state |
 | `aria-pressed`, `aria-modal` | bool | E | `false` | `props["aria-..."]` | same | A toggle button's pressed state; a modal dialog's content (the overlay host sets `aria-modal` for a modal layer) |
 | `aria-live` | `"off"`, `"polite"`, `"assertive"` | E | `"off"` | `props["aria-live"]` | same | How a change in this region is announced (a Toast is `polite`, an Alert `assertive`; [`accessibility-v1.md`](../accessibility-v1.md)) |
+| `aria-orientation` | `"horizontal"`, `"vertical"` | E | - | `props["aria-orientation"]` | same | Orientation of a `tablist`, toolbar or separator (vertical Tabs, #1077) |
 | `aria-sort` | `"ascending"`, `"descending"`, `"none"`, `"other"` | E | - | `props["aria-sort"]` | same | The sort state of a `columnheader` (a `DataGridHeadCell` sets it on the sorted column; the accessibility tree does not map it yet, [`DataGrid.md`](../components/DataGrid.md) section 5). ADR-109 |
 | `aria-multiselectable` | bool | E | `false` | `props["aria-multiselectable"]` | same | The rows of this table or list can be selected more than one at a time. ADR-109 |
 | `aria-rowcount`, `aria-colcount` | int | E | - | `props["aria-..."]` | same | The row count (header included) and column count of the whole table when only part of it is realized (a virtualized grid). ADR-109 |
@@ -276,12 +277,15 @@ the ref holds it. The window host applies `autoFocus` once after the first frame
 moves in when it opens, and the focus held before is restored when it hides. `focusGroup`
 (`"horizontal"`, `"vertical"`, `"both"` or `"grid"`) makes a `View` a roving-focus group: its focusable
 descendants are one Tab stop (re-entered on the last active item), the arrows of the axis move among
-them and wrap, and Home/End jump to the ends. `"grid"` roves in two dimensions (ADR-109): the items
-are grouped into rows by the nearest ancestor with role `row`, Left and Right move within a row, Up
-and Down keep the column, Home/End are the row ends, Ctrl+Home/Ctrl+End the first and last cell, Page
-Up/Down ten rows, nothing wraps, and a focused `textbox` keeps its own keys. A handler that consumes the key keeps it. Both are
-literals, are `View` only, and need no role. A bad value is `TESSERA_IR_UNSUPPORTED`. `typeahead`
-(a flag, on a `focusGroup`) moves focus to the next item whose `aria-label` starts with the typed
+them and wrap, and Home/End jump to the ends. A literal string is checked at lowering; an expression
+is applied at run time (dynamic metadata, like `role`) and an unknown value acts as `"both"`. `"grid"`
+roves in two dimensions (ADR-109): the items are grouped into rows by the nearest ancestor with role
+`row`, Left and Right move within a row, Up and Down keep the column, Home/End are the row ends,
+Ctrl+Home/Ctrl+End the first and last cell, Page
+Up/Down ten rows, nothing wraps, and a focused `textbox` keeps its own keys. A handler that consumes
+the key keeps it. Both are `View` only, and need no role. A bad literal is `TESSERA_IR_UNSUPPORTED`;
+an expression is accepted and degrades to `"both"` for an unknown value. `typeahead` (a flag, on a
+`focusGroup`) moves focus to the next item whose `aria-label` starts with the typed
 prefix, ignoring ASCII case: the prefix resets after one second, and a repeated character cycles
 through the items that start with it.
 

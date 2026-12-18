@@ -35,7 +35,7 @@ IR kind `View`. Container; lays out its children with the style engine (Yoga). O
 | Aspect | Rule |
 |---|---|
 | Children | nodes and text runs (section 0). Fragments splice; conditionals and `.map` allowed |
-| Props | `tabIndex` (`0` or `-1`), `autoFocus`, `focusTrap`, `focusGroup`, `typeahead` |
+| Props | `tabIndex` (`0` or `-1`), `autoFocus`, `focusTrap`, `focusGroup` (a literal or an expression; [common-and-events.md](common-and-events.md) section 4), `typeahead` |
 | Implied role | `generic` |
 | Events | `onClick`, `onDoubleClick` (`ClickEvent`); `onLongPress` (`LongPressEvent`); `onPointerDown`, `onPointerUp`, `onPointerMove`, `onPointerEnter`, `onPointerLeave`, `onPointerCancel` (payload `PointerEvent`); `onWheel` (`WheelEvent`); `onSizeChange` (`SizeChangeEvent`, [common-and-events.md](common-and-events.md) section 2); `onKeyDown`, `onKeyUp` (`KeyEvent`), `onFocus`, `onBlur` (`FocusEvent`), the last four on a focusable node |
 | Ref | `View` |

@@ -10,9 +10,12 @@ same stylesheet, how far is what the engine paints from what a browser paints?
 | Engine | a gallery page painted by `gallery --page P --capture` (lavapipe, so the pixels are deterministic) | the gallery sample |
 | Chrome | `tools/parity/P.html`, the same structure as HTML | `scripts/ci/chrome_parity.mjs --page P` |
 
-Two pages: `form` (`FormPage.tsx`, `form.module.css`, light theme) and `dash` (`DashPage.tsx`, `dash.css`, run with
-`--theme instrument-dark` on both sides).A third, `controls` (`ControlsPage.tsx`, the Switch, Checkbox and Radio sheets, run at `--width 640 --height 360`), is plain CSS like `dash`: structure 0.10 %.
-
+The plain-CSS pages are `dash` (`DashPage.tsx`, `dash.css`, run with `--theme instrument-dark` on
+both sides), `controls` (`ControlsPage.tsx`, the Switch, Checkbox and Radio sheets, `--width 640
+--height 360`, structure 0.10 %), `foundations` (`FoundationsPage.tsx`, `--width 520 --height 420`)
+and `widgets` (`WidgetsPage.tsx`, the Tabs, IconButton, Link, Chip, Banner and EmptyState sheets,
+`--width 640 --height 760`, #240, #1077). `form` (`FormPage.tsx`, `form.module.css`, light theme)
+uses a CSS module and `--emit-module-css` first.
 
 Both read the same files: `packages/tessera-ui/button.css`, `samples/gallery/form.module.css`, the theme
 tokens of `instrument.theme.json` (written into the page as `:root` variables) and the fonts

@@ -53,8 +53,8 @@ bool fail(std::string& error, std::string message);
                                        std::string_view index);
 
 // Builds one dynamic per-item metadata site (issue #1240): the property name maps to its
-// `MetadataField` (aria-* stays `Aria`, every other non-id/className/role name is an inline style
-// declaration).
+// `MetadataField` (aria-* stays `Aria`, every other non-id/className/role/focusGroup name is an
+// inline style declaration).
 [[nodiscard]] ListMetadataSite metadata_site(unsigned ordinal, unsigned site, std::string_view name,
                                              const ir::Expr* value);
 

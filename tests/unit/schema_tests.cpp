@@ -89,7 +89,7 @@ void test_schema_version_and_counts() {
     // 33 with `aria-colspan` and `aria-rowspan` (issue #543).
     // 44 with the data grid table state: `aria-sort`, `aria-multiselectable`, `aria-rowcount`,
     // `aria-colcount`, `aria-rowindex` and `aria-colindex` (ADR-109).
-    check(schema::common_props().size() == 44, "44 common attributes");
+    check(schema::common_props().size() == 45, "45 common attributes (aria-orientation, #1077)");
 }
 
 void test_element_rows() {

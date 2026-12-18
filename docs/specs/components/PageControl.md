@@ -87,7 +87,7 @@ Evidence gap: no test yet; the integrator registers the headless expectations in
 
 ## 9. Current state
 
-Implemented. Gap: more than nine pages needs a windowed form (a later `compact` mode); no vertical orientation (`focusGroup` is a literal prop).
+Implemented. Gap: more than nine pages needs a windowed form (a later `compact` mode); no vertical orientation (the component keeps its horizontal focus group).
 
 ## 10. Decisions and open questions
 

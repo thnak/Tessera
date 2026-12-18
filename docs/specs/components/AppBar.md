@@ -84,7 +84,8 @@ Evidence: the TSX compiles through the genui coverage set (`tools/poc/genui_spik
 ## 9. Current state
 
 Implemented, pending verification of the headless expectations. No overflow menu and no vertical
-orientation (`focusGroup` is a literal prop).
+orientation (the component keeps its horizontal focus group; `focusGroup` accepts an expression
+since #1077).
 
 ## 10. Decisions and open questions
 

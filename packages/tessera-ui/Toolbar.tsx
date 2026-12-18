@@ -7,8 +7,8 @@
 //
 // Accessibility: `role="toolbar"` named by the required `label`. It is a
 // `focusGroup="horizontal"`: the controls are one Tab stop, Left and Right rove, Home and End jump
-// (WAI-ARIA toolbar pattern). The row mirrors in RTL. A vertical toolbar is not offered because
-// `focusGroup` is a literal prop and cannot follow a prop.
+// (WAI-ARIA toolbar pattern). The row mirrors in RTL. A vertical toolbar is not offered yet; the
+// component keeps a horizontal focus group.
 
 import { Children } from "tessera";
 

@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!--
+  The browser twin of samples/gallery/WidgetsPage.tsx (issue #240, vertical Tabs and the danger
+  Banner #1077). The structure is the same, element for element (View -> div, Text -> span, each
+  library component -> the View it renders), and the stylesheets are the very files the engine
+  loads: packages/tessera-ui/{icon,tabs,iconbutton,link,chip,banner,empty-state,button}.css and
+  samples/gallery/gallery.css. scripts/ci/chrome_parity.mjs adds the theme tokens as :root
+  variables from instrument.theme.json and the font; nothing else is styled here except the reset
+  below.
+
+  The reset is the engine's own box model written as CSS, because the engine does not apply the
+  browser defaults: every View is a flex container laid out by Yoga (column, stretch, no shrink;
+  the box model stays the CSS default, content-box, which is what the engine implements). A Text
+  is a block box that takes no shrink, so `span` is `display: block` and inherits the font. The
+  generated page wraps each library component in a classless `Component` host node, which is
+  display: contents by default (ADR-136), so the twin writes the component's own View and omits
+  the host, widening descendant selectors like `.ttabs-vertical .ttab` exactly as the engine does.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tessera parity widgets</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  body { width: 100vw; height: 100vh; overflow: hidden; }
+  span { display: block; }
+  div {
+    display: flex; flex-direction: column;
+    flex-shrink: 0; position: relative; margin: 0; min-width: 0;
+    align-items: stretch; align-content: flex-start;
+    font: inherit; color: inherit; background: transparent; border: 0; outline: 0;
+  }
+  span { flex-shrink: 0; position: relative; margin: 0; min-width: 0; font: inherit; color: inherit; }
+  #root { width: 100%; height: 100%; }
+  /* the engine measures text with a stub (line height 1.2): pin the page to it so boxes compare */
+  body { line-height: 1.2; }
+</style>
+<link rel="stylesheet" href="../../packages/tessera-ui/icon.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/tabs.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/iconbutton.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/link.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/chip.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/banner.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/empty-state.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/button.css">
+<link rel="stylesheet" href="../../samples/gallery/gallery.css">
+</head>
+<body>
+<div id="root">
+<div class="g-page">
+  <span class="g-title">Tabs, IconButton, Link, Chip, Banner, EmptyState</span>
+  <div class="ttabs ttabs-horizontal" role="tablist" aria-label="Sections" aria-orientation="horizontal">
+    <div class="ttab ttab-on ttab-enabled" role="tab" tabindex="0" aria-label="General" aria-selected="true" aria-disabled="false"><div class="ttab-label"><span>General</span></div></div>
+    <div class="ttab ttab-off ttab-enabled" role="tab" tabindex="0" aria-label="Network" aria-selected="false" aria-disabled="false"><div class="ttab-label"><span>Network</span></div></div>
+    <div class="ttab ttab-off ttab-disabled" role="tab" tabindex="0" aria-label="Archived" aria-selected="false" aria-disabled="true"><div class="ttab-label"><span>Archived</span></div></div>
+  </div>
+  <div class="ttabs-panel" role="tabpanel" aria-label="Section"><span>Panel 0</span></div>
+  <div class="g-row">
+    <div class="ttabs ttabs-vertical" role="tablist" aria-label="Vertical sections" aria-orientation="vertical">
+      <div class="ttab ttab-on ttab-enabled" role="tab" tabindex="0" aria-label="First" aria-selected="true" aria-disabled="false"><div class="ttab-label"><span>First</span></div></div>
+      <div class="ttab ttab-off ttab-enabled" role="tab" tabindex="0" aria-label="Second" aria-selected="false" aria-disabled="false"><div class="ttab-label"><span>Second</span></div></div>
+    </div>
+    <div class="ttabs-panel" role="tabpanel" aria-label="Vertical panel"><span>Vertical panel 0</span></div>
+  </div>
+  <div class="g-row">
+    <div class="tibtn tibtn-ghost tibtn-md tibtn-enabled" role="button" tabindex="0" aria-label="Delete" aria-disabled="false"><div class="ticon ticon-md ticon-fixed"><div class="ticon-box" role="presentation" aria-hidden="true"><svg class="ticon-glyph" viewBox="0 0 24 24"><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16m-6 4v6m-4 -6v6"/><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12m-10 0v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg></div></div></div>
+    <div class="tibtn tibtn-secondary tibtn-md tibtn-enabled" role="button" tabindex="0" aria-label="Search" aria-disabled="false"><div class="ticon ticon-md ticon-fixed"><div class="ticon-box" role="presentation" aria-hidden="true"><svg class="ticon-glyph" viewBox="0 0 24 24"><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" d="M3 10 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 z"/><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 21l-6 -6"/></svg></div></div></div>
+    <div class="tibtn tibtn-primary tibtn-sm tibtn-enabled" role="button" tabindex="0" aria-label="Confirm" aria-disabled="false"><div class="ticon ticon-sm ticon-fixed"><div class="ticon-box" role="presentation" aria-hidden="true"><svg class="ticon-glyph" viewBox="0 0 24 24"><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12l5 5l10 -10"/></svg></div></div></div>
+    <div class="tibtn tibtn-ghost tibtn-md tibtn-disabled" role="button" tabindex="0" aria-label="Home" aria-disabled="true"><div class="ticon ticon-md ticon-fixed"><div class="ticon-box" role="presentation" aria-hidden="true"><svg class="ticon-glyph" viewBox="0 0 24 24"><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12l-2 0l9 -9l9 9l-2 0"/><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/></svg></div></div></div>
+    <div class="tlnk tlnk-enabled" role="link" tabindex="0" aria-label="Read the docs" aria-disabled="false"><div class="tlnk-label"><span>Read the docs</span></div></div>
+    <div class="tlnk tlnk-disabled" role="link" tabindex="0" aria-label="Archived notes" aria-disabled="true"><div class="tlnk-label"><span>Archived notes</span></div></div>
+  </div>
+  <div class="g-row">
+    <div class="tchip tchip-on tchip-enabled">
+      <div class="tchip-main" role="checkbox" tabindex="0" aria-label="Bug" aria-checked="true" aria-disabled="false"><div class="tchip-label"><span>Bug</span></div></div>
+    </div>
+    <div class="tchip tchip-off tchip-enabled">
+      <div class="tchip-main" role="checkbox" tabindex="0" aria-label="Idea" aria-checked="false" aria-disabled="false"><div class="tchip-label"><span>Idea</span></div></div>
+    </div>
+    <div class="tchip tchip-on tchip-disabled">
+      <div class="tchip-main" role="checkbox" tabindex="0" aria-label="Locked" aria-checked="true" aria-disabled="true"><div class="tchip-label"><span>Locked</span></div></div>
+    </div>
+    <div class="tchip tchip-on tchip-enabled">
+      <div class="tchip-main" role="checkbox" tabindex="0" aria-label="Tag" aria-checked="true" aria-disabled="false"><div class="tchip-label"><span>Tag</span></div></div>
+      <div class="tchip-remove" role="button" tabindex="0" aria-label="Remove Tag" aria-disabled="false"><span>×</span></div>
+    </div>
+  </div>
+  <div class="tbn tbn-warning">
+    <div class="tbn-body" role="alert" aria-live="assertive" aria-label="Update"><span>An update is available.</span></div>
+    <div class="tbn-action"><div class="tbtn tbtn-ghost tbtn-sm tbtn-idle" role="button" tabindex="0" aria-label="Dismiss" aria-disabled="false" aria-busy="false"><div class="tbtn-content"><span>Dismiss</span></div></div></div>
+  </div>
+  <div class="tbn tbn-danger">
+    <div class="tbn-body" role="alert" aria-live="assertive" aria-label="Error"><span>Something failed.</span></div>
+  </div>
+  <div class="tbn tbn-success">
+    <div class="tbn-body" role="status" aria-live="polite" aria-label="Saved"><span>Settings saved.</span></div>
+  </div>
+  <div class="tes" role="status" aria-label="No results">
+    <div class="tes-icon"><div class="ticon ticon-md ticon-fixed"><div class="ticon-box" role="presentation" aria-hidden="true"><svg class="ticon-glyph" viewBox="0 0 24 24"><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" d="M3 10 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 z"/><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 21l-6 -6"/></svg></div></div></div>
+    <span class="tes-title">No results</span>
+    <div class="tes-body">
+      <span>Try a different search.</span>
+      <div class="tbtn tbtn-secondary tbtn-md tbtn-idle" role="button" tabindex="0" aria-label="Clear filters" aria-disabled="false" aria-busy="false"><div class="tbtn-content"><span>Clear filters</span></div></div>
+    </div>
+  </div>
+  <span class="g-note">Pressed 0, followed 0</span>
+</div>
+</div>
+</body>
+</html>

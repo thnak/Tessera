@@ -248,6 +248,7 @@ export interface CommonProps {
   'aria-pressed'?: boolean;
   'aria-modal'?: boolean;
   'aria-live'?: "off" | "polite" | "assertive";
+  'aria-orientation'?: "horizontal" | "vertical";
   'aria-checked'?: "true" | "false" | "mixed";
   'aria-valuenow'?: number;
   'aria-valuemin'?: number;

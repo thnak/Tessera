@@ -203,11 +203,11 @@ record-field references (`prop::row.x`, `event.value`), `%` (int vs float remain
 `length_of` counts code points or elements, `+` concatenates. `Component`, `VirtualList`/
 `VirtualGrid` and `Slot` nodes are emitted by their own paths (see the composition notes).
 
-Scene APIs in use, in the documented per-node emission order: `set_element_kind`,
-`set_element_id`, `set_class_name`, `set_automation_id`, `set_role`, `set_aria` (`aria-*` in name
-order), event bindings, focusability (`Button`/`TextInput`/`TextArea`), scroll flags from
-`Scroll.axis`, D9 text via `set_paint_data(PaintData{...})`, then the child subtrees and `add_child`.
-Element metadata is borrowed ([`scene-graph.md`](scene-graph.md) section 5): codegen passes only string literals, rejecting dynamic `id`/`className`/`role`/`aria-*`/text with `TESSERA_CODEGEN_UNSUPPORTED`.
+Scene APIs in use, in documented per-node emission order: `set_element_kind`, `set_element_id`, `set_class_name`,
+`set_automation_id`, `set_role`, `set_focus_group` (literal at build time; expression via `apply_state`), `set_aria` (`aria-*` in name order),
+event bindings, focusability (`Button`/`TextInput`/`TextArea`), scroll flags (`Scroll.axis`), D9 text (`set_paint_data`),
+then children and `add_child`. Element metadata is borrowed ([`scene-graph.md`](scene-graph.md) section 5): dynamic
+`id`/`className`/`role`/`focusGroup`/`aria-*` go through `apply_state()`; `automationId`/`tag`/`part` stay literal (`TESSERA_CODEGEN_UNSUPPORTED`).
 Inline styles use the typed setter seam (ADR-085 slice 6): the CLI resolver turns a static literal into `PropertyId::<longhand>` + `ComputedValue` at generation time, a dynamic declaration into
 `set_inline_style(PropertyId, value)` (parsed once at the call), and unknown properties or invalid literals fail with the node's source location; table-backed values and custom properties
 keep the text setter, and the IR-only library goldens stay byte-identical.
@@ -270,13 +270,13 @@ runtime, binds the six source input events plus the typed `TextChange` binding, 
 controlled `onChange` that does not bind a `TextChangeEvent` payload is rejected loudly. Whenever
 the controlled value changes, `apply_state()` updates `PaintData` and syncs the editor buffer only
 when its text differs (external state edits; a typing commit already matches the buffer). Dynamic
-element metadata (`id`, `className`, `role`, `aria-*`) is interpolated the same way:
+element metadata (`id`, `className`, `role`, `focusGroup`, `aria-*`) is interpolated the same way:
 the generated component owns the current string (node metadata stays a borrowed view), hash-compares
 it, and only on change moves the old buffer out, assigns the new value, calls the node setter
-(`set_element_id`/`set_class_name`/`set_role`/`set_aria`) and, for `id`/`className`, explicitly marks
-`Dirty::Style` (SSO in-place updates can otherwise make the node's no-op compare skip the mark).
-`automationId` stays literal-only because lowering requires a string literal today; other dynamic
-intrinsic props and inline style remain gaps.
+(`set_element_id`/`set_class_name`/`set_role`/`set_focus_group`/`set_aria`) and explicitly marks
+`Dirty::Style` for `id`/`className` (SSO in-place updates can make the no-op compare skip it). A
+dynamic `focusGroup` maps `"horizontal"`/`"vertical"`/`"grid"` to the scene enum and anything else to
+`"both"` (preview same); `automationId` stays literal-only; other dynamic intrinsic props and inline style remain gaps.
 
 **Remaining gaps:** a per-value animation controller for `useAnimatedValue` hand-off; dynamic
 `automationId` and dynamic non-metadata intrinsic props; sample `automationId` emission (numeric
@@ -420,7 +420,7 @@ element type and is cached in `list_<n>_src_`, recomputed only when a source cel
 `length`, `string`, `color`); the key must read the loop item or index. Two live items sharing a key
 are reported once through `ui::g_list_key_diagnostic_hook` (debug/headless), and the later key is
 made unique by position so both render. Dynamic per-item element metadata (`className`, `id`,
-`role`, `aria-*`, inline `style`) is supported (issue #1240): the item record owns the current value
+`role`, `focusGroup`, `aria-*`, inline `style`) is supported (issue #1240): the item record owns the current value
 and its hash guard, and `apply_item_<n>()` re-applies only a changed value to the realized row, so a
 selected row's class costs no per-frame allocation and no relayout of other rows. Rejected with
 `TESSERA_CODEGEN_UNSUPPORTED`: record element types, nested list templates, a derived virtual item-template

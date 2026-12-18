@@ -65,7 +65,7 @@ inline constexpr PropRow kViewProps[] = {
      "while visible, confines Tab to this subtree and restores the previous focus when it hides"},
     {"focusGroup",
      "\"horizontal\" | \"vertical\" | \"both\" | \"grid\"",
-     ValueKind::Literal,
+     ValueKind::Expression,
      false,
      "",
      "props.focusGroup",
@@ -73,7 +73,7 @@ inline constexpr PropRow kViewProps[] = {
      {},
      "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home "
      "and End move among them; \"grid\" roves in two dimensions over the cells of rows (role "
-     "\"row\")"},
+     "\"row\"); an expression is applied at run time and an unknown value acts as \"both\""},
     {"typeahead",
      "bool",
      ValueKind::Literal,

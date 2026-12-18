@@ -70,6 +70,10 @@ bool apply_tab_index(NodeState& state, const jsx::Expr& value, jsx::Span span, i
     return true;
 }
 
+bool valid_focus_group_axis(std::string_view axis) {
+    return axis == "horizontal" || axis == "vertical" || axis == "both" || axis == "grid";
+}
+
 // A normal prop value: the schema value class decides whether a literal is required, and the rest
 // is a lowered expression (types are checked by slice 4).
 bool apply_prop_value(NodeState& state, const ElementInfo& element, const schema::PropRow& prop,
@@ -106,6 +110,14 @@ bool apply_prop_value(NodeState& state, const ElementInfo& element, const schema
     if ((prop.value == schema::ValueKind::Literal || element.row->tag == "Overlay") &&
         !check_overlay_literal(state, element, prop.name, *lowered, span)) {
         return false;
+    }
+    if (prop.name == "focusGroup" && lowered->kind == ir::ExprKind::Literal) {
+        const auto* axis = std::get_if<std::string>(&lowered->literal);
+        if (axis == nullptr || !valid_focus_group_axis(*axis)) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "`focusGroup` is \"horizontal\", \"vertical\", \"both\" or \"grid\"", span);
+            return false;
+        }
     }
     put_prop(node, prop.name, std::move(lowered));
     return true;
@@ -315,10 +327,10 @@ bool apply_literal_attribute(NodeState& state, const ElementInfo& element, std::
         }
         if (info.prop->name == "focusGroup") {
             const auto* axis = std::get_if<std::string>(&value->literal);
-            if (axis == nullptr || (*axis != "horizontal" && *axis != "vertical" &&
-                                    *axis != "both" && *axis != "grid")) {
+            if (axis == nullptr || !valid_focus_group_axis(*axis)) {
                 fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                          "`focusGroup` is \"horizontal\", \"vertical\", \"both\" or \"grid\"",
+                          "`focusGroup` is \"horizontal\", \"vertical\", \"both\" or "
+                          "\"grid\"",
                           span);
                 return false;
             }

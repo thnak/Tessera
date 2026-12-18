@@ -341,10 +341,19 @@ struct FormPlan;
 // the generated structs infinitely recursive); true when a cycle was reported.
 [[nodiscard]] bool reject_component_cycle(const ir::IrModule& module, std::string& error);
 
-// An interpolated element metadata value (`id`, `className`, `role`, `aria-*`, `automationId`).
+// An interpolated element metadata value (`id`, `className`, `role`, `focusGroup`, `aria-*`,
+// `automationId`).
 // The generated component owns the current string (node metadata stays a borrowed view) and only
 // re-applies it when the hash changes; id/className mark Dirty::Style through the node setters.
-enum class MetadataField : std::uint8_t { ElementId, ClassName, Role, Aria, Style, ImageSrc };
+enum class MetadataField : std::uint8_t {
+    ElementId,
+    ClassName,
+    Role,
+    FocusGroup,
+    Aria,
+    Style,
+    ImageSrc,
+};
 
 struct ControlledInput;
 struct DynamicPlan;

@@ -41,7 +41,8 @@ std::string paint_prop_name(const ir::Node& node) {
 }
 
 bool is_metadata_prop(const std::string& name) {
-    return name == "id" || name == "className" || name == "role" || starts_with(name, "aria-");
+    return name == "id" || name == "className" || name == "role" || name == "focusGroup" ||
+           starts_with(name, "aria-");
 }
 
 // One list template being walked. Every expression inside its subtree reads through `items`, so the

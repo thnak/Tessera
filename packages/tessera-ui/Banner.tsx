@@ -4,11 +4,12 @@
 // Variants `info` (default), `success`, `warning` and `danger`; the message is the Children slot.
 // Parts: `tbn`, `tbn-body` and `tbn-action`, from `banner.css`, theme tokens only.
 //
-// Accessibility: the message is a `status` live region named by `label`. Its politeness is the
-// `aria-live` prop (an expression, issue #1077): `warning` and `danger` are `assertive`, `info` and
-// `success` stay `polite`; an explicit `aria-live` wins over the role's implicit one. A dismissible Banner (`dismissible`) shows
-// a ghost `Button` named `dismissLabel`; the caller removes the Banner in `onDismiss` (it owns
-// whether the Banner renders). A Banner that is not dismissible never shows the Button.
+// Accessibility: the message is a named live region. `warning` and `danger` are an assertive
+// `alert`; `info` and `success` are a polite `status`. The role is a conditional expression over
+// the variant prop (applied as dynamic role metadata, so no second Slot is needed); `aria-live`
+// carries the same politeness explicitly. A dismissible Banner (`dismissible`) shows a ghost
+// `Button` named `dismissLabel`; the caller removes the Banner in `onDismiss` (it owns whether the
+// Banner renders). A Banner that is not dismissible never shows the Button.
 
 import { Children } from "tessera";
 import { Button } from "./Button";
@@ -33,7 +34,7 @@ export function Banner({
   return (
     <View className={`tbn tbn-${variant}`}>
       <View
-        role="status"
+        role={variant === "warning" || variant === "danger" ? "alert" : "status"}
         aria-live={variant === "warning" || variant === "danger" ? "assertive" : "polite"}
         aria-label={label}
         className="tbn-body"

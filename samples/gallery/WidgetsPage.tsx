@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-// The widgets gallery page (issue #240, ADR-047 item 10): Tabs, IconButton, Link, Chip (one removable), Banner and
-// EmptyState. The page keeps the state a caller keeps (selected tab, chip flags, counters, whether
-// the banner shows), so the controlled contract the library documents is the one the golden and the
-// runtime test exercise. The host switches theme, density and direction; the page holds no
-// appearance logic.
+// The widgets gallery page (issue #240, ADR-047 item 10; vertical Tabs and the danger Banner,
+// #1077): horizontal and vertical Tabs, IconButton, Link, Chip (one removable), Banner (warning,
+// danger and success) and EmptyState. The page keeps the state a caller keeps (selected tabs, chip
+// flags, counters, whether the banner shows), so the controlled contract the library documents is
+// the one the golden and the runtime test exercise. The host switches theme, density and
+// direction; the page holds no appearance logic.
 
 import { useState } from "tessera";
 import { Tabs } from "./Tabs";
@@ -19,6 +20,7 @@ import { Button } from "./Button";
 
 export function WidgetsPage() {
   const [tab, setTab] = useState<int>(0);
+  const [vtab, setVtab] = useState<int>(0);
   const [presses, setPresses] = useState<int>(0);
   const [follows, setFollows] = useState<int>(0);
   const [bug, setBug] = useState<boolean>(true);
@@ -38,6 +40,17 @@ export function WidgetsPage() {
         <Tab label="Archived" disabled={true} onSelect={() => setTab(2)}><Text>Archived</Text></Tab>
       </Tabs>
       <TabPanel label="Section"><Text>Panel {tab}</Text></TabPanel>
+      <View className="g-row">
+        <Tabs label="Vertical sections" orientation="vertical">
+          <Tab label="First" selected={vtab === 0} onSelect={() => setVtab(0)}>
+            <Text>First</Text>
+          </Tab>
+          <Tab label="Second" selected={vtab === 1} onSelect={() => setVtab(1)}>
+            <Text>Second</Text>
+          </Tab>
+        </Tabs>
+        <TabPanel label="Vertical panel"><Text>Vertical panel {vtab}</Text></TabPanel>
+      </View>
       <View className="g-row">
         <IconButton label="Delete" icon="tabler:trash" onPress={() => setPresses(presses + 1)} />
         <IconButton
@@ -95,6 +108,9 @@ export function WidgetsPage() {
           <Text>An update is available.</Text>
         </Banner>
       )}
+      <Banner label="Error" variant="danger" onDismiss={() => setOpen(false)}>
+        <Text>Something failed.</Text>
+      </Banner>
       <Banner label="Saved" variant="success" onDismiss={() => setOpen(false)}>
         <Text>Settings saved.</Text>
       </Banner>

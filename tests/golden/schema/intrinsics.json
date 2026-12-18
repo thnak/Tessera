@@ -2386,6 +2386,19 @@
       "value": "expr"
     },
     {
+      "lowersTo": "props.aria-orientation",
+      "name": "aria-orientation",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "orientation of a tablist, toolbar or separator (horizontal or vertical)",
+      "type": "\"horizontal\" | \"vertical\"",
+      "value": "expr"
+    },
+    {
       "lowersTo": "props.aria-checked",
       "name": "aria-checked",
       "notOn": [
@@ -2748,9 +2761,9 @@
         {
           "lowersTo": "props.focusGroup",
           "name": "focusGroup",
-          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them; \"grid\" roves in two dimensions over the cells of rows (role \"row\")",
+          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them; \"grid\" roves in two dimensions over the cells of rows (role \"row\"); an expression is applied at run time and an unknown value acts as \"both\"",
           "type": "\"horizontal\" | \"vertical\" | \"both\" | \"grid\"",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "default": "false",
@@ -2911,9 +2924,9 @@
         {
           "lowersTo": "props.focusGroup",
           "name": "focusGroup",
-          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them; \"grid\" roves in two dimensions over the cells of rows (role \"row\")",
+          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them; \"grid\" roves in two dimensions over the cells of rows (role \"row\"); an expression is applied at run time and an unknown value acts as \"both\"",
           "type": "\"horizontal\" | \"vertical\" | \"both\" | \"grid\"",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "default": "false",

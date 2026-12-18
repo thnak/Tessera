@@ -136,7 +136,8 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
     for (const auto& [name, value] : node.props) {
         // Element metadata is emitted by the static/dynamic metadata paths below, which support
         // text interpolation; the generic expression validation only covers other props.
-        if (name == "id" || name == "className" || name == "role" || name.rfind("aria-", 0) == 0) {
+        if (name == "id" || name == "className" || name == "role" || name == "focusGroup" ||
+            name.rfind("aria-", 0) == 0) {
             continue;
         }
         // ADR-126: the catalog props of a Stage are emitted into its element tree, not read here.

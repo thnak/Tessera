@@ -12,6 +12,31 @@
   border-bottom-color: var(--border);
 }
 
+.ttabs-horizontal {
+  flex-direction: row;
+}
+
+/* Vertical tabs (issue #1077): the strip stacks and the selected marker moves to the inline-start
+   edge, so it mirrors in RTL like the row does. */
+.ttabs-vertical {
+  flex-direction: column;
+  border-bottom-width: 0px;
+  border-inline-start-width: var(--border-width);
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--border);
+}
+
+.ttabs-vertical .ttab {
+  border-bottom-width: 0px;
+  border-inline-start-width: 2px;
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--surface);
+}
+
+.ttabs-vertical .ttab-on {
+  border-inline-start-color: var(--accent);
+}
+
 .ttab {
   display: flex;
   flex-direction: row;

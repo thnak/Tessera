@@ -188,6 +188,36 @@ void test_determinism() {
     }
 }
 
+std::string first_error(const codegen::CodegenResult& result);
+
+// A dynamic `focusGroup` expression is runtime metadata since #1077 (vertical Tabs forwards its
+// orientation prop): apply_state() maps the string to the scene enum, and an unknown value acts as
+// "both".
+void test_dynamic_focus_group() {
+    using tessera::test::codegen_sample::integer;
+    using tessera::test::codegen_sample::text;
+    ir::IrModule module = make_sample_module();
+    module.components[0].root.props.insert_or_assign(
+        "focusGroup",
+        ir::make_conditional(ir::make_binary("==", ir::make_ref("state::count"), integer(0)),
+                             text("horizontal"), text("vertical")));
+    const auto result = generate_base(module);
+    check(result.has_value(), first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string& generated = (*result)[0].text;
+    check(contains(generated, "meta_1_focus_group_node_ = node_1.get();"),
+          "dynamic focusGroup keeps a node pointer");
+    check(contains(generated, "tessera::ui::Node::FocusGroup::Horizontal);"),
+          "the horizontal axis is applied");
+    check(contains(generated, "tessera::ui::Node::FocusGroup::Vertical);"),
+          "the vertical axis is applied");
+    check(contains(generated, "tessera::ui::Node::FocusGroup::Grid);"), "the grid axis is applied");
+    check(contains(generated, "tessera::ui::Node::FocusGroup::Both);"),
+          "an unknown axis defaults to both");
+}
+
 std::string first_error(const codegen::CodegenResult& result) {
     if (result) {
         return {};
@@ -425,6 +455,7 @@ int main() {
     test_generated_shape();
     test_determinism();
     test_parse_or_emits_the_shared_helper();
+    test_dynamic_focus_group();
     test_wheel_event_binding();
     test_rejections();
     if (failures != 0) {

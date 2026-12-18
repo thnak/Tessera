@@ -44,6 +44,9 @@ are worth more than a component that merely renders.
 **Status:** the `foundations` page exists (`tools/parity/foundations.html`, `--page foundations`,
 520x420): Heading levels 1 to 3, Divider, Stack as row and column, VisuallyHidden and Badge. Its
 first run is **structure difference 0.06 %** (pixel difference 1.98 %), well under the 0.5 % gate.
+The `widgets` twin (`tools/parity/widgets.html`, `--page widgets`, 640x760, #1077) adds horizontal
+and vertical Tabs, IconButton, Link, removable Chip, the warning/danger/success Banners and
+EmptyState.
 
 ## 3. Phase order
 

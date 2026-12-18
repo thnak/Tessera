@@ -2795,6 +2795,10 @@ tessera_add_test_executable(lowering_nodes_role_tests TEST lowering_nodes_role
     SOURCES lowering_nodes_role_tests.cpp
     LIBS tessera_lowering)
 
+tessera_add_test_executable(lowering_nodes_focus_group_tests TEST lowering_nodes_focus_group
+    SOURCES lowering_nodes_focus_group_tests.cpp
+    LIBS tessera_lowering)
+
 tessera_add_test_executable(lowering_style_keys_tests TEST lowering_style_keys
     SOURCES lowering_style_keys_tests.cpp
     LIBS tessera_lowering)
@@ -3503,6 +3507,10 @@ tessera_add_test_executable(schema_alias_status_tests TEST schema_alias_status
     LIBS tessera_schema
     DEFS
         TESSERA_ALIASES_DOC="${PROJECT_SOURCE_DIR}/docs/specs/jsx-intrinsics-v1/html-aliases.md")
+
+tessera_add_test_executable(schema_focus_group_tests TEST schema_focus_group
+    SOURCES schema_focus_group_tests.cpp
+    LIBS tessera_schema)
 
 tessera_add_test_executable(schema_golden_tests TEST schema_golden
     SOURCES schema_golden_tests.cpp

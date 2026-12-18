@@ -83,7 +83,7 @@ ui::PaintData text_paint(std::string text) {
 }
 
 // A literal string prop (`id`, `className`, `role`, `aria-*`), or nullptr when it is absent or
-// dynamic. A dynamic value is codegen's dynamic-metadata path, which this slice does not evaluate.
+// dynamic. Dynamic metadata is evaluated by `Builder::metadata_string` below.
 const std::string* literal_string(const ir::Node& node, std::string_view name) {
     const auto found = node.props.find(std::string(name));
     if (found == node.props.end() || !found->second ||
@@ -340,6 +340,19 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     }
     if (present) {
         scene.set_role(meta);
+    }
+    if (!metadata_string(node, "focusGroup", meta, present)) {
+        return false;
+    }
+    if (present) {
+        scene.set_focus_group(meta == "horizontal" ? ui::Node::FocusGroup::Horizontal
+                              : meta == "vertical" ? ui::Node::FocusGroup::Vertical
+                              : meta == "grid"     ? ui::Node::FocusGroup::Grid
+                                                   : ui::Node::FocusGroup::Both);
+    } else if (node.props.find("focusGroup") != node.props.end()) {
+        // An expression that evaluated to an empty string is unknown, like any other off-list
+        // value.
+        scene.set_focus_group(ui::Node::FocusGroup::Both);
     }
     if (!metadata_string(node, "tag", meta, present)) {
         return false;

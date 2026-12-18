@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 // Headless interaction test of the library Tabs, IconButton, Link, Chip and Banner (issue #240,
-// ADR-047 item 10), through the generated `WidgetsPage` and the real `InputRouter`: keyboard and
-// pointer reach the caller's callbacks, a disabled control never does, arrows rove and select tabs
-// (skipping the disabled one), and the accessibility contract (role, `aria-selected`,
-// `aria-checked`, `aria-disabled`, live roles) follows the caller's state. No GPU, no clock.
+// ADR-047 item 10; vertical Tabs and assertive Banners, #1077), through the generated
+// `WidgetsPage` and the real `InputRouter`: keyboard and pointer reach the caller's callbacks, a
+// disabled control never does, arrows rove and select tabs of either axis (skipping the disabled
+// one), and the accessibility contract (role, `aria-orientation`, `aria-selected`, `aria-checked`,
+// `aria-disabled`, live roles) follows the caller's state. No GPU, no clock.
 
 #include "WidgetsPage.hpp"
 #include "tessera/ui/key_code.hpp"
@@ -117,6 +118,19 @@ std::string aria(const ui::Node& node, std::string_view name) {
     return "<absent>";
 }
 
+const ui::Node* find_role_label(const ui::Node& node, std::string_view role,
+                                std::string_view label) {
+    if (node.role() == role && aria(node, "aria-label") == label) {
+        return &node;
+    }
+    for (const auto& child : node.children()) {
+        if (const ui::Node* found = find_role_label(*child, role, label)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
 ui::InputEvent keyboard(ui::InputEventType type, ui::KeyCode code) {
     ui::InputEvent event;
     event.type = type;
@@ -136,14 +150,17 @@ ui::InputEvent pointer(ui::InputEventType type, float x, float y) {
     return event;
 }
 
-// Controls in page order: tabs 0-2 (General, Network, disabled Archived), icon buttons 3-6 (Delete,
-// Search, Confirm, disabled Home), links 7-8 (Read the docs, disabled Archived notes), chips 9-11
-// (Bug, Idea, disabled Locked), the removable Tag chip 12 and its Remove button 13, the Banner's
-// Dismiss button 14 and the EmptyState's button 15.
+// Controls in page order: horizontal tabs 0-2 (General, Network, disabled Archived), vertical tabs
+// 3-4 (First, Second), icon buttons 5-8 (Delete, Search, Confirm, disabled Home), links 9-10 (Read
+// the docs, disabled Archived notes), chips 11-13 (Bug, Idea, disabled Locked), the removable Tag
+// chip 14 and its Remove button 15, the warning Banner's Dismiss button 16 and the EmptyState's
+// button 17. The danger and success Banners are not dismissible, so they add no control.
 enum Index {
     kGeneral,
     kNetwork,
     kArchived,
+    kVFirst,
+    kVSecond,
     kDelete,
     kSearch,
     kConfirm,
@@ -231,15 +248,15 @@ struct Fixture {
 
 int main() {
     Fixture f;
-    check(f.controls.size() == 16, "sixteen controls: " + std::to_string(f.controls.size()));
-    if (f.controls.size() != 16) {
+    check(f.controls.size() == 18, "eighteen controls: " + std::to_string(f.controls.size()));
+    if (f.controls.size() != 18) {
         return 1;
     }
     for (std::size_t i = 0; i < f.controls.size(); ++i) {
-        const std::string_view want = i < 3    ? "tab"
-                                      : i < 7  ? "button"
-                                      : i < 9  ? "link"
-                                      : i < 13 ? "checkbox"
+        const std::string_view want = i < 5    ? "tab"
+                                      : i < 9  ? "button"
+                                      : i < 11 ? "link"
+                                      : i < 15 ? "checkbox"
                                                : "button";
         check(f.at(i).role() == want,
               "control " + std::to_string(i) + " is a " + std::string(want));
@@ -249,14 +266,37 @@ int main() {
     check(aria(f.at(kDelete), "aria-label") == "Delete",
           "an IconButton is named by its label, not its glyph");
 
-    // Structure: the tablist, its panel and the live regions.
-    check(count_role(f.root, "tablist") == 1 && count_role(f.root, "tabpanel") == 1,
-          "one tablist and one tabpanel");
-    check(count_role(f.root, "status") == 3, "both Banners and the EmptyState are status regions");
+    // Structure: the two tablists and panels, the assertive Banners and the polite regions.
+    check(count_role(f.root, "tablist") == 2 && count_role(f.root, "tabpanel") == 2,
+          "two tablists and two tabpanels");
+    check(
+        count_role(f.root, "alert") == 2 && count_role(f.root, "status") == 2,
+        "the warning and danger Banners are alerts; the success Banner and EmptyState are status");
 
     // Initial state mirrors the caller's.
     check(aria(f.at(kGeneral), "aria-selected") == "true", "General starts selected");
     check(aria(f.at(kNetwork), "aria-selected") != "true", "Network starts unselected");
+    check(aria(f.at(kVFirst), "aria-selected") == "true", "the first vertical tab starts selected");
+    check(aria(f.at(kVSecond), "aria-selected") != "true",
+          "the second vertical tab starts unselected");
+    {
+        const ui::Node* horizontal = find_role_label(f.root, "tablist", "Sections");
+        const ui::Node* vertical = find_role_label(f.root, "tablist", "Vertical sections");
+        check(horizontal != nullptr && vertical != nullptr,
+              "both tablists are labelled and addressable");
+        if (horizontal != nullptr) {
+            check(aria(*horizontal, "aria-orientation") == "horizontal",
+                  "the default tablist reports its horizontal orientation");
+            check(horizontal->focus_group() == ui::Node::FocusGroup::Horizontal,
+                  "the default tablist roves horizontally");
+        }
+        if (vertical != nullptr) {
+            check(aria(*vertical, "aria-orientation") == "vertical",
+                  "a vertical tablist reports its orientation");
+            check(vertical->focus_group() == ui::Node::FocusGroup::Vertical,
+                  "a vertical tablist roves vertically");
+        }
+    }
     check(aria(f.at(kArchived), "aria-disabled") == "true", "a disabled Tab reports it");
     check(aria(f.at(kHome), "aria-disabled") == "true", "a disabled IconButton reports it");
     check(aria(f.at(kBug), "aria-checked") == "true", "Bug starts selected");
@@ -290,6 +330,30 @@ int main() {
     f.click(kArchived);
     check(f.page.tab() == 0 && aria(f.at(kArchived), "aria-selected") != "true",
           "a disabled Tab never calls onSelect");
+
+    // Vertical Tabs: Up and Down rove and select, Left and Right do nothing, Home only moves.
+    f.click(kVSecond);
+    check(f.page.vtab() == 1 && aria(f.at(kVSecond), "aria-selected") == "true" &&
+              aria(f.at(kVFirst), "aria-selected") != "true",
+          "a click selects the second vertical tab");
+    f.focus(kVSecond);
+    f.press(key::kArrowDown);
+    check(f.page.vtab() == 0 && f.focused(kVFirst),
+          "ArrowDown wraps to the first vertical tab and selects it");
+    f.press(key::kArrowUp);
+    check(f.page.vtab() == 1 && f.focused(kVSecond), "ArrowUp selects the previous vertical tab");
+    f.focus(kVFirst);
+    f.press(key::kArrowRight);
+    check(f.page.vtab() == 1 && f.focused(kVFirst),
+          "ArrowRight does not move in a vertical tablist");
+    f.click(kVSecond);
+    f.focus(kVFirst);
+    f.press(key::kEnd);
+    check(f.page.vtab() == 1 && f.focused(kVSecond),
+          "End moves focus to the last vertical tab without selecting it");
+    f.press(key::kHome);
+    check(f.page.vtab() == 1 && f.focused(kVFirst),
+          "Home moves focus to the first vertical tab without selecting it");
 
     // IconButton: click, Enter and Space press it; a disabled one never does.
     f.click(kDelete);
@@ -341,7 +405,7 @@ int main() {
     check(!f.page.tag(), "Enter on the remove button calls onRemove");
     check(count_role(f.root, "checkbox") == 3, "the removed Chip leaves the tree");
 
-    // Banner: the warning variant is an assertive live region, the success variant polite.
+    // Banner: warning and danger are assertive alerts, success polite status.
     {
         std::size_t assertive = 0;
         std::size_t polite = 0;
@@ -354,14 +418,21 @@ int main() {
             }
         };
         walk(walk, f.root);
-        check(assertive == 1 && polite == 1, "warning Banner is assertive, success Banner polite");
+        check(assertive == 2 && polite == 1,
+              "warning and danger Banners are assertive; success is polite");
+        const ui::Node* warning = find_role_label(f.root, "alert", "Update");
+        const ui::Node* danger = find_role_label(f.root, "alert", "Error");
+        const ui::Node* success = find_role_label(f.root, "status", "Saved");
+        check(warning != nullptr && danger != nullptr && success != nullptr,
+              "the Banners carry the role their variant chooses");
     }
 
     // Banner: Dismiss removes the warning Banner (the caller owns whether it renders).
     check(f.page.open(), "the Banner starts shown");
     f.click(kDismiss);
     check(!f.page.open(), "Dismiss calls onDismiss");
-    check(count_role(f.root, "status") == 2, "the dismissed Banner leaves the tree");
+    check(count_role(f.root, "alert") == 1 && count_role(f.root, "status") == 2,
+          "the dismissed warning Banner leaves the tree; the danger alert remains");
 
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

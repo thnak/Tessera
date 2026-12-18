@@ -80,8 +80,9 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
         }
     }
     // Per-item metadata is re-applied by the per-item content pass out of the item record (issue
-    // #1240): `collect_node_metadata_sites` records the dynamic `id`/`className`/`role`/`aria-*`/
-    // inline-style values of this template into the template's metadata sites. A component
+    // #1240): `collect_node_metadata_sites` records the dynamic
+    // `id`/`className`/`role`/`focusGroup`/`aria-*`/inline-style values of this template into the
+    // template's metadata sites. A component
     // instance's props are props of that component whatever their name (`id` included), not the
     // node's metadata, so only element nodes are checked (#1220).
     return collect_node_metadata_sites(node, component, records, template_locals(), node_ordinal,

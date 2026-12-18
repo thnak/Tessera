@@ -160,6 +160,8 @@ void emit_focusability(NodeEmitContext& context) {
             context.writer.line(context.variable + "->set_typeahead(true);");
         }
     }
+    // A literal axis is a build-time flag; an expression is applied by apply_state() as dynamic
+    // metadata (`emit_focus_group.cpp`), like `role`.
     if (const ir::Expr* group = context.prop("focusGroup");
         group != nullptr && group->kind == ir::ExprKind::Literal) {
         if (const auto* axis = std::get_if<std::string>(&group->literal)) {

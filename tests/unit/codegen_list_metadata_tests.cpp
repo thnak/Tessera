@@ -97,6 +97,10 @@ void test_every_metadata_kind() {
     ir::Node& row = module.components[0].root.children[3];
     row.props.insert_or_assign("id", ir::make_ref("item"));
     row.props.insert_or_assign("role", ir::make_literal(std::string("listitem")));
+    row.props.insert_or_assign("focusGroup",
+                               ir::make_conditional(ir::make_literal(true),
+                                                    ir::make_literal(std::string("vertical")),
+                                                    ir::make_literal(std::string("horizontal"))));
     row.props.insert_or_assign("aria-label",
                                ir::make_conditional(ir::make_literal(true),
                                                     ir::make_literal(std::string("Row")),
@@ -116,6 +120,8 @@ void test_every_metadata_kind() {
           "a per-item role re-applies through set_role");
     check(text.find("->set_aria(\"aria-label\", ") != std::string::npos,
           "a per-item aria value re-applies through set_aria");
+    check(text.find("->set_focus_group(") != std::string::npos,
+          "a per-item focusGroup re-applies through set_focus_group");
     check(text.find("->set_inline_style(\"width\", ") != std::string::npos,
           "a per-item inline style re-applies through set_inline_style");
 }
