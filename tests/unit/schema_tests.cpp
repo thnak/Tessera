@@ -83,12 +83,9 @@ void test_schema_version_and_counts() {
     check(schema::role_tokens().size() == 39, "39 role tokens (common-and-events.md 1.1)");
     // 26 since ADR-066 item 1 added `aria-labelledby`, `aria-describedby` and `aria-controls`, the
     // id-reference attributes `useId` exists to fill.
-    // 29 with `aria-start`, `aria-reversed`
-    // and `aria-value`, the targets of `ol start`, `ol reversed` and `li value` (issue #912).
     // 29 with `aria-start`, `aria-reversed` and `aria-value`, the targets of `ol start`,
     // `ol reversed` and `li value` (issue #912).
-    // 31 with `aria-href` and `aria-for`, the targets of `a href` and `label htmlFor` (issue #542);
-    // 33 with `aria-colspan` and `aria-rowspan` (issue #543).
+    // 31 `aria-href`/`aria-for` (#542), 33 `aria-colspan`/`aria-rowspan` (#543).
     // 44 with the data grid table state: `aria-sort`, `aria-multiselectable`, `aria-rowcount`,
     // `aria-colcount`, `aria-rowindex` and `aria-colindex` (ADR-109).
     check(schema::common_props().size() == 45, "45 common attributes (aria-orientation, #1077)");
