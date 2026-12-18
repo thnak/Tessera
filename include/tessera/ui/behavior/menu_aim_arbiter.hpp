@@ -8,7 +8,7 @@
 #include <cstddef>
 
 namespace tessera::ui {
-struct Node;
+class Node;
 }
 
 // The per-window coordination table for `useMenuAim` (issue #1890): one fixed-capacity registration
