@@ -21,6 +21,14 @@ namespace tessera::compiler::lowering::internal {
 [[nodiscard]] std::optional<ir::ExprPtr>
 lower_stdlib_call(LoweringState& state, const jsx::Expr& expr, const jsx::Expr& callee);
 
+// `Math.*`, `Number.*`, `String.*`, `Array.*`, `Object.*`, `JSON.*`, `Date.*` and `Intl.*` static
+// calls (stdlib_lowering.cpp); nullopt when the receiver namespace is not one of these. An engaged
+// null pointer reports an error.
+[[nodiscard]] std::optional<ir::ExprPtr> lower_namespace_static(LoweringState& state,
+                                                                const jsx::Expr& call,
+                                                                const std::string& ns,
+                                                                const std::string& method);
+
 // An object literal in the interpreted tier, lowered to `objectOf` / `objectMerge`.
 [[nodiscard]] ir::ExprPtr lower_stdlib_object(LoweringState& state, const jsx::Expr& object);
 

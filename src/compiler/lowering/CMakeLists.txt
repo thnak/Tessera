@@ -13,6 +13,7 @@ set(_tessera_lowering_core_sources
     src/timer_lowering.cpp
     src/call_lowering.cpp
     src/stdlib_lowering.cpp
+    src/stdlib_lowering_namespaces.cpp
     src/call_function_lowering.cpp
     src/dynamic_call_lowering.cpp
     src/dynamic_component_lowering.cpp

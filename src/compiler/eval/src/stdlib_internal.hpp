@@ -43,6 +43,9 @@ call_json_stdlib(std::string_view name, std::span<const Value> args, std::size_t
 call_collection_stdlib(Evaluator& evaluator, std::string_view name, std::span<const Value> args,
                        std::size_t depth);
 
+// `arraySlice` (evaluator_stdlib_sequence.cpp).
+[[nodiscard]] std::expected<Value, EvalError> collection_slice(std::span<const Value> args);
+
 // `Intl` formatting (evaluator_stdlib_intl.cpp). Nullopt when `name` is not an `Intl` call.
 [[nodiscard]] std::optional<std::expected<Value, EvalError>>
 call_intl_stdlib(std::string_view name, std::span<const Value> args,
