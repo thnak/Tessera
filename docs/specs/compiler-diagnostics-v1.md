@@ -149,7 +149,7 @@ rest are eager, silently.
 
 | Code | Severity | Meaning |
 |---|---|---|
-| `TESSERA_LAZY_INELIGIBLE` | error | a `lazy`-marked conditional branch cannot be built on its first show; the message names the instance (`node::N`), its component when it has one, and the reason (slot children, repeated by a list, inside a list item, inside slot content, a behavior, a form role, size observation, a context or environment read, or a bare element branch), then the remedies: remove `lazy`, write `mount="eager"`, or make the instance eligible |
+| `TESSERA_LAZY_INELIGIBLE` | error | a `lazy`-marked conditional branch cannot be built on its first show; the message names the instance (`node::N`), its component when it has one, and the reason (slot children, repeated by a list, inside a list item, inside slot content of a list item, a behavior, a form role, size observation, a context or environment read, or a bare element branch), then the remedies: remove `lazy`, write `mount="eager"`, or make the instance eligible. A direct slot-content branch of a caller outside a list template is eligible (slot-host lazy branch) |
 
 A `lazy` use outside a route element or conditional branch (a static instance, a `Suspense` child)
 defers nothing today and is not reported: only a conditional branch can be built late, so only

@@ -4,12 +4,12 @@
 - Date: 2026-12-09
 - Area: compiler
 - Issues: #1563
-- Evidence: Accepted (decisions 1-3 implemented, decisions 4-9 open): [emit_lazy_branches.cpp](../src/compiler/codegen/src/emit_lazy_branches.cpp) and [codegen_lazy_tests.cpp](../tests/unit/codegen_lazy_tests.cpp) implement lazy initialization.
+- Evidence: Accepted (decisions 1-3 and the slot-host part of decision 5 implemented, decisions 4 and 6-9 open): [emit_lazy_branches.cpp](../src/compiler/codegen/src/emit_lazy_branches.cpp) and [codegen_lazy_tests.cpp](../tests/unit/codegen_lazy_tests.cpp) implement lazy initialization.
 - Related: [ADR-118](ADR-118-persisted-state-use-storage.md) (`useIntersection`), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
   slice 6, [ADR-080](ADR-080-conditional-instance-keeps-state.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md),
   [pending UI spec](../docs/specs/pending-ui-v1.md) section 7, [router shim spec](../docs/specs/router-shim-v1.md),
   [compiler node state](../docs/design/compiler-node-state.md) section 2.1
-- History: **Accepted** (owner, 2026-12-09; issue #1563). Decisions 1 and 2 are implemented (the `lazy` mark on the IR node and `TESSERA_LAZY_INELIGIBLE` on every ineligible conditional shape, bare element branches included since #1563's diagnostic slice) and the route-level spelling of decision 3 (`mount="idle"` on the route element) is tested; the docs describing `lazy` say lazy init, never code loading. Decision 4 (per-route static data) remains open: ADR-120 tables still install at start-up and ADR-120 slice 2 is not built. Decision 5's layout-slot case is reported, not built late; decisions 6 to 9 (lazy images and measurement) remain open.
+- History: **Accepted** (owner, 2026-12-09; issue #1563). Decisions 1 and 2 are implemented (the `lazy` mark on the IR node and `TESSERA_LAZY_INELIGIBLE` on every ineligible conditional shape, bare element branches included since #1563's diagnostic slice); the route-level spelling of decision 3 (`mount="idle"` on the route element) is tested; decision 5's slot-host case is now built late for eligible slot-content branches outside a list item (a lazy leaf route written in a layout's slot content builds on first show and at idle), while the layout itself stays eager and list-item slot content stays ineligible with its reason; the docs describing `lazy` say lazy init, never code loading. Decision 4 (per-route static data) remains open: ADR-120 tables still install at start-up, there is no route-to-table mapping, and ADR-120 slice 2 is not built. Decisions 6 to 9 (lazy images and measurement) remain open.
 
 ## Context
 
@@ -97,14 +97,27 @@ eagerly and silently. An author who wrote `lazy` believes the route is deferred 
   `idle` mount; codegen emits `idle_build()` and the owner's `UpdateTicket::idle` hook builds one waiting
   branch per idle turn. `shim_router_lazy` and `codegen_instances` pin it. Per-app "next route" hints
   beyond that attribute are not built.
+- **Decision 5 (layout slot).** A layout route still stays eager (it has slot children), but an
+  eligible conditional component instance written directly in its slot content is now a lazy branch
+  of the caller, like a fixed conditional instance (`emit_composition.cpp`'s `emit_lazy_slot_branch`,
+  `emit_lazy_branches.cpp`): its host node, callee `build()` and first prop push go to the caller's
+  `build_branch_<n>()`, and the slot-host walk attaches it inside the callee's Slot parent on the
+  first show or the owner's idle hook. `shim_router_lazy_tests.cpp` proves a lazy leaf route in a
+  layout's slot content builds on first show and at idle; `codegen_lazy_tests.cpp` pins the slot-host
+  matrix and `codegen_slot_runtime_tests.cpp` the runtime toggle. Still ineligible with a reason: a
+  slot-content branch inside a list-item template (the item record owns its branch slots and has no
+  late builder, reason "inside slot content of a list item"), and every callee-level reason
+  (slot children, list, behavior, form role, size observation, context read, bare element branch).
 - **Decision 4 (per-route data).** Inspected and deliberately left open. Generated component static
   name tables install at start-up through an `inline const bool` in each component header
   (`emit_static_names.cpp`); stylesheet tables are installed at start-up by the app with
-  `AppHost::register_static_stylesheets` (`kStaticStylesheets`). There is no route-to-table mapping and
-  no route-scoped host registration API, and deferring name installation is not safe while a dynamic
-  intern or blob parse at start-up can hold the same name first. A lazy route defers its subtree,
-  state, effects and first-build work, not static tables or strings; this needs the ADR-120 slice 2
-  work plus a route-to-data mapping.
+  `AppHost::register_static_stylesheets` (`kStaticStylesheets`). Neither table carries a component or
+  route identity, so the compiler cannot tell a route-only table from one shared with an eager
+  screen, and a name table has no route-to-table mapping to defer to a branch builder. Deferring name
+  installation is also not safe while a dynamic intern or blob parse at start-up can hold the same
+  name first (the installer refuses a collision and the generated installer aborts). A lazy route
+  defers its subtree, state, effects and first-build work, not static tables or strings; this needs
+  the ADR-120 slice 2 work plus a route-to-data mapping and attribution of tables to routes.
 
 ## Consequences
 

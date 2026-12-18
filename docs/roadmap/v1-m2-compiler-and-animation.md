@@ -222,9 +222,15 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       conditional branch builds on first show (`emit_lazy_branches.cpp`, ADR-087 slice 6), an
       ineligible instance is `TESSERA_LAZY_INELIGIBLE` with the reason (`codegen_lazy_tests.cpp`,
       `shim_router_lazy_tests.cpp`), and `mount="idle"` on the route element pre-builds the next
-      route from the owner's idle hook (`shim_router_lazy_tests.cpp`). Remaining on #1563: per-route
-      static data registration (ADR-120 tables still install at start-up; needs ADR-120 slice 2 plus
-      a route-to-data mapping) and the lazy-image behavior slices (ADR-121 decisions 7-9).
+      route from the owner's idle hook (`shim_router_lazy_tests.cpp`). Slot-host lazy branches
+      (ADR-121 decision 5) followed: an eligible conditional component instance directly in a
+      caller's slot content — including a lazy leaf route in a layout's slot content — builds on
+      first show / idle (`emit_composition.cpp`, `emit_lazy_branches.cpp`; `shim_router_lazy`,
+      `codegen_lazy`, `codegen_slot_runtime`; `tests/golden/codegen/instances/Shell.g.hpp`), while
+      slot content inside a list-item template and callee-level ineligible forms keep named reasons.
+      Remaining on #1563: per-route static data registration (ADR-120 tables still install at
+      start-up without route/component attribution; needs ADR-120 slice 2 plus a route-to-data
+      mapping) and the lazy-image behavior slices (ADR-121 decisions 7-9).
 
 ## Added 2026-12-17 (TSX subset foundations)
 

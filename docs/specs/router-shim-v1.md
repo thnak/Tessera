@@ -116,8 +116,10 @@ reason instead of a silent eager build. The rewrite lowers a route to `tesseraRo
 route element is an ordinary conditional branch and the same eligibility decides it; the route pattern itself needs
 no lazy-specific code. A route whose `element` is a bare element (`<View>`, not a component) is a bare element
 branch: `lazy` on it cannot defer anything and reports the same error. A layout with an `Outlet` slot stays eager;
-only its leaf routes are lazy. Today the layout's own slot-content routes are not built late yet (see
-[pending-ui-v1.md](pending-ui-v1.md) section 7), so `lazy` on those reports the error. A lazy route the app
+only its leaf routes are lazy. A leaf route written directly in the layout's slot content is a slot-host
+conditional branch of the route component, so an eligible one builds on its first show too (and at idle with
+`mount="idle"`), attaching inside the layout's Slot parent; a slot-content branch inside a list item template
+stays eager and reports the error. A lazy route the app
 expects to open next may carry `mount="idle"` on its element
 (`<Route path="/next" element={<Next mount="idle" />} />`): the same branch is pre-built from the owner's idle hook
 while the scene is quiet (ADR-087 slice 6), so the first navigation is instant; `mount="eager"` on the element opts
