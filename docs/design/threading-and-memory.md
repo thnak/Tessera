@@ -16,13 +16,17 @@ below are normative; [ADR-021](../../decisions/ADR-021-async-runtime.md) (async 
 | GPU/render (optional B3) | swapchain/presentation, GPU submission | consume immutable draw lists, present | mutate scene/style/layout |
 | OS callbacks | platform events | enqueue normalized events | run user code/layout/render |
 
-B1: one thread, synchronous submit/wait. B3 may add a render thread, but the UI thread still
-owns scene/style/layout and never waits indefinitely.
+Today the window path runs on one UI thread: it records command lists and calls `submit_async()`
+there, overlapping the GPU through frames in flight and a timeline semaphore, and never waits on a
+GPU fence in the steady state. There is no render thread yet; the decision is the measured spike of
+issue #1855. If added, the UI thread still owns scene/style/layout and never waits indefinitely.
 
-Custom elements ([`custom-elements-v1.md`](../specs/custom-elements-v1.md)): `on_update`/`on_event` run on the UI thread; `on_render` runs on the render
-thread. They exchange immutable frame data/commands, not mutable UI state. Per-instance renderer
-state is owned by the element; shared pipelines/meshes/textures live in the resource cache and
-retire after frames in flight. No locks/blocking in the steady-state path.
+Custom elements ([`custom-elements-v1.md`](../specs/custom-elements-v1.md)): `on_update`/`on_event`
+and today's `on_render` run on the UI thread (the "render thread" is the offscreen-pass recording
+discipline of `element_scene_render.cpp`, not an OS thread). They exchange immutable frame
+data/commands, not mutable UI state. Per-instance renderer state is owned by the element; shared
+pipelines/meshes/textures live in the resource cache and retire after frames in flight. No
+locks/blocking in the steady-state path.
 
 ## 2. Executors and async
 

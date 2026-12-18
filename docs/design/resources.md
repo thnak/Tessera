@@ -32,7 +32,8 @@ asset id -> cache lookup -> async load/decode -> CPU resource
 
 - Loading starts off the UI thread; the UI thread never blocks on file/network/decode.
 - CPU decode has size/format limits (decompression bombs, huge dimensions); the values are in section 2.1.
-- GPU upload happens on the render thread (see [`threading-and-memory.md`](threading-and-memory.md)) or via a staging queue; completion is queued.
+- GPU upload happens on the UI thread today, or via a staging queue; completion is queued (the
+  render-thread question is measured in issue #1855; see [`threading-and-memory.md`](threading-and-memory.md)).
 - A placeholder is shown until ready; missing assets produce a deterministic error placeholder.
 - Cancellation is supported when a node no longer needs the asset.
 

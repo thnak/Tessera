@@ -168,7 +168,7 @@ Rules:
 
 - `on_attach`: create/reuse resources; no drawing.
 - `on_update`/`on_event`: UI thread; no GPU waits/maps/blocking.
-- `on_render`: render thread; record commands through the RHI (render hardware interface, the only GPU seam); no UI mutation; no throw.
+- `on_render`: offscreen-pass recording discipline, run synchronously on the UI thread today (not a separate render thread); record commands through the RHI (render hardware interface, the only GPU seam); no UI mutation; no throw.
 - `on_detach`: release GPU resources only after all frames in flight (frames the GPU may still be reading) have completed; no leaks.
 - No static mutable state; one instance per node.
 

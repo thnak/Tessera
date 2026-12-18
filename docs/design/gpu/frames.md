@@ -33,6 +33,11 @@ B1 blocking path: one slot, synchronous `submit` (offscreen, readback, goldens).
 default (config 1..3), CPU records the next frame while the GPU executes the previous one. B3 adds
 swapchain acquire/present around the same lifecycle.
 
+**Threading today:** every phase below (acquire, record, submit, present and the non-blocking
+completion poll) runs on the UI/main thread. Frames in flight overlap the GPU with later UI
+frames, not a second CPU thread: there is no render thread yet. Whether recording and submission
+move to one is the measured decision of issue #1855.
+
 ### Current implementation
 
 The frame-slot idea is implemented by `Batched2DRenderer`, not yet by a device-level frame object:
@@ -92,8 +97,18 @@ Rules:
 - Frames in flight use per-slot fences/timeline values; resources carry the last value that uses
   them and retire after that value completes. The swapchain path uses one timeline semaphore, see
   section 5.1.
-- The UI thread never waits on a GPU fence in the steady state; waits happen on the render thread
-  or through the scheduler with a bounded timeout.
+- The UI thread never waits on a GPU fence in the steady state. Recording and submission happen on
+  the UI thread today: `WindowHost::Impl::render_and_present` (`src/app/window_frame.cpp`) records
+  the frame's command list and calls `submit_async()` on that thread, polls `is_complete()` on a
+  busy slot without waiting (the tick is skipped), and reads the swapchain timeline with the
+  non-blocking counter query of section 5.1. Offscreen/readback paths call the synchronous
+  `submit()`/bounded wait by design (goldens, tests, and custom-element `on_render` through
+  `ElementSceneHost::render_tick`), never the window frame loop.
+- The "render thread" named in `src/element/scene/element_scene_render.cpp` is the offscreen-pass
+  recording discipline, not a separate OS thread: `on_render` records GPU commands only and must
+  not mutate UI state, and today it runs synchronously on the calling (UI) thread. Moving recording
+  and submission to a dedicated render thread is the open decision of issue #1855; the frame graph
+  of #1854 must not preclude either answer.
 - Deterministic mode waits after each frame; no overlap.
 
 ### 5.1 Swapchain frame pacing (timeline semaphore)
@@ -167,8 +182,12 @@ gate as presentation instead of adding a second one:
 ## 6. Uploads and readbacks
 
 - Target: uploads use a per-slot staging ring; no per-texture command list or submit. Today each
-  texture upload still records and submits its own list, but asynchronously, with its staging
-  buffer retired after completion (see [backends.md](backends.md#3-vulkan-13)).
+  texture upload still records and submits its own list, but asynchronously, on the UI thread, with
+  its staging buffer retired after completion (see [backends.md](backends.md#3-vulkan-13)).
+- Custom-element offscreen rendering (`ElementSceneHost::render_tick`,
+  `src/element/scene/element_scene_render.cpp`) is the synchronous offscreen/readback exception: it
+  records the element pass, submits synchronously, reads pixels back and uploads a composite
+  texture on the calling (UI) thread.
 - Upload work is batched before drawing; the first use of a resource is ordered after its copy.
 - Readback uses a `Readback` buffer; mapping is bounded and never on the UI hot path.
 - Readback for tests is explicit (`copy_target_to_buffer` + completion); production screenshots
@@ -217,6 +236,8 @@ controller recovers on a later tick, and rendering resumes with validation on.
 
 ## 10. Deferred/open
 
+- Render thread vs UI-thread recording and submission: measured and reported by the spike of
+  issue #1855; no decision yet. Frame-graph design (#1854) must not preclude either answer.
 - Cross-queue synchronization and async compute.
 - General render graph/culling/reordering.
 - Timeline-semaphore sharing across devices.
