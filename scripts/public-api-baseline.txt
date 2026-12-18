@@ -66,6 +66,7 @@ alias include/tessera/app/host.hpp tessera::app::BackHandler
 
 header include/tessera/app/host_config.hpp
 class include/tessera/app/host_config.hpp tessera::diagnostics::Logger
+class include/tessera/app/host_config.hpp tessera::diagnostics::TraceRecorder
 struct include/tessera/app/host_config.hpp tessera::app::AdaptiveQualityPolicy
 struct include/tessera/app/host_config.hpp tessera::app::HostConfig
 
@@ -104,6 +105,7 @@ function include/tessera/app/system_motion.hpp tessera::app::system_prefers_redu
 
 header include/tessera/app/window.hpp
 class include/tessera/app/window.hpp tessera::app::WindowHost
+class include/tessera/app/window.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/app/window.hpp tessera::rendering::rhi::Device
 class include/tessera/app/window.hpp tessera::runtime::Clock
 class include/tessera/app/window.hpp tessera::ui::FocusManager
@@ -887,6 +889,7 @@ class include/tessera/appfw/sensor_ring.hpp tessera::appfw::SensorSampleRing
 header include/tessera/appfw/service.hpp
 class include/tessera/appfw/service.hpp tessera::appfw::Service
 class include/tessera/appfw/service.hpp tessera::appfw::ServiceAvailability
+class include/tessera/appfw/service.hpp tessera::diagnostics::TraceRecorder
 struct include/tessera/appfw/service.hpp tessera::appfw::ServiceRegistration
 struct include/tessera/appfw/service.hpp tessera::appfw::StartContext
 struct include/tessera/appfw/service.hpp tessera::appfw::StopContext
@@ -932,6 +935,7 @@ function include/tessera/appfw/service_requirements.hpp tessera::appfw::report_u
 header include/tessera/appfw/service_runner.hpp
 class include/tessera/appfw/service_runner.hpp tessera::appfw::ResourceAdmission
 class include/tessera/appfw/service_runner.hpp tessera::appfw::ServiceRunner
+class include/tessera/appfw/service_runner.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/appfw/service_runner.hpp tessera::runtime::CompletionQueue
 struct include/tessera/appfw/service_runner.hpp tessera::appfw::ServiceRunnerConfig
 struct include/tessera/appfw/service_runner.hpp tessera::appfw::ServiceRunnerStats
@@ -1410,10 +1414,13 @@ struct include/tessera/diagnostics/overlay.hpp tessera::diagnostics::OverlayFram
 header include/tessera/diagnostics/trace.hpp
 class include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceSpan
+class include/tessera/diagnostics/trace.hpp tessera::runtime::Clock
 struct include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceEvent
 enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceCategory
 enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TracePhase
+enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceTrack
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_chrome_trace_json
+function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_perfetto_trace_json
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::trace_category_name
 
 header include/tessera/element/context.hpp
@@ -1842,6 +1849,7 @@ struct include/tessera/harness/command.hpp tessera::harness::SnapshotCommand
 struct include/tessera/harness/command.hpp tessera::harness::TraceCommand
 enum include/tessera/harness/command.hpp tessera::harness::ActionKind
 enum include/tessera/harness/command.hpp tessera::harness::ScrollIntoViewAlignment
+enum include/tessera/harness/command.hpp tessera::harness::TraceAction
 alias include/tessera/harness/command.hpp tessera::harness::CommandPayload
 alias include/tessera/harness/command.hpp tessera::harness::UiId
 function include/tessera/harness/command.hpp tessera::harness::action_kind_from_string
@@ -2819,6 +2827,7 @@ header include/tessera/runtime/worker_io_executor.hpp
 class include/tessera/runtime/worker_io_executor.hpp tessera::runtime::WorkerIoExecutor
 
 header include/tessera/stage/builder.hpp
+class include/tessera/stage/builder.hpp tessera::diagnostics::TraceRecorder
 struct include/tessera/stage/builder.hpp tessera::stage::BuildOptions
 struct include/tessera/stage/builder.hpp tessera::stage::BuildResult
 struct include/tessera/stage/builder.hpp tessera::stage::Diagnostic
@@ -2880,6 +2889,7 @@ function include/tessera/stage/math.hpp tessera::stage::transform_point
 function include/tessera/stage/math.hpp tessera::stage::transform_vector
 
 header include/tessera/stage/scene.hpp
+class include/tessera/stage/scene.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/stage/scene.hpp tessera::stage::Handle
 class include/tessera/stage/scene.hpp tessera::stage::StageScene
 struct include/tessera/stage/scene.hpp tessera::stage::Camera
@@ -2910,6 +2920,7 @@ function include/tessera/stage/tier.hpp tessera::stage::tier_budget
 function include/tessera/stage/tier.hpp tessera::stage::tier_name
 
 header include/tessera/stage/tier0.hpp
+class include/tessera/stage/tier0.hpp tessera::diagnostics::TraceRecorder
 struct include/tessera/stage/tier0.hpp tessera::stage::Image
 struct include/tessera/stage/tier0.hpp tessera::stage::Tier0Stats
 enum include/tessera/stage/tier0.hpp tessera::stage::Tier0Status
@@ -4882,7 +4893,6 @@ class include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChart
 struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartItem
 struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartNodeText
 struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartOptions
-struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartTextSlot
 struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartView
 
 header include/tessera/ui/chart/tree_chart_text.hpp
@@ -5096,6 +5106,7 @@ header include/tessera/ui/frame_lookup_buffer.hpp
 struct include/tessera/ui/frame_lookup_buffer.hpp tessera::ui::frame::detail::NodeLookupBuffer
 
 header include/tessera/ui/frame_pipeline.hpp
+class include/tessera/ui/frame_pipeline.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/ui/frame_pipeline.hpp tessera::runtime::RuntimeLoop
 class include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::FramePipeline
 struct include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::FramePipelineConfig
@@ -5933,11 +5944,11 @@ class include/tessera/ui/scene/node_interaction_api.hpp tessera::ui::NodeInterac
 header include/tessera/ui/scene/node_interaction_api_inl.hpp
 
 header include/tessera/ui/scene/node_metadata.hpp
+class include/tessera/ui/scene/node_metadata.hpp tessera::ui::InlineStyleDeclaration
 class include/tessera/ui/scene/node_metadata.hpp tessera::ui::NodeMetadata
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::AriaAttribute
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::Event
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::EventBinding
-struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::InlineStyleDeclaration
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::PaintData
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::StyleWrite
 alias include/tessera/ui/scene/node_metadata.hpp tessera::ui::BoundEventHandler
@@ -6313,6 +6324,11 @@ struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::ComputedV
 struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::TypedTables
 enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::Unit
 enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::ValueTag
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_color_value
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_keyword_value
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_typed_tables
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_value_text
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_inline_typed_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_typed_token_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_typed_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::scalar_value_text
