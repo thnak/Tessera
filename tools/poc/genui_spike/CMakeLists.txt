@@ -33,6 +33,14 @@ target_link_libraries(tessera_genui_spike PUBLIC
 add_executable(genui_spike_bench bench_main.cpp)
 target_link_libraries(genui_spike_bench PRIVATE tessera_genui_spike)
 
+# ADR-140 section 5 (#1802): the evaluator benchmark and the 120 Hz frame-budget threshold. A
+# measurement executable, never registered with ctest; the counting operator new measures heap
+# allocations per update and per handler.
+add_executable(genui_eval_bench eval_bench.cpp)
+target_link_libraries(genui_eval_bench PRIVATE tessera_genui_spike)
+target_compile_features(genui_eval_bench PRIVATE cxx_std_23)
+tessera_allow_allocator_override(genui_eval_bench)
+
 # Size fixtures (docs/design/genui-spike.md section 4): a runtime-only baseline, baseline plus the front
 # end, and baseline plus everything. Measurement targets: build them with -ffunction-sections
 # -fdata-sections and --gc-sections (the size build of the note) and compare the stripped binaries.
@@ -45,7 +53,7 @@ add_executable(genui_size_full size/size_full.cpp)
 target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_style tessera_scene
     tessera_automation_scene)
 
-foreach (_name IN ITEMS genui_spike genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects)
+foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects)
     add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
     target_link_libraries(${_name}_tests PRIVATE tessera_genui_spike)
     add_test(NAME ${_name} COMMAND ${_name}_tests)

@@ -563,6 +563,8 @@ Still open:
 
 The compiled tier lowers TSX to IR and generated C++; the interpreted tier lowers the same TSX to IR and runs it in the evaluator. One parser, analyzer, rules pass and IR serve both; the unit's tier is `FrontEndOptions::tier` (`compiled` by default, `interpreted`) and is recorded as `Module::tier`. A source in the compiled subset runs unchanged in either tier. The compiled tier rejects every dynamic feature with a `TESSERA_TIER_DYNAMIC_*` error naming the feature and "interpreted tier only"; the interpreted tier accepts it. The IR records the features a unit uses in the additive `dynamicFeatures` list ([`ir-v1.md`](ir-v1.md) section 1): sorted, unique, omitted when empty.
 
+An interpreted unit runs under the evaluator budget contract by default (steps, value bytes and expression depth: [`ir-v1-expr.md`](ir-v1-expr.md) section 4.6); a host may lower the caps for its trust profile or opt out with `Evaluator::Budget::unlimited()`.
+
 | Dynamic feature | Accepted in `interpreted` | IR | `compiled` code | `dynamicFeatures` |
 |---|---|---|---|---|
 | `unknown` value type | `unknown` as a type (a JSON tree at run time) | type `unknown` | `TESSERA_TIER_DYNAMIC_UNKNOWN` | `unknown` |

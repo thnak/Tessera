@@ -16,7 +16,8 @@ namespace tessera::genui_spike {
 
 [[nodiscard]] std::optional<std::string> read_text_file(const std::string& path);
 
-// A fixture under tools/poc/genui_spike/fixtures (`card`, `form`, `dashboard`); empty when missing.
+// A fixture under tools/poc/genui_spike/fixtures (`card`, `form`, `dashboard`, `model_written`,
+// `server_widget`); empty when missing.
 [[nodiscard]] std::string fixture(std::string_view name);
 
 // The tessera-ui package of this checkout, loaded once per process.

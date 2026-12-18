@@ -4,7 +4,7 @@
 // and runtime testing.
 //
 //   tessera_tsx FILE.tsx [--script F] [--profile] [--json] [--component NAME]
-//                        [--salt S] [--budget BYTES,STEPS] [--sandbox]
+//                        [--salt S] [--budget BYTES,STEPS,DEPTH] [--sandbox]
 //   tessera_tsx --project DIR [same options]
 //
 // It is a separate binary rather than a verb on `tessera_scene_preview` on
@@ -64,8 +64,10 @@ constexpr std::string_view kUsage =
     "  --salt SALT        the project salt the ids are hashed with (default: preview; in\n"
     "                     project mode, app.namespace)\n"
     "  --size WxH         the layout viewport in logical pixels (default: 320x240)\n"
-    "  --budget B,S       evaluator budget: max stored-value bytes and handler steps per\n"
-    "                     dispatch (0 = unlimited); a refused handler reports unrun\n"
+    "  --budget B,S[,D]   evaluator budget: max stored-value bytes, handler steps and\n"
+    "                     expression depth per dispatch (0 = unlimited; defaults are the\n"
+    "                     interpreted-unit contract: 65536,10000,128); a refused handler\n"
+    "                     reports unrun\n"
     "  --sandbox          GenUi-style limits (ADR-122): sources over 64 KiB are refused before\n"
     "                     parsing (GENUI_LIMIT_SOURCE_BYTES) and scenes over 2048 nodes after\n"
     "                     the build (GENUI_LIMIT_NODES)\n"
@@ -121,15 +123,25 @@ bool parse_count(std::string_view text, std::size_t& out) {
     return true;
 }
 
-// `--budget BYTES,STEPS`: either side may be 0 (unlimited). A lone number
-// is bytes with unlimited steps, so `--budget 1024` caps value size only.
+// `--budget BYTES[,STEPS[,DEPTH]]`: each field may be 0 (unlimited); a field the
+// caller does not pass keeps the interpreted-unit contract default.
 bool parse_budget(std::string_view text, cli::TsxRunOptions& options) {
-    const std::size_t comma = text.find(',');
-    if (comma == std::string_view::npos) {
+    const std::size_t first = text.find(',');
+    if (first == std::string_view::npos) {
         return parse_count(text, options.budget.max_value_bytes);
     }
-    return parse_count(text.substr(0, comma), options.budget.max_value_bytes) &&
-           parse_count(text.substr(comma + 1), options.budget.max_steps);
+    const std::size_t second = text.find(',', first + 1);
+    const std::string_view steps = second == std::string_view::npos
+                                       ? text.substr(first + 1)
+                                       : text.substr(first + 1, second - first - 1);
+    if (!parse_count(text.substr(0, first), options.budget.max_value_bytes) ||
+        !parse_count(steps, options.budget.max_steps)) {
+        return false;
+    }
+    if (second == std::string_view::npos) {
+        return true;
+    }
+    return parse_count(text.substr(second + 1), options.budget.max_depth);
 }
 
 // The records a failed run prints, in the compiler's own spelling: the
@@ -203,7 +215,8 @@ int main(int argc, char** argv) {
                 salt_given = true;
             } else if (arg == "--budget") {
                 if (!parse_budget(value, run_options)) {
-                    return usage_error("`--budget` takes BYTES[,STEPS], for example 1024,100000");
+                    return usage_error(
+                        "`--budget` takes BYTES[,STEPS[,DEPTH]], for example 1024,100000");
                 }
             } else if (!parse_size(value, width, height)) {
                 return usage_error("`--size` takes WxH, for example 320x240");

@@ -299,7 +299,7 @@ ms for a dashboard).
 | source bytes (default 64 KiB) | before parsing | `GENUI_LIMIT_SOURCE_BYTES` |
 | tokens, nesting depth, components | parser limits, `jsx-subset-v1` section 15 | `GENUI_PARSE` with `TESSERA_JSX_LIMIT_*` |
 | scene nodes (2,048) and depth | after the build | `GENUI_LIMIT_NODES`, previous tree kept |
-| value size (64 KiB) and handler steps (10,000) | evaluator budget (new, opt-in) | `GENUI_HANDLER`, state unchanged |
+| value size (64 KiB), handler steps (10,000) and expression depth (128) | evaluator budget contract (ADR-140 section 5, now on by default) | `GENUI_HANDLER`, state unchanged |
 | stage time | injected clock, between stages | `GENUI_LIMIT_TIME` |
 | imports, components, URLs | policy | `GENUI_IMPORT_DENIED`, `GENUI_COMPONENT_DENIED`, `GENUI_URL_DENIED` |
 
@@ -307,7 +307,7 @@ Cases that were **not safe** and what happened to them:
 
 | Case | Result |
 |---|---|
-| a handler that repeats `setS(s + s)` doubles a string per statement, so a few dozen statements ask for terabytes in one click | **fixed**: `Evaluator::Budget` (off by default, so no caller changes) caps a stored value; the handler's scope is a copy, so a failed handler leaves the state as it was |
+| a handler that repeats `setS(s + s)` doubles a string per statement, so a few dozen statements ask for terabytes in one click | **fixed**: `Evaluator::Budget` (now the on-by-default contract of ADR-140 section 5, with `Budget::unlimited()` as the opt-out) caps a stored value; the handler's scope is a copy, so a failed handler leaves the state as it was |
 | a nested handler loop of two 200-element lists is 40,000 steps, and nesting deeper multiplies | **fixed**: the same budget counts loop iterations and stores |
 | an unused `const r = fetch("x")` is accepted | **fixed in the sandbox** (owner decision 2026-12-09): the lowering drops an unreferenced local, so the call was never made and nothing said so. A network request has to be explicit, so a `fetch(...)` is accepted only as the receiver of `.then`/`.catch`/`.finally`, or awaited in a `useAsyncEffect`, or bound to a local that one of those reads; anything else is `GENUI_NETWORK_UNCONSUMED`. **Moved into the analyzer** (ADR-124 decision 13, issue #1571 slice 0): the rule is `src/compiler/rules/src/network.cpp`, code `TESSERA_JSX_ASYNC_UNCONSUMED`, and the sandbox only maps it to its policy code; `genui_spike_effects_tests` covers the unused local, a bare call and an unused local in an effect, a JSX child, a consumed chain, a consumed local, and an await in an async effect |
 | time inside one stage (an adversarial source that is slow to analyze) | **not possible** to interrupt without evaluator and parser cooperation; the stages are bounded by their size limits, and the stage time limit is checked between stages |
@@ -320,15 +320,16 @@ node, 5,000 list rows, self and mutual recursion, and **900 mutated copies** of 
 (delete, duplicate, flip, truncate, splice, deep parentheses; fixed seed) that all answered: either a scene or a diagnostic with a code, and more than 100 were diagnostics. The tests ran clean under
 AddressSanitizer and UBSan (gcc, `-DTESSERA_SANITIZERS=address,undefined`; the limits, interaction, service and gap tests; leak detection off).
 
-**Verdict: go with changes.** A shipped sandbox needs the budget as a real evaluator contract (it is in
-this PR as an opt-in), a stage deadline that the front end honors, and a fuzz target on the sandbox entry
+**Verdict: go with changes.** A shipped sandbox needs the budget as a real evaluator contract (ADR-140
+section 5 made it on by default with steps, value bytes and depth: `ir_eval_budget_tests`,
+`genui_eval_bench`), a stage deadline that the front end honors, and a fuzz target on the sandbox entry
 (`tests/fuzz`) with a cryptographic cache key.
 
 ## 9. Changes outside the prototype
 
 | File | Change | Effect on existing callers |
 |---|---|---|
-| `src/compiler/eval/*` | `Evaluator::Budget`, `set_budget`, `reset_steps`, `store()` and `charge_step()` (`evaluator_budget.cpp`); `run_for_each` charges a step per iteration | none: the budget is zero (off) by default; the assignment path is the same code moved into `store()` |
+| `src/compiler/eval/*` | `Evaluator::Budget`, `set_budget`, `reset_steps`, `store()` and `charge_step()` (`evaluator_budget.cpp`); `run_for_each` charges a step per iteration | the budget is now on by default with steps, value bytes and depth (ADR-140 section 5, #1802); `Budget::unlimited()` restores the old unbounded evaluation |
 | `tools/codegen/scene_build.cpp` | a state initializer is evaluated in the component's scope (props included) instead of an empty one. This brings the evaluator in line with the spec: [`component-model-v1.md`](../specs/component-model-v1.md) section 4 already says a state initializer that reads a prop starts at the caller's value (#1055), as generated C++ does; no spec change | a build that failed with `TESSERA_IR_EVAL_UNKNOWN_REF` for `prop::x` now succeeds; a root component has no props, so nothing else changes |
 | `src/compiler/lowering/src/hook_lowering.cpp` | `useState(p)` without `<T>` takes the declared type of prop `p`. [`jsx-subset-v1.md`](../specs/jsx-subset-v1.md) section 7 already lets `<T>` be omitted when the initial value is a prop with a declared type, but the lowering only inferred from literals and rejected it (`useState` needs a type argument). Found by the test that was asked for | a source that was rejected now lowers; no accepted source changes |
 
@@ -371,8 +372,9 @@ events, (6) virtual collections. `CustomElement` is a host capability, not an ev
 
 ```sh
 cmake -S . -B build-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-rel --target genui_spike_bench genui_spike_tests genui_spike_service_tests \
-  genui_spike_limits_tests genui_spike_gaps_tests genui_spike_coverage_tests genui_spike_effects_tests
+cmake --build build-rel --target genui_spike_bench genui_eval_bench genui_spike_tests \
+  genui_spike_service_tests genui_spike_limits_tests genui_spike_gaps_tests \
+  genui_spike_coverage_tests genui_spike_effects_tests
 ctest --test-dir build-rel -R genui_spike
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench bench 200   # per-stage medians
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench cache 200   # wake versus recompile
@@ -380,6 +382,7 @@ build-rel/tools/poc/genui_spike/genui_spike_bench memory                   # hea
 build-rel/tools/poc/genui_spike/genui_spike_bench package                  # whole package lowered
 build-rel/tools/poc/genui_spike/genui_spike_bench coverage                 # tessera-ui table
 build-rel/tools/poc/genui_spike/genui_spike_bench gaps                     # gap table
+build-rel/tools/poc/genui_spike/genui_eval_bench 200                       # evaluator + allocation benchmark
 ```
 
 The size build adds `-DCMAKE_CXX_FLAGS="-ffunction-sections -fdata-sections"` and

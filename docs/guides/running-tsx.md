@@ -95,13 +95,16 @@ spotting regressions, not for pinning.
 
 ## Budget and sandbox
 
-For sources you did not write (generated UI, third-party samples), two opt-in caps
-mirror the generative-UI spike (ADR-122):
+For sources you did not write (generated UI, third-party samples), the evaluator
+budget contract (ADR-140 section 5) is on by default:
 
-- `--budget <maxValueBytes>,<maxSteps>` installs the evaluator budget: a handler whose
-  store would exceed the value cap, or whose run exceeds the step cap, is refused as a
-  whole — reported `unrun`, with **no partial write** left behind. The step counter
-  resets per dispatch. `0` in either field means unlimited, which is also the default.
+- `--budget <maxValueBytes>,<maxSteps>[,<maxDepth>]` overrides the evaluator budget
+  contract; the defaults are 65536 bytes, 10000 steps and depth 128. A handler whose
+  store would exceed the value cap, whose run exceeds the step cap, or whose expression
+  nests deeper than the depth cap is refused as a whole — reported `unrun`, with **no
+  partial write** left behind. The step counter resets per dispatch. `0` in a field
+  disables that cap (the fixed evaluator depth safety cap still applies); a field not
+  written keeps the contract default.
 - `--sandbox` adds policy limits before any evaluation: sources over 64 KiB are refused
   before parsing (`GENUI_LIMIT_SOURCE_BYTES`) and scenes over 2048 nodes after the
   build (`GENUI_LIMIT_NODES`). Diagnostics the front end itself raises keep their own

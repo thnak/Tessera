@@ -252,4 +252,4 @@ functions and #944's retained layers.
 - [ ] Run-time CSS and unit imports — [#1799](https://github.com/thnak/Tessera/issues/1799).
 - [ ] Compiled-component registry — [#1800](https://github.com/thnak/Tessera/issues/1800).
 - [ ] Trust profiles and hosts — [#1801](https://github.com/thnak/Tessera/issues/1801).
-- [ ] Evaluator benchmark and bytecode threshold — [#1802](https://github.com/thnak/Tessera/issues/1802).
+- [x] Evaluator benchmark and bytecode threshold — [#1802](https://github.com/thnak/Tessera/issues/1802): `Evaluator::Budget` contract (steps, value bytes, depth) on by default; `genui_eval_bench` on the five-fixture reference corpus; numbers and threshold in ADR-140 section 5 evidence; tests `ir_eval_budget`, `genui_spike_limits`.

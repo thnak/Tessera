@@ -232,6 +232,22 @@ service is attached) and depends the binding on the observable's own dirty bit; 
 the id from its scope, like any cell. The writer omits `observables` when empty
 ([`observable-render-read.md`](../design/observable-render-read.md)).
 
+### 4.6 Evaluator budget (ADR-140 section 5, issue #1802)
+
+The evaluator runs interpreted units under an `Evaluator::Budget` contract with three caps:
+`max_steps` charges loop iterations, list-operation element evaluations and stored values since
+`reset_steps()`; `max_value_bytes` counts a stored value recursively (16 bytes per value plus
+string, field and entry bytes); `max_depth` caps expression nesting. A zero field disables that
+cap; the fixed `kMaxDepth` (256) safety cap always remains for depth. The defaults are the
+interpreted-unit contract — 64 KiB of value bytes, 10,000 steps and depth 128 — installed by a
+default-constructed evaluator; `Budget::unlimited()` is the explicit opt-out for a caller that
+needs the old unbounded evaluation. `Evaluator::budget()` reports the installed contract and
+`Evaluator::steps()` the counter; a host resets steps per dispatch. Exceeding steps or value bytes
+is `TESSERA_IR_EVAL_BUDGET`, exceeding depth is `TESSERA_IR_EVAL_DEPTH`, and a refused action or
+store leaves no partial write. The budget bounds the evaluator, not the language: generated C++
+has no equivalent cap, so the differential property of sections 4.1 and 4.2 holds for programs
+inside the budget.
+
 ## 5. Loop
 
 ```json

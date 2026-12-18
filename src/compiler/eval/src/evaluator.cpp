@@ -60,9 +60,11 @@ void Evaluator::report_modulo_zero(const ir::Expr& expr) {
 
 std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scope& scope,
                                                 std::size_t depth) {
-    if (depth > kMaxDepth) {
+    if (depth > kMaxDepth || (budget_.max_depth != 0 && depth > budget_.max_depth)) {
+        const bool budgeted = budget_.max_depth != 0 && budget_.max_depth < kMaxDepth;
         return fail("TESSERA_IR_EVAL_DEPTH",
-                    "the expression nests deeper than the evaluator allows");
+                    budgeted ? "the expression nests deeper than the budget allows"
+                             : "the expression nests deeper than the evaluator allows");
     }
     switch (expr.kind) {
     case ir::ExprKind::Literal:

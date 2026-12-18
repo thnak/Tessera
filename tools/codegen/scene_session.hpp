@@ -100,12 +100,12 @@ public:
         // The default-locale catalog for `message` reads (#1105); null shows the visible id. NOT
         // owned: it is `EvaluatedScene::messages`, kept alive with the module.
         const PreviewMessages* messages = nullptr;
-        // The evaluator budget for handlers this session runs (ADR-122 spike): a host that runs a
-        // source it did not write caps stored-value bytes and handler steps, and a handler that
-        // exceeds either reports unrun with no partial write. Both zero (the default) is unlimited,
-        // which is every existing caller, so no caller changes unless it opts in. Installed here,
-        // once, so every `evaluator_.run` path (scene events, size observations, form callbacks)
-        // is capped alike; the step counter resets per dispatch, as the spike's host does.
+        // The evaluator budget for handlers this session runs (ADR-140 section 5): stored-value
+        // bytes, handler steps and expression depth. Defaults to the interpreted-unit contract;
+        // a handler that exceeds a cap reports unrun with no partial write. `Budget::unlimited()`
+        // opts out explicitly. Installed once here, so every `evaluator_.run` path (scene events,
+        // size observations, form callbacks) is bounded alike; the step counter resets per
+        // dispatch, as the spike's host does.
         eval::Evaluator::Budget budget;
         // The host's answer to an awaited service call, or null for no channel (an awaited
         // call then fails its run by name). The fire-and-forget `callService` sink is separate

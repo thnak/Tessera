@@ -129,20 +129,34 @@ public:
         message_resolver_context_ = context;
     }
 
-    // ADR-122 spike: an opt-in budget for untrusted handlers. A handler language that can read its
-    // own result (`setS(s + s)` run thirty times) grows a value exponentially in a few lines, and a
-    // loop over a list is as long as the list; neither is an error in the language, so a host that
-    // runs a model's source bounds them here. Zero means unlimited, which is every existing caller.
-    // `max_value_bytes` caps the size of a value a `set` stores (strings, lists and records,
-    // counted recursively); `max_steps` caps handler loop iterations, list-operation element
-    // evaluations and stored values since `reset_steps()`. Exceeding either is
-    // `TESSERA_IR_EVAL_BUDGET`, never a partial write.
+    // ADR-140 section 5: the evaluator budget is a contract, on by default for interpreted units.
+    // A handler language that can read its own result (`setS(s + s)` run thirty times) grows a
+    // value exponentially in a few lines, a loop over a list is as long as the list, and an
+    // expression can nest as deep as its source: none is an error in the language, so the
+    // defaults bound all three. `max_value_bytes` caps the size of a value a `set` stores (strings,
+    // lists, records, maps, JSON and tuples, counted recursively); `max_steps` caps handler loop
+    // iterations, list-operation element evaluations and stored values since `reset_steps()`;
+    // `max_depth` caps expression nesting (the fixed `kMaxDepth` safety cap still applies when a
+    // field is zero, which disables that budget). Exceeding steps or value bytes is
+    // `TESSERA_IR_EVAL_BUDGET`, exceeding depth is `TESSERA_IR_EVAL_DEPTH`, and no refusal leaves a
+    // partial write. `Budget{}` is the interpreted default; `unlimited()` is the old unbounded
+    // evaluation for a caller that opts out explicitly.
+    static constexpr std::size_t kDefaultMaxValueBytes = 64 * 1024;
+    static constexpr std::size_t kDefaultMaxSteps = 10000;
+    static constexpr std::size_t kDefaultMaxDepth = 128;
     struct Budget {
-        std::size_t max_value_bytes = 0;
-        std::size_t max_steps = 0;
+        std::size_t max_value_bytes = kDefaultMaxValueBytes;
+        std::size_t max_steps = kDefaultMaxSteps;
+        std::size_t max_depth = kDefaultMaxDepth;
+        [[nodiscard]] static constexpr Budget unlimited() noexcept {
+            return Budget{.max_value_bytes = 0, .max_steps = 0, .max_depth = 0};
+        }
     };
     void set_budget(const Budget& budget) noexcept {
         budget_ = budget;
+    }
+    [[nodiscard]] const Budget& budget() const noexcept {
+        return budget_;
     }
     void reset_steps() noexcept {
         steps_ = 0;

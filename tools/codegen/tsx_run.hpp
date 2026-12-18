@@ -75,9 +75,9 @@ struct TsxSandboxLimits {
     std::size_t max_scene_nodes = 2048;
 };
 
-// The caller's knobs for one run. Both are opt-in and off by default, so a
-// plain run is byte-identical to the preview's: no budget is installed
-// (the evaluator's unlimited default) and no sandbox cap is checked.
+// The caller's knobs for one run. The evaluator budget defaults to the
+// interpreted-unit contract (steps, value bytes, depth: ADR-140 section 5);
+// the sandbox cap is opt-in so a plain run is byte-identical to the preview's.
 struct TsxRunOptions {
     eval::Evaluator::Budget budget;
     std::optional<TsxSandboxLimits> sandbox;

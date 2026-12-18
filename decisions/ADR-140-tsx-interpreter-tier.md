@@ -2,7 +2,8 @@
 
 - Status: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the
   in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist;
-  sections 1 and 2 are implemented (#1796); everything in sections 3 to 8 that goes beyond them is not implemented.
+  sections 1, 2 and 5 are implemented (#1796, #1802); everything in sections 3 to 8 that goes beyond
+  them is not implemented.
 - Date: 2026-12-15
 - Related: [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI; amended by section 9),
   [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries; items 1 and 2 amended by
@@ -140,6 +141,48 @@ reference corpus (the spike fixtures plus model-written samples). The evaluator 
 allocation-bounded per update and budgeted (steps, value bytes, depth: the `Evaluator::Budget` of
 the spike becomes a contract).
 
+### 5.1 Evidence and the bytecode-VM threshold (2026-12-18, issue #1802)
+
+Measured on Linux x86-64, GCC 15.2, Release (`-O3`), `taskset -c 3`, median of 200 runs; allocations
+are exact heap allocations from a replaced global `operator new` after one warm-up (one update,
+then one handler run). Reproduce:
+
+```bash
+cmake --preset release -B build-rel
+cmake --build build-rel -j 4 --target genui_eval_bench
+taskset -c 3 build-rel/tools/poc/genui_spike/genui_eval_bench 200
+```
+
+Reference corpus: the three genui-spike fixtures plus two deterministic samples added with the
+benchmark — `model_written` (a model-style triage board with typed records in state, derived
+filter/map lists and handlers) and `server_widget` (a server-shipped service-health widget with
+derived lists, meters and actions), all under `tools/poc/genui_spike/fixtures/`. **Update** is one
+`Instance::build()` (evaluator-driven scene evaluation, scene build and layout) reported as build +
+layout; **handler** is one `Evaluator::run()` of the unit's representative handler (the one with the
+most budget steps, then actions) against the built scope under the budget contract; **frame** is
+the update total plus that handler, compared with the 120 Hz frame budget (8,333.33 us).
+
+| source | lines | scene nodes | IR nodes | update build us | update layout us | update total us | update allocs / bytes | handlers | worst handler (steps) | handler us | handler allocs / bytes | frame us | % of 120 Hz |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| card | 23 | 20 | 25 | 37.82 | 165.23 | 206.49 | 486 / 55,075 | 1 | handler::1 (1) | 0.10 | 0 / 0 | 206.59 | 2.48% |
+| form | 105 | 126 | 109 | 248.32 | 671.22 | 921.13 | 2,432 / 251,726 | 8 | handler::13 (2) | 0.24 | 0 / 0 | 921.37 | 11.06% |
+| dashboard | 284 | 243 | 335 | 424.61 | 1,304.08 | 1,725.11 | 4,544 / 2,574,606 | 9 | handler::1 (1) | 0.08 | 0 / 0 | 1,725.19 | 20.70% |
+| model_written | 61 | 62 | 43 | 126.08 | 368.62 | 492.52 | 1,419 / 143,585 | 5 | handler::4 (6) | 1.98 | 34 / 3,760 | 494.50 | 5.93% |
+| server_widget | 52 | 84 | 43 | 185.96 | 474.69 | 655.59 | 1,711 / 188,560 | 2 | handler::1 (1) | 0.25 | 0 / 0 | 655.84 | 7.87% |
+
+Allocation counts are byte-for-byte reproducible across runs; timings varied about ±10% run to run
+on the shared host. Simple state-setter handlers allocate nothing; the list-filter handler of
+`model_written` is the only one that allocates (34 allocations, 3,760 bytes per run). Update
+allocations are dominated by scene build and layout and are flat per rebuild (no per-update growth).
+
+**Threshold (recorded with this first measurement).** The tree-walking evaluator stays, and a
+bytecode VM is proposed only when a reference-corpus unit's frame — one handler run plus one
+update (rebuild and layout) — exceeds the 120 Hz frame budget of 8,333 us; the benchmark prints
+`vm_required=yes` at that point (`genui_eval_bench`). The worst unit today is `dashboard` at
+1,725 us (20.7% of the frame), 4.8x inside budget, and the heaviest handler is 2 us; **no bytecode
+VM is required** for the interpreted tier at this corpus and budget. The evaluator-side gap to the
+threshold is recorded so a future unit over budget is the trigger to revisit section 5.
+
 ### 6. Two trust profiles (owner decision 6)
 
 | | Untrusted (model output, third-party plugins) | Trusted (the app's own TSX: dev hot reload, signed server widgets) |
@@ -219,7 +262,8 @@ project walk), the cost is reported by the size check, and the owner's acceptanc
 - Issues: #1796 tier mechanism and value model (sections 1, 2 — implemented); #1797 function values and dynamic
   components (sections 3.1, 3.2); #1798 standard library (section 3.3); #1799 run-time CSS and
   modules (section 3.4); #1800 compiled-component registry (section 4); #1801 trust profiles and
-  the four hosts (sections 6, 7); #1802 evaluator benchmark and the bytecode threshold (section 5).
+  the four hosts (sections 6, 7); #1802 evaluator benchmark and the bytecode threshold (section 5 —
+  implemented, evidence in section 5.1).
 - `jsx-subset-v1.md`: a "tiers" section listing the dynamic features and the `TESSERA_TIER_DYNAMIC_*`
   codes; `ir-v1.md`: `dynamicFeatures`.
 - ADR-024 and ADR-122 get a status-line note pointing here.

@@ -3757,6 +3757,11 @@ tessera_add_test_executable(ir_eval_binary32_tests TEST ir_eval_binary32
 tessera_add_test_executable(ir_eval_tests TEST ir_eval
     SOURCES ir_eval_tests.cpp
     LIBS tessera_ir_eval)
+# ADR-140 section 5 (#1802): the Evaluator::Budget contract (steps, value bytes, depth).
+tessera_add_test_executable(ir_eval_budget_tests TEST ir_eval_budget
+    SOURCES ir_eval_budget_tests.cpp
+    LIBS tessera_ir_eval)
+
 
 # Number text and the message read. Split out of ir_eval_tests.cpp (source-size limit).
 tessera_add_test_executable(ir_eval_message_tests TEST ir_eval_message

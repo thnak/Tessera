@@ -27,9 +27,11 @@ struct SandboxLimits {
     // The built scene: the preview walk's own ceilings are 4096 nodes and depth 32.
     std::size_t max_scene_nodes = 2048;
     std::size_t max_scene_depth = 32;
-    // The handler budget (Evaluator::Budget): bytes of one stored value and steps of one handler.
+    // The handler budget (Evaluator::Budget, ADR-140 section 5): bytes of one stored value,
+    // steps of one handler and expression nesting depth. On by default; zero disables a cap.
     std::size_t max_value_bytes = 64 * 1024;
     std::size_t max_handler_steps = 10000;
+    std::size_t max_handler_depth = 128;
     // Starts of async effects per instance; a loop that keeps changing its own dependency stops
     // here.
     std::size_t max_effect_runs = 64;

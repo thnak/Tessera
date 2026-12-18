@@ -220,13 +220,13 @@ void test_a_growing_handler_hits_the_budget() {
     }
 }
 
-// The same budget on a bare Evaluator: off by default, so a caller that never sets one is
-// unchanged.
-void test_the_evaluator_budget_is_off_by_default() {
+// The same budget on a bare Evaluator: the ADR-140 section 5 contract is on by default for
+// interpreted units, and `Budget::unlimited()` is the explicit opt-out.
+void test_the_evaluator_budget_is_a_contract_by_default() {
     auto unit = gs::compile("import { useState } from \"tessera\";\nexport function A() {\n  const "
                             "[s, setS] = useState<string>(\"ab\");\n"
                             "  return <View aria-label=\"Grow\" onClick={() => {\n" +
-                                repeat("    setS(s + s);\n", 12) +
+                                repeat("    setS(s + s);\n", 16) +
                                 "  }}><Text>{s.length}</Text></View>;\n}\n",
                             gs::repository_package(), {});
     check(unit.has_value(), "the doubling source compiles");
@@ -238,20 +238,54 @@ void test_the_evaluator_budget_is_off_by_default() {
     if (handlers.empty()) {
         return;
     }
+    check(gs::SandboxLimits{}.max_handler_depth == 128,
+          "the sandbox limit carries the contract's depth default");
+
+    // Sixteen doublings from two bytes reach 128 KiB, past the default 64 KiB cap, so a bare
+    // Evaluator refuses part-way and keeps the last value that fit.
     eval::Evaluator free_run;
     eval::Scope scope{{"state::s", eval::Value::of_string("ab")}};
-    check(free_run.run(handlers.front().actions, scope).has_value(),
-          "twelve doublings run with no budget");
-    check(scope["state::s"].as_string()->size() == 2u << 12, "and produce 8 KiB");
+    const auto stopped = free_run.run(handlers.front().actions, scope);
+    check(!stopped && stopped.error().code == "TESSERA_IR_EVAL_BUDGET",
+          "the default contract refuses the growing handler");
+    check(scope["state::s"].as_string() != nullptr &&
+              scope["state::s"].as_string()->size() <= eval::Evaluator::kDefaultMaxValueBytes,
+          "the value that broke the budget was never stored");
+
+    eval::Evaluator unlimited;
+    unlimited.set_budget(eval::Evaluator::Budget::unlimited());
+    eval::Scope again{{"state::s", eval::Value::of_string("ab")}};
+    check(unlimited.run(handlers.front().actions, again).has_value(),
+          "Budget::unlimited() opt-out runs all sixteen doublings");
+    check(again["state::s"].as_string()->size() == 2u << 16,
+          "the opt-out route stores the full 128 KiB");
 
     eval::Evaluator limited;
     limited.set_budget({.max_value_bytes = 1024, .max_steps = 0});
-    eval::Scope again{{"state::s", eval::Value::of_string("ab")}};
-    const auto stopped = limited.run(handlers.front().actions, again);
-    check(!stopped && stopped.error().code == "TESSERA_IR_EVAL_BUDGET",
+    eval::Scope capped{{"state::s", eval::Value::of_string("ab")}};
+    const auto small = limited.run(handlers.front().actions, capped);
+    check(!small && small.error().code == "TESSERA_IR_EVAL_BUDGET",
           "a 1 KiB budget stops it with its own code");
-    check(again["state::s"].as_string()->size() <= 1024,
-          "the value that broke the budget was never stored");
+    check(capped["state::s"].as_string()->size() <= 1024,
+          "the value that broke the 1 KiB budget was never stored");
+}
+
+// The contract's depth limit is wired through SandboxLimits into the instance's evaluator.
+void test_a_depth_budget_refuses_a_handler_expression() {
+    gs::Instance::Options shallow;
+    shallow.limits.max_handler_depth = 1;
+    Sandbox box = make(gs::fixture("form"), {}, shallow);
+    check(box.ok(), "the form evaluates with a shallow handler budget: " + box.error.code + " " +
+                        box.error.detail);
+    if (!box.ok()) {
+        return;
+    }
+    const gs::ClickResult clicked = box.instance->click("More seats");
+    check(clicked.error && clicked.error->code == "GENUI_HANDLER",
+          "the handler's nested conditional exceeds the depth budget");
+    const auto* seats = cell(*box.instance, "state::seats");
+    check(seats != nullptr && seats->as_int() != nullptr && *seats->as_int() == 1,
+          "the refused handler left the seat count at its initial value");
 }
 
 void test_the_time_limit_uses_the_injected_clock() {
@@ -333,7 +367,8 @@ int main() {
     test_huge_but_legal_sources_answer();
     test_recursive_components_end_in_a_diagnostic();
     test_a_growing_handler_hits_the_budget();
-    test_the_evaluator_budget_is_off_by_default();
+    test_the_evaluator_budget_is_a_contract_by_default();
+    test_a_depth_budget_refuses_a_handler_expression();
     test_the_time_limit_uses_the_injected_clock();
     test_mutated_sources_always_answer();
     return finish("genui_spike_limits_tests");
