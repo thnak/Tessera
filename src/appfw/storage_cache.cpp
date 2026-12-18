@@ -259,6 +259,7 @@ bool CacheStore::put(std::string kind, std::string name, std::string data,
     std::shared_ptr<Impl> impl = impl_;
 
     runtime::IoTask task;
+    task.lane = runtime::IoLane::Background;
     task.work = [impl, path, key, token, encoded = std::move(*encoded), outcome] {
         if (token.cancelled()) {
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
@@ -310,6 +311,7 @@ bool CacheStore::get(std::string kind, std::string name, runtime::CancellationTo
     std::shared_ptr<Impl> impl = impl_;
 
     runtime::IoTask task;
+    task.lane = runtime::IoLane::Background;
     task.work = [impl, path, key, token, outcome, max_entry_bytes] {
         if (token.cancelled()) {
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 //
-// The I/O executor seam (ADR-050 AF7, issue #179). Layer 0 already owns the *mechanisms*: the
-// bounded `WorkerExecutor` thread pool, the bounded in-flight front end `IoExecutor`, and the
-// `CompletionQueue` the UI thread drains. What a module that does blocking I/O needs is the
-// *interface* it can be handed, so the module's own code never names a thread:
-
-//   * production: `WorkerIoExecutor` (one bounded worker thread per in-flight slot, completion
-//     posted to the shared `CompletionQueue`);
+// The I/O executor seam (ADR-050 AF7, issue #179; I/O lanes, issue #1859). Layer 0 already owns
+// the *mechanisms*: the bounded `WorkerExecutor` thread pool, the bounded in-flight front end
+// `IoExecutor`, and the `CompletionQueue` the UI thread drains. What a module that does blocking
+// I/O needs is the *interface* it can be handed, so the module's own code never names a thread:
+//
+//   * production: `WorkerIoExecutor` (bounded interactive and background pools, completion posted
+//     to the shared `CompletionQueue`);
 //   * tests: `ManualIoExecutor`, drained by hand, with no thread, no sleep and no wall clock.
 //
 // Why the seam lives here and not in `appfw`: ADR-050 section 1 lists executors in layer 0 and rule
@@ -19,16 +19,39 @@
 //     cannot accidentally perform the blocking call;
 //   * the completion never runs on the worker's stack: it is delivered through the queue the UI
 //     thread drains, so the module's callback mutates UI state on the UI thread;
-//   * nothing is detached. Every implementation owns what it starts and joins or drops it in its
-//     destructor.
+//   * nothing is detached except the shutdown-deadline exit exception recorded in ADR-146.
 
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <utility>
 
 namespace tessera::runtime {
+
+// Which priority pool an I/O task belongs to (issue #1859). The interactive lane is for work a
+// user is waiting on (a settings save, a read the UI must render); the background lane is for
+// deferred writes, journals, caches and recording. Separate bounds and worker pools mean
+// background saturation never rejects or starves interactive work.
+enum class IoLane : std::uint8_t {
+    Interactive = 0,
+    Background = 1,
+};
+
+// Per-lane snapshot of an I/O executor. The fields mirror the aggregated stats without losing
+// which lane saturated, failed or dropped a completion.
+struct IoLaneStats {
+    std::size_t posted = 0;
+    std::size_t started = 0;
+    std::size_t completed = 0;
+    std::size_t failed = 0;
+    std::size_t rejected = 0;
+    std::size_t in_flight = 0;
+    std::size_t peak_in_flight = 0;
+    std::size_t completions_dropped = 0;
+    std::size_t capacity = 0;
+};
 
 // A blocking unit of work plus the callback that delivers its result back to the UI thread.
 //
@@ -39,6 +62,9 @@ namespace tessera::runtime {
 struct IoTask {
     std::function<void()> work;
     std::function<void()> completion;
+    // Defaults to the interactive lane so existing callers keep their meaning; deferred work opts
+    // into `Background` explicitly.
+    IoLane lane = IoLane::Interactive;
 
     [[nodiscard]] bool valid() const noexcept {
         return static_cast<bool>(work);
@@ -56,8 +82,14 @@ public:
     // before returning.
     virtual bool post(IoTask task) = 0;
 
-    // How many tasks may be queued or running at once. A module uses it to size its own bound.
+    // Total tasks that may be queued or running at once across both lanes.
     [[nodiscard]] virtual std::size_t capacity() const noexcept = 0;
+
+    // The bound for one lane. A module sizes its own bound per lane from this. The default returns
+    // `capacity()`, so an implementation that does not split lanes stays a legal executor.
+    [[nodiscard]] virtual std::size_t capacity(IoLane) const noexcept {
+        return capacity();
+    }
 
 protected:
     IoTaskExecutor() = default;

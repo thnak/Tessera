@@ -3,22 +3,46 @@
 #include "tessera/runtime/worker_executor.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
 #include <utility>
 
 namespace tessera::runtime {
+
+struct WorkerExecutor::Core {
+    CompletionQueue* completions = nullptr;
+    Config config;
+    mutable std::mutex mutex;
+    std::condition_variable wake;
+    std::condition_variable drained;
+    std::deque<Task> tasks;
+    bool stopping = false;
+    // Set when the shutdown deadline expired. A late return from a blocked task observes this and
+    // does not process more queued work; the detached thread releases its Core reference on exit.
+    bool abandoned = false;
+    std::size_t active = 0;
+    std::size_t live_workers = 0;
+    Stats stats;
+};
 
 WorkerExecutor::WorkerExecutor(CompletionQueue& completions)
     : WorkerExecutor(completions, Config{}) {}
 
 WorkerExecutor::WorkerExecutor(CompletionQueue& completions, Config config)
-    : completions_(&completions),
+    : core_(std::make_shared<Core>()),
       config_(config) {
     config_.workers = std::max<std::size_t>(1, config_.workers);
     config_.capacity = std::max<std::size_t>(1, config_.capacity);
+    core_->completions = &completions;
+    core_->config = config_;
     try {
         workers_.reserve(config_.workers);
         for (std::size_t i = 0; i < config_.workers; ++i) {
-            workers_.emplace_back([this] { worker_loop(); });
+            const std::shared_ptr<Core> core = core_;
+            workers_.emplace_back([core] { worker_loop(core); });
+            const std::lock_guard<std::mutex> lock(core_->mutex);
+            ++core_->live_workers;
         }
     } catch (...) {
         shutdown();
@@ -32,88 +56,157 @@ WorkerExecutor::~WorkerExecutor() {
 
 bool WorkerExecutor::post(std::function<void()> task, CancellationToken token) {
     if (!task) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        ++stats_.dropped;
+        const std::lock_guard<std::mutex> lock(core_->mutex);
+        ++core_->stats.dropped;
         return false;
     }
     if (token.cancelled()) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        ++stats_.cancelled;
+        const std::lock_guard<std::mutex> lock(core_->mutex);
+        ++core_->stats.cancelled;
         return false;
     }
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (stopping_ || tasks_.size() >= config_.capacity) {
-        ++stats_.dropped;
+    const std::lock_guard<std::mutex> lock(core_->mutex);
+    if (core_->stopping || core_->tasks.size() >= core_->config.capacity) {
+        ++core_->stats.dropped;
         return false;
     }
-    tasks_.push_back(Task{std::move(task), std::move(token)});
-    ++stats_.posted;
-    wake_.notify_one();
+    core_->tasks.push_back(Task{std::move(task), std::move(token)});
+    ++core_->stats.posted;
+    core_->wake.notify_one();
     return true;
 }
 
 bool WorkerExecutor::post(CompletionPriority priority, std::function<void()> completion,
                           CancellationToken token) {
-    return post([this, priority, completion = std::move(completion),
-                 token]() mutable { completions_->post(priority, std::move(completion), token); },
-                token);
+    const std::shared_ptr<Core> core = core_;
+    return post(
+        [core, priority, completion = std::move(completion), token]() mutable {
+            CompletionQueue* queue = core->completions;
+            if (queue != nullptr) {
+                queue->post(priority, std::move(completion), token);
+            }
+        },
+        token);
 }
 
-void WorkerExecutor::shutdown() {
-    std::lock_guard<std::mutex> shutdown_lock(shutdown_mutex_);
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stopping_ = true;
+ShutdownOutcome WorkerExecutor::shutdown() {
+    return shutdown_for(config_.shutdown_deadline_seconds);
+}
+
+ShutdownOutcome WorkerExecutor::shutdown_for(double deadline_seconds) {
+    const std::lock_guard<std::mutex> shutdown_lock(shutdown_mutex_);
+    if (shutdown_started_) {
+        return outcome_;
     }
-    wake_.notify_all();
+    shutdown_started_ = true;
+
+    Core& core = *core_;
+    {
+        const std::lock_guard<std::mutex> lock(core.mutex);
+        core.stopping = true;
+    }
+    core.wake.notify_all();
+
+    const double budget =
+        (std::isfinite(deadline_seconds) && deadline_seconds > 0.0) ? deadline_seconds : 0.0;
+    bool drained = false;
+    {
+        std::unique_lock<std::mutex> lock(core.mutex);
+        if (budget == 0.0) {
+            drained = core.live_workers == 0;
+        } else {
+            drained = core.drained.wait_for(lock, std::chrono::duration<double>(budget),
+                                            [&core] { return core.live_workers == 0; });
+        }
+    }
+
+    if (drained) {
+        for (std::thread& worker : workers_) {
+            if (worker.joinable()) {
+                worker.join();
+            }
+        }
+        workers_.clear();
+        outcome_ = ShutdownOutcome::Drained;
+        return outcome_;
+    }
+
+    {
+        const std::lock_guard<std::mutex> lock(core.mutex);
+        core.abandoned = true;
+        core.stats.abandoned_workers += core.live_workers;
+        core.stats.abandoned_tasks += core.tasks.size();
+        core.tasks.clear();
+    }
+    // Detach rather than join: a worker blocked in a syscall cannot be interrupted, and the
+    // process must be allowed to exit. The detached loop holds a shared reference to `core`, so
+    // when it eventually returns it can release its state without touching this object.
+    core.wake.notify_all();
     for (std::thread& worker : workers_) {
         if (worker.joinable()) {
-            worker.join();
+            worker.detach();
         }
     }
     workers_.clear();
+    outcome_ = ShutdownOutcome::Abandoned;
+    return outcome_;
 }
 
 WorkerExecutor::Stats WorkerExecutor::stats() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    Stats result = stats_;
-    result.pending = tasks_.size();
+    const std::lock_guard<std::mutex> lock(core_->mutex);
+    Stats result = core_->stats;
+    result.pending = core_->tasks.size();
+    result.active = core_->active;
     return result;
 }
 
 std::size_t WorkerExecutor::pending() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return tasks_.size();
+    const std::lock_guard<std::mutex> lock(core_->mutex);
+    return core_->tasks.size();
 }
 
-void WorkerExecutor::worker_loop() {
+void WorkerExecutor::worker_loop(const std::shared_ptr<Core>& core) {
     for (;;) {
         Task task;
-        {
-            std::unique_lock<std::mutex> lock(mutex_);
-            wake_.wait(lock, [this] { return stopping_ || !tasks_.empty(); });
-            if (tasks_.empty()) {
-                // stopping_ is only set by shutdown(); an empty queue then means drain complete.
-                return;
+        const bool exit = [&] {
+            std::unique_lock<std::mutex> lock(core->mutex);
+            core->wake.wait(lock, [&core] { return core->stopping || !core->tasks.empty(); });
+            if (core->stopping && (core->tasks.empty() || core->abandoned)) {
+                return true;
             }
-            task = std::move(tasks_.front());
-            tasks_.pop_front();
-            ++stats_.active;
+            task = std::move(core->tasks.front());
+            core->tasks.pop_front();
+            ++core->active;
+            return false;
+        }();
+        if (exit) {
+            {
+                const std::lock_guard<std::mutex> lock(core->mutex);
+                --core->live_workers;
+            }
+            core->drained.notify_all();
+            return;
         }
 
         if (task.token.cancelled()) {
-            std::lock_guard<std::mutex> lock(mutex_);
-            ++stats_.cancelled;
-            --stats_.active;
+            const std::lock_guard<std::mutex> lock(core->mutex);
+            ++core->stats.cancelled;
+            --core->active;
+            if (core->stopping && core->tasks.empty()) {
+                core->drained.notify_all();
+            }
             continue;
         }
 
         task.function();
 
-        std::lock_guard<std::mutex> lock(mutex_);
-        ++stats_.executed;
-        --stats_.active;
+        const std::lock_guard<std::mutex> lock(core->mutex);
+        ++core->stats.executed;
+        --core->active;
+        if (core->stopping && core->tasks.empty()) {
+            core->drained.notify_all();
+        }
     }
 }
 

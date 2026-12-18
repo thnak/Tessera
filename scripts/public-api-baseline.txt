@@ -2958,7 +2958,9 @@ class include/tessera/runtime/io_executor.hpp tessera::runtime::WorkerExecutor
 
 header include/tessera/runtime/io_task_executor.hpp
 class include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoTaskExecutor
+struct include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoLaneStats
 struct include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoTask
+enum include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoLane
 
 header include/tessera/runtime/manual_io_executor.hpp
 class include/tessera/runtime/manual_io_executor.hpp tessera::runtime::ManualIoExecutor
@@ -3017,9 +3019,12 @@ function include/tessera/runtime/window_config.hpp tessera::window_appearance_na
 
 header include/tessera/runtime/worker_executor.hpp
 class include/tessera/runtime/worker_executor.hpp tessera::runtime::WorkerExecutor
+enum include/tessera/runtime/worker_executor.hpp tessera::runtime::ShutdownOutcome
 
 header include/tessera/runtime/worker_io_executor.hpp
 class include/tessera/runtime/worker_io_executor.hpp tessera::runtime::WorkerIoExecutor
+struct include/tessera/runtime/worker_io_executor.hpp tessera::runtime::detail::WorkerIoExecutorLaneCounters
+struct include/tessera/runtime/worker_io_executor.hpp tessera::runtime::detail::WorkerIoExecutorState
 
 header include/tessera/stage/builder.hpp
 class include/tessera/stage/builder.hpp tessera::diagnostics::TraceRecorder

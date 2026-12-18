@@ -37,6 +37,7 @@ bool CacheStore::Impl::clear(std::shared_ptr<Impl> self, std::optional<std::stri
     }
     auto outcome = std::make_shared<std::expected<void, StorageError>>();
     runtime::IoTask task;
+    task.lane = runtime::IoLane::Background;
     task.work = [impl = std::move(self), filter = std::move(filter), token, outcome] {
         if (token.cancelled()) {
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
@@ -127,6 +128,7 @@ bool CacheStore::remove(std::string kind, std::string name, runtime::Cancellatio
     std::shared_ptr<Impl> impl = impl_;
 
     runtime::IoTask task;
+    task.lane = runtime::IoLane::Background;
     task.work = [impl, path, key, token, outcome] {
         if (token.cancelled()) {
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
@@ -157,6 +159,7 @@ bool CacheStore::scan(runtime::CancellationToken token, StatusCallback completio
     std::shared_ptr<Impl> impl = impl_;
 
     runtime::IoTask task;
+    task.lane = runtime::IoLane::Background;
     task.work = [impl, token, outcome] {
         if (token.cancelled()) {
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});

@@ -1468,6 +1468,11 @@ tessera_add_test_executable(worker_executor_tests TEST worker_executor
     SOURCES worker_executor_tests.cpp
     LIBS tessera_runtime)
 
+# Issue #1859: I/O lanes and bounded worker shutdown.
+tessera_add_test_executable(worker_io_executor_tests TEST worker_io_executor
+    SOURCES worker_io_executor_tests.cpp
+    LIBS tessera_runtime)
+
 tessera_add_test_executable(task_tests TEST task
     SOURCES task_tests.cpp
     LIBS tessera_runtime)

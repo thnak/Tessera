@@ -95,8 +95,11 @@ static_assert(detail::kCacheLine / sizeof(std::atomic<std::uint64_t>) == 8,
 // the object's own line.
 static_assert(sizeof(runtime::IoExecutor) >= 3 * detail::kSharingLine,
               "the I/O executor must hold three separate cache-line groups");
-static_assert(sizeof(runtime::WorkerIoExecutor) >= 3 * detail::kSharingLine,
-              "the worker I/O executor must hold three separate cache-line groups");
+// Issue #1859 moved the worker I/O executor's counters into shared state so an abandoned worker
+// can finish its bookkeeping after the executor is gone; the lane counter groups still keep the
+// UI-thread, worker-thread and shared counters on separate lines.
+static_assert(sizeof(runtime::detail::WorkerIoExecutorLaneCounters) >= 3 * detail::kSharingLine,
+              "a worker I/O lane must hold three separate cache-line groups");
 
 // Issue #732: the straddling types. Each has a size that is a multiple of 64, so with the natural
 // 8-byte alignment seven of eight instances span two lines and a sequential walk touches both. The
@@ -145,7 +148,7 @@ int main() {
                             << " alignof(Vertex2D)=" << alignof(gpu::Vertex2D)
                             << " sizeof(InputQueue)=" << sizeof(ui::InputQueue)
                             << " sizeof(IoExecutor)=" << sizeof(runtime::IoExecutor)
-                            << " sizeof(WorkerIoExecutor)=" << sizeof(runtime::WorkerIoExecutor)
-                            << "\n";
+                            << " sizeof(WorkerIoExecutorLaneCounters)="
+                            << sizeof(runtime::detail::WorkerIoExecutorLaneCounters) << "\n";
     return 0;
 }

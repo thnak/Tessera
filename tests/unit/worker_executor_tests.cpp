@@ -4,6 +4,8 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
+#include <chrono>
+#include <future>
 #include <latch>
 #include <thread>
 
@@ -12,6 +14,7 @@ namespace {
 using tessera::runtime::CancellationSource;
 using tessera::runtime::CompletionPriority;
 using tessera::runtime::CompletionQueue;
+using tessera::runtime::ShutdownOutcome;
 using tessera::runtime::WorkerExecutor;
 
 bool expect(bool condition, const char* message) {
@@ -134,6 +137,75 @@ int main() {
             return 10;
         }
         executor.shutdown();
+    }
+
+    {
+        // A drained shutdown reports Drained and leaves no abandoned work (issue #1859).
+        CompletionQueue completions(8);
+        WorkerExecutor executor(completions, WorkerExecutor::Config{2, 16, 5.0});
+        std::atomic<int> ran{0};
+        for (int i = 0; i < 4; ++i) {
+            if (!expect(executor.post([&ran] { ++ran; }), "post task before drain")) {
+                return 11;
+            }
+        }
+        const ShutdownOutcome outcome = executor.shutdown();
+        if (!expect(outcome == ShutdownOutcome::Drained, "shutdown drained within the deadline") ||
+            !expect(ran == 4, "queued tasks ran before shutdown returned") ||
+            !expect(executor.stats().abandoned_workers == 0 &&
+                        executor.stats().abandoned_tasks == 0,
+                    "no work was abandoned") ||
+            !expect(executor.shutdown() == ShutdownOutcome::Drained,
+                    "shutdown outcome is idempotent")) {
+            return 12;
+        }
+        completions.run(16);
+    }
+
+    {
+        // A worker stuck in a blocking call must not hold shutdown past the deadline (issue #1859):
+        // the busy worker is detached, a queued task is dropped, and the outcome is provided.
+        CompletionQueue completions(8);
+        WorkerExecutor executor(completions, WorkerExecutor::Config{1, 8, 0.05});
+        std::promise<void> started;
+        std::promise<void> release;
+        std::promise<void> finished;
+        auto started_future = started.get_future();
+        auto release_future = release.get_future();
+        auto finished_future = finished.get_future();
+        std::atomic<bool> queued_ran{false};
+        if (!expect(executor.post([&] {
+                started.set_value();
+                release_future.wait();
+                finished.set_value();
+            }),
+                    "post blocking task")) {
+            return 13;
+        }
+        if (!expect(started_future.wait_for(std::chrono::seconds(10)) == std::future_status::ready,
+                    "blocking task started") ||
+            !expect(executor.post([&queued_ran] { queued_ran = true; }),
+                    "queued task accepted while the worker is blocked")) {
+            release.set_value();
+            return 14;
+        }
+        const ShutdownOutcome outcome = executor.shutdown();
+        if (!expect(outcome == ShutdownOutcome::Abandoned,
+                    "shutdown abandons a stuck worker at the deadline") ||
+            !expect(executor.stats().abandoned_workers == 1, "abandoned worker counted") ||
+            !expect(executor.stats().abandoned_tasks == 1, "queued task dropped and counted") ||
+            !expect(executor.stats().active == 1, "the stuck task is still active") ||
+            !expect(executor.shutdown() == ShutdownOutcome::Abandoned,
+                    "abandoned outcome is idempotent")) {
+            release.set_value();
+            return 15;
+        }
+        release.set_value();
+        if (!expect(finished_future.wait_for(std::chrono::seconds(10)) == std::future_status::ready,
+                    "the stuck task returns after release") ||
+            !expect(!queued_ran.load(), "the dropped queued task never ran")) {
+            return 16;
+        }
     }
 
     tessera::testing::out() << "worker_executor: ok\n";

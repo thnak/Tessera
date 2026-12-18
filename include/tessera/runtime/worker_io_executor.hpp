@@ -9,90 +9,18 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
 
 namespace tessera::runtime {
 
-// Production `IoTaskExecutor`: a bounded front end over one owned `WorkerExecutor` pool, with the
-// completion posted back to the shared `CompletionQueue` the UI thread drains.
-//
-// It reuses the layers that already exist instead of adding a second pool: `WorkerExecutor` owns
-// and joins its threads (ADR-021: no detached tasks), and `CompletionQueue` is the single path a
-// worker uses to touch state the UI thread owns. What this class adds is the *I/O* discipline on
-// top of them, which is the part AF7 is responsible for:
-//
-//   * at most `Config::max_in_flight` I/O jobs are queued or running at once, so a slow disk cannot
-//     fill the worker queue and starve unrelated work. At the limit, `post()` returns false and
-//     counts a rejection; it never blocks and never runs the job inline;
-//   * a slot is released as soon as the I/O body finishes, before the completion is posted, so a
-//     completion that re-submits I/O cannot deadlock against the bound;
-//   * an exception from the I/O body is caught here and counted as `failed` (ADR-025: an exception
-//     never crosses a thread boundary), and the slot is still released;
-//   * shutdown() stops accepting work, drains what is queued, and joins the threads. The destructor
-//     does the same.
-//
-// Threading: `post()` may be called from the UI thread; `stats()` may be read from any thread.
-// Completions run on whichever thread drains the queue (the UI thread in the app), never on the
-// worker's stack.
-class WorkerIoExecutor final : public IoTaskExecutor {
-public:
-    struct Config {
-        // Queue+run bound. Must be at least 1; 0 is clamped to 1.
-        std::size_t max_in_flight = 4;
-        // Worker threads that execute the blocking calls. Must be at least 1; 0 is clamped to 1.
-        std::size_t workers = 2;
-        // Handoff capacity per worker; clamped up to `max_in_flight` so a reserved slot always has
-        // somewhere to go.
-        std::size_t queue_capacity = 64;
-        CompletionPriority priority = CompletionPriority::Visible;
-    };
+namespace detail {
 
-    struct Stats {
-        std::size_t posted = 0;
-        std::size_t started = 0;
-        std::size_t completed = 0;
-        std::size_t failed = 0;
-        std::size_t rejected = 0;
-        std::size_t in_flight = 0;
-        std::size_t peak_in_flight = 0;
-        // Completions the queue refused (a full `CompletionQueue`). The I/O body already ran, so
-        // the module that submitted the task is responsible for its own state in that case.
-        std::size_t completions_dropped = 0;
-    };
-
-    explicit WorkerIoExecutor(CompletionQueue& completions);
-    WorkerIoExecutor(CompletionQueue& completions, Config config);
-    ~WorkerIoExecutor() override;
-
-    WorkerIoExecutor(const WorkerIoExecutor&) = delete;
-    WorkerIoExecutor& operator=(const WorkerIoExecutor&) = delete;
-
-    // Enqueues `task.work` for a worker and `task.completion` for the completion queue. Returns
-    // false for an invalid task, when shutting down, or at the in-flight bound.
-    bool post(IoTask task) override;
-
-    [[nodiscard]] std::size_t capacity() const noexcept override;
-
-    // Stops accepting work, drains the queued jobs, joins the workers. Idempotent.
-    void shutdown();
-
-    [[nodiscard]] Stats stats() const;
-
-private:
-    bool reserve_slot();
-    void release_slot();
-
-    // The counters are split into three cache-line groups by *writer*, not by meaning (security
-    // review finding C1). Before this, the eight `std::atomic<std::size_t>` were declared
-    // consecutively: 64 bytes, exactly one cache line, and not even 64-byte aligned because they
-    // follow `config_`. `posted_`/`rejected_`/`peak_in_flight_` are written by the UI thread while
-    // `started_`/`completed_`/`failed_`/`completions_dropped_` are written by the workers, so every
-    // submission and every completion invalidated the same line, and the `in_flight_` CAS - the one
-    // genuinely contended counter - sat in the middle of it. The relaxed atomics were therefore
-    // serializing on one line, which is exactly what the "never block" design was avoiding.
-    //
-    // `kSharingLine` is a fixed constant rather than `std::hardware_destructive_interference_size`:
-    // the latter is not usable in a `static_assert` on every supported toolchain (GCC warns that
-    // it is not an ABI constant). It is 64, and 128 on Apple Silicon (`detail/cache_line.hpp`).
+// Cache-line-separated counter groups of one worker I/O lane (security review finding C1).
+// Declared here only so `cache_line_tests` can assert the separation; the shared state that owns
+// them is private to `WorkerIoExecutor`.
+struct WorkerIoExecutorLaneCounters {
     struct UiCounters {
         std::atomic<std::size_t> posted{0};
         std::atomic<std::size_t> rejected{0};
@@ -109,18 +37,101 @@ private:
     // the counters on either side.
     struct SharedCounters {
         std::atomic<std::size_t> in_flight{0};
+        std::atomic<bool> abandoned{false};
     };
 
-    WorkerExecutor workers_;
-    CompletionQueue* completions_ = nullptr;
-    Config config_;
-    // The groups are cache-line aligned, so the executor itself is padded to a line boundary; that
-    // padding is the point (see tessera/detail/cache_line.hpp).
     TESSERA_CACHE_LINE_BEGIN
-    ::tessera::detail::CacheLine<UiCounters> ui_;
-    ::tessera::detail::CacheLine<WorkerCounters> worker_;
-    ::tessera::detail::CacheLine<SharedCounters> shared_;
+    ::tessera::detail::CacheLine<UiCounters> ui;
+    ::tessera::detail::CacheLine<WorkerCounters> worker;
+    ::tessera::detail::CacheLine<SharedCounters> shared;
     TESSERA_CACHE_LINE_END
+};
+
+struct WorkerIoExecutorState;
+
+} // namespace detail
+
+// Production `IoTaskExecutor`: two bounded front ends over owned `WorkerExecutor` pools, one per
+// I/O lane, with completions posted back to the shared `CompletionQueue` the UI thread drains.
+//
+//   * Interactive (a user is waiting) and background (deferred writes, journals, caches,
+//     recording) have separate in-flight bounds, queue capacities and worker pools, so background
+//     saturation can neither reject nor starve interactive work (issue #1859);
+//   * at the lane's bound `post()` returns false and counts a rejection; it never blocks and never
+//     runs the job inline;
+//   * a slot is released as soon as the I/O body finishes, before the completion is posted;
+//   * an exception from the I/O body is caught here and counted as `failed` (ADR-025), and the slot
+//     is still released;
+//   * shutdown() stops accepting work, drains both lanes within one shared deadline (config
+//     `shutdown_deadline_seconds`), and abandons still-busy workers on expiry (ADR-146).
+//
+// Threading: `post()` runs on the UI thread; `stats()` may be read from any thread. Completions
+// run on whichever thread drains the queue (the UI thread in the app), never on the worker's stack.
+class WorkerIoExecutor final : public IoTaskExecutor {
+public:
+    struct Config {
+        // Interactive lane: queue+run bound, worker threads, handoff capacity and completion.
+        std::size_t max_in_flight = 4;
+        std::size_t workers = 2;
+        std::size_t queue_capacity = 64;
+        CompletionPriority priority = CompletionPriority::Visible;
+        // Background lane: independent bounds and worker pool.
+        std::size_t background_max_in_flight = 4;
+        std::size_t background_workers = 1;
+        std::size_t background_queue_capacity = 64;
+        CompletionPriority background_priority = CompletionPriority::Background;
+        // Total seconds shutdown() waits across both lanes; 0 abandons immediately (#1859).
+        double shutdown_deadline_seconds = 2.5;
+    };
+
+    struct Stats {
+        // Totals across both lanes (kept at the top level for existing readers).
+        std::size_t posted = 0;
+        std::size_t started = 0;
+        std::size_t completed = 0;
+        std::size_t failed = 0;
+        std::size_t rejected = 0;
+        std::size_t in_flight = 0;
+        std::size_t peak_in_flight = 0;
+        // Completions the queue refused (a full `CompletionQueue`). The I/O body already ran, so
+        // the module that submitted the task is responsible for its own state in that case.
+        std::size_t completions_dropped = 0;
+        // Per-lane breakdown, including the bound each lane was configured with.
+        IoLaneStats interactive;
+        IoLaneStats background;
+        // Workers detached and queued tasks discarded by an abandoned shutdown (#1859).
+        std::size_t abandoned_workers = 0;
+        std::size_t abandoned_tasks = 0;
+    };
+
+    explicit WorkerIoExecutor(CompletionQueue& completions);
+    WorkerIoExecutor(CompletionQueue& completions, Config config);
+    ~WorkerIoExecutor() override;
+
+    WorkerIoExecutor(const WorkerIoExecutor&) = delete;
+    WorkerIoExecutor& operator=(const WorkerIoExecutor&) = delete;
+
+    // Enqueues `task.work` in `task.lane` and posts `task.completion` at that lane's priority.
+    // Returns false for an invalid task, when stopping, or at the lane's in-flight bound.
+    bool post(IoTask task) override;
+
+    [[nodiscard]] std::size_t capacity() const noexcept override;
+    [[nodiscard]] std::size_t capacity(IoLane lane) const noexcept override;
+
+    // Stops accepting work, drains both lanes within the configured deadline, joins finished
+    // workers, and detaches any still stuck in a call. Idempotent; first outcome is sticky.
+    ShutdownOutcome shutdown();
+
+    [[nodiscard]] Stats stats() const;
+
+private:
+    Config config_;
+    std::shared_ptr<detail::WorkerIoExecutorState> state_;
+    WorkerExecutor interactive_workers_;
+    WorkerExecutor background_workers_;
+    mutable std::mutex shutdown_mutex_;
+    ShutdownOutcome outcome_ = ShutdownOutcome::Drained;
+    bool shutdown_started_ = false;
 };
 
 } // namespace tessera::runtime
