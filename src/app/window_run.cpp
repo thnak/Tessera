@@ -346,6 +346,9 @@ void WindowHost::Impl::live_resize_frame_body() {
     if (view_transition != nullptr && view_transition->needs_frames()) {
         loop->mark_render_dirty();
     }
+    // Live-resize frames are not ticked through `run_tick`, so service a due behavior deadline
+    // here before the loop decides whether this iteration renders (#1890).
+    const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
     const runtime::RuntimeTick tick = loop->tick();
     if (!tick.should_render) {
         return;
