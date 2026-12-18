@@ -109,6 +109,8 @@ private:
             return FKind::Number;
         case TokenKind::String:
             return FKind::String;
+        case TokenKind::Regex:
+            return FKind::Atom;
         case TokenKind::JsxText:
             return FKind::JsxText;
         case TokenKind::Eof:
@@ -130,13 +132,19 @@ private:
     }
 
     bool step_code() {
-        const Token token = lexer_.next(LexMode::Code);
+        Token token = lexer_.next(LexMode::Code);
         if (token.kind == TokenKind::Eof) {
             FTok eof;
             eof.begin = static_cast<std::uint32_t>(source_.size());
             eof.end = eof.begin;
             result_.tokens.push_back(std::move(eof));
             return false;
+        }
+        // A `/` where an operand may start is a regular expression literal, not division; the
+        // parser rescans it in parse_primary for the same reason (#1884).
+        if (token.kind == TokenKind::Punct && token.text == "/" &&
+            (result_.tokens.empty() || !ends_operand(result_.tokens.back()))) {
+            token = lexer_.rescan_regex(token);
         }
         if (token.kind == TokenKind::Unknown) {
             fail("unexpected character", token.span.offset);
