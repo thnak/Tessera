@@ -49,7 +49,8 @@ jobs:
           sudo apt-get install -y mold \
             cmake ninja-build libvulkan-dev vulkan-tools \
             mesa-vulkan-drivers vulkan-validationlayers \
-            glslc glslang-tools libx11-dev xvfb xauth x11-utils libcurl4-openssl-dev
+            glslc glslang-tools libx11-dev xvfb xauth x11-utils libcurl4-openssl-dev \
+            gdb
           python3 -m pip install --user "clang-format==$(cat tools/format-version.txt)"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 

@@ -365,7 +365,7 @@ This page is the map and reading order for the framework.
 - [`guides/testing.md`](guides/testing.md) — run/add tests, sanitizers, CI, triage; [`guides/sanitizers-msan-cfi.md`](guides/sanitizers-msan-cfi.md) — the by-hand MSan and CFI lanes; [`guides/testing-your-app.md`](guides/testing-your-app.md) — app-level test support (`tessera_testing`): service fakes, `tap`/`find`/`advance`, structural assertions; [`guides/android-lane.md`](guides/android-lane.md) — NDK cross-compile and emulator tests
 - [`guides/chrome-parity.md`](guides/chrome-parity.md) — compare what the engine paints with Chrome for the same markup and stylesheet; [`guides/studio-keyboard.md`](guides/studio-keyboard.md) — the studio's keyboard model (F6, panel moves, separators, zen, presets)
 - [`guides/packaging.md`](guides/packaging.md) — release checklist: gates, per-OS install/package, artifact names, manual signing/notarization
-- [`guides/debugging.md`](guides/debugging.md) — validation, GPU tools, common failures
+- [`guides/debugging.md`](guides/debugging.md) — validation, GPU tools, debugger pretty-printers, common failures
 - [`guides/tunables.md`](guides/tunables.md) — expose a few buffer/runtime knobs to users
 - [`guides/runtime-config-examples.md`](guides/runtime-config-examples.md) — worked `runtime` blocks per target with the resulting frame-cap behaviour
 - [`guides/loading-matrix.md`](guides/loading-matrix.md) — choose startup/loading/auth/resource

@@ -56,6 +56,21 @@ endforeach()
 
 message(STATUS "Tessera: license and SBOM files install to ${TESSERA_LICENSE_INSTALL_DIR}")
 
+# Debugger pretty-printers (issue #1843): gdb and lldb Python scripts for the runtime types a
+# developer inspects. Installed under lib/debug so a user can `source` the gdb script (or import
+# the lldb one) from a debugger init file; see docs/guides/debugging.md.
+set(TESSERA_DEBUG_PRINTER_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/debug")
+foreach(_tessera_printer IN ITEMS tessera-gdb.py tessera_lldb.py)
+    if(NOT EXISTS "${TESSERA_PACKAGING_SOURCE_ROOT}/tools/debug/${_tessera_printer}")
+        message(FATAL_ERROR "tessera_packaging: debugger printer is missing: "
+                            "${TESSERA_PACKAGING_SOURCE_ROOT}/tools/debug/${_tessera_printer}")
+    endif()
+    install(FILES "${TESSERA_PACKAGING_SOURCE_ROOT}/tools/debug/${_tessera_printer}"
+        DESTINATION "${TESSERA_DEBUG_PRINTER_INSTALL_DIR}"
+        COMPONENT debuggers)
+endforeach()
+message(STATUS "Tessera: debugger pretty-printers install to ${TESSERA_DEBUG_PRINTER_INSTALL_DIR}")
+
 # ---------------------------------------------------------------------------------------------
 # Optional distributable archive. Empty by default so a plain configure/install is unchanged.
 # ---------------------------------------------------------------------------------------------
