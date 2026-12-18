@@ -1,0 +1,14 @@
+{
+  "name": "acme.conformance",
+  "version": "1.0.0",
+  "requires": { "tessera": "^0.1.0", "extensionApi": "^0.1.0" },
+  "contributes": {
+    "stylesheets": ["style/conformance.css"],
+    "elements": "ui/elements.json",
+    "services": "ui/services.json"
+  },
+  "native": {
+    "sources": ["native/*.cpp", "ui/elements/*.cpp"],
+    "include": ["native/include"]
+  }
+}

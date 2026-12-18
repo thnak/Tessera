@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: MIT */
+/* The add-on's stylesheet: its own layer, application CSS in the same layer later wins an equal key. */
+@layer acme-conformance {
+  .conformance-panel {
+    width: 240px;
+    height: 96px;
+    background-color: #112233;
+  }
+  .conformance-action {
+    min-height: 44px;
+  }
+  .conformance-override {
+    width: 40px;
+    height: 16px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .conformance-panel {
+      animation: none;
+    }
+  }
+}

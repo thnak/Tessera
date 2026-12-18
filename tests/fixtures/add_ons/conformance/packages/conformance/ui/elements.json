@@ -1,0 +1,24 @@
+{
+  "elementsVersion": 1,
+  "elements": [
+    {
+      "id": "acme.ConformanceGauge",
+      "cppClass": "acme::ConformanceGauge",
+      "source": "ui/elements/ConformanceGauge.cpp",
+      "props": [
+        { "name": "value", "type": "float" },
+        { "name": "label", "type": "string", "default": "" }
+      ],
+      "events": [
+        { "name": "select", "payload": { "value": "float" } }
+      ],
+      "input": ["pointer", "key"],
+      "focusable": true,
+      "semantics": { "role": "slider", "name": "Conformance gauge" },
+      "shaders": ["batched2d"],
+      "pipeline": { "shader": "batched2d" },
+      "render": { "mode": "onDemand" },
+      "test": { "unit": true, "snapshot": true }
+    }
+  ]
+}

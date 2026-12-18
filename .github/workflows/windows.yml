@@ -69,7 +69,8 @@ jobs:
           if ('${{ github.event_name }}' -eq 'pull_request') {
             cmake --build --preset ci --target `
               cpu_image_golden_tests cpu_wide_golden_tests theme_golden_tests `
-              harness_golden_tests lowering_golden_tests schema_golden_tests static_runtime_probe
+              harness_golden_tests lowering_golden_tests schema_golden_tests static_runtime_probe `
+              add_on_conformance_tests
           } else {
             cmake --build --preset ci
           }
@@ -108,6 +109,7 @@ jobs:
         run: >
           python -B scripts/check_static_link.py --os windows
           --binary build/ci/tests/unit/static_runtime_probe.exe
+          --binary build/ci/tests/unit/add_on_conformance/add_on_conformance_tests.exe
 
       - name: Tests
         shell: pwsh
@@ -123,7 +125,7 @@ jobs:
           # lists exactly the six required goldens either way (plus the probe).
           $ctestArgs = @('--preset', 'ci', '--output-on-failure', '--output-junit', $junit)
           if ('${{ github.event_name }}' -eq 'pull_request') {
-            $ctestArgs += @('-R', '^(batched2d_cpu_image_golden|cpu_wide_golden|theme_golden|harness_golden|lowering_golden|schema_golden|static_runtime_probe)$')
+            $ctestArgs += @('-R', '^(batched2d_cpu_image_golden|cpu_wide_golden|theme_golden|harness_golden|lowering_golden|schema_golden|static_runtime_probe|add_on_conformance)$')
           }
           ctest @ctestArgs 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE

@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/* The application sheet joins the add-on sheet in the same layer, after it, so it wins an equal key. */
+@layer acme-conformance {
+  .conformance-override {
+    width: 96px;
+    height: 16px;
+  }
+}

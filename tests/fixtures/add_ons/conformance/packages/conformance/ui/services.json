@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "acme.conformance",
+      "name": "ConformanceService",
+      "cpp": {
+        "type": "acme::ConformanceService",
+        "header": "acme/conformance_service.hpp"
+      },
+      "methods": [
+        { "name": "pulse", "params": [], "returns": "void" }
+      ]
+    }
+  ]
+}

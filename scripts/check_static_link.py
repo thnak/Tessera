@@ -74,6 +74,15 @@ DEFAULT_ALLOWLISTS: Dict[str, Tuple[str, ...]] = {
         "advapi32.dll",
         "ole32.dll",
         "vulkan-1.dll",
+        # Windows OS libraries the host-facing libraries link (all system components, not
+        # third-party): WinHTTP for the net seam, C++/PSAPI for diagnostics, IME/UIA/backdrop/DPI
+        # for the window seam. They cannot be static-linked; the conformance binary needs them.
+        "winhttp.dll",
+        "psapi.dll",
+        "imm32.dll",
+        "uiautomationcore.dll",
+        "dwmapi.dll",
+        "shcore.dll",
     ),
 }
 

@@ -248,3 +248,23 @@ there, application-framework issues stay here.
 - [x] Open image decoder registry — [#1791](https://github.com/thnak/Tessera/issues/1791): `IImageDecoder` registry with built-in stb_image/libwebp/libjpeg-turbo provider, framework probe-then-limits checks (`include/tessera/rendering/image/image_decoder*.hpp`, `src/rendering/image/{image_decoder_registry,stb_image_decoder}.cpp`), EXIF orientation + matrix/TRC ICC -> sRGB stages (`image_metadata.hpp`, `icc_profile.cpp`, `orientation.cpp`), animated WebP sequences + shared `runtime::FrameScheduler`/`ImageAnimationPlayer` (`frame_scheduler.hpp`, `image_animation.hpp`), shared frame-processor contract note (`docs/design/media-engine/frame-processors.md`), runtime capability -> per-target table bridge (`image_capabilities.hpp`), tests under `tests/unit/{image_decoder_registry,image_metadata,image_metadata_icc,image_animation,frame_scheduler}_tests.cpp`; design [`docs/design/image-decoders.md`](../design/image-decoders.md). Remaining follow-ups: GIF/APNG/AVIF providers, HDR gain-map tone mapping, custom-registry decode cache wiring.
 - [x] Media components: preload, streaming controls, events, HTML mapping (milestone M5b) — [#1793](https://github.com/thnak/Tessera/issues/1793); `include/tessera/ui/media/` + `src/ui/media/` (`MediaPlayer`, `FakeMediaProvider`, `MediaResourceGovernor`), IR `media_sources` + `Video`/`AudioPlayer`, lowering `src/compiler/lowering/src/node_media.cpp`, tests `media_components_preload`, `media_components_playback`, `lowering_media_html`. Real platform providers/streaming engine follow ADR-138 section 11 (#1301, streaming issue).
 - [x] Markdown component (milestone M5b) — [#1615](https://github.com/thnak/Tessera/issues/1615); runtime intrinsic `Markdown` + `include/tessera/ui/markdown/` + `src/ui/markdown/` (`MarkdownBinding`, bounded CommonMark-subset parser, mixed block rendering), `packages/tessera-ui/markdown.css`, lowering `src/compiler/lowering/src/node_markdown.cpp`, codegen `src/compiler/codegen/src/emit_markdown.cpp`, tests `markdown_parser`, `markdown_binding`, `lowering_markdown`, `codegen_markdown_runtime`; spec updated in `docs/specs/components/Markdown.md`. Remaining: gallery page/golden, Markdown inside list templates (per-item binding), compile-time literal lowering.
+
+## Added 2026-12-18 (ADR-082 add-ons)
+
+- [ ] #1126: ADR-082 add-ons: implementation slices (slices 1-7 landed; slice 8 is decision-gated).
+  - [x] Slices 1, 3, 4: add-on manifest, merged services/elements registries, stylesheet/asset/shader/native
+        merge and `cmake/TesseraAddOns.cmake` (evidence: `tools/codegen/add_on_*`,
+        `docs/specs/add-on-manifest-v1.md`; tests `add_on_manifest*`, `add_on_merge_cli`, `add_on_resources_cli`,
+        `elements_manifest`, `add_ons_cmake`).
+  - [x] Slice 5: Extension API version header, `extension` marker in the public-API baseline,
+        `requires.tessera` / `requires.extensionApi` checks (evidence: `include/tessera/extension/version.hpp`,
+        `scripts/public-api-baseline.txt` `extension` lines; tests `add_on_manifest_cli`).
+  - [x] Slice 6: capability diagnostics and audit-aid wording (evidence: `tools/codegen/add_on_capabilities.*`;
+        test `add_on_capabilities`).
+  - [x] Slice 7: conformance fixture with an element, a service and a stylesheet, Windows/Linux lanes,
+        link-graph check, automation test and a11y notes (evidence: `tests/fixtures/add_ons/conformance/`,
+        `tests/unit/add_on_conformance/`, ctest `add_on_conformance`, `docs/specs/extension-api-v1.md`).
+        Remaining: custom-element TSX/pipeline resolution of add-on shader ids lands with the custom-element
+        compiler slice.
+  - [ ] Slice 8: runtime add-on spike (tier 3, `tools/poc/` Wasm sandbox and out-of-process candidates,
+        seven measurements, outcome a new ADR); not started, decision-gated.

@@ -3697,6 +3697,8 @@ add_subdirectory(forms_rhf)
 add_subdirectory(dom_tsx)
 # Build-time names and style tables from TSX (ADR-120): generated component under TestApp.
 add_subdirectory(static_style)
+# Add-on conformance fixture (ADR-082 slice 7): one add-on with element, service and stylesheet.
+add_subdirectory(add_on_conformance)
 
 # ICU-backed text tests exist only when the reduced-data option is on (CI keeps it off).
 if (TESSERA_ICU_REDUCED_DATA)

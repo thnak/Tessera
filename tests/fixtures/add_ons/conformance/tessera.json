@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 2,
+  "app": { "namespace": "factory" },
+  "packages": [
+    { "name": "acme.conformance", "root": "packages/conformance" }
+  ]
+}

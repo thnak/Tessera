@@ -105,7 +105,8 @@ jobs:
         run: |
           python3 -B scripts/check_static_link.py --os linux \
             --binary build/ci/tools/poc/vulkan_offscreen/vulkan_offscreen_poc \
-            --binary build/ci/tools/poc/batched2d/batched2d_poc
+            --binary build/ci/tools/poc/batched2d/batched2d_poc \
+            --binary build/ci/tests/unit/add_on_conformance/add_on_conformance_tests
 
       - name: Tests (null + lavapipe + validation)
         run: |

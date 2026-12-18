@@ -302,8 +302,10 @@ Sources: [How to Create Qt Plugins](https://doc.qt.io/qt-6/plugins-howto.html),
 - Slice 4 (landed on its branch): merge `stylesheets`, `assets`, `shaders` and the `native` paths
   (`tools/codegen/add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`,
   `cmake/TesseraAddOns.cmake`), tested end to end by a fixture add-on.
-- Write `docs/specs/add-on-manifest-v1.md` (manifest, merge rules, diagnostics) and
-  `docs/specs/extension-api-v1.md` (surface, version, conformance) once this ADR is Accepted.
-- `kExtensionApiVersion*` landed (slice 5, `include/tessera/extension/version.hpp`, the `extension` marker in the public-API gate). Still open: a first conformance fixture (one add-on carrying an element, a
-  service and a stylesheet) as the vertical slice.
-- Track the runtime spike and each open question as GitHub issues.
+- `docs/specs/add-on-manifest-v1.md` (manifest, merge rules, diagnostics) and
+  `docs/specs/extension-api-v1.md` (surface, version, conformance) landed (slices 1 and 5/7).
+- Slices 3-7 landed: merged services/elements, stylesheets/assets/shaders/native, `kExtensionApiVersion*`
+  and the `extension` marker, capabilities, and the conformance fixture
+  (`tests/fixtures/add_ons/conformance/`, `tests/unit/add_on_conformance/`, ctest `add_on_conformance`).
+  Still open: custom-element TSX/pipeline resolution of add-on shader ids (custom-element slices) and the
+  runtime spike (section 6), tracked on issue #1126.
