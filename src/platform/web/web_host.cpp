@@ -6,31 +6,18 @@
 namespace tessera::hal::web {
 
 WebHost::WebHost(WebHostCallbacks callbacks, std::size_t queue_capacity)
-    : callbacks_(callbacks),
+    : platform_(callbacks),
       queue_(queue_capacity) {}
 
 void WebHost::set_frame_fn(WebFrameFn fn, void* user) {
-    frame_fn_ = fn;
-    frame_user_ = user;
-}
-
-void WebHost::request_frame() {
-    if (callbacks_.request_frame != nullptr) {
-        callbacks_.request_frame(callbacks_.user);
-    }
-}
-
-void WebHost::apply(bool request) {
-    if (request) {
-        request_frame();
-    }
+    platform_.set_frame_step(fn, user);
 }
 
 void WebHost::push(const ui::InputEvent& event) {
     if (!queue_.push(event)) {
         ++dropped_;
     }
-    apply(scheduler_.wake());
+    (void)platform_.notify_activity();
 }
 
 void WebHost::on_pointer(const DomPointerSample& sample) {
@@ -82,15 +69,15 @@ void WebHost::on_resize(const WebSurfaceMetrics& metrics) {
     }
     metrics_ = metrics;
     resized_ = true;
-    apply(scheduler_.wake());
+    (void)platform_.notify_activity();
 }
 
 void WebHost::on_visibility(bool visible) {
-    apply(scheduler_.set_visible(visible));
+    (void)platform_.set_visible(visible);
 }
 
 void WebHost::on_wake() {
-    apply(scheduler_.wake());
+    (void)platform_.notify_activity();
 }
 
 bool WebHost::take_resize() {
@@ -100,18 +87,7 @@ bool WebHost::take_resize() {
 }
 
 void WebHost::on_frame_callback(double timestamp_ms) {
-    scheduler_.begin_callback();
-    if (frame_fn_ == nullptr) {
-        return;
-    }
-    const WebFrameResult result = frame_fn_(frame_user_, timestamp_ms / 1000.0);
-    const FrameDecision decision = scheduler_.end_callback(result.tick, result.timer_wait_seconds);
-    if (decision.request_frame) {
-        request_frame();
-    } else if (decision.wake_after_seconds < runtime::kNoDeadline &&
-               callbacks_.wake_after != nullptr) {
-        callbacks_.wake_after(callbacks_.user, decision.wake_after_seconds);
-    }
+    platform_.frame_callback(timestamp_ms);
 }
 
 } // namespace tessera::hal::web

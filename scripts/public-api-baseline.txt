@@ -189,6 +189,7 @@ class include/tessera/app/window_device.hpp tessera::app::detail::VectorStack
 class include/tessera/app/window_device.hpp tessera::appfw::NetImageHost
 class include/tessera/app/window_device.hpp tessera::diagnostics::Logger
 class include/tessera/app/window_device.hpp tessera::diagnostics::MetricsRegistry
+class include/tessera/app/window_device.hpp tessera::hal::Platform
 class include/tessera/app/window_device.hpp tessera::ui::paint::RemoteImageSource
 struct include/tessera/app/window_device.hpp tessera::app::WindowDeviceOptions
 struct include/tessera/app/window_device.hpp tessera::app::WindowOptions
@@ -1162,6 +1163,7 @@ function include/tessera/appfw/task_scope.hpp tessera::appfw::detail::drive_chil
 
 header include/tessera/appfw/timer_host.hpp
 class include/tessera/appfw/timer_host.hpp tessera::appfw::TimerHost
+class include/tessera/appfw/timer_host.hpp tessera::hal::Platform
 class include/tessera/appfw/timer_host.hpp tessera::runtime::Clock
 struct include/tessera/appfw/timer_host.hpp tessera::appfw::TimerSlot
 function include/tessera/appfw/timer_host.hpp tessera::appfw::system_epoch_offset_ms
@@ -1763,6 +1765,7 @@ header include/tessera/hal/platform.hpp
 class include/tessera/hal/platform.hpp tessera::hal::NotificationHost
 class include/tessera/hal/platform.hpp tessera::hal::Platform
 class include/tessera/hal/platform.hpp tessera::hal::TrayHost
+function include/tessera/hal/platform.hpp tessera::hal::create_platform
 
 header include/tessera/hal/platform_desc.hpp
 struct include/tessera/hal/platform_desc.hpp tessera::hal::PlatformDesc
@@ -1863,7 +1866,6 @@ struct include/tessera/hal/window.hpp tessera::ui::InputEvent
 enum include/tessera/hal/window.hpp tessera::hal::WindowEventCategory
 enum include/tessera/hal/window.hpp tessera::hal::WindowEventType
 enum include/tessera/hal/window.hpp tessera::hal::WindowSystem
-function include/tessera/hal/window.hpp tessera::hal::create_window
 function include/tessera/hal/window.hpp tessera::hal::window_event_category
 function include/tessera/hal/window.hpp tessera::hal::window_event_coalesces
 function include/tessera/hal/window.hpp tessera::hal::window_event_order_rank
@@ -1901,10 +1903,6 @@ enum include/tessera/hal/window_desc.hpp tessera::hal::PhysicalFoldAxis
 enum include/tessera/hal/window_desc.hpp tessera::hal::PhysicalFoldPosture
 constant include/tessera/hal/window_desc.hpp tessera::hal::kMaxHingeAngleDegrees
 constant include/tessera/hal/window_desc.hpp tessera::hal::kUnknownHingeAngle
-
-header include/tessera/hal/window_wait.hpp
-enum include/tessera/hal/window_wait.hpp tessera::hal::WaitOutcome
-function include/tessera/hal/window_wait.hpp tessera::hal::wait_for_events_until
 
 header include/tessera/harness/artifact_sink.hpp
 class include/tessera/harness/artifact_sink.hpp tessera::harness::ArtifactSink

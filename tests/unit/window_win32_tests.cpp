@@ -7,6 +7,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 
 #include <array>
@@ -31,12 +32,8 @@ bool approx(float value, float expected, float tolerance = 1.0f) {
     return value >= expected - tolerance && value <= expected + tolerance;
 }
 
-void pump_messages() {
-    MSG message{};
-    while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE) != FALSE) {
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
-    }
+void pump_messages(tessera::hal::Platform& platform) {
+    (void)platform.pump(0.0);
 }
 
 HWND find_window(std::string_view title) {
@@ -86,7 +83,8 @@ int main() {
     desc.height = 200;
     desc.visible = false;
 
-    auto window = tessera::hal::create_window(desc);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? platform->create_window(desc) : nullptr;
     if (!expect(window != nullptr, "create_window returns a window")) {
         return 1;
     }
@@ -129,7 +127,7 @@ int main() {
     if (!expect(resize_client(hwnd, 480, 320), "SetWindowPos resize succeeds")) {
         return 5;
     }
-    pump_messages();
+    pump_messages(*platform);
 
     const std::size_t resize_count = window->poll_events(events);
     const WindowEvent* resize_event = nullptr;
@@ -150,7 +148,7 @@ int main() {
     // Requesting a redraw is coalesced by InvalidateRect and must not emit a normalized event.
     window->request_redraw();
     window->request_redraw();
-    pump_messages();
+    pump_messages(*platform);
     if (!expect(window->poll_events(events) == 0, "redraw requests emit no window events")) {
         return 8;
     }
@@ -164,7 +162,7 @@ int main() {
         }
         const WindowMetrics before = window->metrics();
         window->set_fullscreen(true);
-        pump_messages();
+        pump_messages(*platform);
         (void)window->poll_events(events);
         const WindowMetrics full = window->metrics();
         if (!expect(full.fullscreen, "entering reports the full-screen mode") ||
@@ -175,7 +173,7 @@ int main() {
             return 14;
         }
         window->set_fullscreen(false);
-        pump_messages();
+        pump_messages(*platform);
         (void)window->poll_events(events);
         const WindowMetrics restored = window->metrics();
         if (!expect(!restored.fullscreen, "leaving reports the windowed mode again") ||
@@ -188,13 +186,13 @@ int main() {
         // A repeated request is harmless and leaves the mode as it was.
         window->set_fullscreen(true);
         window->set_fullscreen(true);
-        pump_messages();
+        pump_messages(*platform);
         (void)window->poll_events(events);
         if (!expect(window->metrics().fullscreen, "a repeated enter stays full-screen")) {
             return 16;
         }
         window->set_fullscreen(false);
-        pump_messages();
+        pump_messages(*platform);
         (void)window->poll_events(events);
     }
 
@@ -208,7 +206,7 @@ int main() {
                                         tessera::hal::CaptionRegionKind::Close},
         };
         window->set_caption_regions(regions);
-        pump_messages();
+        pump_messages(*platform);
         const WindowMetrics custom = window->metrics();
         if (!expect(custom.caption_region_count == 2, "the caption regions are published") ||
             !expect(custom.caption_regions[1].kind == tessera::hal::CaptionRegionKind::Close,
@@ -216,7 +214,7 @@ int main() {
             return 17;
         }
         window->set_caption_regions({});
-        pump_messages();
+        pump_messages(*platform);
         if (!expect(window->metrics().caption_region_count == 0,
                     "an empty list returns the window to the system frame")) {
             return 18;
@@ -234,7 +232,7 @@ int main() {
         custom_desc.height = 200;
         custom_desc.visible = false;
         custom_desc.custom_title_bar = true;
-        auto custom_window = tessera::hal::create_window(custom_desc);
+        auto custom_window = platform != nullptr ? platform->create_window(custom_desc) : nullptr;
         const HWND custom_hwnd = find_window(kCustomTitle);
         if (!expect(custom_window != nullptr && custom_hwnd != nullptr,
                     "a custom-title-bar window is created")) {
@@ -286,21 +284,21 @@ int main() {
             return 20;
         }
         window->set_cursor(tessera::hal::CursorShape::Pointer);
-        pump_messages();
+        pump_messages(*platform);
         (void)window->poll_events(events);
         if (!expect(window->metrics().cursor == tessera::hal::CursorShape::Pointer,
                     "a pointer request is reported as the resolved shape")) {
             return 21;
         }
         window->set_cursor(tessera::hal::CursorShape::Text);
-        pump_messages();
+        pump_messages(*platform);
         (void)window->poll_events(events);
         if (!expect(window->metrics().cursor == tessera::hal::CursorShape::Text,
                     "a later shape overrides the pointer")) {
             return 22;
         }
         window->set_cursor(tessera::hal::CursorShape::Default);
-        pump_messages();
+        pump_messages(*platform);
         (void)window->poll_events(events);
         if (!expect(window->metrics().cursor == tessera::hal::CursorShape::Default,
                     "returning to the default arrow is reported")) {
@@ -310,11 +308,11 @@ int main() {
 
     window->hide();
     window->show();
-    pump_messages();
+    pump_messages(*platform);
     (void)window->poll_events(events);
 
     window->close();
-    pump_messages();
+    pump_messages(*platform);
     const std::size_t close_count = window->poll_events(events);
     if (!expect(contains_event(events, close_count, WindowEventType::Close),
                 "close produces a Close event")) {
@@ -323,7 +321,7 @@ int main() {
 
     // Closing twice is harmless.
     window->close();
-    pump_messages();
+    pump_messages(*platform);
     if (!expect(window->poll_events(events) == 0, "second close is a no-op")) {
         return 10;
     }
@@ -333,7 +331,8 @@ int main() {
     // Invalid descriptors are rejected without creating a native window.
     tessera::hal::WindowDesc invalid = desc;
     invalid.width = 0;
-    if (!expect(tessera::hal::create_window(invalid) == nullptr, "zero width is rejected")) {
+    if (!expect(platform == nullptr || platform->create_window(invalid) == nullptr,
+                "zero width is rejected")) {
         return 11;
     }
 

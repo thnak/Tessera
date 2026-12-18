@@ -1,25 +1,27 @@
 // SPDX-License-Identifier: MIT
 //
-// Bounded event dispatch for the Wayland window backend (issue #155).
-//
-// The canonical libwayland client loop is a protocol: `wl_display_prepare_read`,
-// `wl_display_flush`, `poll` on the display fd, `wl_display_read_events` (or `cancel_read` on a
-// timeout), then `wl_display_dispatch_pending` to invoke the listeners. It is easy to get subtly
-// wrong - omitting the final dispatch queues events and invokes nothing, which looks exactly like a
-// dead compositor - so it lives here as one small type both the bring-up handshake and the runtime
-// wait loop use.
-//
-// Two invariants: no call blocks longer than the poll timeout it is given (ADR-021, the UI thread
-// is never parked on an OS source without a bound), and a dead connection is reported as a value
-// once instead of being retried forever.
+// Bounded event dispatch for the Wayland backend (issue #155; ADR-142 landing 2). The connection
+// owns the one wl_display for the process; windows borrow it and register as peers. The canonical
+// libwayland client loop (`wl_display_prepare_read`, flush, poll, read_events, dispatch_pending)
+// stays here so both bring-up and the platform wait use the same protocol.
 
 #pragma once
 
-#include "tessera/hal/wake_source.hpp"
+#include <cstddef>
 
 struct wl_display;
 
 namespace tessera::hal::detail {
+
+class WaylandPeer {
+public:
+    virtual ~WaylandPeer() = default;
+    // Called after one dispatch (or a lost connection) on the UI thread.
+    virtual void wayland_after_dispatch(bool connection_ok) = 0;
+    [[nodiscard]] virtual bool wayland_has_pending_events() const = 0;
+    // Relative seconds until this peer next needs a pump (+infinity when none).
+    [[nodiscard]] virtual double wayland_next_deadline_seconds() const = 0;
+};
 
 class WaylandConnection final {
 public:
@@ -34,19 +36,35 @@ public:
     bool connect();
 
     // Dispatches already-queued events and flushes outgoing requests. False once the connection is
-    // gone (EPIPE after a compositor-side protocol error or a stopped compositor); the caller turns
-    // that into a Close.
+    // gone (EPIPE after a compositor-side protocol error or a stopped compositor).
     bool pump();
 
-    // One bounded slice: wait at most until `deadline` (monotonic seconds) for the compositor, then
-    // dispatch whatever arrived. False when the connection ended.
+    // One bounded slice used during window bring-up: waits at most until `deadline` (monotonic
+    // seconds) for the compositor, then dispatches whatever arrived. False when the connection
+    // ended. No wake/source join: bring-up is not the app loop.
     bool wait_once(double deadline);
 
-    // The completion wake this connection's poll joins (issue #842), or null. Not owned: the host
-    // owns it and outlives the waits.
-    void set_wake_source(WakeSource* source) noexcept {
-        wake_ = source;
-    }
+    // Pumps the display and notifies every registered peer. False once the connection is lost.
+    bool dispatch_all();
+
+    void add_peer(WaylandPeer* peer) noexcept;
+    void remove_peer(WaylandPeer* peer) noexcept;
+    [[nodiscard]] bool has_pending_events() const;
+    // Relative seconds until any peer needs a pump (+infinity when none).
+    [[nodiscard]] double next_deadline() const;
+
+    enum class PrepareState : unsigned char {
+        Waiting, // prepare_read succeeded: caller polls and then finishes or cancels the read
+        Ready,   // events were queued and dispatched; caller should pump again
+        Lost,
+    };
+    [[nodiscard]] PrepareState prepare_read();
+    // Ends a prepared read. `display_ready` true when poll reported the display fd readable; false
+    // cancels the read. Returns false when the connection was lost.
+    bool finish_read(bool display_ready);
+    void cancel_read() noexcept;
+
+    [[nodiscard]] int file_descriptor() const noexcept;
 
     // True after a failed read/write. Sticky: a lost Wayland connection cannot be resumed.
     [[nodiscard]] bool lost() const noexcept {
@@ -60,9 +78,7 @@ public:
     // Flushes and disconnects. Safe twice, and safe on a connection that never succeeded.
     void disconnect() noexcept;
 
-    // Abandons the connection without closing it. Only for a foreign-thread teardown: the owning
-    // thread still owns the fd and its proxies, so closing it from another thread would race the
-    // dispatch loop. Leaking a connection at process teardown is the bounded alternative.
+    // Abandons the connection without closing it. Only for a foreign-thread teardown.
     void leak() noexcept {
         display_ = nullptr;
         lost_ = false;
@@ -70,8 +86,9 @@ public:
 
 private:
     wl_display* display_ = nullptr;
-    WakeSource* wake_ = nullptr;
     bool lost_ = false;
+    WaylandPeer* peers_[16] = {};
+    std::size_t peer_count_ = 0;
 };
 
 } // namespace tessera::hal::detail

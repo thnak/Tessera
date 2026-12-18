@@ -7,6 +7,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
 #include "tessera/appfw/net_image_host.hpp" // complete for the network-image member's destructor
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "window_config.hpp"
@@ -22,10 +23,12 @@
 namespace tessera::app {
 
 WindowDevice::WindowDevice(const WindowDeviceOptions& options)
-    : pacer_(runtime::FramePacerConfig{0.0, 0.0, false}),
+    : platform_(hal::create_platform(hal::PlatformDesc{hal::LoopMode::Owned, false})),
+      pacer_(runtime::FramePacerConfig{0.0, 0.0, false}),
       // The group's activity table (app/activity_guard.hpp): built once from the options'
       // borrowed diagnostics collaborators, in declaration order with the other group state.
-      activity_registry_(ActivityRegistry::kDefaultCapacity, options.logger, options.metrics) {
+      activity_registry_(ActivityRegistry::kDefaultCapacity, options.logger, options.metrics),
+      timer_host_(clock_, timers_, platform_.get()) {
     // Issue #1611: the one wall-clock read of the timer path, so `useNow` reads Unix ms.
     timer_host_.set_epoch_offset_ms(appfw::system_epoch_offset_ms(clock_));
     // A fresh scope cannot refuse its first service or its freeze; if it ever does, the app still
@@ -59,29 +62,12 @@ WindowDevice::~WindowDevice() {
 }
 
 void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
-    if (completions == nullptr) {
-        // Detach from every window before the wake dies: a window whose wait still joins a freed
-        // descriptor is the one thing this must not leave behind.
-        wake_.reset();
+    if (completions == nullptr || platform_ == nullptr) {
         return;
     }
-    wake_ = hal::create_wake_source();
-    if (wake_ == nullptr) {
-        // The platform has no joinable wake primitive: the park keeps its bounded sleep, which is
-        // the documented fallback, and the clamp stays the latency path there.
-        return;
-    }
-    hal::WakeSource* source = wake_.get();
-    // A wake source is a function pointer plus a context, so a lambda with no capture converts;
-    // the completion queue's wake is called from any thread.
-    completions->set_wake([](void* context) { static_cast<hal::WakeSource*>(context)->wake(); },
-                          source);
-}
-
-// A window that joins after `set_completion_wake` joins the same wake, so its park is not the
-// one place an async result still waits out the clamp (issue #842).
-void WindowDevice::join_wake(WindowHost& window) noexcept {
-    (void)window;
+    // The platform owns the process wake (ADR-142); a post from any thread ends its parked wait.
+    completions->set_wake([](void* context) { static_cast<hal::Platform*>(context)->wake(); },
+                          platform_.get());
 }
 
 bool WindowDevice::register_window(WindowHost& window) noexcept {
@@ -92,13 +78,11 @@ bool WindowDevice::register_window(WindowHost& window) noexcept {
     // `pump_windows_once` drive it twice per iteration.
     for (std::size_t index = 0; index < window_list_size_; ++index) {
         if (windows_[index] == &window) {
-            join_wake(window);
             return true;
         }
     }
     windows_[window_list_size_] = &window;
     ++window_list_size_;
-    join_wake(window);
     return true;
 }
 
@@ -190,64 +174,67 @@ double WindowDevice::next_wait_seconds() {
         wait = timer_wait;
     }
     // An uncapped pacer has no future deadline and a loop with no timer has none either, so a
-    // settled app would otherwise park forever. The clamp is the same one `idle_policy.hpp` applies
-    // to a single window, and it is what bounds how late a wake can be noticed. While an
-    // `ActivityGuard` is held the clamp drops to the activity poll instead
-    // (app/activity_guard.hpp): "do not suspend while this runs" is honoured by re-checking at the
-    // poll cadence, never by lengthening the park past a nearer deadline, so the join is still the
-    // minimum.
-    const double clamp =
-        activity_registry_.has_active() ? kActivityPollSeconds : kMaxIdleWaitSeconds;
-    return wait < clamp ? wait : clamp;
+    // settled app would otherwise park forever. While an `ActivityGuard` is held the clamp drops
+    // to the activity poll instead (app/activity_guard.hpp): "do not suspend while this runs" is
+    // honoured by re-checking at the poll cadence, never by lengthening the park past a nearer
+    // deadline, so the join is still the minimum. Otherwise a platform with a real unbounded wait
+    // (ADR-142) parks unbounded on its process wake; backends without one keep the idle clamp.
+    if (activity_registry_.has_active()) {
+        return wait < kActivityPollSeconds ? wait : kActivityPollSeconds;
+    }
+    if (platform_ != nullptr && platform_->supports_infinite_wait()) {
+        return wait;
+    }
+    return wait < kMaxIdleWaitSeconds ? wait : kMaxIdleWaitSeconds;
 }
 
 WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
     RunStats stats;
-    if (loop_ == nullptr) {
+    if (loop_ == nullptr || platform_ == nullptr) {
         return stats;
     }
-    // Startup is a frame cause for every window, the same rule `run()` applies: the scene has no
-    // dirty flags until the first layout.
-    loop_->mark_render_dirty();
-    for (;;) {
-        if (stop_requested_) {
-            // Consumed rather than merely observed: a request made before the run ends this one,
-            // and a second run is not stopped by the first one's request.
-            stop_requested_ = false;
-            stats.stopped = true;
-            break;
-        }
-        // A bounded run with nothing to paint returns at once rather than parking for frames that
-        // cannot happen. An unbounded one keeps going: that is the tray app, which is waiting for a
-        // window to be attached or a timer to fire.
-        if (max_frames > 0 && window_list_size_ == 0) {
-            break;
-        }
-        ++stats.iterations;
-        stats.presented += pump_windows_once();
-        if (max_frames > 0 && stats.presented >= max_frames) {
-            break;
-        }
-        // A stop requested during this iteration (a completion's callback, a timer) ends the run
-        // now; parking first would hold the stop back for a whole idle wait.
-        const double wait = stop_requested_ ? 0.0 : next_wait_seconds();
-        if (wait > 0.0) {
-            ++stats.idle_waits;
-            // Park on the group's own deadline. With no window there is no platform event wait to
-            // join, but with a completion queue installed the wake is, so a worker's post ends the
-            // park instead of the tray app waiting out the clamp (issue #842). Without a wake the
-            // wait is the plain bounded sleep it always was. An infinite wait (no pacer deadline,
-            // no timer, settled loop) without a wake has no event source of its own in the group
-            // loop, so it keeps the clamp fallback: a sleep that never ends would strand a tray
-            // activation. A wake joins the infinite wait and ends it on post.
-            const double deadline = hal::steady_now_seconds() + wait;
-            if (wake_ == nullptr) {
-                hal::wait_until_seconds(deadline);
-            } else if (wake_->wait_until(deadline)) {
-                wake_->drain();
-            }
-        }
+    // The group run checks a stop before the bounded no-window return, matching the pre-ADR-142
+    // order: request_stop() ends even a bounded run on an empty group.
+    if (stop_requested_) {
+        stop_requested_ = false;
+        stats.stopped = true;
+        return stats;
     }
+    if (max_frames > 0 && window_list_size_ == 0) {
+        return stats;
+    }
+    run_stats_ = RunStats{};
+    run_mode_ = RunMode::Group;
+    run_target_ = nullptr;
+    run_max_frames_ = max_frames;
+    run_wait_armed_ = false;
+    run_first_tick_ = true;
+    loop_->mark_render_dirty();
+    platform_->set_client(this);
+    platform_->run();
+    platform_->set_client(nullptr);
+    run_mode_ = RunMode::None;
+    stats = run_stats_;
+    return stats;
+}
+
+WindowDevice::RunStats WindowDevice::run_host(WindowHost& target, std::uint32_t max_frames) {
+    RunStats stats;
+    if (loop_ == nullptr || platform_ == nullptr) {
+        return stats;
+    }
+    run_stats_ = RunStats{};
+    run_mode_ = RunMode::Host;
+    run_target_ = &target;
+    run_max_frames_ = max_frames;
+    run_wait_armed_ = false;
+    run_first_tick_ = true;
+    platform_->set_client(this);
+    platform_->run();
+    platform_->set_client(nullptr);
+    run_mode_ = RunMode::None;
+    run_target_ = nullptr;
+    stats = run_stats_;
     return stats;
 }
 
@@ -414,11 +401,78 @@ bool WindowDevice::replace_device(const WindowDeviceOptions& options) {
 }
 
 bool WindowDevice::tick() {
+    if (loop_ == nullptr || platform_ == nullptr) {
+        return false;
+    }
+    if (run_mode_ == RunMode::Group) {
+        run_first_tick_ = false;
+        if (run_wait_armed_) {
+            ++run_stats_.idle_waits;
+            run_wait_armed_ = false;
+        }
+        if (stop_requested_) {
+            stop_requested_ = false;
+            run_stats_.stopped = true;
+            platform_->stop();
+            return false;
+        }
+        ++run_stats_.iterations;
+        run_stats_.presented += pump_windows_once();
+        if (run_max_frames_ > 0 && run_stats_.presented >= run_max_frames_) {
+            platform_->stop();
+            return false;
+        }
+        if (stop_requested_) {
+            stop_requested_ = false;
+            run_stats_.stopped = true;
+            platform_->stop();
+            return false;
+        }
+        const double wait = next_wait_seconds();
+        run_wait_armed_ = wait > 0.0;
+        return false;
+    }
+    if (run_mode_ == RunMode::Host && run_target_ != nullptr && run_target_->impl_ != nullptr) {
+        run_first_tick_ = false;
+        WindowHost::Impl& target = *run_target_->impl_;
+        if (target.run_state.finished) {
+            platform_->stop();
+            return false;
+        }
+        ++run_stats_.iterations;
+        // A one-window group: tick only the target host, so a sibling window in a shared group is
+        // driven by the group run rather than by this host's run(). The loop tick and pacer advance
+        // are the same as `pump_windows_once`.
+        target.prepare_run_tick();
+        const runtime::RuntimeTick tick = loop_->tick();
+        if (run_target_->pump_once(tick, false)) {
+            ++run_stats_.presented;
+            pacer_.present(hal::steady_now_seconds());
+        }
+        if (target.run_state.finished) {
+            platform_->stop();
+        }
+        return false;
+    }
     const std::size_t presented = pump_windows_once();
     return presented > 0 || (loop_ != nullptr && loop_->should_render());
 }
 
 double WindowDevice::next_deadline_seconds() {
+    if (run_first_tick_) {
+        return 0.0;
+    }
+    if (run_mode_ == RunMode::Host && run_target_ != nullptr && run_target_->impl_ != nullptr) {
+        WindowHost::Impl& target = *run_target_->impl_;
+        if (target.run_state.finished) {
+            return 0.0;
+        }
+        const double wait = target.run_state.wait_seconds;
+        return wait > 0.0 ? wait : 0.0;
+    }
+    if (run_mode_ == RunMode::Group && stop_requested_) {
+        return 0.0;
+    }
     return next_wait_seconds();
 }
 

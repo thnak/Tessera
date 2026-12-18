@@ -8,6 +8,7 @@ add_executable(batched2d_poc
 target_link_libraries(batched2d_poc PRIVATE
     tessera_accessibility
     tessera_gpu
+    tessera_hal_platform
     tessera_hal_window
     tessera_runtime
     tessera_frame

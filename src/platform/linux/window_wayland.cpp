@@ -56,9 +56,11 @@ void report_unsupported(const char* reason) {
 
 } // namespace
 
-class WaylandWindow final : public Window {
+class WaylandWindow final : public Window, public detail::WaylandPeer {
 public:
-    WaylandWindow() = default;
+    explicit WaylandWindow(detail::WaylandConnection& connection)
+        : connection_(&connection),
+          owner_thread_(std::this_thread::get_id()) {}
 
     ~WaylandWindow() override;
 
@@ -66,6 +68,11 @@ public:
     WaylandWindow& operator=(const WaylandWindow&) = delete;
 
     bool create(const WindowDesc& desc);
+
+    // WaylandPeer (ADR-142): the platform dispatches the shared connection once and calls these.
+    void wayland_after_dispatch(bool connection_ok) override;
+    [[nodiscard]] bool wayland_has_pending_events() const override;
+    [[nodiscard]] double wayland_next_deadline_seconds() const override;
 
     [[nodiscard]] WindowMetrics metrics() const override;
     [[nodiscard]] WindowSystem window_system() const noexcept override {
@@ -78,7 +85,7 @@ public:
     // load of the watcher's snapshot; an unanswered watcher reports the documented fallback.
     [[nodiscard]] AppearancePreference appearance() const noexcept override;
     [[nodiscard]] NativeWindowHandle native_handle() const override {
-        return {connection_.display(), surface_};
+        return {connection_->display(), surface_};
     }
     std::size_t poll_events(std::span<WindowEvent> events) override;
     void set_input_queue(ui::InputQueue* queue) override {
@@ -110,8 +117,6 @@ public:
     }
 
 private:
-    // Dispatches already-queued protocol events and normalizes them into `events_`.
-    void pump();
     // Publishes the newest configure sequence into the metrics/state and queues the normalized
     // events. Runs from pump(), outside the protocol callbacks.
     void apply_configure(const WaylandConfigureState& configure);
@@ -122,10 +127,10 @@ private:
     [[nodiscard]] std::uint32_t resolved_width() const;
     [[nodiscard]] std::uint32_t resolved_height() const;
 
-    detail::WaylandConnection connection_;
+    detail::WaylandConnection* connection_ = nullptr;
     detail::WaylandShell shell_;
     wl_surface* surface_ = nullptr;
-    std::thread::id owner_thread_ = std::this_thread::get_id();
+    std::thread::id owner_thread_;
     EventQueue events_;
     // Client-chosen size: the compositor's configure falls back to it when it delegates the size
     // (a zero width/height in xdg_toplevel.configure).
@@ -150,10 +155,11 @@ private:
     bool close_posted_ = false;
     bool close_requested_ = false;
     bool close_delivered_ = false;
+    bool peer_registered_ = false;
 };
 
 bool WaylandWindow::wait_once(double deadline) {
-    if (!connection_.wait_once(deadline)) {
+    if (connection_ == nullptr || !connection_->wait_once(deadline)) {
         return false;
     }
     if (shell_.consume_close_request()) {
@@ -176,14 +182,13 @@ bool WaylandWindow::create(const WindowDesc& desc) {
     }
     preferred_width_ = desc.width;
     preferred_height_ = desc.height;
-    if (!connection_.connect()) {
+    if (connection_ == nullptr || connection_->display() == nullptr) {
         report_unsupported("cannot connect to the Wayland compositor (WAYLAND_DISPLAY)");
         return false;
     }
-    if (!shell_.connect(connection_.display())) {
+    if (!shell_.connect(connection_->display())) {
         report_unsupported("cannot create the wl_registry");
         shell_.destroy();
-        connection_.disconnect();
         return false;
     }
 
@@ -194,14 +199,12 @@ bool WaylandWindow::create(const WindowDesc& desc) {
         if (!wait_once(deadline) || steady_now_seconds() >= deadline) {
             report_unsupported("the compositor has no usable wl_compositor/xdg_wm_base global");
             shell_.destroy();
-            connection_.disconnect();
             return false;
         }
     }
     if (!shell_.create_roles(desc.title.c_str())) {
         report_unsupported("cannot create the xdg_toplevel role");
         shell_.destroy();
-        connection_.disconnect();
         return false;
     }
     surface_ = shell_.surface();
@@ -210,7 +213,6 @@ bool WaylandWindow::create(const WindowDesc& desc) {
             report_unsupported("the compositor sent no xdg_surface configure");
             shell_.destroy();
             surface_ = nullptr;
-            connection_.disconnect();
             return false;
         }
     }
@@ -225,7 +227,10 @@ bool WaylandWindow::create(const WindowDesc& desc) {
 
     // Creation-time state is state, not events: like the X11 backend, drain what the configure
     // handshake produced and start the run with a clean queue.
-    pump();
+    if (!connection_->pump()) {
+        request_close();
+    }
+    shell_.seat().tick();
     initializing_ = false;
     events_.clear();
     redraw_pending_ = false;
@@ -235,6 +240,8 @@ bool WaylandWindow::create(const WindowDesc& desc) {
     // thread, never here (ADR-021). A session with no portal leaves the documented fallback.
     appearance_ = std::make_unique<detail::AppearancePortal>();
     appearance_->start();
+    connection_->add_peer(this);
+    peer_registered_ = true;
     return true;
 }
 
@@ -246,18 +253,21 @@ WaylandWindow::~WaylandWindow() {
         appearance_->stop();
         appearance_.reset();
     }
-    if (connection_.display() == nullptr) {
+    if (connection_ == nullptr || connection_->display() == nullptr) {
         return;
     }
-    // The connection and every proxy belong to the creating thread; a foreign-thread destructor
-    // detaches and leaks them rather than racing the owning thread's dispatch loop.
+    // The connection belongs to the platform and outlives every window. A foreign-thread
+    // destructor still unregisters nothing (the platform is UI-thread bound); the owning thread
+    // destroys on its own loop.
     if (std::this_thread::get_id() != owner_thread_) {
-        connection_.leak();
         return;
+    }
+    if (peer_registered_) {
+        connection_->remove_peer(this);
+        peer_registered_ = false;
     }
     shell_.destroy();
     surface_ = nullptr;
-    connection_.disconnect();
 }
 
 // The appearance snapshot is an atomic load of the watcher's published word: no platform call, no
@@ -280,7 +290,7 @@ std::uint32_t WaylandWindow::resolved_height() const {
 
 WindowMetrics WaylandWindow::metrics() const {
     WindowMetrics metrics;
-    if (connection_.display() == nullptr) {
+    if (connection_ == nullptr || connection_->display() == nullptr) {
         metrics.focused = false;
         return metrics;
     }
@@ -354,23 +364,40 @@ void WaylandWindow::apply_configure(const WaylandConfigureState& configure) {
     fullscreen_ = configure.fullscreen;
 }
 
-void WaylandWindow::pump() {
-    if (!connection_.pump()) {
+void WaylandWindow::wayland_after_dispatch(bool connection_ok) {
+    if (!connection_ok || connection_ == nullptr || connection_->lost()) {
+        // A lost connection is a Close: the caller must not keep polling a dead compositor.
         request_close();
         return;
     }
-    // A lost connection is a Close: the caller must not keep polling a dead compositor.
-    if (connection_.lost()) {
+    if (shell_.consume_close_request()) {
         request_close();
-        return;
+    }
+    if (const WaylandConfigureState* configure = shell_.consume_configure()) {
+        apply_configure(*configure);
+    }
+    if (shell_.consume_output_change()) {
+        enqueue(WindowEventType::DisplayChanged);
     }
     // Key repeat is client-side: due repeats are queued before pending input is checked.
     shell_.seat().tick();
 }
 
+bool WaylandWindow::wayland_has_pending_events() const {
+    return events_.count() > 0 || (close_requested_ && !close_delivered_) || redraw_pending_ ||
+           shell_.seat().pending() || (appearance_ != nullptr && appearance_->change_pending());
+}
+
+double WaylandWindow::wayland_next_deadline_seconds() const {
+    const double repeat = shell_.seat().repeat_deadline();
+    const double now = steady_now_seconds();
+    return repeat > now ? repeat - now : (std::isfinite(repeat) ? 0.0 : repeat);
+}
 
 std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {
-    pump();
+    if (connection_ != nullptr) {
+        connection_->dispatch_all();
+    }
     // The dispatch loop invokes listeners; drain any configure sequence it published.
     if (const WaylandConfigureState* configure = shell_.consume_configure()) {
         apply_configure(*configure);
@@ -395,47 +422,46 @@ std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {
     return copied;
 }
 
-
 void WaylandWindow::show() {
-    if (connection_.display() == nullptr || surface_ == nullptr || mapped_ ||
-        std::this_thread::get_id() != owner_thread_) {
+    if (connection_ == nullptr || connection_->display() == nullptr || surface_ == nullptr ||
+        mapped_ || std::this_thread::get_id() != owner_thread_) {
         return;
     }
     // Logical visibility: the surface maps when the first frame is presented, because the Vulkan
     // swapchain image is the buffer this surface gets (no wl_shm placeholder buffer is allocated).
     mapped_ = true;
     wl_surface_commit(surface_);
-    connection_.pump();
+    connection_->pump();
 }
 
 void WaylandWindow::hide() {
-    if (connection_.display() == nullptr || surface_ == nullptr || !mapped_ ||
-        std::this_thread::get_id() != owner_thread_) {
+    if (connection_ == nullptr || connection_->display() == nullptr || surface_ == nullptr ||
+        !mapped_ || std::this_thread::get_id() != owner_thread_) {
         return;
     }
     // A null-buffer attach unmaps the surface and destroys the presented content, which is the
     // documented Wayland "hidden window" state.
     wl_surface_attach(surface_, nullptr, 0, 0);
     wl_surface_commit(surface_);
-    connection_.pump();
+    connection_->pump();
     mapped_ = false;
     focused_ = false;
     redraw_pending_ = false;
 }
 
 void WaylandWindow::request_redraw() {
-    if (connection_.display() == nullptr || surface_ == nullptr || !mapped_ ||
-        std::this_thread::get_id() != owner_thread_) {
+    if (connection_ == nullptr || connection_->display() == nullptr || surface_ == nullptr ||
+        !mapped_ || std::this_thread::get_id() != owner_thread_) {
         // A hidden window has nothing to repaint; the first presented frame maps the surface.
         return;
     }
     // Wayland has no "invalidate this rectangle" request: the redraw wake is the normalized
-    // redraw_pending_ flag read by poll_events()/wait_for_events(), and the runtime draws a frame.
+    // redraw_pending_ flag read by poll_events(), and the runtime draws a frame.
     redraw_pending_ = true;
 }
 
 void WaylandWindow::close() {
-    if (connection_.display() == nullptr || close_posted_ ||
+    if (connection_ == nullptr || connection_->display() == nullptr || close_posted_ ||
         std::this_thread::get_id() != owner_thread_) {
         return;
     }
@@ -452,8 +478,9 @@ void WaylandWindow::set_caption_regions(std::span<const CaptionRegion> regions) 
     // platform's own chrome and hit test stay.
 }
 
-std::unique_ptr<Window> detail::create_wayland_window(const WindowDesc& desc) {
-    auto window = std::make_unique<WaylandWindow>();
+std::unique_ptr<Window> detail::create_wayland_window(WaylandConnection& connection,
+                                                      const WindowDesc& desc) {
+    auto window = std::make_unique<WaylandWindow>(connection);
     if (!window->create(desc)) {
         return nullptr;
     }

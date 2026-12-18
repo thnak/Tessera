@@ -6,7 +6,10 @@
 # which this target also needs, so no edge points back from the HAL to this library.
 add_library(tessera_hal_platform STATIC
     system_event.cpp
-    manual_platform.cpp)
+    manual_platform.cpp
+    headless_factory.cpp
+    factory.cpp
+    stub_platform.cpp)
 
 target_include_directories(tessera_hal_platform PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -15,6 +18,36 @@ target_link_libraries(tessera_hal_platform PUBLIC
     tessera_hal_window
     tessera_hal_clipboard
     tessera_runtime)
+
+if (WIN32)
+    target_sources(tessera_hal_platform PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/platform_win32.cpp)
+    target_include_directories(tessera_hal_platform PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/windows
+        ${CMAKE_CURRENT_SOURCE_DIR})
+endif()
+
+if (ANDROID)
+    target_sources(tessera_hal_platform PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/android/platform_android.cpp)
+    target_include_directories(tessera_hal_platform PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/android
+        ${CMAKE_CURRENT_SOURCE_DIR})
+endif()
+
+if (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
+    target_sources(tessera_hal_platform PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/platform_linux.cpp)
+    target_include_directories(tessera_hal_platform PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/linux
+        ${CMAKE_CURRENT_SOURCE_DIR})
+    if (TESSERA_X11_FOUND)
+        target_compile_definitions(tessera_hal_platform PRIVATE TESSERA_HAS_X11=1)
+    endif()
+    if (TESSERA_WAYLAND_FOUND)
+        target_compile_definitions(tessera_hal_platform PRIVATE TESSERA_HAS_WAYLAND=1)
+    endif()
+endif()
 
 target_compile_features(tessera_hal_platform PUBLIC cxx_std_23)
 

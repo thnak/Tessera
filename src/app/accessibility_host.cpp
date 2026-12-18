@@ -46,11 +46,12 @@ std::string_view to_string(AccessibilityBackend backend) {
     return "auto";
 }
 
-bool AccessibilityHost::Impl::start(hal::Window& target_window,
+bool AccessibilityHost::Impl::start(hal::Platform& target_platform, hal::Window& target_window,
                                     AccessibilitySnapshotSource snapshot_source,
                                     AccessibilityActionHandler action_handler,
                                     AccessibilityHostConfig host_config) {
     teardown();
+    platform = &target_platform;
     window = &target_window;
     source = std::move(snapshot_source);
     handler = std::move(action_handler);

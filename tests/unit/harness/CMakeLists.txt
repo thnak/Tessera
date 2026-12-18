@@ -110,8 +110,8 @@ target_include_directories(tessera_harness_testing PUBLIC
 
 target_link_libraries(tessera_harness_testing PUBLIC tessera_harness)
 
-# `hal::Window` keeps one out-of-line default (`wait_for_events`) in the platform HAL target; the
-# fake overrides it, but the base class's key function still has to resolve for a derived double.
+# `hal::Window`'s base definitions and the headless platform helpers live in the HAL targets; the
+# fake derives from the public contract, so both must resolve.
 target_link_libraries(tessera_harness_testing PUBLIC tessera_hal_window)
 
 # The fake window routes its wait and event wake through the headless `hal::ManualPlatform`

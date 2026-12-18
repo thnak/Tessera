@@ -11,13 +11,16 @@
 
 namespace tessera::appfw {
 
-TimerHost::TimerHost(runtime::Clock& clock, runtime::TimerQueue& timers) noexcept
+TimerHost::TimerHost(runtime::Clock& clock, runtime::TimerQueue& timers,
+                     hal::Platform* platform) noexcept
     : clock_(&clock),
-      timers_(&timers) {}
+      timers_(&timers),
+      platform_(platform) {}
 
 TimerHost::TimerHost(TimerHost& parent) noexcept
     : clock_(parent.clock_),
       timers_(parent.timers_),
+      platform_(parent.platform_),
       epoch_offset_ms_(parent.epoch_offset_ms_) {}
 
 TimerHost::~TimerHost() {

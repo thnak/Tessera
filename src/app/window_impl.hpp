@@ -41,16 +41,15 @@
 #include "window_notices.hpp"
 #include "window_overlay.hpp"
 #include "window_paint_target.hpp"
+#include "window_run_state.hpp"
 #include "window_text_input_rect.hpp"
 #include "window_text_input_surrounding.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <memory>
 #include <optional>
-#include <utility>
 #include <variant>
 
 namespace tessera::app {
@@ -84,12 +83,10 @@ struct WindowHost::Impl {
     enum class FrameRetry : std::uint8_t { Continue, Stop };
 
     // Charges one non-presented attempt to the right budget and decides whether the run continues.
-    // A busy slot is backpressure: it is retried against `busy`, never the fault guard. Everything
-    // else is a fault and is charged to `failures`.
+    // A busy slot is backpressure (retried against `busy`); everything else charges `failures`.
     FrameRetry charge_frame_attempt(FrameResult outcome, FrameFailureGuard& failures,
                                     BusyRetryBudget& busy);
 
-    void idle(double seconds);
     // Polls the lists this loop submitted under a hard budget (never a device-wide wait). A lost
     // device never completes its fences, so its generation is closed out without polling.
     void release_in_flight(double budget_seconds);
@@ -119,6 +116,12 @@ struct WindowHost::Impl {
     runtime::HeapTrimPolicy heap_trim_policy;
     void apply_metrics(const hal::WindowMetrics& metrics);
     WindowFrameStats run(std::uint32_t max_frames);
+    // Per-run driver state (ADR-142): the platform loop ticks this window instead of parking here.
+    bool begin_run(std::uint32_t max_frames);
+    void end_run();
+    bool run_tick(const runtime::RuntimeTick& tick, bool advance_pacer);
+    void prepare_run_tick();
+    WindowRunState run_state;
     // One frame from inside the OS's modal resize loop (hal::Window::set_live_frame_callback):
     // drains the queued Resize, lays out and presents. No idle, pacing or recovery: the loop that
     // owns those is parked inside the OS call that invoked this.
@@ -496,5 +499,4 @@ struct WindowHost::Impl {
     // Seeded by `seed_lifecycle_baseline` from the window's creation metrics.
     LifecycleBaseline lifecycle_baseline{};
 };
-
 } // namespace tessera::app

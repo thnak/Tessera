@@ -18,9 +18,10 @@ AccessibilityHost::~AccessibilityHost() {
     stop();
 }
 
-bool AccessibilityHost::start(hal::Window& window, AccessibilitySnapshotSource source,
+bool AccessibilityHost::start(hal::Platform& platform, hal::Window& window,
+                              AccessibilitySnapshotSource source,
                               AccessibilityActionHandler handler, AccessibilityHostConfig config) {
-    return impl_->start(window, std::move(source), std::move(handler), std::move(config));
+    return impl_->start(platform, window, std::move(source), std::move(handler), std::move(config));
 }
 
 void AccessibilityHost::stop() {

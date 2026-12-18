@@ -230,6 +230,7 @@ WindowHost::Impl::FrameRetry WindowHost::Impl::charge_frame_attempt(FrameResult 
 
 bool WindowHost::Impl::service_device_loss(const runtime::RuntimeTick& tick, RecoveryPolicy& policy,
                                            FrameFailureGuard& failures) {
+    run_state.service_retry_wait = 0.0;
     stats.device_state = WindowDeviceState::Lost;
     if (tick.device_failed) {
         // The backend's in-place attempt for this loss failed. A rebuilt device is the only
@@ -285,7 +286,7 @@ bool WindowHost::Impl::service_device_loss(const runtime::RuntimeTick& tick, Rec
         stats.stalled = true;
         return false;
     }
-    idle(kFrameRetryWaitSeconds);
+    run_state.service_retry_wait = kFrameRetryWaitSeconds;
     return true;
 }
 

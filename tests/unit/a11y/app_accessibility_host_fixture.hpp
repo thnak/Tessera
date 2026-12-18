@@ -43,6 +43,13 @@ using tessera::ui::a11y::kMaxTextBytes;
 using tessera::ui::a11y::Role;
 using tessera::ui::a11y::UiaHost;
 
+// ADR-142: the accessibility host is given the process platform (the loop it wakes and the OS
+// services it may use). The tests never pump it, so one headless deterministic platform is enough.
+inline tessera::hal::Platform& test_platform() {
+    static tessera::hal::ManualPlatform platform(tessera::hal::PlatformDesc{});
+    return platform;
+}
+
 inline int failures = 0;
 
 inline bool expect(bool condition, const char* message) {

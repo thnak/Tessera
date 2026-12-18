@@ -14,8 +14,8 @@
 #include "tessera/diagnostics/frame_budget.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/diagnostics/overlay.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
-#include "tessera/hal/window_wait.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
@@ -709,7 +709,8 @@ int run_windowed(const Options& options) {
     window_desc.width = options.width;
     window_desc.height = options.height;
     window_desc.visible = false;
-    auto window = hal::create_window(window_desc);
+    auto platform = hal::create_platform(hal::PlatformDesc{});
+    auto window = platform != nullptr ? platform->create_window(window_desc) : nullptr;
     if (window == nullptr) {
         std::cout << "windowed: skipped (no platform window backend)\n";
         return 0;
@@ -1031,13 +1032,13 @@ int run_windowed(const Options& options) {
                 const double next_wake = next_script < kScripted.size()
                                              ? start + kScripted[next_script]
                                              : start + run_seconds;
-                (void)hal::wait_for_events_until(*window, next_wake);
+                (void)platform->pump(hal::seconds_until(now, next_wake));
                 continue;
             }
 
             const runtime::PaceDecision pace = pacer.ready(now);
             if (!pace.render_now) {
-                (void)hal::wait_for_events_until(*window, now + pace.wait_seconds);
+                (void)platform->pump(pace.wait_seconds);
                 continue;
             }
 
@@ -1123,7 +1124,7 @@ int run_windowed(const Options& options) {
             break;
         }
 
-        (void)runtime::wait_for_next_frame(*window, pacer);
+        (void)runtime::wait_for_next_frame(*platform, pacer);
         window->poll_events(events);
 
         const runtime::RuntimeTick tick = loop.tick();
@@ -1405,7 +1406,8 @@ int run_windowed_hardened(const Options& options) {
     window_desc.width = options.width;
     window_desc.height = options.height;
     window_desc.visible = false;
-    auto window = hal::create_window(window_desc);
+    auto platform = hal::create_platform(hal::PlatformDesc{});
+    auto window = platform != nullptr ? platform->create_window(window_desc) : nullptr;
     if (window == nullptr) {
         std::cout << "windowed-hardened: skipped (no platform window backend)\n";
         return 0;

@@ -39,6 +39,10 @@ namespace tessera::runtime {
 class Clock;
 }
 
+namespace tessera::hal {
+class Platform;
+}
+
 namespace tessera::appfw {
 
 // A repeating timer never fires faster than this. A page that asks for less is asking for a frame
@@ -58,8 +62,11 @@ class TimerHost {
 public:
     static constexpr ServiceId kServiceId = service_id("tessera.timers");
 
-    // Both are borrowed and must outlive the host and every timer armed through it.
-    TimerHost(runtime::Clock& clock, runtime::TimerQueue& timers) noexcept;
+    // The clock, timer queue and platform are borrowed and must outlive the host and every timer
+    // armed through it. The platform is the process loop the timers wake through (ADR-142); null
+    // keeps a host outside any platform (standalone tests).
+    TimerHost(runtime::Clock& clock, runtime::TimerQueue& timers,
+              hal::Platform* platform = nullptr) noexcept;
     // A per-surface host sharing `parent`'s clock and timer queue with its own surface pause gate
     // (a window's `WindowHost::services()` provides one; ADR-104 follow-up 4). The parent must
     // outlive this host and the queue.
@@ -103,6 +110,9 @@ public:
     [[nodiscard]] runtime::Clock& clock() const noexcept {
         return *clock_;
     }
+    [[nodiscard]] hal::Platform* platform() const noexcept {
+        return platform_;
+    }
 
     // The value `useNow` reads (issue #1611): whole milliseconds, `floor(clock seconds * 1000)`
     // plus the epoch offset. With the offset left at 0 it is the host clock's own (monotonic)
@@ -124,6 +134,7 @@ private:
     runtime::Clock* clock_;
     runtime::TimerQueue* timers_;
     runtime::TimerGate gate_;
+    hal::Platform* platform_ = nullptr;
     double epoch_offset_ms_ = 0.0;
 };
 

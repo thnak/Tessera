@@ -24,7 +24,7 @@ bool root_install_and_uninstall() {
     FakeWindow window;
     AccessibilityHost controller;
     const bool started = controller.start(
-        window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+        test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
         uia_config(harness.get(), log));
     if (!expect(started, "the UIA controller starts") ||
         !expect(controller.enabled(), "the controller reports enabled") ||
@@ -71,7 +71,7 @@ bool unsupported_start_is_one_diagnostic() {
     bool started = false;
     try {
         started = controller.start(
-            window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+            test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
             unsupported_uia_config(log));
     } catch (...) {
         threw = true;
@@ -115,7 +115,7 @@ bool static_window_builds_nothing() {
     std::size_t builds = 0;
     AccessibilityHost controller;
     if (!expect(controller.start(
-                    window,
+                    test_platform(), window,
                     [&builds](A11ySnapshot& out) {
                         ++builds;
                         build_button_tree(out);
@@ -149,7 +149,7 @@ bool dirty_and_resize_rebuild_once() {
     std::size_t builds = 0;
     AccessibilityHost controller;
     if (!expect(controller.start(
-                    window,
+                    test_platform(), window,
                     [&builds](A11ySnapshot& out) {
                         ++builds;
                         build_button_tree(out);
@@ -190,7 +190,7 @@ bool published_tree_reaches_the_bridge() {
     FakeWindow window;
     AccessibilityHost controller;
     if (!expect(controller.start(
-                    window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+                    test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
                     uia_config(harness.get(), log)),
                 "the controller starts")) {
         return false;
@@ -230,7 +230,8 @@ bool drained_action_maps_to_node_id() {
     std::vector<AccessibilityAction> drained;
     AccessibilityHost controller;
     if (!expect(controller.start(
-                    window, [](A11ySnapshot& out) { build_button_tree(out, 4242); },
+                    test_platform(), window,
+                    [](A11ySnapshot& out) { build_button_tree(out, 4242); },
                     [&drained](const AccessibilityAction& action) { drained.push_back(action); },
                     uia_config(harness.get(), log)),
                 "the controller starts")) {

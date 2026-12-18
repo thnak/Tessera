@@ -7,6 +7,7 @@
 #include "web_sample_validation.hpp"
 
 #include <emscripten.h>
+#include <memory>
 
 extern "C" {
 // Implemented by host/library_tessera_web.js (linked with --js-library).
@@ -41,6 +42,14 @@ void attach_global_host(WebHost* host) {
 }
 
 } // namespace tessera::hal::web
+
+namespace tessera::hal {
+// Declared by the generic platform factory; lives here so `make_web_platform` gets the two page
+// imports without making the pure HAL library depend back on the exports archive.
+std::unique_ptr<Platform> make_web_platform(const PlatformDesc& desc) {
+    return std::make_unique<web::WebPlatform>(web::js_callbacks(), desc);
+}
+} // namespace tessera::hal
 
 namespace web = tessera::hal::web;
 

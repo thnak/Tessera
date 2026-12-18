@@ -15,6 +15,7 @@
 
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/display.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 
@@ -42,13 +43,14 @@ void expect(bool condition, const std::string& message) {
     }
 }
 
-std::unique_ptr<tessera::hal::Window> open_window(const char* label) {
+std::unique_ptr<tessera::hal::Window> open_window(const char* label,
+                                                  tessera::hal::Platform& platform) {
     tessera::hal::WindowDesc desc;
     desc.title = std::string("Tessera Wayland subpixel ") + label;
     desc.width = 320;
     desc.height = 200;
     desc.visible = false;
-    return tessera::hal::create_window(desc);
+    return platform.create_window(desc);
 }
 
 PixelGeometry single_output(std::uint32_t wire, const char* label, int index) {
@@ -60,7 +62,8 @@ PixelGeometry single_output(std::uint32_t wire, const char* label, int index) {
         return PixelGeometry::Unknown;
     }
     setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
-    auto window = open_window(label);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? open_window(label, *platform) : nullptr;
     if (window == nullptr) {
         expect(false, std::string(label) + ": create_window");
         return PixelGeometry::Unknown;
@@ -79,7 +82,8 @@ void check_two_outputs() {
         return;
     }
     setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
-    auto window = open_window("pair");
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? open_window("pair", *platform) : nullptr;
     if (window == nullptr) {
         expect(false, "pair: create_window");
         return;
@@ -93,7 +97,7 @@ void check_two_outputs() {
     compositor.move_to(0);
     bool saw_display_changed = false;
     for (int attempt = 0; attempt < 200 && !saw_display_changed; ++attempt) {
-        (void)window->wait_for_events(0.01);
+        (void)platform->pump(0.01);
         const std::size_t count = window->poll_events(events);
         for (std::size_t i = 0; i < count; ++i) {
             saw_display_changed |= events[i].type == WindowEventType::DisplayChanged;
@@ -113,7 +117,8 @@ void check_ambiguous() {
         return;
     }
     setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
-    auto window = open_window("ambiguous");
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? open_window("ambiguous", *platform) : nullptr;
     if (window == nullptr) {
         expect(false, "ambiguous: create_window");
         return;

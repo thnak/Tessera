@@ -7,6 +7,7 @@
 // the wheel go to it, and keys reach it through the real focus rules. It skips when there is no
 // DISPLAY or no XTEST extension.
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
@@ -70,12 +71,12 @@ bool approx(float value, float expected) {
 
 // Everything the window queued, pumped until the queue has been quiet for a moment: the server
 // delivers asynchronously, and a real pointer move can also produce enter and crossing events.
-std::vector<InputEvent> drain(tessera::hal::Window& window, tessera::ui::InputQueue& queue) {
+std::vector<InputEvent> drain(tessera::hal::Platform& platform, tessera::ui::InputQueue& queue) {
     std::vector<InputEvent> events;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
     int quiet_rounds = 0;
     while (quiet_rounds < 2 && std::chrono::steady_clock::now() < deadline) {
-        window.wait_for_events(0.1);
+        (void)platform.pump(0.1);
         bool any = false;
         InputEvent event;
         while (queue.pop(event)) {
@@ -120,25 +121,25 @@ struct Server {
     }
 };
 
-bool wait_until_viewable(Display* display, ::Window native, tessera::hal::Window& window) {
+bool wait_until_viewable(Display* display, ::Window native, tessera::hal::Platform& platform) {
     for (int i = 0; i < 40; ++i) {
         XWindowAttributes attributes{};
         XGetWindowAttributes(display, native, &attributes);
         if (attributes.map_state == IsViewable) {
             return true;
         }
-        window.wait_for_events(0.05);
+        (void)platform.pump(0.05);
     }
     return false;
 }
 
-bool pointer_and_wheel(const Server& server, tessera::hal::Window& window,
+bool pointer_and_wheel(const Server& server, tessera::hal::Platform& platform,
                        tessera::ui::InputQueue& queue, float scale) {
     server.move(10, 10);
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
 
     server.move(96, 48);
-    std::vector<InputEvent> events = drain(window, queue);
+    std::vector<InputEvent> events = drain(platform, queue);
     const InputEvent* move = first_of(events, InputEventType::PointerMove);
     if (!expect(move != nullptr, "a real pointer move becomes a PointerMove") ||
         !expect(approx(move->x, 96.0F / scale) && approx(move->y, 48.0F / scale),
@@ -147,14 +148,14 @@ bool pointer_and_wheel(const Server& server, tessera::hal::Window& window,
     }
 
     server.button(Button1, true);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     const InputEvent* down = first_of(events, InputEventType::PointerDown);
     if (!expect(down != nullptr && down->button == PointerButton::Left,
                 "a real left press is a PointerDown")) {
         return false;
     }
     server.button(Button1, false);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     const InputEvent* up = first_of(events, InputEventType::PointerUp);
     if (!expect(up != nullptr && up->button == PointerButton::Left,
                 "a real left release is a PointerUp")) {
@@ -163,7 +164,7 @@ bool pointer_and_wheel(const Server& server, tessera::hal::Window& window,
 
     server.button(Button5, true);
     server.button(Button5, false);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     const InputEvent* wheel = first_of(events, InputEventType::Wheel);
     if (!expect(wheel != nullptr && wheel->dy > 0.0F && wheel->dx == 0.0F,
                 "a real wheel notch down is a Wheel with the web sign") ||
@@ -174,13 +175,14 @@ bool pointer_and_wheel(const Server& server, tessera::hal::Window& window,
     return true;
 }
 
-bool keyboard(const Server& server, tessera::hal::Window& window, tessera::ui::InputQueue& queue) {
+bool keyboard(const Server& server, tessera::hal::Platform& platform,
+              tessera::ui::InputQueue& queue) {
     XSetInputFocus(server.display, server.native, RevertToParent, CurrentTime);
     server.flush();
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
 
     server.key(XK_a, true);
-    std::vector<InputEvent> events = drain(window, queue);
+    std::vector<InputEvent> events = drain(platform, queue);
     const InputEvent* key_down = first_of(events, InputEventType::KeyDown);
     const InputEvent* text = first_of(events, InputEventType::Text);
     if (!expect(key_down != nullptr && key_down->key == 'A' && !key_down->repeat,
@@ -189,7 +191,7 @@ bool keyboard(const Server& server, tessera::hal::Window& window, tessera::ui::I
         return false;
     }
     server.key(XK_a, false);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     const InputEvent* key_up = first_of(events, InputEventType::KeyUp);
     if (!expect(key_up != nullptr && key_up->key == 'A', "a real release is a KeyUp 'A'")) {
         return false;
@@ -197,7 +199,7 @@ bool keyboard(const Server& server, tessera::hal::Window& window, tessera::ui::I
 
     server.key(XK_Shift_L, true);
     server.key(XK_a, true);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     text = first_of(events, InputEventType::Text);
     bool shifted = false;
     for (const InputEvent& event : events) {
@@ -209,18 +211,18 @@ bool keyboard(const Server& server, tessera::hal::Window& window, tessera::ui::I
     const bool typed_capital = text != nullptr && text->text_codepoint == 'A';
     server.key(XK_a, false);
     server.key(XK_Shift_L, false);
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
     if (!expect(shifted, "Shift is reported as a modifier on the real key event") ||
         !expect(typed_capital, "Shift+a types 'A'")) {
         return false;
     }
 
     server.key(XK_Left, true);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     const InputEvent* arrow = first_of(events, InputEventType::KeyDown);
     const bool no_text = first_of(events, InputEventType::Text) == nullptr;
     server.key(XK_Left, false);
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
     return expect(arrow != nullptr && arrow->key == tessera::ui::key::kArrowLeft && no_text,
                   "a real left arrow maps to kArrowLeft and types nothing");
 }
@@ -274,7 +276,7 @@ void tap(const Server& server, KeyCode code) {
 
 // Dead keys and compose go through the window's input context: the dead key is still a key event
 // but types nothing, and the key that completes the sequence types the composed character.
-bool composition(const Server& server, tessera::hal::Window& window,
+bool composition(const Server& server, tessera::hal::Platform& platform,
                  tessera::ui::InputQueue& queue) {
     const std::vector<KeyCode> spare = free_keycodes(server.display, 4);
     if (spare.size() < 4) {
@@ -290,52 +292,52 @@ bool composition(const Server& server, tessera::hal::Window& window,
     map_key(server.display, dead_circumflex, XK_dead_circumflex);
     map_key(server.display, multi_key, XK_Multi_key);
     map_key(server.display, e_circumflex, XK_ecircumflex);
-    (void)drain(window, queue); // the window refreshes its keymap on MappingNotify
+    (void)drain(platform, queue); // the window refreshes its keymap on MappingNotify
 
     const KeyCode a_key = XKeysymToKeycode(server.display, XK_a);
     const KeyCode e_key = XKeysymToKeycode(server.display, XK_e);
     const KeyCode apostrophe = XKeysymToKeycode(server.display, XK_apostrophe);
 
     tap(server, dead_acute);
-    std::vector<InputEvent> events = drain(window, queue);
+    std::vector<InputEvent> events = drain(platform, queue);
     bool ok = expect(first_of(events, InputEventType::KeyDown) != nullptr,
                      "a dead key is still a key event") &&
               expect(typed_text(events).empty(), "a dead key types nothing by itself");
     tap(server, a_key);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     ok = expect(typed_text(events) == std::vector<std::uint32_t>{0x00E1},
                 "dead acute then a types a-acute") &&
          ok;
 
     tap(server, dead_circumflex);
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
     tap(server, e_key);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     ok = expect(typed_text(events) == std::vector<std::uint32_t>{0x00EA},
                 "dead circumflex then e types e-circumflex") &&
          ok;
 
     // Vietnamese stacks a tone on a vowel with a hat: dead acute then e-circumflex.
     tap(server, dead_acute);
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
     tap(server, e_circumflex);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     ok = expect(typed_text(events) == std::vector<std::uint32_t>{0x1EBF},
                 "dead acute then e-circumflex types the Vietnamese e with circumflex and acute") &&
          ok;
 
     tap(server, multi_key);
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
     tap(server, apostrophe);
-    (void)drain(window, queue);
+    (void)drain(platform, queue);
     tap(server, e_key);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     ok = expect(typed_text(events) == std::vector<std::uint32_t>{0x00E9},
                 "compose key, apostrophe, e types e-acute") &&
          ok;
 
     tap(server, e_key);
-    events = drain(window, queue);
+    events = drain(platform, queue);
     ok = expect(typed_text(events) == std::vector<std::uint32_t>{'e'},
                 "an ordinary key still types after a completed sequence") &&
          ok;
@@ -376,14 +378,19 @@ int main() {
     desc.width = 320;
     desc.height = 200;
     desc.visible = true;
-    auto window = tessera::hal::create_window(desc);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    if (!expect(platform != nullptr, "create_platform returns the X11 platform")) {
+        XCloseDisplay(display);
+        return 1;
+    }
+    auto window = platform->create_window(desc);
     if (!expect(window != nullptr, "create_window returns a window")) {
         XCloseDisplay(display);
         return 1;
     }
     const ::Window native = find_window(display, DefaultRootWindow(display), desc.title);
     if (!expect(native != 0, "native window exists") ||
-        !expect(wait_until_viewable(display, native, *window), "the window becomes viewable")) {
+        !expect(wait_until_viewable(display, native, *platform), "the window becomes viewable")) {
         XCloseDisplay(display);
         return 2;
     }
@@ -398,8 +405,8 @@ int main() {
     const Server server{display, native, origin_x, origin_y};
     const float scale = window->metrics().dpi_scale;
 
-    const bool ok = pointer_and_wheel(server, *window, queue, scale) &&
-                    keyboard(server, *window, queue) && composition(server, *window, queue);
+    const bool ok = pointer_and_wheel(server, *platform, queue, scale) &&
+                    keyboard(server, *platform, queue) && composition(server, *platform, queue);
 
     window->set_input_queue(nullptr);
     window.reset();

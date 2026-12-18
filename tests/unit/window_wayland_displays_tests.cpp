@@ -9,6 +9,7 @@
 
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/display.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 
@@ -43,13 +44,14 @@ std::string socket_name(const char* label) {
     return std::string("tessera-displays-") + std::to_string(getpid()) + "-" + label;
 }
 
-std::unique_ptr<tessera::hal::Window> open_window(const char* label) {
+std::unique_ptr<tessera::hal::Window> open_window(const char* label,
+                                                  tessera::hal::Platform& platform) {
     tessera::hal::WindowDesc desc;
     desc.title = std::string("Tessera Wayland displays ") + label;
     desc.width = 320;
     desc.height = 200;
     desc.visible = false;
-    auto window = tessera::hal::create_window(desc);
+    auto window = platform.create_window(desc);
     if (window != nullptr) {
         std::array<WindowEvent, 32> events{};
         (void)window->poll_events(events);
@@ -63,10 +65,10 @@ std::size_t list_displays(const tessera::hal::Window& window, std::array<Display
 }
 
 // Polls until a DisplayChanged arrives or the attempts run out.
-bool wait_for_display_changed(tessera::hal::Window& window) {
+bool wait_for_display_changed(tessera::hal::Window& window, tessera::hal::Platform& platform) {
     std::array<WindowEvent, 32> events{};
     for (int attempt = 0; attempt < 300; ++attempt) {
-        (void)window.wait_for_events(0.01);
+        (void)platform.pump(0.01);
         const std::size_t count = window.poll_events(events);
         for (std::size_t i = 0; i < count; ++i) {
             if (events[i].type == WindowEventType::DisplayChanged) {
@@ -91,7 +93,8 @@ void check_single_output() {
         return;
     }
     setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
-    auto window = open_window("one");
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? open_window("one", *platform) : nullptr;
     if (window == nullptr) {
         expect(false, "single: create_window");
         return;
@@ -110,6 +113,9 @@ void check_single_output() {
     expect(info.pixel_geometry == PixelGeometry::RgbHorizontal,
            "single: DisplayInfo carries the subpixel layout");
     expect(std::string(info.name.data()) == "Tessera Fake", "single: name is make and model");
+    auto second = open_window("one-second", *platform);
+    expect(second != nullptr && second->native_handle().display == window->native_handle().display,
+           "single: two windows share the platform's one wl_display");
 }
 
 void check_rotated_output() {
@@ -122,7 +128,8 @@ void check_rotated_output() {
         return;
     }
     setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
-    auto window = open_window("rot");
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? open_window("rot", *platform) : nullptr;
     if (window == nullptr) {
         expect(false, "rotated: create_window");
         return;
@@ -146,7 +153,8 @@ void check_two_outputs_and_changes() {
         return;
     }
     setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
-    auto window = open_window("pair");
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? open_window("pair", *platform) : nullptr;
     if (window == nullptr) {
         expect(false, "pair: create_window");
         return;
@@ -168,14 +176,15 @@ void check_two_outputs_and_changes() {
     changed.width = 2560;
     changed.height = 1440;
     compositor.reconfigure(1, changed);
-    expect(wait_for_display_changed(*window), "a mode change raises DisplayChanged");
+    expect(wait_for_display_changed(*window, *platform), "a mode change raises DisplayChanged");
     expect(list_displays(*window, displays) == 2 && displays[1].physical_width == 2560 &&
                displays[1].physical_height == 1440,
            "the list reflects the new mode");
 
     // Unplugging output 0 shrinks the list.
     compositor.remove_output(0);
-    expect(wait_for_display_changed(*window), "removing an output raises DisplayChanged");
+    expect(wait_for_display_changed(*window, *platform),
+           "removing an output raises DisplayChanged");
     expect(list_displays(*window, displays) == 1 && displays[0].bounds.x == 1920.0f,
            "the removed output leaves the list");
 }

@@ -106,7 +106,7 @@ idle_wait_with_activity_seconds(const runtime::PaceDecision& decision, double ti
 // anything still asks for no park. Unlike the older joins the default ceiling is
 // `runtime::kNoDeadline`: with an uncapped pacer, no timer, no caret, no prompt work and no guard
 // the result is infinity - the driver parks on the backend's unbounded wait
-// (`Window::supports_infinite_wait`) or falls back to `kMaxIdleWaitSeconds` there, so a settled
+// (`Platform::supports_infinite_wait`) or falls back to `kMaxIdleWaitSeconds` there, so a settled
 // app no longer wakes on the 250 ms clamp. A caret flip dirties exactly one field, so missing it
 // would freeze the blink; `tick_caret()` still owns the flip and this only bounds the park. A
 // caret blink joins as its exact next flip (`CaretBlink::next_transition_seconds`), not as a poll

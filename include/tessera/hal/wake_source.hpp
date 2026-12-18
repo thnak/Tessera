@@ -11,9 +11,10 @@ namespace tessera::hal {
 // has to end the idle park early, or an async result waits out the host's clamp;
 // `docs/design/hal.md` section 1.1 promises exactly that.
 //
-// The interface is OS-free (ADR-020): a platform's `wait_for_events` reads the descriptor or the
-// OS event it knows, and every other consumer uses `wait_until`. Nothing here runs a completion or
-// calls user code; the wait only ends, and the next tick drains the queue on the UI thread.
+// The interface is OS-free (ADR-020): a platform's pump reads the descriptor or the
+// OS event it knows; the platform is the only consumer besides tests. Nothing here runs a
+// completion or calls user code; the wait only ends, and the next tick drains the queue on the UI
+// thread.
 class WakeSource {
 public:
     virtual ~WakeSource() = default;

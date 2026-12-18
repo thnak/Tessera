@@ -270,6 +270,7 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         tessera_gpu
         # The native clipboard behind the default text context menu (issue #1327).
         tessera_hal_clipboard
+        tessera_hal_platform
         tessera_hal_window
         tessera_input_pump
         tessera_paint

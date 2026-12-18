@@ -23,7 +23,13 @@ constexpr double kBlockSliceSeconds = 3600.0;
 } // namespace
 
 ManualPlatform::ManualPlatform(runtime::ManualClock& clock, PlatformDesc desc)
-    : clock_(clock),
+    : clock_(&clock),
+      desc_(desc),
+      wake_(create_manual_wake_source()) {}
+
+ManualPlatform::ManualPlatform(PlatformDesc desc)
+    : owned_clock_(std::make_unique<runtime::ManualClock>()),
+      clock_(owned_clock_.get()),
       desc_(desc),
       wake_(create_manual_wake_source()) {}
 
@@ -48,7 +54,7 @@ void ManualPlatform::park(double wait_seconds) {
         return;
     }
     if (std::isfinite(wait_seconds)) {
-        clock_.advance(wait_seconds);
+        clock_->advance(wait_seconds);
         return;
     }
     while (!wake_->wait_until(hal::steady_now_seconds() + kBlockSliceSeconds)) {

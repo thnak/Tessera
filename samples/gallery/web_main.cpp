@@ -123,10 +123,6 @@ gallery::Args args_from_query() {
     return args;
 }
 
-hal::web::WebFrameResult run_frame(void* user, double now_seconds) {
-    return static_cast<GalleryApp*>(user)->driver->run_frame(now_seconds);
-}
-
 } // namespace
 
 extern "C" {
@@ -177,14 +173,14 @@ int main() {
         // not run.
         state.scene->mount_overlays(host.overlays());
     };
-    state.driver = app::WebAppDriver::create(
-        state.scene->root(), gallery::make_sheet(state.resources), std::move(options), state.host);
+    state.driver =
+        app::WebAppDriver::create(state.scene->root(), gallery::make_sheet(state.resources),
+                                  std::move(options), state.host, state.host.platform());
     if (state.driver == nullptr) {
         std::fprintf(stderr, "web_gallery: the driver could not start (font?)\n");
         return 0;
     }
     state.behaviors = state.scene->bind(*state.driver);
-    state.host.set_frame_fn(&run_frame, &state);
     hal::web::attach_global_host(&state.host);
     return 0;
 }

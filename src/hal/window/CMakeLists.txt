@@ -123,8 +123,10 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_display_win.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_display_messages_win.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_dpi_win.cpp
-        # The idle park of wait_for_events, outside window.cpp's size budget.
+        # The live-frame timer and drag state, outside window.cpp's size budget.
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_live_frame_win.cpp
+        # ADR-142: the one Win32 window class and message pump owned by the platform.
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_connection.cpp
         # OS appearance preferences (issue #187): SPI_GETCLIENTAREAANIMATION and AppsUseLightTheme,
         # in their own TU so neither window.cpp nor window_display_win.cpp grows.
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_appearance_win.cpp
@@ -142,11 +144,9 @@ if (WIN32)
     target_link_libraries(tessera_hal_window PUBLIC user32 PRIVATE tessera_input imm32
         uiautomationcore dwmapi shcore)
 elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
-    # Linux: the backend selector (window_linux.cpp) owns create_window() and Window::wait_for_events
-    # and picks X11 or Wayland per session; each backend is compiled in only when its dev packages
-    # were found, so an X11-only or Wayland-only box still builds (issue #155).
-    target_sources(tessera_hal_window PRIVATE
-        ${PROJECT_SOURCE_DIR}/src/platform/linux/window_linux.cpp)
+    # Linux: the OS platform (src/hal/platform/platform_linux.cpp) owns the process's one X11
+    # Display or wl_display and picks the backend; each backend is compiled in only when its dev
+    # packages were found, so an X11-only or Wayland-only box still builds (issue #155).
     target_include_directories(tessera_hal_window PRIVATE
         ${PROJECT_SOURCE_DIR}/src/platform/linux)
     # OS appearance preferences (issue #187): the freedesktop settings portal watcher, one D-Bus
@@ -161,6 +161,7 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
         target_compile_definitions(tessera_hal_window PRIVATE TESSERA_HAS_X11=1)
         target_sources(tessera_hal_window PRIVATE
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window.cpp
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_connection.cpp
             # Full-screen (issue #232, window-chrome-v1.md section 13): EWMH _NET_WM_STATE, outside
             # window.cpp's size budget.
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_fullscreen_x11.cpp
@@ -272,8 +273,8 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
 elseif (ANDROID)
     # Android has no window manager a native process can create a window in: the OS owns the
     # surface and hands the app an ANativeWindow*. The backend therefore adopts one instead of
-    # creating it (issue #189), and `create_window()` keeps the documented "no backend" answer
-    # because there is no descriptor that could produce a surface on its own.
+    # creating it (issue #189); the Android platform returns nullptr when the descriptor carries no
+    # surface token.
     target_sources(tessera_hal_window PRIVATE
         ${PROJECT_SOURCE_DIR}/src/platform/android/window_android.cpp
         # Input translation (issue #189, mobile-integration.md section 3.2). The pure rules are in
@@ -320,7 +321,7 @@ endif()
 target_include_directories(tessera_hal_window PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
-# The base Window fallback and the public window_wait.hpp helper use the HAL steady clock.
+# The base Window fallback uses the HAL steady clock.
 target_link_libraries(tessera_hal_window PUBLIC tessera_hal_metrics tessera_hal_timer)
 
 # The Linux appearance watcher speaks D-Bus, so the HAL links the bottom-level `tessera_dbus` client

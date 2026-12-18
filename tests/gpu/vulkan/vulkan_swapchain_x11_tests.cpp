@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "swapchain_render.hpp"
+#include "tessera/hal/platform.hpp"
+#include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
@@ -105,7 +107,8 @@ int main() {
     window_desc.height = 200;
     window_desc.visible = false;
 
-    auto window = tessera::hal::create_window(window_desc);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? platform->create_window(window_desc) : nullptr;
     if (!expect(window != nullptr, "create_window returns a window")) {
         XCloseDisplay(display);
         return 1;
@@ -215,7 +218,17 @@ int main() {
     // first acquire retires the old swapchain and reports OutOfDate while adopting the new extent.
     XResizeWindow(display, native, 400, 300);
     XSync(display, False);
-    if (!expect(window->wait_for_events(1.0), "resize reaches the HAL")) {
+    bool resize_reached = false;
+    const double resize_deadline = tessera::hal::steady_now_seconds() + 1.0;
+    while (tessera::hal::steady_now_seconds() < resize_deadline) {
+        (void)platform->pump(0.05);
+        const tessera::hal::WindowMetrics current = window->metrics();
+        if (current.physical_width == 400 && current.physical_height == 300) {
+            resize_reached = true;
+            break;
+        }
+    }
+    if (!expect(resize_reached, "resize reaches the HAL")) {
         XCloseDisplay(display);
         return 8;
     }

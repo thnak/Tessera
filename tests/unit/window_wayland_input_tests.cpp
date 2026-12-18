@@ -13,6 +13,7 @@
 #ifdef TESSERA_TEST_XKB
 #include "harness/xkb_test_keymap.hpp"
 #endif
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
@@ -74,12 +75,13 @@ struct Fixture {
         }
         compositor.seat().set_repeat_info(repeat_rate, repeat_delay_ms);
         setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
+        platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
         tessera::hal::WindowDesc desc;
         desc.title = std::string("Tessera Wayland input ") + label;
         desc.width = 320;
         desc.height = 200;
         desc.visible = false;
-        window = tessera::hal::create_window(desc);
+        window = platform != nullptr ? platform->create_window(desc) : nullptr;
         if (window == nullptr) {
             expect(false, std::string(label) + ": create_window");
             return;
@@ -91,7 +93,7 @@ struct Fixture {
     template<typename Done> bool pump_until(Done done, int attempts = 300) {
         std::array<WindowEvent, 16> events{};
         for (int attempt = 0; attempt < attempts; ++attempt) {
-            (void)window->wait_for_events(0.01);
+            (void)platform->pump(0.01);
             (void)window->poll_events(events);
             if (done()) {
                 return true;
@@ -124,6 +126,7 @@ struct Fixture {
 
     std::string socket;
     FakeCompositor compositor;
+    std::unique_ptr<tessera::hal::Platform> platform;
     tessera::ui::InputQueue queue;
     std::unique_ptr<tessera::hal::Window> window;
 };
@@ -217,9 +220,10 @@ void check_wait_wakes_for_input() {
     f.compositor.seat().pointer_enter(1.0, 1.0);
     bool woke = false;
     for (int attempt = 0; attempt < 100 && !woke; ++attempt) {
-        woke = f.window->wait_for_events(0.05);
+        (void)f.platform->pump(0.05);
+        woke = !f.queue.empty();
     }
-    expect(woke, "wait_for_events returns true once input is queued");
+    expect(woke, "the platform pump returns once input is queued");
     expect(!f.queue.empty(), "the queued input is still there for the application");
 }
 
@@ -359,10 +363,10 @@ void check_key_repeat() {
     expect(events.size() >= 2 && !events[0].repeat, "the physical press is not a repeat");
     // The wait itself must wake for the repeat deadline, with no other traffic on the socket.
     const auto start = std::chrono::steady_clock::now();
-    const bool woke = f.window->wait_for_events(2.0);
+    (void)f.platform->pump(2.0);
     const double waited =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    expect(woke && waited < 1.0, "wait_for_events wakes for the next key repeat");
+    expect(waited < 1.0, "the platform pump wakes for the next key repeat");
     events = f.collect(4);
     bool repeats_ok = events.size() >= 4;
     for (std::size_t i = 0; i + 1 < events.size(); i += 2) {

@@ -2,34 +2,18 @@
 
 #pragma once
 
-#include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/ui/input.hpp"
-#include "web_frame_scheduler.hpp"
 #include "web_input_translation.hpp"
+#include "web_platform.hpp"
 
 // The browser HAL as one object (ADR-046 item 3 and 5): the page's flattened DOM events come in,
-// normalized `InputEvent`s land in the shared queue, and the scheduler turns "something changed"
-// into at most one `requestAnimationFrame`. It has no Emscripten dependency, so the whole path
-// from a DOM event to a requested frame runs in a host unit test; only `web_exports.cpp` (the
+// normalized `InputEvent`s land in the shared queue, and the platform's scheduler turns "something
+// changed" into at most one `requestAnimationFrame`. It has no Emscripten dependency, so the whole
+// path from a DOM event to a requested frame runs in a host unit test; only `web_exports.cpp` (the
 // extern "C" surface and the two JS imports) needs the Emscripten toolchain.
 
 namespace tessera::hal::web {
-
-// The two things the host asks the page to do. Plain function pointers: the page imports are
-// free functions and the host never owns a callback object.
-struct WebHostCallbacks {
-    void (*request_frame)(void* user) = nullptr;
-    void (*wake_after)(void* user, double seconds) = nullptr;
-    void* user = nullptr;
-};
-
-// What the app's frame step reports back after one `RuntimeLoop::tick` and its work.
-struct WebFrameResult {
-    runtime::RuntimeTick tick;
-    double timer_wait_seconds = runtime::kNoDeadline;
-};
-
-using WebFrameFn = WebFrameResult (*)(void* user, double now_seconds);
 
 // Canvas size in CSS pixels and the device pixel ratio the backing store is scaled by.
 struct WebSurfaceMetrics {
@@ -74,7 +58,15 @@ public:
     // True once after a resize, so the app recreates its surface at the new size.
     [[nodiscard]] bool take_resize();
     [[nodiscard]] const FrameCallbackScheduler& scheduler() const {
-        return scheduler_;
+        return platform_.scheduler();
+    }
+    // The HostPumped platform this host drives (ADR-142): the browser's requestAnimationFrame
+    // callback is its pump body. Borrowed; the host owns it.
+    [[nodiscard]] WebPlatform& platform() noexcept {
+        return platform_;
+    }
+    [[nodiscard]] const WebPlatform& platform() const noexcept {
+        return platform_;
     }
     // Events dropped because the queue was full since construction; the page reports it.
     [[nodiscard]] std::size_t dropped_events() const {
@@ -83,16 +75,11 @@ public:
 
 private:
     void push(const ui::InputEvent& event);
-    void apply(bool request);
-    void request_frame();
 
-    WebHostCallbacks callbacks_;
-    FrameCallbackScheduler scheduler_;
+    WebPlatform platform_;
     ui::InputQueue queue_;
     KeyClaimFn key_claim_ = nullptr;
     void* key_claim_user_ = nullptr;
-    WebFrameFn frame_fn_ = nullptr;
-    void* frame_user_ = nullptr;
     WebSurfaceMetrics metrics_;
     bool resized_ = false;
     std::size_t dropped_ = 0;

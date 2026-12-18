@@ -316,6 +316,20 @@ bool X11Xi2Pump::handle(XEvent& event, float scale) {
     if (XGetEventData(display_, cookie) == 0) {
         return false;
     }
+    // The platform broadcasts a GenericEvent (its Xlib header has no target window field), so the
+    // pump itself decides whether the device event names this window. A non-target event is still
+    // consumed: it must not fall through to the core path.
+    const bool device_event = cookie->evtype == XI_Motion || cookie->evtype == XI_ButtonPress ||
+                              cookie->evtype == XI_ButtonRelease ||
+                              cookie->evtype == XI_TouchBegin || cookie->evtype == XI_TouchUpdate ||
+                              cookie->evtype == XI_TouchEnd;
+    if (device_event && cookie->data != nullptr) {
+        const auto* device = static_cast<const XIDeviceEvent*>(cookie->data);
+        if (device->event != 0 && device->event != window_) {
+            XFreeEventData(display_, cookie);
+            return true;
+        }
+    }
     const bool handled = handle_cookie(*cookie, sanitize_scale(scale));
     XFreeEventData(display_, cookie);
     return handled;

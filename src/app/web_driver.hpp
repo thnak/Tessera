@@ -11,6 +11,7 @@
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "web_host.hpp"
+#include "web_platform.hpp"
 
 #include <functional>
 #include <memory>
@@ -61,10 +62,9 @@ class WebAppDriver {
 public:
     // Null only when a font cannot be loaded. A missing or failing GPU degrades to the headless
     // mode described above instead of failing.
-    [[nodiscard]] static std::unique_ptr<WebAppDriver> create(ui::Node& root,
-                                                              ui::style::CompiledStyleSheet sheet,
-                                                              WebAppOptions options,
-                                                              hal::web::WebHost& web);
+    [[nodiscard]] static std::unique_ptr<WebAppDriver>
+    create(ui::Node& root, ui::style::CompiledStyleSheet sheet, WebAppOptions options,
+           hal::web::WebHost& web, hal::web::WebPlatform& platform);
     ~WebAppDriver();
     WebAppDriver(const WebAppDriver&) = delete;
     WebAppDriver& operator=(const WebAppDriver&) = delete;

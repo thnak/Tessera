@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
-#include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 
@@ -75,7 +75,7 @@ bool contains_event(const std::array<tessera::hal::WindowEvent, 32>& events, std
 }
 
 // Posts WM_DELETE_WINDOW from a separate connection after a delay, so the owning thread is
-// already parked in wait_for_events when the message reaches the server.
+// already parked in the platform pump when the message reaches the server.
 std::thread post_close_soon(::Window target) {
     return std::thread([target]() {
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
@@ -124,13 +124,20 @@ int main() {
 
     const std::string suffix =
         std::to_string(CurrentTime) + "-" + std::to_string(static_cast<unsigned long>(getpid()));
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    if (!expect(platform != nullptr && platform->supports_infinite_wait(),
+                "create_platform returns an unbounded X11 platform")) {
+        XCloseDisplay(display);
+        return 1;
+    }
+
     tessera::hal::WindowDesc desc;
     desc.title = "Tessera X11 window test " + suffix;
     desc.width = 320;
     desc.height = 200;
     desc.visible = false;
 
-    auto window = tessera::hal::create_window(desc);
+    auto window = platform->create_window(desc);
     if (!expect(window != nullptr, "create_window returns a window")) {
         XCloseDisplay(display);
         return 1;
@@ -158,6 +165,8 @@ int main() {
     }
 
     std::array<WindowEvent, 32> events{};
+    double start = 0.0;
+    double elapsed = 0.0;
     if (!expect(window->poll_events(events) == 0, "creation records no events")) {
         XCloseDisplay(display);
         return 4;
@@ -180,7 +189,10 @@ int main() {
     // normalizes into one coalesced Resize event carrying the new metrics.
     XResizeWindow(display, native, 480, 320);
     XSync(display, False);
-    if (!expect(window->wait_for_events(1.0), "configure wakes the wait")) {
+    start = tessera::hal::steady_now_seconds();
+    (void)platform->pump(1.0);
+    if (!expect(tessera::hal::steady_now_seconds() - start < 1.0,
+                "configure wakes the platform wait")) {
         XCloseDisplay(display);
         return 5;
     }
@@ -197,17 +209,18 @@ int main() {
 
     // An idle window times out instead of spinning, and a past/negative timeout degrades to a
     // non-blocking poll.
-    double start = tessera::hal::steady_now_seconds();
-    const bool has_event = window->wait_for_events(0.03);
-    double elapsed = tessera::hal::steady_now_seconds() - start;
-    if (!expect(!has_event, "idle wait reports no event") ||
+    start = tessera::hal::steady_now_seconds();
+    (void)platform->pump(0.03);
+    elapsed = tessera::hal::steady_now_seconds() - start;
+    if (!expect(window->poll_events(events) == 0, "idle wait reports no event") ||
         !expect(elapsed >= 0.02, "idle wait blocks for the timeout") ||
         !expect(elapsed < 2.0, "idle wait is bounded")) {
         XCloseDisplay(display);
         return 7;
     }
     start = tessera::hal::steady_now_seconds();
-    if (!expect(!window->wait_for_events(-1.0), "negative timeout reports no event") ||
+    (void)platform->pump(-1.0);
+    if (!expect(window->poll_events(events) == 0, "negative timeout reports no event") ||
         !expect(tessera::hal::steady_now_seconds() - start < 0.5,
                 "negative timeout returns immediately")) {
         XCloseDisplay(display);
@@ -216,8 +229,13 @@ int main() {
 
     // A ClientMessage from another connection wakes a parked wait and becomes Close.
     desc.title = "Tessera X11 close test " + suffix;
-    auto external_window = tessera::hal::create_window(desc);
+    auto external_window = platform->create_window(desc);
     if (!expect(external_window != nullptr, "create_window returns a second window")) {
+        XCloseDisplay(display);
+        return 9;
+    }
+    if (!expect(window->native_handle().display == external_window->native_handle().display,
+                "two windows share the platform's one X11 connection")) {
         XCloseDisplay(display);
         return 9;
     }
@@ -228,12 +246,11 @@ int main() {
     }
     std::thread poster = post_close_soon(external_native);
     start = tessera::hal::steady_now_seconds();
-    const bool woke = external_window->wait_for_events(2.0);
+    (void)platform->pump(2.0);
     elapsed = tessera::hal::steady_now_seconds() - start;
     poster.join();
     std::size_t count = external_window->poll_events(events);
-    if (!expect(woke, "posted ClientMessage wakes the wait") ||
-        !expect(elapsed < 2.0, "posted ClientMessage wakes quickly") ||
+    if (!expect(elapsed < 2.0, "posted ClientMessage wakes the wait quickly") ||
         !expect(contains_event(events, count, WindowEventType::Close),
                 "ClientMessage normalizes to Close")) {
         XCloseDisplay(display);
@@ -243,14 +260,15 @@ int main() {
 
     // Window::close() sends the same protocol message and wakes the owning thread's wait.
     window->close();
-    count = window->wait_for_events(1.0) ? window->poll_events(events) : 0;
+    (void)platform->pump(1.0);
+    count = window->poll_events(events);
     if (!expect(count > 0 && contains_event(events, count, WindowEventType::Close),
                 "close() produces a Close event")) {
         XCloseDisplay(display);
         return 12;
     }
     window->close();
-    (void)window->wait_for_events(0.0);
+    (void)platform->pump(0.0);
     if (!expect(window->poll_events(events) == 0, "second close is a no-op")) {
         XCloseDisplay(display);
         return 13;
@@ -264,7 +282,7 @@ int main() {
         const bool supported = window->supports_fullscreen();
         const WindowMetrics before_fullscreen = window->metrics();
         window->set_fullscreen(true);
-        (void)window->wait_for_events(0.1);
+        (void)platform->pump(0.1);
         (void)window->poll_events(events);
         const WindowMetrics after_enter = window->metrics();
         if (supported) {
@@ -278,7 +296,7 @@ int main() {
             return 25;
         }
         window->set_fullscreen(false);
-        (void)window->wait_for_events(0.1);
+        (void)platform->pump(0.1);
         (void)window->poll_events(events);
         const WindowMetrics after_exit = window->metrics();
         if (!expect(!after_exit.fullscreen, "leaving reports the windowed mode") ||
@@ -293,7 +311,7 @@ int main() {
         window->set_fullscreen(true);
         window->set_fullscreen(true);
         window->set_fullscreen(false);
-        (void)window->wait_for_events(0.1);
+        (void)platform->pump(0.1);
         (void)window->poll_events(events);
     }
 
@@ -373,22 +391,19 @@ int main() {
     {
         tessera::hal::WindowDesc wake_desc = desc;
         wake_desc.title = "Tessera X11 wake test " + suffix;
-        auto wake_window = tessera::hal::create_window(wake_desc);
-        const auto wake = tessera::hal::create_wake_source();
-        if (!expect(wake_window != nullptr && wake != nullptr,
-                    "the wake window and source exist")) {
+        auto wake_window = platform->create_window(wake_desc);
+        if (!expect(wake_window != nullptr, "the wake window exists")) {
             XCloseDisplay(display);
             return 30;
         }
-        wake_window->set_wake_source(wake.get());
         std::array<WindowEvent, 16> drained{};
-        (void)wake_window->wait_for_events(0.1); // settle the initial configure/expose events
+        (void)platform->pump(0.1); // settle the initial configure/expose events
         (void)wake_window->poll_events(drained);
 
-        double start = tessera::hal::steady_now_seconds();
-        bool woke = wake_window->wait_for_events(0.05);
-        double elapsed = tessera::hal::steady_now_seconds() - start;
-        if (!expect(!woke && elapsed >= 0.03, "an idle wait with a wake source still times out")) {
+        start = tessera::hal::steady_now_seconds();
+        (void)platform->pump(0.05);
+        elapsed = tessera::hal::steady_now_seconds() - start;
+        if (!expect(elapsed >= 0.03, "an idle platform wait still times out")) {
             XCloseDisplay(display);
             return 31;
         }
@@ -400,14 +415,15 @@ int main() {
             std::thread waker([&]() {
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
                 woke_at = tessera::hal::steady_now_seconds();
-                wake->wake();
-                wake->wake();
-                wake->wake();
+                platform->wake();
+                platform->wake();
+                platform->wake();
             });
-            woke = wake_window->wait_for_events(5.0);
+            start = tessera::hal::steady_now_seconds();
+            (void)platform->pump(5.0);
             const double returned_at = tessera::hal::steady_now_seconds();
             waker.join();
-            if (!expect(woke, "a worker wake ends the park")) {
+            if (!expect(returned_at - start < 1.0, "a worker wake ends the park")) {
                 XCloseDisplay(display);
                 return 32;
             }
@@ -415,11 +431,11 @@ int main() {
             // The waker's second and third wake() may land after the first park already drained,
             // leaving one pending wake for the next wait. Drain it so the check below measures
             // coalescing of a burst, not a thread-scheduling race.
-            (void)wake_window->wait_for_events(0.0);
+            (void)platform->pump(0.0);
             start = tessera::hal::steady_now_seconds();
-            woke = wake_window->wait_for_events(0.02);
+            (void)platform->pump(0.02);
             elapsed = tessera::hal::steady_now_seconds() - start;
-            if (!expect(!woke && elapsed >= 0.01, "a burst of wakes is one wake")) {
+            if (!expect(elapsed >= 0.01, "a burst of wakes is one wake")) {
                 XCloseDisplay(display);
                 return 33;
             }
@@ -434,13 +450,12 @@ int main() {
             XCloseDisplay(display);
             return 34;
         }
-        wake_window->set_wake_source(nullptr);
     }
 
     // Invalid descriptors are rejected without creating a native window.
     tessera::hal::WindowDesc invalid = desc;
     invalid.width = 0;
-    if (!expect(tessera::hal::create_window(invalid) == nullptr, "zero width is rejected")) {
+    if (!expect(platform->create_window(invalid) == nullptr, "zero width is rejected")) {
         XCloseDisplay(display);
         return 14;
     }

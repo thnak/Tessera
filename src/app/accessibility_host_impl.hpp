@@ -24,7 +24,7 @@ struct AccessibilityHost::Impl {
     Impl() = default;
     ~Impl() = default;
 
-    bool start(hal::Window& window, AccessibilitySnapshotSource source,
+    bool start(hal::Platform& platform, hal::Window& window, AccessibilitySnapshotSource source,
                AccessibilityActionHandler handler, AccessibilityHostConfig config);
     void mark_dirty();
     [[nodiscard]] bool is_dirty() const;
@@ -64,6 +64,7 @@ struct AccessibilityHost::Impl {
     // Marks dirty when the client area changed since the last tick (the POC's width/height check).
     void sync_size_dirty();
 
+    hal::Platform* platform = nullptr;
     hal::Window* window = nullptr;
     // Exactly one of these is non-null while accessibility is enabled.
     std::unique_ptr<ui::a11y::UiaHost> uia;

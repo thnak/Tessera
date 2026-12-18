@@ -30,7 +30,6 @@
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/loop_client.hpp"
-#include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
@@ -78,6 +77,10 @@ class ImageStack;
 namespace tessera::appfw {
 class NetImageHost;
 } // namespace tessera::appfw
+
+namespace tessera::hal {
+class Platform;
+} // namespace tessera::hal
 
 namespace tessera::ui::paint {
 class RemoteImageSource;
@@ -167,6 +170,11 @@ public:
     // reports `available() == false` and presents nothing, exactly as a single-window host did.
     [[nodiscard]] bool available() const noexcept {
         return device_ != nullptr;
+    }
+
+    // The process platform this group owns (ADR-142): the one OS connection its windows share.
+    [[nodiscard]] hal::Platform* platform() noexcept {
+        return platform_.get();
     }
 
     [[nodiscard]] rhi::Device& device() {
@@ -351,8 +359,9 @@ public:
 
     // --- the group loop (issue #181) -----------------------------------------------------------
     // Seconds the caller may park before the next iteration is due: the nearer of the pacer's
-    // present deadline and the next timer, clamped to `kMaxIdleWaitSeconds` when neither schedules
-    // anything. Never negative, so a caller cannot sleep past a deadline.
+    // present deadline and the next timer. When neither schedules anything it is unbounded
+    // (`kNoDeadline`) if the platform supports an infinite wait, else `kMaxIdleWaitSeconds`.
+    // Never negative, so a caller cannot sleep past a deadline.
     //
     // This is what makes a window-less app possible. Before it, the only loop was
     // `WindowHost::run()`, which parks on *its own* window's event wait - so an app with no window
@@ -384,6 +393,10 @@ public:
     };
     RunStats run_windows(std::uint32_t max_frames = 0);
 
+    // Group loop for a `WindowHost::run()`: drives the registered windows through the platform
+    // until the target host's run finishes (closed, stalled, frame budget met).
+    RunStats run_host(WindowHost& target, std::uint32_t max_frames = 0);
+
     // Ends a `run_windows()` call at its next iteration boundary. Safe to call from a lifecycle
     // sink, a timer callback or a tray activation, which is the only way a window-less run can end:
     // there is no window whose close would stop it.
@@ -404,6 +417,9 @@ public:
     }
 
 private:
+    // The group's process platform (ADR-142): owns the OS connection, loop and wake. Declared
+    // first so services that take it (TimerHost) can borrow it during construction.
+    std::unique_ptr<hal::Platform> platform_;
     std::unique_ptr<rhi::Device> device_;
     // The loop's timer wake source (ADR-050 section 5 item 2): a host schedules a one-shot for the
     // end of a scrollbar hold instead of ticking a frame per tick. Declared before the loop, which
@@ -420,13 +436,16 @@ private:
     // unsafely.
     ActivityRegistry activity_registry_;
     // Issue #1611: borrows `clock_` and `timers_`, so it is declared after both; `services_`
-    // holds a pointer to it, so it is declared after it.
-    appfw::TimerHost timer_host_{clock_, timers_};
+    // holds a pointer to it, so it is declared after it. The platform precedes them (ADR-142).
+    appfw::TimerHost timer_host_;
     appfw::ServiceContext services_{4};
-    // The cross-thread wake a parked run joins (issue #842). Created lazily by
-    // `set_completion_wake`, null until then so a device that never opts in keeps today's sleep.
-    std::unique_ptr<hal::WakeSource> wake_;
-    void join_wake(WindowHost& window) noexcept;
+    enum class RunMode : std::uint8_t { None, Group, Host };
+    RunMode run_mode_ = RunMode::None;
+    WindowHost* run_target_ = nullptr;
+    std::uint32_t run_max_frames_ = 0;
+    RunStats run_stats_{};
+    bool run_wait_armed_ = false;
+    bool run_first_tick_ = false;
 
     // The shared caches. Declaration order is dependency order: the sink borrows the renderer and
     // the text renderer, and the renderer borrows the pipeline and the white texture, so they are

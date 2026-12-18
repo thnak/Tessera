@@ -6,12 +6,14 @@
 #include "tessera/hal/window.hpp"
 #include "window_event_queue.hpp"
 #include "window_x11.hpp"
+// clang-format off
+// After the input headers: x11_connection.hpp pulls <X11/Xlib.h>, whose `None`/`Bool` macros would
+// rewrite the enumerators in tessera/ui/input.hpp. The tessera headers must be parsed before Xlib
+// here, the same order x11_input.hpp uses.
 #include "x11_input.hpp"
-#include "x11_wake_poll.hpp"
 #include "x11_xi2.hpp"
-// After the input headers: it is the first include that pulls <X11/Xlib.h>, whose `None`/`Bool`
-// macros would rewrite the enumerators in tessera/ui/input.hpp. The tessera headers must be parsed
-// before Xlib here, the same order x11_input.hpp uses.
+#include "x11_connection.hpp"
+// clang-format on
 #include "x11_backdrop.hpp"
 #if defined(TESSERA_X11_RANDR)
 #include "x11_randr.hpp"
@@ -59,7 +61,7 @@ using detail::EventQueue;
 // so this file stays inside its size budget; the alias keeps the creation-time call short.
 using detail::query_x11_xft_dpi;
 
-class X11Window final : public Window {
+class X11Window final : public Window, public detail::X11Peer {
 public:
     X11Window() = default;
 
@@ -68,7 +70,22 @@ public:
     X11Window(const X11Window&) = delete;
     X11Window& operator=(const X11Window&) = delete;
 
-    bool create(const WindowDesc& desc);
+    bool create(detail::X11Connection& connection, const WindowDesc& desc);
+
+    // X11Peer (ADR-142): the platform owns the Display and routes server events here.
+    [[nodiscard]] ::Window x11_window_id() const noexcept override {
+        return window_;
+    }
+    bool x11_filter_event(XEvent& event) override {
+        return input_method_ != nullptr && XFilterEvent(&event, None) != 0;
+    }
+    void x11_handle_event(XEvent& event, bool auto_repeat, bool filtered) override {
+        if (filtered && event.type != KeyPress && event.type != KeyRelease) {
+            return;
+        }
+        handle_event(event, auto_repeat, filtered);
+    }
+    [[nodiscard]] bool x11_has_pending_events() const override;
 
     [[nodiscard]] WindowMetrics metrics() const override;
     [[nodiscard]] WindowSystem window_system() const noexcept override {
@@ -118,13 +135,13 @@ private:
     void handle_event(XEvent& event, bool auto_repeat = false, bool filtered = false);
     void enqueue(WindowEventType type, EventReason reason = EventReason::Unspecified);
     void request_close();
-    void pump(bool discard);
     void open_input_method();
     void close_input_method();
     // RandR topology/mode notifications (docs/specs/os-events-v1.md section 5):
     // `XRRUpdateConfiguration` runs before RandR state is read; both live in x11_display.cpp.
     void handle_display_change(const XEvent& event);
 
+    detail::X11Connection* connection_ = nullptr;
     Display* display_ = nullptr;
     ::Window window_ = 0;
     ::Window root_ = 0;
@@ -170,23 +187,21 @@ private:
     bool mapped_ = false;
     bool focused_ = false;
     bool redraw_pending_ = false;
-    WakeSource* wake_ = nullptr; // issue #842; borrowed, null keeps the display-only poll
     bool close_posted_ = false;
     bool close_requested_ = false;
     bool close_delivered_ = false;
+    bool peer_registered_ = false;
 };
 
-bool X11Window::create(const WindowDesc& desc) {
-    if (desc.width == 0 || desc.height == 0) {
+bool X11Window::create(detail::X11Connection& connection, const WindowDesc& desc) {
+    if (desc.width == 0 || desc.height == 0 || !connection.valid()) {
         return false;
     }
-    display_ = XOpenDisplay(nullptr);
-    if (display_ == nullptr) {
-        return false;
-    }
-    screen_ = DefaultScreen(display_);
-    root_ = RootWindow(display_, screen_);
-    dpi_ = query_x11_xft_dpi(display_);
+    connection_ = &connection;
+    display_ = connection.display();
+    screen_ = connection.screen();
+    root_ = connection.root();
+    dpi_ = connection.dpi();
 
     const std::uint32_t width = detail::x11_physical_from_logical(desc.width, dpi_);
     const std::uint32_t height = detail::x11_physical_from_logical(desc.height, dpi_);
@@ -213,8 +228,8 @@ bool X11Window::create(const WindowDesc& desc) {
                       attribute_mask, &attributes);
     if (window_ == 0) {
         detail::release_x11_backdrop(display_, backdrop_setup_);
-        XCloseDisplay(display_);
         display_ = nullptr;
+        connection_ = nullptr;
         return false;
     }
 
@@ -247,8 +262,11 @@ bool X11Window::create(const WindowDesc& desc) {
     XFlush(display_);
 
     // Creation-time map/configure notifications are state, not events: the runtime reads the
-    // initial metrics. Anything already queued is drained and discarded.
-    pump(true);
+    // initial metrics. Anything already queued is routed (other windows keep theirs); this window
+    // suppresses its events while initializing and clears what the creation exchange queued.
+    connection_->add_peer(this);
+    peer_registered_ = true;
+    connection_->pump_events();
     initializing_ = false;
     events_.clear();
     redraw_pending_ = false;
@@ -278,9 +296,14 @@ X11Window::~X11Window() {
         window_ = 0;
         return;
     }
+    if (connection_ != nullptr && peer_registered_) {
+        connection_->remove_peer(this);
+        peer_registered_ = false;
+    }
     close_input_method();
     xi2_.shutdown();
-    // The font cursors are resources of this connection: free them before the connection closes.
+    // The font cursors are resources of the platform's connection: free them before the window,
+    // which is destroyed while the Display outlives every window.
     detail::x11_cursor_release(display_, cursor_state_);
     if (window_ != 0) {
         XDestroyWindow(display_, window_);
@@ -288,8 +311,8 @@ X11Window::~X11Window() {
     }
     detail::release_x11_backdrop(display_, backdrop_setup_);
     XFlush(display_);
-    XCloseDisplay(display_);
     display_ = nullptr;
+    connection_ = nullptr;
 }
 
 WindowMetrics X11Window::metrics() const {
@@ -528,41 +551,15 @@ void X11Window::close_input_method() {
     }
 }
 
-void X11Window::pump(bool discard) {
-    if (display_ == nullptr) {
-        return;
-    }
-    while (XPending(display_) > 0) {
-        XEvent event{};
-        XNextEvent(display_, &event);
-        // The input method sees every event first (XIM protocol messages included); a filtered
-        // key event is still delivered as a key, a filtered anything else is the method's own.
-        const bool filtered = input_method_ != nullptr && XFilterEvent(&event, None) != 0;
-        if (discard) {
-            continue;
-        }
-        if (filtered && event.type != KeyPress && event.type != KeyRelease) {
-            continue;
-        }
-        bool auto_repeat = false;
-        if (event.type == KeyRelease && XPending(display_) > 0) {
-            // Auto-repeat arrives as a release immediately followed by a press with the same
-            // keycode and timestamp. Drop the release and deliver the press as a repeat.
-            XEvent next{};
-            XPeekEvent(display_, &next);
-            if (next.type == KeyPress &&
-                X11InputTranslator::is_auto_repeat_pair(event.xkey, next.xkey)) {
-                XNextEvent(display_, &event);
-                auto_repeat = true;
-            }
-        }
-        handle_event(event, auto_repeat, filtered);
-    }
+bool X11Window::x11_has_pending_events() const {
+    return events_.count() > 0 || (close_requested_ && !close_delivered_) || redraw_pending_ ||
+           input_.pending();
 }
 
-
 std::size_t X11Window::poll_events(std::span<WindowEvent> events) {
-    pump(false);
+    if (connection_ != nullptr) {
+        connection_->pump_events();
+    }
     // The appearance watcher reports its change on its own thread; this is where it becomes a
     // normalized window event, at the poll boundary, exactly like a Win32 settings broadcast. The
     // compare-and-clear means one event per observed change, and the event carries no value: the
@@ -580,7 +577,6 @@ std::size_t X11Window::poll_events(std::span<WindowEvent> events) {
     redraw_pending_ = false;
     return copied;
 }
-
 
 void X11Window::show() {
     if (display_ == nullptr || window_ == 0 || mapped_ ||
@@ -686,9 +682,10 @@ void X11Window::set_cursor(CursorShape shape) {
 
 } // namespace
 
-std::unique_ptr<Window> detail::create_x11_window(const WindowDesc& desc) {
+std::unique_ptr<Window> detail::create_x11_window(X11Connection& connection,
+                                                  const WindowDesc& desc) {
     auto window = std::make_unique<X11Window>();
-    if (!window->create(desc)) {
+    if (!window->create(connection, desc)) {
         return nullptr;
     }
     return window;

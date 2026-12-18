@@ -1350,7 +1350,8 @@ if (WIN32 AND TARGET tessera_rhi_vulkan)
     target_link_libraries(vulkan_swapchain_tests PRIVATE
         tessera_gpu
         tessera_rhi_vulkan
-        tessera_hal_window)
+        tessera_hal_window
+        tessera_hal_platform)
 
     add_test(NAME vulkan_swapchain COMMAND vulkan_swapchain_tests)
     set_tests_properties(vulkan_swapchain PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
@@ -1360,7 +1361,8 @@ if (WIN32 AND TARGET tessera_rhi_vulkan)
     target_link_libraries(vulkan_swapchain_async_tests PRIVATE
         tessera_gpu
         tessera_rhi_vulkan
-        tessera_hal_window)
+        tessera_hal_window
+        tessera_hal_platform)
     add_test(NAME vulkan_swapchain_async COMMAND vulkan_swapchain_async_tests)
     set_tests_properties(vulkan_swapchain_async PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 endif()
@@ -1378,6 +1380,7 @@ if (TESSERA_X11_FOUND AND TARGET tessera_rhi_vulkan AND TARGET tessera_hal_windo
         tessera_gpu
         tessera_rhi_vulkan
         tessera_hal_window
+        tessera_hal_platform
         X11::X11)
 
     add_test(NAME vulkan_swapchain_x11 COMMAND vulkan_swapchain_x11_tests)
@@ -1402,6 +1405,7 @@ if (TESSERA_WAYLAND_FOUND AND TARGET tessera_rhi_vulkan AND TARGET tessera_hal_w
         tessera_gpu
         tessera_rhi_vulkan
         tessera_hal_window
+        tessera_hal_platform
         ${TESSERA_WAYLAND_CLIENT_LIBRARIES})
     target_link_directories(vulkan_swapchain_wayland_tests PRIVATE
         ${TESSERA_WAYLAND_CLIENT_LIBRARY_DIRS})

@@ -156,7 +156,8 @@ if (WIN32)
         a11y_uia_window_getobject_tests.cpp)
 
     target_link_libraries(a11y_uia_window_getobject_tests PRIVATE tessera_accessibility
-        tessera_hal_window)
+        tessera_hal_window
+        tessera_hal_platform)
 
     add_test(NAME a11y_uia_window_getobject COMMAND a11y_uia_window_getobject_tests)
 
@@ -205,7 +206,8 @@ if (WIN32)
         a11y_uia_window_host_element_tests.cpp)
 
     target_link_libraries(a11y_uia_window_host_element_tests PRIVATE tessera_accessibility
-        tessera_hal_window)
+        tessera_hal_window
+        tessera_hal_platform)
 
     add_test(NAME a11y_uia_window_host_element COMMAND a11y_uia_window_host_element_tests)
 endif()

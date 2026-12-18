@@ -17,6 +17,7 @@
 
 #include "android_input.hpp"
 #include "android_metrics_translation.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/surface.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
@@ -28,7 +29,6 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
-#include <condition_variable>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -51,10 +51,12 @@ std::uint32_t logical_from_physical(std::uint32_t physical, float scale) {
 
 class AndroidWindow final : public Window {
 public:
-    AndroidWindow(ANativeWindow* window, const WindowDesc& desc, float dpi_scale)
+    AndroidWindow(ANativeWindow* window, const WindowDesc& desc, float dpi_scale,
+                  Platform* platform)
         : window_(window),
           desc_(desc),
-          dpi_scale_(dpi_scale > 0.0f ? dpi_scale : 1.0f) {
+          dpi_scale_(dpi_scale > 0.0f ? dpi_scale : 1.0f),
+          platform_(platform) {
         // One reference for this object's lifetime. The host keeps its own; releasing ours in the
         // destructor is what makes the window collectable when the app is done with it.
         ANativeWindow_acquire(window_);
@@ -132,7 +134,6 @@ public:
         return written;
     }
 
-
     void set_input_queue(ui::InputQueue* queue) override {
         input_.set_queue(queue);
         input_.set_scale(dpi_scale_);
@@ -141,12 +142,20 @@ public:
     // Translates one platform input event into the queue. Called by the host from its
     // `onInputEvent` callback, on the thread that owns the window.
     bool translate_input(const void* event) override {
-        return input_.translate(static_cast<const AInputEvent*>(event));
+        const bool queued = input_.translate(static_cast<const AInputEvent*>(event));
+        if (queued) {
+            notify_platform();
+        }
+        return queued;
     }
 
     // Queues a host-translated event (the Java MotionEvent path); the queue lives here.
     bool post_input_event(const ui::InputEvent& event) override {
-        return input_.push(event);
+        const bool queued = input_.push(event);
+        if (queued) {
+            notify_platform();
+        }
+        return queued;
     }
 
     void show() override {
@@ -171,15 +180,9 @@ public:
     }
 
     void request_redraw() override {
-        // Wake the parked loop. The host owns the frame loop, so a redraw request is not a window
-        // message here: it is a signal that there is work, and `wait_for_events` is where the loop
-        // is parked. A request from the render thread itself (the common case) finds the loop
-        // awake and costs one uncontended lock.
-        {
-            const std::lock_guard lock(wake_mutex_);
-            wake_requested_ = true;
-        }
-        wake_cv_.notify_one();
+        // Wake the platform's loop: the host owns the frame loop, so a redraw request is a signal
+        // that there is work, and the platform's wait is where the loop is parked.
+        notify_platform();
     }
 
     void close() override {
@@ -190,11 +193,7 @@ public:
         lifetime_.revoke();
         // Wake the parked loop: a caller that then joins the render thread would otherwise wait a
         // whole timeout for a frame already refused, which on the UI thread is a deadlock.
-        {
-            const std::lock_guard lock(wake_mutex_);
-            wake_requested_ = true;
-        }
-        wake_cv_.notify_all();
+        notify_platform();
     }
 
     // --- Android-specific, called by the host that owns the surface -----------------------------
@@ -214,6 +213,7 @@ public:
         physical_height_ = height_px;
         apply_geometry();
         pending_resize_ = true;
+        notify_platform();
     }
 
     // The platform reported a new density scale (a display change, a user font/display setting).
@@ -225,6 +225,7 @@ public:
         dpi_scale_ = scale;
         refresh_metrics();
         pending_resize_ = true;
+        notify_platform();
     }
 
     // The host is handing over a different ANativeWindow (the old one was destroyed and a new
@@ -245,6 +246,7 @@ public:
         const std::lock_guard lock(metrics_mutex_);
         refresh_metrics();
         pending_resize_ = true;
+        notify_platform();
     }
 
     // New window insets in physical pixels; the decode divides by the display scale.
@@ -257,6 +259,7 @@ public:
         // Insets are now measured; the matching "assumed" bits clear.
         metrics_.assumed.work_area = 1;
         pending_safe_area_ = true;
+        notify_platform();
     }
 
     // The platform reported the display cutouts (`DisplayCutout.getBoundingRects()`).
@@ -264,6 +267,7 @@ public:
         const std::lock_guard lock(metrics_mutex_);
         metrics_.cutouts = android::cutout_info(rects, dpi_scale_);
         pending_safe_area_ = true;
+        notify_platform();
     }
 
     // The platform reported a fold posture (`FoldingFeature`).
@@ -272,6 +276,7 @@ public:
         const std::lock_guard lock(metrics_mutex_);
         metrics_.fold = android::fold_info(posture, axis, hinge, dpi_scale_, angle_degrees);
         pending_fold_ = true;
+        notify_platform();
     }
 
     // Hinge sensor angle: separate from posture (fires mid-fold), so it touches neither state,
@@ -285,6 +290,7 @@ public:
         }
         metrics_.fold.hinge_angle_degrees = decoded;
         pending_hinge_angle_ = true;
+        notify_platform();
     }
 
     // The HAL seam the JNI bridge calls (issue #189): physical values in, decode above.
@@ -362,6 +368,12 @@ public:
     }
 
 private:
+    void notify_platform() {
+        if (platform_ != nullptr) {
+            platform_->wake();
+        }
+    }
+
     void refresh_metrics() {
         if (window_ != nullptr) {
             const int width = ANativeWindow_getWidth(window_);
@@ -404,12 +416,6 @@ private:
     // them from `metrics()` and `poll_events()`, so every access is a cross-thread one. The mutex
     // is held for one struct copy or one decode, never across a present or a platform call.
     mutable std::mutex metrics_mutex_;
-    // The parked-loop wake (see `wait_for_events`). Separate from `metrics_mutex_` because the two
-    // have different lifetimes: a metrics read holds its lock for one struct copy, while the wake
-    // lock is held across the wait.
-    std::mutex wake_mutex_;
-    std::condition_variable wake_cv_;
-    bool wake_requested_ = false;
     WindowMetrics metrics_{};
     SurfaceLifetime lifetime_;
     AndroidInputTranslator input_;
@@ -426,30 +432,19 @@ private:
     // `hide`/`show` queue a lifecycle event; the host pauses on `Minimized` and repaints on
     // `Restored`.
     bool pending_visibility_ = false;
+    // The process platform whose loop wait a redraw or event wakes (ADR-142); null for a window
+    // built outside a platform.
+    Platform* platform_ = nullptr;
 };
 
 } // namespace
 
 std::unique_ptr<Window> create_android_window(ANativeWindow* window, const WindowDesc& desc,
-                                              float dpi_scale) {
+                                              float dpi_scale, Platform* platform) {
     if (window == nullptr) {
         return nullptr;
     }
-    return std::make_unique<AndroidWindow>(window, desc, dpi_scale);
+    return std::make_unique<AndroidWindow>(window, desc, dpi_scale, platform);
 }
-
-// The HAL entry point: the caller hands over its surface (the OS owns the window); a null
-// token is the documented "no surface yet" answer.
-std::unique_ptr<Window> create_window(const WindowDesc& desc) {
-    if (!desc.surface.valid()) {
-        return nullptr;
-    }
-    return create_android_window(static_cast<ANativeWindow*>(desc.surface.token), desc,
-                                 desc.dpi_scale);
-}
-
-// The base-class default lives here (not only window_stub.cpp) because `wait_for_events` is the
-// class's key function: this TU emits `typeinfo for tessera::hal::Window`, which a shared
-// library link needs. Android has a real backend, so it does not compile window_stub.cpp.
 
 } // namespace tessera::hal

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
 
@@ -14,15 +15,20 @@ struct FrameWaitResult {
     bool deadline = false;
 };
 
-// Idles between ticks until the pacer's next deadline. (Window event waiting moved to the
-// platform layer, ADR-142.) This helper never spins and never blocks past the deadline.
-[[nodiscard]] inline FrameWaitResult wait_for_next_frame(FramePacer& pacer) {
+// Idles between ticks until the pacer's next deadline. The wait itself is the platform's (ADR-142):
+// this helper only asks it to pump up to the pacer's budget and reports whether a registered source
+// ended the wait early. A ready or already-due pacer does not pump at all.
+[[nodiscard]] inline FrameWaitResult wait_for_next_frame(hal::Platform& platform,
+                                                         FramePacer& pacer) {
     const double now = hal::steady_now_seconds();
     const PaceDecision decision = pacer.ready(now);
     if (decision.render_now || decision.wait_seconds <= 0.0) {
         return FrameWaitResult{false, true};
     }
-    hal::wait_until_seconds(now + decision.wait_seconds);
+    const hal::PumpResult pumped = platform.pump(decision.wait_seconds);
+    if (pumped.events_dispatched > 0) {
+        return FrameWaitResult{true, false};
+    }
     return FrameWaitResult{false, true};
 }
 

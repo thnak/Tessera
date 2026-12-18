@@ -60,7 +60,7 @@ void WindowHost::Impl::start_accessibility() {
     // so
     // it is destroyed first: its destructor uninstalls the UIA root and joins the bridge/session
     // while the platform window (and its native handle) is still valid.
-    if (window == nullptr || host == nullptr) {
+    if (window == nullptr || host == nullptr || group == nullptr || group->platform() == nullptr) {
         return;
     }
     accessibility = std::make_unique<AccessibilityHost>();
@@ -74,7 +74,7 @@ void WindowHost::Impl::start_accessibility() {
         config.provider = options.accessibility_provider;
     }
     (void)accessibility->start(
-        *window,
+        *group->platform(), *window,
         [this](a11y::A11ySnapshot& out) {
             a11y::BuildOptions options_for_build;
             ui::FocusManager& focus = pump.router().focus_manager();

@@ -7,6 +7,7 @@
 
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/cursor.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
@@ -61,12 +62,13 @@ struct Fixture {
         }
         compositor.seat().set_capabilities(caps);
         setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
+        platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
         tessera::hal::WindowDesc desc;
         desc.title = std::string("Tessera Wayland input ") + label;
         desc.width = 320;
         desc.height = 200;
         desc.visible = false;
-        window = tessera::hal::create_window(desc);
+        window = platform != nullptr ? platform->create_window(desc) : nullptr;
         if (window == nullptr) {
             expect(false, std::string(label) + ": create_window");
             return;
@@ -78,7 +80,7 @@ struct Fixture {
     template<typename Done> bool pump_until(Done done, int attempts = 300) {
         std::array<WindowEvent, 16> events{};
         for (int attempt = 0; attempt < attempts; ++attempt) {
-            (void)window->wait_for_events(0.01);
+            (void)platform->pump(0.01);
             (void)window->poll_events(events);
             if (done()) {
                 return true;
@@ -109,6 +111,7 @@ struct Fixture {
 
     std::string socket;
     FakeCompositor compositor;
+    std::unique_ptr<tessera::hal::Platform> platform;
     tessera::ui::InputQueue queue;
     std::unique_ptr<tessera::hal::Window> window;
 };

@@ -42,7 +42,7 @@ bool atspi_handshake_starts_on_the_worker() {
     FakeWindow window;
     AccessibilityHost controller;
     if (!expect(controller.start(
-                    window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+                    test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
                     atspi_config(harness, log)),
                 "the AT-SPI controller starts") ||
         !expect(controller.enabled(), "accessibility is enabled while handshaking") ||
@@ -66,7 +66,7 @@ bool atspi_auth_rejected_turns_accessibility_off() {
     FakeWindow window;
     AccessibilityHost controller;
     if (!expect(controller.start(
-                    window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+                    test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
                     atspi_config(harness, log)),
                 "the AT-SPI controller starts")) {
         return false;
@@ -104,7 +104,7 @@ bool atspi_closed_peer_turns_accessibility_off() {
     FakeWindow window;
     AccessibilityHost controller;
     if (!expect(controller.start(
-                    window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+                    test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
                     atspi_config(harness, log)),
                 "the AT-SPI controller starts")) {
         return false;
@@ -135,7 +135,8 @@ bool atspi_lazy_tree_builds_only_after_a_client_asks() {
     AccessibilityHostConfig config = atspi_config(harness, log);
     config.lazy_tree = true;
     if (!expect(controller.start(
-                    window, [](A11ySnapshot& out) { build_button_tree(out); }, {}, config),
+                    test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+                    config),
                 "the lazy AT-SPI controller starts")) {
         return false;
     }

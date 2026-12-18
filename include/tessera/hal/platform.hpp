@@ -11,6 +11,7 @@
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_source.hpp"
 #include "tessera/hal/loop_client.hpp"
+#include "tessera/hal/platform_desc.hpp"
 #include "tessera/hal/system_event.hpp"
 #include "tessera/hal/window.hpp"
 
@@ -71,5 +72,10 @@ public:
         return nullptr;
     }
 };
+
+// Creates the process's platform: the OS backend selected by the build/runtime, or the headless
+// `ManualPlatform` when `desc.headless` is set. Ownership belongs to the caller (the app entry or
+// a stand-alone window driver), which creates and destroys it on the UI thread around every window.
+[[nodiscard]] std::unique_ptr<Platform> create_platform(const PlatformDesc& desc = {});
 
 } // namespace tessera::hal

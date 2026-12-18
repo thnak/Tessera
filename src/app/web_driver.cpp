@@ -44,6 +44,7 @@ std::shared_ptr<const ui::text::TextMeasurer> load_measurer(const WebAppOptions&
 struct WebAppDriver::Impl {
     WebAppOptions options;
     hal::web::WebHost& web;
+    hal::web::WebPlatform& platform;
     ui::Node& root;
     runtime::ManualClock clock;
     std::pair<WebAppDriver::FrameTickHook, void*> frame_tick_hook{};
@@ -56,9 +57,11 @@ struct WebAppDriver::Impl {
     bool started = false;
     float device_scale = 1.0F;
 
-    Impl(WebAppOptions opts, hal::web::WebHost& host_ref, ui::Node& scene_root)
+    Impl(WebAppOptions opts, hal::web::WebHost& host_ref, hal::web::WebPlatform& platform_ref,
+         ui::Node& scene_root)
         : options(std::move(opts)),
           web(host_ref),
+          platform(platform_ref),
           root(scene_root) {}
 
     void apply_auto_focus() {
@@ -110,15 +113,26 @@ struct WebAppDriver::Impl {
 
 WebAppDriver::WebAppDriver(std::unique_ptr<Impl> impl)
     : impl_(std::move(impl)) {}
+namespace {
+
+hal::web::WebFrameResult frame_step(void* user, double now_seconds) {
+    return static_cast<WebAppDriver*>(user)->run_frame(now_seconds);
+}
+
+} // namespace
+
 WebAppDriver::~WebAppDriver() {
-    // The page's host outlives the driver; it must not call into a destroyed accelerator table.
+    // The page's host and platform outlive the driver; they must not call into a destroyed frame
+    // step or accelerator table.
+    impl_->platform.set_frame_step(nullptr, nullptr);
     impl_->web.set_key_claim(nullptr, nullptr);
 }
 
 std::unique_ptr<WebAppDriver> WebAppDriver::create(ui::Node& root,
                                                    ui::style::CompiledStyleSheet sheet,
-                                                   WebAppOptions options, hal::web::WebHost& web) {
-    auto impl = std::make_unique<Impl>(std::move(options), web, root);
+                                                   WebAppOptions options, hal::web::WebHost& web,
+                                                   hal::web::WebPlatform& platform) {
+    auto impl = std::make_unique<Impl>(std::move(options), web, platform, root);
     Impl& s = *impl;
     std::shared_ptr<const ui::text::TextMeasurer> measurer = load_measurer(s.options);
     if (measurer == nullptr) {
@@ -158,7 +172,10 @@ std::unique_ptr<WebAppDriver> WebAppDriver::create(ui::Node& root,
     }
     // Startup is a frame cause: the scene has no dirty flags until the first layout.
     s.loop.mark_render_dirty();
-    return std::unique_ptr<WebAppDriver>(new WebAppDriver(std::move(impl)));
+    auto driver = std::unique_ptr<WebAppDriver>(new WebAppDriver(std::move(impl)));
+    // The HostPumped platform drives this driver's frame step from the browser's rAF callback.
+    platform.set_frame_step(&frame_step, driver.get());
+    return driver;
 }
 
 hal::web::WebFrameResult WebAppDriver::run_frame(double now_seconds) {

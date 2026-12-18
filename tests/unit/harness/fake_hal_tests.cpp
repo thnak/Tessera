@@ -93,7 +93,13 @@ int main() {
         expect(window.poll_events(events) == 1 && events[0].type == WindowEventType::Blur,
                "focus loss queued");
         expect(!window.metrics().focused, "metrics reflect blur");
-        expect(!window.wait_for_events(0.0), "wait reports no queued event without sleeping");
+        tessera::runtime::ManualClock clock;
+        tessera::hal::ManualPlatform platform(clock);
+        window.attach_platform(&platform);
+        (void)platform.pump(0.0);
+        expect(clock.now_seconds() == 0.0 && window.queued_events() == 0,
+               "wait reports no queued event without sleeping");
+        window.attach_platform(nullptr);
         expect(window.poll_events(events) == 0, "empty poll");
     }
 
@@ -170,19 +176,22 @@ int main() {
         tessera::hal::ManualPlatform platform(clock);
         FakeWindow window;
         window.attach_platform(&platform);
-        expect(!window.wait_for_events(0.25), "a finite wait times out with no event");
+        (void)platform.pump(0.25);
+        std::array<WindowEvent, 4> events;
+        expect(window.poll_events(events) == 0, "a finite wait times out with no event");
         expect(clock.now_seconds() == 0.25, "the wait advanced the platform's manual clock");
         window.set_focused(false);
-        expect(window.wait_for_events(std::numeric_limits<double>::infinity()),
+        expect(window.queued_events() == 1,
                "a queued event answers an infinite wait without blocking");
         expect(clock.now_seconds() == 0.25, "no time passes when an event is already queued");
-        std::array<WindowEvent, 4> events;
         expect(window.poll_events(events) == 1, "the event is still pollable");
         // The event woke the platform: the next pump consumes that wake instead of advancing time.
         (void)platform.pump(1.0);
         expect(clock.now_seconds() == 0.25, "an event arrival leaves one wake pending");
         window.attach_platform(nullptr);
-        expect(!window.wait_for_events(0.0), "a detached window never waits again");
+        (void)platform.pump(0.0);
+        expect(window.queued_events() == 0 && clock.now_seconds() == 0.25,
+               "a detached window never waits again");
     }
 
     if (failures != 0) {

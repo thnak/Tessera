@@ -11,6 +11,7 @@
 // Skips with a diagnostic when no X server is reachable.
 
 #include "tessera/hal/display.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 
@@ -61,12 +62,15 @@ void check_case(Display* control, const std::string& resources, PixelGeometry ex
                 const char* label) {
     publish_resources(control, resources);
 
+    // A new platform per case: the one Display caches Xft resources when it is opened, so the
+    // resource published above is visible to the connection this case creates.
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
     tessera::hal::WindowDesc desc;
     desc.title = std::string("Tessera X11 subpixel ") + label;
     desc.width = 160;
     desc.height = 120;
     desc.visible = false;
-    auto window = tessera::hal::create_window(desc);
+    auto window = platform != nullptr ? platform->create_window(desc) : nullptr;
     if (window == nullptr) {
         expect(false, std::string(label) + ": create_window returns a window");
         return;

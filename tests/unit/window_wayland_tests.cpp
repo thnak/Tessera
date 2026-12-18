@@ -12,6 +12,7 @@
 // tests/gpu/vulkan/vulkan_swapchain_wayland_tests.cpp; this file is the window-only gate and needs
 // no GPU.
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -70,14 +71,21 @@ int main() {
     desc.height = 200;
     desc.visible = false;
 
-    auto window = tessera::hal::create_window(desc);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    if (platform == nullptr) {
+        tessera::testing::out() << "window_wayland: skipped (no platform)\n";
+        return 0;
+    }
+    auto window = platform->create_window(desc);
     if (window == nullptr) {
         // create_window() already printed TESSERA_WINDOW_WAYLAND_UNSUPPORTED with the reason.
         tessera::testing::out()
             << "window_wayland: skipped (no Wayland compositor: connection failed)\n";
         return 0;
     }
-    if (!expect(window->window_system() == tessera::hal::WindowSystem::Wayland,
+    if (!expect(!platform->supports_infinite_wait(),
+                "the Wayland platform keeps the bounded idle clamp") ||
+        !expect(window->window_system() == tessera::hal::WindowSystem::Wayland,
                 "the backend reports the Wayland window system")) {
         return 1;
     }
@@ -123,9 +131,9 @@ int main() {
     window->show();
     window->request_redraw();
     const double start = tessera::hal::steady_now_seconds();
-    const bool woke = window->wait_for_events(1.0);
+    (void)platform->pump(1.0);
     const double elapsed = tessera::hal::steady_now_seconds() - start;
-    if (!expect(woke, "request_redraw wakes the event wait") ||
+    if (!expect(elapsed < 0.5, "request_redraw wakes the platform wait early") ||
         !expect(elapsed < 2.0, "the wake is bounded")) {
         return 6;
     }
@@ -142,15 +150,17 @@ int main() {
 
     // An idle window times out instead of spinning, and a negative timeout degrades to a poll.
     const double idle_start = tessera::hal::steady_now_seconds();
-    const bool has_event = window->wait_for_events(0.03);
+    (void)platform->pump(0.03);
     const double idle_elapsed = tessera::hal::steady_now_seconds() - idle_start;
-    if (!expect(!has_event, "an idle wait reports no event") ||
+    if (!expect(window->poll_events(events) == 0, "an idle wait reports no event") ||
         !expect(idle_elapsed >= 0.02, "the idle wait parks for the timeout") ||
         !expect(idle_elapsed < 2.0, "the idle wait is bounded")) {
         return 8;
     }
-    if (!expect(!window->wait_for_events(-1.0), "a negative timeout reports no event") ||
-        !expect(tessera::hal::steady_now_seconds() - idle_start < 2.0,
+    const double neg_start = tessera::hal::steady_now_seconds();
+    (void)platform->pump(-1.0);
+    if (!expect(window->poll_events(events) == 0, "a negative timeout reports no event") ||
+        !expect(tessera::hal::steady_now_seconds() - neg_start < 2.0,
                 "a negative timeout returns immediately")) {
         return 9;
     }
@@ -197,7 +207,7 @@ int main() {
     // An invalid descriptor is rejected before any compositor object exists.
     tessera::hal::WindowDesc invalid = desc;
     invalid.width = 0;
-    if (!expect(tessera::hal::create_window(invalid) == nullptr, "zero width is rejected")) {
+    if (!expect(platform->create_window(invalid) == nullptr, "zero width is rejected")) {
         return 12;
     }
 

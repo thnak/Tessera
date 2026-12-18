@@ -28,6 +28,10 @@
 #include <string>
 #include <string_view>
 
+namespace tessera::hal {
+class Platform;
+} // namespace tessera::hal
+
 namespace tessera::ui::a11y {
 class AtspiBridge;
 class AtspiSession;
@@ -146,7 +150,7 @@ public:
     // outlive the controller or `stop()` must run first. Returns false when accessibility is off;
     // the failure has already been reported (at most one diagnostic) and nothing is left installed.
     // Never throws and never waits for a bridge thread or a bus.
-    bool start(hal::Window& window, AccessibilitySnapshotSource source,
+    bool start(hal::Platform& platform, hal::Window& window, AccessibilitySnapshotSource source,
                AccessibilityActionHandler handler = {}, AccessibilityHostConfig config = {});
 
     // Uninstalls the installed seam and joins/stops the backend. Safe twice, from the destructor,

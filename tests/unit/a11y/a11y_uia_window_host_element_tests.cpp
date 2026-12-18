@@ -11,6 +11,7 @@
 #endif
 
 #include "a11y_uia_host_fixture.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 
@@ -104,7 +105,8 @@ int main() {
     desc.width = 240;
     desc.height = 160;
     desc.visible = false;
-    auto window = tessera::hal::create_window(desc);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? platform->create_window(desc) : nullptr;
     if (!expect(window != nullptr, "create_window returns a window")) {
         return 2;
     }
@@ -165,7 +167,7 @@ int main() {
     });
     const ULONGLONG deadline = GetTickCount64() + 15000;
     while (!done.load(std::memory_order_acquire) && GetTickCount64() < deadline) {
-        (void)window->wait_for_events(0.01);
+        (void)platform->pump(0.01);
     }
     client.join();
 

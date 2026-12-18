@@ -13,7 +13,6 @@
 #include "tessera/hal/pointer_capture.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/text_input.hpp"
-#include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window_backdrop.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
 #include "tessera/hal/window_desc.hpp"
@@ -462,15 +461,5 @@ public:
         return {};
     }
 };
-
-// Creates a platform window from `desc`. Platforms without a window backend return nullptr;
-// invalid descriptors (zero size) also return nullptr. The returned window must be destroyed on
-// the thread that created it.
-//
-// Linux backend selection (issue #155): under a Wayland session (`WAYLAND_DISPLAY` set) the Wayland
-// backend is created first; a failed connection falls back to X11 when `DISPLAY` is set, so an X11
-// session and a CI Xvfb run behave as before. `TESSERA_WINDOW_BACKEND=x11|wayland` pins the backend
-// (no fallback). Nothing changes on Windows or macOS.
-std::unique_ptr<Window> create_window(const WindowDesc& desc);
 
 } // namespace tessera::hal

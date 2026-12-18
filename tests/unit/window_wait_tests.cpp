@@ -7,10 +7,9 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
-#include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
-#include "tessera/hal/window_wait.hpp"
 
 #include <algorithm>
 #include <array>
@@ -44,8 +43,6 @@ bool contains_close(const std::array<tessera::hal::WindowEvent, 16>& events, std
     return false;
 }
 
-// Posts WM_CLOSE from another thread after a short delay so the main thread is already idle in the
-// wait when the message arrives.
 std::thread post_close_soon(HWND window) {
     return std::thread([window]() {
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
@@ -56,10 +53,17 @@ std::thread post_close_soon(HWND window) {
 } // namespace
 
 int main() {
-    using tessera::hal::WaitOutcome;
+    using tessera::hal::Platform;
+    using tessera::hal::PlatformDesc;
     using tessera::hal::WindowEvent;
 
     const std::string suffix = std::to_string(GetCurrentProcessId());
+    tessera::hal::PlatformDesc platform_desc;
+    auto platform = tessera::hal::create_platform(platform_desc);
+    if (!expect(platform != nullptr && platform->supports_infinite_wait(),
+                "create_platform returns an unbounded Win32 platform")) {
+        return 1;
+    }
     tessera::hal::WindowDesc desc;
     desc.width = 320;
     desc.height = 200;
@@ -67,7 +71,7 @@ int main() {
 
     // 1. An idle window times out instead of spinning.
     desc.title = "Tessera wait timeout " + suffix;
-    auto window = tessera::hal::create_window(desc);
+    auto window = platform->create_window(desc);
     if (!expect(window != nullptr, "create_window returns a window")) {
         return 1;
     }
@@ -77,9 +81,10 @@ int main() {
     }
 
     double start = tessera::hal::steady_now_seconds();
-    bool has_event = window->wait_for_events(0.03);
+    (void)platform->pump(0.03);
     double elapsed = tessera::hal::steady_now_seconds() - start;
-    if (!expect(!has_event, "idle wait reports no event") ||
+    std::array<WindowEvent, 16> events{};
+    if (!expect(window->poll_events(events) == 0, "idle wait reports no event") ||
         !expect(elapsed >= 0.02, "idle wait blocks for the timeout") ||
         !expect(elapsed < 2.0, "idle wait is bounded")) {
         return 3;
@@ -87,37 +92,24 @@ int main() {
 
     // 2. A deadline in the past returns immediately without waiting.
     start = tessera::hal::steady_now_seconds();
-    const WaitOutcome past = tessera::hal::wait_for_events_until(*window, start - 5.0);
+    (void)platform->pump(0.0);
     elapsed = tessera::hal::steady_now_seconds() - start;
-    if (!expect(past == WaitOutcome::Deadline, "past deadline returns Deadline") ||
+    if (!expect(window->poll_events(events) == 0, "past deadline returns no event") ||
         !expect(elapsed < 0.5, "past deadline returns immediately")) {
         return 4;
     }
 
-    // 2b. A frame-sized wait must land near its deadline rather than overshooting it. With the
-    // default 15.6 ms system tick a 16.7 ms wait that misses the high-resolution timer sleeps until
-    // the next tick boundary, about 31 ms, which halves a 60 fps loop. This is a bound, not proof
-    // the timer is used: another process holding timeBeginPeriod(1) hides the problem.
-    //
-    // The bound reads the fastest of several waits, not one sample and not the median. Scheduler
-    // noise only ever *adds* delay, so under load the distribution has a long right tail and any
-    // central statistic drifts with it -- a cold-cache run with twelve parallel test processes has
-    // pushed this median to 65 ms against the 40 ms bound while the timer was working correctly.
-    // The minimum is the load-immune estimate: fifteen waits only needs one that was not
-    // descheduled, measured at 16.68 ms idle and 16.68 ms with sixteen concurrent copies running.
-    // A real regression inflates every sample, so the minimum moves with it and the bound still
-    // trips.
+    // 2b. A frame-sized wait must land near its deadline rather than overshooting it.
     constexpr double kFrameWait = 1.0 / 60.0;
     constexpr int kFrameWaitSamples = 15;
     std::array<double, kFrameWaitSamples> frame_waits{};
     for (double& sample : frame_waits) {
         start = tessera::hal::steady_now_seconds();
-        (void)window->wait_for_events(kFrameWait);
+        (void)platform->pump(kFrameWait);
         sample = tessera::hal::steady_now_seconds() - start;
+        (void)window->poll_events(events);
     }
     std::sort(frame_waits.begin(), frame_waits.end());
-    // Sorting puts the fastest wait first. A wait cannot return before its deadline, so the fast
-    // end is still a valid lower bound; the median and the worst sample only aid a future failure.
     const double fastest_wait = frame_waits.front();
     if (!expect(fastest_wait >= kFrameWait * 0.9, "frame-sized wait does not return early") ||
         !expect(fastest_wait < 0.040, "frame-sized wait lands near its deadline")) {
@@ -130,28 +122,27 @@ int main() {
     // 3. A posted WM_CLOSE wakes a blocked wait and is delivered as a normalized Close event.
     std::thread poster = post_close_soon(hwnd);
     start = tessera::hal::steady_now_seconds();
-    has_event = window->wait_for_events(2.0);
+    (void)platform->pump(2.0);
     elapsed = tessera::hal::steady_now_seconds() - start;
     poster.join();
-    if (!expect(has_event, "posted WM_CLOSE wakes the wait") ||
-        !expect(elapsed < 2.0, "posted WM_CLOSE wakes quickly")) {
+    if (!expect(elapsed < 2.0, "posted WM_CLOSE wakes the wait quickly")) {
         return 5;
     }
 
-    std::array<WindowEvent, 16> events{};
     std::size_t count = window->poll_events(events);
     if (!expect(contains_close(events, count), "poll_events yields Close after the wake")) {
         return 6;
     }
     // The delivered Close is no longer "pending", so a zero-timeout wait reports no event.
-    if (!expect(!window->wait_for_events(-1.0), "delivered Close is not pending again")) {
+    (void)platform->pump(-1.0);
+    if (!expect(window->poll_events(events) == 0, "delivered Close is not pending again")) {
         return 7;
     }
     window.reset();
 
-    // 4. wait_for_events_until returns Event when a close wakes it before the future deadline.
+    // 4. A close wakes the platform before a future deadline.
     desc.title = "Tessera wait deadline " + suffix;
-    auto deadline_window = tessera::hal::create_window(desc);
+    auto deadline_window = platform->create_window(desc);
     if (!expect(deadline_window != nullptr, "create_window returns a second window")) {
         return 8;
     }
@@ -162,69 +153,53 @@ int main() {
 
     std::thread deadline_poster = post_close_soon(deadline_hwnd);
     start = tessera::hal::steady_now_seconds();
-    const WaitOutcome future = tessera::hal::wait_for_events_until(*deadline_window, start + 2.0);
+    (void)platform->pump(2.0);
     elapsed = tessera::hal::steady_now_seconds() - start;
     deadline_poster.join();
-    if (!expect(future == WaitOutcome::Event, "future deadline returns Event on close") ||
+    count = deadline_window->poll_events(events);
+    if (!expect(contains_close(events, count), "second window yields Close") ||
         !expect(elapsed < 2.0, "future deadline close wake is quick")) {
         return 10;
     }
-
-    count = deadline_window->poll_events(events);
-    if (!expect(contains_close(events, count), "second window yields Close")) {
-        return 11;
-    }
     deadline_window.reset();
 
-    // 6. The completion wake (issue #842). A worker's wake ends an idle park in milliseconds, not
-    // at the timeout; a burst is one wake; and with no wake an idle window still times out, so a
-    // static app does not spin.
+    // 6. The completion wake (issue #842). The platform's wake ends an idle park in milliseconds.
     desc.title = "Tessera wait wake " + suffix;
-    auto wake_window = tessera::hal::create_window(desc);
-    const auto wake = tessera::hal::create_wake_source();
-    if (!expect(wake_window != nullptr && wake != nullptr, "the wake window and source exist")) {
+    auto wake_window = platform->create_window(desc);
+    if (!expect(wake_window != nullptr, "the wake window exists")) {
         return 12;
     }
-    wake_window->set_wake_source(wake.get());
     start = tessera::hal::steady_now_seconds();
-    has_event = wake_window->wait_for_events(0.05);
+    (void)platform->pump(0.05);
     elapsed = tessera::hal::steady_now_seconds() - start;
-    if (!expect(!has_event, "an installed wake does not end an idle wait by itself") ||
-        !expect(elapsed >= 0.03, "an idle wait with a wake still blocks for the timeout")) {
+    if (!expect(wake_window->poll_events(events) == 0 && elapsed >= 0.03,
+                "an idle wake does not end a wait by itself")) {
         return 13;
     }
-    std::thread waker([&wake]() {
+    std::thread waker([&platform]() {
         std::this_thread::sleep_for(std::chrono::milliseconds(40));
-        wake->wake();
-        wake->wake();
-        wake->wake();
+        platform->wake();
+        platform->wake();
+        platform->wake();
     });
     start = tessera::hal::steady_now_seconds();
-    has_event = wake_window->wait_for_events(5.0);
+    (void)platform->pump(5.0);
     elapsed = tessera::hal::steady_now_seconds() - start;
     waker.join();
-    if (!expect(has_event, "a worker wake ends the park with a wake-up") ||
+    // Consume any of the burst that landed after the park's drain, so the check below is about
+    // wakes not being sticky rather than the scheduler interleaving the waker thread.
+    (void)platform->pump(0.0);
+    if (!expect(elapsed >= 0.03, "a worker wake ends the park early") ||
         !expect(elapsed < 1.0, "the wake lands long before the 5 s timeout")) {
         return 14;
     }
-    // The park above can return on the first wake of the burst; on a loaded runner the second
-    // and third then land after it returned and are still pending. Consume those (at most the
-    // two that were left), so the check below is about wakes not being sticky, not about how the
-    // scheduler interleaved the waker thread.
-    for (int drained = 0; drained < 2; ++drained) {
-        if (!wake_window->wait_for_events(0.05)) {
-            break;
-        }
-    }
     start = tessera::hal::steady_now_seconds();
-    has_event = wake_window->wait_for_events(0.05);
+    (void)platform->pump(0.05);
     elapsed = tessera::hal::steady_now_seconds() - start;
-    if (!expect(!has_event && elapsed >= 0.03,
+    if (!expect(elapsed >= 0.03,
                 "a consumed burst of wakes leaves nothing pending: the next park blocks")) {
         return 15;
     }
-    // Measured wake-to-return latency (issue #842): the point is "milliseconds, not the 250 ms
-    // clamp", so the bound is generous and a loaded runner cannot make it flaky.
     constexpr int kTrials = 20;
     std::array<double, kTrials> latency{};
     for (int trial = 0; trial < kTrials; ++trial) {
@@ -232,20 +207,20 @@ int main() {
         std::thread trial_waker([&]() {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
             woke_at = tessera::hal::steady_now_seconds();
-            wake->wake();
-            wake->wake();
-            wake->wake();
+            platform->wake();
+            platform->wake();
+            platform->wake();
         });
-        has_event = wake_window->wait_for_events(5.0);
+        start = tessera::hal::steady_now_seconds();
+        (void)platform->pump(5.0);
         const double returned_at = tessera::hal::steady_now_seconds();
         trial_waker.join();
-        if (!expect(has_event, "a worker wake ends the park in every trial")) {
+        if (!expect(returned_at >= woke_at && returned_at - start < 1.0,
+                    "a worker wake ends the park in every trial")) {
             return 16;
         }
         latency[static_cast<std::size_t>(trial)] = returned_at - woke_at;
-        // Consume what is left of the burst so the next trial starts from a blocking park.
-        while (wake_window->wait_for_events(0.02)) {
-        }
+        (void)platform->pump(0.0);
     }
     std::sort(latency.begin(), latency.end());
     std::cout << "window_wait: wake-to-return latency median " << latency[kTrials / 2] * 1000.0
@@ -253,7 +228,6 @@ int main() {
     if (!expect(latency.back() < 0.1, "every wake lands within 100 ms")) {
         return 17;
     }
-    wake_window->set_wake_source(nullptr);
     wake_window.reset();
 
     std::cout << "window_wait: ok\n";

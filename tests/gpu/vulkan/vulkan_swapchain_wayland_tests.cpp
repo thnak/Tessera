@@ -9,6 +9,7 @@
 // compositor with lavapipe, which is how ci/gpu_tests and docs/guides/real-gpu-ci.md drive it.
 
 #include "swapchain_render.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
@@ -70,7 +71,8 @@ int main() {
     window_desc.height = 200;
     window_desc.visible = false;
 
-    auto window = tessera::hal::create_window(window_desc);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? platform->create_window(window_desc) : nullptr;
     if (window == nullptr) {
         tessera::testing::out()
             << "vulkan_swapchain_wayland: skipped (no Wayland compositor: window creation "

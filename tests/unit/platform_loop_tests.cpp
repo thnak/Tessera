@@ -7,6 +7,7 @@
 // coalesced.
 
 #include "tessera/hal/manual_platform.hpp"
+#include "tessera/hal/window.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
 
@@ -15,6 +16,7 @@
 #include <chrono>
 #include <cstddef>
 #include <limits>
+#include <memory>
 #include <thread>
 
 namespace {
@@ -59,6 +61,10 @@ void count_source(void* user) noexcept {
     ++*static_cast<int*>(user);
 }
 
+void count_source_atomic(void* user) noexcept {
+    static_cast<std::atomic<int>*>(user)->fetch_add(1);
+}
+
 EventSourceDesc make_source(int fd, int* runs) {
     EventSourceDesc desc;
     desc.fd = fd;
@@ -75,7 +81,6 @@ SystemEvent system_event(OsEventType type, DisplayId display = kNoDisplayId,
     event.reason = reason;
     return event;
 }
-
 void finite_wait_advances_the_manual_clock() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -98,7 +103,6 @@ void finite_wait_advances_the_manual_clock() {
     (void)platform.pump(5.0);
     expect(clock.now_seconds() == 0.625, "a due deadline does not wait");
 }
-
 void poll_pump_never_blocks() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock, PlatformDesc{LoopMode::HostPumped, true});
@@ -125,7 +129,6 @@ void poll_pump_never_blocks() {
     platform.run();
     expect(client.ticks == 3, "run() is unavailable in host-pumped mode");
 }
-
 void a_pending_wake_ends_the_wait_once() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -142,7 +145,6 @@ void a_pending_wake_ends_the_wait_once() {
     expect(handle.fd == -1 && handle.os_event == nullptr, "the manual wake has no OS handle");
     expect(platform.supports_infinite_wait(), "the manual platform parks unbounded");
 }
-
 void an_infinite_wait_blocks_until_woken() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -161,7 +163,6 @@ void an_infinite_wait_blocks_until_woken() {
     loop.join();
     expect(returned.load(), "wake ends the infinite wait");
 }
-
 void stop_from_another_thread_ends_run() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -188,7 +189,6 @@ void stop_from_another_thread_ends_run() {
     again.join();
     expect(client.ticks.load() >= 1, "the stopping pump still ticked the client");
 }
-
 void tick_again_is_bounded() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -207,7 +207,6 @@ void tick_again_is_bounded() {
            "one pump never runs more than kMaxTicksPerPump ticks");
     expect(result.next_deadline_seconds == 0.0, "an unsettled client reports a due deadline");
 }
-
 void sources_run_when_signalled() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -245,7 +244,6 @@ void sources_run_when_signalled() {
     expect(platform.add_source(make_source(4, &runs)) != kInvalidSourceId,
            "a freed slot is reusable");
 }
-
 void system_events_arrive_ordered_and_coalesced() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -357,6 +355,88 @@ void system_event_memory_pressure_level() {
            "each pressure event keeps its own level in poll order");
 }
 
+// ADR-142 landing 2: N windows plus a window-less service share one run(); one LoopClient tick
+// drains both windows and the source callback in the same platform pump.
+class CountingWindow final : public Window {
+public:
+    [[nodiscard]] WindowMetrics metrics() const override {
+        return {};
+    }
+    std::size_t poll_events(std::span<WindowEvent>) override {
+        ++*polls;
+        return 0;
+    }
+    void show() override {}
+    void hide() override {}
+    void request_redraw() override {}
+    void close() override {}
+
+    int* polls = nullptr;
+};
+
+void n_windows_and_a_service_in_one_run() {
+    tessera::runtime::ManualClock clock;
+    ManualPlatform platform(clock);
+    int window_polls = 0;
+    platform.set_window_factory([&window_polls](const WindowDesc&) -> std::unique_ptr<Window> {
+        auto window = std::make_unique<CountingWindow>();
+        window->polls = &window_polls;
+        return window;
+    });
+    std::unique_ptr<Window> first = platform.create_window(WindowDesc{});
+    std::unique_ptr<Window> second = platform.create_window(WindowDesc{});
+    expect(first != nullptr && second != nullptr, "the platform creates N windows");
+    std::atomic<int> service_runs{0};
+    EventSourceDesc service_desc;
+    service_desc.fd = 5;
+    service_desc.on_ready = &count_source_atomic;
+    service_desc.user = &service_runs;
+    const SourceId service = platform.add_source(service_desc);
+    expect(service != kInvalidSourceId, "a window-less service registers as a source");
+
+    class PollingClient final : public LoopClient {
+    public:
+        PollingClient(Window& first, Window& second, int& polls)
+            : first_(first),
+              second_(second),
+              polls_(polls) {}
+        bool tick() override {
+            ticks.fetch_add(1);
+            std::array<WindowEvent, 4> events{};
+            (void)first_.poll_events(events);
+            (void)second_.poll_events(events);
+            ++polls_;
+            return false;
+        }
+        double next_deadline_seconds() override {
+            return kInfinity;
+        }
+        std::atomic<std::size_t> ticks{0};
+
+    private:
+        Window& first_;
+        Window& second_;
+        int& polls_;
+    } client(*first, *second, window_polls);
+    platform.set_client(&client);
+
+    std::atomic<bool> finished{false};
+    std::thread loop([&] {
+        platform.run();
+        finished = true;
+    });
+    platform.signal_source(service);
+    while (service_runs.load() == 0 || client.ticks.load() == 0) {
+        std::this_thread::yield();
+    }
+    platform.stop();
+    loop.join();
+    expect(finished.load(), "the run ended after stop");
+    expect(service_runs.load() == 1, "the window-less service ran in the same run");
+    expect(window_polls >= 2 * static_cast<int>(client.ticks.load()),
+           "both windows were drained on every loop iteration of the run");
+}
+
 void services_and_topology() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -408,6 +488,7 @@ int main() {
     system_event_rules();
     system_event_memory_pressure_level();
     services_and_topology();
+    n_windows_and_a_service_in_one_run();
     if (failures != 0) {
         tessera::testing::err() << "platform_loop: " << failures << " failure(s)\n";
         return 1;

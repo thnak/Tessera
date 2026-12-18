@@ -989,7 +989,7 @@ if (WIN32)
     add_executable(window_win32_tests
         window_win32_tests.cpp)
 
-    target_link_libraries(window_win32_tests PRIVATE tessera_hal_window)
+    target_link_libraries(window_win32_tests PRIVATE tessera_hal_window tessera_hal_platform)
 
     add_test(NAME window_win32 COMMAND window_win32_tests)
 
@@ -1005,9 +1005,11 @@ if (WIN32)
     add_test(NAME window_caption_win COMMAND window_caption_win_tests)
 
     add_executable(window_win32_input_tests
-        window_win32_input_tests.cpp)
+        window_win32_input_tests.cpp
+        window_win32_translation_tests.cpp)
 
-    target_link_libraries(window_win32_input_tests PRIVATE tessera_hal_window tessera_input)
+    target_link_libraries(window_win32_input_tests PRIVATE tessera_hal_window tessera_hal_platform
+        tessera_input)
 
     # The pure pointer/touch translation decisions are tested without an HWND or a device.
     target_include_directories(window_win32_input_tests PRIVATE
@@ -1029,7 +1031,7 @@ if (WIN32)
     add_executable(window_wait_tests
         window_wait_tests.cpp)
 
-    target_link_libraries(window_wait_tests PRIVATE tessera_hal_window)
+    target_link_libraries(window_wait_tests PRIVATE tessera_hal_window tessera_hal_platform)
 
     add_test(NAME window_wait COMMAND window_wait_tests)
 endif()
@@ -1040,6 +1042,7 @@ if (TESSERA_X11_FOUND)
 
     target_link_libraries(window_x11_tests PRIVATE
         tessera_hal_window
+        tessera_hal_platform
         X11::X11)
 
     add_test(NAME window_x11 COMMAND window_x11_tests)
@@ -1050,6 +1053,7 @@ if (TESSERA_X11_FOUND)
 
     target_link_libraries(window_x11_subpixel_tests PRIVATE
         tessera_hal_window
+        tessera_hal_platform
         X11::X11)
 
     add_test(NAME window_x11_subpixel COMMAND window_x11_subpixel_tests)
@@ -1059,6 +1063,7 @@ if (TESSERA_X11_FOUND)
 
     target_link_libraries(window_x11_input_tests PRIVATE
         tessera_hal_window
+        tessera_hal_platform
         tessera_input
         X11::X11)
 
@@ -1071,6 +1076,7 @@ if (TESSERA_X11_FOUND)
 
         target_link_libraries(window_x11_real_input_tests PRIVATE
             tessera_hal_window
+            tessera_hal_platform
             tessera_input
             X11::X11
             X11::Xtst)
@@ -1087,7 +1093,8 @@ if (TESSERA_WAYLAND_FOUND)
         window_wayland_tests.cpp)
 
     target_link_libraries(window_wayland_tests PRIVATE
-        tessera_hal_window)
+        tessera_hal_window
+        tessera_hal_platform)
 
     add_test(NAME window_wayland COMMAND window_wayland_tests)
 
@@ -1114,6 +1121,7 @@ if (TESSERA_WAYLAND_FOUND)
                 ${TESSERA_WAYLAND_SERVER_LIBRARY_DIRS})
             target_link_libraries(${wl_test}_tests PRIVATE
                 tessera_hal_window
+                tessera_hal_platform
                 ${TESSERA_WAYLAND_SERVER_LIBRARIES})
 
             add_test(NAME ${wl_test} COMMAND ${wl_test}_tests)

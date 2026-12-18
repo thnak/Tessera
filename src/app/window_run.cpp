@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// The window driver's blocking run loop (issue #228): the paced loop that parks on the pacer
-// deadline, services device loss, and presents only when the scene is dirty. Split out of
-// `window.cpp` when the multi-window refactor pushed that file past its size budget.
-//
-// The loop itself is the group's (`WindowDevice::loop()`), not this window's: one tick drives every
-// window in the group, and this function is the per-window half that decides whether *this* window
-// paints. That split is what lets two windows share a device and a pacer without sharing a scene.
+// The window driver's blocking run loop (issue #228, ADR-142 landing 2). The wait and OS pump
+// belong to `hal::Platform`; `WindowHost::run` starts the shared `WindowDevice` platform loop and
+// this window's per-iteration body is `run_tick`, called by `WindowDevice::pump_windows_once` with
+// the tick the group already took. No per-window park remains.
 
 #include "tessera/app/frame_guard.hpp"
 #include "tessera/app/idle_policy.hpp"
@@ -16,31 +13,14 @@
 #include "window_view_transition.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <limits>
 
 namespace tessera::app {
 
 namespace hal = tessera::hal;
 namespace rhi = tessera::rendering::rhi;
-
-// Parks on the bounded platform wait for at most `seconds` (already clamped by the caller), or
-// indefinitely when the caller passes infinity and the backend supports it (see
-// `Window::supports_infinite_wait`): the settled park with no deadline is then one unbounded
-// platform wait, so a settled app costs zero wakes until a real event arrives. Backends without
-// a real unbounded wait keep the idle clamp, so the park degrades to waking (at most) four
-// times a second - the pre-slice behaviour - rather than stranding a wake. Returns as soon as
-// the window has an event and never sleeps past a finite deadline: the HAL wait slices at 50 ms
-// and re-checks. A zero budget still pumps the message queue without sleeping so a close queued
-// during a long idle is never missed.
-void WindowHost::Impl::idle(double seconds) {
-    if (std::isinf(seconds)) {
-        seconds = kMaxIdleWaitSeconds;
-    }
-    if (!(seconds > 0.0)) {
-        return;
-    }
-    hal::wait_until_seconds(hal::steady_now_seconds() + seconds);
-}
 
 void WindowHost::Impl::release_in_flight(double budget_seconds) {
     if (device != nullptr && device->status() == rhi::DeviceStatus::Lost) {
@@ -73,11 +53,11 @@ void WindowHost::Impl::recreate_swapchain() {
     swapchain->resize({current.physical_width, current.physical_height});
 }
 
-WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
+bool WindowHost::Impl::begin_run(std::uint32_t max_frames) {
     stats = {};
     present_times.reset();
     if (!available) {
-        return stats;
+        return false;
     }
     stats.available = true;
     stats.device_state = WindowDeviceState::Ready;
@@ -85,203 +65,30 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     const hal::WindowMetrics window_metrics = window->metrics();
     stats.backdrop = window_metrics.backdrop;
     stats.transparent = window_metrics.transparent;
-    const bool force_frames = max_frames > 0;
+    run_state.force_frames = max_frames > 0;
+    run_state.max_frames = max_frames;
     // A previous run detached the queue so a platform event could not outlive its pump, so a second
     // run() reattaches it on entry instead of leaving the window deaf forever.
     window->set_input_queue(&pump.queue());
     pacer->reset();
     // The attempt budget bounds one loop invocation: a caller that retries run() after a give-up
     // starts a fresh bounded recovery sequence (app/recovery_policy.hpp).
-    RecoveryPolicy recovery_policy;
-
-    bool closed = false;
-    // The OS's modal resize loop stops this loop for as long as an edge is being dragged; the
-    // platform calls back per size change so the content follows the frame. Removed on every exit
-    // path below (the guard), because the callback captures this.
-    window->set_live_frame_callback([this]() { live_resize_frame(); });
-    struct LiveFrameGuard {
-        hal::Window* window;
-        ~LiveFrameGuard() {
-            window->set_live_frame_callback({});
-        }
-    } live_frame_guard{window.get()};
+    run_state.recovery = RecoveryPolicy{};
+    run_state.failures = FrameFailureGuard{};
+    run_state.busy = BusyRetryBudget{};
+    run_state.service_retry_wait = 0.0;
     last_tick_seconds_ = hal::steady_now_seconds();
-    // A frame that keeps failing (a device that never recovers, a swapchain that never yields an
-    // image) stops the run instead of spinning (ADR-021). Backpressure is bounded separately: a
-    // busy in-flight slot is expected under load (see FrameResult::Busy below).
-    FrameFailureGuard failures;
-    BusyRetryBudget busy;
-    std::array<hal::WindowEvent, detail::kMaxWindowEvents> events{};
+    run_state.wait_seconds = 0.0; // the first iteration runs before any wait
+    run_state.finished = false;
+    run_state.active = true;
     // Startup is a frame cause: the scene has no dirty flags until the first layout.
     loop->mark_render_dirty();
+    return true;
+}
 
-    while (!closed) {
-        const std::size_t event_count = window->poll_events(events);
-        for (std::size_t index = 0; index < event_count; ++index) {
-            closed = handle_window_event(events[index]) || closed;
-        }
-        if (closed) {
-            break;
-        }
-        poll_gpu_allocation_failure();
-
-        pump_input();
-        if (force_frames && stats.frames < max_frames) {
-            loop->mark_render_dirty();
-        }
-
-        // A paused window (occluded, minimized or hidden by the platform) produces no frame: no
-        // acquire, submit or present and no style/layout/paint or animation tick. The loop keeps
-        // pumping events and input and parks on the same bounded platform wait, so a close, a
-        // resize/metrics change or a restore wakes it. The pause wins over the forced-frame path:
-        // run(max_frames) waits for the window to become visible again or to close.
-        if (paused()) {
-            ++stats.paused_iterations;
-            // Drop the paused wall time so the first frame after resume gets a normal dt instead
-            // of the whole pause duration.
-            last_tick_seconds_ = hal::steady_now_seconds();
-            if (view_transition != nullptr && view_transition->due()) {
-                view_transition->tick(view_transition->clock_or_last(), /*visible=*/false);
-            }
-            // A paused window does not tick the caret, so its flip must not join the park: a
-            // pending flip whose deadline already passed would ask for no park and spin.
-            idle(idle_wait_settled_seconds(pacer->ready(last_tick_seconds_),
-                                           loop->next_timer_wait_seconds(), runtime::kNoDeadline,
-                                           group->activity_registry().has_active()));
-            continue;
-        }
-
-        // After the pause guard and before the frame decision: a paused window never ticks the
-        // caret (pause wins over the blink), and a flip requests exactly one frame for this
-        // iteration.
-        tick_caret();
-        tick_text_scale();
-
-        const runtime::RuntimeTick tick = loop->tick();
-        if (tick.device_blocked || tick.device_failed) {
-            // No presents while the device is lost: release once, let the runtime's bounded attempt
-            // run, and park on the platform wait between attempts (never a spin).
-            if (!service_device_loss(tick, recovery_policy, failures)) {
-                break;
-            }
-            continue;
-        }
-        if (tick.device_recovered) {
-            if (!service_recovery(recovery_policy, failures)) {
-                break;
-            }
-            continue;
-        }
-        if (!tick.should_render) {
-            // Settled scene: do not begin a host frame at all, so no style, layout or paint work
-            // runs. Park until the next scheduled present or a wake source. Accessibility still
-            // gets its turn: the controller only builds when dirty, so a settled window does no
-            // snapshot work here either, while an accessibility-only change (a focus/resize mark)
-            // cannot be stranded behind a frame that never happens.
-            tick_accessibility();
-            // Deferred branch builds (`mount="idle"`): one unit per turn, then back to the top of
-            // the loop so input that arrived meanwhile is handled before the next unit.
-            if (scheduler != nullptr && scheduler->run_idle()) {
-                continue;
-            }
-            ++stats.idle_waits;
-            trim_idle_offscreen(hal::steady_now_seconds());
-            trim_idle_heap(hal::steady_now_seconds());
-            // An in-flight scale step keeps the loop ticking (see `tick_text_scale`): join it as
-            // a zero wait so the poll above keeps draining the worker's completion instead of
-            // parking through the landing. The caret flip joins as its real deadline; with
-            // nothing due this reduces to the timer/pacer budget.
-            const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
-            const double caret_wait = caret_wait_seconds();
-            const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
-            idle(idle_wait_settled_seconds(pacer->ready(hal::steady_now_seconds()),
-                                           loop->next_timer_wait_seconds(), prompt_wait,
-                                           group->activity_registry().has_active()));
-            continue;
-        }
-
-        // A frame the runtime wants still respects the present-rate cap: idle to the pacer deadline
-        // instead of rendering early and sleeping a fixed amount afterwards.
-        const double now = hal::steady_now_seconds();
-        const runtime::PaceDecision pace = pacer->ready(now);
-        if (!pace.render_now) {
-            ++stats.idle_waits;
-            idle(pacer_wait_seconds(pace));
-            continue;
-        }
-
-        const double dt = now - last_tick_seconds_;
-        last_tick_seconds_ = now;
-        heap_trim_policy.note_busy(now);
-        if (view_transition != nullptr && view_transition->due()) {
-            view_transition->tick(view_transition->now_seconds(dt), !paused());
-        }
-        const HostFrame frame = host->begin_frame(dt, tick.alpha);
-        apply_initial_auto_focus();
-        tick_accessibility(&frame.tick);
-        const bool has_damage = !frame.render.redraw_plan.scissors.empty();
-        if (!should_present(frame.frame_due, has_damage, force_frames)) {
-            // A wake that changed nothing: clear the dirt the tick collected so it cannot stay
-            // latched into a phantom render request, then idle without painting. The forced CI path
-            // is the only caller allowed to paint an unchanged scene.
-            host->end_frame();
-            loop->clear_render_dirty();
-            if (view_transition != nullptr && view_transition->needs_frames()) {
-                loop->mark_render_dirty();
-            }
-            ++stats.idle_waits;
-            const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
-            const double caret_wait = caret_wait_seconds();
-            const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
-            idle(idle_wait_settled_seconds(pacer->ready(hal::steady_now_seconds()),
-                                           loop->next_timer_wait_seconds(), prompt_wait,
-                                           group->activity_registry().has_active()));
-            continue;
-        }
-
-        overlay_scissors = frame.render.redraw_plan.scissors.size();
-        const FrameResult outcome = render_and_present(frame.render.full_redraw);
-        poll_gpu_allocation_failure();
-        if (outcome != FrameResult::Presented) {
-            ++stats.idle_waits;
-            if (charge_frame_attempt(outcome, failures, busy) == FrameRetry::Stop) {
-                break;
-            }
-            // Retry on the bounded backoff: a busy slot frees on any GPU completion, a skipped one
-            // on the next acquire.
-            idle(kFrameRetryWaitSeconds);
-            continue;
-        }
-        failures.succeeded();
-        busy.succeeded();
-        pacer->present(hal::steady_now_seconds());
-        present_times.on_present(hal::steady_now_seconds());
-        // Adaptive quality (docs/design/performance.md section 6): the one frame observation, fed
-        // from the GPU interval of the most recent completed submission when the device's
-        // timestamp probe reported it usable, else from this frame's CPU cost through present. A
-        // skipped attempt returned above and is not an observation.
-        (void)observe_frame_time((hal::steady_now_seconds() - now) * 1000.0);
-        apply_present_cap(hal::steady_now_seconds());
-        host->end_frame();
-        loop->clear_render_dirty();
-        if (view_transition != nullptr && view_transition->needs_frames()) {
-            loop->mark_render_dirty();
-        }
-        settle_stale_present();
-        if (force_frames && stats.frames >= max_frames) {
-            break;
-        }
-        // Park until the next present is due (a zero budget only pumps the event queue when the
-        // pacer is uncapped, so a continuous loop never spins on a timer). This park is
-        // deliberately NOT activity-shortened: it is the present cadence of a frame that just
-        // presented, bounded by the pacer deadline the held work itself is pacing against. The
-        // activity guard shortens the *idle* parks above (settled scene, paused window, no-damage
-        // wake), where a suspend would strand held work with nothing pending; after a present the
-        // loop re-checks at the next deadline anyway, at most one frame interval away
-        // (idle_policy.hpp).
-        idle(pacer_wait_seconds(pacer->ready(hal::steady_now_seconds())));
-    }
-
+void WindowHost::Impl::end_run() {
+    run_state.active = false;
+    run_state.finished = false;
     window->set_input_queue(nullptr);
     release_in_flight(detail::kDrainBudgetSeconds);
     // Sampled after the drain, once per run: two syscalls, never on the frame path. Before the
@@ -308,7 +115,176 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             stats.gpu_memory.heap_device_local[i] = gpu.heaps.heaps[i].device_local;
         }
     }
+}
+
+WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
+    if (!begin_run(max_frames)) {
+        return stats;
+    }
+    // The OS's modal resize loop stops the main loop while an edge is dragged; the platform calls
+    // back per size change so the content follows the frame. Cleared on every exit path below.
+    window->set_live_frame_callback([this]() { live_resize_frame(); });
+    if (group != nullptr) {
+        (void)group->run_host(*owner, max_frames);
+    }
+    window->set_live_frame_callback({});
+    end_run();
     return stats;
+}
+
+void WindowHost::Impl::prepare_run_tick() {
+    if (run_state.active && !run_state.finished && run_state.force_frames &&
+        stats.frames < run_state.max_frames) {
+        loop->mark_render_dirty();
+    }
+}
+
+// One iteration of a running window. Every path returns after deciding `run_state.wait_seconds`:
+// the platform loop waits that budget (or wakes on an OS event) before calling the next iteration,
+// so this body never sleeps. Presented frames advance the group pacer once in `pump_windows_once`.
+bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_pacer) {
+    if (!run_state.active || run_state.finished) {
+        return false;
+    }
+    run_state.wait_seconds = runtime::kNoDeadline;
+    std::array<hal::WindowEvent, detail::kMaxWindowEvents> events{};
+    const std::size_t event_count = window->poll_events(events);
+    bool closed = false;
+    for (std::size_t index = 0; index < event_count; ++index) {
+        closed = handle_window_event(events[index]) || closed;
+    }
+    if (closed) {
+        run_state.finished = true;
+        run_state.wait_seconds = 0.0;
+        return false;
+    }
+    poll_gpu_allocation_failure();
+
+    pump_input();
+    if (run_state.force_frames && stats.frames < run_state.max_frames) {
+        loop->mark_render_dirty();
+    }
+
+    // A paused window (occluded, minimized or hidden by the platform) produces no frame.
+    if (paused()) {
+        ++stats.paused_iterations;
+        last_tick_seconds_ = hal::steady_now_seconds();
+        if (view_transition != nullptr && view_transition->due()) {
+            view_transition->tick(view_transition->clock_or_last(), /*visible=*/false);
+        }
+        run_state.wait_seconds = idle_wait_settled_seconds(
+            pacer->ready(last_tick_seconds_), loop->next_timer_wait_seconds(), runtime::kNoDeadline,
+            group->activity_registry().has_active());
+        return false;
+    }
+
+    tick_caret();
+    tick_text_scale();
+
+    if (tick.device_blocked || tick.device_failed) {
+        if (!service_device_loss(tick, run_state.recovery, run_state.failures)) {
+            run_state.finished = true;
+            run_state.wait_seconds = 0.0;
+            return false;
+        }
+        run_state.wait_seconds = run_state.service_retry_wait;
+        return false;
+    }
+    if (tick.device_recovered) {
+        if (!service_recovery(run_state.recovery, run_state.failures)) {
+            run_state.finished = true;
+            run_state.wait_seconds = 0.0;
+            return false;
+        }
+        run_state.wait_seconds = 0.0;
+        return false;
+    }
+    if (!tick.should_render) {
+        tick_accessibility();
+        if (scheduler != nullptr && scheduler->run_idle()) {
+            run_state.wait_seconds = 0.0;
+            return false;
+        }
+        ++stats.idle_waits;
+        trim_idle_offscreen(hal::steady_now_seconds());
+        trim_idle_heap(hal::steady_now_seconds());
+        const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
+        const double caret_wait = caret_wait_seconds();
+        const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+        run_state.wait_seconds = idle_wait_settled_seconds(
+            pacer->ready(hal::steady_now_seconds()), loop->next_timer_wait_seconds(), prompt_wait,
+            group->activity_registry().has_active());
+        return false;
+    }
+
+    const double now = hal::steady_now_seconds();
+    const runtime::PaceDecision pace = pacer->ready(now);
+    if (!pace.render_now) {
+        ++stats.idle_waits;
+        run_state.wait_seconds = pacer_wait_seconds(pace);
+        return false;
+    }
+
+    const double dt = now - last_tick_seconds_;
+    last_tick_seconds_ = now;
+    heap_trim_policy.note_busy(now);
+    if (view_transition != nullptr && view_transition->due()) {
+        view_transition->tick(view_transition->now_seconds(dt), !paused());
+    }
+    const HostFrame frame = host->begin_frame(dt, tick.alpha);
+    apply_initial_auto_focus();
+    tick_accessibility(&frame.tick);
+    const bool has_damage = !frame.render.redraw_plan.scissors.empty();
+    if (!should_present(frame.frame_due, has_damage, run_state.force_frames)) {
+        host->end_frame();
+        loop->clear_render_dirty();
+        if (view_transition != nullptr && view_transition->needs_frames()) {
+            loop->mark_render_dirty();
+        }
+        ++stats.idle_waits;
+        const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
+        const double caret_wait = caret_wait_seconds();
+        const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+        run_state.wait_seconds = idle_wait_settled_seconds(
+            pacer->ready(hal::steady_now_seconds()), loop->next_timer_wait_seconds(), prompt_wait,
+            group->activity_registry().has_active());
+        return false;
+    }
+
+    overlay_scissors = frame.render.redraw_plan.scissors.size();
+    const FrameResult outcome = render_and_present(frame.render.full_redraw);
+    poll_gpu_allocation_failure();
+    if (outcome != FrameResult::Presented) {
+        ++stats.idle_waits;
+        if (charge_frame_attempt(outcome, run_state.failures, run_state.busy) == FrameRetry::Stop) {
+            run_state.finished = true;
+            run_state.wait_seconds = 0.0;
+            return false;
+        }
+        run_state.wait_seconds = kFrameRetryWaitSeconds;
+        return false;
+    }
+    run_state.failures.succeeded();
+    run_state.busy.succeeded();
+    if (advance_pacer) {
+        pacer->present(hal::steady_now_seconds());
+    }
+    present_times.on_present(hal::steady_now_seconds());
+    (void)observe_frame_time((hal::steady_now_seconds() - now) * 1000.0);
+    apply_present_cap(hal::steady_now_seconds());
+    host->end_frame();
+    loop->clear_render_dirty();
+    if (view_transition != nullptr && view_transition->needs_frames()) {
+        loop->mark_render_dirty();
+    }
+    settle_stale_present();
+    if (run_state.force_frames && stats.frames >= run_state.max_frames) {
+        run_state.finished = true;
+        run_state.wait_seconds = 0.0;
+        return true;
+    }
+    run_state.wait_seconds = pacer_wait_seconds(pacer->ready(hal::steady_now_seconds()));
+    return true;
 }
 
 void WindowHost::set_live_resize_frames(bool enabled) {
@@ -324,8 +300,6 @@ void WindowHost::set_live_resize_frames(bool enabled) {
 }
 
 void WindowHost::Impl::live_resize_frame() {
-    // Called from inside the platform's window procedure, so nothing may escape it. A failed live
-    // frame is dropped and re-requested; the main loop retries once the drag ends.
     try {
         live_resize_frame_body();
     } catch (...) {
@@ -337,15 +311,9 @@ void WindowHost::Impl::live_resize_frame_body() {
     if (!available) {
         return;
     }
-    // Events first: a window dragged down to a zero area is paused, and the Resize that makes it
-    // non-empty again is one of these events. Checking the pause before draining them left the
-    // pause latched for the rest of the drag (no frame, black client area, until the button came
-    // up).
     std::array<hal::WindowEvent, detail::kMaxWindowEvents> events{};
     const std::size_t event_count = window->poll_events(events);
     for (std::size_t index = 0; index < event_count; ++index) {
-        // A Close during a drag is left to the main loop: it re-reads the pending flag when the
-        // modal loop returns, and tearing the window down from inside its own message is not safe.
         if (events[index].type == hal::WindowEventType::Close) {
             continue;
         }
@@ -355,9 +323,6 @@ void WindowHost::Impl::live_resize_frame_body() {
         return;
     }
     pump_input();
-    // A size change, or a previous live frame that never reached the screen, forces a frame. The
-    // platform also calls this from a ~16 ms timer while the pointer holds still; then only a real
-    // frame cause (animation, caret) renders, so a held static window still presents nothing.
     if (event_count > 0 || live_retry_) {
         loop->mark_render_dirty();
     }
@@ -369,19 +334,12 @@ void WindowHost::Impl::live_resize_frame_body() {
         return;
     }
     const double now = hal::steady_now_seconds();
-    // A frame at a size the swapchain does not cover recreates it; a fast drag asks for that on
-    // every size message, which floods the compositor with retired swapchains (see
-    // LiveRecreateBudget). Oversized images cover the whole drag, so it never gets here for them;
-    // otherwise drop the frame and let the timer retry it.
     const hal::WindowMetrics size_now = window->metrics();
     const rhi::Extent2D have = swapchain != nullptr ? swapchain->extent() : rhi::Extent2D{};
     const bool extent_matches =
         swapchain != nullptr && swapchain->supports_oversized_present()
             ? size_now.physical_width <= have.width && size_now.physical_height <= have.height
             : have.width == size_now.physical_width && have.height == size_now.physical_height;
-    // The budget exists because each Vulkan resize retires a swapchain that DWM frees lazily. D3D12
-    // resizes the one swapchain in place (ResizeBuffers), so nothing piles up and nothing
-    // throttles.
     const bool resizes_in_place = device != nullptr && device->backend() == rhi::Backend::D3D12;
     if (!extent_matches && !resizes_in_place && !live_budget_.take(now)) {
         live_retry_ = true;
@@ -397,8 +355,6 @@ void WindowHost::Impl::live_resize_frame_body() {
     const FrameResult live_outcome = render_and_present(true);
     poll_gpu_allocation_failure();
     if (live_outcome != FrameResult::Presented) {
-        // Busy or skipped: the platform timer retries at the next tick instead of waiting for a
-        // size message that may never come while the pointer holds still.
         live_retry_ = true;
         return;
     }

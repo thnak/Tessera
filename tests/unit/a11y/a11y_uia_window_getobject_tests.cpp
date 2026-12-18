@@ -12,6 +12,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 
@@ -61,7 +62,8 @@ int main() {
     desc.height = 120;
     desc.visible = false;
 
-    auto window = tessera::hal::create_window(desc);
+    auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
+    auto window = platform != nullptr ? platform->create_window(desc) : nullptr;
     if (!expect(window != nullptr, "create_window returns a window")) {
         return 1;
     }

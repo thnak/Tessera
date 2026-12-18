@@ -40,6 +40,8 @@ public:
 
     explicit ManualPlatform(runtime::ManualClock& clock,
                             PlatformDesc desc = PlatformDesc{LoopMode::Owned, true});
+    // Owns a steady-rate manual clock; the factory's headless form uses this.
+    explicit ManualPlatform(PlatformDesc desc);
     ~ManualPlatform() override;
 
     // The default factory creates nothing (a headless platform has no OS windows) and returns
@@ -94,7 +96,8 @@ private:
     void park(double wait_seconds);
     std::size_t run_ready_sources() noexcept;
 
-    runtime::ManualClock& clock_;
+    std::unique_ptr<runtime::ManualClock> owned_clock_;
+    runtime::ManualClock* clock_;
     PlatformDesc desc_;
     LoopClient* client_ = nullptr;
     std::unique_ptr<WakeSource> wake_;

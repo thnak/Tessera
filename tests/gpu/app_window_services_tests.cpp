@@ -41,6 +41,8 @@ int main() {
     const tessera::appfw::ServiceContext& services = group.services();
     expect(services.find<tessera::appfw::TimerHost>() == &group.timer_host(),
            "the group provides its TimerHost");
+    expect(group.timer_host().platform() == group.platform(),
+           "the TimerHost service is bound to the group's platform");
     expect(group.timer_host().epoch_offset_ms() != 0.0, "anchored to the Unix epoch at startup");
 
     // A child scope (the app's own services) resolves it through its parent.

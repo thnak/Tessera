@@ -16,7 +16,9 @@
 #include "tessera/hal/os_event.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
+#include "win32_connection.hpp"
 #include "win32_input.hpp"
+#include "win32_window.hpp"
 #include "window_accessibility_win.hpp"
 #include "window_backdrop.hpp"
 #include "window_caption_win.hpp"
@@ -46,11 +48,10 @@ namespace {
 
 using detail::EventQueue;
 
-constexpr wchar_t kWindowClassName[] = L"Tessera.Hal.Window";
-
-class Win32Window final : public Window {
+class Win32Window final : public Window, public detail::Win32Peer {
 public:
-    Win32Window() = default;
+    explicit Win32Window(detail::Win32Connection& connection)
+        : connection_(&connection) {}
 
     ~Win32Window() override;
 
@@ -76,6 +77,17 @@ public:
         return {hwnd_};
     }
     std::size_t poll_events(std::span<WindowEvent> events) override;
+    LRESULT win32_handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) override {
+        return handle_message(window, message, wparam, lparam);
+    }
+    [[nodiscard]] bool win32_has_pending_events() const override {
+        // The wait predicate: normalized events, an undelivered close and translated input all
+        // end the platform wait instead of sleeping.
+        return events_.count() > 0 || (close_requested_ && !close_delivered_) || input_.pending();
+    }
+    void win32_request_close() override {
+        request_close();
+    }
     void show() override;
     void hide() override;
     void request_redraw() override;
@@ -110,16 +122,14 @@ public:
     }
 
 private:
-    static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
     LRESULT handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
     void enqueue(WindowEventType type, EventReason reason = EventReason::Unspecified);
     void request_close();
     void run_live_frame();
-    void pump_messages();
 
+    detail::Win32Connection* connection_ = nullptr;
+    bool peer_registered_ = false;
     HWND hwnd_ = nullptr;
-    detail::Win32Parker parker_;
-    WakeSource* wake_ = nullptr; // issue #842; null keeps the timer + message wait
     DWORD owner_thread_ = GetCurrentThreadId();
     EventQueue events_;
     Win32InputTranslator input_;
@@ -156,46 +166,10 @@ private:
     bool close_delivered_ = false;
 };
 
-LRESULT CALLBACK Win32Window::window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
-    Win32Window* instance = nullptr;
-    if (message == WM_NCCREATE) {
-        const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lparam);
-        instance = static_cast<Win32Window*>(create->lpCreateParams);
-        if (instance != nullptr) {
-            instance->hwnd_ = window;
-            SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(instance));
-        }
-    } else {
-        instance = reinterpret_cast<Win32Window*>(GetWindowLongPtrW(window, GWLP_USERDATA));
-    }
-
-    if (instance == nullptr) {
-        return DefWindowProcW(window, message, wparam, lparam);
-    }
-    return detail::win32_guarded_message(window, message, wparam, lparam, [&] {
-        return instance->handle_message(window, message, wparam, lparam);
-    });
-}
-
 bool Win32Window::create(const WindowDesc& desc) {
     if (desc.width == 0 || desc.height == 0) {
         return false;
     }
-    // The process must be per-monitor DPI aware before the first window exists; a host may have
-    // already selected awareness, so a failure here is not fatal.
-    (void)SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-
-    WNDCLASSEXW window_class{};
-    window_class.cbSize = static_cast<UINT>(sizeof(window_class));
-    window_class.style = CS_DBLCLKS;
-    window_class.lpfnWndProc = &Win32Window::window_proc;
-    window_class.hInstance = GetModuleHandleW(nullptr);
-    window_class.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); // IDC_ARROW
-    window_class.lpszClassName = kWindowClassName;
-    if (RegisterClassExW(&window_class) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
-        return false;
-    }
-
     const UINT dpi = GetDpiForSystem();
     const DWORD style = WS_OVERLAPPEDWINDOW;
     const DWORD ex_style = 0;
@@ -206,13 +180,17 @@ bool Win32Window::create(const WindowDesc& desc) {
     const std::wstring title = detail::win32_widen(desc.title);
     // Before the window exists, so WM_NCCALCSIZE already answers "no frame" for the first message.
     caption_.requested = desc.custom_title_bar;
-    hwnd_ = CreateWindowExW(ex_style, kWindowClassName, title.empty() ? L"Tessera" : title.c_str(),
-                            style, CW_USEDEFAULT, CW_USEDEFAULT,
-                            static_cast<int>(rect.right - rect.left),
+    hwnd_ = CreateWindowExW(ex_style, detail::kWin32WindowClassName,
+                            title.empty() ? L"Tessera" : title.c_str(), style, CW_USEDEFAULT,
+                            CW_USEDEFAULT, static_cast<int>(rect.right - rect.left),
                             static_cast<int>(rect.bottom - rect.top), nullptr, nullptr,
-                            GetModuleHandleW(nullptr), this);
+                            GetModuleHandleW(nullptr), static_cast<detail::Win32Peer*>(this));
     if (hwnd_ == nullptr) {
         return false;
+    }
+    if (connection_ != nullptr) {
+        connection_->add_peer(this);
+        peer_registered_ = true;
     }
 
     // The initial monitor may not match the system DPI used above; normalize the client area so
@@ -244,6 +222,10 @@ Win32Window::~Win32Window() {
     // The display notification belongs to the window: unregister before it is destroyed.
     detail::unregister_win32_display_notifications(display_notifications_);
     display_notifications_ = nullptr;
+    if (peer_registered_ && connection_ != nullptr) {
+        connection_->remove_peer(this);
+        peer_registered_ = false;
+    }
     if (hwnd_ == nullptr) {
         return;
     }
@@ -310,24 +292,12 @@ void Win32Window::request_close() {
     enqueue(WindowEventType::Close);
 }
 
-void Win32Window::pump_messages() {
-    MSG message{};
-    while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE) != FALSE) {
-        if (message.message == WM_QUIT) {
-            // Thread shutdown has no HWND; surface it as the normalized shutdown event.
-            request_close();
-            continue;
-        }
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
-    }
-}
-
-
 std::size_t Win32Window::poll_events(std::span<WindowEvent> events) {
-    // Pump first, like X11: a poll-only caller (pump_once) otherwise goes "Not responding".
-    if (GetCurrentThreadId() == owner_thread_) {
-        pump_messages();
+    // Pump first, like X11: a poll-only caller (pump_once) otherwise goes "Not responding". The
+    // platform owns the message pump; a window outside a platform (a null connection) still
+    // answers its own queue.
+    if (GetCurrentThreadId() == owner_thread_ && connection_ != nullptr) {
+        connection_->pump_events();
     }
     const std::size_t copied = events_.copy_to(events);
     for (std::size_t i = 0; i < copied; ++i) {
@@ -337,7 +307,6 @@ std::size_t Win32Window::poll_events(std::span<WindowEvent> events) {
     }
     return copied;
 }
-
 
 void Win32Window::show() {
     if (hwnd_ != nullptr) {
@@ -397,6 +366,11 @@ void Win32Window::set_cursor(CursorShape shape) {
 }
 
 LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    // CreateWindowExW delivers WM_NCCREATE before it returns the handle; record it so handlers
+    // during creation observe the same `hwnd_` the old per-window procedure did.
+    if (message == WM_NCCREATE) {
+        hwnd_ = window;
+    }
     LRESULT input_result = 0;
     if (!initializing_ && input_.handle(window, message, wparam, lparam, input_result)) {
         return input_result;
@@ -538,13 +512,16 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
 
 } // namespace
 
+namespace detail {
 
-std::unique_ptr<Window> create_window(const WindowDesc& desc) {
-    auto window = std::make_unique<Win32Window>();
+std::unique_ptr<Window> create_win32_window(Win32Connection& connection, const WindowDesc& desc) {
+    auto window = std::make_unique<Win32Window>(connection);
     if (!window->create(desc)) {
         return nullptr;
     }
     return window;
 }
+
+} // namespace detail
 
 } // namespace tessera::hal

@@ -83,6 +83,9 @@ void WindowHost::pump_live_frame() {
 }
 
 bool WindowHost::pump_once(const runtime::RuntimeTick& tick, bool advance_pacer) {
+    if (impl_->run_state.active) {
+        return impl_->run_tick(tick, advance_pacer);
+    }
     return impl_->pump_once(tick, advance_pacer);
 }
 

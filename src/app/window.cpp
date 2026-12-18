@@ -4,6 +4,7 @@
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/app/system_motion.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
@@ -100,7 +101,8 @@ WindowHost::Impl::Impl(
     desc.surface = options.surface;
     desc.dpi_scale = options.dpi_scale;
     configure_chrome_desc(desc);
-    window = hal::create_window(desc);
+    hal::Platform* const platform = group->platform();
+    window = platform != nullptr ? platform->create_window(desc) : nullptr;
     if (window == nullptr) {
         return;
     }
