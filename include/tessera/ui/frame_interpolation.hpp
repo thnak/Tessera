@@ -7,6 +7,7 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
 #include <array>
@@ -157,7 +158,8 @@ private:
 // them). Layout-feeding and text properties are never captured: a `width` or `font-size` animation
 // stays discrete per tick (its owner resolves it through style/layout, not through this sample).
 void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
-                          const std::vector<style::Declaration>& declarations);
+                          const std::vector<style::Declaration>& declarations,
+                          const style::TransformValue* sampled_transform = nullptr);
 
 // Blends two consecutive tick samples for a render that is `alpha` of the way from `previous` to
 // `current` (alpha is expected in [0, 1]; anything else is clamped). The result has exactly the

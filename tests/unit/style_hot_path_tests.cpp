@@ -150,7 +150,7 @@ int main() {
         }
         if (!expect(same, "a child holds the parent's inherited values and the initial rest") ||
             !expect(inherited_seen > 10, "the effective walk covered the inherited defaults") ||
-            !expect(child.find("color") != nullptr && *child.find("color") == "red" &&
+            !expect(child.find("color") != nullptr && *child.find("color") == "rgb(255, 0, 0)" &&
                         child.find("font-size") != nullptr && *child.find("font-size") == "20px" &&
                         child.find("--accent") != nullptr && *child.find("--accent") == "teal",
                     "declared inherited values reach the child") ||

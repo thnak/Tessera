@@ -418,5 +418,34 @@ slimmer retained layout node attack, not this ADR.
   `name()` is the static canonical property name; removal matches by name either way. The app host
   root `width`/`height` now write typed pixels with no host-owned text buffers. Tests:
   `typed_inline_style`, `app_host_chrome`, `node_views`, `layout_gate`, `app_host`.
-  Remaining: 7e (make `ComputedStyle` text entries a derived view and move the text readers), and 7f
-  (remove the last text parses on scene/frame/layout paths).
+  7e (done, 2026-12-18): `ComputedStyle` text entries are a derived view, not storage. `Storage`
+  holds only the raw delta (open-ended or unsettled values) and the typed delta; the merged text
+  view is cached lazily in `DerivedSlot::TextDelta` and invalidated by every write. `find`/
+  `find_normalized`/`properties()` read raw first, then derive text from typed values and their
+  tables, then the registry initial; `set(name, text)` writes registered values as self-contained
+  inline typed values. A typed keyword/colour/aggregate inherited from a style computed by another
+  sheet is rebased onto the child's tables or the inline tables (`rebase_typed_value`) for
+  implicit, explicit `inherit` and invalid-`var()` inheritance, so no payload index crosses table
+  spaces. New readers `raw_delta`, `find_typed`, `effective_typed`, `aggregate`, `aggregate_text`,
+  `keyword_or_raw`, `value_text` and `attach_typed_tables` replace the frame-path text readers
+  across paint, layout, text, animation/transition, accessibility, scene transform/scroll and frame
+  interpolation; the migration deleted the stored-text readers they replaced. Tests: `style_delta`,
+  `cascade`, `computed_value`, `style_hot_path`, `style_custom_block`, `style_matched_memo`,
+  `style_property_typed`, `style_var`, `style_deferred_shorthand`, `typed_style_consumers`,
+  `property_effects`, `scene_style_attach`/`metadata`/`memo`, the animation/transition/frame
+  pipeline suites and the CPU/null goldens.
+  7f (done, 2026-12-18): the remaining style text parses leave the scene/frame/layout paths.
+  Layout resolves typed lengths in every unit (relative, viewport and container units included);
+  `border-spacing` and `scrollbar-color` have typed aggregates; keyframe and paint-sample
+  transforms interpolate typed `TransformValue`s normalized once at animation start; frame
+  interpolation reads typed opacity, colours and transforms instead of `parse_color`; window
+  chrome colour literals enter the typed model once through the inline parser. The replaced text
+  parsers in `layout_length`/`layout_measure`/`table_model`/`layout_tokens`, frame interpolation,
+  paint properties, animation runtime/keyframes and window chrome model are deleted. The parse
+  counter reads 0 across all `ParseKind`s over the `frame_alloc_probe` steady rows (idle, paint,
+  scroll, animation), `alloc_per_frame_tests`, and layout/paint/text consumers of typed hand-built
+  styles (`typed_style_consumers`); memory probes are unchanged (279 bytes/node, zero growth).
+  Tests updated: `parse_counters`, `typed_inline_style`, `typed_style_consumers`,
+  `typed_aggregate`, `computed_value`, `stylesheet_blob`. Remaining for #1871: raw/untyped
+  fallback interpolators in paint and animation (open grammars, relative-unit/`calc()` holes) still
+  parse their own text; typed steady frames never reach them.

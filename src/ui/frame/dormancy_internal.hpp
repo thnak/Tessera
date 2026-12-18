@@ -19,7 +19,7 @@ namespace tessera::ui::frame::detail {
 enum class Mode : std::uint8_t { Visible, Auto, Hidden };
 
 inline Mode mode_of(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.find(style::PropertyId::ContentVisibility);
+    const style::StyleValue value = style.keyword_or_raw(style::PropertyId::ContentVisibility);
     if (!value) {
         return Mode::Visible;
     }
@@ -49,14 +49,14 @@ inline float px_length(std::string_view text) {
 }
 
 inline float intrinsic_height(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.find(style::PropertyId::ContainIntrinsicSize);
-    return !value || *value == "none" ? 0.0f : px_length(*value);
+    const std::string value = style.value_text(style::PropertyId::ContainIntrinsicSize);
+    return value.empty() || value == "none" ? 0.0f : px_length(value);
 }
 
 // The row's own fixed `height`, when it declares one in px.
 inline float fixed_height(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.find(style::PropertyId::Height);
-    return value ? px_length(*value) : 0.0f;
+    const std::string value = style.value_text(style::PropertyId::Height);
+    return value.empty() ? 0.0f : px_length(value);
 }
 
 // The estimate of virtualization-v1 for a row nothing is known about.

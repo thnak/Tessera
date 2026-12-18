@@ -59,7 +59,7 @@ int main() {
     apply_animation_result(style, result, 7);
     if (!expect(has(style, "opacity", "0.75"), "later sample wins") ||
         !expect(has(style, "width", "200px"), "multiple properties merge") ||
-        !expect(has(style, "color", "red"), "unanimated property preserved") ||
+        !expect(has(style, "color", "rgb(255, 0, 0)"), "unanimated property preserved") ||
         !expect(!style.contains(""), "empty property skipped")) {
         return 1;
     }
@@ -93,7 +93,7 @@ int main() {
     apply_animation_sample(
         direct, sample(1, {declaration("opacity", "0.5"), declaration("width", "20px")}));
     if (!expect(has(direct, "height", "10px") && has(direct, "opacity", "0.5") &&
-                    has(direct, "width", "20px") && has(direct, "color", "blue"),
+                    has(direct, "width", "20px") && has(direct, "color", "rgb(0, 0, 255)"),
                 "direct declarations")) {
         return 5;
     }

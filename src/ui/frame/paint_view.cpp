@@ -1,31 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/frame_interpolation.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
-#include <charconv>
 #include <string>
 
 namespace tessera::ui::frame {
-namespace {
-
-// 9 significant digits round-trip a float, so a value that was parsed from a declaration reaches
-// the paint pass (which re-parses it) without a visible step. to_chars is locale-independent and
-// deterministic, unlike printf, so a process locale change cannot turn a decimal point into a comma
-// (which the CSS number parser would reject) between frames.
-std::string format_scalar(float value) {
-    char buffer[32] = {};
-    const std::to_chars_result result = std::to_chars(buffer, buffer + sizeof(buffer), value);
-    if (result.ec != std::errc{}) {
-        return "0";
-    }
-    return std::string(buffer, result.ptr);
-}
-
-constexpr const char* kBorderColorProperties[4] = {"border-top-color", "border-right-color",
-                                                   "border-bottom-color", "border-left-color"};
-
-} // namespace
-
 std::optional<rendering::rhi::Mat3> InterpolationPaintView::local_transform(NodeId node) const {
     if (view_ == nullptr) {
         return std::nullopt;
@@ -47,18 +27,22 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
     }
     const PaintSample& sample = found->second;
     if (sample.opacity) {
-        style.set("opacity", format_scalar(*sample.opacity));
+        style.set_typed(style::PropertyId::Opacity, style::ComputedValue::number(*sample.opacity));
     }
     if (sample.color) {
-        style.set("color", style::format_color(*sample.color));
+        style.set_typed(style::PropertyId::Color, style::inline_color_value(*sample.color));
     }
     if (sample.background_color) {
-        style.set("background-color", style::format_color(*sample.background_color));
+        style.set_typed(style::PropertyId::BackgroundColor,
+                        style::inline_color_value(*sample.background_color));
     }
+    static constexpr style::PropertyId kBorderColorIds[4] = {
+        style::PropertyId::BorderTopColor, style::PropertyId::BorderRightColor,
+        style::PropertyId::BorderBottomColor, style::PropertyId::BorderLeftColor};
     for (std::size_t index = 0; index < sample.border_colors.size(); ++index) {
         if (sample.border_colors[index]) {
-            style.set(kBorderColorProperties[index],
-                      style::format_color(*sample.border_colors[index]));
+            style.set_typed(kBorderColorIds[index],
+                            style::inline_color_value(*sample.border_colors[index]));
         }
     }
     if (sample.box_shadow) {

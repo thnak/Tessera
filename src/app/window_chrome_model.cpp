@@ -5,7 +5,7 @@
 // `window.titleBar` (section 9) and the caption geometry of the framework title bar (section 8.1).
 
 #include "tessera/app/window_chrome.hpp"
-#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -132,12 +132,17 @@ std::optional<hal::ChromeColor> parse_chrome_color(std::string_view text) {
     if (value.find("var(") != std::string::npos || value.find("calc(") != std::string::npos) {
         return std::nullopt;
     }
-    const ui::style::ColorParseResult parsed = ui::style::parse_color(value);
-    if (!parsed.ok || parsed.color.a < 0.999F) {
+    // Text input crosses into the typed model at this boundary once (ADR-085 slice 7f): the
+    // inline colour parser validates and stores the value, then the opaque bytes are read back.
+    const auto typed = ui::style::parse_inline_typed_value(ui::style::PropertyId::Color, value);
+    if (!typed || typed->tag != ui::style::ValueTag::InlineColor) {
         return std::nullopt;
     }
-    return hal::ChromeColor{to_byte(parsed.color.r), to_byte(parsed.color.g),
-                            to_byte(parsed.color.b)};
+    const ui::style::ColorRgba parsed = ui::style::inline_typed_tables().colors.at(typed->payload);
+    if (parsed.a < 0.999F) {
+        return std::nullopt;
+    }
+    return hal::ChromeColor{to_byte(parsed.r), to_byte(parsed.g), to_byte(parsed.b)};
 }
 
 bool chrome_background_is_dark(hal::ChromeColor background) noexcept {

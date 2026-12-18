@@ -54,17 +54,19 @@ int main() {
         shared.set("color", "red");
         shared.set("width", "10px");
         if (!expect(shared.delta().size() == 12, "the clone holds the base entries plus two") ||
-            !expect(shared.delta().capacity() == 13, "the clone is sized once, with no doubling") ||
+            !expect(shared.raw_delta().capacity() == 13,
+                    "the clone is sized once, with no doubling") ||
             !expect(base.delta().size() == 10 && base.find("color") == nullptr,
                     "the shared base is not written through")) {
             return 91;
         }
         ComputedStyle unique;
         unique.set("color", "blue");
+        unique.set("font-family", "\"Arial\"");
         unique.reserve_for_set(0);
         unique.reserve_for_set(4);
-        if (!expect(unique.delta().capacity() >= 5, "a unique style reserves in place") ||
-            !expect(unique.find("color") != nullptr && *unique.find("color") == "blue",
+        if (!expect(unique.raw_delta().capacity() >= 5, "a unique style reserves in place") ||
+            !expect(unique.find("color") != nullptr && *unique.find("color") == "rgb(0, 0, 255)",
                     "reserving keeps the entries")) {
             return 92;
         }
@@ -201,7 +203,8 @@ int main() {
     child.add(decl("width", "10px", Origin::Author, 2));
     child.add(decl("height", "20px", Origin::Author, 3));
     const ComputedStyle computed = compute_style(&parent, child);
-    if (!expect(value_of(computed, "color") != nullptr && *value_of(computed, "color") == "blue",
+    if (!expect(value_of(computed, "color") != nullptr &&
+                    *value_of(computed, "color") == "rgb(0, 0, 255)",
                 "child color") ||
         !expect(value_of(computed, "font-size") != nullptr &&
                     *value_of(computed, "font-size") == "16px",
@@ -220,7 +223,8 @@ int main() {
     inherit_table.add(decl("color", "inherit", Origin::Author, 1));
     inherit_table.add(decl("width", "inherit", Origin::Author, 2));
     ComputedStyle inherited = compute_style(&parent, inherit_table);
-    if (!expect(value_of(inherited, "color") != nullptr && *value_of(inherited, "color") == "red",
+    if (!expect(value_of(inherited, "color") != nullptr &&
+                    *value_of(inherited, "color") == "rgb(255, 0, 0)",
                 "inherit color") ||
         !expect(value_of(inherited, "width") != nullptr && *value_of(inherited, "width") == "100px",
                 "inherit non-inherited property")) {
@@ -240,7 +244,8 @@ int main() {
     unset_table.add(decl("color", "unset", Origin::Author, 1));
     unset_table.add(decl("width", "unset", Origin::Author, 2));
     const ComputedStyle unset = compute_style(&parent, unset_table);
-    if (!expect(value_of(unset, "color") != nullptr && *value_of(unset, "color") == "red",
+    if (!expect(value_of(unset, "color") != nullptr &&
+                    *value_of(unset, "color") == "rgb(255, 0, 0)",
                 "unset inherited") ||
         !expect(!unset.contains("width"), "unset non-inherited")) {
         return 15;
@@ -249,7 +254,8 @@ int main() {
     CascadeTable revert_table;
     revert_table.add(decl("color", "revert", Origin::Author, 1));
     const ComputedStyle reverted = compute_style(&parent, revert_table);
-    if (!expect(value_of(reverted, "color") != nullptr && *value_of(reverted, "color") == "red",
+    if (!expect(value_of(reverted, "color") != nullptr &&
+                    *value_of(reverted, "color") == "rgb(255, 0, 0)",
                 "revert treated as unset")) {
         return 16;
     }
@@ -318,7 +324,7 @@ int main() {
     std::vector<StyleDiagnostic> var_diagnostics;
     const ComputedStyle var_resolved = compute_style(nullptr, var_table, &var_diagnostics);
     if (!expect(value_of(var_resolved, "color") != nullptr &&
-                    *value_of(var_resolved, "color") == "#ff0000",
+                    *value_of(var_resolved, "color") == "rgb(255, 0, 0)",
                 "var resolves to the custom property value") ||
         !expect(value_of(var_resolved, "border-top-width") != nullptr &&
                     *value_of(var_resolved, "border-top-width") == "2px",
@@ -345,7 +351,7 @@ int main() {
     inherited_var_table.add(decl("width", "var(--gap, 5px)", Origin::Author, 2));
     const ComputedStyle inherited_var = compute_style(&var_parent, inherited_var_table);
     if (!expect(value_of(inherited_var, "color") != nullptr &&
-                    *value_of(inherited_var, "color") == "blue",
+                    *value_of(inherited_var, "color") == "rgb(0, 0, 255)",
                 "inherited custom property resolves") ||
         !expect(value_of(inherited_var, "width") != nullptr &&
                     *value_of(inherited_var, "width") == "5px",
@@ -364,7 +370,7 @@ int main() {
     const ComputedStyle unresolved =
         compute_style(&unset_parent, unresolved_table, &unresolved_diagnostics);
     if (!expect(value_of(unresolved, "color") != nullptr &&
-                    *value_of(unresolved, "color") == "green",
+                    *value_of(unresolved, "color") == "rgb(0, 128, 0)",
                 "unresolved var inherits the parent value") ||
         !expect(!unresolved.contains("width"), "unresolved var drops a non-inherited property") ||
         !expect(count_kind(unresolved_diagnostics, StyleDiagnosticKind::UnresolvedVar) == 2,
@@ -380,7 +386,8 @@ int main() {
     std::vector<StyleDiagnostic> cycle_diagnostics;
     const ComputedStyle cycle = compute_style(nullptr, cycle_table, &cycle_diagnostics);
     if (!expect(!cycle.contains("--a") && !cycle.contains("--b"), "cycle members are invalid") ||
-        !expect(value_of(cycle, "color") != nullptr && *value_of(cycle, "color") == "teal",
+        !expect(value_of(cycle, "color") != nullptr &&
+                    *value_of(cycle, "color") == "rgb(0, 128, 128)",
                 "cycle consumer uses the fallback") ||
         !expect(count_kind(cycle_diagnostics, StyleDiagnosticKind::VarCycle) == 2,
                 "every cycle member reports once")) {
@@ -399,7 +406,7 @@ int main() {
         compute_style(nullptr, self_cycle_table, &self_cycle_diagnostics);
     if (!expect(!self_cycle.contains("--self"), "self reference is invalid") ||
         !expect(value_of(self_cycle, "background-color") != nullptr &&
-                    *value_of(self_cycle, "background-color") == "orange",
+                    *value_of(self_cycle, "background-color") == "rgb(255, 165, 0)",
                 "self-reference consumer uses the fallback") ||
         !expect(!self_cycle.contains("--broken"), "unresolved custom property is invalid") ||
         !expect(count_kind(self_cycle_diagnostics, StyleDiagnosticKind::VarCycle) == 1,
@@ -470,7 +477,7 @@ int main() {
         short_chain.add(decl("color", "var(--a)", Origin::Author, 4));
         const ComputedStyle resolved = compute_style(nullptr, short_chain, nullptr);
         if (!expect(value_of(resolved, "color") != nullptr &&
-                        *value_of(resolved, "color") == "teal",
+                        *value_of(resolved, "color") == "rgb(0, 128, 128)",
                     "a short var() chain still resolves")) {
             return 31;
         }

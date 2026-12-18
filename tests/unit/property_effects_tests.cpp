@@ -440,7 +440,7 @@ bool container_type_and_name_select_the_container() {
     Sizes sizes{&sidebar, ContainerSize{500.0, 100.0, false}};
     const ComputedStyle named = styles.tree().compute(sheet, target, lookup_size, &sizes);
     const auto color = named.find("background-color");
-    if (!expect(color != nullptr && *color == "red",
+    if (!expect(color != nullptr && *color == "rgb(255, 0, 0)",
                 "container: the named ancestor supplies the size")) {
         return false;
     }
@@ -450,7 +450,7 @@ bool container_type_and_name_select_the_container() {
     Sizes narrow{&sidebar, ContainerSize{100.0, 100.0, false}};
     const ComputedStyle unmatched = styles.tree().compute(sheet, target, lookup_size, &narrow);
     const auto unmatched_color = unmatched.find("background-color");
-    return expect(unmatched_color == nullptr || *unmatched_color != "red",
+    return expect(unmatched_color == nullptr || *unmatched_color != "rgb(255, 0, 0)",
                   "container: a narrow named container does not match");
 }
 

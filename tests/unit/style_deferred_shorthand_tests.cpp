@@ -118,7 +118,7 @@ void test_inheritance() {
     const style::ComputedStyle parent = sheet.compute(root, nullptr);
     const style::ComputedStyle computed = sheet.compute(child, &parent);
     check(value_of(computed, "border-left-width") == "4px", "inherited token reaches the border");
-    check(value_of(computed, "border-left-color") == "#aa0000", "inherited colour token");
+    check(value_of(computed, "border-left-color") == "rgb(170, 0, 0)", "inherited colour token");
     check(value_of(computed, "border-left-style") == "solid", "literal component stays");
 }
 
@@ -148,19 +148,20 @@ void test_cascade_order_and_important() {
     // A later longhand wins over the earlier deferred shorthand, an earlier one loses to it.
     const Computed later("#t { --w: 3px; --c: #ff0000; border: var(--w) solid var(--c); "
                          "border-top-color: #00ff00; }");
-    check(value_of(later.style, "border-top-color") == "#00ff00", "later longhand wins");
-    check(value_of(later.style, "border-left-color") == "#ff0000", "the rest keeps the shorthand");
+    check(value_of(later.style, "border-top-color") == "rgb(0, 255, 0)", "later longhand wins");
+    check(value_of(later.style, "border-left-color") == "rgb(255, 0, 0)",
+          "the rest keeps the shorthand");
     const Computed earlier("#t { --w: 3px; --c: #ff0000; border-top-color: #00ff00; border: "
                            "var(--w) solid var(--c); }");
-    check(value_of(earlier.style, "border-top-color") == "#ff0000", "later shorthand wins");
+    check(value_of(earlier.style, "border-top-color") == "rgb(255, 0, 0)", "later shorthand wins");
 
     const Computed important("#t { --w: 3px; --c: #ff0000; "
                              "border: var(--w) solid var(--c) !important; "
                              "border-top-color: #00ff00; }");
-    check(value_of(important.style, "border-top-color") == "#ff0000", "!important survives");
+    check(value_of(important.style, "border-top-color") == "rgb(255, 0, 0)", "!important survives");
     const Computed lost("#t { --c: #ff0000; outline: 2px solid var(--c); } "
                         "#t { outline-color: #0000ff !important; }");
-    check(value_of(lost.style, "outline-color") == "#0000ff", "an important longhand wins");
+    check(value_of(lost.style, "outline-color") == "rgb(0, 0, 255)", "an important longhand wins");
 }
 
 // `border: 1px solid var(--c)` classifies, so it keeps the per-longhand `var(--token)` form.

@@ -178,6 +178,10 @@ bool parse_op(const std::string& name, const Arguments& args, TransformOp& out, 
     bool y_percent = false;
     if (name == "translate" || name == "translatex" || name == "translatey") {
         out.kind = TransformOp::Kind::Translate;
+        out.form = name == "translatex"   ? TransformOp::Form::X
+                   : name == "translatey" ? TransformOp::Form::Y
+                                          : TransformOp::Form::Default;
+        out.argc = static_cast<std::uint8_t>(args.size());
         if (name == "translate") {
             if (args.empty() || args.size() > 2 ||
                 !parse_length_spec(args[0], x, x_percent, count) ||
@@ -200,6 +204,10 @@ bool parse_op(const std::string& name, const Arguments& args, TransformOp& out, 
     }
     if (name == "scale" || name == "scalex" || name == "scaley") {
         out.kind = TransformOp::Kind::Scale;
+        out.form = name == "scalex"   ? TransformOp::Form::X
+                   : name == "scaley" ? TransformOp::Form::Y
+                                      : TransformOp::Form::Default;
+        out.argc = static_cast<std::uint8_t>(args.size());
         float sx = 1.0f;
         float sy = 1.0f;
         if (name == "scale") {
@@ -225,6 +233,10 @@ bool parse_op(const std::string& name, const Arguments& args, TransformOp& out, 
     }
     if (name == "skew" || name == "skewx" || name == "skewy") {
         out.kind = TransformOp::Kind::Skew;
+        out.form = name == "skewx"   ? TransformOp::Form::X
+                   : name == "skewy" ? TransformOp::Form::Y
+                                     : TransformOp::Form::Default;
+        out.argc = static_cast<std::uint8_t>(args.size());
         float ax = 0.0f;
         float ay = 0.0f;
         if (name == "skew") {
@@ -251,6 +263,8 @@ bool parse_op(const std::string& name, const Arguments& args, TransformOp& out, 
             return false;
         }
         out.kind = TransformOp::Kind::Rotate;
+        out.form = TransformOp::Form::Default;
+        out.argc = 1;
         out.args[0] = radians;
         return true;
     }
@@ -259,6 +273,8 @@ bool parse_op(const std::string& name, const Arguments& args, TransformOp& out, 
             return false;
         }
         out.kind = TransformOp::Kind::Matrix;
+        out.form = TransformOp::Form::Default;
+        out.argc = 6;
         for (std::size_t i = 0; i < 6; ++i) {
             if (!parse_float(args[i], out.args[i])) {
                 return false;

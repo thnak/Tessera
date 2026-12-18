@@ -55,6 +55,11 @@ struct TransformOp {
     std::array<float, 6> args{};
     // Bit 0 = first argument is a percentage, bit 1 = second (Translate only).
     std::uint8_t percent_mask = 0;
+    // Which function spelling the op came from (default combined, X-only, Y-only), and the
+    // authored argument count; typed interpolation pairs lists by these like the text grammar.
+    enum class Form : std::uint8_t { Default, X, Y };
+    Form form = Form::Default;
+    std::uint8_t argc = 0;
 };
 
 inline constexpr std::size_t kMaxTransformOps = 16;

@@ -40,9 +40,11 @@ TextRuleStyle resolve_text_rules(const style::ComputedStyle& computed,
     if (rules.lines == 0) {
         return rules;
     }
-    const auto declared = computed.find(style::PropertyId::TextDecorationColor);
-    if (declared == nullptr || is_current_color(*declared)) {
-        return rules;
+    if (!computed.typed_color(style::PropertyId::TextDecorationColor)) {
+        const auto declared = computed.keyword_or_raw(style::PropertyId::TextDecorationColor);
+        if (declared == nullptr || is_current_color(*declared)) {
+            return rules;
+        }
     }
     if (const std::optional<rhi::Color> explicit_color =
             color_value(computed, "text-decoration-color", text_color)) {

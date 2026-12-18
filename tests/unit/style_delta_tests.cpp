@@ -15,6 +15,7 @@
 #include "tessera/ui/style/style_interner.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -239,7 +240,7 @@ void test_bare_style_holds_everything() {
     style::ComputedStyle bare;
     bare.set("color", "red");
     check(bare.contains("color"), "a bare style holds what it was given");
-    check_value(bare, "color", "red", "a bare style finds what it holds");
+    check_value(bare, "color", "rgb(255, 0, 0)", "a bare style finds what it holds");
     check(bare.find("display") == nullptr, "a bare style has no defaults to fall back to");
     bare.erase("color");
     check(!bare.contains("color") && bare.find("color") == nullptr,
@@ -260,15 +261,18 @@ void test_typed_delta_round_trip() {
         return;
     }
     style::ComputedStyle style;
-    style.set_typed(style::PropertyId::Width, *width, "12px");
-    style.set_typed(style::PropertyId::BackgroundColor, *color, "#1e293b");
-    style.set_typed(style::PropertyId::Display, *display, "flex");
-    style.set("font-size", "1.5em"); // a relative unit is a hole: raw text only
-    style.set("token-a", "v");       // an unregistered name: raw text only
-    style.set("--accent", "purple"); // a custom property: never typed
+    style.attach_typed_tables(std::make_shared<style::TypedTables>(std::move(tables)));
+    style.set_typed(style::PropertyId::Width, *width);
+    style.set_typed(style::PropertyId::BackgroundColor, *color);
+    style.set_typed(style::PropertyId::Display, *display);
+    style.set("font-size", "calc(1em + 2px)"); // a hole: raw text only
+    style.set("token-a", "v");                 // an unregistered name: raw text only
+    style.set("--accent", "purple");           // a custom property: never typed
     check_value(style, "width", "12px", "a typed write is visible through find");
     check_value(style, "display", "flex", "a typed keyword keeps its text");
-    check_value(style, "font-size", "1.5em", "a raw fallback keeps its text");
+    check_value(style, "background-color", "rgb(30, 41, 59)",
+                "a typed colour projects its canonical text");
+    check_value(style, "font-size", "calc(1em + 2px)", "a raw fallback keeps its text");
     const auto typed_width = style.find_typed(style::PropertyId::Width);
     const auto typed_display = style.find_typed(style::PropertyId::Display);
     const auto typed_color = style.find_typed(style::PropertyId::BackgroundColor);
@@ -306,35 +310,44 @@ void test_typed_defaults_raw_writes_and_erases() {
         check(false, "the keyword fixtures parse");
         return;
     }
+    auto shared_tables = std::make_shared<style::TypedTables>(std::move(tables));
     style::ComputedStyle style = registry.initial_style();
-    style.set_typed(style::PropertyId::Display, *inline_kw, "inline");
+    style.attach_typed_tables(shared_tables);
+    style.set_typed(style::PropertyId::Display, *inline_kw);
     check(style.delta().empty() && style.typed_delta().empty(),
           "a typed write equal to the default stores neither text nor typed entry");
     check(!style.find_typed(style::PropertyId::Display),
           "the dropped default has no typed delta entry");
-    style.set_typed(style::PropertyId::Width, *auto_width, "auto");
+    style.set_typed(style::PropertyId::Width, *auto_width);
     check(style.delta().empty() && style.typed_delta().empty(),
           "a typed dimension equal to the default is dropped too");
 
-    style.set_typed(style::PropertyId::Display, *flex, "flex");
+    style.set_typed(style::PropertyId::Display, *flex);
     check(style.find_typed(style::PropertyId::Display) &&
               *style.find_typed(style::PropertyId::Display) == *flex,
           "a differing typed value is stored");
+    // `set` parses an inline typed value (ADR-085 slice 7e): a parseable write replaces the
+    // sheet-table entry with the self-contained inline form, not a raw one.
     style.set("display", "flex");
     check(style.find_normalized("display") != nullptr &&
               *style.find_normalized("display") == "flex",
-          "a raw write over a typed entry keeps the text");
-    check(!style.find_typed(style::PropertyId::Display),
-          "a raw write clears the typed entry for that property");
-    check(style.typed_delta().empty(), "the typed delta is empty after a raw overwrite");
+          "an inline write over a typed entry keeps the text");
+    const auto inline_flex = style.find_typed(style::PropertyId::Display);
+    check(inline_flex && inline_flex->tag == style::ValueTag::InlineKeyword,
+          "an inline write stores the self-contained inline keyword");
+    style.set("display", "var(--unknown)");
+    check(style.find_typed(style::PropertyId::Display) == std::nullopt,
+          "an untyped raw write clears the typed entry for that property");
+    check(style.raw_delta().size() == 1 && style.raw_delta()[0].first == "display",
+          "an untyped raw write stores the raw entry");
 
-    const auto forty = style::parse_typed_value(style::PropertyId::Width, "44px", tables);
+    const auto forty = style::parse_typed_value(style::PropertyId::Width, "44px", *shared_tables);
     if (!forty) {
         check(false, "the width fixture parses");
         return;
     }
-    style.set_typed(style::PropertyId::Display, *flex, "flex");
-    style.set_typed(style::PropertyId::Width, *forty, "44px");
+    style.set_typed(style::PropertyId::Display, *flex);
+    style.set_typed(style::PropertyId::Width, *forty);
     check(style.typed_delta().size() == 2, "two typed entries are held");
     style.erase("display");
     check(!style.find_typed(style::PropertyId::Display), "erase drops the typed entry");
@@ -352,26 +365,29 @@ void test_typed_copy_on_write_and_merge() {
         check(false, "the width fixtures parse");
         return;
     }
+    auto shared_tables = std::make_shared<style::TypedTables>(std::move(tables));
     style::ComputedStyle original;
-    original.set_typed(style::PropertyId::Width, *ten, "10px");
+    original.attach_typed_tables(shared_tables);
+    original.set_typed(style::PropertyId::Width, *ten);
     style::ComputedStyle copy = original;
     check(copy.same_entries(original) && copy.find_typed(style::PropertyId::Width) == ten,
           "a copy shares the typed storage");
-    copy.set_typed(style::PropertyId::Width, *twenty, "20px");
+    copy.set_typed(style::PropertyId::Width, *twenty);
     check(!copy.same_entries(original), "a typed write clones shared storage");
     check(original.find_typed(style::PropertyId::Width) == ten,
           "the original keeps its typed value");
     check(copy.find_typed(style::PropertyId::Width) == twenty,
           "the clone holds the new typed value");
 
-    const auto height_twenty = style::parse_typed_value(style::PropertyId::Height, "20px", tables);
+    const auto height_twenty =
+        style::parse_typed_value(style::PropertyId::Height, "20px", *shared_tables);
     if (!height_twenty) {
         check(false, "the height fixture parses");
         return;
     }
     style::ComputedStyle reserved = original;
     reserved.reserve_for_set(2);
-    reserved.set_typed(style::PropertyId::Height, *height_twenty, "20px");
+    reserved.set_typed(style::PropertyId::Height, *height_twenty);
     check(original.find_typed(style::PropertyId::Height) == std::nullopt,
           "reserving a clone leaves the original's typed delta alone");
     check(reserved.find_typed(style::PropertyId::Width) == ten &&
@@ -394,11 +410,13 @@ void test_typed_inheritance() {
         check(false, "the colour fixture parses");
         return;
     }
+    auto shared_tables = std::make_shared<style::TypedTables>(std::move(tables));
     style::ComputedStyle parent;
-    parent.set_typed(style::PropertyId::Color, *red, "red");
+    parent.attach_typed_tables(shared_tables);
+    parent.set_typed(style::PropertyId::Color, *red);
     style::CascadeTable empty;
     const style::ComputedStyle child = style::compute_style(&parent, empty);
-    check_value(child, "color", "red", "an inherited property keeps its text");
+    check_value(child, "color", "rgb(255, 0, 0)", "an inherited property keeps its text");
     check(child.find_typed(style::PropertyId::Color) == red,
           "an inherited property keeps its typed delta entry");
 
@@ -416,14 +434,17 @@ void test_typed_equality_and_interner() {
         check(false, "the width fixture parses");
         return;
     }
+    auto shared_tables = std::make_shared<style::TypedTables>(std::move(tables));
     style::ComputedStyle typed_a;
-    typed_a.set_typed(style::PropertyId::Width, *ten, "10px");
+    typed_a.attach_typed_tables(shared_tables);
+    typed_a.set_typed(style::PropertyId::Width, *ten);
     style::ComputedStyle typed_b;
-    typed_b.set_typed(style::PropertyId::Width, *ten, "10px");
+    typed_b.attach_typed_tables(shared_tables);
+    typed_b.set_typed(style::PropertyId::Width, *ten);
     style::ComputedStyle raw;
-    raw.set("width", "10px");
+    raw.set("width", "calc(1px + var(--w))");
     check(typed_a.equals(typed_b), "equal typed styles compare equal");
-    check(!typed_a.equals(raw), "a typed entry and a raw entry with the same text are not equal");
+    check(!typed_a.equals(raw), "a typed entry and a raw entry are not equal");
 
     style::StyleInterner interner;
     style::ComputedStyle interned_a = interner.intern(typed_a);

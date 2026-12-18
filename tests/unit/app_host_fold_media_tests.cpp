@@ -85,8 +85,9 @@ int main() {
     // --- 1. No fold: continuous, one segment, the base rules ---------------------------------
     expect(host.media_context().device_posture == MediaPosture::Continuous,
            "a host with no fold is continuous");
-    expect(property(host, root, "background-color") == "#000000", "the base background applies");
-    expect(property(host, root, "color") == "#aaaaaa", "the base color applies");
+    expect(property(host, root, "background-color") == "rgb(0, 0, 0)",
+           "the base background applies");
+    expect(property(host, root, "color") == "rgb(170, 170, 170)", "the base color applies");
 
     // --- 2. A book fold: folded, two horizontal segments, both rules apply -------------------
     const std::uint64_t before_fold = host.cascade_generation();
@@ -96,9 +97,9 @@ int main() {
     expect(host.media_context().horizontal_viewport_segments == 2 &&
                host.media_context().vertical_viewport_segments == 1,
            "a vertical hinge is two horizontal segments");
-    expect(property(host, root, "background-color") == "#111111",
+    expect(property(host, root, "background-color") == "rgb(17, 17, 17)",
            "@media (device-posture: folded) applies");
-    expect(property(host, root, "color") == "#222222",
+    expect(property(host, root, "color") == "rgb(34, 34, 34)",
            "@media (horizontal-viewport-segments: 2) applies");
     expect(host.cascade_generation() == before_fold + 1, "the fold change re-resolved once");
 
@@ -114,7 +115,7 @@ int main() {
     }
     expect(host.cascade_generation() == settled,
            "a changing hinge angle and rectangle re-resolve nothing");
-    expect(property(host, root, "background-color") == "#111111",
+    expect(property(host, root, "background-color") == "rgb(17, 17, 17)",
            "and the answers stay as they were");
 
     // --- 4. A resize keeps the fold answers --------------------------------------------------
@@ -132,8 +133,8 @@ int main() {
                host.media_context().horizontal_viewport_segments == 1 &&
                host.media_context().vertical_viewport_segments == 2,
            "a horizontal hinge is two vertical segments");
-    expect(property(host, root, "background-color") == "#111111", "still folded");
-    expect(property(host, root, "color") == "#aaaaaa",
+    expect(property(host, root, "background-color") == "rgb(17, 17, 17)", "still folded");
+    expect(property(host, root, "color") == "rgb(170, 170, 170)",
            "the horizontal-segments rule no longer applies");
 
     // --- 6. Unfolding restores the base rules -----------------------------------------------
@@ -143,7 +144,7 @@ int main() {
                host.media_context().horizontal_viewport_segments == 1 &&
                host.media_context().vertical_viewport_segments == 1,
            "a flat fold is continuous with one segment each way");
-    expect(property(host, root, "background-color") == "#000000",
+    expect(property(host, root, "background-color") == "rgb(0, 0, 0)",
            "unfolding restores the base background");
 
     if (failures == 0) {

@@ -54,7 +54,7 @@ bool style_hidden(const style::ComputedStyle& style) {
         if (display == "none") {
             return true;
         }
-    } else if (const auto text = style.find(style::PropertyId::Display);
+    } else if (const auto text = style.keyword_or_raw(style::PropertyId::Display);
                text != nullptr && detail::equal_ci(detail::trim(*text), "none")) {
         return true;
     }
@@ -62,7 +62,7 @@ bool style_hidden(const style::ComputedStyle& style) {
     if (!visibility.empty()) {
         return visibility == "hidden" || visibility == "collapse";
     }
-    if (const auto text = style.find(style::PropertyId::Visibility)) {
+    if (const auto text = style.keyword_or_raw(style::PropertyId::Visibility)) {
         const std::string_view value = detail::trim(*text);
         if (detail::equal_ci(value, "hidden") || detail::equal_ci(value, "collapse")) {
             return true;

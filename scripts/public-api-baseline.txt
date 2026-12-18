@@ -6492,8 +6492,10 @@ header include/tessera/ui/scene/z_order.hpp
 function include/tessera/ui/scene/z_order.hpp tessera::ui::for_each_by_z
 
 header include/tessera/ui/style/aggregate_values.hpp
+struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::BorderSpacingValue
 struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::BoxShadowListValue
 struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::BoxShadowValue
+struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::ScrollbarColorValue
 struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::TextShadowListValue
 struct include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::TextShadowValue
 enum include/tessera/ui/style/aggregate_values.hpp tessera::ui::style::AggregateKind
@@ -6588,18 +6590,17 @@ header include/tessera/ui/style/computed_value.hpp
 class include/tessera/ui/style/computed_value.hpp tessera::ui::style::AggregateTable
 class include/tessera/ui/style/computed_value.hpp tessera::ui::style::ColorTable
 class include/tessera/ui/style/computed_value.hpp tessera::ui::style::KeywordTable
-struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::ComputedValue
 struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::TypedTables
-enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::Unit
-enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::ValueTag
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_color_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_keyword_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_typed_tables
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::inline_value_text
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_inline_typed_value
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_length_component
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_typed_token_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_typed_value
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::scalar_value_text
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::unit_suffix
 function include/tessera/ui/style/computed_value.hpp tessera::ui::style::value_to_text
 
 header include/tessera/ui/style/container_query.hpp
@@ -7199,6 +7200,11 @@ constant include/tessera/ui/style/transform.hpp tessera::ui::style::kMaxTransfor
 header include/tessera/ui/style/typed_theme_tokens.hpp
 struct include/tessera/ui/style/typed_theme_tokens.hpp tessera::ui::style::TypedThemeToken
 alias include/tessera/ui/style/typed_theme_tokens.hpp tessera::ui::style::TypedThemeTokens
+
+header include/tessera/ui/style/typed_value.hpp
+struct include/tessera/ui/style/typed_value.hpp tessera::ui::style::ComputedValue
+enum include/tessera/ui/style/typed_value.hpp tessera::ui::style::Unit
+enum include/tessera/ui/style/typed_value.hpp tessera::ui::style::ValueTag
 
 header include/tessera/ui/style/ua_stylesheet.hpp
 function include/tessera/ui/style/ua_stylesheet.hpp tessera::ui::style::ua_prepared_stylesheet

@@ -140,7 +140,8 @@ int main() {
     std::puts("\n## style");
     TYPE(ui::style::ComputedStyle);
     TYPE(ui::style::ComputedStyle::Storage);
-    FIELD(ui::style::ComputedStyle::Storage, entries);
+    FIELD(ui::style::ComputedStyle::Storage, raw);
+    FIELD(ui::style::ComputedStyle::Storage, typed);
     FIELD(ui::style::ComputedStyle::Storage, custom);
     FIELD(ui::style::ComputedStyle::Storage, defaults);
     FIELD(ui::style::ComputedStyle::Storage, derived);

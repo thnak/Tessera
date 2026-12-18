@@ -18,13 +18,21 @@ namespace {
 constexpr float kExactFitTolerance = 1.0f;
 
 bool is(const style::ComputedStyle& style, const char* property, std::string_view keyword) {
-    const auto value = style.find(property);
+    const auto id = style::property_id(property);
+    if (id == style::PropertyId::Count) {
+        return false;
+    }
+    const style::StyleValue value = style.keyword_or_raw(id);
     return value != nullptr && *value == keyword;
 }
 
 // Trimmed, lower-cased value of a computed property; empty when the property is absent.
 std::string keyword_value(const style::ComputedStyle& style, const char* property) {
-    const auto value = style.find(property);
+    const auto id = style::property_id(property);
+    if (id == style::PropertyId::Count) {
+        return {};
+    }
+    const style::StyleValue value = style.keyword_or_raw(id);
     if (value == nullptr) {
         return {};
     }

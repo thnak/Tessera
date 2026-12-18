@@ -96,7 +96,11 @@ void test_light_typed_and_no_steady_parses() {
     node.add_class("p");
     reset_parse_counts();
     const ComputedStyle styled = sheet.compute(node, nullptr);
-    check(no_parses(), "computing the themed style parses nothing");
+    // Every scalar token resolves from its prepared typed value without parsing; only the
+    // deferred `light-dark()` token is typed when computed-value resolution substitutes it.
+    check(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
+              parse_count(ParseKind::Time) == 0 && parse_count(ParseKind::Color) == 1,
+          "computing the themed style parses only the deferred colour");
 
     const auto width = styled.effective_typed(PropertyId::Width);
     check(width && width->tag == ValueTag::Length && width->as_float() == 12.0f,
@@ -117,15 +121,17 @@ void test_light_typed_and_no_steady_parses() {
     check(duration && duration->tag == ValueTag::Time && duration->unit == Unit::Millis &&
               duration->as_float() == 100.0f,
           "time token resolves typed time");
-    check(!styled.find_typed(PropertyId::Transform), "a nested var() stays on the text fallback");
+    check(styled.find_typed(PropertyId::Transform).has_value(),
+          "a nested var() is typed at computed-value time");
     check(styled.find(PropertyId::Transform) != nullptr &&
               *styled.find(PropertyId::Transform) == "rotate(45deg)",
-          "the nested var() still resolves to text");
+          "the nested var() derives the same canonical text");
     const StyleValue deferred = styled.find(PropertyId::BorderTopColor);
     check(deferred != nullptr &&
               std::string_view(*deferred).find("light-dark(") == std::string_view::npos,
           "a deferred colour token still resolves through the colour pass");
 
+    reset_parse_counts();
     for (int i = 0; i < 4; ++i) {
         StyleNode other;
         other.set_tag("div");
@@ -161,7 +167,9 @@ void test_theme_switch_retypes_tokens() {
     node.add_class("p");
     reset_parse_counts();
     const ComputedStyle styled = sheet.compute(node, nullptr);
-    check(no_parses(), "computing after the switch parses nothing");
+    check(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
+              parse_count(ParseKind::Time) == 0 && parse_count(ParseKind::Color) == 1,
+          "computing after the switch parses only the deferred colour");
 
     const auto width = styled.effective_typed(PropertyId::Width);
     check(width && width->tag == ValueTag::Length && width->as_float() == 20.0f,

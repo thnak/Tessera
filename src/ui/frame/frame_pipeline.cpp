@@ -212,7 +212,8 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
             if (target == nullptr) {
                 continue;
             }
-            capture_paint_sample(current_samples_, *target, sample.declarations);
+            capture_paint_sample(current_samples_, *target, sample.declarations,
+                                 sample.transform ? &*sample.transform : nullptr);
         }
     }
 

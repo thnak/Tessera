@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "color_functions.hpp"
+#include "computed_value_internal.hpp"
 #include "custom_property_typed.hpp"
 #include "deferred_shorthand.hpp"
 #include "substitution.hpp"
@@ -256,12 +257,12 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        const std::shared_ptr<const TypedTables>* tables) {
     // The delta, not the effective style: a registry default is a literal CSS initial value, so it
     // can never hold a `var()` reference and re-resolving it would be wasted work (issue #735).
-    const auto& properties = style.delta();
+    const auto& properties = style.raw_delta();
     // A custom block that was already resolved (the parent's, inherited unchanged) holds no `var()`
     // and needs no update, so it is neither scanned nor copied: only the ordinary delta is read.
     const bool custom_settled = style.custom_properties_resolved();
     const ComputedStyle::Entries& custom = style.custom_delta();
-    if (properties.empty() && (custom.empty() || custom_settled)) {
+    if (properties.empty() && style.typed_delta().empty() && (custom.empty() || custom_settled)) {
         return;
     }
 
@@ -416,8 +417,7 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
         if (resolved) {
             *resolved = trim(*resolved);
             if (resolved->empty()) {
-                // An empty token stream is not a valid declaration value, so the property is
-                // invalid at computed-value time like an unresolvable reference.
+                // An empty token stream is invalid at computed-value time like an unresolved ref.
                 resolved = std::nullopt;
             }
         }
@@ -427,9 +427,22 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                     StyleDiagnostic{StyleDiagnosticKind::UnresolvedVar, 0, property,
                                     "var() or env() reference has no usable value"});
             }
-            // Invalid at computed-value time behaves like `unset`: an inherited property keeps the
-            // parent's value, everything else is dropped so the initial-value pass applies.
+            // Invalid at computed-value time behaves like unset: inherit, else drop to initial.
             if (is_inherited_property(property) && parent != nullptr) {
+                const PropertyId inherited_id = property_id(property);
+                if (inherited_id != PropertyId::Count) {
+                    if (const auto inherited_typed = parent->find_typed(inherited_id);
+                        inherited_typed) {
+                        const TypedTables* dest = tables != nullptr && *tables != nullptr
+                                                      ? tables->get()
+                                                      : style.typed_tables_ptr().get();
+                        updates.push_back(
+                            Update{property, std::nullopt,
+                                   rebase_typed_value(*inherited_typed,
+                                                      parent->typed_tables_ptr().get(), dest)});
+                        continue;
+                    }
+                }
                 if (const auto inherited = parent->find(property); inherited != nullptr) {
                     updates.push_back(Update{property, std::string(*inherited), std::nullopt});
                     continue;
@@ -467,7 +480,7 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     std::vector<std::string> removals;
     for (Update& update : updates) {
         if (update.typed) {
-            style.set_typed(update.typed->id, *update.typed, std::move(*update.value));
+            style.set_typed(update.typed->id, *update.typed);
             applied_typed = true;
         } else if (update.value) {
             style.set(std::move(update.property), std::move(*update.value));

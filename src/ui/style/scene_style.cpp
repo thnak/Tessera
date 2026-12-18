@@ -24,11 +24,11 @@ public:
           context_(context) {}
 
     void push(const Node& node, const ComputedStyle& computed) {
-        const auto type = computed.find("container-type");
+        const auto type = computed.keyword_or_raw(PropertyId::ContainerType);
         if (type == nullptr || (*type != "size" && *type != "inline-size")) {
             return;
         }
-        const auto name = computed.find("container-name");
+        const auto name = computed.keyword_or_raw(PropertyId::ContainerName);
         containers_.push_back(
             Container{&node, *type == "size",
                       name != nullptr && *name != "none" ? std::string(*name) : std::string{}});
@@ -177,7 +177,7 @@ void apply_inline_declarations(const CompiledStyleSheet& sheet, const Node& node
         for (const Declaration& longhand : expanded.declarations) {
             const PropertyId id = property_id(longhand.property);
             if (longhand.typed.tag != ValueTag::None && id == longhand.typed.id) {
-                result.set_typed(id, longhand.typed, longhand.value);
+                result.set_typed(id, longhand.typed);
                 typed = true;
             } else {
                 result.set(longhand.property, longhand.value);
@@ -230,11 +230,11 @@ void SceneStyleTree::set_container_source(ContainerSizeFn size, void* context) {
 
 void SceneStyleTree::append_container(std::vector<ContainerRef>& chain, const Node& node,
                                       const ComputedStyle& computed) {
-    const auto type = computed.find("container-type");
+    const auto type = computed.keyword_or_raw(PropertyId::ContainerType);
     if (type == nullptr || (*type != "size" && *type != "inline-size")) {
         return;
     }
-    const auto name = computed.find("container-name");
+    const auto name = computed.keyword_or_raw(PropertyId::ContainerName);
     chain.push_back(
         ContainerRef{&node, *type == "size",
                      name != nullptr && *name != "none" ? std::string(*name) : std::string{}});

@@ -34,11 +34,24 @@ ColorContext color_context_for(const ComputedStyle& style, const ComputedStyle* 
         }
         return std::nullopt;
     };
+    const auto read_scheme = [&](const ComputedStyle& source) -> std::optional<bool> {
+        const std::string_view keyword = source.typed_keyword(PropertyId::ColorScheme);
+        if (!keyword.empty()) {
+            if (keyword == "dark") {
+                return true;
+            }
+            if (keyword == "light") {
+                return false;
+            }
+            return std::nullopt;
+        }
+        return read(source.find(PropertyId::ColorScheme));
+    };
     ColorContext context;
-    if (const std::optional<bool> own = read(style.find("color-scheme"))) {
+    if (const std::optional<bool> own = read_scheme(style)) {
         context.dark = *own;
     } else if (parent != nullptr) {
-        if (const std::optional<bool> inherited = read(parent->find("color-scheme"))) {
+        if (const std::optional<bool> inherited = read_scheme(*parent)) {
             context.dark = *inherited;
         }
     }
@@ -56,15 +69,23 @@ ColorContext color_context_for(const ComputedStyle& style, const ComputedStyle* 
         context.current_color = &current_storage;
         return context;
     }
-    if (const style::StyleValue text = style.find("color")) {
-        const ColorParseResult parsed = parse_color(*text, context);
-        if (parsed.ok) {
-            current_storage = parsed.color;
-            context.current_color = &current_storage;
-            return context;
+    if (const std::string_view keyword = style.typed_keyword(PropertyId::Color);
+        keyword.empty() || keyword == "currentcolor") {
+        if (const style::StyleValue text = style.find(PropertyId::Color)) {
+            const ColorParseResult parsed = parse_color(*text, context);
+            if (parsed.ok) {
+                current_storage = parsed.color;
+                context.current_color = &current_storage;
+                return context;
+            }
         }
         if (parent != nullptr) {
-            if (const style::StyleValue inherited = parent->find("color")) {
+            if (const auto typed = parent->typed_color(PropertyId::Color)) {
+                current_storage = *typed;
+                context.current_color = &current_storage;
+                return context;
+            }
+            if (const style::StyleValue inherited = parent->find(PropertyId::Color)) {
                 const ColorParseResult parent_color = parse_color(*inherited, context);
                 if (parent_color.ok) {
                     current_storage = parent_color.color;
@@ -88,9 +109,9 @@ void resolve_color_functions(ComputedStyle& style, const ComputedStyle* parent,
         std::optional<std::string> value;
     };
     std::vector<Update> updates;
-    for (const auto& [property, value] : style.delta()) {
+    const auto consider = [&](std::string_view property, std::string_view value) {
         if (property.starts_with("--") || value.find('(') == std::string::npos) {
-            continue;
+            return;
         }
         // A CSS-wide keyword (`inherit`, `initial`, ...) is resolved by the cascade's own
         // keyword handling, never by colour substitution: `color: inherit` must not be read
@@ -109,32 +130,47 @@ void resolve_color_functions(ComputedStyle& style, const ComputedStyle* parent,
             }();
             if (trimmed == "inherit" || trimmed == "initial" || trimmed == "unset" ||
                 trimmed == "revert" || trimmed == "revert-layer" || trimmed == "currentcolor") {
-                continue;
+                return;
             }
         }
-        std::string resolved = value;
+        std::string resolved(value);
         if (!detail::substitute_color_functions(resolved, context)) {
             if (diagnostics != nullptr) {
                 diagnostics->push_back(StyleDiagnostic{
-                    StyleDiagnosticKind::UnsupportedValue, 0, property,
+                    StyleDiagnosticKind::UnsupportedValue, 0, std::string(property),
                     "light-dark()/color-mix() or relative colour call is malformed or uses an "
                     "unsupported interpolation space"});
             }
             if (is_inherited_property(property) && parent != nullptr) {
                 if (const auto inherited = parent->find(property); inherited != nullptr) {
-                    updates.push_back(Update{property, std::string(*inherited)});
-                    continue;
+                    updates.push_back(Update{std::string(property), std::string(*inherited)});
+                    return;
                 }
             }
-            updates.push_back(Update{property, std::nullopt});
-            continue;
+            updates.push_back(Update{std::string(property), std::nullopt});
+            return;
         }
         if (resolved != value) {
-            updates.push_back(Update{property, std::move(resolved)});
+            updates.push_back(Update{std::string(property), std::move(resolved)});
+        }
+    };
+    for (const auto& [property, value] : style.raw_delta()) {
+        consider(property, value);
+    }
+    // A parsed aggregate (shadows, gradients, layers) keeps its authored text in the aggregate
+    // table; a relative colour function inside it is still substituted at computed-value time.
+    for (const ComputedValue& typed : style.typed_delta()) {
+        if (typed.tag != ValueTag::Ref && typed.tag != ValueTag::InlineRef) {
+            continue;
+        }
+        if (const auto text = style.aggregate_text(typed.id)) {
+            consider(property_name(typed.id), *text);
         }
     }
     for (Update& update : updates) {
         if (update.value) {
+            // `set` types a concrete colour/aggregate result once, at computed-value time, so the
+            // steady read path never parses (ADR-085 slice 7f).
             style.set(std::move(update.property), std::move(*update.value));
         } else {
             style.erase(update.property);

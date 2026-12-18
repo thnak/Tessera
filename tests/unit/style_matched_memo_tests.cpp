@@ -61,7 +61,7 @@ int main() {
         const ComputedStyle two = sheet.compute(second, &root_style);
         const ComputedStyle other = sheet.compute(third, &root_style);
         ok &= expect(one.same_entries(two), "siblings matching the same rules share one style");
-        ok &= expect(value_of(one, "width") == "10px" && value_of(one, "color") == "red",
+        ok &= expect(value_of(one, "width") == "10px" && value_of(one, "color") == "rgb(255, 0, 0)",
                      "the memoized style carries the matched declarations");
         ok &= expect(value_of(other, "width") == "20px", "a different rule set is not aliased");
 
@@ -74,15 +74,38 @@ int main() {
         StyleNode plain = node("em", {}, &root);
         const ComputedStyle under_root = sheet.compute(plain, &root_style);
         const ComputedStyle under_blue = sheet.compute(plain, &blue_parent);
-        ok &= expect(value_of(under_blue, "color") == "blue",
+        ok &= expect(value_of(under_blue, "color") == "rgb(0, 0, 255)",
                      "the parent style is part of the memo key");
-        ok &= expect(value_of(under_root, "color") != "blue", "the first parent's result is kept");
+        ok &= expect(value_of(under_root, "color") != "rgb(0, 0, 255)",
+                     "the first parent's result is kept");
 
         // The sheet changes: the next compute must see the new cascade, not the remembered one.
         CompiledStyleSheet extra = tessera::ui::style::compile_stylesheet(".a { color: green }");
         sheet.append_sheet(extra);
         const ComputedStyle after = sheet.compute(first, &root_style);
-        ok &= expect(value_of(after, "color") == "green", "appending a sheet drops the memo");
+        ok &= expect(value_of(after, "color") == "rgb(0, 128, 0)",
+                     "appending a sheet drops the memo");
+    }
+
+    {
+        // A typed value inherited across sheets rebases onto the child's tables (or the inline
+        // tables): both implicit inheritance and an explicit `inherit`/invalid `var()` keep the
+        // parent's meaning even when the two sheets interned different entries at the same index.
+        CompiledStyleSheet parent_sheet =
+            tessera::ui::style::compile_stylesheet("div { color: blue; }");
+        StyleNode root = node("div", {}, nullptr);
+        const ComputedStyle parent = parent_sheet.compute(root, nullptr);
+        StyleNode plain = node("em", {}, &root);
+        CompiledStyleSheet inherit_sheet =
+            tessera::ui::style::compile_stylesheet("em { color: inherit; }");
+        const ComputedStyle inherited = inherit_sheet.compute(plain, &parent);
+        ok &= expect(value_of(inherited, "color") == "rgb(0, 0, 255)",
+                     "explicit inherit rebases the parent's typed colour");
+        CompiledStyleSheet fallback_sheet =
+            tessera::ui::style::compile_stylesheet("em { color: var(--missing); }");
+        const ComputedStyle fallback = fallback_sheet.compute(plain, &parent);
+        ok &= expect(value_of(fallback, "color") == "rgb(0, 0, 255)",
+                     "invalid var() inheriting the parent rebases its typed colour");
     }
 
     {

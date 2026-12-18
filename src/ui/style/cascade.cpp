@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "accent_signal.hpp"
+#include "computed_value_internal.hpp"
 #include "tessera/ui/style/cascade.hpp"
 
 #include <algorithm>
@@ -72,7 +73,8 @@ thread_local std::uint64_t g_inherit_size_uses = 0;
 
 // Copies the parent's effective value for `property` into `style`, carrying its typed delta entry
 // when the parent has one (ADR-085 slice 2). Returns false when the parent has no value for it.
-bool inherit_from(ComputedStyle& style, const ComputedStyle& parent, std::string_view property) {
+bool inherit_from(ComputedStyle& style, const ComputedStyle& parent, std::string_view property,
+                  const TypedTables* destination_tables) {
     const StyleValue inherited = parent.find(property);
     if (inherited == nullptr) {
         return false;
@@ -81,7 +83,8 @@ bool inherit_from(ComputedStyle& style, const ComputedStyle& parent, std::string
     const PropertyId id = property_id(normalized);
     if (id != PropertyId::Count) {
         if (const auto typed = parent.find_typed(id); typed) {
-            style.set_typed(id, *typed, std::string(*inherited));
+            style.set_typed(id, rebase_typed_value(*typed, parent.typed_tables_ptr().get(),
+                                                   destination_tables));
             return true;
         }
     }
@@ -90,12 +93,13 @@ bool inherit_from(ComputedStyle& style, const ComputedStyle& parent, std::string
 }
 
 void apply_keyword(ComputedStyle& style, std::string_view property, std::string_view value,
-                   const ComputedStyle* parent, const ComputedValue& typed) {
+                   const ComputedStyle* parent, const ComputedValue& typed,
+                   const TypedTables* destination_tables) {
     if (is_keyword(value, "inherit")) {
         if (property == "width" || property == "height") {
             ++g_inherit_size_uses;
         }
-        if (parent != nullptr && inherit_from(style, *parent, property)) {
+        if (parent != nullptr && inherit_from(style, *parent, property, destination_tables)) {
             return;
         }
         style.erase(property);
@@ -107,7 +111,7 @@ void apply_keyword(ComputedStyle& style, std::string_view property, std::string_
     }
     if (is_unset_keyword(value)) {
         if (is_inherited_property(property) && parent != nullptr &&
-            inherit_from(style, *parent, property)) {
+            inherit_from(style, *parent, property, destination_tables)) {
             return;
         }
         style.erase(property);
@@ -115,7 +119,7 @@ void apply_keyword(ComputedStyle& style, std::string_view property, std::string_
     }
     if (typed.tag != ValueTag::None) {
         if (const PropertyId id = property_id(property); id != PropertyId::Count) {
-            style.set_typed(id, typed, std::string(value));
+            style.set_typed(id, typed);
             return;
         }
     }
@@ -247,6 +251,15 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
                             const StyleEnvironment* environment,
                             const std::vector<PropertyRegistration>* registrations) {
     ComputedStyle style;
+    // Keep the keyword/colour tables with the typed delta before computed-value resolution
+    // (ADR-085 slice 4): the colour-function pass reads the element's typed `color`. A bare cascade
+    // over an inherited typed parent keeps the parent's tables, so an inherited colour still
+    // resolves.
+    const std::shared_ptr<const TypedTables>& tables =
+        cascade.typed_tables() != nullptr
+            ? cascade.typed_tables()
+            : (parent != nullptr ? parent->typed_tables_ptr()
+                                 : std::shared_ptr<const TypedTables>{});
     if (parent != nullptr) {
         // The parent's delta is enough: an inherited property the parent left at its default is
         // not in its delta, and the child, computed against the same defaults, starts at that same
@@ -255,18 +268,19 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
         // compare per entry to merge and again to classify) was a quarter of a cold style pass. A
         // parent with no defaults attached holds everything itself, so its delta is its whole
         // style.
-        for (const auto& [property, value] : parent->delta()) {
+        for (const auto& [property, value] : parent->raw_delta()) {
             if (!is_inherited_property(property)) {
                 continue;
             }
-            const PropertyId id = property_id(property);
-            if (id != PropertyId::Count) {
-                if (const auto typed = parent->find_typed(id); typed) {
-                    style.set_typed(id, *typed, value);
-                    continue;
-                }
-            }
             style.set_normalized(property, value);
+        }
+        const TypedTables* parent_tables = parent->typed_tables_ptr().get();
+        for (const ComputedValue& value : parent->typed_delta()) {
+            const std::string_view property = property_name(value.id);
+            if (!is_inherited_property(property)) {
+                continue;
+            }
+            style.set_typed(value.id, rebase_typed_value(value, parent_tables, tables.get()));
         }
         // Custom properties always inherit, and a theme declares a hundred of them on the root:
         // share the parent's block instead of copying every entry into every node.
@@ -274,7 +288,8 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
     }
 
     for (const CascadeDeclaration& declaration : cascade.winners()) {
-        apply_keyword(style, declaration.property, declaration.value, parent, declaration.typed);
+        apply_keyword(style, declaration.property, declaration.value, parent, declaration.typed,
+                      tables.get());
     }
     // `inherits: false` is a per-registration override of the custom-property default. The child
     // adopted the parent's block above; a property this element did not declare (not in the
@@ -301,8 +316,8 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
     // direction selector. It is a custom property, hence inherited, and recomputed per node so an
     // ltr island inside an rtl root drops it again. Set only for rtl to cost ltr styles nothing.
     {
-        const auto direction = style.find("direction");
-        const bool rtl = direction != nullptr && *direction == "rtl";
+        const std::string_view direction = style.typed_keyword(PropertyId::Direction);
+        const bool rtl = direction == "rtl";
         const auto sign = style.find(kDirectionSign);
         if (rtl) {
             if (sign == nullptr || *sign != "-1") {
@@ -328,15 +343,6 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
             style.erase(kAccentSignal);
         }
     }
-    // Keep the keyword/colour tables with the typed delta before computed-value resolution
-    // (ADR-085 slice 4): the colour-function pass reads the element's typed `color`. A bare cascade
-    // over an inherited typed parent keeps the parent's tables, so an inherited colour still
-    // resolves.
-    const std::shared_ptr<const TypedTables>& tables =
-        cascade.typed_tables() != nullptr
-            ? cascade.typed_tables()
-            : (parent != nullptr ? parent->typed_tables_ptr()
-                                 : std::shared_ptr<const TypedTables>{});
     if (tables != nullptr && !style.typed_delta().empty()) {
         style.attach_typed_tables(tables);
     }

@@ -5,6 +5,7 @@ add_library(tessera_animation STATIC
     clip_path_interpolation.cpp
     easing.cpp
     easing_linear.cpp
+    keyframe_text.cpp
     keyframes.cpp
     gradient_interpolation.cpp
     layer_geometry_interpolation.cpp
@@ -24,6 +25,7 @@ add_library(tessera_animation STATIC
     timeline.cpp
     timeline_player.cpp
     transform_interpolation.cpp
+    transform_typed.cpp
     transition.cpp
     animation_shorthand.cpp
     animation_start.cpp

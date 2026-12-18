@@ -63,8 +63,11 @@ public:
         const style::ComputedStyle& next = inner_.resolve(node);
         const auto found = previous_.find(node.id());
         if (found == previous_.end()) {
-            previous_.emplace(node.id(), Baseline{next.identity(), next, generation_,
-                                                  next.find("opacity") != nullptr});
+            previous_.emplace(
+                node.id(),
+                Baseline{next.identity(), next, generation_,
+                         next.contains("opacity") ||
+                             next.effective_typed(style::PropertyId::Opacity).has_value()});
             ++visited_;
             return next;
         }
@@ -81,7 +84,9 @@ public:
         if (!found->second.style.equals(next)) {
             // `opacity` composites the whole subtree (paint-pass.md section 14.1). Looked up only
             // here: the steady-state pointer test above never needed it.
-            const bool opacity_present = next.find("opacity") != nullptr;
+            const bool opacity_present =
+                next.contains("opacity") ||
+                next.effective_typed(style::PropertyId::Opacity).has_value();
             changed_.emplace_back(node.id(), opacity_present && found->second.opacity_present);
             found->second.opacity_present = opacity_present;
         }

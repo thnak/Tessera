@@ -43,11 +43,20 @@ int z_index_value(const style::ComputedStyle& style) {
     if (!detail::parsed_paint_style(style).has_z_index) {
         return 0;
     }
-    const auto value = style.find(style::PropertyId::ZIndex);
-    if (value == nullptr) {
+    if (const auto typed = style.find_typed(style::PropertyId::ZIndex)) {
+        if (typed->tag == style::ValueTag::Number) {
+            return static_cast<int>(
+                std::clamp<float>(typed->as_float(), -2147483648.0f, 2147483647.0f));
+        }
+        if (typed->tag == style::ValueTag::Integer) {
+            return static_cast<int>(static_cast<std::int32_t>(typed->payload));
+        }
+    }
+    const std::string owned = style.value_text(style::PropertyId::ZIndex);
+    if (owned.empty()) {
         return 0;
     }
-    const std::string token(trim(*value));
+    const std::string token(trim(owned));
     if (token.empty()) {
         return 0;
     }

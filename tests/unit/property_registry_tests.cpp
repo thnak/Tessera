@@ -220,7 +220,7 @@ int main() {
     CascadeTable child_cascade;
     child_cascade.add({"color", "blue", false, tessera::ui::style::Origin::Author, {}, 1});
     const ComputedStyle child = registry.compute_with_initial(&parent, child_cascade);
-    if (!expect(value_is(child, "color", "blue"), "computed child color") ||
+    if (!expect(value_is(child, "color", "rgb(0, 0, 255)"), "computed child color") ||
         !expect(value_is(child, "font-size", "20px"), "computed inherited font") ||
         !expect(value_is(child, "display", "inline"), "computed initial display") ||
         !expect(value_is(child, "width", "auto"), "computed initial width") ||
@@ -445,11 +445,11 @@ int main() {
         const ComputedStyle var_style = sheet.compute(var_node, nullptr);
         const auto typed_fill = parent_style.typed_color(PropertyId::Fill);
         const auto typed_width = parent_style.effective_typed(PropertyId::StrokeWidth);
-        if (!expect(value_is(parent_style, "fill", "#ff0000") &&
+        if (!expect(value_is(parent_style, "fill", "rgb(255, 0, 0)") &&
                         value_is(parent_style, "stroke", "none") &&
                         value_is(parent_style, "stroke-width", "2") &&
                         value_is(parent_style, "stroke-linecap", "round") &&
-                        value_is(parent_style, "color", "#102030"),
+                        value_is(parent_style, "color", "rgb(16, 32, 48)"),
                     "SVG paint properties cascade") ||
             !expect(typed_fill && typed_fill->r == 1.0f && typed_fill->g == 0.0f &&
                         typed_fill->b == 0.0f &&
@@ -457,14 +457,14 @@ int main() {
                         typed_width && typed_width->tag == tessera::ui::style::ValueTag::Number &&
                         typed_width->as_float() == 2.0f,
                     "SVG paint values have typed style forms") ||
-            !expect(value_is(child_style, "fill", "currentColor") &&
+            !expect(value_is(child_style, "fill", "currentcolor") &&
                         value_is(child_style, "stroke", "none") &&
                         value_is(child_style, "stroke-width", "2") &&
                         value_is(child_style, "stroke-linecap", "round") &&
-                        value_is(child_style, "color", "#102030"),
+                        value_is(child_style, "color", "rgb(16, 32, 48)"),
                     "SVG paint properties inherit and currentColor stays resolvable") ||
-            !expect(value_is(var_style, "fill", "#00ff00") &&
-                        value_is(var_style, "stroke", "#00ff00"),
+            !expect(value_is(var_style, "fill", "rgb(0, 255, 0)") &&
+                        value_is(var_style, "stroke", "rgb(0, 255, 0)"),
                     "var() resolves for fill and stroke")) {
             return 49;
         }

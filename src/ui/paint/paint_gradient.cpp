@@ -461,8 +461,13 @@ void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, 
     }
     MaskGeometry geometry;
     const auto read = [&style](const char* name, auto& out, auto parse) {
-        if (const auto text = style.find(name)) {
-            if (auto parsed = parse(*text)) {
+        const style::PropertyId id = style::property_id(name);
+        if (id == style::PropertyId::Count) {
+            return;
+        }
+        const std::string text = style.value_text(id);
+        if (!text.empty()) {
+            if (auto parsed = parse(text)) {
                 out = *parsed;
             }
         }

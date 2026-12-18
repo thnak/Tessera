@@ -76,6 +76,7 @@ void store_cache(AnimationEntry& entry, AnimationSample& sample,
         cached.value = source[i].value;
         cached.important = source[i].important;
         cached.offset = source[i].offset;
+        cached.typed = source[i].typed;
         if (cached.value.capacity() < cached.value.size() * 2 + 8) {
             cached.value.reserve(cached.value.size() * 2 + 8);
         }
@@ -84,6 +85,7 @@ void store_cache(AnimationEntry& entry, AnimationSample& sample,
         }
     }
     entry.cached_declarations.resize(source.size());
+    entry.cached_transform = sample.transform;
     entry.cache_target_samples = entry.timing.composition == Composition::Replace
                                      ? 0
                                      : earlier_target_samples(earlier, entry.target);
@@ -104,8 +106,10 @@ void assign_from_cache(AnimationSample& sample, const AnimationEntry& entry) {
         sample.declarations[i].value = cached[i].value;
         sample.declarations[i].important = cached[i].important;
         sample.declarations[i].offset = cached[i].offset;
+        sample.declarations[i].typed = cached[i].typed;
     }
     sample.declarations.resize(cached.size());
+    sample.transform = entry.cached_transform;
 }
 
 // Emits `entry`'s sample into the next retained slot of `result` (growing the vector once, then
@@ -144,7 +148,7 @@ void emit_sample(AnimationTickResult& result, std::size_t& slot_index, Animation
         return;
     }
     sample_keyframes_into(sample.declarations, entry.keyframes, entry.timing, entry.elapsed,
-                          registrations);
+                          registrations, &sample.transform);
     // Compose against the samples before this slot, which are already final this tick.
     compose_sample_span(std::span<const AnimationSample>(result.samples.data(), earlier), entry,
                         sample);
@@ -156,6 +160,7 @@ void emit_sample(AnimationTickResult& result, std::size_t& slot_index, Animation
 
 void AnimationRuntime::clear_cache(AnimationEntry& entry) {
     entry.cached_declarations.clear();
+    entry.cached_transform.reset();
     entry.cache_valid = false;
     entry.cache_settled = false;
     entry.cache_target_samples = 0;

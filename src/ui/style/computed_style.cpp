@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// The storage behind `ComputedStyle` (issue #735, slices E and F): the sorted delta over the
-// registry's shared defaults, the custom-property block shared with descendants, copy on write, and
-// the lookups and writers on top of them. The cascade itself (declaration ordering, keyword
-// handling, `compute_style`) stays in cascade.cpp.
+// The storage behind `ComputedStyle` (issue #735, slices E and F): the sorted raw text delta over
+// the registry's shared defaults, the typed delta beside it, the custom-property block shared with
+// descendants, copy on write, and the derived-value cache. The text projection of typed entries is
+// derived on demand in `computed_style_text.cpp` (ADR-085 slice 7e), never stored.
 
 #include "tessera/ui/style/cascade.hpp"
 
@@ -16,12 +16,6 @@
 
 namespace tessera::ui::style {
 
-namespace {
-// Defined with `ComputedStyle::lower_bound` below; the custom-property paths above it use it too.
-ComputedStyle::Entries::const_iterator lower_bound_in(const ComputedStyle::Entries& values,
-                                                      std::string_view normalized);
-} // namespace
-
 void ComputedStyle::set(std::string property, std::string value) {
     set_normalized(normalize_property(property), std::move(value));
 }
@@ -31,21 +25,8 @@ const ComputedStyle::Entries& ComputedStyle::empty_entries() {
     return kEmpty;
 }
 
-// Where each registered property sits in the delta, by `PropertyId`: a lookup by id is one array
-// read instead of a binary search over name strings. Built on first use for a storage and dropped
-// with the other derived values when the storage is mutated (`mutable_entries`); 255 means "not in
-// the delta".
-struct ComputedStyle::IdIndex {
-    std::array<std::uint8_t, kPropertyCount> slot;
-    IdIndex() {
-        slot.fill(kAbsent);
-    }
-    static constexpr std::uint8_t kAbsent = 255;
-};
-
 struct ComputedStyle::Derived {
     std::atomic<std::uint64_t> digest{0};
-    std::atomic<IdIndex*> by_id{nullptr};
     struct Slot {
         std::atomic<void*> value{nullptr};
         void (*release)(void*) = nullptr; // written once by the thread that stored `value`
@@ -53,7 +34,6 @@ struct ComputedStyle::Derived {
     Slot slots[static_cast<std::size_t>(DerivedSlot::Count)];
 
     ~Derived() {
-        delete by_id.load(std::memory_order_relaxed);
         for (Slot& slot : slots) {
             if (void* value = slot.value.load(std::memory_order_relaxed)) {
                 slot.release(value);
@@ -124,9 +104,9 @@ ComputedStyle::Entries& ComputedStyle::mutable_entries() {
     } else if (properties_.use_count() > 1) {
         properties_ = clone_storage(*properties_, 0);
     } else {
-        delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel); // digest too
+        delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel); // derived too
     }
-    return properties_->entries;
+    return properties_->raw;
 }
 
 std::shared_ptr<ComputedStyle::Storage> ComputedStyle::clone_storage(const Storage& from,
@@ -135,9 +115,10 @@ std::shared_ptr<ComputedStyle::Storage> ComputedStyle::clone_storage(const Stora
     // the pointer rather than dropping it. The custom block is shared too, not copied: it is
     // immutable while shared, and `mutable_custom` clones it only when a custom property changes.
     auto fresh = std::make_shared<Storage>();
-    fresh->entries.reserve(from.entries.size() + extra);
-    fresh->entries.assign(from.entries.begin(), from.entries.end());
+    fresh->raw.reserve(from.raw.size() + extra);
+    fresh->raw.assign(from.raw.begin(), from.raw.end());
     fresh->typed = from.typed;
+    fresh->typed.reserve(from.typed.size() + extra);
     fresh->custom = from.custom;
     fresh->defaults = from.defaults;
     fresh->typed_tables = from.typed_tables;
@@ -145,7 +126,7 @@ std::shared_ptr<ComputedStyle::Storage> ComputedStyle::clone_storage(const Stora
 }
 
 ComputedStyle::Entries& ComputedStyle::mutable_custom() {
-    (void)mutable_entries(); // unique storage, digest dropped
+    (void)mutable_entries(); // unique storage, derived values dropped
     std::shared_ptr<CustomBlock>& block = properties_->custom;
     if (block == nullptr) {
         block = std::make_shared<CustomBlock>();
@@ -193,6 +174,7 @@ void ComputedStyle::reserve_for_set(std::size_t count) {
     }
     Entries& own = mutable_entries();
     own.reserve(own.size() + count);
+    properties_->typed.reserve(properties_->typed.size() + count);
 }
 
 void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> defaults) {
@@ -205,142 +187,9 @@ void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> default
         properties_ = clone_storage(*properties_, 0);
     }
     properties_->defaults = std::move(defaults);
-    // The effective style changed even though the delta did not, so a digest folded from the old
-    // defaults is stale.
+    // The effective style changed even though the delta did not, so a derived digest or text view
+    // is stale.
     delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel);
-}
-
-namespace {
-
-using Entries = ComputedStyle::Entries;
-
-Entries::const_iterator lower_bound_in(const Entries& values, std::string_view normalized) {
-    // Names mostly differ in their first byte, so decide on it before calling into a full compare.
-    const auto less = [](std::string_view left, std::string_view right) {
-        if (!left.empty() && !right.empty() && left.front() != right.front()) {
-            return static_cast<unsigned char>(left.front()) <
-                   static_cast<unsigned char>(right.front());
-        }
-        return left < right;
-    };
-    auto first = values.begin();
-    auto count = values.end() - first;
-    while (count > 0) {
-        const auto half = count / 2;
-        const auto middle = first + half;
-        if (less(middle->first, normalized)) {
-            first = middle + 1;
-            count -= half + 1;
-        } else {
-            count = half;
-        }
-    }
-    return first;
-}
-
-} // namespace
-
-ComputedStyle::Entries::const_iterator
-ComputedStyle::lower_bound(std::string_view normalized) const {
-    return lower_bound_in(entries(), normalized);
-}
-
-StyleValue ComputedStyle::find(std::string_view property) const {
-    // Property names are almost always already lower case; only materialise a copy when not.
-    const bool lower = std::none_of(property.begin(), property.end(),
-                                    [](unsigned char c) { return c >= 'A' && c <= 'Z'; });
-    if (lower) {
-        return find_normalized(property);
-    }
-    return find_normalized(normalize_property(property));
-}
-
-const ComputedStyle::IdIndex* ComputedStyle::id_index() const {
-    Derived* table = properties_->derived.load(std::memory_order_acquire);
-    if (table == nullptr) {
-        auto* fresh = new Derived;
-        if (properties_->derived.compare_exchange_strong(table, fresh, std::memory_order_acq_rel)) {
-            table = fresh;
-        } else {
-            delete fresh;
-        }
-    }
-    if (const IdIndex* built = table->by_id.load(std::memory_order_acquire)) {
-        return built;
-    }
-    auto* index = new IdIndex;
-    const Entries& values = properties_->entries;
-    for (std::size_t at = 0; at < values.size() && at < IdIndex::kAbsent; ++at) {
-        const PropertyId id = property_id(values[at].first);
-        if (id != PropertyId::Count) {
-            index->slot[static_cast<std::size_t>(id)] = static_cast<std::uint8_t>(at);
-        }
-    }
-    IdIndex* expected = nullptr;
-    if (table->by_id.compare_exchange_strong(expected, index, std::memory_order_acq_rel)) {
-        return index;
-    }
-    delete index; // lost the race: `expected` is the winner
-    return expected;
-}
-
-StyleValue ComputedStyle::find(PropertyId property) const {
-    const std::string_view name = property_name(property);
-    if (name.empty()) {
-        return nullptr;
-    }
-    // A delta of more than 255 entries cannot be indexed by a byte; no style has more than the 161
-    // registered longhands, so the branch below is for safety, not for a real case.
-    if (properties_ != nullptr && properties_->entries.size() < IdIndex::kAbsent) {
-        const std::uint8_t at = id_index()->slot[static_cast<std::size_t>(property)];
-        if (at != IdIndex::kAbsent) {
-            return &properties_->entries[at].second;
-        }
-    } else {
-        const auto found = lower_bound(name);
-        if (found != entries().end() && found->first == name) {
-            return &found->second;
-        }
-    }
-    const StyleDefaults* defaults = properties_ != nullptr ? properties_->defaults.get() : nullptr;
-    return defaults != nullptr ? defaults->initial_of(static_cast<std::uint16_t>(property))
-                               : StyleValue{};
-}
-
-bool ComputedStyle::contains(std::string_view property) const {
-    // The delta only: `initial`/`unset` leave a property to its default, and a caller asking
-    // whether this style *holds* the entry must not see the default as one.
-    return contains_normalized(normalize_property(property));
-}
-
-StyleValue ComputedStyle::find_normalized(std::string_view normalized) const {
-    if (is_custom_name(normalized)) {
-        const Entries& block = custom_entries();
-        const auto at = lower_bound_in(block, normalized);
-        return at != block.end() && at->first == normalized ? &at->second : nullptr;
-    }
-    const auto found = lower_bound(normalized);
-    if (found != entries().end() && found->first == normalized) {
-        return &found->second;
-    }
-    // Not held: the registry default it was computed against, if any.
-    return properties_ != nullptr && properties_->defaults != nullptr
-               ? properties_->defaults->find(normalized)
-               : nullptr;
-}
-
-bool ComputedStyle::contains_normalized(std::string_view normalized) const {
-    if (is_custom_name(normalized)) {
-        const Entries& block = custom_entries();
-        const auto at = lower_bound_in(block, normalized);
-        return at != block.end() && at->first == normalized;
-    }
-    const auto found = lower_bound(normalized);
-    return found != entries().end() && found->first == normalized;
-}
-
-void ComputedStyle::set_normalized(std::string_view normalized, std::string value) {
-    set_entry(normalized, std::move(value), nullptr);
 }
 
 const StyleDefaults* ComputedStyle::defaults() const noexcept {
@@ -349,6 +198,12 @@ const StyleDefaults* ComputedStyle::defaults() const noexcept {
 
 bool ComputedStyle::same_entries(const ComputedStyle& other) const noexcept {
     return properties_ == other.properties_;
+}
+
+void ComputedStyle::invalidate_derived() const noexcept {
+    if (properties_ != nullptr) {
+        delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel);
+    }
 }
 
 } // namespace tessera::ui::style

@@ -67,26 +67,26 @@ bool style_follows_attachment() {
     SceneStyleTree tree(scene.page);
     const auto global = compile_stylesheet(".title { color: black; margin-left: 1px; }");
     tree.begin_memo();
-    bool ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "black",
+    bool ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "rgb(0, 0, 0)",
                      "the global sheet styles the title");
     tree.end_memo();
 
     tree.attach_sheet(*scene.card, sheet_of(".title { color: red; }"));
     tree.begin_memo(true);
-    ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "red",
+    ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "rgb(255, 0, 0)",
                 "an attached sheet beats the global one at an equal key") &&
          expect(value_of(tree.resolve(global, *scene.title), "margin-left") == "1px",
                 "and the global declarations it does not override still apply") &&
-         expect(value_of(tree.resolve(global, *scene.deep), "color") == "red",
+         expect(value_of(tree.resolve(global, *scene.deep), "color") == "rgb(255, 0, 0)",
                 "it reaches descendants of the root") &&
-         expect(value_of(tree.resolve(global, *scene.other_title), "color") == "black",
+         expect(value_of(tree.resolve(global, *scene.other_title), "color") == "rgb(0, 0, 0)",
                 "but not a node outside the attachment root") &&
          ok;
     tree.end_memo();
 
     tree.detach_sheet(*scene.card);
     tree.begin_memo(true);
-    ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "black",
+    ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "rgb(0, 0, 0)",
                 "detaching restores the global style") &&
          ok;
     tree.end_memo();
@@ -100,7 +100,7 @@ bool specificity_still_decides() {
     const auto global = compile_stylesheet("View.title { color: black; }");
     tree.attach_sheet(*scene.card, sheet_of(".title { color: red; }"));
     tree.begin_memo();
-    const bool ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "black",
+    const bool ok = expect(value_of(tree.resolve(global, *scene.title), "color") == "rgb(0, 0, 0)",
                            "the more specific global rule beats the attached one");
     tree.end_memo();
     return ok;
@@ -115,10 +115,11 @@ bool proximity() {
     tree.attach_sheet(*scene.panel, sheet_of(".title { color: blue; }"));
     tree.attach_sheet(*scene.card, sheet_of(".title { color: red; }"));
     tree.begin_memo();
-    const bool ok = expect(value_of(tree.resolve(global, *scene.deep), "color") == "blue",
-                           "the nearer attachment wins") &&
-                    expect(value_of(tree.resolve(global, *scene.title), "color") == "red",
-                           "a node under only the outer root takes the outer sheet");
+    const bool ok =
+        expect(value_of(tree.resolve(global, *scene.deep), "color") == "rgb(0, 0, 255)",
+               "the nearer attachment wins") &&
+        expect(value_of(tree.resolve(global, *scene.title), "color") == "rgb(255, 0, 0)",
+               "a node under only the outer root takes the outer sheet");
     tree.end_memo();
     return ok;
 }
@@ -201,7 +202,8 @@ bool isolation_boundary() {
                "a global selector does not reach a node inside the boundary") &&
         expect(value_of(inside, "padding-left") == "0",
                "a global non-inherited declaration does not reach inside the boundary") &&
-        expect(value_of(outside, "color") == "red" && value_of(outside, "padding-left") == "3px",
+        expect(value_of(outside, "color") == "rgb(255, 0, 0)" &&
+                   value_of(outside, "padding-left") == "3px",
                "the same global selector still styles a node outside the boundary") &&
         expect(value_of(outside, "padding-top") == "0",
                "the unit's `*` rule does not leak outside the boundary") &&
@@ -217,11 +219,11 @@ bool isolation_boundary() {
                "an inherited property from outside crosses the boundary") &&
         expect(value_of(inside, "--accent") == "blue",
                "a custom property from outside crosses the boundary") &&
-        expect(value_of(slotted, "background-color") == "green",
+        expect(value_of(slotted, "background-color") == "rgb(0, 128, 0)",
                "`::slotted(<sel>)` styles app-provided content marked into the boundary") &&
         expect(value_of(inside, "background-color") == "transparent",
                "`::slotted(<sel>)` does not match the unit's own content") &&
-        expect(value_of(part, "background-color") == "purple",
+        expect(value_of(part, "background-color") == "rgb(128, 0, 128)",
                "an outer `::part()` still styles a boundary's named part");
     tree.end_memo();
     return ok;

@@ -22,15 +22,32 @@ std::optional<Outline> resolve(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).has_outline) {
         return std::nullopt;
     }
-    const style::StyleValue line = style.find_normalized("outline-style");
+    const style::StyleValue line = style.keyword_or_raw(style::PropertyId::OutlineStyle);
     if (line == nullptr || !style::outline_style_paints(*line)) {
         return std::nullopt;
     }
-    const style::StyleValue width = style.find_normalized("outline-width");
-    const style::StyleValue offset = style.find_normalized("outline-offset");
     Outline outline;
-    outline.width = width != nullptr ? style::parse_outline_width(*width).value_or(0.0f) : 3.0f;
-    outline.offset = offset != nullptr ? style::parse_outline_offset(*offset).value_or(0.0f) : 0.0f;
+    outline.width = 3.0f;
+    if (const auto typed = style.effective_typed(style::PropertyId::OutlineWidth)) {
+        if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
+            outline.width = typed->as_float();
+        } else if (const auto keyword = style.keyword_or_raw(style::PropertyId::OutlineWidth);
+                   keyword != nullptr) {
+            outline.width = style::parse_outline_width(*keyword).value_or(0.0f);
+        } else {
+            outline.width = 0.0f; // an unsupported length unit draws no outline
+        }
+    }
+    if (const auto typed = style.effective_typed(style::PropertyId::OutlineOffset)) {
+        if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
+            outline.offset = typed->as_float();
+        } else if (typed->tag != style::ValueTag::Number) {
+            outline.offset = 0.0f;
+        }
+    } else if (const auto raw = style.keyword_or_raw(style::PropertyId::OutlineOffset);
+               raw != nullptr) {
+        outline.offset = style::parse_outline_offset(*raw).value_or(0.0f);
+    }
     if (!(outline.width > 0.0f)) {
         return std::nullopt;
     }

@@ -128,7 +128,7 @@ int main() {
                "the host's media context is what the resolved sheet reports");
         expect(!resolved.media().prefers_reduced_motion, "motion is not reduced at startup");
         // And the CASCADE result itself: the dark rule's declaration is what paint resolves.
-        expect(resolved_background(host, root) == "#111111",
+        expect(resolved_background(host, root) == "rgb(17, 17, 17)",
                "the dark @media rule is the declaration the cascade resolves");
     }
 
@@ -258,7 +258,7 @@ int main() {
         AppHost host(root, prepared, loop, config);
         (void)host.begin_frame(0.0);
 
-        expect(resolved_background(host, root) == "#000000",
+        expect(resolved_background(host, root) == "rgb(0, 0, 0)",
                "motion-on resolves the base rule, not the reduce rule");
         // Motion flips with the color scheme held at light, so no color-scheme re-resolve can
         // cover for a missing motion one.
@@ -266,13 +266,13 @@ int main() {
         expect(host.reduced_motion(), "reducedMotion follows the motion-only change");
         expect(host.media_context().prefers_reduced_motion,
                "the media context follows the motion-only change");
-        expect(resolved_background(host, root) == "#444444",
+        expect(resolved_background(host, root) == "rgb(68, 68, 68)",
                "the reduce @media rule is what the cascade resolves after a motion-only change");
 
         // And back, so the re-resolve is not latched.
         host.set_appearance(measured(ColorSchemePreference::Light, false));
         expect(!host.reduced_motion(), "reducedMotion clears on the way back");
-        expect(resolved_background(host, root) == "#000000",
+        expect(resolved_background(host, root) == "rgb(0, 0, 0)",
                "the base rule is resolved again after the motion preference cleared");
     }
 

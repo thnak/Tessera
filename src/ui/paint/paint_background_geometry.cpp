@@ -34,7 +34,7 @@ void read_geometry(const style::ComputedStyle& style, style::PropertyId property
             return;
         }
     }
-    const auto text = style.find(property);
+    const auto text = style.keyword_or_raw(property);
     if (text == nullptr) {
         return;
     }

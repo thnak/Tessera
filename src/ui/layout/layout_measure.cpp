@@ -53,14 +53,7 @@ int order_value(const ComputedStyle& style) {
             return 0;
         }
     } else {
-        const auto value = style.find(style::PropertyId::Order);
-        if (value == nullptr) {
-            return 0;
-        }
-        // `parse_number` trims and rejects a non-finite token.
-        if (!parse_number(*value, number)) {
-            return 0;
-        }
+        return 0; // no typed value: the declaration is absent or a hole (ADR-085 slice 7f)
     }
     // CSS `order` is an `<integer>`: a fractional or out-of-range value is invalid and falls back
     // to the initial `0` rather than silently truncating.
@@ -97,35 +90,21 @@ bool child_layout_order(const LayoutInput& input, std::vector<std::size_t>& orde
 }
 
 float paint_padding_px(const ComputedStyle& style, const char* property) {
-    if (const style::PropertyId id = style::property_id(property); id != style::PropertyId::Count) {
-        if (const auto typed = style.effective_typed(id)) {
-            if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
-                return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
-            }
-            if (typed->tag == style::ValueTag::Number) {
-                return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
-            }
-            return 0.0f;
-        }
-    }
-    const auto value = style.find(property);
-    if (value == nullptr) {
+    const style::PropertyId id = style::property_id(property);
+    if (id == style::PropertyId::Count) {
         return 0.0f;
     }
-    std::string token = trim(*value);
-    if (token.empty()) {
+    const auto typed = style.effective_typed(id);
+    if (!typed) {
         return 0.0f;
     }
-    if (token.size() > 2 && token.compare(token.size() - 2, 2, "px") == 0) {
-        token = trim(std::string_view(token).substr(0, token.size() - 2));
-    } else if (std::isalpha(static_cast<unsigned char>(token.back())) != 0 || token.back() == '%') {
-        return 0.0f;
+    if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
+        return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
     }
-    float number = 0.0f;
-    if (!parse_number(token, number) || number < 0.0f) {
-        return 0.0f;
+    if (typed->tag == style::ValueTag::Number) {
+        return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
     }
-    return number;
+    return 0.0f;
 }
 
 TextFitInputs text_fit_inputs(const LayoutInput& input, const text::TextStyle& style) {
@@ -239,17 +218,13 @@ float table_containing_block_width(const LayoutInput& container, YGNodeConstRef 
                                      "padding-bottom"};
     constexpr YGEdge edges[] = {YGEdgeLeft, YGEdgeTop, YGEdgeRight, YGEdgeBottom};
     for (std::size_t i = 0; i < 4; ++i) {
-        const auto value = container.style.find(names[i]);
-        if (value == nullptr) {
-            continue;
-        }
-        const Length length = parse_length(*value, viewport);
+        const std::optional<Length> length = typed_length(container.style, names[i], viewport);
         // A zero fraction says nothing about the containing block; Yoga has resolved every other
         // percentage side against exactly that width.
-        if (length.kind == Length::Kind::Percent && length.value > 0.0f) {
+        if (length && length->kind == Length::Kind::Percent && length->value > 0.0f) {
             const float resolved = YGNodeLayoutGetPadding(node, edges[i]);
             if (resolved > 0.0f) {
-                return resolved * 100.0f / length.value;
+                return resolved * 100.0f / length->value;
             }
         }
     }

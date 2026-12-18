@@ -88,7 +88,8 @@ bool is_block_level(paint::StyleProvider* styles, const Node& node) {
     if (styles == nullptr) {
         return false; // no provider: every display is the initial `inline`
     }
-    const style::StyleValue display = styles->resolve(node).find(style::PropertyId::Display);
+    const style::StyleValue display =
+        styles->resolve(node).keyword_or_raw(style::PropertyId::Display);
     if (!display) {
         return false;
     }

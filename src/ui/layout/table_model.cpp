@@ -13,6 +13,7 @@
 #include <numeric>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace tessera::ui::layout::detail {
@@ -125,18 +126,17 @@ void TableEngine::read_style(float containing_width) {
         inset_[side] = padding + table_border_px(style, side, viewport_);
     }
     if (!collapse_) {
-        // `border-spacing`: one length for both axes, or horizontal then vertical.
-        if (const auto value = style.find(style::PropertyId::BorderSpacing); value != nullptr) {
-            const std::string text = trim(*value);
-            const std::size_t split = text.find_first_of(" \t");
-            const Length first = parse_length(text.substr(0, split), viewport_);
-            Length second = first;
-            if (split != std::string::npos) {
-                second = parse_length(trim(text.substr(split)), viewport_);
-            }
-            if (first.kind == Length::Kind::Points && second.kind == Length::Kind::Points) {
-                spacing_x_ = std::max(0.0f, first.value);
-                spacing_y_ = std::max(0.0f, second.value);
+        // `border-spacing`: one length for both axes, or horizontal then vertical (ADR-085 slice
+        // 7f: a typed aggregate, so no text parse runs here).
+        if (const style::AggregateValue* value =
+                style.aggregate(style::PropertyId::BorderSpacing)) {
+            if (const auto* spacing = std::get_if<style::BorderSpacingValue>(value)) {
+                const Length first = resolve_typed_length(spacing->horizontal, viewport_);
+                const Length second = resolve_typed_length(spacing->vertical, viewport_);
+                if (first.kind == Length::Kind::Points && second.kind == Length::Kind::Points) {
+                    spacing_x_ = std::max(0.0f, first.value);
+                    spacing_y_ = std::max(0.0f, second.value);
+                }
             }
         }
     } else {
@@ -171,7 +171,7 @@ TableEngine::Kind TableEngine::classify(const LayoutInput& input) {
         }
         return Kind::Other;
     }
-    const auto display = input.style.find(style::PropertyId::Display);
+    const auto display = input.style.keyword_or_raw(style::PropertyId::Display);
     if (display == nullptr) {
         return Kind::Other;
     }

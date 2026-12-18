@@ -100,7 +100,7 @@ void test_reference_stability() {
           "a resolved style keeps its value across later resolves");
     check(value_of(card_style, "width") == "100px", "the card resolves its own width");
     check(value_of(label_style, "font-size") == "14px", "the label resolves its own font size");
-    check(value_of(label_style, "color") == "red", "the label inherits the root colour");
+    check(value_of(label_style, "color") == "rgb(255, 0, 0)", "the label inherits the root colour");
     tree.end_memo();
 }
 
@@ -112,7 +112,7 @@ void test_keep_entries() {
     SceneStyleTree tree(*scene.root);
 
     tree.begin_memo();
-    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "#111111",
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(17, 17, 17)",
           "the card starts with the cascade colour");
     tree.end_memo();
 
@@ -120,13 +120,13 @@ void test_keep_entries() {
     check(scene.card->set_inline_style_text("background-color", "green"),
           "the inline edit is accepted");
     tree.begin_memo(true);
-    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "#111111",
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(17, 17, 17)",
           "keep_entries keeps the previous generation's style");
     tree.end_memo();
 
     // A new generation clears it, so the same edit is now visible.
     tree.begin_memo();
-    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "green",
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(0, 128, 0)",
           "a fresh generation recomputes the edited style");
     tree.end_memo();
 
@@ -134,10 +134,10 @@ void test_keep_entries() {
     check(scene.card->set_inline_style_text("background-color", "teal"),
           "the second edit is accepted");
     tree.begin_memo(true);
-    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "green",
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(0, 128, 0)",
           "the kept style is still the previous one before the restyle");
     tree.restyle_subtree(*scene.card);
-    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "teal",
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(0, 128, 128)",
           "restyle_subtree recomputes the subtree it dropped");
     tree.end_memo();
 }
@@ -213,9 +213,9 @@ void test_restyle_marked() {
     tree.restyle_marked(marks);
     check(tree.restyled_roots().size() == 1 && tree.restyled_roots().front() == scene.card,
           "the card covers the label, so only the card is a restyle root");
-    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "green",
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(0, 128, 0)",
           "the marked card is restyled");
-    check(value_of(tree.resolve(sheet, *scene.label), "color") == "blue",
+    check(value_of(tree.resolve(sheet, *scene.label), "color") == "rgb(0, 0, 255)",
           "the label below it is restyled with it");
     tree.end_memo();
 
@@ -305,11 +305,12 @@ void test_container_source_bypasses_memo() {
 
     tree.begin_memo();
     const ComputedStyle& memoised = tree.resolve(sheet, *scene.card);
-    check(value_of(memoised, "background-color") == "blue", "resolve answers the plain cascade");
+    check(value_of(memoised, "background-color") == "rgb(0, 0, 255)",
+          "resolve answers the plain cascade");
     const ComputedStyle walked = tree.compute(sheet, *scene.card, lookup, &sizes);
-    check(value_of(walked, "background-color") == "red",
+    check(value_of(walked, "background-color") == "rgb(255, 0, 0)",
           "compute with a container source applies the container rule");
-    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "blue",
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(0, 0, 255)",
           "the container walk does not write the memo");
     tree.end_memo();
 }

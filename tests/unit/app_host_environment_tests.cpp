@@ -124,7 +124,8 @@ int main() {
     // 6. A rebuild of the cascade for another reason keeps the environment.
     host.resize(400.0f, 700.0f, 1.0f);
     frame(host, now);
-    expect(property(host, root, "color") == "#222222", "the media rule applied (a rebuild ran)");
+    expect(property(host, root, "color") == "rgb(34, 34, 34)",
+           "the media rule applied (a rebuild ran)");
     expect(property(host, root, "padding-top") == "44px", "the rebuild kept the environment");
 
     // 7. The hinge angle is continuous: it restyles for paint only. The sheet reads it, so it

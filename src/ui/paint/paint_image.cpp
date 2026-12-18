@@ -51,16 +51,19 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     // its cover. `parse_object_fit` maps the keyword; an unparsable declared value keeps the prop.
     draw.fit = payload.fit;
     if (style.contains("object-fit")) {
-        if (const std::optional<paint::ImageFit> parsed =
-                parse_object_fit(*style.find("object-fit"))) {
-            draw.fit = *parsed;
+        if (const auto value = style.keyword_or_raw(style::PropertyId::ObjectFit);
+            value != nullptr) {
+            if (const std::optional<paint::ImageFit> parsed = parse_object_fit(*value)) {
+                draw.fit = *parsed;
+            }
         }
     }
     // `object-position` (issue #1311) is read only when declared, like `object-fit`; a value this
     // grammar does not model (an `em` length) keeps the centred initial.
-    if (style.contains("object-position")) {
-        if (const std::optional<paint::ObjectPosition> parsed = parse_object_position(
-                tessera::detail::lower(tessera::detail::trim(*style.find("object-position"))))) {
+    if (const auto value = style.keyword_or_raw(style::PropertyId::ObjectPosition);
+        style.contains("object-position") && value != nullptr) {
+        if (const std::optional<paint::ObjectPosition> parsed =
+                parse_object_position(tessera::detail::lower(tessera::detail::trim(*value)))) {
             draw.position = *parsed;
         }
     }

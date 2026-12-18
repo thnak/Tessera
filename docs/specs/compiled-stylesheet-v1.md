@@ -442,10 +442,11 @@ same for both, and a table materializes into exactly the model a blob loads into
   process registry from an `inline const bool`, so the engine's `symbols()` answers the same id for the
   same text and a selector compares integers. A hash collision between two names of a module is a
   build error (`TESSERA_CODEGEN_NAME_COLLISION`).
-- **Typed values.** Each declaration carries its text (the cascade reads text until
-  [ADR-085](../../decisions/ADR-085-typed-style-values.md)'s storage change) and, when the value is a
-  scalar (keyword, number, px length, percentage, time, angle, colour), the eight-byte
-  `ComputedValue` with sheet-local keyword and float-RGBA colour tables (`typed`). The test re-parses every
+- **Typed values.** Each declaration carries its source text and, when the value is a scalar
+  (keyword, colour, number, percentage, any length unit, time, angle) or an aggregate (background
+  layers, shadows, filters, transform parts, geometry lists), the eight-byte `ComputedValue` with
+  sheet-local tables (`typed`); the cascade and frame consumers read typed values, and
+  `ComputedStyle` derives its text view on demand (ADR-085 slices 7e/7f). The test re-parses every
   declaration and requires the stored value to equal the parse.
 - **Determinism.** Equal input gives equal text: arrays follow item order, strings are escaped
   byte-wise, floats print with enough digits to round-trip.

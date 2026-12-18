@@ -126,7 +126,7 @@ int main() {
     }
     if (!expect(animated.find("height") != nullptr && *animated.find("height") == "5px",
                 "height preserved") ||
-        !expect(animated.find("color") != nullptr && *animated.find("color") == "red",
+        !expect(animated.find("color") != nullptr && *animated.find("color") == "rgb(255, 0, 0)",
                 "color preserved")) {
         return 5;
     }

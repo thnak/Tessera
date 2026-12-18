@@ -10,6 +10,8 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/property_id.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -134,7 +136,11 @@ inline void apply(Action action, Scene& scene, int frame) {
         // Both values must differ from the sheet's `120px`, or the "restore" frame resolves the
         // same computed style as the sheet and the layout-unchanged gate correctly accepts it -
         // which made half of this row a no-op and halved the reported per-frame cost (issue #735).
-        card.set_inline_style_text("width", (frame % 2) == 0 ? "121px" : "123px");
+        // The typed inline setter is the production dynamic path (ADR-085 slice 6/7b); no CSS text
+        // is parsed on the steady frame.
+        card.set_inline_style(
+            tessera::ui::style::PropertyId::Width,
+            tessera::ui::style::ComputedValue::px((frame % 2) == 0 ? 121.0f : 123.0f));
         break;
     case Action::StructuralToggle:
         // ADR-089 slice 0: insert three nodes on one frame and remove the same three on the next,

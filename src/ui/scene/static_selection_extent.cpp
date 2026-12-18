@@ -53,7 +53,8 @@ bool preserves_edges(const BridgeState& state, const Node& node) {
     if (styles == nullptr) {
         return false;
     }
-    const style::StyleValue value = styles->resolve(node).find(style::PropertyId::WhiteSpace);
+    const style::StyleValue value =
+        styles->resolve(node).keyword_or_raw(style::PropertyId::WhiteSpace);
     if (!value) {
         return false;
     }

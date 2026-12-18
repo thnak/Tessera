@@ -2,7 +2,6 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/font_feature_values.hpp"
-#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
@@ -20,26 +19,10 @@
 namespace tessera::ui::text {
 
 using tessera::detail::lower;
-using tessera::detail::parse_number;
 namespace {
 
 std::string trim(std::string_view value) {
     return std::string(tessera::detail::trim(value));
-}
-
-bool parse_number(std::string_view text, float& value) {
-    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
-    const std::string token = trim(text);
-    if (token.empty()) {
-        return false;
-    }
-    char* end = nullptr;
-    const float parsed = std::strtof(token.c_str(), &end);
-    if (end == nullptr || *end != '\0' || !std::isfinite(parsed)) {
-        return false;
-    }
-    value = parsed;
-    return true;
 }
 
 // CSS `white-space` keyword to the mode the wrap understands (docs/design/text.md section 6).
@@ -88,40 +71,6 @@ TextTransform parse_text_transform(std::string_view value) {
     return TextTransform::None;
 }
 
-float parse_length(std::string_view value, float relative_to) {
-    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
-    const std::string token = lower(trim(value));
-    if (token.empty() || token == "normal") {
-        return 0.0f;
-    }
-    if (token.back() == '%') {
-        float percent = 0.0f;
-        if (!parse_number(std::string_view(token).substr(0, token.size() - 1), percent)) {
-            return 0.0f;
-        }
-        return relative_to * percent / 100.0f;
-    }
-    if (token.size() > 2 && token.substr(token.size() - 2) == "px") {
-        float pixels = 0.0f;
-        return parse_number(std::string_view(token).substr(0, token.size() - 2), pixels) ? pixels
-                                                                                         : 0.0f;
-    }
-    if (token.size() > 3 && token.substr(token.size() - 3) == "rem") {
-        float rems = 0.0f;
-        return parse_number(std::string_view(token).substr(0, token.size() - 3), rems)
-                   ? rems * relative_to
-                   : 0.0f;
-    }
-    if (token.size() > 2 && token.substr(token.size() - 2) == "em") {
-        float ems = 0.0f;
-        return parse_number(std::string_view(token).substr(0, token.size() - 2), ems)
-                   ? ems * relative_to
-                   : 0.0f;
-    }
-    float number = 0.0f;
-    return parse_number(token, number) ? number : 0.0f;
-}
-
 // The line-breaking properties (docs/design/text-line-flow.md). Unknown keywords stay tolerant
 // like `white-space`; the declaration validator already rejected them.
 // A typed scalar keyword, or the raw text when the value is a hole/hand-built style (ADR-085 slice
@@ -147,19 +96,18 @@ bool keyword_is(const style::ComputedStyle& computed, style::PropertyId id, cons
 }
 
 void parse_text_flow(const style::ComputedStyle& computed, float font_size, TextStyle& result) {
-    if (computed.find(style::PropertyId::WhiteSpaceCollapse) != nullptr) {
-        result.white_space_collapse = keyword_is(computed, style::PropertyId::WhiteSpaceCollapse,
-                                                 "white-space-collapse", "preserve")
-                                          ? WhiteSpaceCollapse::Preserve
-                                          : WhiteSpaceCollapse::Collapse;
-    }
-    if (computed.find(style::PropertyId::OverflowWrap) != nullptr) {
-        result.overflow_wrap =
-            keyword_is(computed, style::PropertyId::OverflowWrap, "overflow-wrap", "normal")
-                ? OverflowWrap::Normal
-                : OverflowWrap::Break;
-    }
-    if (computed.find(style::PropertyId::WordBreak) != nullptr) {
+    // The fields below already default to the CSS initials; every keyword rule runs against the
+    // effective typed value or the raw fallback, so an absent property leaves the initial in
+    // place (ADR-085 slice 7f: no text parse on the read path).
+    result.white_space_collapse = keyword_is(computed, style::PropertyId::WhiteSpaceCollapse,
+                                             "white-space-collapse", "preserve")
+                                      ? WhiteSpaceCollapse::Preserve
+                                      : WhiteSpaceCollapse::Collapse;
+    result.overflow_wrap =
+        keyword_is(computed, style::PropertyId::OverflowWrap, "overflow-wrap", "normal")
+            ? OverflowWrap::Normal
+            : OverflowWrap::Break;
+    {
         const bool break_all =
             keyword_is(computed, style::PropertyId::WordBreak, "word-break", "break-all");
         const bool break_word =
@@ -169,36 +117,35 @@ void parse_text_flow(const style::ComputedStyle& computed, float font_size, Text
             result.overflow_wrap = OverflowWrap::Break;
         }
     }
-    if (computed.find(style::PropertyId::TextWrap) != nullptr) {
-        result.text_wrap_balance =
-            keyword_is(computed, style::PropertyId::TextWrap, "text-wrap", "balance");
-        if (keyword_is(computed, style::PropertyId::TextWrap, "text-wrap", "nowrap")) {
-            if (result.white_space == WhiteSpace::Normal) {
-                result.white_space = WhiteSpace::NoWrap;
-            } else if (white_space_wraps(result.white_space)) {
-                result.white_space = WhiteSpace::Pre;
-            }
+    result.text_wrap_balance =
+        keyword_is(computed, style::PropertyId::TextWrap, "text-wrap", "balance");
+    if (keyword_is(computed, style::PropertyId::TextWrap, "text-wrap", "nowrap")) {
+        if (result.white_space == WhiteSpace::Normal) {
+            result.white_space = WhiteSpace::NoWrap;
+        } else if (white_space_wraps(result.white_space)) {
+            result.white_space = WhiteSpace::Pre;
         }
     }
     if (const auto typed = computed.effective_typed(style::PropertyId::TextIndent)) {
-        if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
-            result.text_indent = typed->as_float();
+        if (typed->tag == style::ValueTag::Length) {
+            switch (typed->unit) {
+            case style::Unit::Px:
+                result.text_indent = typed->as_float();
+                break;
+            case style::Unit::Em:
+            case style::Unit::Rem:
+                result.text_indent = typed->as_float() * font_size;
+                break;
+            default:
+                break;
+            }
         } else if (typed->tag == style::ValueTag::Number) {
             result.text_indent = typed->as_float();
         } // a percentage is of the containing block's width, which a text style does not know
-    } else if (const auto indent = computed.find(style::PropertyId::TextIndent)) {
-        const std::string token = lower(trim(*indent));
-        result.text_indent =
-            token.find('%') == std::string::npos ? parse_length(token, font_size) : 0.0f;
     }
     if (const auto typed = computed.effective_typed(style::PropertyId::LineClamp)) {
         if (typed->tag == style::ValueTag::Number && typed->as_float() >= 1.0f) {
             result.max_lines = static_cast<std::uint16_t>(std::min(typed->as_float(), 65535.0f));
-        }
-    } else if (const auto clamp = computed.find(style::PropertyId::LineClamp)) {
-        float lines = 0.0f;
-        if (parse_number(*clamp, lines) && lines >= 1.0f) {
-            result.max_lines = static_cast<std::uint16_t>(std::min(lines, 65535.0f));
         }
     }
 }
@@ -226,10 +173,14 @@ FontFeaturesId parse_features(const style::ComputedStyle& computed,
                               const style::FontFeatureValuesTable* font_feature_values,
                               bool letter_spaced) {
     const auto value_of = [&](std::string_view name) {
-        const auto found = computed.find(name);
+        const style::PropertyId id = style::property_id(name);
+        if (id == style::PropertyId::Count) {
+            return std::string_view();
+        }
+        const style::StyleValue found = computed.keyword_or_raw(id);
         return found != nullptr ? std::string_view(*found) : std::string_view();
     };
-    const auto family = computed.find(style::PropertyId::FontFamily);
+    const style::StyleValue family = computed.keyword_or_raw(style::PropertyId::FontFamily);
     return intern_font_features(parse_font_features(
         FontVariantValues{value_of("font-variant-ligatures"), value_of("font-variant-numeric"),
                           value_of("font-variant-caps"), value_of("font-variant-east-asian"),
@@ -250,62 +201,64 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
         } else if (typed->tag == style::ValueTag::Number && typed->as_float() > 0.0f) {
             result.font_size = typed->as_float();
         }
-    } else if (const auto size = computed.find(style::PropertyId::FontSize)) {
-        const float parsed = parse_length(*size, 16.0f);
-        if (parsed > 0.0f) {
-            result.font_size = parsed;
-        }
     }
     if (const auto typed = computed.effective_typed(style::PropertyId::LineHeight)) {
-        if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
-            result.line_height = typed->as_float();
+        if (typed->tag == style::ValueTag::Length) {
+            switch (typed->unit) {
+            case style::Unit::Px:
+                result.line_height = typed->as_float();
+                break;
+            case style::Unit::Em:
+            case style::Unit::Rem:
+                result.line_height = typed->as_float() * result.font_size;
+                break;
+            default:
+                break;
+            }
         } else if (typed->tag == style::ValueTag::Percent) {
             result.line_height = result.font_size * typed->as_float() / 100.0f;
         } else if (typed->tag == style::ValueTag::Number) {
             result.line_height = typed->as_float() * result.font_size;
         } // keyword `normal` keeps the default line height
-    } else if (const auto line_height = computed.find(style::PropertyId::LineHeight)) {
-        const std::string value = lower(trim(*line_height));
-        if (value != "normal") {
-            if (!value.empty() && value.back() == '%') {
-                result.line_height = parse_length(value, result.font_size);
-            } else {
-                float number = 0.0f;
-                if (parse_number(value, number)) {
-                    result.line_height = number * result.font_size;
-                } else {
-                    result.line_height = parse_length(value, result.font_size);
-                }
-            }
-        }
     }
     if (const auto typed = computed.effective_typed(style::PropertyId::LetterSpacing)) {
-        if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
-            result.letter_spacing = typed->as_float();
+        if (typed->tag == style::ValueTag::Length) {
+            switch (typed->unit) {
+            case style::Unit::Px:
+                result.letter_spacing = typed->as_float();
+                break;
+            case style::Unit::Em:
+            case style::Unit::Rem:
+                result.letter_spacing = typed->as_float() * result.font_size;
+                break;
+            default:
+                break;
+            }
         } else if (typed->tag == style::ValueTag::Percent) {
             result.letter_spacing = result.font_size * typed->as_float() / 100.0f;
         } else if (typed->tag == style::ValueTag::Number) {
             result.letter_spacing = typed->as_float();
         }
-    } else if (const auto spacing = computed.find(style::PropertyId::LetterSpacing)) {
-        result.letter_spacing = parse_length(*spacing, result.font_size);
     }
     if (const auto typed = computed.effective_typed(style::PropertyId::WordSpacing)) {
         float parsed = 0.0f;
-        if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
-            parsed = typed->as_float();
+        if (typed->tag == style::ValueTag::Length) {
+            switch (typed->unit) {
+            case style::Unit::Px:
+                parsed = typed->as_float();
+                break;
+            case style::Unit::Em:
+            case style::Unit::Rem:
+                parsed = typed->as_float() * result.font_size;
+                break;
+            default:
+                break;
+            }
         } else if (typed->tag == style::ValueTag::Percent) {
             parsed = result.font_size * typed->as_float() / 100.0f;
         } else if (typed->tag == style::ValueTag::Number) {
             parsed = typed->as_float();
         }
-        if (parsed > 0.0f) {
-            result.word_spacing = parsed;
-        }
-    } else if (const auto spacing = computed.find(style::PropertyId::WordSpacing)) {
-        // CSS `normal`, an unsupported keyword and a negative length all mean "no extra advance".
-        // The computed font size is the base for the font-relative forms, like `letter-spacing`.
-        const float parsed = parse_length(*spacing, result.font_size);
         if (parsed > 0.0f) {
             result.word_spacing = parsed;
         }
@@ -316,15 +269,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
         } else if (typed->tag == style::ValueTag::Integer) {
             result.font_weight = static_cast<int>(static_cast<std::int32_t>(typed->payload));
         } // keyword values keep the 400 default
-    } else if (const auto weight = computed.find(style::PropertyId::FontWeight)) {
-        float number = 0.0f;
-        if (parse_number(*weight, number)) {
-            result.font_weight = static_cast<int>(number);
-        }
     }
     result.italic = keyword_is(computed, style::PropertyId::FontStyle, "font-style", "italic");
     result.features = parse_features(computed, font_feature_values, result.letter_spacing != 0.0f);
-    if (const auto white_space = computed.find(style::PropertyId::WhiteSpace)) {
+    if (computed.keyword_or_raw(style::PropertyId::WhiteSpace) != nullptr) {
         const std::string_view typed =
             keyword_view(computed, style::PropertyId::WhiteSpace, "white-space");
         result.white_space = parse_white_space(typed);
@@ -334,22 +282,23 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
         keyword_view(computed, style::PropertyId::TextTransform, "text-transform"));
     result.text_overflow = parse_text_overflow(
         keyword_view(computed, style::PropertyId::TextOverflow, "text-overflow"));
-    if (const auto line = computed.find(style::PropertyId::TextDecorationLine)) {
+    if (computed.keyword_or_raw(style::PropertyId::TextDecorationLine) != nullptr) {
         const std::string_view typed =
             keyword_view(computed, style::PropertyId::TextDecorationLine, "text-decoration-line");
         result.decoration_lines = style::parse_text_decoration_line(typed).value_or(0);
-        (void)line;
     }
-    if (const auto offset = computed.find(style::PropertyId::TextUnderlineOffset)) {
-        result.decoration_underline_offset =
-            style::text_underline_offset(*offset, result.font_size);
+    if (const std::string offset = computed.value_text(style::PropertyId::TextUnderlineOffset);
+        !offset.empty()) {
+        result.decoration_underline_offset = style::text_underline_offset(offset, result.font_size);
     }
-    if (const auto thickness = computed.find(style::PropertyId::TextDecorationThickness)) {
-        result.decoration_thickness =
-            style::text_decoration_thickness(*thickness, result.font_size);
+    if (const std::string thickness =
+            computed.value_text(style::PropertyId::TextDecorationThickness);
+        !thickness.empty()) {
+        result.decoration_thickness = style::text_decoration_thickness(thickness, result.font_size);
     }
-    if (const auto align = computed.find(style::PropertyId::VerticalAlign)) {
-        result.baseline_shift = style::vertical_align_shift(*align, result.font_size);
+    if (const std::string align = computed.value_text(style::PropertyId::VerticalAlign);
+        !align.empty()) {
+        result.baseline_shift = style::vertical_align_shift(align, result.font_size);
     }
     return result;
 }
@@ -371,7 +320,7 @@ TextStyle text_style_from(const style::ComputedStyle& computed,
         style::ComputedStyle::DerivedSlot::TextStyle,
         [](const style::ComputedStyle& style) { return parse_text_style(style, nullptr); });
     if (font_feature_values == nullptr || font_feature_values->empty() ||
-        computed.find(style::PropertyId::FontVariantAlternates) == nullptr) {
+        computed.keyword_or_raw(style::PropertyId::FontVariantAlternates) == nullptr) {
         return result;
     }
     result.features = parse_features(computed, font_feature_values, result.letter_spacing != 0.0f);

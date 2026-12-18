@@ -94,7 +94,7 @@ int main() {
     const auto color = animated.find("color");
     if (!expect(color != nullptr && *color != "red" && *color != "blue", "color halfway") ||
         !expect(animated.find("background-color") != nullptr &&
-                    *animated.find("background-color") == "red",
+                    *animated.find("background-color") == "rgb(255, 0, 0)",
                 "untouched property preserved") ||
         !expect(animated.find("margin") != nullptr && *animated.find("margin") == "0px",
                 "new property untouched") ||
@@ -116,7 +116,8 @@ int main() {
         !expect(found && near(width_done, 20.0f), "width final") ||
         !expect(found && near(opacity_more, 0.75f), "opacity continues") ||
         !expect(same_color(animated, "color", "blue"), "color final") ||
-        !expect(*animated.find("background-color") == "red", "background preserved after finish")) {
+        !expect(*animated.find("background-color") == "rgb(255, 0, 0)",
+                "background preserved after finish")) {
         return 7;
     }
 

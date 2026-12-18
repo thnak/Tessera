@@ -15,6 +15,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
 
 namespace tessera::ui::style {
@@ -148,6 +149,8 @@ static_assert(properties_are_sorted(), "kLayoutProperties must stay sorted for b
 // Framing bytes keep the hash unambiguous: a property index and its value are delimited, so
 // shifting bytes between fields changes the digest.
 constexpr std::uint8_t kProperty = 0x50;
+constexpr std::uint8_t kRaw = 0x52;
+constexpr std::uint8_t kTyped = 0x54;
 
 class Hasher {
 public:
@@ -186,29 +189,49 @@ std::size_t layout_property_index(std::string_view name) noexcept {
     return static_cast<std::size_t>(found - kLayoutProperties.begin());
 }
 
-// The old walk, for a bare style that carries no defaults table: it merges nothing, so its own
-// entries are the whole effective style.
+// One typed value folded into the digest: its kind, unit and payload (the tables are shared per
+// sheet, so equal styles over the same defaults hash alike without deriving text).
+void hash_typed(Hasher& hasher, const ComputedValue& value) noexcept {
+    hasher.u8(kTyped);
+    hasher.u8(static_cast<std::uint8_t>(value.tag));
+    hasher.u8(static_cast<std::uint8_t>(value.unit));
+    hasher.u32(value.payload);
+}
+
+// The old walk, for a bare style that carries no defaults table: it merges nothing, so its own raw
+// and typed entries are the whole effective style. Both sequences are sorted by name, so one merge
+// walk hashes them in effective-style order without deriving the text view.
 std::uint64_t digest_of_entries(const ComputedStyle& style) {
     Hasher hasher;
-    // The effective style is sorted by name, so this walk is deterministic regardless of insertion
-    // order. Only the layout set is folded in; a paint-only change leaves the digest intact.
-    //
-    // Both sequences are sorted by byte value, so one forward cursor over the property set replaces
-    // a binary search per entry.
-    std::size_t index = 0;
-    for (const auto& [name, value] : style.properties()) {
-        while (index < kLayoutProperties.size() && kLayoutProperties[index] < name) {
-            ++index;
+    const ComputedStyle::Entries& raw = style.raw_delta();
+    const std::span<const ComputedValue> typed = style.typed_delta();
+    std::size_t ri = 0;
+    std::size_t ti = 0;
+    while (ri < raw.size() || ti < typed.size()) {
+        const std::string_view raw_name = ri < raw.size() ? raw[ri].first : std::string_view{};
+        const std::string_view typed_name =
+            ti < typed.size() ? property_name(typed[ti].id) : std::string_view{};
+        const bool take_raw = ti >= typed.size() || (ri < raw.size() && raw_name <= typed_name);
+        const std::string_view name = take_raw ? raw_name : typed_name;
+        const std::size_t index = layout_property_index(name);
+        if (index != kLayoutProperties.size()) {
+            hasher.u8(kProperty);
+            hasher.u32(static_cast<std::uint32_t>(index));
+            if (take_raw) {
+                hasher.u8(kRaw);
+                hasher.bytes(raw[ri].second);
+            } else {
+                hash_typed(hasher, typed[ti]);
+            }
         }
-        if (index == kLayoutProperties.size()) {
-            break; // every remaining name sorts after the last layout property
+        if (take_raw) {
+            ++ri;
+            if (ti < typed.size() && typed_name == raw_name) {
+                ++ti;
+            }
+        } else {
+            ++ti;
         }
-        if (kLayoutProperties[index] != name) {
-            continue;
-        }
-        hasher.u8(kProperty);
-        hasher.u32(static_cast<std::uint32_t>(index));
-        hasher.bytes(value);
     }
     return hasher.value();
 }
@@ -225,6 +248,7 @@ std::uint64_t defaults_base(const StyleDefaults& defaults) {
         if (const StyleValue initial = defaults.find(kLayoutProperties[index])) {
             hasher.u8(kProperty);
             hasher.u32(static_cast<std::uint32_t>(index));
+            hasher.u8(kRaw);
             hasher.bytes(*initial);
         }
     }
@@ -233,25 +257,32 @@ std::uint64_t defaults_base(const StyleDefaults& defaults) {
 }
 
 // A style over a defaults table is that table plus a handful of entries, so its digest is the
-// table's base plus the layout entries that differ from the default. An entry equal to its default
-// is left out, which keeps the digest a function of the effective style: an explicit default hashes
-// like an implicit one. This replaces a merge walk over ~100 effective entries per distinct style.
+// table's base plus the layout entries that differ from the default. A write equal to the default
+// is dropped by the writer, which keeps the digest a function of the effective style: an explicit
+// default hashes like an implicit one. This replaces a merge walk over ~100 effective entries per
+// distinct style and never materialises the derived text view.
 std::uint64_t digest_of_delta(const ComputedStyle& style, const StyleDefaults& defaults) {
     Hasher hasher;
     hasher.u32(static_cast<std::uint32_t>(defaults_base(defaults)));
     hasher.u32(static_cast<std::uint32_t>(defaults_base(defaults) >> 32U));
-    for (const auto& [name, value] : style.delta()) {
+    for (const auto& [name, value] : style.raw_delta()) {
         const std::size_t index = layout_property_index(name);
         if (index == kLayoutProperties.size()) {
             continue;
         }
-        const StyleValue initial = defaults.find(name);
-        if (initial != nullptr && *initial == value) {
+        hasher.u8(kProperty);
+        hasher.u32(static_cast<std::uint32_t>(index));
+        hasher.u8(kRaw);
+        hasher.bytes(value);
+    }
+    for (const ComputedValue& value : style.typed_delta()) {
+        const std::size_t index = layout_property_index(property_name(value.id));
+        if (index == kLayoutProperties.size()) {
             continue;
         }
         hasher.u8(kProperty);
         hasher.u32(static_cast<std::uint32_t>(index));
-        hasher.bytes(value);
+        hash_typed(hasher, value);
     }
     return hasher.value();
 }

@@ -1,51 +1,24 @@
 // SPDX-License-Identifier: MIT
+//
+// Computed-value-time resolution of `font-size` to px (issue #608). ADR-085 slice 7f: reads and
+// writes the typed delta only, so no text parser runs when a style is computed.
 
 #include "tessera/ui/style/cascade.hpp"
-
-#include <charconv>
-#include <cstdio>
-#include <string>
-#include <string_view>
 
 namespace tessera::ui::style {
 namespace {
 
 constexpr float kRootFontSize = 16.0F;
 
-// `<number><unit>`; false for a keyword or anything with a function in it.
-bool split_length(std::string_view text, float& number, std::string_view& unit) {
-    while (!text.empty() && text.front() == ' ') {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && text.back() == ' ') {
-        text.remove_suffix(1);
-    }
-    std::size_t end = 0;
-    while (end < text.size() && ((text[end] >= '0' && text[end] <= '9') || text[end] == '.')) {
-        ++end;
-    }
-    if (end == 0) {
-        return false;
-    }
-    const std::string_view digits = text.substr(0, end);
-    const auto parsed = std::from_chars(digits.data(), digits.data() + digits.size(), number);
-    if (parsed.ec != std::errc() || parsed.ptr != digits.data() + digits.size()) {
-        return false;
-    }
-    unit = text.substr(end);
-    return true;
-}
-
 // The parent's resolved size, or the root size when there is none (an unresolved keyword too).
 float parent_font_size(const ComputedStyle* parent) {
     if (parent == nullptr) {
         return kRootFontSize;
     }
-    const auto value = parent->find("font-size");
-    float number = 0.0F;
-    std::string_view unit;
-    if (value != nullptr && split_length(*value, number, unit) && unit == "px") {
-        return number;
+    if (const auto typed = parent->effective_typed(PropertyId::FontSize)) {
+        if (typed->tag == ValueTag::Length && typed->unit == Unit::Px) {
+            return typed->as_float();
+        }
     }
     return kRootFontSize;
 }
@@ -53,33 +26,47 @@ float parent_font_size(const ComputedStyle* parent) {
 } // namespace
 
 void resolve_font_size(ComputedStyle& style, const ComputedStyle* parent) {
-    const auto value = style.find("font-size");
-    if (value == nullptr) {
+    const std::optional<ComputedValue> typed = style.find_typed(PropertyId::FontSize);
+    if (!typed) {
         return;
     }
-    float number = 0.0F;
-    std::string_view unit;
-    if (!split_length(*value, number, unit)) {
-        return;
-    }
+    const float number = typed->as_float();
     float pixels = 0.0F;
-    if (unit.empty() || unit == "px") {
-        return; // already px, or a bare number the consumers read as px
-    }
-    if (unit == "em") {
-        pixels = number * parent_font_size(parent);
-    } else if (unit == "%") {
+    bool convert = false;
+    switch (typed->tag) {
+    case ValueTag::Length:
+        switch (typed->unit) {
+        case Unit::Px:
+            return; // already resolved
+        case Unit::Em:
+            pixels = number * parent_font_size(parent);
+            convert = true;
+            break;
+        case Unit::Rem:
+            pixels = number * kRootFontSize;
+            convert = true;
+            break;
+        case Unit::Pt:
+            pixels = number * 4.0F / 3.0F;
+            convert = true;
+            break;
+        default:
+            return; // viewport/container units resolve in layout, not against the font size
+        }
+        break;
+    case ValueTag::Percent:
         pixels = number * parent_font_size(parent) / 100.0F;
-    } else if (unit == "rem") {
-        pixels = number * kRootFontSize;
-    } else if (unit == "pt") {
-        pixels = number * 4.0F / 3.0F;
-    } else {
+        convert = true;
+        break;
+    case ValueTag::Number:
+        return; // a bare number the consumers read as px
+    default:
+        return; // keyword (`normal`, `smaller`, ...) keeps the root/consumer default
+    }
+    if (!convert) {
         return;
     }
-    char buffer[32];
-    std::snprintf(buffer, sizeof buffer, "%.6gpx", static_cast<double>(pixels));
-    style.set("font-size", buffer);
+    style.set_typed(PropertyId::FontSize, ComputedValue::px(pixels));
 }
 
 } // namespace tessera::ui::style

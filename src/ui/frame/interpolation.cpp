@@ -7,21 +7,18 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/symbol.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
-#include <cerrno>
 #include <cmath>
-#include <cstdlib>
 #include <string>
 #include <string_view>
+#include <variant>
 
 namespace tessera::ui::frame {
 
-using tessera::detail::lower;
-using tessera::detail::parse_number;
-using tessera::detail::trim;
 namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
@@ -34,38 +31,68 @@ constexpr float kDecompositionTolerance = 1.0e-4f;
 constexpr const char* kBorderColorProperties[4] = {"border-top-color", "border-right-color",
                                                    "border-bottom-color", "border-left-color"};
 
-bool parse_number(std::string_view text, float& out) {
-    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
-    const std::string_view trimmed = trim(text);
-    if (trimmed.empty()) {
-        return false;
+// The type-normalized declaration carries its parsed value (ADR-085 slice 7f): opacity is a
+// number, colours index the inline colour table, transforms an inline aggregate, and `none` the
+// inline keyword. Runtime start normalizes keyframe declarations; callers that hand-build a
+// declaration for capture parse it once through the same inline parser.
+bool declaration_number(const style::Declaration& declaration, float& out) {
+    const style::ComputedValue& typed = declaration.typed;
+    if (typed.tag == style::ValueTag::Number || typed.tag == style::ValueTag::Integer) {
+        out = typed.as_float();
+        return true;
     }
-    const std::string copy(trimmed);
-    errno = 0;
-    char* end = nullptr;
-    const float value = std::strtof(copy.c_str(), &end);
-    if (end == nullptr || *end != '\0' || errno == ERANGE || !std::isfinite(value)) {
-        return false;
-    }
-    out = value;
-    return true;
+    return false;
 }
 
 // `currentColor` stays unresolved here: the paint pass resolves it from the style it is painting,
 // which already carries the interpolated `color`, so capturing it would freeze the wrong value.
-std::optional<style::ColorRgba> parse_paint_color(std::string_view text) {
-    std::string lower(trim(text));
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char value) {
-        return static_cast<char>(value >= 'A' && value <= 'Z' ? value - 'A' + 'a' : value);
-    });
-    if (lower == "currentcolor") {
+std::optional<style::ColorRgba> declaration_color(const style::Declaration& declaration) {
+    if (declaration.typed.tag == style::ValueTag::InlineColor) {
+        return style::inline_typed_tables().colors.at(declaration.typed.payload);
+    }
+    return std::nullopt;
+}
+
+struct TransformInput {
+    const style::TransformValue* value = nullptr;
+    bool none = false;
+};
+
+std::optional<TransformInput> declaration_transform(const style::Declaration& declaration) {
+    const style::ComputedValue& typed = declaration.typed;
+    if (typed.tag == style::ValueTag::InlineRef) {
+        const style::AggregateTable::Entry& entry =
+            style::inline_typed_tables().aggregates.at(typed.payload);
+        if (entry.kind == style::AggregateKind::Transform) {
+            if (const auto* value = std::get_if<style::TransformValue>(&entry.value)) {
+                return TransformInput{value, false};
+            }
+        }
         return std::nullopt;
     }
-    const style::ColorParseResult parsed = style::parse_color(text);
-    if (!parsed.ok) {
+    if (typed.tag == style::ValueTag::InlineKeyword &&
+        style::symbols().name(style::Symbol{typed.payload}) == "none") {
+        return TransformInput{nullptr, true};
+    }
+    return std::nullopt;
+}
+
+std::optional<TransformInput> declaration_transform_origin(const style::Declaration& declaration,
+                                                           style::TransformOriginValue& out) {
+    const style::ComputedValue& typed = declaration.typed;
+    if (typed.tag != style::ValueTag::InlineRef) {
         return std::nullopt;
     }
-    return parsed.color;
+    const style::AggregateTable::Entry& entry =
+        style::inline_typed_tables().aggregates.at(typed.payload);
+    if (entry.kind != style::AggregateKind::TransformOrigin) {
+        return std::nullopt;
+    }
+    if (const auto* value = std::get_if<style::TransformOriginValue>(&entry.value)) {
+        out = *value;
+        return TransformInput{nullptr, false};
+    }
+    return std::nullopt;
 }
 
 struct TransformParts {
@@ -209,39 +236,50 @@ bool is_empty(const PaintSample& sample) {
 } // namespace
 
 void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
-                          const std::vector<style::Declaration>& declarations) {
+                          const std::vector<style::Declaration>& declarations,
+                          const style::TransformValue* sampled_transform) {
     if (declarations.empty()) {
         return;
     }
     // `transform-origin` may come after `transform` in the same list; resolve the whole tick's
     // origin first so the matrix does not depend on declaration order.
-    std::string_view origin = "50% 50%";
+    style::TransformOriginValue origin_value;
+    bool has_origin = false;
     for (const style::Declaration& declaration : declarations) {
         if (declaration.property == "transform-origin") {
-            origin = declaration.value;
+            has_origin = declaration_transform_origin(declaration, origin_value).has_value();
         }
     }
+    const style::TransformOriginValue* origin = has_origin ? &origin_value : nullptr;
 
     PaintSample captured;
     for (const style::Declaration& declaration : declarations) {
         const std::string& property = declaration.property;
         if (property == "transform") {
-            const std::optional<rendering::rhi::Mat3> matrix = style::compute_transform(
-                declaration.value, origin, scene_node.bounds().width, scene_node.bounds().height);
-            if (matrix) {
-                captured.transform = *matrix;
+            const TransformInput* typed_transform = nullptr;
+            TransformInput from_declaration;
+            if (sampled_transform != nullptr) {
+                typed_transform = &(from_declaration = TransformInput{sampled_transform, false});
+            } else if (const auto declared = declaration_transform(declaration)) {
+                from_declaration = *declared;
+                typed_transform = &from_declaration;
+            }
+            if (typed_transform != nullptr) {
+                captured.transform = style::compute_transform(
+                    typed_transform->none ? nullptr : typed_transform->value, origin, nullptr,
+                    nullptr, nullptr, scene_node.bounds().width, scene_node.bounds().height);
             }
         } else if (property == "opacity") {
             float value = 1.0f;
-            if (parse_number(declaration.value, value)) {
+            if (declaration_number(declaration, value)) {
                 captured.opacity = std::clamp(value, 0.0f, 1.0f);
             }
         } else if (property == "color") {
-            if (std::optional<style::ColorRgba> color = parse_paint_color(declaration.value)) {
+            if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                 captured.color = *color;
             }
         } else if (property == "background-color") {
-            if (std::optional<style::ColorRgba> color = parse_paint_color(declaration.value)) {
+            if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                 captured.background_color = *color;
             }
         } else if (property == "box-shadow") {
@@ -274,8 +312,7 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
         } else {
             for (int index = 0; index < 4; ++index) {
                 if (property == kBorderColorProperties[index]) {
-                    if (std::optional<style::ColorRgba> color =
-                            parse_paint_color(declaration.value)) {
+                    if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                         captured.border_colors[static_cast<std::size_t>(index)] = *color;
                     }
                     break;

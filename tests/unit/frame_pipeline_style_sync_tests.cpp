@@ -13,6 +13,7 @@
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <cmath>
@@ -162,7 +163,13 @@ PaintSamples sample_paint(Node& node,
     std::vector<Declaration> declarations;
     declarations.reserve(values.size());
     for (const auto& [property, value] : values) {
-        declarations.push_back(Declaration{property, value, false, 0});
+        Declaration declaration{property, value, false, 0};
+        const auto id = tessera::ui::style::property_id(property);
+        if (id != tessera::ui::style::PropertyId::Count) {
+            declaration.typed = tessera::ui::style::parse_inline_typed_value(id, value).value_or(
+                tessera::ui::style::ComputedValue{});
+        }
+        declarations.push_back(std::move(declaration));
     }
     PaintSamples samples;
     capture_paint_sample(samples, node, declarations);

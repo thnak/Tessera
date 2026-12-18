@@ -103,7 +103,7 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
             return typed->empty() ? nullptr : typed;
         }
     }
-    const auto image = style.find(style::PropertyId::BackgroundImage);
+    const auto image = style.keyword_or_raw(style::PropertyId::BackgroundImage);
     if (image == nullptr) {
         return nullptr;
     }

@@ -7,7 +7,6 @@
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/blend_mode.hpp"
 #include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -20,141 +19,69 @@
 namespace tessera::ui::paint::detail {
 
 using tessera::detail::lower;
-using tessera::detail::parse_number;
 using tessera::detail::trim;
 namespace {
-
-bool parse_number(std::string_view text, float& value) {
-    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
-    const std::string token(trim(text));
-    if (token.empty()) {
-        return false;
-    }
-    char* end = nullptr;
-    const float parsed = std::strtof(token.c_str(), &end);
-    if (end == nullptr || *end != '\0' || !std::isfinite(parsed)) {
-        return false;
-    }
-    value = parsed;
-    return true;
-}
-
-style::StyleValue raw(const style::ComputedStyle& style, const char* property) {
-    // Every caller passes a lower-case literal, so skip the per-call upper-case scan `find` does.
-    return style.find_normalized(property);
-}
 
 std::optional<rhi::Color> from_style_color(const style::ColorRgba& color) {
     return rhi::Color{color.r, color.g, color.b, color.a};
 }
 
-} // namespace
-
-namespace {
-
-std::optional<float> length_text(style::StyleValue text) {
-    if (text == nullptr) {
-        return std::nullopt;
+// A keyword property's text without building the derived text view (ADR-085 slice 7e): the typed
+// keyword when the style carries one, else the stored raw/default text (empty for a typed
+// non-keyword value).
+std::string_view keyword_text(const style::ComputedStyle& style, style::PropertyId id) {
+    if (const auto typed = style.effective_typed(id)) {
+        if (typed->tag == style::ValueTag::Keyword ||
+            typed->tag == style::ValueTag::InlineKeyword) {
+            return style.typed_keyword(id);
+        }
+        return {};
     }
-    std::string_view token = trim(*text);
-    if (token.empty()) {
-        return std::nullopt;
-    }
-    if (token.size() > 2 && token.substr(token.size() - 2) == "px") {
-        token = trim(token.substr(0, token.size() - 2));
-    } else if (std::isalpha(static_cast<unsigned char>(token.back())) != 0 || token.back() == '%') {
-        return std::nullopt;
-    }
-
-    float value = 0.0f;
-    if (!parse_number(token, value) || value < 0.0f) {
-        return std::nullopt;
-    }
-    return value;
+    const style::StyleValue raw = style.find(id);
+    return raw != nullptr ? std::string_view(*raw) : std::string_view{};
 }
 
-bool paints_border_text(style::StyleValue style_text) {
-    if (style_text == nullptr) {
-        return false;
-    }
-    const std::string keyword = lower(trim(*style_text));
+bool paints_border(const style::ComputedStyle& style, style::PropertyId id) {
+    const std::string_view keyword = keyword_text(style, id);
     return !keyword.empty() && keyword != "none" && keyword != "hidden";
-}
-
-bool paints_border(const style::ComputedStyle& style, style::PropertyId id, const char* name) {
-    const std::string_view keyword = typed_keyword(style, id);
-    if (!keyword.empty()) {
-        return keyword != "none" && keyword != "hidden";
-    }
-    return paints_border_text(raw(style, name));
-}
-
-std::optional<rhi::Color> color_text_value(style::StyleValue text,
-                                           const rhi::Color& current_color) {
-    if (text == nullptr) {
-        return std::nullopt;
-    }
-    if (lower(trim(*text)) == "currentcolor") {
-        return current_color;
-    }
-    const style::ColorParseResult parsed = style::parse_color(*text);
-    if (!parsed.ok) {
-        return std::nullopt;
-    }
-    return from_style_color(parsed.color);
 }
 
 } // namespace
 
 std::optional<float> length_value(const style::ComputedStyle& style, const char* property) {
-    if (const style::PropertyId id = style::property_id(property); id != style::PropertyId::Count) {
-        if (const auto typed = typed_px_length(style, id)) {
-            return typed;
-        }
+    const style::PropertyId id = style::property_id(property);
+    if (id == style::PropertyId::Count) {
+        return std::nullopt;
     }
-    return length_text(raw(style, property));
+    return typed_px_length(style, id);
 }
 
 static float parse_opacity(const style::ComputedStyle& style) {
     if (const auto typed = typed_number(style, style::PropertyId::Opacity)) {
         return std::clamp(*typed, 0.0f, 1.0f);
     }
-    const auto text = raw(style, "opacity");
-    if (text == nullptr) {
-        return 1.0f;
-    }
-    float value = 1.0f;
-    if (!parse_number(*text, value)) {
-        return 1.0f;
-    }
-    return std::clamp(value, 0.0f, 1.0f);
+    return 1.0f;
 }
 
 std::optional<rhi::Color> color_value(const style::ComputedStyle& style, const char* property,
                                       const rhi::Color& current_color) {
-    if (const style::PropertyId id = style::property_id(property); id != style::PropertyId::Count) {
-        if (const auto typed = style.typed_color(id)) {
-            return from_style_color(*typed);
-        }
-        const std::string_view keyword = typed_keyword(style, id);
-        if (!keyword.empty()) {
-            return keyword == "currentcolor" ? std::optional<rhi::Color>{current_color}
-                                             : std::nullopt;
-        }
+    const style::PropertyId id = style::property_id(property);
+    if (id == style::PropertyId::Count) {
+        return std::nullopt;
     }
-    return color_text_value(raw(style, property), current_color);
+    if (const auto typed = style.typed_color(id)) {
+        return from_style_color(*typed);
+    }
+    const std::string_view keyword = keyword_text(style, id);
+    if (!keyword.empty()) {
+        return keyword == "currentcolor" ? std::optional<rhi::Color>{current_color} : std::nullopt;
+    }
+    return std::nullopt;
 }
 
 static rhi::Color parse_current_color(const style::ComputedStyle& style) {
     if (const auto typed = style.typed_color(style::PropertyId::Color)) {
         return from_style_color(*typed).value_or(rhi::Color{0.0f, 0.0f, 0.0f, 1.0f});
-    }
-    const auto text = raw(style, "color");
-    if (text != nullptr) {
-        const style::ColorParseResult parsed = style::parse_color(*text);
-        if (parsed.ok) {
-            return from_style_color(parsed.color).value();
-        }
     }
     // CSS drops an invalid declaration, so the inherited/initial value (black) applies.
     return rhi::Color{0.0f, 0.0f, 0.0f, 1.0f};
@@ -163,26 +90,18 @@ static rhi::Color parse_current_color(const style::ComputedStyle& style) {
 float border_width(const style::ComputedStyle& style, const char* width_property,
                    const char* style_property) {
     const style::PropertyId style_id = style::property_id(style_property);
-    if (style_id != style::PropertyId::Count ? !paints_border(style, style_id, style_property)
-                                             : !paints_border_text(raw(style, style_property))) {
+    if (style_id == style::PropertyId::Count || !paints_border(style, style_id)) {
         return 0.0f;
     }
     const style::PropertyId width_id = style::property_id(width_property);
-    if (width_id != style::PropertyId::Count) {
-        if (const auto typed = typed_px_length(style, width_id)) {
-            return *typed;
-        }
+    if (width_id == style::PropertyId::Count) {
+        return 0.0f;
     }
-    return length_text(raw(style, width_property)).value_or(0.0f);
+    return typed_px_length(style, width_id).value_or(0.0f);
 }
 
 bool is_rtl(const style::ComputedStyle& style) {
-    const std::string_view typed = typed_keyword(style, style::PropertyId::Direction);
-    if (!typed.empty()) {
-        return typed == "rtl";
-    }
-    const auto direction = raw(style, "direction");
-    return direction != nullptr && lower(trim(*direction)) == "rtl";
+    return keyword_text(style, style::PropertyId::Direction) == "rtl";
 }
 
 static BorderWidths parse_border_widths(const style::ComputedStyle& style) {
@@ -195,29 +114,17 @@ static BorderWidths parse_border_widths(const style::ComputedStyle& style) {
     const bool rtl = is_rtl(style);
     const auto inline_width = [&style](const char* logical_width, const char* logical_style,
                                        const char* physical_width, const char* physical_style) {
-        const auto picked = [&style](const char* logical, const char* physical) {
-            const style::StyleValue logical_value = raw(style, logical);
-            return logical_value != nullptr ? logical_value : raw(style, physical);
-        };
-        const auto picked_width = [&]() -> std::optional<float> {
-            if (raw(style, logical_width) != nullptr) {
-                if (const style::PropertyId id = style::property_id(logical_width);
-                    id != style::PropertyId::Count) {
-                    if (const auto typed = typed_px_length(style, id)) {
-                        return typed;
-                    }
-                }
-            } else if (const style::PropertyId id = style::property_id(physical_width);
-                       id != style::PropertyId::Count) {
-                if (const auto typed = typed_px_length(style, id)) {
-                    return typed;
-                }
-            }
-            return length_text(picked(logical_width, physical_width));
-        };
-        return paints_border_text(picked(logical_style, physical_style))
-                   ? picked_width().value_or(0.0f)
-                   : 0.0f;
+        const char* width_name = style.contains(logical_width) ? logical_width : physical_width;
+        const char* style_name = style.contains(logical_style) ? logical_style : physical_style;
+        const style::PropertyId style_id = style::property_id(style_name);
+        if (style_id == style::PropertyId::Count || !paints_border(style, style_id)) {
+            return 0.0f;
+        }
+        const style::PropertyId width_id = style::property_id(width_name);
+        if (width_id == style::PropertyId::Count) {
+            return 0.0f;
+        }
+        return typed_px_length(style, width_id).value_or(0.0f);
     };
     widths.left = inline_width(rtl ? "border-inline-end-width" : "border-inline-start-width",
                                rtl ? "border-inline-end-style" : "border-inline-start-style",
@@ -264,8 +171,8 @@ static std::array<std::optional<rhi::Color>, 4>
 parse_border_colors(const style::ComputedStyle& style, const rhi::Color& current_color) {
     const bool rtl = is_rtl(style);
     const auto inline_color = [&style, &current_color](const char* logical, const char* physical) {
-        return raw(style, logical) != nullptr ? color_value(style, logical, current_color)
-                                              : color_value(style, physical, current_color);
+        return style.contains(logical) ? color_value(style, logical, current_color)
+                                       : color_value(style, physical, current_color);
     };
     return {color_value(style, "border-top-color", current_color),
             inline_color(rtl ? "border-inline-start-color" : "border-inline-end-color",
@@ -301,25 +208,20 @@ rhi::Color current_color(const style::ComputedStyle& style) {
 }
 
 static std::optional<float> parse_uniform_radius(const style::ComputedStyle& style) {
-    static constexpr const char* kRadiusProperties[4] = {
-        "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
-        "border-bottom-left-radius"};
+    static constexpr style::PropertyId kRadiusIds[4] = {
+        style::PropertyId::BorderTopLeftRadius, style::PropertyId::BorderTopRightRadius,
+        style::PropertyId::BorderBottomRightRadius, style::PropertyId::BorderBottomLeftRadius};
     float radii[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     for (int index = 0; index < 4; ++index) {
-        const style::PropertyId id = style::property_id(kRadiusProperties[index]);
-        if (const auto typed = typed_px_length(style, id)) {
-            radii[index] = *typed;
-            continue;
-        }
-        const auto text = raw(style, kRadiusProperties[index]);
-        if (text == nullptr) {
-            continue;
-        }
-        const std::optional<float> parsed = length_text(text); // one lookup, not two
-        if (!parsed) {
+        const std::optional<float> typed = typed_px_length(style, kRadiusIds[index]);
+        if (!typed) {
+            // A missing radius (bare style) is 0; a non-px/unsupported radius is not uniform.
+            if (style.find(kRadiusIds[static_cast<std::size_t>(index)]) == nullptr) {
+                continue;
+            }
             return std::nullopt;
         }
-        radii[index] = *parsed;
+        radii[index] = *typed;
     }
     if (radii[0] != radii[1] || radii[0] != radii[2] || radii[0] != radii[3]) {
         return std::nullopt;
@@ -327,7 +229,19 @@ static std::optional<float> parse_uniform_radius(const style::ComputedStyle& sty
     return radii[0];
 }
 
-static bool declares_shadow(style::StyleValue value) {
+static bool declares_shadow(const style::ComputedStyle& style, style::PropertyId id) {
+    if (const auto typed = style.effective_typed(id)) {
+        if (typed->tag == style::ValueTag::Ref || typed->tag == style::ValueTag::InlineRef) {
+            return true;
+        }
+        if (typed->tag == style::ValueTag::Keyword ||
+            typed->tag == style::ValueTag::InlineKeyword) {
+            const std::string_view keyword = style.typed_keyword(id);
+            return !keyword.empty() && keyword != "none";
+        }
+        return false;
+    }
+    const style::StyleValue value = style.find(id); // raw/default text (no derived path)
     if (value == nullptr) {
         return false;
     }
@@ -338,7 +252,17 @@ static bool declares_shadow(style::StyleValue value) {
 // The declared `mask-image` text (nullopt for an undeclared or empty value), stored verbatim so
 // `has_mask_image` can key the layer cache on it. The paint verdict is `has_mask_image`'s.
 static std::optional<std::string_view> declared_mask_image(const style::ComputedStyle& style) {
-    const auto image = style.find(style::PropertyId::MaskImage);
+    if (const auto text = style.aggregate_text(style::PropertyId::MaskImage)) {
+        if (trim(*text).empty()) {
+            return std::nullopt;
+        }
+        return *text;
+    }
+    const std::string_view keyword = keyword_text(style, style::PropertyId::MaskImage);
+    if (!keyword.empty()) {
+        return keyword;
+    }
+    const style::StyleValue image = style.find(style::PropertyId::MaskImage);
     if (image == nullptr || trim(*image).empty()) {
         return std::nullopt;
     }
@@ -346,22 +270,10 @@ static std::optional<std::string_view> declared_mask_image(const style::Computed
 }
 
 static bool parse_clips_children(const style::ComputedStyle& style) {
-    static constexpr const char* kOverflowProperties[2] = {"overflow-x", "overflow-y"};
     static constexpr style::PropertyId kOverflowIds[2] = {style::PropertyId::OverflowX,
                                                           style::PropertyId::OverflowY};
     for (int i = 0; i < 2; ++i) {
-        const std::string_view typed = typed_keyword(style, kOverflowIds[i]);
-        if (!typed.empty()) {
-            if (typed != "visible") {
-                return true;
-            }
-            continue;
-        }
-        const auto text = raw(style, kOverflowProperties[i]);
-        if (text == nullptr) {
-            continue;
-        }
-        const std::string keyword = lower(trim(*text));
+        const std::string_view keyword = keyword_text(style, kOverflowIds[i]);
         if (!keyword.empty() && keyword != "visible") {
             // hidden/clip/scroll/auto all clip: the paint pass has no scrolling, so the visible
             // child region is the border box for every non-visible overflow value.
@@ -397,8 +309,8 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.padding_top = length_value(source, "padding-top").value_or(0.0f);
             parsed.padding_bottom = length_value(source, "padding-bottom").value_or(0.0f);
             parsed.clips_children = parse_clips_children(source);
-            parsed.has_box_shadow = declares_shadow(raw(source, "box-shadow"));
-            parsed.has_text_shadow = declares_shadow(raw(source, "text-shadow"));
+            parsed.has_box_shadow = declares_shadow(source, style::PropertyId::BoxShadow);
+            parsed.has_text_shadow = declares_shadow(source, style::PropertyId::TextShadow);
             // The style's own entries, not `raw`: `raw` falls back to the registry default, which
             // is `none` or `auto` for these, so a lookup that includes it is non-null for every
             // node and the flag would never say no. The delta never stores a value equal to its
@@ -409,8 +321,7 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.has_filter = source.contains("filter");
             parsed.has_backdrop_filter =
                 source.contains("backdrop-filter") || source.contains("-webkit-backdrop-filter");
-            parsed.has_background_image =
-                source.find(style::PropertyId::BackgroundImage) != nullptr;
+            parsed.has_background_image = source.contains("background-image");
             parsed.mask_image = declared_mask_image(source);
             // `has_mask_image` stays false until the paint pass resolves it through the layer
             // cache (paint_gradient.cpp); the cache miss parses once and stores the verdict
@@ -420,28 +331,15 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             // missing or invalid value reads as the initial `normal`.
             {
                 const std::string_view blend_keyword =
-                    typed_keyword(source, style::PropertyId::MixBlendMode);
-                if (!blend_keyword.empty()) {
-                    const style::BlendMode mode = style::parse_blend_mode(blend_keyword);
-                    parsed.blend_mode = static_cast<rendering::gpu::LayerBlendMode>(
-                        static_cast<unsigned char>(mode));
-                } else {
-                    const auto blend_text = source.find(style::PropertyId::MixBlendMode);
-                    const style::BlendMode mode = blend_text != nullptr
-                                                      ? style::parse_blend_mode(*blend_text)
-                                                      : style::BlendMode::Normal;
-                    parsed.blend_mode = static_cast<rendering::gpu::LayerBlendMode>(
-                        static_cast<unsigned char>(mode));
-                }
+                    keyword_text(source, style::PropertyId::MixBlendMode);
+                const style::BlendMode mode = blend_keyword.empty()
+                                                  ? style::BlendMode::Normal
+                                                  : style::parse_blend_mode(blend_keyword);
+                parsed.blend_mode =
+                    static_cast<rendering::gpu::LayerBlendMode>(static_cast<unsigned char>(mode));
             }
-            const std::string_view collapse_typed =
-                typed_keyword(source, style::PropertyId::BorderCollapse);
-            if (!collapse_typed.empty()) {
-                parsed.border_collapse = collapse_typed == "collapse";
-            } else {
-                const auto collapse = raw(source, "border-collapse");
-                parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
-            }
+            parsed.border_collapse =
+                keyword_text(source, style::PropertyId::BorderCollapse) == "collapse";
             parsed.has_outline = source.contains("outline-style");
             parsed.has_clip_path = source.contains("clip-path");
             return parsed;
@@ -457,15 +355,7 @@ int font_weight_value(const style::ComputedStyle& style) {
     if (const auto typed = typed_number(style, style::PropertyId::FontWeight)) {
         return std::clamp(static_cast<int>(std::lround(*typed)), 1, 1000);
     }
-    const auto text = raw(style, "font-weight");
-    if (text == nullptr) {
-        return 400;
-    }
-    float weight = 0.0f;
-    if (!parse_number(*text, weight)) {
-        return 400;
-    }
-    return std::clamp(static_cast<int>(std::lround(weight)), 1, 1000);
+    return 400;
 }
 
 } // namespace tessera::ui::paint::detail

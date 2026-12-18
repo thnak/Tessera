@@ -141,7 +141,7 @@ bool supports_block_applies() {
         const auto value = style.find("background-color");
         return value != nullptr ? std::string_view(*value) : std::string_view{};
     };
-    return expect(bg(*scene.panel_a) == "red", "supports branch applies") &&
+    return expect(bg(*scene.panel_a) == "rgb(255, 0, 0)", "supports branch applies") &&
            expect(bg(*scene.panel_b) != "red" && bg(*scene.panel_b) != "purple",
                   "other panel unaffected");
 }
@@ -202,19 +202,20 @@ bool restyle_through_the_tree() {
     SceneStyleTree tree(scene.root);
     FocusManager manager;
     manager.set_root(scene.root);
-    if (!expect(color_of(tree, sheet, scene.panel_a[0]) == "blue", "idle is blue")) {
+    if (!expect(color_of(tree, sheet, scene.panel_a[0]) == "rgb(0, 0, 255)", "idle is blue")) {
         return false;
     }
     manager.request_focus(scene.a1);
-    if (!expect(color_of(tree, sheet, *scene.panel_a) == "red", "panel_a red") ||
-        !expect(color_of(tree, sheet, scene.root) == "red", "root red") ||
-        !expect(color_of(tree, sheet, *scene.panel_b) == "blue", "panel_b blue")) {
+    if (!expect(color_of(tree, sheet, *scene.panel_a) == "rgb(255, 0, 0)", "panel_a red") ||
+        !expect(color_of(tree, sheet, scene.root) == "rgb(255, 0, 0)", "root red") ||
+        !expect(color_of(tree, sheet, *scene.panel_b) == "rgb(0, 0, 255)", "panel_b blue")) {
         return false;
     }
     manager.request_focus(scene.b1);
-    return expect(color_of(tree, sheet, *scene.panel_a) == "blue", "panel_a back to blue") &&
-           expect(color_of(tree, sheet, *scene.panel_b) == "red", "panel_b red") &&
-           expect(color_of(tree, sheet, scene.root) == "red", "root still red");
+    return expect(color_of(tree, sheet, *scene.panel_a) == "rgb(0, 0, 255)",
+                  "panel_a back to blue") &&
+           expect(color_of(tree, sheet, *scene.panel_b) == "rgb(255, 0, 0)", "panel_b red") &&
+           expect(color_of(tree, sheet, scene.root) == "rgb(255, 0, 0)", "root still red");
 }
 
 bool nested_focus() {

@@ -51,7 +51,7 @@ int main() {
         // Copy-on-write: mutating one holder must not move the other.
         second.set_normalized("color", "blue");
         const auto kept = first.find_normalized("color");
-        ok &= expect(kept != nullptr && *kept == "red",
+        ok &= expect(kept != nullptr && *kept == "rgb(255, 0, 0)",
                      "a mutation clones and leaves the sharer alone");
         ok &= expect(!first.same_entries(second), "the mutated style left the shared storage");
 

@@ -265,7 +265,7 @@ void test_aria_toggle_restyles() {
     ui::style::SceneStyleTree tree(root);
     tree.begin_memo();
     const ui::style::ComputedStyle& before = tree.resolve(sheet, *child_ptr);
-    check(before.find("color") == nullptr || *before.find("color") != "#ff0000",
+    check(before.find("color") == nullptr || *before.find("color") != "rgb(255, 0, 0)",
           "aria toggle: the expanded rule does not match before the toggle");
     tree.end_memo();
 
@@ -276,7 +276,7 @@ void test_aria_toggle_restyles() {
     tree.begin_memo(true);
     tree.restyle_subtree(*child_ptr);
     const ui::style::ComputedStyle& after = tree.resolve(sheet, *child_ptr);
-    check(after.find("color") != nullptr && *after.find("color") == "#ff0000",
+    check(after.find("color") != nullptr && *after.find("color") == "rgb(255, 0, 0)",
           "aria toggle: [aria-expanded=true] applies after the toggle");
     tree.end_memo();
 }

@@ -304,13 +304,16 @@ bool consumers_read_typed_aggregates_without_parsing() {
                     hole.find(PropertyId::BackgroundImage) != nullptr,
                 "var() aggregate values stay raw with text fallback") &&
          ok;
-    // A hand-built style without typed tables keeps the text path too.
+    // A hand-built style parses parseable aggregates into the self-contained inline tables (ADR-085
+    // slice 7b/7f), with no sheet handle needed.
     ComputedStyle manual;
     manual.set("transform", "rotate(45deg)");
     manual.set("filter", "blur(2px)");
-    ok = expect(manual.aggregate(PropertyId::Transform) == nullptr &&
+    const AggregateValue* inline_transform = manual.aggregate(PropertyId::Transform);
+    ok = expect(inline_transform != nullptr &&
+                    std::holds_alternative<TransformValue>(*inline_transform) &&
                     tessera::ui::paint::detail::filter_value(manual).has_value(),
-                "a hand-built style uses the text parse fallback") &&
+                "a hand-built style types its aggregates inline") &&
          ok;
     return ok;
 }

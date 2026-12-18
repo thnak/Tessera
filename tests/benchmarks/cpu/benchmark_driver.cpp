@@ -35,7 +35,7 @@ style::ComputedStyle apply_inline(style::ComputedStyle style, const ui::Node& no
         for (const style::Declaration& longhand : expanded.declarations) {
             const style::PropertyId id = style::property_id(longhand.property);
             if (typed && id == longhand.typed.id && longhand.typed.tag != style::ValueTag::None) {
-                style.set_typed(id, longhand.typed, longhand.value);
+                style.set_typed(id, longhand.typed);
             } else {
                 style.set(longhand.property, longhand.value);
             }

@@ -18,7 +18,7 @@ struct MotionModes {
 
 // `layout-animation: none | position | size | all` of a computed style.
 inline MotionModes motion_modes_of(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.find(style::PropertyId::LayoutAnimation);
+    const style::StyleValue value = style.keyword_or_raw(style::PropertyId::LayoutAnimation);
     MotionModes modes;
     if (!value) {
         return modes;

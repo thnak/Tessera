@@ -7,6 +7,7 @@
 // distributed to `fr` tracks, then `auto` tracks stretch.
 
 #include "grid_engine.hpp"
+#include "grid_typed.hpp"
 #include "layout_style.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
@@ -217,12 +218,8 @@ float GridEngine::resolve_breadth(const style::GridTrackSize& size, float contai
 }
 
 float GridEngine::resolve_gap(const char* name, float percent_base) const {
-    const auto value = container_.style.find(name);
-    if (value == nullptr) {
-        return 0.0f;
-    }
     style::GridTrackSize size;
-    if (!style::parse_grid_length(*value, size)) {
+    if (!grid_track_size_from_style(container_.style, style::property_id(name), size)) {
         // `normal` (the initial value) and anything unsupported mean no gap.
         return 0.0f;
     }
@@ -236,12 +233,8 @@ float GridEngine::resolve_gap(const char* name, float percent_base) const {
 }
 
 bool GridEngine::has_definite_size(const LayoutInput& item, const char* property) const {
-    const auto value = item.style.find(property);
-    if (value == nullptr) {
-        return false;
-    }
     style::GridTrackSize size;
-    if (!style::parse_grid_length(*value, size)) {
+    if (!grid_track_size_from_style(item.style, style::property_id(property), size)) {
         return false;
     }
     return size.kind == style::GridTrackKind::Fixed || size.kind == style::GridTrackKind::Percent;

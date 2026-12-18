@@ -406,8 +406,11 @@ bool check_supports_pipeline() {
         const auto value = style.find(property);
         return value != nullptr && *value == expected;
     };
+    // `find` derives text from the canonical typed value (ADR-085 slice 7e), so the named colour
+    // reads back as its RGB form rather than the source keyword.
     return expect(sheet.diagnostics().empty(), "the @supports probe sheet is clean") &&
-           expect(value_is("color", "green"), "@supports (aspect-ratio: 1) applies its rule") &&
+           expect(value_is("color", "rgb(0, 128, 0)"),
+                  "@supports (aspect-ratio: 1) applies its rule") &&
            expect(value_is("opacity", "0.5"), "@supports (transition: none) applies its rule") &&
            expect(value_is("width", "10px"), "@supports (animation: none) applies its rule");
 }

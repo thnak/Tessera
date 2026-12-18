@@ -5,8 +5,10 @@
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 #include "tessera/ui/style/property_registration.hpp"
+#include "tessera/ui/style/transform.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace tessera::ui::animation {
@@ -58,6 +60,7 @@ sample_keyframes(const style::KeyframeBlock& keyframes, const KeyframeTiming& ti
 void sample_keyframes_into(std::vector<style::Declaration>& out,
                            const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
                            double elapsed_seconds,
-                           const std::vector<style::PropertyRegistration>* registrations = nullptr);
+                           const std::vector<style::PropertyRegistration>* registrations = nullptr,
+                           std::optional<style::TransformValue>* out_transform = nullptr);
 
 } // namespace tessera::ui::animation

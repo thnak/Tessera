@@ -107,7 +107,7 @@ void apply_padding(YGNodeRef node, const ComputedStyle& style, const LayoutViewp
 float inline_border_width(const ComputedStyle& style, const char* logical_width,
                           const char* logical_style, const char* physical_width,
                           const char* physical_style, const LayoutViewport& viewport) {
-    const bool has_logical_style = computed_property(style, logical_style) != nullptr;
+    const bool has_logical_style = style.contains(logical_style);
     const KeywordRead border_style = has_logical_style ? read_keyword(style, logical_style)
                                                        : read_keyword(style, physical_style);
     if (!border_style.is("solid") && !border_style.is("dotted") && !border_style.is("dashed") &&
@@ -115,7 +115,7 @@ float inline_border_width(const ComputedStyle& style, const char* logical_width,
         !border_style.is("inset") && !border_style.is("outset")) {
         return 0.0f;
     }
-    const bool has_logical_width = computed_property(style, logical_width) != nullptr;
+    const bool has_logical_width = style.contains(logical_width);
     const std::optional<Length> length = has_logical_width
                                              ? typed_length(style, logical_width, viewport)
                                              : typed_length(style, physical_width, viewport);
@@ -196,15 +196,14 @@ void apply_border(YGNodeRef node, const ComputedStyle& style, const LayoutViewpo
     const char* start_style = rtl ? "border-right-style" : "border-left-style";
     const char* end_width = rtl ? "border-left-width" : "border-right-width";
     const char* end_style = rtl ? "border-left-style" : "border-right-style";
-    if (computed_property(style, "border-inline-start-width") != nullptr ||
-        computed_property(style, "border-inline-start-style") != nullptr) {
+    if (style.contains("border-inline-start-width") ||
+        style.contains("border-inline-start-style")) {
         YGNodeStyleSetBorder(node, YGEdgeStart,
                              inline_border_width(style, "border-inline-start-width",
                                                  "border-inline-start-style", start_width,
                                                  start_style, viewport));
     }
-    if (computed_property(style, "border-inline-end-width") != nullptr ||
-        computed_property(style, "border-inline-end-style") != nullptr) {
+    if (style.contains("border-inline-end-width") || style.contains("border-inline-end-style")) {
         YGNodeStyleSetBorder(node, YGEdgeEnd,
                              inline_border_width(style, "border-inline-end-width",
                                                  "border-inline-end-style", end_width, end_style,
@@ -383,7 +382,6 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
                                       : YGDirectionLTR);
 
     const bool border_box = read_keyword(style, style::PropertyId::BoxSizing).is("border-box");
-    const style::StyleValue box_sizing = computed_property(style, "box-sizing");
     YGNodeStyleSetBoxSizing(node, border_box ? YGBoxSizingBorderBox : YGBoxSizingContentBox);
 
     apply_dimension(node, style, "width", viewport, YGNodeStyleSetWidth, YGNodeStyleSetWidthPercent,
@@ -395,7 +393,7 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
         apply_dimension(node, style, "height", viewport, YGNodeStyleSetHeight,
                         YGNodeStyleSetHeightPercent, YGNodeStyleSetHeightAuto);
     }
-    apply_size_containment(node, style, box_sizing);
+    apply_size_containment(node, style);
     apply_dimension(node, style, "min-width", viewport, YGNodeStyleSetMinWidth,
                     YGNodeStyleSetMinWidthPercent, nullptr);
     apply_dimension(node, style, "min-height", viewport, YGNodeStyleSetMinHeight,
@@ -424,40 +422,12 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
     const bool both_axes_defined = is_defined_length(typed_length(style, "width", viewport)) &&
                                    is_defined_length(typed_length(style, "height", viewport));
     if (!both_axes_defined) {
-        bool handled = false;
-        float ratio = 0.0f;
+        // `aspect-ratio` is typed: a `<number> / <number>` ratio is stored as the resolved number
+        // at prepare (ADR-085 slice 7f), so no text parse runs here.
         if (const auto aspect_ratio = style.effective_typed(style::PropertyId::AspectRatio)) {
-            if (aspect_ratio->tag == style::ValueTag::Number) {
-                ratio = aspect_ratio->as_float();
-                handled = true;
-            } else if (aspect_ratio->tag == style::ValueTag::Keyword ||
-                       aspect_ratio->tag == style::ValueTag::InlineKeyword) {
-                handled = true; // `auto` and other keywords install no ratio
+            if (aspect_ratio->tag == style::ValueTag::Number && aspect_ratio->as_float() > 0.0f) {
+                YGNodeStyleSetAspectRatio(node, aspect_ratio->as_float());
             }
-        }
-        if (!handled) {
-            const auto raw_ratio = computed_property(style, "aspect-ratio");
-            if (raw_ratio != nullptr) {
-                const std::string value = trim(*raw_ratio);
-                const std::size_t slash = value.find('/');
-                if (slash == std::string::npos) {
-                    if (parse_number(value, ratio) && ratio > 0.0f) {
-                        YGNodeStyleSetAspectRatio(node, ratio);
-                    }
-                } else {
-                    float numerator = 0.0f;
-                    float denominator = 0.0f;
-                    if (parse_number(std::string_view(value).substr(0, slash), numerator) &&
-                        parse_number(std::string_view(value).substr(slash + 1), denominator) &&
-                        denominator > 0.0f) {
-                        ratio = numerator / denominator;
-                    }
-                }
-            }
-            handled = true;
-        }
-        if (handled && ratio > 0.0f) {
-            YGNodeStyleSetAspectRatio(node, ratio);
         }
     }
 

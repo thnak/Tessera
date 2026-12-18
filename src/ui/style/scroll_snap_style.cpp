@@ -6,11 +6,11 @@
 // the cascade
 // (`scroll_snap_values.cpp`), so a form this does not model leaves the property at its default.
 
-#include "gradient_internal.hpp"
 #include "scroll_snap_style.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_snap.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/property_id.hpp"
 
 #include <array>
@@ -27,6 +27,14 @@ using tessera::detail::trim;
 constexpr float kRootFontPx = 16.0f;
 
 std::string value_text(const ComputedStyle& style, PropertyId id) {
+    // Typed delta first: a single keyword projects without building the derived text view; a
+    // compound value (`x mandatory`, `start end`) stays raw and is read from storage.
+    if (const auto typed = style.find_typed(id)) {
+        if (typed->tag == ValueTag::Keyword || typed->tag == ValueTag::InlineKeyword) {
+            return std::string(style.typed_keyword(id));
+        }
+        return {};
+    }
     const auto value = style.find(id);
     return value == nullptr ? std::string() : lower(trim(*value));
 }
@@ -49,34 +57,68 @@ std::size_t split_words(const std::string& text, std::array<std::string_view, 4>
 }
 
 float font_px(const ComputedStyle& style) {
-    const auto value = style.find(PropertyId::FontSize);
-    if (value == nullptr) {
+    // Computed font-size resolves to px at compute time; handle the typed relative forms too in
+    // case a bare style carries one.
+    const auto typed = style.effective_typed(PropertyId::FontSize);
+    if (!typed) {
         return kRootFontPx;
     }
-    return detail::parse_px_length(*value).value_or(kRootFontPx);
+    if (typed->tag == ValueTag::Length) {
+        const float value = typed->as_float();
+        switch (typed->unit) {
+        case Unit::Px:
+        case Unit::None:
+            return value;
+        case Unit::Em:
+        case Unit::Rem:
+            return value * kRootFontPx;
+        case Unit::Pt:
+            return value * 4.0f / 3.0f;
+        default:
+            return kRootFontPx;
+        }
+    }
+    if (typed->tag == ValueTag::Number) {
+        return typed->as_float();
+    }
+    return kRootFontPx;
 }
 
 // A `<length-percentage>` (or `auto`, which is zero): px and the absolute units, `em`/`rem`
 // against the node's font size and the 16 px root, and `%`.
-SnapLength length_of(std::string_view word, float font) {
+SnapLength length_of(const ComputedStyle& style, PropertyId id, float font) {
     SnapLength out;
-    if (word.empty() || word == "auto") {
+    const auto typed = style.effective_typed(id);
+    if (!typed) {
         return out;
     }
-    float number = 0.0f;
-    std::string unit;
-    if (!detail::parse_number(std::string(word), number, unit)) {
-        return out;
-    }
-    if (unit == "%") {
-        out.value = number;
+    if (typed->tag == ValueTag::Percent) {
+        out.value = typed->as_float();
         out.percent = true;
-    } else if (unit == "em") {
+        return out;
+    }
+    if (typed->tag != ValueTag::Length) {
+        // `auto`, a bare zero (the only valid unitless form) is zero; other keywords/numbers are
+        // outside the snap grammar and stay zero.
+        return out;
+    }
+    const float number = typed->as_float();
+    switch (typed->unit) {
+    case Unit::Px:
+    case Unit::None:
+        out.value = number;
+        break;
+    case Unit::Em:
         out.value = number * font;
-    } else if (unit == "rem") {
+        break;
+    case Unit::Rem:
         out.value = number * kRootFontPx;
-    } else if (const auto px = detail::parse_px_length(word)) {
-        out.value = *px;
+        break;
+    case Unit::Pt:
+        out.value = number * 4.0f / 3.0f;
+        break;
+    default:
+        break;
     }
     return out;
 }
@@ -84,9 +126,8 @@ SnapLength length_of(std::string_view word, float font) {
 SnapInsets insets_of(const ComputedStyle& style, PropertyId top, PropertyId right,
                      PropertyId bottom, PropertyId left) {
     const float font = font_px(style);
-    return SnapInsets{
-        length_of(value_text(style, top), font), length_of(value_text(style, right), font),
-        length_of(value_text(style, bottom), font), length_of(value_text(style, left), font)};
+    return SnapInsets{length_of(style, top, font), length_of(style, right, font),
+                      length_of(style, bottom, font), length_of(style, left, font)};
 }
 
 SnapAlign align_of(std::string_view word) {

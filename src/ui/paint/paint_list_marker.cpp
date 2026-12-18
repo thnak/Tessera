@@ -89,7 +89,7 @@ ListNumber list_item_number(const Node& node, bool display_list_item) {
 }
 
 bool is_list_item_display(const style::ComputedStyle& style) {
-    const auto display = style.find(style::PropertyId::Display);
+    const auto display = style.keyword_or_raw(style::PropertyId::Display);
     if (display == nullptr) {
         return false;
     }
@@ -97,7 +97,7 @@ bool is_list_item_display(const style::ComputedStyle& style) {
 }
 
 std::string marker_image_asset(const style::ComputedStyle& style, const PaintContext& context) {
-    const auto value = style.find(style::PropertyId::ListStyleImage);
+    const auto value = style.keyword_or_raw(style::PropertyId::ListStyleImage);
     if (value == nullptr) {
         return {};
     }
@@ -153,7 +153,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     // An inside marker is the first-line box of the item's first Text, which draws it
     // (list_marker_inside.hpp); an item with no Text of its own keeps the outside marker. Inside
     // markers still paint from the item style (::marker support is outside markers only).
-    const auto position = style.find(style::PropertyId::ListStylePosition);
+    const auto position = style.keyword_or_raw(style::PropertyId::ListStylePosition);
     if (position != nullptr && *position == "inside" && first_item_text(node) != nullptr) {
         return;
     }
@@ -162,7 +162,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     // substitutes counters from the snapshot computed for this style generation. `content` is not
     // inherited, so a marker with no rule keeps the initial `normal` and avoids the resolver call.
     std::optional<std::string> content_override;
-    if (const auto content = marker.find(style::PropertyId::Content);
+    if (const auto content = marker.keyword_or_raw(style::PropertyId::Content);
         content != nullptr && context.styles != nullptr &&
         tessera::detail::lower(tessera::detail::trim(*content)) != "normal") {
         content_override = context.styles->marker_content(node, *content);
@@ -174,7 +174,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     std::optional<style::ListStyleType> type;
     std::string image;
     if (!content_override) {
-        const auto type_value = marker.find(style::PropertyId::ListStyleType);
+        const auto type_value = marker.keyword_or_raw(style::PropertyId::ListStyleType);
         if (type_value == nullptr) {
             return;
         }

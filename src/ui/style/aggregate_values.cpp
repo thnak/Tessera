@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/style/aggregate_values.hpp"
+#include "tessera/ui/style/computed_value.hpp"
+
+#include <cctype>
 
 namespace tessera::ui::style {
 
@@ -34,6 +37,10 @@ AggregateKind aggregate_kind_for(PropertyId property) noexcept {
         return AggregateKind::Rotate;
     case PropertyId::Scale:
         return AggregateKind::Scale;
+    case PropertyId::BorderSpacing:
+        return AggregateKind::BorderSpacing;
+    case PropertyId::ScrollbarColor:
+        return AggregateKind::ScrollbarColor;
     default:
         return AggregateKind::None;
     }
@@ -121,6 +128,80 @@ std::optional<AggregateValue> parse_aggregate_value(AggregateKind kind, std::str
             return AggregateValue{*list};
         }
         return std::nullopt;
+    }
+    case AggregateKind::BorderSpacing: {
+        // One `<length>` for both axes, or horizontal then vertical (whitespace separated).
+        std::string_view rest = text;
+        while (!rest.empty() && std::isspace(static_cast<unsigned char>(rest.front())) != 0) {
+            rest.remove_prefix(1);
+        }
+        const auto next_token = [](std::string_view& value) -> std::string_view {
+            while (!value.empty() && std::isspace(static_cast<unsigned char>(value.front())) != 0) {
+                value.remove_prefix(1);
+            }
+            std::size_t end = 0;
+            while (end < value.size() &&
+                   std::isspace(static_cast<unsigned char>(value[end])) == 0) {
+                ++end;
+            }
+            const std::string_view token = value.substr(0, end);
+            value.remove_prefix(end);
+            return token;
+        };
+        const std::string_view first_text = next_token(rest);
+        const std::string_view second_text = next_token(rest);
+        if (first_text.empty() || !next_token(rest).empty()) {
+            return std::nullopt;
+        }
+        const auto first = parse_length_component(first_text, count);
+        if (!first) {
+            return std::nullopt;
+        }
+        if (second_text.empty()) {
+            return AggregateValue{BorderSpacingValue{*first, *first}};
+        }
+        const auto second = parse_length_component(second_text, count);
+        if (!second) {
+            return std::nullopt;
+        }
+        return AggregateValue{BorderSpacingValue{*first, *second}};
+    }
+    case AggregateKind::ScrollbarColor: {
+        // Two colours (thumb then track), split at top-level whitespace so a colour function's
+        // own spaces stay inside its token.
+        const auto next_color_token = [](std::string_view& value) -> std::string_view {
+            while (!value.empty() && std::isspace(static_cast<unsigned char>(value.front())) != 0) {
+                value.remove_prefix(1);
+            }
+            std::size_t end = 0;
+            int depth = 0;
+            while (end < value.size()) {
+                const char character = value[end];
+                if (character == '(') {
+                    ++depth;
+                } else if (character == ')' && depth > 0) {
+                    --depth;
+                } else if (depth == 0 && std::isspace(static_cast<unsigned char>(character)) != 0) {
+                    break;
+                }
+                ++end;
+            }
+            const std::string_view token = value.substr(0, end);
+            value.remove_prefix(end);
+            return token;
+        };
+        std::string_view rest = text;
+        const std::string_view thumb_text = next_color_token(rest);
+        const std::string_view track_text = next_color_token(rest);
+        if (thumb_text.empty() || track_text.empty() || !next_color_token(rest).empty()) {
+            return std::nullopt;
+        }
+        const ColorParseResult thumb = parse_color(thumb_text);
+        const ColorParseResult track = parse_color(track_text);
+        if (!thumb.ok || !track.ok) {
+            return std::nullopt;
+        }
+        return AggregateValue{ScrollbarColorValue{thumb.color, track.color}};
     }
     case AggregateKind::None:
         return std::nullopt;

@@ -92,7 +92,7 @@ Text { font-size: 14px; }
         !expect(value_of(button_style, "height") == "28px",
                 "type selector sets every declaration") ||
         !expect(value_of(button_style, "border-top-width") == "2px", "id selector matches") ||
-        !expect(value_of(button_style, "color") == "red", "class selector matches") ||
+        !expect(value_of(button_style, "color") == "rgb(255, 0, 0)", "class selector matches") ||
         !expect(value_of(button_style, "margin-left") == "8px", "second class token matches") ||
         !expect(value_of(tree.compute(sheet, label), "font-size") == "14px",
                 "child resolves its own type selector")) {
@@ -100,7 +100,7 @@ Text { font-size: 14px; }
     }
 
     // Non-matching class and id selectors must not leak onto the node.
-    if (!expect(!button_style.find("color") || value_of(button_style, "color") != "blue",
+    if (!expect(!button_style.find("color") || value_of(button_style, "color") != "rgb(0, 0, 255)",
                 "absent class selector does not match") ||
         !expect(value_of(button_style, "border-top-width") != "1px",
                 "absent id selector does not match")) {
@@ -110,11 +110,11 @@ Text { font-size: 14px; }
     // Pseudo-state is refreshed from the scene, so a compound selector re-evaluates.
     button.set_pseudo_state(PseudoState::Hover, true);
     if (!expect(tree.view(button)->state != PseudoState::None, "view refreshes pseudo-state") ||
-        !expect(value_of(tree.compute(sheet, button), "color") == "green",
+        !expect(value_of(tree.compute(sheet, button), "color") == "rgb(0, 128, 0)",
                 "type.class:hover compound selector matches") ||
         // `color` inherits, so the child resolves the parent's hovered value through the cascade;
         // the compound selector itself must still not match the child.
-        !expect(value_of(tree.compute(sheet, label), "color") == "green",
+        !expect(value_of(tree.compute(sheet, label), "color") == "rgb(0, 128, 0)",
                 "inherited color follows the hovered parent") ||
         !expect(value_of(tree.compute(sheet, label), "border-top-width") != "2px",
                 "id selector still does not reach the child")) {
@@ -146,7 +146,7 @@ Text { font-size: 14px; }
             return 5;
         }
         const auto wide_sheet = compile_stylesheet(R"(Button.l { color: red; })");
-        if (!expect(value_of(second.compute(wide_sheet, wide), "color") == "red",
+        if (!expect(value_of(second.compute(wide_sheet, wide), "color") == "rgb(255, 0, 0)",
                     "last token still matches a class selector")) {
             return 5;
         }

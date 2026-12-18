@@ -3,6 +3,7 @@
 #include "composition_apply.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/animation/runtime.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -64,6 +65,24 @@ void apply_reduced_motion(AnimationInput& input) {
 AnimationId AnimationRuntime::start(AnimationInput input) {
     if (reduced_motion_) {
         apply_reduced_motion(input);
+    }
+    // Normalize every keyframe declaration once, here, into its self-contained typed value (scalar,
+    // inline colour/keyword/aggregate), so sampling and paint capture never re-parse the text.
+    for (style::KeyframeStep& step : input.keyframes.steps) {
+        for (style::Declaration& declaration : step.declarations) {
+            const style::PropertyId id = style::property_id(declaration.property);
+            declaration.typed = id == style::PropertyId::Count
+                                    ? style::ComputedValue{}
+                                    : style::parse_inline_typed_value(id, declaration.value)
+                                          .value_or(style::ComputedValue{});
+        }
+    }
+    for (style::Declaration& declaration : input.base) {
+        const style::PropertyId id = style::property_id(declaration.property);
+        declaration.typed = id == style::PropertyId::Count
+                                ? style::ComputedValue{}
+                                : style::parse_inline_typed_value(id, declaration.value)
+                                      .value_or(style::ComputedValue{});
     }
     AnimationEntry entry;
     entry.id = next_id_++;

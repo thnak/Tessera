@@ -55,10 +55,12 @@ struct KeywordRead {
 [[nodiscard]] bool is_property_keyword(const style::ComputedStyle& style, style::PropertyId id,
                                        std::string_view keyword);
 
-// The same comparison for a value already in hand, without the null check.
+// The property's keyword text as a view: the typed keyword when the style carries one, else the
+// raw/default text; null for a typed non-keyword value (no derived text view is built).
+[[nodiscard]] style::StyleValue keyword_or_raw(const style::ComputedStyle& style,
+                                               style::PropertyId id);
 
-// Parses a finite float token; false (value untouched) on anything else.
-[[nodiscard]] bool parse_number(std::string_view text, float& value);
+// The same comparison for a value already in hand, without the null check.
 
 // `viewport` with `font_size` set to the element's own computed font size (px), the meaning of `em`
 // in its layout lengths (issue #608).

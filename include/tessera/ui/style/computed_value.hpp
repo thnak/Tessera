@@ -5,6 +5,7 @@
 #include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <bit>
 #include <cstddef>
@@ -17,84 +18,6 @@
 #include <vector>
 
 namespace tessera::ui::style {
-
-// What a typed value holds (ADR-085 section 2). `Ref` is an index into the immutable aggregate
-// table (background/mask layers, shadows, filters and transforms; slice 5).
-enum class ValueTag : std::uint8_t {
-    None,    // no value (an absent declaration)
-    Keyword, // payload: an index into `TypedTables::keywords`
-    Number,  // payload: f32 bits
-    Integer, // payload: int32 bits
-    Length,  // payload: f32 bits, in `unit` (px is the only length unit after resolution)
-    Percent, // payload: f32 bits, 0 to 100 scale as written
-    Color,   // payload: an index into `TypedTables::colors` (always a float RGBA entry)
-    Time,    // payload: f32 bits, in `unit` (s or ms, as written)
-    Angle,   // payload: f32 bits, in `unit` (deg)
-    Symbol,  // payload: an ADR-086 symbol
-    Ref,     // payload: an index into an aggregate table
-    // Self-contained inline values (ADR-085 slice 7b): payloads index the process-wide append-only
-    // `inline_typed_tables()` instead of a sheet-local table, so a Node can carry a typed keyword,
-    // colour or aggregate with no sheet handle and no owned value text.
-    InlineKeyword, // payload: an index into the inline keyword table
-    InlineColor,   // payload: an index into the inline float-RGBA colour table
-    InlineRef,     // payload: an index into the inline aggregate table
-};
-
-enum class Unit : std::uint8_t { None, Px, Deg, Seconds, Millis };
-
-// One declared value, eight bytes. The payload's meaning follows `tag`.
-struct ComputedValue {
-    PropertyId id = PropertyId::Count;
-    ValueTag tag = ValueTag::None;
-    Unit unit = Unit::None;
-    std::uint32_t payload = 0;
-
-    [[nodiscard]] float as_float() const noexcept;
-    bool operator==(const ComputedValue&) const = default;
-
-    // Self-contained scalar constructors for generated inline style setters (ADR-085 slice 6):
-    // their payload carries the value directly, so no sheet table is needed. Table-backed kinds
-    // (keyword, colour, aggregate) are parsed at the call site by the string setter instead.
-    [[nodiscard]] static constexpr ComputedValue px(float value) noexcept {
-        return length(value, Unit::Px);
-    }
-    [[nodiscard]] static constexpr ComputedValue percent(float value) noexcept {
-        return scalar(ValueTag::Percent, Unit::None, value);
-    }
-    [[nodiscard]] static constexpr ComputedValue number(float value) noexcept {
-        return scalar(ValueTag::Number, Unit::None, value);
-    }
-    [[nodiscard]] static constexpr ComputedValue integer(std::int32_t value) noexcept {
-        ComputedValue out;
-        out.tag = ValueTag::Integer;
-        out.payload = static_cast<std::uint32_t>(value);
-        return out;
-    }
-    [[nodiscard]] static constexpr ComputedValue seconds(float value) noexcept {
-        return scalar(ValueTag::Time, Unit::Seconds, value);
-    }
-    [[nodiscard]] static constexpr ComputedValue millis(float value) noexcept {
-        return scalar(ValueTag::Time, Unit::Millis, value);
-    }
-    [[nodiscard]] static constexpr ComputedValue deg(float value) noexcept {
-        return scalar(ValueTag::Angle, Unit::Deg, value);
-    }
-
-private:
-    [[nodiscard]] static constexpr ComputedValue scalar(ValueTag kind, Unit unit_value,
-                                                        float value) noexcept {
-        ComputedValue out;
-        out.tag = kind;
-        out.unit = unit_value;
-        out.payload = std::bit_cast<std::uint32_t>(value);
-        return out;
-    }
-    [[nodiscard]] static constexpr ComputedValue length(float value, Unit unit_value) noexcept {
-        return scalar(ValueTag::Length, unit_value, value);
-    }
-};
-
-static_assert(sizeof(ComputedValue) == 8, "a typed value is eight bytes (ADR-085)");
 
 // Interned keywords. One shared space for every property (owner decision, ADR-085): a keyword is
 // stored lower case, so `Auto` and `auto` are one entry, and a value compares by index.
@@ -188,6 +111,16 @@ struct TypedTables {
 [[nodiscard]] std::optional<ComputedValue>
 parse_typed_value(PropertyId property, std::string_view text, TypedTables& tables);
 
+// The CSS suffix for a length unit (`px`, `em`, `vw`, ...); empty for a unit that is not a length
+// or has no suffix.
+[[nodiscard]] std::string_view unit_suffix(Unit unit) noexcept;
+
+// Parses one `<length>` token (a number with a length unit, or a bare number) into a
+// `ValueTag::Length` or `ValueTag::Number` `ComputedValue` with no property id. Used by the
+// aggregate parsers (border-spacing) that hold a length without a single property.
+[[nodiscard]] std::optional<ComputedValue> parse_length_component(std::string_view text,
+                                                                  bool count = true);
+
 // Parses `text` into a self-contained inline typed value (ADR-085 slice 7b): scalars keep their
 // direct payloads and keywords, colours and aggregates carry `Inline*` tags indexing
 // `inline_typed_tables()`. Returns nullopt for holes, relative units, open-ended values and
@@ -202,8 +135,8 @@ parse_typed_value(PropertyId property, std::string_view text, TypedTables& table
 [[nodiscard]] std::optional<ComputedValue> parse_typed_token_value(std::string_view text,
                                                                    TypedTables& tables);
 
-// The CSS text of a table-free scalar value (`px`, `%`, number, integer, time, angle), or empty
-// for a table-backed/absent value. Used by the inline setter to keep its text projection.
+// The CSS text of a table-free scalar value (px, %, number, integer, time, angle), or empty for a
+// table-backed/absent value. Used by the inline setter to keep its text projection.
 [[nodiscard]] std::string scalar_value_text(const ComputedValue& value);
 
 // Prints a typed value back as CSS text, for the designer's `style.info`: the form

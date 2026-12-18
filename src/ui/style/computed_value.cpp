@@ -4,6 +4,7 @@
 #include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/viewport_units.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -57,8 +58,14 @@ bool is_color_property(PropertyId property) {
 // would drop them from the typed table. On a deferred value this function returns nullopt,
 // which the cascade reads as a hole and re-resolves after substitution.
 bool holds_deferred_color_call(std::string_view lowered) {
+    // `light-dark()` reads the element's color-scheme and a relative colour (`from currentColor`
+    // or any other origin) reads the element's own `color`; both only resolve at computed-value
+    // time (ADR-085 slice 7f), like `var()`/`env()`. Leaving their text raw lets the cascade
+    // substitute and then type the result against the element's context.
     return lowered.find("var(") != std::string_view::npos ||
            lowered.find("(from currentcolor") != std::string_view::npos ||
+           lowered.find("light-dark(") != std::string_view::npos ||
+           lowered.find("color-mix(") != std::string_view::npos ||
            lowered.find("env(") != std::string_view::npos;
 }
 
@@ -103,10 +110,164 @@ bool split_number(std::string_view text, float& value, std::string_view& suffix)
     return true;
 }
 
-std::string format_float(float value) {
-    char buffer[32];
-    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
-    return std::string(buffer, result.ptr);
+std::string_view trim_view(std::string_view text) noexcept {
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0) {
+        text.remove_suffix(1);
+    }
+    return text;
+}
+
+Unit viewport_unit_for(ViewportSize size, ViewportAxis axis) noexcept {
+    // Encoded once: the Unit enumerators above name each (family, axis) pair.
+    switch (size) {
+    case ViewportSize::Default:
+        switch (axis) {
+        case ViewportAxis::Width:
+            return Unit::Vw;
+        case ViewportAxis::Height:
+            return Unit::Vh;
+        case ViewportAxis::Min:
+            return Unit::Vmin;
+        case ViewportAxis::Max:
+            return Unit::Vmax;
+        }
+        break;
+    case ViewportSize::Small:
+        switch (axis) {
+        case ViewportAxis::Width:
+            return Unit::Svw;
+        case ViewportAxis::Height:
+            return Unit::Svh;
+        case ViewportAxis::Min:
+            return Unit::Svmin;
+        case ViewportAxis::Max:
+            return Unit::Svmax;
+        }
+        break;
+    case ViewportSize::Large:
+        switch (axis) {
+        case ViewportAxis::Width:
+            return Unit::Lvw;
+        case ViewportAxis::Height:
+            return Unit::Lvh;
+        case ViewportAxis::Min:
+            return Unit::Lvmin;
+        case ViewportAxis::Max:
+            return Unit::Lvmax;
+        }
+        break;
+    case ViewportSize::Dynamic:
+        switch (axis) {
+        case ViewportAxis::Width:
+            return Unit::Dvw;
+        case ViewportAxis::Height:
+            return Unit::Dvh;
+        case ViewportAxis::Min:
+            return Unit::Dvmin;
+        case ViewportAxis::Max:
+            return Unit::Dvmax;
+        }
+        break;
+    }
+    return Unit::None;
+}
+
+// The Unit for a lower-case length suffix other than `px`/`%`, or None when the suffix is not a
+// length unit layout resolves.
+Unit relative_length_unit(std::string_view unit) noexcept {
+    if (unit == "em") {
+        return Unit::Em;
+    }
+    if (unit == "rem") {
+        return Unit::Rem;
+    }
+    if (unit == "pt") {
+        return Unit::Pt;
+    }
+    if (unit == "cqw") {
+        return Unit::Cqw;
+    }
+    if (unit == "cqh") {
+        return Unit::Cqh;
+    }
+    if (unit == "cqi") {
+        return Unit::Cqi;
+    }
+    if (unit == "cqb") {
+        return Unit::Cqb;
+    }
+    if (unit == "cqmin") {
+        return Unit::Cqmin;
+    }
+    if (unit == "cqmax") {
+        return Unit::Cqmax;
+    }
+    ViewportSize size = ViewportSize::Default;
+    ViewportAxis axis = ViewportAxis::Width;
+    if (parse_viewport_unit(unit, size, axis)) {
+        return viewport_unit_for(size, axis);
+    }
+    return Unit::None;
+}
+
+bool assign_number_suffix(ComputedValue& value, float number, std::string_view suffix, bool count) {
+    const std::string unit = lower(suffix);
+    value.payload = float_bits(number);
+    if (unit.empty()) {
+        value.tag = ValueTag::Number;
+        if (count) {
+            count_parse(ParseKind::Number);
+        }
+        return true;
+    }
+    if (unit == "%") {
+        value.tag = ValueTag::Percent;
+        if (count) {
+            count_parse(ParseKind::Number);
+        }
+        return true;
+    }
+    if (unit == "s") {
+        value.tag = ValueTag::Time;
+        value.unit = Unit::Seconds;
+        if (count) {
+            count_parse(ParseKind::Time);
+        }
+        return true;
+    }
+    if (unit == "ms") {
+        value.tag = ValueTag::Time;
+        value.unit = Unit::Millis;
+        if (count) {
+            count_parse(ParseKind::Time);
+        }
+        return true;
+    }
+    if (unit == "deg") {
+        value.tag = ValueTag::Angle;
+        value.unit = Unit::Deg;
+        return true;
+    }
+    if (unit == "px") {
+        value.tag = ValueTag::Length;
+        value.unit = Unit::Px;
+        if (count) {
+            count_parse(ParseKind::Length);
+        }
+        return true;
+    }
+    if (const Unit relative = relative_length_unit(unit); relative != Unit::None) {
+        value.tag = ValueTag::Length;
+        value.unit = relative;
+        if (count) {
+            count_parse(ParseKind::Length);
+        }
+        return true;
+    }
+    return false;
 }
 
 } // namespace
@@ -135,6 +296,25 @@ std::string_view KeywordTable::text(std::uint32_t index) const {
 
 namespace {
 
+// Grid line/track grammars are open-ended token lists (`2 / span 3`, `[a] 100px [b]`): a bare
+// number is a line index, not a length, and the grid engine reads the property text as tokens.
+bool keeps_raw_text(PropertyId property) noexcept {
+    switch (property) {
+    case PropertyId::GridAutoColumns:
+    case PropertyId::GridAutoFlow:
+    case PropertyId::GridAutoRows:
+    case PropertyId::GridColumn:
+    case PropertyId::GridRow:
+    case PropertyId::GridTemplateAreas:
+    case PropertyId::GridTemplateColumns:
+    case PropertyId::GridTemplateRows:
+    case PropertyId::ObjectPosition:
+        return true;
+    default:
+        return false;
+    }
+}
+
 std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::string_view text,
                                                     TypedTables& tables, bool count,
                                                     bool inline_values) {
@@ -144,7 +324,7 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0) {
         text.remove_suffix(1);
     }
-    if (property == PropertyId::Count || text.empty()) {
+    if (property == PropertyId::Count || text.empty() || keeps_raw_text(property)) {
         return std::nullopt;
     }
     ComputedValue value;
@@ -152,9 +332,10 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
 
     // Aggregate families (ADR-085 slice 5) parse once into the shared aggregate table; `none` and
     // the CSS-wide keywords stay keywords, and a hole falls through to the raw text fallback.
+    const std::string lowered_text = lower(text);
     if (const AggregateKind kind = aggregate_kind_for(property); kind != AggregateKind::None) {
-        const std::string lowered = lower(text);
-        if (!is_css_wide_keyword(lowered) && lowered != "none") {
+        if (!is_css_wide_keyword(lowered_text) && lowered_text != "none" &&
+            !holds_deferred_color_call(lowered_text)) {
             if (const auto index = tables.aggregates.parse_and_intern(kind, text, count)) {
                 value.tag = inline_values ? ValueTag::InlineRef : ValueTag::Ref;
                 value.payload = *index;
@@ -162,50 +343,39 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
             }
         }
     }
+    // `aspect-ratio` accepts a `<number> / <number>` ratio (CSS Sizing 4); it is stored as the
+    // resolved ratio number so layout never parses the slash form (ADR-085 slice 7f).
+    if (property == PropertyId::AspectRatio) {
+        if (const std::size_t slash = text.find('/'); slash != std::string_view::npos) {
+            float numerator = 0.0f;
+            float denominator = 0.0f;
+            std::string_view first_unit;
+            std::string_view second_unit;
+            if (split_number(trim_view(text.substr(0, slash)), numerator, first_unit) &&
+                first_unit.empty() &&
+                split_number(trim_view(text.substr(slash + 1)), denominator, second_unit) &&
+                second_unit.empty() && denominator > 0.0f && std::isfinite(numerator)) {
+                value.tag = ValueTag::Number;
+                value.payload = float_bits(numerator / denominator);
+                if (count) {
+                    count_parse(ParseKind::Number);
+                }
+                return value;
+            }
+            return std::nullopt;
+        }
+    }
 
     float number = 0.0f;
     std::string_view suffix;
     if (split_number(text, number, suffix)) {
-        const std::string unit = lower(suffix);
-        value.payload = float_bits(number);
-        if (unit.empty()) {
-            value.tag = ValueTag::Number;
-            if (count) {
-                count_parse(ParseKind::Number);
-            }
-        } else if (unit == "px") {
-            value.tag = ValueTag::Length;
-            value.unit = Unit::Px;
-            if (count) {
-                count_parse(ParseKind::Length);
-            }
-        } else if (unit == "%") {
-            value.tag = ValueTag::Percent;
-            if (count) {
-                count_parse(ParseKind::Number);
-            }
-        } else if (unit == "s") {
-            value.tag = ValueTag::Time;
-            value.unit = Unit::Seconds;
-            if (count) {
-                count_parse(ParseKind::Time);
-            }
-        } else if (unit == "ms") {
-            value.tag = ValueTag::Time;
-            value.unit = Unit::Millis;
-            if (count) {
-                count_parse(ParseKind::Time);
-            }
-        } else if (unit == "deg") {
-            value.tag = ValueTag::Angle;
-            value.unit = Unit::Deg;
-        } else {
-            return std::nullopt; // a relative unit is a hole
+        if (assign_number_suffix(value, number, suffix, count)) {
+            return value;
         }
-        return value;
+        return std::nullopt;
     }
     if (is_color_property(property)) {
-        const std::string lowered = lower(text);
+        const std::string& lowered = lowered_text;
         if (!is_css_wide_keyword(lowered) && !holds_deferred_color_call(lowered)) {
             const ColorParseResult color = parse_color(text);
             if (color.ok) {
@@ -263,30 +433,7 @@ std::optional<ComputedValue> parse_typed_token_value(std::string_view text, Type
     float number = 0.0f;
     std::string_view suffix;
     if (split_number(text, number, suffix)) {
-        const std::string unit = lower(suffix);
-        value.payload = float_bits(number);
-        if (unit.empty()) {
-            value.tag = ValueTag::Number;
-            count_parse(ParseKind::Number);
-        } else if (unit == "px") {
-            value.tag = ValueTag::Length;
-            value.unit = Unit::Px;
-            count_parse(ParseKind::Length);
-        } else if (unit == "%") {
-            value.tag = ValueTag::Percent;
-            count_parse(ParseKind::Number);
-        } else if (unit == "s") {
-            value.tag = ValueTag::Time;
-            value.unit = Unit::Seconds;
-            count_parse(ParseKind::Time);
-        } else if (unit == "ms") {
-            value.tag = ValueTag::Time;
-            value.unit = Unit::Millis;
-            count_parse(ParseKind::Time);
-        } else if (unit == "deg") {
-            value.tag = ValueTag::Angle;
-            value.unit = Unit::Deg;
-        } else {
+        if (!assign_number_suffix(value, number, suffix, true)) {
             return std::nullopt;
         }
         return value;
@@ -313,31 +460,23 @@ std::optional<ComputedValue> parse_typed_token_value(std::string_view text, Type
     return std::nullopt;
 }
 
-std::string scalar_value_text(const ComputedValue& value) {
-    switch (value.tag) {
-    case ValueTag::None:
-    case ValueTag::Keyword:
-    case ValueTag::Color:
-    case ValueTag::Ref:
-    case ValueTag::Symbol:
-    case ValueTag::InlineKeyword:
-    case ValueTag::InlineColor:
-    case ValueTag::InlineRef:
-        return {};
-    case ValueTag::Number:
-        return format_float(value.as_float());
-    case ValueTag::Integer:
-        return std::to_string(static_cast<std::int32_t>(value.payload));
-    case ValueTag::Length:
-        return format_float(value.as_float()) + "px";
-    case ValueTag::Percent:
-        return format_float(value.as_float()) + "%";
-    case ValueTag::Time:
-        return format_float(value.as_float()) + (value.unit == Unit::Millis ? "ms" : "s");
-    case ValueTag::Angle:
-        return format_float(value.as_float()) + "deg";
+std::optional<ComputedValue> parse_length_component(std::string_view text, bool count) {
+    const std::string_view trimmed = trim_view(text);
+    float number = 0.0f;
+    std::string_view suffix;
+    if (!split_number(trimmed, number, suffix)) {
+        return std::nullopt;
     }
-    return {};
+    ComputedValue value;
+    value.id = PropertyId::Count;
+    if (!assign_number_suffix(value, number, suffix, count)) {
+        return std::nullopt;
+    }
+    if (value.tag != ValueTag::Length && value.tag != ValueTag::Number &&
+        value.tag != ValueTag::Percent) {
+        return std::nullopt;
+    }
+    return value;
 }
 
 namespace detail {
@@ -348,64 +487,5 @@ std::optional<ComputedValue> parse_typed_default_value(PropertyId property, std:
 }
 
 } // namespace detail
-
-std::string value_to_text(const ComputedValue& value, const TypedTables& tables) {
-    switch (value.tag) {
-    case ValueTag::None:
-        return {};
-    case ValueTag::Keyword:
-        return std::string(tables.keywords.text(value.payload));
-    case ValueTag::InlineKeyword:
-        return std::string(symbols().name(static_cast<Symbol>(value.payload)));
-    case ValueTag::InlineColor:
-        return format_color(inline_typed_tables().colors.at(value.payload));
-    case ValueTag::InlineRef:
-        return inline_typed_tables().aggregates.at(value.payload).text;
-    case ValueTag::Number:
-        return format_float(value.as_float());
-    case ValueTag::Integer:
-        return std::to_string(static_cast<std::int32_t>(value.payload));
-    case ValueTag::Length:
-        return format_float(value.as_float()) + "px";
-    case ValueTag::Percent:
-        return format_float(value.as_float()) + "%";
-    case ValueTag::Time:
-        return format_float(value.as_float()) + (value.unit == Unit::Millis ? "ms" : "s");
-    case ValueTag::Angle:
-        return format_float(value.as_float()) + "deg";
-    case ValueTag::Color:
-        return format_color(tables.colors.at(value.payload));
-    case ValueTag::Ref:
-        return tables.aggregates.at(value.payload).text;
-    case ValueTag::Symbol:
-        return {};
-    }
-    return {};
-}
-
-std::string inline_value_text(const ComputedValue& value) {
-    switch (value.tag) {
-    case ValueTag::InlineKeyword:
-        return std::string(symbols().name(static_cast<Symbol>(value.payload)));
-    case ValueTag::InlineColor:
-        return format_color(inline_typed_tables().colors.at(value.payload));
-    case ValueTag::InlineRef:
-        return inline_typed_tables().aggregates.at(value.payload).text;
-    case ValueTag::Number:
-    case ValueTag::Integer:
-    case ValueTag::Length:
-    case ValueTag::Percent:
-    case ValueTag::Time:
-    case ValueTag::Angle:
-        return scalar_value_text(value);
-    case ValueTag::None:
-    case ValueTag::Keyword:
-    case ValueTag::Color:
-    case ValueTag::Ref:
-    case ValueTag::Symbol:
-        return {};
-    }
-    return {};
-}
 
 } // namespace tessera::ui::style

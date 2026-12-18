@@ -132,13 +132,13 @@ void test_compute_style_shares_and_resolves() {
     child_table.add(decl("color", "var(--accent)"));
     const ComputedStyle child = style::compute_style(&root, child_table);
     check(child.shares_custom_properties(root), "a child with no custom declaration shares");
-    check(is(child, "color", "#0b5cad"), "a token from the shared block substitutes");
+    check(is(child, "color", "rgb(11, 92, 173)"), "a token from the shared block substitutes");
 
     style::CascadeTable own_table;
     own_table.add(decl("--accent", "red"));
     own_table.add(decl("color", "var(--accent)"));
     const ComputedStyle own = style::compute_style(&root, own_table);
-    check(!own.shares_custom_properties(root) && is(own, "color", "red"),
+    check(!own.shares_custom_properties(root) && is(own, "color", "rgb(255, 0, 0)"),
           "a node that overrides a token gets its own block and uses it");
     check(is(own, "--pad", "#0b5cad"), "the inherited sibling token is still there");
 }

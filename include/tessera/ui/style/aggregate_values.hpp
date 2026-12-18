@@ -9,6 +9,7 @@
 #include "tessera/ui/style/layer_geometry.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/transform.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <array>
 #include <cstddef>
@@ -55,6 +56,20 @@ struct TextShadowListValue {
     std::size_t count = 0;
 };
 
+// `border-spacing`: one length for both axes or horizontal then vertical (ADR-085 slice 7f). The
+// components keep their length units until layout resolves them against the element font size and
+// viewport, so the layout table model reads a typed value with no text parse.
+struct BorderSpacingValue {
+    ComputedValue horizontal{};
+    ComputedValue vertical{};
+};
+
+// `scrollbar-color`: the thumb then track colours (ADR-085 slice 7f). `auto` stays the keyword.
+struct ScrollbarColorValue {
+    ColorRgba thumb{};
+    ColorRgba track{};
+};
+
 enum class AggregateKind : std::uint8_t {
     None,
     BackgroundLayers,
@@ -73,12 +88,16 @@ enum class AggregateKind : std::uint8_t {
     BackgroundSize,
     BackgroundPosition,
     BackgroundRepeat,
+    // `border-spacing` and `scrollbar-color` (ADR-085 slice 7f), appended for the same reason.
+    BorderSpacing,
+    ScrollbarColor,
 };
 
 using AggregateValue =
     std::variant<std::monostate, BackgroundLayerList, BoxShadowListValue, TextShadowListValue,
                  Filter, BackdropFilter, TransformValue, TransformOriginValue, TranslateValue,
-                 RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList>;
+                 RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList,
+                 BorderSpacingValue, ScrollbarColorValue>;
 
 // The aggregate family of a registered longhand, or `None` when the property is scalar/string.
 [[nodiscard]] AggregateKind aggregate_kind_for(PropertyId property) noexcept;

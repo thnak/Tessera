@@ -136,10 +136,9 @@ private:
 class ComputedStyle {
 public:
     void set(std::string property, std::string value);
-    // Stores a typed scalar with its readable text (ADR-085 slice 2): `text` stays what `find`
-    // returns while consumers read text; `typed` is what migrated readers use. Sets `value.id` to
-    // `property`; `ValueTag::None` is a raw set; a value equal to the default drops the entry.
-    void set_typed(PropertyId property, ComputedValue value, std::string text);
+    // Stores a typed value (ADR-085 slice 2). Sets `value.id` to `property`; `ValueTag::None` is a
+    // raw set. The readable text is derived on demand (slice 7e), never stored beside it.
+    void set_typed(PropertyId property, ComputedValue value);
     // Makes room for `count` more entries in this style's own delta. A style that shares its
     // storage is cloned at exactly `size() + count` capacity, so a writer that knows how many
     // entries it is about to add pays for one allocation of the right size instead of a clone
@@ -162,9 +161,11 @@ public:
     // The typed delta entry for `property`, or nullopt when the entry is raw/unsettled or absent.
     // The entries are sorted by `PropertyId`: one binary search, no name normalisation.
     [[nodiscard]] std::optional<ComputedValue> find_typed(PropertyId property) const;
-    // The typed entries this style holds itself, sorted by `PropertyId` (ADR-085 slice 2). The text
-    // delta remains alongside them as the raw fallback/compatibility projection.
+    // The typed entries this style holds itself, sorted by `PropertyId` (ADR-085 slice 2).
     [[nodiscard]] std::span<const ComputedValue> typed_delta() const noexcept;
+    // The raw text delta: only values with no typed form (holes, open-ended lists/keywords). Sorted
+    // by name; the typed delta's text is derived on demand and never stored (slice 7e).
+    [[nodiscard]] const std::vector<std::pair<std::string, std::string>>& raw_delta() const;
     // Typed readers for migrated consumers (ADR-085 slice 4); raw/unsettled values stay null/empty.
     [[nodiscard]] std::optional<ColorRgba> typed_color(PropertyId property) const noexcept;
     [[nodiscard]] std::string_view typed_keyword(PropertyId property) const noexcept;
@@ -172,6 +173,15 @@ public:
     [[nodiscard]] std::optional<ComputedValue> effective_typed(PropertyId property) const noexcept;
     // Parsed aggregate when the typed delta/initial carries a Ref (ADR-085 slice 5); else null.
     [[nodiscard]] const AggregateValue* aggregate(PropertyId property) const noexcept;
+    // The aggregate table's canonical text for a Ref/InlineRef delta entry, without building the
+    // full derived text view (ADR-085 slice 7e); null when the property has no aggregate entry.
+    [[nodiscard]] std::optional<std::string_view>
+    aggregate_text(PropertyId property) const noexcept;
+    // Keyword text for a keyword property (typed keyword or raw/default text), else null: reads a
+    // frame-path keyword without building the derived text delta (ADR-085 slice 7e).
+    [[nodiscard]] StyleValue keyword_or_raw(PropertyId property) const noexcept;
+    // Canonical CSS text of one property's effective value, without building the full text delta.
+    [[nodiscard]] std::string value_text(PropertyId property) const;
     // Keeps the typed tables alive with the storage; inherited entries carry parent tables.
     void attach_typed_tables(std::shared_ptr<const TypedTables> tables);
     [[nodiscard]] const std::shared_ptr<const TypedTables>& typed_tables_ptr() const noexcept;
@@ -259,16 +269,13 @@ public:
         const StyleDefaults* defaults_ = nullptr;
     };
     [[nodiscard]] Properties properties() const {
-        return Properties(properties_ != nullptr ? &properties_->entries : &empty_entries(),
-                          &custom_entries(),
+        return Properties(&text_delta(), &custom_entries(),
                           properties_ != nullptr ? properties_->defaults.get() : nullptr);
     }
-    // The delta itself: the ordinary entries this style holds, without the defaults and without the
-    // custom properties (`custom_delta`). A writer that rewrites values in place wants this - the
-    // defaults are literal CSS initial values, so they can never contain a `var()` reference or
-    // need re-resolving.
+    // The derived text delta this style holds itself, without the defaults or custom properties:
+    // sorted by name, with typed entries projected back to CSS text on demand (slice 7e).
     [[nodiscard]] const Entries& delta() const {
-        return entries();
+        return text_delta();
     }
     // The custom properties (`--name`) this style carries, sorted by name. They are held apart
     // from the ordinary delta because a theme declares a hundred of them on the root and every
@@ -302,10 +309,8 @@ public:
     // shortcut first). `identity` keeps the entries alive, so a holder can recognise the same
     // style without the address being reused.
     [[nodiscard]] bool same_entries(const ComputedStyle& other) const noexcept;
-    // Equality of the EFFECTIVE style: over the same defaults, equal exactly when the deltas (text
-    // and typed) are equal - a handful of entries instead of a ~100-entry merged walk, which cost
-    // 45% of a size-change frame in `DiffingStyleProvider` (issue #735). Different defaults fall
-    // back to the full comparison.
+    // Equality of the EFFECTIVE style: over the same defaults, equal when the raw and typed
+    // deltas (and custom block) are equal; different defaults fall back to the full comparison.
     [[nodiscard]] bool equals(const ComputedStyle& other) const {
         if (same_entries(other)) {
             return true;
@@ -327,18 +332,16 @@ public:
     [[nodiscard]] bool has_identity(const std::shared_ptr<const void>& held) const noexcept {
         return properties_ == held;
     }
-    // One cached 64-bit digest of the effective style, for a reader that folds the style into a
-    // hash (the layout signature). It lives with the shared entries, so every copy of an unchanged
-    // style
-    // - the memo entry, the layout input - computes it once across frames; a mutation drops it.
-    // Zero means "not computed" (a digest of zero is stored as one).
-    // Values other modules derive from this style alone and would otherwise re-parse on every
-    // read (the paint pass's lengths and colours, the text style). One slot per kind lives with the
-    // shared entries, so every copy of an unchanged style - and the thousands of nodes the
-    // interner folded onto it - parses once; a mutation, or attaching other defaults, drops them.
+    // One cached 64-bit digest of the effective style (the layout signature); it lives with the
+    // shared entries, so every copy of an unchanged style computes it once across frames; a
+    // mutation drops it. Zero means "not computed" (a digest of zero is stored as one).
+    // Values derived from this style alone, built on first read (the paint pass's lengths and
+    // colours, the text style). One slot per kind lives with the shared entries, so every copy and
+    // every interned node parses once; a mutation, or attaching other defaults, drops them.
     // `build(style)` must depend on the style's effective content only. The reference stays valid
     // while this style is neither mutated nor destroyed: use it within the call that asked.
     enum class DerivedSlot : std::uint8_t {
+        TextDelta,
         TextStyle,
         Paint,
         Interaction,
@@ -386,8 +389,9 @@ public:
 private:
     // The delta itself, for the operations that maintain it. `properties()` is the effective view.
     [[nodiscard]] const Entries& entries() const {
-        return properties_ != nullptr ? properties_->entries : empty_entries();
+        return properties_ != nullptr ? properties_->raw : empty_entries();
     }
+    [[nodiscard]] const Entries& text_delta() const;
     [[nodiscard]] Entries::const_iterator lower_bound(std::string_view normalized) const;
     [[nodiscard]] static const Entries& empty_entries();
     [[nodiscard]] static bool is_custom_name(std::string_view normalized) noexcept {
@@ -426,7 +430,9 @@ private:
     [[nodiscard]] bool custom_entries_equal(const ComputedStyle& other) const;
     [[nodiscard]] bool same_typed_entries(const ComputedStyle& other) const noexcept;
     [[nodiscard]] const std::vector<ComputedValue>& typed_entries() const;
-    void set_entry(std::string_view normalized, std::string value, const ComputedValue* typed);
+    void invalidate_derived() const noexcept;
+    void write_raw(std::string_view normalized, std::string value);
+    void write_typed(PropertyId property, ComputedValue value);
     // Copy-on-write, like `mutable_entries`, for the custom block: makes the storage and the block
     // unique to this style and drops the cached digest, the block's hash and its resolved mark.
     [[nodiscard]] Entries& mutable_custom();
@@ -434,14 +440,13 @@ private:
                                                                 std::size_t extra);
 
     struct Derived;
-    struct IdIndex;
-    [[nodiscard]] const IdIndex* id_index() const;
     [[nodiscard]] const void* derived_get(DerivedSlot slot) const noexcept;
     // Stores `value` unless another thread got there first; returns the stored one and frees the
     // loser with `release`.
     const void* derived_publish(DerivedSlot slot, void* value, void (*release)(void*)) const;
     struct Storage {
-        Entries entries;
+        // Raw text entries: registered longhands with no typed form, sorted by name.
+        Entries raw;
         // The typed delta: registered longhands whose value parsed to a scalar, sorted by
         // `PropertyId`. Raw/unsettled values have a text entry only (ADR-085 slice 2).
         std::vector<ComputedValue> typed;
@@ -461,18 +466,15 @@ private:
         Storage(const Storage&) = delete;
         Storage& operator=(const Storage&) = delete;
         explicit Storage(Entries values)
-            : entries(std::move(values)) {}
+            : raw(std::move(values)) {}
     };
     std::shared_ptr<Storage> properties_;
 };
 
-// Computed-value time resolution of `var()` (stylesheet-v1 section 9): custom properties first
-// (cycles become invalid), then every other property substitutes references and falls back; an
-// unresolved reference follows `unset` semantics. `env()` (ADR-074) substitutes in the same pass
-// from `environment` (null = no variables, every `env()` takes its fallback).
-// `registrations` are the sheet's `@property` rules (section 10): non-universal ones validate and
-// canonically serialize, and supply `initial-value` as the last-resort `var()` fallback; null keeps
-// custom properties an untyped token stream.
+// Computed-value time `var()`/`env()` resolution (stylesheet-v1 section 9, ADR-074): custom
+// properties first (cycles invalid), then other properties substitute or fall back like `unset`.
+// `environment` is null for no variables. `registrations` (section 10) validates and canonically
+// serializes non-universal `@property` values and supplies `initial-value` as the last fallback.
 void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        std::vector<StyleDiagnostic>* diagnostics = nullptr,
                        const StyleEnvironment* environment = nullptr,
@@ -480,16 +482,13 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        const TypedThemeTokens* theme_tokens = nullptr,
                        const std::shared_ptr<const TypedTables>* tables = nullptr);
 
-// Computed-value time resolution of `font-size` to `<n>px`: `em` and `%` are relative to the
-// parent's font size, `rem` to the 16px root, `pt` is 4/3 px. Every later `em` (padding, margin,
-// width, letter-spacing) then reads the element's own resolved size (issue #608). A value it does
-// not understand (a keyword, `calc()`) is left as written.
+// Computed-value time resolution of `font-size` to `<n>px`: `em`/`%` relative to the parent's
+// size, `rem` to the 16px root, `pt` 4/3 px. Later `em` lengths read the resolved size (issue
+// #608). A value it does not understand (a keyword, `calc()`) is left as written.
 void resolve_font_size(ComputedStyle& style, const ComputedStyle* parent);
 
-// `registrations` also decide inheritance: a registered `inherits: false` property that this
-// element does not declare does not take the parent's value, so the child computes the registered
-// initial value instead. Universal and `inherits: true` registrations keep the normal custom
-// property inheritance.
+// `registrations` also decide inheritance: a registered `inherits: false` property is not
+// inherited; universal and `inherits: true` registrations keep normal inheritance.
 ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cascade,
                             std::vector<StyleDiagnostic>* diagnostics = nullptr,
                             const StyleEnvironment* environment = nullptr,

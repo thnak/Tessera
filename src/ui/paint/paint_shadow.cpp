@@ -275,7 +275,7 @@ BoxShadowList parse_box_shadows_uncached(const style::ComputedStyle& style,
     if (!parsed_paint_style(style).has_box_shadow) {
         return list;
     }
-    const auto value = style.find(style::PropertyId::BoxShadow);
+    const auto value = style.keyword_or_raw(style::PropertyId::BoxShadow);
     if (value == nullptr) {
         return list;
     }

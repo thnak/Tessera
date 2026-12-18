@@ -88,13 +88,13 @@ void apply_block_child_style(YGNodeRef node, const style::ComputedStyle& style) 
     }
     apply_block_auto_margin_fill(node, false);
     YGNodeStyleSetFlexShrink(node, 0.0f);
-    if (is_keyword(style.find(style::PropertyId::AlignSelf), kInlineAlignSelf)) {
+    if (read_keyword(style, style::PropertyId::AlignSelf).is(kInlineAlignSelf)) {
         YGNodeStyleSetAlignSelf(node, YGAlignFlexStart);
     }
 }
 
 ParentFill parent_fill_of(YGNodeRef parent, const style::ComputedStyle& style) {
-    if (is_keyword(style.find(style::PropertyId::Display), "block")) {
+    if (is_property_keyword(style, style::PropertyId::Display, "block")) {
         return ParentFill::Block;
     }
     const YGFlexDirection direction = YGNodeStyleGetFlexDirection(parent);
@@ -132,19 +132,15 @@ ParentFlex flex_factors_of(const style::ComputedStyle& style) {
         if (!style.contains(name)) {
             return std::nullopt;
         }
-        if (const auto typed = style.effective_typed(id)) {
-            if (typed->tag == style::ValueTag::Number) {
-                return typed->as_float();
-            }
-            if (typed->tag == style::ValueTag::Integer) {
-                return static_cast<float>(static_cast<std::int32_t>(typed->payload));
-            }
+        const auto typed = style.effective_typed(id);
+        if (!typed) {
             return std::nullopt;
         }
-        const auto text = computed_property(style, name);
-        float number = 0.0f;
-        if (text != nullptr && parse_number(*text, number)) {
-            return number;
+        if (typed->tag == style::ValueTag::Number) {
+            return typed->as_float();
+        }
+        if (typed->tag == style::ValueTag::Integer) {
+            return static_cast<float>(static_cast<std::int32_t>(typed->payload));
         }
         return std::nullopt;
     };

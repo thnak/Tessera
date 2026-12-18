@@ -12,12 +12,9 @@
 #include "layout_length.hpp"
 #include "layout_style.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
-#include <cmath>
-#include <cstdlib>
 #include <string>
 #include <string_view>
 
@@ -28,42 +25,63 @@ bool is_keyword(style::StyleValue value, std::string_view keyword) {
 }
 
 KeywordRead read_keyword(const style::ComputedStyle& style, style::PropertyId id) {
-    const std::string_view typed = style.typed_keyword(id);
-    return KeywordRead{typed, typed.empty() ? style.find(id) : style::StyleValue{}};
+    if (id == style::PropertyId::Count) {
+        return {};
+    }
+    if (const auto typed = style.effective_typed(id)) {
+        if (typed->tag == style::ValueTag::Keyword ||
+            typed->tag == style::ValueTag::InlineKeyword) {
+            return KeywordRead{style.typed_keyword(id), {}};
+        }
+        return {}; // a typed non-keyword value is not any keyword: no text fallback needed
+    }
+    // No typed entry: the raw delta (a hole/open-ended value) or the defaults' literal initial.
+    return KeywordRead{{}, style.find(id)};
 }
 
 KeywordRead read_keyword(const style::ComputedStyle& style, const char* name) {
-    return read_keyword(style, style::property_id(name));
+    const style::PropertyId id = style::property_id(name);
+    if (id == style::PropertyId::Count) {
+        return KeywordRead{{}, style.find_normalized(name)};
+    }
+    return read_keyword(style, id);
 }
 
 std::optional<float> number_property(const style::ComputedStyle& style, const char* name) {
     const style::PropertyId id = style::property_id(name);
-    if (id != style::PropertyId::Count) {
-        if (const auto typed = style.effective_typed(id)) {
-            if (typed->tag == style::ValueTag::Number) {
-                return typed->as_float();
-            }
-            if (typed->tag == style::ValueTag::Integer) {
-                return static_cast<float>(static_cast<std::int32_t>(typed->payload));
-            }
-            return std::nullopt;
-        }
+    if (id == style::PropertyId::Count) {
+        return std::nullopt;
     }
-    const auto value = computed_property(style, name);
-    float number = 0.0f;
-    if (value != nullptr && parse_number(*value, number)) {
-        return number;
+    const auto typed = style.effective_typed(id);
+    if (!typed) {
+        return std::nullopt;
+    }
+    if (typed->tag == style::ValueTag::Number) {
+        return typed->as_float();
+    }
+    if (typed->tag == style::ValueTag::Integer) {
+        return static_cast<float>(static_cast<std::int32_t>(typed->payload));
     }
     return std::nullopt;
 }
 
 bool is_property_keyword(const style::ComputedStyle& style, style::PropertyId id,
                          std::string_view keyword) {
-    const std::string_view typed = style.typed_keyword(id);
-    if (!typed.empty()) {
-        return typed == keyword;
+    return read_keyword(style, id).is(keyword);
+}
+
+style::StyleValue keyword_or_raw(const style::ComputedStyle& style, style::PropertyId id) {
+    if (id == style::PropertyId::Count) {
+        return {};
     }
-    return is_keyword(style.find(id), keyword);
+    if (const auto typed = style.effective_typed(id)) {
+        if (typed->tag == style::ValueTag::Keyword ||
+            typed->tag == style::ValueTag::InlineKeyword) {
+            return style::StyleValue{style.typed_keyword(id)};
+        }
+        return {};
+    }
+    return style.find(id);
 }
 
 bool equals_keyword(std::string_view value, std::string_view keyword) noexcept {
@@ -86,21 +104,6 @@ bool equals_keyword(std::string_view value, std::string_view keyword) noexcept {
             return false;
         }
     }
-    return true;
-}
-
-bool parse_number(std::string_view text, float& value) {
-    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
-    const std::string token = trim(text);
-    if (token.empty()) {
-        return false;
-    }
-    char* end = nullptr;
-    const float parsed = std::strtof(token.c_str(), &end);
-    if (end == nullptr || *end != '\0' || !std::isfinite(parsed)) {
-        return false;
-    }
-    value = parsed;
     return true;
 }
 

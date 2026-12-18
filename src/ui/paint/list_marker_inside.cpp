@@ -62,15 +62,16 @@ std::optional<InsideMarker> inside_marker(const Node& text, StyleProvider& style
     InsideMarker marker;
     marker.item = item;
     marker.item_style = styles.compute(*item);
-    const auto position = marker.item_style.find(style::PropertyId::ListStylePosition);
-    const auto type_value = marker.item_style.find(style::PropertyId::ListStyleType);
+    const auto position = marker.item_style.keyword_or_raw(style::PropertyId::ListStylePosition);
+    const auto type_value = marker.item_style.keyword_or_raw(style::PropertyId::ListStyleType);
     if (position == nullptr || type_value == nullptr ||
         tessera::detail::lower(tessera::detail::trim(*position)) != "inside") {
         return std::nullopt;
     }
     const std::optional<style::ListStyleType> type = style::parse_list_style_type(*type_value);
     std::string image;
-    if (const auto image_value = marker.item_style.find(style::PropertyId::ListStyleImage);
+    if (const auto image_value =
+            marker.item_style.keyword_or_raw(style::PropertyId::ListStyleImage);
         image_value != nullptr) {
         if (auto parsed = style::parse_list_style_image(*image_value)) {
             image = std::move(parsed->asset);

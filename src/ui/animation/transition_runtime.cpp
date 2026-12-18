@@ -4,6 +4,7 @@
 #include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -121,23 +122,49 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
                                                  const style::ComputedStyle& after,
                                                  AnimationCallback on_complete) {
     std::vector<AnimationId> ids;
-    // The effective style: a property that was at its default before and is set now is a transition
-    // too, so this must see the defaults as well as the delta (issue #735, slice F).
-    for (const auto& [property, to] : after.properties()) {
-        const auto from = before.find(property);
-        if (from == nullptr || *from == to || to.empty()) {
+    // A property that was at its default before and is set now is in after's delta; one reverted
+    // to its default is in before's delta. Iterating the two deltas covers every effective change
+    // without building the full derived text view of either style (ADR-085 slice 7e).
+    std::vector<std::string_view> properties;
+    for (const auto& [property, value] : before.raw_delta()) {
+        (void)value;
+        if (!property.starts_with("--")) {
+            properties.push_back(property);
+        }
+    }
+    for (const style::ComputedValue& typed : before.typed_delta()) {
+        properties.push_back(property_name(typed.id));
+    }
+    for (const auto& [property, value] : after.raw_delta()) {
+        (void)value;
+        if (!property.starts_with("--")) {
+            properties.push_back(property);
+        }
+    }
+    for (const style::ComputedValue& typed : after.typed_delta()) {
+        properties.push_back(property_name(typed.id));
+    }
+    std::sort(properties.begin(), properties.end());
+    properties.erase(std::unique(properties.begin(), properties.end()), properties.end());
+    for (const std::string_view property : properties) {
+        const style::PropertyId id = style::property_id(property);
+        if (id == style::PropertyId::Count) {
+            continue;
+        }
+        const std::string to = after.value_text(id);
+        const std::string from = before.value_text(id);
+        if (from.empty() || to.empty() || from == to) {
             continue;
         }
         const TransitionSpec* transition = find_transition(transitions, property);
         if (transition == nullptr ||
-            (!transition->allow_discrete && is_discrete_change(*from, to))) {
+            (!transition->allow_discrete && is_discrete_change(from, to))) {
             continue;
         }
-        const AnimationId id =
-            start_transition_values(runtime, target, *transition, std::string(property),
-                                    std::string(*from), std::string(to), on_complete);
-        if (id != 0) {
-            ids.push_back(id);
+        const AnimationId animation_id = start_transition_values(
+            runtime, target, *transition, std::string(property), from, to, on_complete);
+        if (animation_id != 0) {
+            ids.push_back(animation_id);
         }
     }
     return ids;

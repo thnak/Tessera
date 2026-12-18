@@ -22,7 +22,7 @@ using detail::apply_parent_fill_style;
 using detail::apply_parent_flex_style;
 using detail::apply_parent_margins_style;
 using detail::apply_style;
-using detail::is_keyword;
+using detail::is_property_keyword;
 using detail::order_value;
 using detail::paint_padding_px;
 using detail::parent_fill_of;
@@ -111,13 +111,13 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     retained.aux->walk.parent_fill = parent_fill;
     retained.aux->walk.grid = is_grid_container(input.style);
     retained.aux->walk.display_none =
-        is_keyword(input.style.find(style::PropertyId::Display), "none");
+        is_property_keyword(input.style, style::PropertyId::Display, "none");
     retained.aux->walk.child_fill = parent_fill_of(retained.node, input.style);
     retained.aux->walk.parent_flex = parent_flex;
     retained.aux->text.parent_margins_digest = parent_margins_digest(parent_margins);
-    retained.aux->walk.rtl = is_keyword(input.style.find(style::PropertyId::Direction), "rtl");
+    retained.aux->walk.rtl = is_property_keyword(input.style, style::PropertyId::Direction, "rtl");
     retained.aux->walk.sizes_to_content =
-        is_keyword(input.style.find(style::PropertyId::FieldSizing), "content");
+        is_property_keyword(input.style, style::PropertyId::FieldSizing, "content");
     retained.aux->text.order = order_value(input.style);
     retained.aux->style.text_style = text::text_style_from(input.style);
     // The input builder already resolved the paragraph's features against the sheet's

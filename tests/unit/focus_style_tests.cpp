@@ -84,9 +84,9 @@ int main() {
     const auto* initial_view = tree.view(first);
     if (!expect(initial_view != nullptr, "first has a style view") ||
         !expect(initial_view->state == PseudoState::None, "initial pseudo-state is none") ||
-        !expect(value_of(tree.compute(sheet, first), "color") == "blue",
+        !expect(value_of(tree.compute(sheet, first), "color") == "rgb(0, 0, 255)",
                 "unfocused resolves :not(:focus)") ||
-        !expect(value_of(tree.compute(sheet, second), "color") == "blue",
+        !expect(value_of(tree.compute(sheet, second), "color") == "rgb(0, 0, 255)",
                 "sibling also resolves :not(:focus)")) {
         return 1;
     }
@@ -95,9 +95,9 @@ int main() {
         !expect(has_state(first.pseudo_state(), PseudoState::Focus), "focus sets pseudo-state") ||
         !expect(has_state(tree.view(first)->state, PseudoState::Focus), "view exposes :focus") ||
         !expect(has_flag(first.dirty(), Dirty::Style), "focus marks Style dirty") ||
-        !expect(value_of(tree.compute(sheet, first), "color") == "red",
+        !expect(value_of(tree.compute(sheet, first), "color") == "rgb(255, 0, 0)",
                 "focused re-evaluates to :focus style") ||
-        !expect(value_of(tree.compute(sheet, second), "color") == "blue",
+        !expect(value_of(tree.compute(sheet, second), "color") == "rgb(0, 0, 255)",
                 "sibling stays :not(:focus)")) {
         return 2;
     }
@@ -106,9 +106,9 @@ int main() {
     if (!expect(manager.request_focus(&second), "focus second") ||
         !expect(!has_state(first.pseudo_state(), PseudoState::Focus), "old target blurs") ||
         !expect(has_state(second.pseudo_state(), PseudoState::Focus), "new target focuses") ||
-        !expect(value_of(tree.compute(sheet, first), "color") == "blue",
+        !expect(value_of(tree.compute(sheet, first), "color") == "rgb(0, 0, 255)",
                 "blurred re-evaluates to :not(:focus)") ||
-        !expect(value_of(tree.compute(sheet, second), "color") == "red",
+        !expect(value_of(tree.compute(sheet, second), "color") == "rgb(255, 0, 0)",
                 "new focus re-evaluates to :focus") ||
         !expect(has_flag(second.dirty(), Dirty::Style), "focus change marks new target dirty") ||
         !expect(has_flag(first.dirty(), Dirty::Style), "focus change marks old target dirty")) {
@@ -117,14 +117,14 @@ int main() {
 
     manager.clear_focus();
     if (!expect(second.pseudo_state() == PseudoState::None, "clear resets pseudo-state") ||
-        !expect(value_of(tree.compute(sheet, second), "color") == "blue",
+        !expect(value_of(tree.compute(sheet, second), "color") == "rgb(0, 0, 255)",
                 "cleared focus resolves :not(:focus)") ||
         !expect(has_flag(second.dirty(), Dirty::Style), "clear marks Style dirty")) {
         return 4;
     }
 
     // :not(:focus) also matches nodes that can never receive focus (the root here).
-    if (!expect(value_of(tree.compute(sheet, root), "color") == "blue",
+    if (!expect(value_of(tree.compute(sheet, root), "color") == "rgb(0, 0, 255)",
                 "non-focusable root resolves :not(:focus)")) {
         return 5;
     }
@@ -137,7 +137,7 @@ int main() {
         !expect(has_state(first.pseudo_state(), PseudoState::Focus), "pointer focus sets :focus") ||
         !expect(!has_state(first.pseudo_state(), PseudoState::FocusVisible),
                 "pointer focus clears :focus-visible") ||
-        !expect(value_of(tree.compute(sheet, first), "color") == "red",
+        !expect(value_of(tree.compute(sheet, first), "color") == "rgb(255, 0, 0)",
                 "pointer focus resolves :focus color") ||
         !expect(has_flag(first.dirty(), Dirty::Style), "pointer focus marks Style dirty")) {
         return 6;
@@ -149,11 +149,11 @@ int main() {
         !expect(has_state(second.pseudo_state(), PseudoState::Focus) &&
                     has_state(second.pseudo_state(), PseudoState::FocusVisible),
                 "tab sets :focus and :focus-visible") ||
-        !expect(value_of(tree.compute(sheet, second), "color") == "green",
+        !expect(value_of(tree.compute(sheet, second), "color") == "rgb(0, 128, 0)",
                 "tab focus resolves :focus-visible color") ||
         !expect(!has_state(first.pseudo_state(), PseudoState::FocusVisible),
                 "previous focus loses :focus-visible") ||
-        !expect(value_of(tree.compute(sheet, first), "color") == "blue",
+        !expect(value_of(tree.compute(sheet, first), "color") == "rgb(0, 0, 255)",
                 "previous focus resolves :not(:focus)")) {
         return 7;
     }
@@ -163,7 +163,7 @@ int main() {
                 "shift-tab returns to first") ||
         !expect(has_state(first.pseudo_state(), PseudoState::FocusVisible),
                 "shift-tab sets :focus-visible") ||
-        !expect(value_of(tree.compute(sheet, first), "color") == "green",
+        !expect(value_of(tree.compute(sheet, first), "color") == "rgb(0, 128, 0)",
                 "shift-tab resolves :focus-visible color")) {
         return 8;
     }
@@ -172,7 +172,7 @@ int main() {
     if (!expect(!has_state(first.pseudo_state(), PseudoState::Focus) &&
                     !has_state(first.pseudo_state(), PseudoState::FocusVisible),
                 "clear focus clears both bits") ||
-        !expect(value_of(tree.compute(sheet, first), "color") == "blue",
+        !expect(value_of(tree.compute(sheet, first), "color") == "rgb(0, 0, 255)",
                 "cleared focus resolves :not(:focus)") ||
         !expect(has_flag(first.dirty(), Dirty::Style), "clear marks Style dirty")) {
         return 9;

@@ -49,8 +49,10 @@ bool expect(bool condition, const char* message) {
     return condition;
 }
 
-constexpr const char* kGradient = "linear-gradient(180deg, #ff0000 0%, #0000ff 100%)";
-constexpr const char* kOtherGradient = "linear-gradient(90deg, #00ff00 0%, #000000 100%)";
+constexpr const char* kGradient =
+    "linear-gradient(180deg, light-dark(#ff0000, #ff0000) 0%, light-dark(#0000ff, #0000ff) 100%)";
+constexpr const char* kOtherGradient =
+    "linear-gradient(90deg, light-dark(#00ff00, #00ff00) 0%, light-dark(#000000, #000000) 100%)";
 
 ComputedStyle image_style(const std::string& value) {
     ComputedStyle style;

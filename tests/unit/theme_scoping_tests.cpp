@@ -150,12 +150,12 @@ bool scope_applies() {
 
     Tree tree;
     const ComputedStyle inside = sheet.compute(tree.title, nullptr);
-    ok = expect(inside.find("color") != nullptr && *inside.find("color") == "#ff0000",
+    ok = expect(inside.find("color") != nullptr && *inside.find("color") == "rgb(255, 0, 0)",
                 "a scoped rule applies inside the region") &&
          ok;
     // `.icon` is unscoped, so it applies everywhere.
     const ComputedStyle icon = sheet.compute(tree.icon, nullptr);
-    ok = expect(icon.find("color") != nullptr && *icon.find("color") == "#00ff00",
+    ok = expect(icon.find("color") != nullptr && *icon.find("color") == "rgb(0, 255, 0)",
                 "an unscoped rule still applies") &&
          ok;
     // A `.title` outside the region does not get the rule: the sibling is not a `.title`, so give
@@ -183,7 +183,7 @@ bool scope_filters_the_selector() {
     const ComputedStyle card = sheet.compute(tree.card, nullptr);
     return expect(is_initial_color(sibling),
                   "a matching node outside the region does not get the rule") &&
-           expect(card.find("color") != nullptr && *card.find("color") == "#ff0000",
+           expect(card.find("color") != nullptr && *card.find("color") == "rgb(255, 0, 0)",
                   "the region's own element gets the rule");
 }
 // `to (<end>)` closes the region: a node below an `end` element is outside it.
@@ -233,7 +233,7 @@ bool scope_with_layer() {
     Tree tree;
     const ComputedStyle inside = sheet.compute(tree.title, nullptr);
     // The unlayered rule wins over the layered one regardless of specificity, as `@layer` says.
-    ok = expect(inside.find("color") != nullptr && *inside.find("color") == "#00ff00",
+    ok = expect(inside.find("color") != nullptr && *inside.find("color") == "rgb(0, 255, 0)",
                 "the unlayered rule beats the layered scoped one") &&
          ok;
     ok = expect(sheet.layer_order().count("base") == 1, "the layer is registered") && ok;

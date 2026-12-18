@@ -230,7 +230,7 @@ void test_no_author_css_keeps_the_builtin_sheet() {
         expect(computed(scene, *button, "width") == "120px",
                "the fallback gives the button the built-in 120px width, got `" +
                    computed(scene, *button, "width") + "`");
-        expect(computed(scene, *button, "background-color") == "#2d6cdf",
+        expect(computed(scene, *button, "background-color") == "rgb(45, 108, 223)",
                "the fallback gives the button the built-in blue, got `" +
                    computed(scene, *button, "background-color") + "`");
     }
@@ -251,7 +251,7 @@ void test_author_css_replaces_the_builtin_sheet() {
     expect(computed(scene, *button, "width") != "120px",
            "the built-in 120px width is gone once the author wrote CSS, got `" +
                computed(scene, *button, "width") + "`");
-    expect(computed(scene, *button, "background-color") != "#2d6cdf",
+    expect(computed(scene, *button, "background-color") != "rgb(45, 108, 223)",
            "the built-in blue is gone once the author wrote CSS, got `" +
                computed(scene, *button, "background-color") + "`");
     expect(scene.root->children().empty() || true, "the tree is still attached");

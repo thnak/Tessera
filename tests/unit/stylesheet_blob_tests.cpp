@@ -437,15 +437,15 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
             std::to_string(parse_count(ParseKind::Time)))
                .c_str());
 
-    // Inline declarations are hand-built until slice 6 types them: an invalid literal stays raw
-    // (text visible, no typed entry), exactly as before this slice.
+    // An inline literal with no typed form (an unknown unit) stays raw: its text is visible and
+    // no typed entry is stored.
     std::vector<Declaration> inline_style;
-    inline_style.push_back(Declaration{"height", "not-a-length", false, 0});
+    inline_style.push_back(Declaration{"height", "12wat", false, 0});
     const ComputedStyle with_inline = sheet.compute(node, nullptr, nullptr, &inline_style);
-    expect(with_inline.find("height") != nullptr && *with_inline.find("height") == "not-a-length",
-           "an invalid inline literal keeps its text behavior");
+    expect(with_inline.find("height") != nullptr && *with_inline.find("height") == "12wat",
+           "an unparseable inline literal keeps its text behavior");
     expect(!with_inline.find_typed(PropertyId::Height).has_value(),
-           "an invalid inline literal stays untyped until slice 6");
+           "an unparseable inline literal stays untyped");
 
     // Preparing does parse the scalar once: the counter sees the declaration at prepare time.
     if (kParseCountersEnabled) {

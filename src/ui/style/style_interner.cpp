@@ -33,7 +33,7 @@ std::uint64_t StyleInterner::hash_of(const ComputedStyle& style) {
             reinterpret_cast<std::uintptr_t>(storage.typed_tables.get()) * 0x9E3779B97F4A7C15ULL;
     }
     const std::hash<std::string_view> hasher;
-    for (const auto& [name, value] : storage.entries) {
+    for (const auto& [name, value] : storage.raw) {
         hash = (hash ^ hasher(name)) * 0x9E3779B97F4A7C15ULL;
         hash = (hash ^ hasher(value)) * 0xBF58476D1CE4E5B9ULL;
         hash ^= hash >> 29;
@@ -87,8 +87,8 @@ ComputedStyle StyleInterner::intern(ComputedStyle style) {
         if (held->defaults == style.properties_->defaults &&
             (style.properties_->typed.empty() ||
              held->typed_tables == style.properties_->typed_tables) &&
-            held->entries == style.properties_->entries &&
-            held->typed == style.properties_->typed && same_custom(*held, *style.properties_)) {
+            held->raw == style.properties_->raw && held->typed == style.properties_->typed &&
+            same_custom(*held, *style.properties_)) {
             style.properties_ = held;
             return style;
         }

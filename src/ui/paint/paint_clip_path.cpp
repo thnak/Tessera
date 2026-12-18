@@ -93,7 +93,7 @@ std::optional<ShapeClipDraw> clip_path_draw(const style::ComputedStyle& style,
     if (!parsed_paint_style(style).has_clip_path) {
         return std::nullopt;
     }
-    const style::StyleValue text = style.find_normalized("clip-path");
+    const style::StyleValue text = style.keyword_or_raw(style::PropertyId::ClipPath);
     if (text == nullptr) {
         return std::nullopt;
     }
@@ -136,7 +136,7 @@ std::optional<NodeClip> clip_path_shape(const style::ComputedStyle& style, const
     if (!parsed_paint_style(style).has_clip_path) {
         return std::nullopt;
     }
-    const style::StyleValue text = style.find_normalized("clip-path");
+    const style::StyleValue text = style.keyword_or_raw(style::PropertyId::ClipPath);
     if (text == nullptr) {
         return std::nullopt;
     }

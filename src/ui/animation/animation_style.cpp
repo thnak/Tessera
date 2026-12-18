@@ -13,9 +13,11 @@ namespace {
 AnimationParseResult parse_animations_uncached(const style::ComputedStyle& style);
 TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& style);
 
+// The canonical value text of one property, or empty when the style leaves it at an empty initial.
+// Reads one property without building the full derived text delta.
 std::string value(const style::ComputedStyle& style, const char* property) {
-    const auto found = style.find(property);
-    return found != nullptr ? std::string(*found) : std::string();
+    const style::PropertyId id = style::property_id(property);
+    return id == style::PropertyId::Count ? std::string{} : style.value_text(id);
 }
 
 } // namespace
@@ -32,25 +34,27 @@ AnimationParseResult parse_style_animations(const style::ComputedStyle& style) {
 namespace {
 AnimationParseResult parse_animations_uncached(const style::ComputedStyle& style) {
     AnimationParseResult result;
-    if (const auto names = style.find("animation-name"); names != nullptr) {
+    const std::string names = value(style, "animation-name");
+    if (!names.empty()) {
         result = parse_animation_longhands(
-            *names, value(style, "animation-duration"), value(style, "animation-timing-function"),
+            names, value(style, "animation-duration"), value(style, "animation-timing-function"),
             value(style, "animation-delay"), value(style, "animation-iteration-count"),
             value(style, "animation-direction"), value(style, "animation-fill-mode"),
             value(style, "animation-play-state"), value(style, "animation-timeline"));
-    } else if (const auto shorthand = style.find("animation"); shorthand != nullptr) {
+    } else {
+        const std::string shorthand = value(style, "animation");
+        if (shorthand.empty()) {
+            return {};
+        }
         // The shorthand never carries a timeline (issue #1721 subset): CSS resets
         // `animation-timeline` to `none` when the shorthand applies, and every spec the shorthand
         // parser builds is unbound, so a longhand timeline beside a shorthand is ignored.
-        result = parse_animation_list(*shorthand);
-    } else {
-        return {};
+        result = parse_animation_list(shorthand);
     }
     // `animation-composition` is not part of the shorthand parse; the list applies on top.
-    if (const auto composition = style.find("animation-composition"); composition != nullptr) {
-        if (!apply_animation_compositions(result.animations, *composition)) {
-            result.ok = false;
-        }
+    const std::string composition = value(style, "animation-composition");
+    if (!composition.empty() && !apply_animation_compositions(result.animations, composition)) {
+        result.ok = false;
     }
     return result;
 }
@@ -70,22 +74,24 @@ TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& sty
     // `parse_style_animations`: a stylesheet that sets both forms keeps the longhands
     // authoritative.
     TransitionParseResult result;
-    if (const auto properties = style.find("transition-property"); properties != nullptr) {
-        result = parse_transition_longhands(*properties, value(style, "transition-duration"),
+    const std::string properties = value(style, "transition-property");
+    if (!properties.empty()) {
+        result = parse_transition_longhands(properties, value(style, "transition-duration"),
                                             value(style, "transition-delay"),
                                             value(style, "transition-timing-function"));
-    } else if (const auto shorthand = style.find("transition"); shorthand != nullptr) {
-        result = parse_transition_list(*shorthand);
     } else {
-        return {};
+        const std::string shorthand = value(style, "transition");
+        if (shorthand.empty()) {
+            return {};
+        }
+        result = parse_transition_list(shorthand);
     }
     // The longhand wins over a `allow-discrete` word in the shorthand, as a later declaration
     // would in CSS (the usual form is `transition: display 1s; transition-behavior:
     // allow-discrete`).
-    if (const auto behavior = style.find("transition-behavior"); behavior != nullptr) {
-        if (!apply_transition_behaviors(result.transitions, *behavior)) {
-            result.ok = false;
-        }
+    const std::string behavior = value(style, "transition-behavior");
+    if (!behavior.empty() && !apply_transition_behaviors(result.transitions, behavior)) {
+        result.ok = false;
     }
     return result;
 }

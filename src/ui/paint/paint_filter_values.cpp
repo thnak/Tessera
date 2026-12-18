@@ -22,7 +22,7 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
             }
             return std::nullopt;
         }
-        const auto text = style.find(id);
+        const auto text = style.keyword_or_raw(id);
         if (text == nullptr) {
             return std::nullopt;
         }
@@ -52,7 +52,7 @@ std::optional<style::Filter> filter_value(const style::ComputedStyle& style) {
         }
         return std::nullopt;
     }
-    const auto text = style.find(style::PropertyId::Filter);
+    const auto text = style.keyword_or_raw(style::PropertyId::Filter);
     if (text == nullptr) {
         return std::nullopt;
     }

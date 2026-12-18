@@ -54,8 +54,10 @@ bool scalar_forms() {
 
 bool not_scalar_is_refused() {
     TypedTables tables;
-    return expect(!parse_typed_value(PropertyId::Width, "2em", tables),
-                  "a relative unit is a hole") &&
+    const auto em = parse_typed_value(PropertyId::Width, "2em", tables);
+    return expect(em && em->tag == ValueTag::Length && em->unit == Unit::Em &&
+                      em->as_float() == 2.0f,
+                  "a relative unit is typed with its unit (ADR-085 slice 7f)") &&
            expect(!parse_typed_value(PropertyId::Width, "var(--w)", tables), "var() is a hole") &&
            expect(!parse_typed_value(PropertyId::Width, "calc(1px + 2px)", tables),
                   "calc() is a hole") &&
@@ -70,19 +72,23 @@ bool colours_are_float_entries() {
     const auto a = parse_typed_value(PropertyId::BackgroundColor, "#1e293b", tables);
     const auto b = parse_typed_value(PropertyId::BorderTopColor, "rgb(30, 41, 59)", tables);
     const auto current = parse_typed_value(PropertyId::BackgroundColor, "currentColor", tables);
+    const auto function = parse_typed_value(PropertyId::Color, "rgb(255, 0, 0)", tables);
     const auto mixed =
         parse_typed_value(PropertyId::Color, "color-mix(in oklab, #ff0000 40%, #0000ff)", tables);
     if (!expect(a && b && a->tag == ValueTag::Color && a->payload == b->payload &&
                     tables.colors.size() >= 1,
                 "the same colour from two spellings is one entry") ||
         !expect(current && current->tag == ValueTag::Keyword, "currentColor is a keyword") ||
-        !expect(mixed && mixed->tag == ValueTag::Color, "a colour function is a float entry")) {
+        !expect(function && function->tag == ValueTag::Color,
+                "a context-free colour function is a float entry") ||
+        !expect(!mixed, "color-mix is deferred until computed-value time (slice 7f)")) {
         return false;
     }
     // Copy the stored colour: the round-trip parse below appends to `tables.colors` and can
     // reallocate it, which would leave a reference dangling (ASan heap-use-after-free).
-    const ColorRgba stored = tables.colors.at(mixed->payload);
-    const auto again = parse_typed_value(PropertyId::Color, value_to_text(*mixed, tables), tables);
+    const ColorRgba stored = tables.colors.at(function->payload);
+    const auto again =
+        parse_typed_value(PropertyId::Color, value_to_text(*function, tables), tables);
     // The table keeps the exact floats; the text form is the 8-bit CSS spelling the designer reads,
     // so a round trip through text is exact to one 8-bit step, not to the bit.
     const auto near = [](float x, float y) { return (x > y ? x - y : y - x) <= 1.0f / 255.0f; };

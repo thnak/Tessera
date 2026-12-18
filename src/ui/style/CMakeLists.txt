@@ -16,6 +16,8 @@ add_library(tessera_style STATIC
     math_function.cpp
     cascade.cpp
     computed_style.cpp
+    computed_style_text.cpp
+    computed_value_text.cpp
     computed_value.cpp
     # Typed `NodeMetadata` inline-style setters (ADR-085 slice 6); they call this library's
     # canonical text/parse helpers, so they cannot live in `tessera_scene`.

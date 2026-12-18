@@ -144,7 +144,9 @@ void test_inherits_true_pass_through() {
     check_value(child_style, "height", "12px", "the inherited typed value reaches var()");
 }
 
-// A universal (`*`) registration promises no typing: the value is neither validated nor rewritten.
+// A universal (`*`) registration promises no typing for the custom property itself: its token
+// stream is neither validated nor rewritten; a consumer property still canonicalizes the value it
+// receives through var() (a typed `width` serializes `10PX` as `10px`).
 void test_universal_stays_untyped() {
     style::StyleNode root;
     root.set_tag("root");
@@ -160,8 +162,8 @@ void test_universal_stays_untyped() {
     const style::ComputedStyle child_style = sheet.compute(child, &root_style);
     check_value(root_style, "--any", "10PX",
                 "a universal registration keeps the token stream (only outer trim)");
-    check_value(root_style, "width", "10PX", "a universal value substitutes unchanged");
-    check_value(child_style, "height", "10PX", "a universal registration keeps inheritance");
+    check_value(root_style, "width", "10px", "a universal value still types the consumer property");
+    check_value(child_style, "height", "10px", "a universal registration keeps inheritance");
 }
 
 // Alternation picks the component that matches; color and number values are normalized.

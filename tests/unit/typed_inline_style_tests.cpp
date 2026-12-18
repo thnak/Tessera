@@ -247,14 +247,22 @@ int main() {
               "removing the typed declaration keeps the text declaration");
     }
     {
-        // A relative unit is a hole and stays a borrowed text declaration with a readable value.
+        // A hole (var()/calc()) stays a borrowed text declaration with a readable value; a
+        // relative unit is typed with its unit (ADR-085 slice 7f).
         tessera::ui::Node node(8);
-        check(node.set_inline_style(PropertyId::Width, std::string_view("2em")),
-              "relative unit falls back to text");
+        check(node.set_inline_style(PropertyId::Width, std::string_view("calc(2em + 1px)")),
+              "hole falls back to text");
         const auto declarations = node.inline_style();
         check(declarations.size() == 1 && !declarations[0].is_typed() &&
-                  declarations[0].value() == "2em",
+                  declarations[0].value() == "calc(2em + 1px)",
               "raw fallback keeps the borrowed text and typed tag None");
+        tessera::ui::Node em_node(9);
+        check(em_node.set_inline_style(PropertyId::Width, std::string_view("2em")),
+              "relative unit is typed inline");
+        const auto em_declarations = em_node.inline_style();
+        check(em_declarations.size() == 1 && em_declarations[0].is_typed() &&
+                  em_declarations[0].typed().unit == tessera::ui::style::Unit::Em,
+              "relative unit keeps its unit in the inline value");
     }
     {
         // Two typed declarations, removal and update: no owned text array is needed and the

@@ -65,7 +65,7 @@ void test_cascade_and_inheritance() {
     check_value(root_style, "--accent", "#102030", "custom property computed on the root");
 
     const style::ComputedStyle card_style = sheet.compute(card, &root_style);
-    check_value(card_style, "color", "#102030", "var() resolves through inheritance");
+    check_value(card_style, "color", "rgb(16, 32, 48)", "var() resolves through inheritance");
     check_value(card_style, "padding-top", "8px", "var() in an expanded shorthand (top)");
     check_value(card_style, "padding-right", "8px", "var() in an expanded shorthand (right)");
     check_value(card_style, "padding-bottom", "8px", "var() in an expanded shorthand (bottom)");
@@ -101,11 +101,11 @@ void test_inline_declarations() {
     const style::ComputedStyle root_style = tree.compute(sheet, root);
     const style::ComputedStyle card_style = tree.compute(sheet, card);
 
-    check_value(root_style, "color", "red", "root color comes from the cascade");
-    check_value(card_style, "background-color", "purple",
+    check_value(root_style, "color", "rgb(255, 0, 0)", "root color comes from the cascade");
+    check_value(card_style, "background-color", "rgb(128, 0, 128)",
                 "inline var sees a cascade custom property");
     check_value(card_style, "padding-left", "6px", "inline var sees an inline custom property");
-    check_value(card_style, "color", "red",
+    check_value(card_style, "color", "rgb(255, 0, 0)",
                 "an unresolved inline var falls back to the parent value");
 }
 
@@ -124,7 +124,8 @@ void test_inline_cycle() {
     const style::ComputedStyle computed = tree.compute(sheet, root);
     check(!computed.contains("--a") && !computed.contains("--b"),
           "inline cycle members are invalid");
-    check_value(computed, "background-color", "blue", "inline cycle consumer uses the fallback");
+    check_value(computed, "background-color", "rgb(0, 0, 255)",
+                "inline cycle consumer uses the fallback");
 }
 
 // The restyle memo (issue #711) computes each node from its parent's memoised cascade style instead
@@ -174,7 +175,8 @@ void test_memo_matches_walk() {
 
     // The child inherits the inline `color`, and the inline custom property is visible to it.
     const style::ComputedStyle leaf_style = walked.compute(sheet, leaf);
-    check_value(leaf_style, "color", "blue", "a child inherits its parent's inline color");
+    check_value(leaf_style, "color", "rgb(0, 0, 255)",
+                "a child inherits its parent's inline color");
     check_value(leaf_style, "--gap", "4px", "a child inherits its parent's inline custom property");
     check_value(leaf_style, "padding-left", "4px", "inline var sees the parent's inline property");
 }
@@ -211,10 +213,12 @@ void test_stylesheet_reads_own_inline_custom_property() {
         check_value(own_style, "width", "50px", "a rule reads the node's own custom property");
         check_value(own_style, "padding-left", "50px", "a second rule reads the same value");
         check_value(own_style, "height", "50px", "an own custom property that uses var() resolves");
-        check_value(own_style, "color", "red", "an own custom property with no ancestor value");
+        check_value(own_style, "color", "rgb(255, 0, 0)",
+                    "an own custom property with no ancestor value");
         const style::ComputedStyle plain_style = tree->compute(sheet, plain);
         check_value(plain_style, "width", "100px", "a sibling without one inherits the ancestor's");
-        check_value(plain_style, "color", "blue", "and its own fallback applies where none is set");
+        check_value(plain_style, "color", "rgb(0, 0, 255)",
+                    "and its own fallback applies where none is set");
     }
 
     // The value is a state: changing it changes the computed style, and removing it falls back.
@@ -242,8 +246,9 @@ void test_copy_on_write() {
 
     copy.set("color", "blue");
     check(!copy.same_entries(original), "a write clones the shared entries");
-    check_value(original, "color", "red", "the original keeps its value after the copy wrote");
-    check_value(copy, "color", "blue", "the copy holds the new value");
+    check_value(original, "color", "rgb(255, 0, 0)",
+                "the original keeps its value after the copy wrote");
+    check_value(copy, "color", "rgb(0, 0, 255)", "the copy holds the new value");
     check(original.cached_digest() == 42, "the original keeps its digest");
     check(copy.cached_digest() == 0, "a clone has no cached digest");
 
@@ -290,8 +295,9 @@ void test_many_invalid_custom_properties() {
         check(!computed.contains(name), "an invalid custom property is removed (" + name + ")");
     }
     check_value(computed, "--good", "blue", "a valid custom property survives the batch");
-    check_value(computed, "color", "teal", "an ordinary declaration survives the batch");
-    check_value(computed, "background-color", "blue",
+    check_value(computed, "color", "rgb(0, 128, 128)",
+                "an ordinary declaration survives the batch");
+    check_value(computed, "background-color", "rgb(0, 0, 255)",
                 "an ordinary var() still resolves after the batch");
     check(!computed.contains("border-top-width"),
           "an unresolvable ordinary property is removed after the batch");

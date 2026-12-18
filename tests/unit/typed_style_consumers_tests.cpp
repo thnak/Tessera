@@ -9,6 +9,7 @@
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cmath>
@@ -28,6 +29,11 @@ bool expect(bool condition, const char* message) {
         tessera::testing::err() << "typed_style_consumers: " << message << "\n";
     }
     return condition;
+}
+
+bool no_parses() {
+    return parse_count(ParseKind::Color) == 0 && parse_count(ParseKind::Length) == 0 &&
+           parse_count(ParseKind::Number) == 0 && parse_count(ParseKind::Time) == 0;
 }
 
 constexpr std::string_view kSheet = R"css(
@@ -168,18 +174,17 @@ bool typed_readers_and_defaults() {
     if (kParseCountersEnabled) {
         reset_parse_counts();
         (void)compute_for(sheet, "t");
-        ok = expect(parse_count(ParseKind::Color) == 0 && parse_count(ParseKind::Length) == 0 &&
-                        parse_count(ParseKind::Number) == 0 && parse_count(ParseKind::Time) == 0,
-                    "computing a typed style parses no style value") &&
-             ok;
+        ok = expect(no_parses(), "computing a typed style parses no style value") && ok;
     }
 
-    // A var() hole resolves to raw text and clears the typed entry: consumers fall back to text.
+    // A var() substitution re-types at computed-value time (ADR-085 slice 7f): the resolved width
+    // is a typed length and the text view is derived, not stored.
     const ComputedStyle from_var = compute_for(sheet, "var");
-    ok = expect(!from_var.effective_typed(PropertyId::Width) &&
+    const auto var_width = from_var.effective_typed(PropertyId::Width);
+    ok = expect(var_width && var_width->tag == ValueTag::Length && var_width->as_float() == 14.0f &&
                     from_var.find(PropertyId::Width) != nullptr &&
                     *from_var.find(PropertyId::Width) == "14px",
-                "a var()-resolved value stays raw and keeps its text fallback") &&
+                "a var()-resolved value is re-typed at computed-value time") &&
          ok;
     return ok;
 }
@@ -202,17 +207,12 @@ bool paint_and_text_read_typed_values_without_parsing() {
     (void)tessera::ui::paint::detail::clips_children(styled);
     (void)tessera::ui::paint::detail::font_size_value(styled);
     (void)tessera::ui::paint::detail::font_weight_value(styled);
-    bool ok = expect(parse_count(ParseKind::Color) == 0 && parse_count(ParseKind::Length) == 0 &&
-                         parse_count(ParseKind::Number) == 0,
-                     "paint helpers parse no style value for a typed style");
+    bool ok = expect(no_parses(), "paint helpers parse no style value for a typed style");
     // Defaults take the same typed path.
     (void)tessera::ui::paint::detail::current_color(plain);
     (void)tessera::ui::paint::detail::background_color(plain, current);
     (void)tessera::ui::paint::detail::border_widths(plain, {0.0f, 0.0f, 100.0f, 100.0f});
-    ok = expect(parse_count(ParseKind::Color) == 0 && parse_count(ParseKind::Length) == 0 &&
-                    parse_count(ParseKind::Number) == 0,
-                "paint helpers parse nothing for an undeclared style") &&
-         ok;
+    ok = expect(no_parses(), "paint helpers parse nothing for an undeclared style") && ok;
 
     reset_parse_counts();
     const tessera::ui::text::TextStyle text = tessera::ui::text::text_style_from(styled);
@@ -227,9 +227,7 @@ bool paint_and_text_read_typed_values_without_parsing() {
     ok = expect(plain_text.font_size == 16.0f && plain_text.font_weight == 400,
                 "text style reads typed defaults") &&
          ok;
-    ok = expect(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0,
-                "text style parses no length or number for typed styles and defaults") &&
-         ok;
+    ok = expect(no_parses(), "text style parses nothing for typed styles and defaults") && ok;
     return ok;
 }
 
@@ -259,11 +257,9 @@ bool layout_reads_typed_values_without_parsing() {
     reset_parse_counts();
     const LayoutResult result = run(plain);
     bool ok = expect(result.boxes.size() == 2, "layout produces root and child boxes");
-    ok = expect(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0,
-                "layout parses no length or number for typed defaults") &&
-         ok;
+    ok = expect(no_parses(), "layout parses nothing for typed defaults") && ok;
 
-    // The var()-resolved raw width still lays out through the text fallback.
+    // The var()-resolved width is typed, so layout reads it without parsing either.
     reset_parse_counts();
     LayoutInput var_root;
     var_root.id = 10;
@@ -272,10 +268,75 @@ bool layout_reads_typed_values_without_parsing() {
     const LayoutEngine engine;
     const LayoutResult var_result = engine.layout(var_root, LayoutViewport{200.0f, 120.0f});
     ok = expect(!var_result.boxes.empty() &&
-                    std::abs(var_result.boxes.front().bounds.width - 14.0f) < 0.01f &&
-                    parse_count(ParseKind::Length) >= 1,
-                "a var()-resolved width keeps the text parsing fallback") &&
+                    std::abs(var_result.boxes.front().bounds.width - 14.0f) < 0.01f && no_parses(),
+                "a var()-resolved width lays out from the typed value without parsing") &&
          ok;
+    return ok;
+}
+
+bool hand_built_typed_style_reads_without_parsing() {
+    if (!kParseCountersEnabled) {
+        return true;
+    }
+    const PropertyRegistry registry;
+    ComputedStyle style = registry.initial_style();
+    style.set_typed(PropertyId::Display, inline_keyword_value("flex"));
+    style.set_typed(PropertyId::FlexDirection, inline_keyword_value("column"));
+    style.set_typed(PropertyId::Position, inline_keyword_value("absolute"));
+    style.set_typed(PropertyId::Direction, inline_keyword_value("ltr"));
+    style.set_typed(PropertyId::Width, ComputedValue::px(120.0f));
+    style.set_typed(PropertyId::Height, ComputedValue::px(50.0f));
+    style.set_typed(PropertyId::PaddingLeft, ComputedValue::px(8.0f));
+    style.set_typed(PropertyId::MarginTop, ComputedValue::px(2.0f));
+    style.set_typed(PropertyId::BorderTopWidth, ComputedValue::px(3.0f));
+    style.set_typed(PropertyId::BorderTopStyle, inline_keyword_value("solid"));
+    style.set_typed(PropertyId::BorderTopLeftRadius, ComputedValue::px(4.0f));
+    style.set_typed(PropertyId::FontSize, ComputedValue::px(20.0f));
+    style.set_typed(PropertyId::LineHeight, ComputedValue::number(1.5f));
+    style.set_typed(PropertyId::LetterSpacing, ComputedValue::px(2.0f));
+    style.set_typed(PropertyId::WordSpacing, ComputedValue::px(4.0f));
+    style.set_typed(PropertyId::FontWeight, ComputedValue::number(700.0f));
+    style.set_typed(PropertyId::TextTransform, inline_keyword_value("uppercase"));
+    style.set_typed(PropertyId::WhiteSpace, inline_keyword_value("nowrap"));
+    style.set_typed(PropertyId::Opacity, ComputedValue::number(0.5f));
+    style.set_typed(PropertyId::Color, inline_color_value(ColorRgba{0.2f, 0.3f, 0.4f, 1.0f}));
+    style.set_typed(PropertyId::BackgroundColor,
+                    inline_color_value(ColorRgba{0.1f, 0.2f, 0.3f, 0.5f}));
+    style.set_typed(PropertyId::BorderTopColor,
+                    inline_color_value(ColorRgba{0.6f, 0.7f, 0.8f, 1.0f}));
+    style.set_typed(PropertyId::TextAlign, inline_keyword_value("right"));
+    style.set_typed(PropertyId::OverflowX, inline_keyword_value("hidden"));
+    style.set_typed(PropertyId::OverflowY, inline_keyword_value("hidden"));
+
+    reset_parse_counts();
+    LayoutInput root;
+    root.id = 1;
+    root.style = style;
+    LayoutInput child;
+    child.id = 2;
+    child.style = style;
+    root.children.push_back(std::move(child));
+    const LayoutEngine engine;
+    const LayoutResult layout = engine.layout(root, LayoutViewport{200.0f, 120.0f});
+    bool ok = expect(layout.boxes.size() == 2, "a hand-built typed style lays out");
+
+    const tessera::rendering::rhi::Color current = tessera::ui::paint::detail::current_color(style);
+    (void)tessera::ui::paint::detail::background_color(style, current);
+    (void)tessera::ui::paint::detail::opacity_value(style);
+    (void)tessera::ui::paint::detail::border_widths(style, {0.0f, 0.0f, 100.0f, 100.0f});
+    (void)tessera::ui::paint::detail::border_colors(style, current);
+    (void)tessera::ui::paint::detail::uniform_radius(style);
+    (void)tessera::ui::paint::detail::clips_children(style);
+    (void)tessera::ui::paint::detail::font_size_value(style);
+    (void)tessera::ui::paint::detail::font_weight_value(style);
+    const tessera::ui::text::TextStyle text = tessera::ui::text::text_style_from(style);
+    ok = expect(text.font_size == 20.0f && text.font_weight == 700 &&
+                    text.text_transform == tessera::ui::text::TextTransform::Uppercase,
+                "a hand-built typed style feeds text without parsing") &&
+         ok;
+    ok =
+        expect(no_parses(), "layout, paint and text parse nothing from a hand-built typed style") &&
+        ok;
     return ok;
 }
 
@@ -285,6 +346,7 @@ int main() {
     bool ok = typed_readers_and_defaults();
     ok = paint_and_text_read_typed_values_without_parsing() && ok;
     ok = layout_reads_typed_values_without_parsing() && ok;
+    ok = hand_built_typed_style_reads_without_parsing() && ok;
     if (!ok) {
         return 1;
     }

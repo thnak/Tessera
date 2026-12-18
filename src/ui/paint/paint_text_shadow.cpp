@@ -245,7 +245,7 @@ TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
     if (!parsed_paint_style(style).has_text_shadow) {
         return list;
     }
-    const auto value = style.find(style::PropertyId::TextShadow);
+    const auto value = style.keyword_or_raw(style::PropertyId::TextShadow);
     if (value == nullptr) {
         return list;
     }
