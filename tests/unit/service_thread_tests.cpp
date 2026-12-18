@@ -20,6 +20,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <stdexcept>
 
@@ -312,29 +313,35 @@ bool cancelled_scope_refuses_new_threads() {
 bool destructor_with_live_thread_is_safe_and_releases_scope() {
     runtime::ManualClock clock;
     runtime::CompletionQueue queue;
-    appfw::TaskScope scope(clock, queue, appfw::TaskScopeConfig{.capacity = 4});
-
-    StuckBodyState state;
-    {
-        auto started = ServiceThread::start(scope, ThreadConfig{}, &stuck_body, &state);
-        bool ok = true;
-        ok = expect(started.has_value(), "abandon-path thread starts");
-        if (!started) {
-            return false;
-        }
-        ServiceThread thread = std::move(*started);
-        // The handle dies here while the body is stuck: the core and its detached reaper
-        // keep the thread alive and joinable, and the scope slot stays accounted until the
-        // body finally exits.
-        ok = expect(scope.live() == 1, "slot accounted while the body runs") && ok;
-        (void)ok;
-    }
+    std::weak_ptr<appfw::detail::TaskScopeState> scope_state;
     bool ok = true;
-    ok = expect(scope.live() == 1, "the slot outlives the destroyed handle") && true;
-    state.release();
-    (void)pump_until(queue, [&] { return scope.live() == 0; });
-    ok = expect(scope.live() == 0, "the reaper-joined thread retires the slot on exit") && ok;
-    ok = expect(scope.drained(), "scope drains after the abandoned thread exits") && ok;
+    {
+        appfw::TaskScope scope(clock, queue, appfw::TaskScopeConfig{.capacity = 4});
+        scope_state = scope.state_for_accounting();
+
+        StuckBodyState state;
+        {
+            auto started = ServiceThread::start(scope, ThreadConfig{}, &stuck_body, &state);
+            ok = expect(started.has_value(), "abandon-path thread starts") && ok;
+            if (!started) {
+                return false;
+            }
+            ServiceThread thread = std::move(*started);
+            // The handle dies here while the body is stuck: the core and its detached reaper
+            // keep the thread alive and joinable, and the scope slot stays accounted until the
+            // body finally exits.
+            ok = expect(scope.live() == 1, "slot accounted while the body runs") && ok;
+        }
+        ok = expect(scope.live() == 1, "the slot outlives the destroyed handle") && ok;
+        state.release();
+        (void)pump_until(queue, [&] { return scope.live() == 0; });
+        ok = expect(scope.live() == 0, "the reaper-joined thread retires the slot on exit") && ok;
+        ok = expect(scope.drained(), "scope drains after the abandoned thread exits") && ok;
+    }
+    // Regression (issue #1891): the accounting driver frame used to hold a strong reference to
+    // the thread core that owns the driver, a cycle that leaked both after every start.
+    ok = expect(scope_state.expired(), "the finished thread and scope release all shared state") &&
+         ok;
     return ok;
 }
 

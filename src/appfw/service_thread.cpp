@@ -75,22 +75,32 @@ void launch_reaper(const std::shared_ptr<detail::ServiceThreadCore>& core) {
 // on the core's condition variable and posts this task's resume.
 class AccountingAwaiter {
 public:
-    explicit AccountingAwaiter(std::shared_ptr<detail::ServiceThreadCore> core)
+    // Weak, not strong: the coroutine frame is owned by `core->accounting_driver`, so a frame
+    // holding a strong reference to its own core is a reference cycle that leaks the thread core
+    // and the scope state after every ServiceThread start (issue #1891). `core` stays alive
+    // while the driver runs because it owns the driver task; if it has already been reaped, the
+    // thread is finished and the slot can retire immediately.
+    explicit AccountingAwaiter(std::weak_ptr<detail::ServiceThreadCore> core)
         : core_(std::move(core)) {}
 
     [[nodiscard]] bool await_ready() const noexcept {
-        return core_->finished();
+        const std::shared_ptr<detail::ServiceThreadCore> core = core_.lock();
+        return core == nullptr || core->finished();
     }
 
     template<typename Promise> bool await_suspend(std::coroutine_handle<Promise> parent) {
+        std::shared_ptr<detail::ServiceThreadCore> core = core_.lock();
+        if (core == nullptr) {
+            return false;
+        }
         std::shared_ptr<runtime::detail::TaskStateBase> state = parent.promise().self_.lock();
         if (state == nullptr) {
             throw std::logic_error("awaited outside a Tessera task coroutine");
         }
         state->arm_cancel_wakeup();
-        std::thread([core = core_, held = state] {
+        std::thread([core = std::move(core), held = state] {
             std::unique_lock<std::mutex> lock(core->mutex_);
-            core->notify_.wait(lock, [core] { return core->finished(); });
+            core->notify_.wait(lock, [&core] { return core->finished(); });
             lock.unlock();
             held->post_resume();
         }).detach();
@@ -100,14 +110,14 @@ public:
     void await_resume() const noexcept {}
 
 private:
-    std::shared_ptr<detail::ServiceThreadCore> core_;
+    std::weak_ptr<detail::ServiceThreadCore> core_;
 };
 
 runtime::Task<void> drive_accounting(runtime::TaskContext,
-                                     std::shared_ptr<detail::ServiceThreadCore> core,
+                                     std::weak_ptr<detail::ServiceThreadCore> core,
                                      std::shared_ptr<detail::TaskScopeState> scope,
                                      std::size_t index, std::uint32_t generation) {
-    co_await AccountingAwaiter{core};
+    co_await AccountingAwaiter{std::move(core)};
     scope->release_accounted(index, generation);
     co_return;
 }
