@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Private definition of WindowHost::Impl, shared by window.cpp (events, input, frame loop) and
-// window_recovery.cpp (bounded device-loss recovery). Not a public header: ui/app code sees
-// tessera/app/window.hpp.
+// Private WindowHost::Impl shared by window.cpp and window_recovery.cpp; ui/app sees window.hpp.
 
 #pragma once
 
