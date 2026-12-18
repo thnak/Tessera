@@ -35,21 +35,6 @@ const ir::Expr* find_kind(const ir::Expr* expr, ir::ExprKind kind) {
     return nullptr;
 }
 
-const ir::Expr* find_in_node(const ir::Node& node, ir::ExprKind kind) {
-    for (const auto& [name, value] : node.props) {
-        (void)name;
-        if (const ir::Expr* found = find_kind(value.get(), kind)) {
-            return found;
-        }
-    }
-    for (const ir::Node& child : node.children) {
-        if (const ir::Expr* found = find_in_node(child, kind)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 bool validate_and_generate(lowering::LoweredModule& lowered, std::string& error) {
     ir::IrModule module;
     module.name = lowered.name;
