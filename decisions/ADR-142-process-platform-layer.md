@@ -2,10 +2,13 @@
 
 - Status: Accepted (owner, 2026-12-16, issue [#1853](https://github.com/thnak/Tessera/issues/1853)).
   Landing 1 (seam and stub: `platform.hpp`, `loop_client.hpp`, `system_event.hpp`, `platform_desc.hpp`,
-  `event_source.hpp`, the headless `hal::ManualPlatform`) and Landing 2 (the loop switch: Win32,
+  `event_source.hpp`, the headless `hal::ManualPlatform`), Landing 2 (the loop switch: Win32,
   X11, Wayland, Android and Web platforms, `WindowDevice` as `LoopClient`, `WindowHost::run` as a
-  one-window group, removed per-window wait/wake and free `create_window`) have landed on main.
-  Landings 3 to 6 remain; section 6 orders them.
+  one-window group, removed per-window wait/wake and free `create_window`) and Landing 3 (displays
+  and appearance: `Platform::displays`/`appearance`, the one portal/registry source and display
+  topology subscriptions per process, removed `Window::displays`/`display_refresh_hz`/`appearance`,
+  `window_impl` reading the platform) have landed on main. Landings 4 to 6 remain; section 6 orders
+  them.
 - Date: 2026-12-16
 - Related: [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize and lifecycle; amended by
   section 8), [ADR-050](ADR-050/README.md) (application framework; answer 3 "one loop and one device",

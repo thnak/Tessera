@@ -111,10 +111,28 @@ int main() {
                 "the wl_display/wl_surface pair is published for the renderer")) {
         return 3;
     }
-    // A Wayland backend has no display-refresh source this slice (no wl_output/frame callbacks), so
-    // the documented answer is "unknown", never a guess.
-    if (!expect(window->display_refresh_hz() == tessera::hal::kUnknownRefreshHz,
-                "no wl_output is bound, so the refresh rate is unknown")) {
+    // The platform exposes the bound wl_outputs as the display topology; each listed refresh is
+    // measured (a sane rate) or recorded as the documented assumed fallback. The window itself
+    // reports no active display id yet, so the creation-time resolved refresh stays unknown.
+    std::array<tessera::hal::DisplayInfo, tessera::hal::kMaxDisplays> displays{};
+    const std::size_t display_count = platform->displays(displays);
+    bool topology_sane = true;
+    for (std::size_t index = 0; index < display_count; ++index) {
+        topology_sane =
+            topology_sane && (displays[index].refresh_hz_assumed ||
+                              (displays[index].refresh_hz >= tessera::hal::kMinDisplayRefreshHz &&
+                               displays[index].refresh_hz <= tessera::hal::kMaxDisplayRefreshHz));
+    }
+    const tessera::hal::DisplayInfo* active = tessera::hal::find_display(
+        std::span<const tessera::hal::DisplayInfo>(displays.data(), display_count),
+        initial.display);
+    const double refresh_hz = active != nullptr && !active->refresh_hz_assumed
+                                  ? static_cast<double>(active->refresh_hz)
+                                  : tessera::hal::kUnknownRefreshHz;
+    if (!expect(topology_sane,
+                "the platform topology reports measured or assumed refresh values") ||
+        !expect(refresh_hz == tessera::hal::kUnknownRefreshHz,
+                "the window's creation refresh is unknown without an active display id")) {
         return 4;
     }
 
@@ -183,7 +201,7 @@ int main() {
     // all, so the assertion is the CONTRACT, not a value: the snapshot is always a valid normalized
     // preference, and an unanswered source reports the documented fallback with its assumption bit
     // rather than a guess presented as a measurement.
-    const tessera::hal::AppearancePreference appearance = window->appearance();
+    const tessera::hal::AppearancePreference appearance = platform->appearance();
     if (!expect(tessera::hal::color_scheme_preference_is_known(appearance.color_scheme),
                 "the appearance snapshot holds a known color-scheme value")) {
         return 13;

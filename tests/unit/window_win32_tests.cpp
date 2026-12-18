@@ -113,8 +113,15 @@ int main() {
 
     // The display-refresh query is a per-monitor OS read: it reports either a real rate inside the
     // documented sane bounds or the documented "unknown" value (a virtual/RDP session may show no
-    // mode), never a throw and never a guessed rate.
-    const double refresh_hz = window->display_refresh_hz();
+    // mode), never a throw and never a guessed rate. The platform topology is the source.
+    std::array<tessera::hal::DisplayInfo, tessera::hal::kMaxDisplays> displays{};
+    const std::size_t display_count = platform->displays(displays);
+    const tessera::hal::DisplayInfo* active = tessera::hal::find_display(
+        std::span<const tessera::hal::DisplayInfo>(displays.data(), display_count),
+        initial.display);
+    const double refresh_hz = active != nullptr && !active->refresh_hz_assumed
+                                  ? static_cast<double>(active->refresh_hz)
+                                  : tessera::hal::kUnknownRefreshHz;
     if (!expect(refresh_hz == tessera::hal::kUnknownRefreshHz ||
                     (refresh_hz >= tessera::hal::kMinDisplayRefreshHz &&
                      refresh_hz <= tessera::hal::kMaxDisplayRefreshHz),

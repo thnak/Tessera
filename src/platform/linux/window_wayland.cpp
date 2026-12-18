@@ -16,7 +16,7 @@
 // window_wayland_shell.cpp owns the xdg-shell role stack, window_wayland_dispatch.cpp the bounded
 // libwayland read loop; this file owns the hal::Window shape (metrics, events, visibility, close).
 
-#include "appearance_portal.hpp"
+#include "appearance_state.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/hal/window_backdrop.hpp"
@@ -24,6 +24,7 @@
 #include "window_wayland.hpp"
 #include "window_wayland_dispatch.hpp"
 #include "window_wayland_internal.hpp"
+#include "window_wayland_output.hpp"
 
 #include <algorithm>
 #include <array>
@@ -58,8 +59,11 @@ void report_unsupported(const char* reason) {
 
 class WaylandWindow final : public Window, public detail::WaylandPeer {
 public:
-    explicit WaylandWindow(detail::WaylandConnection& connection)
+    WaylandWindow(detail::WaylandConnection& connection, detail::WaylandOutputs& outputs,
+                  detail::AppearanceState& appearance)
         : connection_(&connection),
+          outputs_(&outputs),
+          appearance_(&appearance),
           owner_thread_(std::this_thread::get_id()) {}
 
     ~WaylandWindow() override;
@@ -78,12 +82,6 @@ public:
     [[nodiscard]] WindowSystem window_system() const noexcept override {
         return WindowSystem::Wayland;
     }
-    std::size_t displays(std::span<DisplayInfo> out) const override {
-        return shell_.displays(out);
-    }
-    // OS appearance (issue #187): the session-wide freedesktop settings portal, read as an atomic
-    // load of the watcher's snapshot; an unanswered watcher reports the documented fallback.
-    [[nodiscard]] AppearancePreference appearance() const noexcept override;
     [[nodiscard]] NativeWindowHandle native_handle() const override {
         return {connection_->display(), surface_};
     }
@@ -122,12 +120,16 @@ private:
     void apply_configure(const WaylandConfigureState& configure);
     void enqueue(WindowEventType type);
     void request_close();
+    // Raises one DisplayChanged when the shared output topology moved since the last sync.
+    void sync_output_change();
     // One bounded bring-up slice. False when the connection ended or the deadline passed.
     [[nodiscard]] bool wait_once(double deadline);
     [[nodiscard]] std::uint32_t resolved_width() const;
     [[nodiscard]] std::uint32_t resolved_height() const;
 
     detail::WaylandConnection* connection_ = nullptr;
+    detail::WaylandOutputs* outputs_ = nullptr;
+    detail::AppearanceState* appearance_ = nullptr;
     detail::WaylandShell shell_;
     wl_surface* surface_ = nullptr;
     std::thread::id owner_thread_;
@@ -141,10 +143,9 @@ private:
     std::array<CaptionRegion, kMaxCaptionRegions> caption_regions_{};
     std::uint8_t caption_region_count_ = 0;
     BackdropResolution backdrop_{};
-    // The OS appearance source (issue #187): one D-Bus connection and one worker thread. Declared
-    // before the state flags so it is destroyed after them (a slow bus shutdown must not delay
-    // event teardown).
-    std::unique_ptr<detail::AppearancePortal> appearance_;
+    // The last shared output/appearance generations this window observed (ADR-142 landing 3).
+    std::uint64_t output_generation_ = 0;
+    std::uint64_t appearance_generation_ = 0;
     bool configured_ = false;
     bool initializing_ = true;
     bool mapped_ = false;
@@ -170,9 +171,7 @@ bool WaylandWindow::wait_once(double deadline) {
     if (const WaylandConfigureState* configure = shell_.consume_configure()) {
         apply_configure(*configure);
     }
-    if (shell_.consume_output_change()) {
-        enqueue(WindowEventType::DisplayChanged);
-    }
+    sync_output_change();
     return true;
 }
 
@@ -208,6 +207,9 @@ bool WaylandWindow::create(const WindowDesc& desc) {
         return false;
     }
     surface_ = shell_.surface();
+    if (outputs_ != nullptr) {
+        outputs_->watch_surface(surface_);
+    }
     while (!shell_.configured()) {
         if (!wait_once(deadline) || steady_now_seconds() >= deadline) {
             report_unsupported("the compositor sent no xdg_surface configure");
@@ -235,23 +237,18 @@ bool WaylandWindow::create(const WindowDesc& desc) {
     events_.clear();
     redraw_pending_ = false;
     mapped_ = desc.visible;
-    // The OS appearance source (issue #187) starts last: the window is fully created, so its first
-    // published snapshot has somewhere to land, and the D-Bus connect happens on the watcher's own
-    // thread, never here (ADR-021). A session with no portal leaves the documented fallback.
-    appearance_ = std::make_unique<detail::AppearancePortal>();
-    appearance_->start();
+    // The initial topology and appearance batch are state, not events (ADR-142 landing 3): the
+    // platform owns both sources, so baseline their generations after bring-up dispatched them.
+    output_generation_ = outputs_ != nullptr ? outputs_->change_generation() : 0;
+    appearance_generation_ = appearance_ != nullptr ? appearance_->generation() : 0;
     connection_->add_peer(this);
     peer_registered_ = true;
     return true;
 }
 
 WaylandWindow::~WaylandWindow() {
-    // The appearance watcher goes first: it owns a thread and a socket, and it must be joined while
-    // this object is still alive. `stop()` signals and joins a thread whose reads are already
-    // bounded by the transport's poll timeout, so shutdown cannot hang on a dead bus.
-    if (appearance_ != nullptr) {
-        appearance_->stop();
-        appearance_.reset();
+    if (outputs_ != nullptr && surface_ != nullptr) {
+        outputs_->unwatch_surface(surface_);
     }
     if (connection_ == nullptr || connection_->display() == nullptr) {
         return;
@@ -268,16 +265,6 @@ WaylandWindow::~WaylandWindow() {
     }
     shell_.destroy();
     surface_ = nullptr;
-}
-
-// The appearance snapshot is an atomic load of the watcher's published word: no platform call, no
-// lock, no allocation, so it is safe on the frame path (ADR-021). A window whose watcher never
-// started answers the documented fallback (light / motion enabled, both recorded as assumed).
-AppearancePreference WaylandWindow::appearance() const noexcept {
-    if (appearance_ == nullptr) {
-        return assumed_appearance();
-    }
-    return appearance_->snapshot();
 }
 
 std::uint32_t WaylandWindow::resolved_width() const {
@@ -309,7 +296,8 @@ WindowMetrics WaylandWindow::metrics() const {
     metrics.backdrop_fallback = backdrop_.fallback;
     metrics.caption_region_count = caption_region_count_;
     metrics.caption_regions = caption_regions_;
-    metrics.pixel_geometry = shell_.pixel_geometry();
+    metrics.pixel_geometry =
+        outputs_ != nullptr ? outputs_->pixel_geometry(surface_) : PixelGeometry::Unknown;
     metrics.cursor = shell_.seat().cursor_shape();
     // xdg-shell has no minimized state (a compositor unmaps or suspends instead), so `minimized`
     // stays false and a suspended toplevel is reported as occluded.
@@ -333,6 +321,17 @@ void WaylandWindow::request_close() {
     close_requested_ = true;
     close_delivered_ = false;
     enqueue(WindowEventType::Close);
+}
+
+void WaylandWindow::sync_output_change() {
+    if (outputs_ == nullptr) {
+        return;
+    }
+    const std::uint64_t generation = outputs_->change_generation();
+    if (generation != output_generation_) {
+        output_generation_ = generation;
+        enqueue(WindowEventType::DisplayChanged);
+    }
 }
 
 void WaylandWindow::apply_configure(const WaylandConfigureState& configure) {
@@ -376,16 +375,19 @@ void WaylandWindow::wayland_after_dispatch(bool connection_ok) {
     if (const WaylandConfigureState* configure = shell_.consume_configure()) {
         apply_configure(*configure);
     }
-    if (shell_.consume_output_change()) {
-        enqueue(WindowEventType::DisplayChanged);
-    }
+    sync_output_change();
     // Key repeat is client-side: due repeats are queued before pending input is checked.
     shell_.seat().tick();
 }
 
 bool WaylandWindow::wayland_has_pending_events() const {
+    const bool output_pending =
+        outputs_ != nullptr && outputs_->change_generation() != output_generation_;
+    const bool appearance_pending =
+        appearance_ != nullptr &&
+        (appearance_->change_pending() || appearance_->has_change(appearance_generation_));
     return events_.count() > 0 || (close_requested_ && !close_delivered_) || redraw_pending_ ||
-           shell_.seat().pending() || (appearance_ != nullptr && appearance_->change_pending());
+           shell_.seat().pending() || output_pending || appearance_pending;
 }
 
 double WaylandWindow::wayland_next_deadline_seconds() const {
@@ -402,14 +404,16 @@ std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {
     if (const WaylandConfigureState* configure = shell_.consume_configure()) {
         apply_configure(*configure);
     }
-    if (shell_.consume_output_change()) {
-        enqueue(WindowEventType::DisplayChanged);
-    }
-    // The appearance watcher reports on its own thread; here it becomes a normalized event at the
-    // poll boundary, like the Win32 and X11 backends (one per observed change; the owner re-reads
-    // `appearance()`).
-    if (appearance_ != nullptr && appearance_->take_change()) {
-        enqueue(WindowEventType::ThemeChanged);
+    sync_output_change();
+    // The platform's one appearance source reports on its own thread; here it becomes a normalized
+    // event at the poll boundary, like the Win32 and X11 backends (one per observed change; the
+    // owner re-reads `Platform::appearance()`).
+    if (appearance_ != nullptr) {
+        const std::uint64_t generation = appearance_->generation();
+        if (generation != appearance_generation_) {
+            appearance_generation_ = generation;
+            enqueue(WindowEventType::ThemeChanged);
+        }
     }
     const std::size_t copied = events_.copy_to(events);
     for (std::size_t i = 0; i < copied; ++i) {
@@ -479,8 +483,10 @@ void WaylandWindow::set_caption_regions(std::span<const CaptionRegion> regions) 
 }
 
 std::unique_ptr<Window> detail::create_wayland_window(WaylandConnection& connection,
+                                                      detail::WaylandOutputs& outputs,
+                                                      detail::AppearanceState& appearance,
                                                       const WindowDesc& desc) {
-    auto window = std::make_unique<WaylandWindow>(connection);
+    auto window = std::make_unique<WaylandWindow>(connection, outputs, appearance);
     if (!window->create(desc)) {
         return nullptr;
     }

@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "tessera/hal/appearance.hpp"
 #include "tessera/hal/caption.hpp"
 #include "tessera/hal/chrome.hpp"
 #include "tessera/hal/cursor.hpp"
@@ -168,7 +167,7 @@ enum class WindowEventType : std::uint8_t {
     ScaleChanged,
     // The OS color-scheme preference changed (issue #187; normalized taxonomy's
     // `ThemeChanged`). Like `SystemSettingsChanged` it carries no value: the owner re-reads
-    // `Window::appearance()` at the tick boundary.
+    // `Platform::appearance()` at the tick boundary.
     ThemeChanged,
     // The OS reports memory pressure with its level (Advisory when it cannot tell); state only.
     // Does not coalesce, requests no frame.
@@ -261,33 +260,9 @@ public:
         return WindowSystem::NoWindow;
     }
 
-    // The refresh rate of the display the window is on, in Hz, as the platform currently reports
-    // it. `kUnknownRefreshHz` (0) is the documented "unknown" answer: no display, a platform or
-    // server that cannot answer, a failed query, or a report outside the sane bounds of
-    // tessera/hal/refresh_rate.hpp. Never guesses, never throws. Read once at window creation to
-    // resolve WindowOptions::refresh_hz; a monitor change arrives as a display event.
-    [[nodiscard]] virtual double display_refresh_hz() const noexcept {
-        return kUnknownRefreshHz;
-    }
-
-    // Copies the current display topology into `displays` and returns the count written, at most
-    // `kMaxDisplays`. `WindowMetrics` carries only the display this window is on, so a caller that
-    // needs the others reads them here; a platform without a topology query returns 0 rather than
-    // a fabricated monitor. It is a state query, not an event: a `DisplayAdded`/`DisplayRemoved`/
-    // `DisplayChanged` event says the list is stale, and the loop re-reads it at that tick.
-    virtual std::size_t displays(std::span<DisplayInfo> displays) const {
-        (void)displays;
-        return 0;
-    }
-
-    // The OS appearance preferences this window mirrors: color scheme and reduced motion
-    // (issue #187, `tessera/hal/appearance.hpp`). It is the value the platform measured LAST, not a
-    // query: a change arrives as `ThemeChanged`/`SystemSettingsChanged`, so the owner re-reads it
-    // at that tick instead of polling. A lock-free load, safe on the frame path; the default is the
-    // documented fallback (light, motion enabled, both assumed) for a platform with no source.
-    [[nodiscard]] virtual AppearancePreference appearance() const noexcept {
-        return assumed_appearance();
-    }
+    // Display topology, refresh and OS appearance moved to `hal::Platform` (ADR-142). A display
+    // event still arrives here as a per-window `WindowEvent`; the owner re-reads
+    // `Platform::displays()` and `Platform::appearance()` at the tick boundary.
 
     // Copies pending events oldest first into `events` and returns the count written. Events that
     // do not fit stay queued for the next poll. Never blocks and never calls user code.

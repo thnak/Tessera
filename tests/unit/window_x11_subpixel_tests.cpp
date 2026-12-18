@@ -80,7 +80,7 @@ void check_case(Display* control, const std::string& resources, PixelGeometry ex
 
     // Every listed output carries the same preference, because Xft.rgba is desktop-wide.
     std::array<tessera::hal::DisplayInfo, 8> displays{};
-    const std::size_t count = window->displays(displays);
+    const std::size_t count = platform != nullptr ? platform->displays(displays) : 0;
     for (std::size_t index = 0; index < count; ++index) {
         expect(displays[index].pixel_geometry == expected,
                std::string(label) + ": DisplayInfo::pixel_geometry");

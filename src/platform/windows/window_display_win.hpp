@@ -134,13 +134,13 @@ std::size_t query_win32_displays(std::span<DisplayInfo> out) noexcept;
 // describes. 0 for a null monitor.
 [[nodiscard]] DisplayId win32_display_id(HMONITOR monitor) noexcept;
 
-// The display's current refresh, in Hz, or `kUnknownRefreshHz`. This is the creation-time query
-// behind `Window::display_refresh_hz()`; the per-event snapshot uses
-// `fill_win32_display_capabilities`.
+// The display's current refresh, in Hz, or `kUnknownRefreshHz`. The per-event snapshot uses
+// `fill_win32_display_capabilities`; the platform topology list (`Platform::displays`) carries
+// each monitor's measured refresh for the creation-time resolution.
 [[nodiscard]] double query_win32_display_refresh_hz(HWND window) noexcept;
 
 // The OS appearance preferences (issue #187): `SPI_GETCLIENTAREAANIMATION` for reduced motion and
-// `AppsUseLightTheme` for the color scheme. It is `Window::appearance()`'s Windows half, so the
+// `AppsUseLightTheme` for the color scheme. It is `Platform::appearance()`'s Windows half, so the
 // engine reads the same normalized snapshot on every platform; a value the OS cannot answer keeps
 // the documented fallback with its assumption bit set (ADR-023 rule 7). Implemented in
 // `window_appearance_win.cpp` to keep this TU inside its budget.

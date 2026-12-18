@@ -196,19 +196,12 @@ public:
     [[nodiscard]] std::size_t cursor_requests() const noexcept;
 
     // --- display capabilities (docs/specs/os-events-v1.md section 2, ADR-023 rules 4 and 7) -----
-    // The OS appearance snapshot (issue #187). It is the same normalized value a real platform
-    // reports, so the app driver's `ThemeChanged`/`SystemSettingsChanged` handling is tested
-    // without a desktop: `set_appearance` records a change and queues the event the platform would
-    // send.
-    [[nodiscard]] hal::AppearancePreference appearance() const noexcept override {
-        return appearance_;
-    }
-    // Records the new snapshot and queues the normalized event. `measured` models a platform that
-    // answered; the default `AppearancePreference` is the documented fallback with both
-    // assumptions.
+    // The OS appearance snapshot moved to `hal::Platform` (ADR-142 landing 3); this script updates
+    // the attached fake platform and queues the normalized event a real platform would send, so
+    // the app driver's `ThemeChanged`/`SystemSettingsChanged` handling is tested without a desktop.
     void set_appearance(hal::AppearancePreference appearance);
-    // Records the snapshot WITHOUT queueing an event, so a test can prove the host only reacts to
-    // the event (the platform's "re-read at the tick boundary" contract).
+    // Records the snapshot on the attached platform WITHOUT queueing an event, so a test can prove
+    // the host only reacts to the event (the platform's "re-read at the tick boundary" contract).
     void seed_appearance(hal::AppearancePreference appearance) noexcept;
 
     // --- display capabilities (docs/specs/os-events-v1.md section 2, ADR-023 rules 4 and 7) -----
@@ -222,14 +215,9 @@ public:
     void set_refresh_rate(float refresh_hz, bool assumed = false);
     // Records a work-area change and queues one `WorkAreaChanged` (coalescing).
     void set_work_area(const hal::WindowRect& work_area);
-    // Records the per-monitor topology the fake reports from `displays()`. Capped at
-    // `hal::kMaxDisplays`; the extras are dropped. A test scripts a hotplug by replacing it and
-    // queuing `DisplayAdded`/`DisplayRemoved`.
-    void set_displays(std::span<const hal::DisplayInfo> displays);
     // Queues the display event a script wants and, for an add/remove, applies the topology change
-    // first so the event's metrics and the list agree.
+    // to the window's metrics first so the event's metrics agree with the platform's topology.
     void push_display_event(hal::WindowEventType type, hal::DisplayId display = hal::kNoDisplayId);
-    [[nodiscard]] std::size_t displays(std::span<hal::DisplayInfo> displays) const override;
 
     [[nodiscard]] bool has_queued(hal::WindowEventType type) const noexcept;
     [[nodiscard]] std::size_t queued_events() const noexcept;
@@ -245,13 +233,6 @@ private:
     hal::ManualPlatform* platform_ = nullptr;
     hal::WindowMetrics metrics_;
     std::deque<hal::WindowEvent> events_;
-    // The OS appearance snapshot the fake reports (issue #187); the documented fallback until a
-    // test scripts one, which is exactly what a platform with no settings source answers.
-    hal::AppearancePreference appearance_;
-    // The per-monitor topology `displays()` reports; a fake with no topology source leaves it empty
-    // and reports 0, which is the documented "no per-monitor information" answer.
-    std::array<hal::DisplayInfo, hal::kMaxDisplays> displays_{};
-    std::size_t display_count_ = 0;
     std::size_t dropped_events_ = 0;
     std::size_t redraw_requests_ = 0;
     bool visible_ = true;

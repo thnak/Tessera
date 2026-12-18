@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -30,6 +31,19 @@ namespace {
 
 namespace hal = tessera::hal;
 namespace rhi = tessera::rendering::rhi;
+
+// The refresh rate of the display the window landed on, from the platform's topology: the
+// display named by `WindowMetrics::display` when the platform measured its refresh, else unknown.
+double platform_display_refresh_hz(const hal::Platform& platform, hal::DisplayId display_id) {
+    std::array<hal::DisplayInfo, hal::kMaxDisplays> displays{};
+    const std::size_t count = platform.displays(displays);
+    const hal::DisplayInfo* active =
+        hal::find_display(std::span<const hal::DisplayInfo>(displays.data(), count), display_id);
+    if (active == nullptr || active->refresh_hz_assumed) {
+        return hal::kUnknownRefreshHz;
+    }
+    return hal::sanitize_display_refresh_hz(static_cast<double>(active->refresh_hz));
+}
 
 } // namespace
 
@@ -118,7 +132,9 @@ WindowHost::Impl::Impl(
     // that cap and this refresh through its normal rate-change path, so the divisor grid engages
     // exactly when there is a cap to place on it. An explicit refresh keeps its existing pacing.
     const double reported_refresh_hz =
-        options.refresh_hz == 0.0 ? window->display_refresh_hz() : hal::kUnknownRefreshHz;
+        options.refresh_hz == 0.0 && platform != nullptr
+            ? platform_display_refresh_hz(*platform, window->metrics().display)
+            : hal::kUnknownRefreshHz;
     options.refresh_hz = hal::resolve_display_refresh_hz(options.refresh_hz, reported_refresh_hz);
     // The device is the group's (issue #228): a window never creates one, so two windows cannot end
     // up with two devices. The window tells the device which window system it presents through
@@ -156,12 +172,13 @@ WindowHost::Impl::Impl(
     config.height = static_cast<float>(metrics.logical_height);
     config.dpi_scale = metrics.dpi_scale;
     config.text_measurer = detail::layout_measurer(options.text_measurer, *text());
-    // The OS appearance (issue #187) is read once from the platform window, which is the one
-    // normalized source for both preferences on every backend: Windows answers from
+    // The OS appearance (issue #187) is read once from the process platform, the one normalized
+    // source for both preferences on every backend: Windows answers from
     // SPI_GETCLIENTAREAANIMATION + AppsUseLightTheme, Linux from the settings portal (or the GTK
-    // fallback) through its watcher. A platform with neither returns the documented fallback with
-    // both assumptions set, so this never blocks and never guesses.
-    const hal::AppearancePreference appearance = window->appearance();
+    // fallback) through its one process watcher. A platform with neither returns the documented
+    // fallback with both assumptions set, so this never blocks and never guesses.
+    const hal::AppearancePreference appearance =
+        platform != nullptr ? platform->appearance() : hal::assumed_appearance();
     config.appearance = appearance;
     config.reduced_motion = appearance.reduced_motion || system_prefers_reduced_motion();
     config.pipeline = window_pipeline_config(options.runtime);

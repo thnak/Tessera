@@ -10,6 +10,7 @@
 // a paused iteration parks on the same bounded platform wait as an idle one.
 
 #include "tessera/app/idle_policy.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "window_cursor.hpp"
 #include "window_impl.hpp"
@@ -155,19 +156,19 @@ bool WindowHost::Impl::handle_window_event(const hal::WindowEvent& event) {
 }
 
 // The appearance half of the settings path (issue #187, docs/specs/os-events-v1.md sections 2 and
-// 5). The platform event carries no value, so the host re-reads the window's normalized snapshot at
-// this tick boundary -- the same rule the pre-existing reduced-motion path followed, now covering
-// the color scheme too. Both preferences travel together: `AppHost::set_appearance` applies the
-// motion flag to the animation runtime and re-resolves the stylesheet when the color scheme moved.
-// A re-read that did not move is a no-op, and the render is woken only for a real change so a
-// static scene stays idle (ADR-019).
+// 5). The platform event carries no value, so the host re-reads `Platform::appearance()` at this
+// tick boundary -- the same rule the pre-existing reduced-motion path followed, now covering the
+// color scheme too. Both preferences travel together: `AppHost::set_appearance` applies the motion
+// flag to the animation runtime and re-resolves the stylesheet when the color scheme moved. A
+// re-read that did not move is a no-op, and the render is woken only for a real change so a static
+// scene stays idle (ADR-019).
 void WindowHost::Impl::apply_appearance() {
-    if (window == nullptr) {
+    hal::Platform* const platform = group != nullptr ? group->platform() : nullptr;
+    if (window == nullptr || platform == nullptr) {
         return;
     }
-    const hal::AppearancePreference observed = window->appearance();
-    // Windows keeps its SPI query for a backend whose window does not implement the HAL snapshot;
-    // the color scheme then stays assumed, which is what a platform without a source reports.
+    const hal::AppearancePreference observed = platform->appearance();
+    // A platform without a settings source answers the documented fallback (both assumption bits).
     const bool reduced = observed.reduced_motion || system_prefers_reduced_motion();
     hal::AppearancePreference next = observed;
     next.reduced_motion = reduced;
@@ -222,10 +223,11 @@ bool WindowHost::Impl::sync_display_topology() {
         return false;
     }
     display_topology_changed = false;
-    if (!available || window == nullptr) {
+    hal::Platform* const platform = group != nullptr ? group->platform() : nullptr;
+    if (!available || window == nullptr || platform == nullptr) {
         return false;
     }
-    const std::size_t count = window->displays(displays_);
+    const std::size_t count = platform->displays(displays_);
     const auto next_count =
         static_cast<std::uint8_t>(count > displays_.size() ? displays_.size() : count);
     bool changed = next_count != display_count_;

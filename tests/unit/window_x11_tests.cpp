@@ -174,8 +174,15 @@ int main() {
 
     // RandR reports the active CRTC mode when the extension is present, and "unknown" when it is
     // absent or the mode has no usable timing (Xvfb's synthetic modes report a zero dot clock).
-    // Both are valid answers; the query must never invent a rate or throw.
-    const double refresh_hz = window->display_refresh_hz();
+    // Both are valid answers; the platform topology query must never invent a rate or throw.
+    std::array<tessera::hal::DisplayInfo, tessera::hal::kMaxDisplays> displays{};
+    const std::size_t display_count = platform->displays(displays);
+    const tessera::hal::DisplayInfo* active = tessera::hal::find_display(
+        std::span<const tessera::hal::DisplayInfo>(displays.data(), display_count),
+        initial.display);
+    const double refresh_hz = active != nullptr && !active->refresh_hz_assumed
+                                  ? static_cast<double>(active->refresh_hz)
+                                  : tessera::hal::kUnknownRefreshHz;
     if (!expect(refresh_hz == tessera::hal::kUnknownRefreshHz ||
                     (refresh_hz >= tessera::hal::kMinDisplayRefreshHz &&
                      refresh_hz <= tessera::hal::kMaxDisplayRefreshHz),

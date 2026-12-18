@@ -76,8 +76,9 @@ struct WindowOptions {
     // Negative or non-finite values are rejected by the WindowHost constructor.
     double max_fps = 0.0;
     // The display refresh, in Hz; 0 = unknown. A caller normally leaves this at 0: the host
-    // resolves it once from the platform (`hal::Window::display_refresh_hz()`: the window's monitor
-    // on Windows, the active RandR CRTC on X11/Xvfb, unknown elsewhere) and an explicit non-zero
+    // resolves it once from the platform (`hal::Platform::displays()` for the display named by
+    // `WindowMetrics::display`: the window's monitor on Windows, the active RandR CRTC on
+    // X11/Xvfb, unknown elsewhere) and an explicit non-zero
     // value always wins over that query. It is the divisor base of the adaptive present cap
     // (docs/design/performance.md section 6, step 3) and the ceiling that cap may never exceed;
     // with 0 there is no divisor, so the adaptive cap stays at `max_fps` and the pacer keeps its

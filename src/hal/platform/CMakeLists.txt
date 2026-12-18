@@ -43,9 +43,13 @@ if (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR})
     if (TESSERA_X11_FOUND)
         target_compile_definitions(tessera_hal_platform PRIVATE TESSERA_HAS_X11=1)
+        target_sources(tessera_hal_platform PRIVATE
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/platform_x11.cpp)
     endif()
     if (TESSERA_WAYLAND_FOUND)
         target_compile_definitions(tessera_hal_platform PRIVATE TESSERA_HAS_WAYLAND=1)
+        target_sources(tessera_hal_platform PRIVATE
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/platform_wayland.cpp)
     endif()
 endif()
 

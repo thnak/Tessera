@@ -70,7 +70,7 @@ DisplayMessage classify_win32_display_message(UINT message, WPARAM wparam, LPARA
             // `WM_SETTINGCHANGE` also broadcasts the Windows 10/11 app-mode change as an
             // `ImmersiveColorSet` area string, which is what a light/dark switch sends. The area is
             // a UTF-16 string in `lparam`, so it is compared rather than acted on: the app re-reads
-            // `Window::appearance()` at the tick boundary, exactly like the animation toggle.
+            // `Platform::appearance()` at the tick boundary, exactly like the animation toggle.
             const auto* const area = reinterpret_cast<const wchar_t*>(lparam);
             if (::wcscmp(area, L"ImmersiveColorSet") == 0) {
                 result.handled = true;

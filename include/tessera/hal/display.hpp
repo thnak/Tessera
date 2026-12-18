@@ -5,7 +5,7 @@
 //
 // `WindowMetrics` carries the *window's* display capabilities (scale, refresh, work area, the id of
 // the display it is on). The per-monitor list is a separate `DisplayInfo` sequence published by
-// `hal::Window::displays()`, never a field of the per-event metrics: a window on a 3-monitor
+// `hal::Platform::displays()`, never a field of the per-event metrics: a window on a 3-monitor
 // desktop copies its own capabilities into every event, not the whole topology.
 //
 // Every value here is platform-neutral and allocation-free: a platform fills the list from its OS
@@ -36,8 +36,8 @@ inline constexpr DisplayId kNoDisplayId = 0;
 // routing (issue #228) will hand out real ids; until then every `OsEvent` carries this one.
 inline constexpr WindowId kPrimaryWindowId = 1;
 
-// Upper bound of `hal::Window::displays()`. A desktop reports a handful of monitors; a longer list
-// is truncated, so the platform's fixed array can never overrun.
+// Upper bound of `hal::Platform::displays()`. A desktop reports a handful of monitors; a longer
+// list is truncated, so the platform's fixed array can never overrun.
 inline constexpr std::size_t kMaxDisplays = 8;
 
 // Upper bound of a display name in bytes, including the terminating NUL. The list is copied by

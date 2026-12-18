@@ -109,8 +109,9 @@ void WaylandShell::on_global(wl_registry* registry, std::uint32_t name, const ch
     if (interface == nullptr) {
         return;
     }
+    // wl_output globals are owned by the process platform's one output registry (ADR-142 landing
+    // 3), not by each window's shell registry.
     if (std::string_view(interface) == wl_output_interface.name) {
-        outputs_.bind(registry, name, version);
         return;
     }
     if (std::string_view(interface) == wl_seat_interface.name) {
@@ -144,7 +145,9 @@ void WaylandShell::on_global(wl_registry* registry, std::uint32_t name, const ch
 }
 
 void WaylandShell::on_global_remove(std::uint32_t name) {
-    outputs_.remove(name);
+    // Only wl_output is removable among the globals this backend uses, and the process platform
+    // owns that subscription; the shell keeps its role stack until the window is destroyed.
+    (void)name;
 }
 
 void WaylandShell::set_title(std::string_view title) {
@@ -166,7 +169,6 @@ bool WaylandShell::create_roles(const char* title) {
     if (surface_ == nullptr) {
         return false;
     }
-    outputs_.watch_surface(surface_);
     xdg_surface_ = xdg_wm_base_get_xdg_surface(wm_base_, surface_);
     if (xdg_surface_ == nullptr) {
         return false;
@@ -277,7 +279,6 @@ void WaylandShell::destroy() noexcept {
     }
     text_input_.destroy();
     seat_.destroy();
-    outputs_.destroy();
     if (compositor_ != nullptr) {
         wl_compositor_destroy(compositor_);
         compositor_ = nullptr;

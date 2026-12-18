@@ -64,12 +64,6 @@ public:
     [[nodiscard]] WindowSystem window_system() const noexcept override {
         return WindowSystem::Win32;
     }
-    [[nodiscard]] double display_refresh_hz() const noexcept override;
-    // OS appearance preferences (issue #187): color scheme and reduced motion, read from the OS.
-    [[nodiscard]] AppearancePreference appearance() const noexcept override;
-    std::size_t displays(std::span<DisplayInfo> displays) const override {
-        return detail::query_win32_displays(displays);
-    }
     [[nodiscard]] NativeWindowHandle native_handle() const override {
         return {nullptr, hwnd_};
     }
@@ -256,18 +250,6 @@ WindowMetrics Win32Window::metrics() const {
     metrics.caption_regions = caption_.regions;
     metrics.cursor = cursor_;
     return metrics;
-}
-
-double Win32Window::display_refresh_hz() const noexcept {
-    // The query moved to window_display_win.cpp with the other display reads, so this file stays
-    // inside its size budget.
-    return detail::query_win32_display_refresh_hz(hwnd_);
-}
-
-// OS appearance preferences (issue #187): reduced motion plus `AppsUseLightTheme`; cheap reads,
-// implemented in window_appearance_win.cpp.
-AppearancePreference Win32Window::appearance() const noexcept {
-    return detail::query_win32_appearance();
 }
 
 // Records one normalized event with its cause and per-window sequence (stale replays, section 3).

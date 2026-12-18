@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 //
-// wl_output tracking for the Wayland window backend (issue #504). See window_wayland_output.hpp.
+// wl_output tracking for the Wayland backend (issue #504; ADR-142 landing 3). See
+// window_wayland_output.hpp.
 
 #include "window_wayland_output.hpp"
 
 #include <algorithm>
 #include <cstdio>
+#include <string_view>
 #include <wayland-client.h>
 
 namespace tessera::hal::detail {
@@ -23,6 +25,18 @@ constexpr bool transform_swaps_axes(std::uint32_t transform) noexcept {
 }
 
 } // namespace
+
+struct WaylandOutputRegistryCallbacks {
+    static void global(void* data, wl_registry* registry, std::uint32_t name, const char* interface,
+                       std::uint32_t version) {
+        if (interface != nullptr && std::string_view(interface) == wl_output_interface.name) {
+            static_cast<WaylandOutputs*>(data)->bind(registry, name, version);
+        }
+    }
+    static void global_remove(void* data, wl_registry*, std::uint32_t name) {
+        static_cast<WaylandOutputs*>(data)->remove(name);
+    }
+};
 
 struct WaylandOutputCallbacks {
     static void geometry(void* data, wl_output* output, std::int32_t x, std::int32_t y,
@@ -44,11 +58,11 @@ struct WaylandOutputCallbacks {
     static void name(void*, wl_output*, const char*) {}
     static void description(void*, wl_output*, const char*) {}
 
-    static void enter(void* data, wl_surface*, wl_output* output) {
-        static_cast<WaylandOutputs*>(data)->on_surface_enter(output);
+    static void enter(void* data, wl_surface* surface, wl_output* output) {
+        static_cast<WaylandOutputs*>(data)->on_surface_enter(surface, output);
     }
-    static void leave(void* data, wl_surface*, wl_output* output) {
-        static_cast<WaylandOutputs*>(data)->on_surface_leave(output);
+    static void leave(void* data, wl_surface* surface, wl_output* output) {
+        static_cast<WaylandOutputs*>(data)->on_surface_leave(surface, output);
     }
     static void preferred_buffer_scale(void*, wl_surface*, std::int32_t) {}
     static void preferred_buffer_transform(void*, wl_surface*, std::uint32_t) {}
@@ -80,6 +94,10 @@ wl_surface_listener make_surface_listener() {
 
 const wl_output_listener kOutputListener = make_output_listener();
 const wl_surface_listener kSurfaceListener = make_surface_listener();
+const wl_registry_listener kRegistryListener = {
+    WaylandOutputRegistryCallbacks::global,
+    WaylandOutputRegistryCallbacks::global_remove,
+};
 
 } // namespace
 
@@ -87,9 +105,58 @@ WaylandOutputs::~WaylandOutputs() {
     destroy();
 }
 
+bool WaylandOutputs::connect(wl_display* display) noexcept {
+    if (display == nullptr) {
+        return false;
+    }
+    if (registry_ != nullptr) {
+        return true;
+    }
+    registry_ = wl_display_get_registry(display);
+    if (registry_ == nullptr) {
+        return false;
+    }
+    wl_registry_add_listener(registry_, &kRegistryListener, this);
+    return true;
+}
+
 WaylandOutputs::Slot* WaylandOutputs::find(const wl_output* output) noexcept {
     for (Slot& slot : slots_) {
         if (slot.output != nullptr && slot.output == output) {
+            return &slot;
+        }
+    }
+    return nullptr;
+}
+
+const WaylandOutputs::Slot* WaylandOutputs::find(const wl_output* output) const noexcept {
+    for (const Slot& slot : slots_) {
+        if (slot.output != nullptr && slot.output == output) {
+            return &slot;
+        }
+    }
+    return nullptr;
+}
+
+WaylandOutputs::SurfaceSlot* WaylandOutputs::find_surface(const wl_surface* surface) noexcept {
+    if (surface == nullptr) {
+        return nullptr;
+    }
+    for (SurfaceSlot& slot : surfaces_) {
+        if (slot.surface == surface) {
+            return &slot;
+        }
+    }
+    return nullptr;
+}
+
+const WaylandOutputs::SurfaceSlot*
+WaylandOutputs::find_surface(const wl_surface* surface) const noexcept {
+    if (surface == nullptr) {
+        return nullptr;
+    }
+    for (const SurfaceSlot& slot : surfaces_) {
+        if (slot.surface == surface) {
             return &slot;
         }
     }
@@ -107,7 +174,6 @@ void WaylandOutputs::bind(wl_registry* registry, std::uint32_t name, std::uint32
     if (free_slot == nullptr || registry == nullptr) {
         return;
     }
-    const PixelGeometry before = pixel_geometry();
     auto* output = static_cast<wl_output*>(
         wl_registry_bind(registry, name, &wl_output_interface, std::min(version, kOutputVersion)));
     if (output == nullptr) {
@@ -118,7 +184,7 @@ void WaylandOutputs::bind(wl_registry* registry, std::uint32_t name, std::uint32
     free_slot->name = name;
     free_slot->version = std::min(version, kOutputVersion);
     wl_output_add_listener(output, &kOutputListener, this);
-    mark_changed_if_needed(before);
+    ++generation_;
 }
 
 void WaylandOutputs::remove(std::uint32_t name) {
@@ -126,35 +192,63 @@ void WaylandOutputs::remove(std::uint32_t name) {
         if (slot.output == nullptr || slot.name != name) {
             continue;
         }
-        const PixelGeometry before = pixel_geometry();
-        if (current_ == slot.output) {
-            current_ = nullptr;
+        bool affected = slot.ready;
+        for (SurfaceSlot& surface : surfaces_) {
+            if (surface.current == slot.output) {
+                const PixelGeometry before = pixel_geometry(surface.surface);
+                surface.current = nullptr;
+                affected = affected || pixel_geometry(surface.surface) != before;
+            }
         }
         // Bound below version 3 there is no `release` request, so only the proxy is freed.
         wl_output_destroy(slot.output);
-        const bool was_listed = slot.ready;
         slot = Slot{};
-        mark_changed_if_needed(before);
-        changed_ = changed_ || was_listed;
+        if (affected) {
+            ++generation_;
+        }
         return;
     }
 }
 
 void WaylandOutputs::watch_surface(wl_surface* surface) {
-    if (surface != nullptr) {
-        wl_surface_add_listener(surface, &kSurfaceListener, this);
+    if (surface == nullptr || find_surface(surface) != nullptr) {
+        return;
+    }
+    SurfaceSlot* free_slot = nullptr;
+    for (SurfaceSlot& slot : surfaces_) {
+        if (slot.surface == nullptr) {
+            free_slot = &slot;
+            break;
+        }
+    }
+    if (free_slot == nullptr) {
+        return;
+    }
+    free_slot->surface = surface;
+    free_slot->current = nullptr;
+    wl_surface_add_listener(surface, &kSurfaceListener, this);
+}
+
+void WaylandOutputs::unwatch_surface(wl_surface* surface) {
+    if (SurfaceSlot* slot = find_surface(surface); slot != nullptr) {
+        *slot = SurfaceSlot{};
     }
 }
 
-PixelGeometry WaylandOutputs::pixel_geometry() const noexcept {
+PixelGeometry WaylandOutputs::pixel_geometry(const wl_surface* surface) const noexcept {
+    if (surface != nullptr) {
+        const SurfaceSlot* slot = find_surface(surface);
+        if (slot != nullptr && slot->current != nullptr) {
+            if (const Slot* output = find(slot->current); output != nullptr) {
+                return output->geometry;
+            }
+        }
+    }
     const Slot* sole = nullptr;
     std::size_t count = 0;
     for (const Slot& slot : slots_) {
         if (slot.output == nullptr) {
             continue;
-        }
-        if (slot.output == current_) {
-            return slot.geometry;
         }
         sole = &slot;
         ++count;
@@ -162,21 +256,9 @@ PixelGeometry WaylandOutputs::pixel_geometry() const noexcept {
     return count == 1 ? sole->geometry : PixelGeometry::Unknown;
 }
 
-bool WaylandOutputs::consume_change() noexcept {
-    const bool changed = changed_;
-    changed_ = false;
-    return changed;
-}
-
-void WaylandOutputs::mark_changed_if_needed(PixelGeometry before) noexcept {
-    if (pixel_geometry() != before) {
-        changed_ = true;
-    }
-}
-
 void WaylandOutputs::settle(Slot& slot) {
     slot.pending = false;
-    changed_ = true;
+    ++generation_;
 }
 
 // Version 2 batches property events and ends them with `done`; a version 1 output has no `done`, so
@@ -272,32 +354,47 @@ std::size_t WaylandOutputs::displays(std::span<DisplayInfo> out) const noexcept 
     return written;
 }
 
-void WaylandOutputs::on_surface_enter(wl_output* output) {
-    // `enter` can name an output this backend did not bind (past `kMaxOutputs`); the answer then
-    // falls back to the sole-output rule instead of pointing at a dead slot.
-    const PixelGeometry before = pixel_geometry();
-    current_ = find(output) != nullptr ? output : nullptr;
-    mark_changed_if_needed(before);
-}
-
-void WaylandOutputs::on_surface_leave(wl_output* output) {
-    if (current_ != output) {
+void WaylandOutputs::on_surface_enter(wl_surface* surface, wl_output* output) {
+    SurfaceSlot* slot = find_surface(surface);
+    if (slot == nullptr) {
         return;
     }
-    const PixelGeometry before = pixel_geometry();
-    current_ = nullptr;
-    mark_changed_if_needed(before);
+    const PixelGeometry before = pixel_geometry(surface);
+    // `enter` can name an output this backend did not bind (past `kMaxOutputs`); the answer then
+    // falls back to the sole-output rule instead of pointing at a dead slot.
+    slot->current = find(output) != nullptr ? output : nullptr;
+    if (pixel_geometry(surface) != before) {
+        ++generation_;
+    }
+}
+
+void WaylandOutputs::on_surface_leave(wl_surface* surface, wl_output* output) {
+    SurfaceSlot* slot = find_surface(surface);
+    if (slot == nullptr || slot->current != output) {
+        return;
+    }
+    const PixelGeometry before = pixel_geometry(surface);
+    slot->current = nullptr;
+    if (pixel_geometry(surface) != before) {
+        ++generation_;
+    }
 }
 
 void WaylandOutputs::destroy() noexcept {
+    if (registry_ != nullptr) {
+        wl_registry_destroy(registry_);
+        registry_ = nullptr;
+    }
     for (Slot& slot : slots_) {
         if (slot.output != nullptr) {
             wl_output_destroy(slot.output);
             slot = Slot{};
         }
     }
-    current_ = nullptr;
-    changed_ = false;
+    for (SurfaceSlot& surface : surfaces_) {
+        surface = SurfaceSlot{};
+    }
+    generation_ = 0;
 }
 
 } // namespace tessera::hal::detail

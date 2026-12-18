@@ -316,7 +316,7 @@ void check_injector_through_fake_window() {
     expect(ordered_count == 1, "the settings event polls out");
     expect(hal::window_event_order_rank(ordered[0].type) == 3, "settings sort last");
 
-    // Topology: a hotplug replaces the list, and the fake reports the new monitors.
+    // Topology: a hotplug replaces the list, and the platform reports the new monitors.
     hal::DisplayInfo primary;
     primary.id = 3;
     primary.primary = true;
@@ -326,9 +326,11 @@ void check_injector_through_fake_window() {
     secondary.id = 4;
     secondary.refresh_hz = 60.0f;
     const hal::DisplayInfo list[] = {primary, secondary};
-    window.set_displays(list);
+    hal::ManualPlatform platform{hal::PlatformDesc{}};
+    window.attach_platform(&platform);
+    platform.set_displays(list);
     std::array<hal::DisplayInfo, hal::kMaxDisplays> reported{};
-    expect(window.displays(reported) == 2, "the fake reports the new topology");
+    expect(platform.displays(reported) == 2, "the platform reports the new topology");
     expect(reported[0].id == 3 && reported[1].id == 4, "the monitors keep their order");
     expect(reported[0].primary && !reported[1].primary, "the primary flag is kept");
 

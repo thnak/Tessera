@@ -20,7 +20,6 @@
 
 #pragma once
 
-#include "window_wayland_output.hpp"
 #include "window_wayland_seat.hpp"
 #include "window_wayland_text_input.hpp"
 
@@ -97,19 +96,6 @@ public:
         return surface_;
     }
 
-    // The subpixel layout of the output the window is on (issue #504), and whether that answer
-    // changed since the last call (a late wl_output.geometry, a move to another output).
-    [[nodiscard]] PixelGeometry pixel_geometry() const noexcept {
-        return outputs_.pixel_geometry();
-    }
-    [[nodiscard]] bool consume_output_change() noexcept {
-        return outputs_.consume_change();
-    }
-    // The monitor list from the bound wl_outputs (issue #506).
-    [[nodiscard]] std::size_t displays(std::span<DisplayInfo> out) const noexcept {
-        return outputs_.displays(out);
-    }
-
     // The seat input translator; the window installs its queue here.
     [[nodiscard]] WaylandSeat& seat() noexcept {
         return seat_;
@@ -151,7 +137,6 @@ private:
     wl_surface* surface_ = nullptr;
     xdg_surface* xdg_surface_ = nullptr;
     xdg_toplevel* toplevel_ = nullptr;
-    WaylandOutputs outputs_;
     WaylandSeat seat_;
     WaylandTextInput text_input_;
     // The configure sequence being collected: xdg_toplevel.configure fills it, the following

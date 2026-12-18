@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "appearance_portal.hpp"
+#include "appearance_state.hpp"
 #include "tessera/hal/os_event.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
@@ -15,9 +15,6 @@
 #include "x11_connection.hpp"
 // clang-format on
 #include "x11_backdrop.hpp"
-#if defined(TESSERA_X11_RANDR)
-#include "x11_randr.hpp"
-#endif
 // Display capabilities (docs/specs/os-events-v1.md section 5): RandR topology, `_NET_WORKAREA` and
 // the per-output refresh, kept out of this translation unit because it is already at the
 // file-size limit. Included after the Xlib-pulling headers for the same reason as the rest.
@@ -70,7 +67,8 @@ public:
     X11Window(const X11Window&) = delete;
     X11Window& operator=(const X11Window&) = delete;
 
-    bool create(detail::X11Connection& connection, const WindowDesc& desc);
+    bool create(detail::X11Connection& connection, detail::AppearanceState& appearance,
+                const WindowDesc& desc);
 
     // X11Peer (ADR-142): the platform owns the Display and routes server events here.
     [[nodiscard]] ::Window x11_window_id() const noexcept override {
@@ -90,13 +88,6 @@ public:
     [[nodiscard]] WindowMetrics metrics() const override;
     [[nodiscard]] WindowSystem window_system() const noexcept override {
         return WindowSystem::Xlib;
-    }
-    [[nodiscard]] double display_refresh_hz() const noexcept override;
-    // OS appearance preferences (issue #187): kept by a watcher thread off the frame path; a
-    // change arrives as `ThemeChanged` from `poll_events`; this read is an atomic load.
-    [[nodiscard]] AppearancePreference appearance() const noexcept override;
-    std::size_t displays(std::span<DisplayInfo> displays) const override {
-        return detail::query_x11_displays(display_, root_, displays);
     }
     [[nodiscard]] NativeWindowHandle native_handle() const override {
         return {display_, reinterpret_cast<void*>(window_)};
@@ -153,10 +144,10 @@ private:
     Atom wm_delete_window_ = 0;
     std::thread::id owner_thread_ = std::this_thread::get_id();
     EventQueue events_;
-    // The OS appearance source (issue #187): one D-Bus connection and one worker thread, owned by
-    // the window so its lifetime is the connection's. Declared before the input members so it is
-    // destroyed after them, which keeps a slow bus shutdown from delaying event teardown.
-    std::unique_ptr<detail::AppearancePortal> appearance_;
+    // The process platform's one Linux appearance source (ADR-142 landing 3); this window only
+    // tracks the generation it last observed and raises `ThemeChanged` at its poll boundary.
+    detail::AppearanceState* appearance_ = nullptr;
+    std::uint64_t appearance_generation_ = 0;
     X11InputTranslator input_;
     X11Xi2Pump xi2_;
     XIM input_method_ = nullptr;
@@ -193,11 +184,13 @@ private:
     bool peer_registered_ = false;
 };
 
-bool X11Window::create(detail::X11Connection& connection, const WindowDesc& desc) {
+bool X11Window::create(detail::X11Connection& connection, detail::AppearanceState& appearance,
+                       const WindowDesc& desc) {
     if (desc.width == 0 || desc.height == 0 || !connection.valid()) {
         return false;
     }
     connection_ = &connection;
+    appearance_ = &appearance;
     display_ = connection.display();
     screen_ = connection.screen();
     root_ = connection.root();
@@ -246,8 +239,7 @@ bool X11Window::create(detail::X11Connection& connection, const WindowDesc& desc
     (void)detail::x11_fullscreen_init(display_, fullscreen_);
     fullscreen_supported_ = detail::x11_fullscreen_supported(display_, root_, fullscreen_);
     XStoreName(display_, window_, desc.title.c_str());
-    // RandR selects the display-change masks so a hotplug/mode change reaches handle_event().
-    detail::subscribe_x11_display_events(display_, root_);
+    // RandR display-change masks are selected once by the process platform (ADR-142 landing 3).
     // XI2 is initialized before the input method opens: an active XI2 pump is what lets the window
     // ask for client-side pre-edit, and a missing XInput2 leaves the core path unchanged.
     (void)xi2_.initialize(display_, window_);
@@ -270,22 +262,13 @@ bool X11Window::create(detail::X11Connection& connection, const WindowDesc& desc
     initializing_ = false;
     events_.clear();
     redraw_pending_ = false;
-    // The OS appearance source (issue #187) starts last: the window is fully created, so its first
-    // published snapshot has somewhere to land, and the D-Bus connect happens on the watcher's own
-    // thread, never here (ADR-021). A session with no portal leaves the documented fallback.
-    appearance_ = std::make_unique<detail::AppearancePortal>();
-    appearance_->start();
+    // The initial appearance snapshot is state, not an event (ADR-142 landing 3): the platform
+    // owns the one watcher, so baseline its generation after this window is fully created.
+    appearance_generation_ = appearance_ != nullptr ? appearance_->generation() : 0;
     return true;
 }
 
 X11Window::~X11Window() {
-    // The appearance watcher goes first: it owns a thread and a socket, and it must be joined while
-    // this object is still alive. `stop()` signals and joins a thread whose reads are already
-    // bounded by the transport's poll timeout, so shutdown cannot hang on a dead bus.
-    if (appearance_ != nullptr) {
-        appearance_->stop();
-        appearance_.reset();
-    }
     if (display_ == nullptr) {
         return;
     }
@@ -348,31 +331,6 @@ WindowMetrics X11Window::metrics() const {
     detail::fill_x11_display_capabilities(display_, window_, root_, screen_, metrics);
     // X11 has no portable occlusion/minimize signal without a window manager; both report false.
     return metrics;
-}
-
-double X11Window::display_refresh_hz() const noexcept {
-#if defined(TESSERA_X11_RANDR)
-    if (display_ == nullptr || window_ == 0 || std::this_thread::get_id() != owner_thread_) {
-        return kUnknownRefreshHz;
-    }
-    // The mode query lives in x11_randr.cpp with the other RandR reads; the window only owns the
-    // creation-time call (a monitor change re-queries through the display-capability path).
-    return detail::query_x11_display_refresh_hz(display_, window_, root_);
-#else
-    // Built without libXrandr: this window has no display-refresh source, so no divisor exists and
-    // the present cap keeps its configured value.
-    return kUnknownRefreshHz;
-#endif
-}
-
-// The appearance snapshot is an atomic load of the watcher's published word: no platform call, no
-// lock, no allocation, so it is safe on the frame path (ADR-021). A window whose watcher never
-// started answers the documented fallback (light / motion enabled, both recorded as assumed).
-AppearancePreference X11Window::appearance() const noexcept {
-    if (appearance_ == nullptr) {
-        return assumed_appearance();
-    }
-    return appearance_->snapshot();
 }
 
 void X11Window::enqueue(WindowEventType type, EventReason reason) {
@@ -560,12 +518,16 @@ std::size_t X11Window::poll_events(std::span<WindowEvent> events) {
     if (connection_ != nullptr) {
         connection_->pump_events();
     }
-    // The appearance watcher reports its change on its own thread; this is where it becomes a
-    // normalized window event, at the poll boundary, exactly like a Win32 settings broadcast. The
-    // compare-and-clear means one event per observed change, and the event carries no value: the
-    // owner re-reads `appearance()` (the rule the Win32 path already follows).
-    if (appearance_ != nullptr && appearance_->take_change()) {
-        enqueue(WindowEventType::ThemeChanged, EventReason::System);
+    // The platform's one appearance source reports its change on its own thread; this is where it
+    // becomes a normalized window event, at the poll boundary, exactly like a Win32 settings
+    // broadcast. The generation compare means one event per observed change per window, and the
+    // event carries no value: the owner re-reads `Platform::appearance()`.
+    if (appearance_ != nullptr) {
+        const std::uint64_t generation = appearance_->generation();
+        if (generation != appearance_generation_) {
+            appearance_generation_ = generation;
+            enqueue(WindowEventType::ThemeChanged, EventReason::System);
+        }
     }
     const std::size_t copied = events_.copy_to(events);
     for (std::size_t i = 0; i < copied; ++i) {
@@ -683,9 +645,10 @@ void X11Window::set_cursor(CursorShape shape) {
 } // namespace
 
 std::unique_ptr<Window> detail::create_x11_window(X11Connection& connection,
+                                                  detail::AppearanceState& appearance,
                                                   const WindowDesc& desc) {
     auto window = std::make_unique<X11Window>();
-    if (!window->create(connection, desc)) {
+    if (!window->create(connection, appearance, desc)) {
         return nullptr;
     }
     return window;

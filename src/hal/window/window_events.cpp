@@ -57,7 +57,7 @@ constexpr std::array<WindowEventInfo, kWindowEventTypeCount> kWindowEvents{{
     {true, OsEventType::DisplayChanged, "DisplayChanged"},
     {true, OsEventType::ScaleChanged, "ScaleChanged"},
     // The OS color-scheme preference changed (issue #187). Like the settings broadcast above it
-    // carries no value: the owner re-reads `Window::appearance()` at the tick boundary, so a
+    // carries no value: the owner re-reads `Platform::appearance()` at the tick boundary, so a
     // platform never has to put a theme inside a window event.
     {false, OsEventType::ThemeChanged, "ThemeChanged"},
     // The OS memory-pressure hint (heavy-memory-v1 section 7, os-events-v1.md section 2.5). The

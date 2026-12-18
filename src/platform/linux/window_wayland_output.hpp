@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: MIT
 //
-// The wl_output globals of the Wayland window backend (issue #504).
+// The wl_output globals of the Wayland backend (issue #504; ADR-142 landing 3).
 //
-// The only fact this slice reads from an output is `wl_output.geometry.subpixel`, the panel's
-// subpixel layout, which feeds `WindowMetrics::pixel_geometry` (display-aware-rendering.md section
-// 2). It is the first wl_output binding, so it is also where a later scale/mode source belongs.
-//
-// Which output a window is on is the compositor's answer, not a guess: `wl_surface.enter` names the
-// output the surface now overlaps and `wl_surface.leave` retracts it. Until the first `enter` (the
-// surface has no buffer yet, so it overlaps nothing) the geometry is that of the only output when
-// there is exactly one, and `Unknown` otherwise - never a stripe taken from an arbitrary monitor.
+// The process platform owns the one wl_output registry subscription and this shared table; windows
+// borrow it, watch their own surface's `enter`/`leave`, and read the subpixel layout, monitor list
+// and refresh from it. Nothing is per window except the surface association: `pixel_geometry()`
+// answers from the output the surface overlaps, or from the sole output when exactly one exists,
+// and `Unknown` for an ambiguous or unanswered topology - never a stripe taken from an arbitrary
+// monitor.
 //
 // Everything runs on the owning thread, from the dispatch that invokes the listeners, and holds no
-// allocation: the table is a fixed array (a desktop with more outputs than `kMaxOutputs` ignores
-// the extras, which only costs them an `Unknown` answer).
+// allocation: the tables are fixed arrays (a desktop with more outputs or surfaces than the cap
+// ignores the extras, which only costs them an `Unknown` answer).
 
 #pragma once
 
@@ -24,6 +22,7 @@
 #include <cstdint>
 #include <span>
 
+struct wl_display;
 struct wl_output;
 struct wl_registry;
 struct wl_surface;
@@ -38,6 +37,11 @@ public:
     WaylandOutputs(const WaylandOutputs&) = delete;
     WaylandOutputs& operator=(const WaylandOutputs&) = delete;
 
+    // Creates the process's one wl_registry for wl_output globals and binds them as the compositor
+    // advertises them. The caller dispatches the shared display (the platform pump or window
+    // bring-up) to receive them.
+    bool connect(wl_display* display) noexcept;
+
     // Binds a `wl_output` global. Called from the registry listener with the global's `name`.
     void bind(wl_registry* registry, std::uint32_t name, std::uint32_t version);
 
@@ -46,26 +50,32 @@ public:
 
     // Starts listening for the surface's `enter`/`leave` so the window knows its output.
     void watch_surface(wl_surface* surface);
+    // Stops tracking a window's surface before it is destroyed.
+    void unwatch_surface(wl_surface* surface);
 
-    // The subpixel layout of the output the window is on (see the file header).
-    [[nodiscard]] PixelGeometry pixel_geometry() const noexcept;
+    // The subpixel layout of the output the surface is on (see the file header).
+    [[nodiscard]] PixelGeometry pixel_geometry(const wl_surface* surface) const noexcept;
 
     // The monitor list (issue #506): one entry per bound output that has reported its geometry,
     // in registry order, at most `out.size()`. Returns the count written. `bounds` is in logical
     // pixels (the mode divided by the integer output scale), `physical_*` is the current mode.
     [[nodiscard]] std::size_t displays(std::span<DisplayInfo> out) const noexcept;
 
-    // True once after the answer `pixel_geometry()` or the monitor list would give changed: a late
-    // `geometry` event, a mode or scale change, a move to another output, an output coming or
-    // going.
-    [[nodiscard]] bool consume_change() noexcept;
+    // Monotonic change counter: incremented once per output property batch, topology add/remove
+    // and surface output move. A window that last saw a different value raises `DisplayChanged`.
+    [[nodiscard]] std::uint64_t change_generation() const noexcept {
+        return generation_;
+    }
 
+    // Destroys the registry and every bound wl_output. Safe twice.
     void destroy() noexcept;
 
     static constexpr std::size_t kMaxOutputs = 8;
+    static constexpr std::size_t kMaxSurfaces = 8;
 
 private:
     friend struct WaylandOutputCallbacks;
+    friend struct WaylandOutputRegistryCallbacks;
 
     struct Slot {
         wl_output* output = nullptr;
@@ -88,6 +98,11 @@ private:
         std::array<char, kMaxDisplayNameBytes> label{};
     };
 
+    struct SurfaceSlot {
+        wl_surface* surface = nullptr;
+        const wl_output* current = nullptr;
+    };
+
     struct GeometryEvent {
         std::int32_t x;
         std::int32_t y;
@@ -103,14 +118,17 @@ private:
     void on_scale(wl_output* output, std::int32_t factor);
     void on_done(wl_output* output);
     void settle(Slot& slot);
-    void on_surface_enter(wl_output* output);
-    void on_surface_leave(wl_output* output);
+    void on_surface_enter(wl_surface* surface, wl_output* output);
+    void on_surface_leave(wl_surface* surface, wl_output* output);
     [[nodiscard]] Slot* find(const wl_output* output) noexcept;
-    void mark_changed_if_needed(PixelGeometry before) noexcept;
+    [[nodiscard]] const Slot* find(const wl_output* output) const noexcept;
+    [[nodiscard]] SurfaceSlot* find_surface(const wl_surface* surface) noexcept;
+    [[nodiscard]] const SurfaceSlot* find_surface(const wl_surface* surface) const noexcept;
 
     std::array<Slot, kMaxOutputs> slots_{};
-    const wl_output* current_ = nullptr;
-    bool changed_ = false;
+    std::array<SurfaceSlot, kMaxSurfaces> surfaces_{};
+    wl_registry* registry_ = nullptr;
+    std::uint64_t generation_ = 0;
 };
 
 } // namespace tessera::hal::detail

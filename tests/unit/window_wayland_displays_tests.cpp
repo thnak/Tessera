@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Wayland monitor list (issue #506): `Window::displays()` is built from the bound wl_outputs, and a
-// change to the list (mode, scale, hotplug) raises `DisplayChanged`.
+// Wayland monitor list (issue #506): `Platform::displays()` is built from the bound wl_outputs,
+// and a change to the list (mode, scale, hotplug) raises `DisplayChanged`.
 //
 // Headless and panel-free: the in-process fake compositor (harness/fake_wayland_compositor.hpp)
 // advertises wl_output globals with the properties under test and re-sends or removes them on
@@ -59,9 +59,9 @@ std::unique_ptr<tessera::hal::Window> open_window(const char* label,
     return window;
 }
 
-std::size_t list_displays(const tessera::hal::Window& window, std::array<DisplayInfo, 8>& out) {
+std::size_t list_displays(const tessera::hal::Platform& platform, std::array<DisplayInfo, 8>& out) {
     out = {};
-    return window.displays(out);
+    return platform.displays(out);
 }
 
 // Polls until a DisplayChanged arrives or the attempts run out.
@@ -100,7 +100,7 @@ void check_single_output() {
         return;
     }
     std::array<DisplayInfo, 8> displays{};
-    expect(list_displays(*window, displays) == 1, "single: one output is listed");
+    expect(list_displays(*platform, displays) == 1, "single: one output is listed");
     const DisplayInfo& info = displays[0];
     expect(info.id != tessera::hal::kNoDisplayId, "single: the output has an id");
     expect(info.physical_width == 3840 && info.physical_height == 2160,
@@ -135,7 +135,7 @@ void check_rotated_output() {
         return;
     }
     std::array<DisplayInfo, 8> displays{};
-    expect(list_displays(*window, displays) == 1, "rotated: one output is listed");
+    expect(list_displays(*platform, displays) == 1, "rotated: one output is listed");
     expect(displays[0].physical_width == 1080 && displays[0].physical_height == 1920,
            "rotated: a 90 degree output swaps width and height");
 }
@@ -160,7 +160,7 @@ void check_two_outputs_and_changes() {
         return;
     }
     std::array<DisplayInfo, 8> displays{};
-    expect(list_displays(*window, displays) == 2, "pair: both outputs are listed");
+    expect(list_displays(*platform, displays) == 2, "pair: both outputs are listed");
     expect(displays[0].bounds.x == 0.0f && displays[1].bounds.x == 1920.0f,
            "pair: each output keeps its place in the compositor space");
     expect(displays[0].id != displays[1].id, "pair: outputs have distinct ids");
@@ -169,7 +169,7 @@ void check_two_outputs_and_changes() {
            "pair: each output carries its own subpixel layout");
 
     std::array<DisplayInfo, 1> short_list{};
-    expect(window->displays(short_list) == 1, "pair: the list is bounded by the caller's span");
+    expect(platform->displays(short_list) == 1, "pair: the list is bounded by the caller's span");
 
     // A mode change on output 1 re-sends its batch ending in `done`.
     OutputSpec changed = right;
@@ -177,7 +177,7 @@ void check_two_outputs_and_changes() {
     changed.height = 1440;
     compositor.reconfigure(1, changed);
     expect(wait_for_display_changed(*window, *platform), "a mode change raises DisplayChanged");
-    expect(list_displays(*window, displays) == 2 && displays[1].physical_width == 2560 &&
+    expect(list_displays(*platform, displays) == 2 && displays[1].physical_width == 2560 &&
                displays[1].physical_height == 1440,
            "the list reflects the new mode");
 
@@ -185,7 +185,7 @@ void check_two_outputs_and_changes() {
     compositor.remove_output(0);
     expect(wait_for_display_changed(*window, *platform),
            "removing an output raises DisplayChanged");
-    expect(list_displays(*window, displays) == 1 && displays[0].bounds.x == 1920.0f,
+    expect(list_displays(*platform, displays) == 1 && displays[0].bounds.x == 1920.0f,
            "the removed output leaves the list");
 }
 

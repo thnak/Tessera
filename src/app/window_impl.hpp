@@ -210,7 +210,7 @@ struct WindowHost::Impl {
     void apply_refresh_rate();
     // The display topology re-read at a topology event's tick boundary, and whether one is pending.
     // A `DisplayAdded`/`DisplayRemoved`/`DisplayChanged` says the list is stale; the loop re-reads
-    // `Window::displays()` once per tick rather than per event, so a hotplug storm costs one query.
+    // `Platform::displays()` once per tick, not per event, so a hotplug storm costs one query.
     bool display_topology_changed = false;
     std::array<hal::DisplayInfo, hal::kMaxDisplays> displays_{};
     std::array<hal::DisplayInfo, hal::kMaxDisplays> last_displays_{};

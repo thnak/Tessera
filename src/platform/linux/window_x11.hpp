@@ -12,9 +12,11 @@
 namespace tessera::hal::detail {
 
 class X11Connection;
+class AppearanceState;
 
-// Creates an X11 window on the platform's one connection, or nullptr when the descriptor is
-// invalid or the connection is unusable.
-std::unique_ptr<Window> create_x11_window(X11Connection& connection, const WindowDesc& desc);
+// Creates an X11 window on the platform's one connection and shared appearance source, or nullptr
+// when the descriptor is invalid or the connection is unusable.
+std::unique_ptr<Window> create_x11_window(X11Connection& connection, AppearanceState& appearance,
+                                          const WindowDesc& desc);
 
 } // namespace tessera::hal::detail

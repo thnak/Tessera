@@ -236,42 +236,30 @@ void FakeWindow::set_fold(const hal::FoldInfo& fold) {
 }
 
 void FakeWindow::set_appearance(hal::AppearancePreference appearance) {
-    if (!hal::appearance_changed(appearance_, appearance)) {
+    if (platform_ == nullptr) {
+        return;
+    }
+    const hal::AppearancePreference previous = platform_->appearance();
+    if (!hal::appearance_changed(previous, appearance)) {
         // A broadcast that did not move the value is not a change: a real platform raises one event
         // per settings transition, and the app must not repaint for a no-op (the host compares too,
         // so this also proves the platform-side and host-side rules agree).
         return;
     }
-    const bool scheme_moved = appearance.color_scheme != appearance_.color_scheme;
-    appearance_ = appearance;
+    const bool scheme_moved = appearance.color_scheme != previous.color_scheme;
+    platform_->set_appearance(appearance);
     // The color scheme is a theme change; the motion toggle is a system-settings change. Both carry
-    // no value: the app re-reads `appearance()` at the tick boundary, exactly like a Win32
-    // broadcast. A snapshot whose motion flag moved keeps the settings event even when the color
-    // scheme moved too, because both are re-read from the same snapshot either way.
+    // no value: the app re-reads `Platform::appearance()` at the tick boundary, exactly like a
+    // Win32 broadcast. A snapshot whose motion flag moved keeps the settings event even when the
+    // color scheme moved too, because both are re-read from the same snapshot either way.
     push_metrics_event(scheme_moved ? hal::WindowEventType::ThemeChanged
                                     : hal::WindowEventType::SystemSettingsChanged);
 }
 
 void FakeWindow::seed_appearance(hal::AppearancePreference appearance) noexcept {
-    appearance_ = appearance;
-}
-
-void FakeWindow::set_displays(std::span<const hal::DisplayInfo> displays) {
-    display_count_ = std::min(displays.size(), displays_.size());
-    for (std::size_t index = 0; index < display_count_; ++index) {
-        displays_[index] = displays[index];
+    if (platform_ != nullptr) {
+        platform_->set_appearance(appearance);
     }
-    for (std::size_t index = display_count_; index < displays_.size(); ++index) {
-        displays_[index] = hal::DisplayInfo{};
-    }
-}
-
-std::size_t FakeWindow::displays(std::span<hal::DisplayInfo> displays) const {
-    const std::size_t copied = std::min(displays.size(), display_count_);
-    for (std::size_t index = 0; index < copied; ++index) {
-        displays[index] = displays_[index];
-    }
-    return copied;
 }
 
 void FakeWindow::set_display(hal::DisplayId id, float refresh_hz, bool vrr) {

@@ -205,19 +205,21 @@ int main() {
                "a settings broadcast that changed nothing leaves the host as it was");
     }
 
-    // --- 4. The fake window's normalized event seam (the platform half) ----------------------
+    // --- 4. The fake platform's normalized event seam (the platform half) ---------------------
     {
+        tessera::hal::ManualPlatform platform{tessera::hal::PlatformDesc{}};
         harness::testing::FakeWindow window;
+        window.attach_platform(&platform);
         // A platform with no settings source answers the documented fallback: light, motion on,
         // both recorded as assumptions. The app then behaves exactly as it did before #187.
-        const AppearancePreference fallback = window.appearance();
+        const AppearancePreference fallback = platform.appearance();
         expect(fallback.color_scheme == ColorSchemePreference::Unspecified &&
                    !fallback.reduced_motion && fallback.assumed.color_scheme == 1,
                "a fake window with no scripted appearance reports the documented fallback");
 
         // A dark-mode change arrives as the normalized theme event and the snapshot moved.
         window.set_appearance(measured(ColorSchemePreference::Dark, false));
-        expect(window.appearance().color_scheme == ColorSchemePreference::Dark,
+        expect(platform.appearance().color_scheme == ColorSchemePreference::Dark,
                "the changed snapshot is what the app re-reads");
         expect(window.has_queued(hal::WindowEventType::ThemeChanged),
                "a color-scheme change arrives as the normalized ThemeChanged event");
