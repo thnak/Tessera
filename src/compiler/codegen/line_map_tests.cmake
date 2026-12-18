@@ -3,8 +3,9 @@
 # The `#line` map compile test (issue #78). Two targets over the SAME developer class
 # (tests/fixtures/codegen-line-map/Two.hpp, which defines neither bind::first nor bind::second):
 #
-#   codegen_line_map_mapped    the generated base made with `--line-directives`
-#   codegen_line_map_control   the same base made without it (default output)
+#   codegen_line_map_mapped    the generated base made with `--line-directives=on`
+#   codegen_line_map_control   the same base made with `--line-directives=off` (explicit release
+#                              setting; the default is also off)
 #
 # Both are negative-compile targets excluded from `all`; one script asserts the mapped build reports
 # TSX locations. The control needs no assertion: it exists so `#line`_directives = off still fails
@@ -19,9 +20,9 @@ set(_tessera_line_map_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_line_map)
 
 foreach (_variant IN ITEMS mapped control)
     if (_variant STREQUAL "mapped")
-        set(_line_flag "--line-directives")
+        set(_line_flag "--line-directives=on")
     else ()
-        set(_line_flag "")
+        set(_line_flag "--line-directives=off")
     endif ()
     set(_out ${_tessera_line_map_dir}/${_variant})
     add_custom_command(
@@ -61,3 +62,15 @@ add_test(NAME codegen_line_map_compile
             -P ${CMAKE_CURRENT_SOURCE_DIR}/line_map_compile_check.cmake)
 set_tests_properties(codegen_line_map_compile PROPERTIES
     RESOURCE_LOCK tessera_codegen_negative_build)
+
+# Debug versus Release: the generated project passes `--line-directives=on` in Debug and `off` in
+# Release (issue #1843). A tiny standalone project reproduces the generated custom command and
+# checks the emitted base for both configurations.
+add_test(NAME codegen_line_directives_presets
+    COMMAND ${CMAKE_COMMAND}
+            -DCLI=$<TARGET_FILE:tessera_codegen_cli>
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/line_directives_presets-work
+            -DFIXTURE_DIR=${_tessera_line_map_fixture_dir}
+            -DSOURCE_ROOT=${PROJECT_SOURCE_DIR}
+            -DGENERATOR=${CMAKE_GENERATOR}
+            -P ${PROJECT_SOURCE_DIR}/tests/cmake/line_directives/run.cmake)

@@ -85,6 +85,10 @@ struct NodeEmitState {
     // The bodies of the lazy conditional branches (`build_branch_<ordinal>()`), in emission order:
     // emit_node writes a lazy branch's subtree here instead of into build().
     std::vector<std::pair<unsigned, std::string>> lazy_bodies;
+    // `#line` map of the generated base (issue #78, #1843): non-null when the caller asked for it,
+    // so each node's creation statements map to the TSX element that produced them and a debugger
+    // breakpoint on an element line lands here.
+    LineMapMarkers* markers = nullptr;
 };
 
 // Emits `node` and its subtree; `variable` receives the generated variable name of the created

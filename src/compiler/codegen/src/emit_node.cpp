@@ -122,8 +122,18 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
     }
     if (node.kind == ir::NodeKind::Fragment) {
         emit_fragment_creation(context);
-    } else if (!emit_node_self(context)) {
-        return false;
+    } else {
+        // Map the node's creation and setup to its TSX element (issue #1843): a breakpoint on the
+        // element's line in `.tsx` resolves to these executable statements instead of a generated
+        // header line. The opening marker sits after the node comment in `emit_node_creation`, so
+        // `#line` names the `make_unique` statement; the end marker closes the mapped region here.
+        const bool mapped = state.markers != nullptr && line_map_usable(node.source);
+        if (!emit_node_self(context)) {
+            return false;
+        }
+        if (mapped) {
+            writer.line(std::string(kLineMapEnd));
+        }
     }
     if (node.kind == ir::NodeKind::Markdown && !emit_markdown_node(context)) {
         return false;

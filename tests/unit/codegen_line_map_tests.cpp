@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// `#line` mapping to TSX (issue #78): the directives the generated base carries when
-// `CodegenOptions::line_directives` is on, the generated-file numbering the map restores after a
-// mapped region, and the default-off guarantee that keeps the committed goldens byte-identical.
+// `#line` mapping to TSX (issue #78, extended in issue #1843 to executable node-creation
+// statements): the directives the generated base carries when `CodegenOptions::line_directives` is
+// on, the generated-file numbering the map restores after a mapped region, and the default-off
+// guarantee that keeps the committed goldens byte-identical.
 //
 // The real before/after compiler error is proven by `codegen_line_map_compile_tests`, which drives
 // the compiler over the mapped header and asserts the diagnostic location; this file owns the text
@@ -83,6 +84,26 @@ void test_directives() {
     // The sample's three bindings all sit at ui/Counter.tsx:4:3, so the mapping is that line.
     check(text.find("#line 4 \"ui/Counter.tsx\"") != std::string::npos,
           "a binding's static_assert maps to its TSX line");
+    // Every IR node of the sample is on line 1 of ui/Counter.tsx; its creation statements map there
+    // so a debugger breakpoint on the element line stops in generated code (issue #1843).
+    const std::size_t node_directive = text.find("#line 1 \"ui/Counter.tsx\"");
+    check(node_directive != std::string::npos, "node creation maps to the node's TSX line");
+    if (node_directive != std::string::npos) {
+        // `#line N` names the line that follows it, so the `make_unique` statement must be the
+        // very next line for a breakpoint on the TSX element line to resolve exactly there.
+        const std::size_t line_start = text.find('\n', node_directive);
+        const std::size_t line_end =
+            line_start == std::string::npos ? std::string::npos : text.find('\n', line_start + 1);
+        const std::string_view next_line =
+            line_start == std::string::npos
+                ? std::string_view{}
+                : std::string_view(text).substr(line_start + 1, line_end - line_start - 1);
+        check(next_line.find("auto node_1 = std::make_unique<tessera::ui::Node>") !=
+                  std::string_view::npos,
+              "the node-creation statement follows its TSX directive directly");
+    }
+    check(text.find("auto node_1 = std::make_unique<tessera::ui::Node>") != std::string::npos,
+          "the sample creates the root node");
     // Each mapped region is closed by a directive naming the generated file again.
     check(text.find("#line ") != std::string::npos &&
               text.find("\"Sample.g.hpp\"") != std::string::npos,
@@ -127,7 +148,8 @@ void test_restore_is_self_consistent() {
         at = end + 1;
         ++physical;
     }
-    check(restore_directives == 3, "one restore per mapped binding region");
+    // Five nodes of the sample plus its three bindings: one restore per mapped region.
+    check(restore_directives == 8, "one restore per mapped node and binding region");
 }
 
 // Two mapped regions, so a file with more than one diagnostic is exercised (the lead's requirement:
@@ -151,11 +173,26 @@ void test_two_regions() {
           "the mapped statement follows its directive");
 }
 
-// A module whose bindings carry no location (a hand-built IR) must not invent one.
+// A module whose bindings and nodes carry no location (a hand-built IR) must not invent one.
+void clear_spans(ir::Node& node) {
+    node.source = ir::SourceSpan{};
+    for (ir::Node& child : node.children) {
+        clear_spans(child);
+    }
+    for (ir::Node* data : {node.fallback.get(), node.item_template.get()}) {
+        if (data != nullptr) {
+            clear_spans(*data);
+        }
+    }
+}
+
 void test_unmappable_span_emits_nothing() {
     ir::IrModule module = make_sample_module();
     for (ir::Binding& binding : module.bindings) {
         binding.source = ir::SourceSpan{};
+    }
+    for (ir::Component& component : module.components) {
+        clear_spans(component.root);
     }
     const auto result = codegen::generate(module, {}, std::nullopt, line_directive_options());
     check(result.has_value() && !result->empty(), "the module still generates");

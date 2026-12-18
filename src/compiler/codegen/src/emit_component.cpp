@@ -124,8 +124,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  const std::vector<DynamicMetadata>& dynamic_metadata,
                  const std::vector<ControlledInput>& controlled_inputs, const DynamicPlan& plan,
                  const FormPlan& forms, const std::vector<ComponentInstance>& instances,
-                 const std::vector<CustomElementSite>& custom_elements, GeneratedFile& file,
-                 std::string& error) {
+                 const std::vector<CustomElementSite>& custom_elements,
+                 LineMapMarkers* line_markers, GeneratedFile& file, std::string& error) {
     const bool has_interpolation = !dynamic_text.empty() || !dynamic_metadata.empty();
     const bool needs_format =
         has_interpolation || handlers_substitute(component) || component_mixed_concat(component);
@@ -279,6 +279,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     state.forms = &forms;
     state.capture_adapters = &adapters;
     state.slot_variable = takes_children ? "slot" : std::string();
+    state.markers = line_markers;
     std::string root_variable;
     if (!emit_node(writer, component.root, state, root_variable, error)) {
         return false;
@@ -455,12 +456,13 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     GeneratedFile source;
+    LineMapMarkers markers;
     if (!emit_source(component, module, owned, dynamic_text, dynamic_metadata, controlled_inputs,
-                     plan, forms, instances, custom_elements, source, error)) {
+                     plan, forms, instances, custom_elements,
+                     options.line_directives ? &markers : nullptr, source, error)) {
         return false;
     }
     GeneratedFile generated;
-    LineMapMarkers markers;
     if (!emit_generated_base(component, owned, header.text, source.text, generated, error,
                              options.line_directives ? &markers : nullptr)) {
         return false;

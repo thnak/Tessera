@@ -215,7 +215,9 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_primitives} ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_gen}/src/TagsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_gen}/src/DialogPage.tsx
-    COMMAND ${_gallery_codegen} --write --out ${_gallery_gen}
+    COMMAND ${_gallery_codegen} --write
+            --line-directives=$<IF:$<CONFIG:Debug>,on,off>
+            --out ${_gallery_gen}
             --namespace gallery --salt gallery --root ${_gallery_gen}/src
             ${_gallery_gen}/src/Button.tsx ${_gallery_gen}/src/Gallery.tsx
             ${_gallery_gen}/src/SafeArea.tsx ${_gallery_gen}/src/SafeAreaPage.tsx

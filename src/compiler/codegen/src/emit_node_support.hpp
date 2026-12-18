@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 
 // Small helpers of the node emitter (docs/design/compiler.md section 11): the deterministic node
@@ -18,6 +19,14 @@ namespace tessera::compiler::codegen::internal {
 // Metadata and event targets that still have no runtime API are recorded in a deterministic
 // comment.
 [[nodiscard]] std::string node_comment(const ir::Node& node);
+
+// `ui/App.tsx:12:3`, the source location named in codegen rejection messages.
+[[nodiscard]] std::string node_location(const ir::Node& node);
+
+// The canonical text of an inline style expression the builder can apply without an expression
+// evaluation (a literal or a folded all-text template), or nullopt when `apply_state()` computes
+// it; moved from the attributes unit to keep it under the source-size limit.
+[[nodiscard]] std::optional<std::string> static_inline_style_literal(const ir::Expr& expr);
 
 // The string literal of `expr`, or nullopt when it is not a string literal.
 [[nodiscard]] std::optional<std::string_view> literal_string(const ir::Expr* expr);

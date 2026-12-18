@@ -9,6 +9,7 @@
 #include "emit_aria_constants.hpp"
 #include "emit_canvas.hpp"
 #include "emit_image.hpp"
+#include "emit_line_map.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_node_support.hpp"
 #include "emit_static_names.hpp"
@@ -33,34 +34,6 @@ namespace {
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
-}
-
-std::string node_location(const ir::Node& node) {
-    return node.source.file + ":" + std::to_string(node.source.line) + ":" +
-           std::to_string(node.source.column);
-}
-
-// The canonical text of an inline style expression the builder can apply without an expression
-// evaluation: a string/int/double literal, or an all-text template folded the way
-// `static_text_value` folds text. Nullopt for a value only `apply_state()` can compute (an
-// animation, state read, conditional, ...).
-std::optional<std::string> static_inline_style_literal(const ir::Expr& expr) {
-    if (expr.kind == ir::ExprKind::Literal) {
-        if (const auto* text = std::get_if<std::string>(&expr.literal)) {
-            return *text;
-        }
-        if (const auto* integer = std::get_if<std::int64_t>(&expr.literal)) {
-            return std::to_string(*integer);
-        }
-        if (std::holds_alternative<double>(expr.literal)) {
-            return literal_text(expr.literal);
-        }
-        return std::nullopt;
-    }
-    if (const std::optional<std::string> folded = static_text_value(&expr); folded) {
-        return *folded;
-    }
-    return std::nullopt;
 }
 
 } // namespace
@@ -231,6 +204,10 @@ bool emit_node_creation(NodeEmitContext& context) {
         return false;
     }
     context.writer.line(node_comment(context.node));
+    // After the comment so `#line` names the `make_unique` line itself (issue #1843).
+    if (context.state.markers != nullptr && line_map_usable(context.node.source)) {
+        context.writer.line(marker_line(context.state.markers->add(context.node.source)));
+    }
     context.ordinal = context.state.next_var;
     context.text_site = find_text_site(context.state.text_sites, context.ordinal);
     context.dynamic =

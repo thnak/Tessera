@@ -3,6 +3,7 @@
 // Helpers of the node emitter, split out of emit_node.cpp (docs/design/compiler.md section 11).
 
 #include "emit_node_support.hpp"
+#include "interpolation.hpp"
 
 #include <charconv>
 #include <string>
@@ -24,6 +25,34 @@ std::string node_comment(const ir::Node& node) {
         out += "}";
     }
     return out;
+}
+
+std::string node_location(const ir::Node& node) {
+    return node.source.file + ":" + std::to_string(node.source.line) + ":" +
+           std::to_string(node.source.column);
+}
+
+// The canonical text of an inline style expression the builder can apply without an expression
+// evaluation: a string/int/double literal, or an all-text template folded the way
+// `static_text_value` folds text. Nullopt for a value only `apply_state()` can compute (an
+// animation, state read, conditional, ...).
+std::optional<std::string> static_inline_style_literal(const ir::Expr& expr) {
+    if (expr.kind == ir::ExprKind::Literal) {
+        if (const auto* text = std::get_if<std::string>(&expr.literal)) {
+            return *text;
+        }
+        if (const auto* integer = std::get_if<std::int64_t>(&expr.literal)) {
+            return std::to_string(*integer);
+        }
+        if (std::holds_alternative<double>(expr.literal)) {
+            return literal_text(expr.literal);
+        }
+        return std::nullopt;
+    }
+    if (const std::optional<std::string> folded = static_text_value(&expr); folded) {
+        return *folded;
+    }
+    return std::nullopt;
 }
 
 std::optional<std::string_view> literal_string(const ir::Expr* expr) {

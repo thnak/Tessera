@@ -123,7 +123,9 @@ file(GLOB GUIBENCH_UI_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.
 
 add_custom_command(
     OUTPUT ${GENERATED_OUTPUTS} ${ADD_ON_OUTPUTS}
-    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write --out ${GENERATED_DIR}
+    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+            --line-directives=$<IF:$<CONFIG:Debug>,on,off>
+            --out ${GENERATED_DIR}
             --dev-dir ${CMAKE_CURRENT_SOURCE_DIR}/src --namespace guibench --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}
     DEPENDS tessera_codegen_cli ${GUIBENCH_UI_INPUTS} ${GUIBENCH_DEV_FILES} ${TESSERA_PACKAGES_DIR}/tessera-ui ${ADD_ON_INPUTS}
     COMMENT "Generating the guibench components from ui/*.tsx"

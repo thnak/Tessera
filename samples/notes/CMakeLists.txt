@@ -102,7 +102,9 @@ file(GLOB NOTES_UI_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.tsx
 
 add_custom_command(
     OUTPUT ${GENERATED_OUTPUTS} ${ADD_ON_OUTPUTS}
-    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write --out ${GENERATED_DIR}
+    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+            --line-directives=$<IF:$<CONFIG:Debug>,on,off>
+            --out ${GENERATED_DIR}
             --dev-dir ${CMAKE_CURRENT_SOURCE_DIR}/src --namespace notes --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}
     DEPENDS tessera_codegen_cli ${NOTES_UI_INPUTS} ${NOTES_DEV_FILES} ${TESSERA_PACKAGES_DIR}/tessera-ui ${ADD_ON_INPUTS}
     COMMENT "Generating the notes components from ui/*.tsx"

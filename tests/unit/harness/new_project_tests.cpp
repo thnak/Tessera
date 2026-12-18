@@ -143,6 +143,8 @@ void check_runtime_library(const fs::path& project) {
           "CMakeLists.txt: the runtime is chosen before the framework is added");
     check(contains(text, "MultiThreaded$<$<CONFIG:Debug>:Debug>"),
           "CMakeLists.txt: the static runtime, the framework's own value");
+    check(contains(text, "--line-directives=$<IF:$<CONFIG:Debug>,on,off>"),
+          "CMakeLists.txt: #line mapping is on in Debug builds and off in Release (issue #1843)");
 }
 
 // The entry point hands the generated `Path` assets to the window and to the capture, and builds

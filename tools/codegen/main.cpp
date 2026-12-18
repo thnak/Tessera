@@ -71,9 +71,12 @@ constexpr std::string_view kUsage =
     "  --embed-blobs     also write the serialized stylesheet blobs (<module>_stylesheets.hpp)\n"
     "                    for design time and hot reload; production embeds the constexpr\n"
     "                    tables of <module>_style_tables.hpp only (ADR-120)\n"
-    "  --line-directives emit `#line <TSX line> \"<TSX file>\"` into the generated base, so a C++\n"
+    "  --line-directives[=on|off]\n"
+    "                    emit `#line <TSX line> \"<TSX file>\"` into the generated base, so a C++\n"
     "                    compiler error or debugger frame points at the TSX statement the code\n"
-    "                    came from (issue #78). Off by default; a dev-build switch, not release\n"
+    "                    came from (issue #78). Default `off`; the generated project passes `on`\n"
+    "                    for Debug builds and `off` for Release builds (`--no-line-directives` is\n"
+    "                    the explicit off spelling, issue #1843)\n"
     "  --dev-dir DIR     where the developer classes (<Component>.hpp/.cpp) of every component "
     "live,\n"
     "                    instead of --out: a missing one is scaffolded there once, and the\n"
@@ -159,8 +162,12 @@ int main(int argc, char** argv) {
             write_flag = true;
         } else if (arg == "--verbose") {
             options.verbose = true;
-        } else if (arg == "--line-directives") {
+        } else if (arg == "--line-directives" || arg == "--line-directives=on") {
             options.line_directives = true;
+        } else if (arg == "--no-line-directives" || arg == "--line-directives=off") {
+            options.line_directives = false;
+        } else if (arg.starts_with("--line-directives=")) {
+            return usage_error("`--line-directives=` takes `on` or `off`");
         } else if (arg == "--embed-blobs") {
             options.embed_blobs = true;
         } else if (arg == "--strict-catalog") {
