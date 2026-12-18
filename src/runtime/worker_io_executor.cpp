@@ -173,21 +173,21 @@ bool WorkerIoExecutor::post(IoTask task) {
     auto guard = std::make_shared<SlotGuard>(state, index);
     auto wrapper = [state, guard = std::move(guard), index, priority, work = std::move(task.work),
                     completion = std::move(task.completion)]() mutable {
-        detail::WorkerIoExecutorLaneCounters& lane = state->lanes[index];
-        lane.worker.started.fetch_add(1, std::memory_order_relaxed);
+        detail::WorkerIoExecutorLaneCounters& worker_lane = state->lanes[index];
+        worker_lane.worker.started.fetch_add(1, std::memory_order_relaxed);
         try {
             work();
-            lane.worker.completed.fetch_add(1, std::memory_order_relaxed);
+            worker_lane.worker.completed.fetch_add(1, std::memory_order_relaxed);
         } catch (...) {
-            lane.worker.failed.fetch_add(1, std::memory_order_relaxed);
+            worker_lane.worker.failed.fetch_add(1, std::memory_order_relaxed);
         }
         guard->release();
         if (completion) {
-            if (lane.shared.abandoned.load(std::memory_order_acquire)) {
-                lane.worker.completions_dropped.fetch_add(1, std::memory_order_relaxed);
+            if (worker_lane.shared.abandoned.load(std::memory_order_acquire)) {
+                worker_lane.worker.completions_dropped.fetch_add(1, std::memory_order_relaxed);
             } else if (state->completions == nullptr ||
                        !state->completions->post(priority, std::move(completion))) {
-                lane.worker.completions_dropped.fetch_add(1, std::memory_order_relaxed);
+                worker_lane.worker.completions_dropped.fetch_add(1, std::memory_order_relaxed);
             }
         }
     };

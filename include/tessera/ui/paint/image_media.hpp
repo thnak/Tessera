@@ -252,10 +252,10 @@ inline std::size_t resolve_image_sources_media(ImageSourceCandidate* candidates,
         return state * 1099511628211ull;
     };
     const auto bits = [](double value) {
-        std::uint64_t bits = 0;
-        static_assert(sizeof bits == sizeof value);
-        std::memcpy(&bits, &value, sizeof bits);
-        return bits;
+        std::uint64_t value_bits = 0;
+        static_assert(sizeof value_bits == sizeof value);
+        std::memcpy(&value_bits, &value, sizeof value_bits);
+        return value_bits;
     };
     std::uint64_t hash = 1469598103934665603ull;
     hash = roll(hash, bits(context.viewport_width));
