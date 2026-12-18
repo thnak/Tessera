@@ -127,6 +127,7 @@ void operator delete[](void* p, std::size_t) noexcept {
 
 namespace {
 
+#if defined(NDEBUG)
 using tessera::runtime::CompletionPriority;
 using tessera::runtime::CompletionQueue;
 using tessera::runtime::DataKey;
@@ -422,6 +423,8 @@ std::pair<double, double> measure_ticks(int frames, bool with_load) {
     }
     return {percentile(us, 0.50), percentile(us, 0.95)};
 }
+
+#endif
 
 } // namespace
 

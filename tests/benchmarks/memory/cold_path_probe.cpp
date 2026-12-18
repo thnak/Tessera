@@ -138,6 +138,7 @@ void operator delete[](void* p, std::size_t) noexcept {
 
 namespace {
 
+#if defined(NDEBUG)
 using tessera::rendering::rhi::Color;
 using tessera::rendering::rhi::Rect;
 using tessera::ui::Node;
@@ -305,6 +306,8 @@ RowRun run_frame(tessera::app::AppHost& host, CountingSink& sink) {
     (void)hf;
     return run;
 }
+
+#endif
 
 } // namespace
 
