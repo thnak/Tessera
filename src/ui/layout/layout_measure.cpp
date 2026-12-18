@@ -272,9 +272,10 @@ YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& view
     content.height_definite = height_mode == YGMeasureModeExactly;
     content.height = content.height_definite ? std::max(0.0f, height) : 0.0f;
     // An authored table height is the table box's: the captions come on top of it.
-    const float declared = height_mode == YGMeasureModeExactly
-                               ? -1.0f
-                               : table_declared_content_height(container.style, viewport);
+    const float declared =
+        height_mode == YGMeasureModeExactly
+            ? -1.0f
+            : table_declared_content_height(container.style, viewport, containing_width);
     if (declared >= 0.0f) {
         content.height_definite = true;
         content.height = declared;

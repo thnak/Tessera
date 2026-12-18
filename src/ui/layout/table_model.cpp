@@ -26,6 +26,23 @@ float px_value(const style::ComputedStyle& style, const char* name,
     return length && length->kind == Length::Kind::Points ? std::max(0.0f, length->value) : 0.0f;
 }
 
+// Padding percentages resolve against the containing block's width (CSS 2.1 8.4), for every side
+// including top and bottom; `containing_width` is negative when the caller cannot know it.
+float padding_px(const style::ComputedStyle& style, const char* name,
+                 const LayoutViewport& viewport, float containing_width) {
+    const std::optional<Length> length = typed_length(style, name, viewport);
+    if (!length) {
+        return 0.0f;
+    }
+    if (length->kind == Length::Kind::Points) {
+        return std::max(0.0f, length->value);
+    }
+    if (length->kind == Length::Kind::Percent && containing_width >= 0.0f) {
+        return std::max(0.0f, containing_width * length->value / 100.0f);
+    }
+    return 0.0f;
+}
+
 } // namespace
 
 float table_border_px(const style::ComputedStyle& style, int side, const LayoutViewport& viewport) {
@@ -48,7 +65,7 @@ bool is_table_container(const style::ComputedStyle& style) {
 }
 
 float table_declared_content_height(const style::ComputedStyle& style,
-                                    const LayoutViewport& viewport) {
+                                    const LayoutViewport& viewport, float containing_width) {
     if (!is_table_container(style)) {
         return -1.0f;
     }
@@ -59,9 +76,9 @@ float table_declared_content_height(const style::ComputedStyle& style,
     }
     float height = std::max(0.0f, length->value);
     if (is_property_keyword(style, style::PropertyId::BoxSizing, "border-box")) {
-        height -= px_value(style, "padding-top", element) +
-                  px_value(style, "padding-bottom", element) + table_border_px(style, 1, element) +
-                  table_border_px(style, 3, element);
+        height -= padding_px(style, "padding-top", element, containing_width) +
+                  padding_px(style, "padding-bottom", element, containing_width) +
+                  table_border_px(style, 1, element) + table_border_px(style, 3, element);
     }
     return std::max(0.0f, height);
 }
