@@ -148,6 +148,28 @@ void test_powersearch_sheet() {
             f.click(*clear);
             check(f.page().filters() == 0, "powersearch sheet: Clear all reports 0");
         }
+        // The typed filter editor mounts inline inside the sheet, not as another overlay.
+        ui::Node* field_button = f.by_role("button", "Filter by status", region);
+        check(field_button != nullptr, "powersearch sheet: the field quick button is inside");
+        if (field_button != nullptr) {
+            f.click(*field_button);
+            ui::Node* editor = f.by_role("group", "Touch filters filter editor", region);
+            check(editor != nullptr && f.open_in(OverlayLayer::Modal) == 1,
+                  "powersearch sheet: the editor opens inside the same sheet");
+            if (editor != nullptr) {
+                f.click(*f.by_role("button", "Value open", editor));
+                f.click(*f.by_role("button", "Apply", editor));
+                check(f.page().filters() == 1,
+                      "powersearch sheet: saving the typed filter reports 1: " +
+                          std::to_string(f.page().filters()));
+                check(subtree_has_text(f, region, "status is open"),
+                      "powersearch sheet: the typed token is listed");
+                check(subtree_has_text(f, trigger, "1 filters"),
+                      "powersearch sheet: the sheet stays open and the summary updates");
+                check(f.by_role("group", "Touch filters filter editor", region) == nullptr,
+                      "powersearch sheet: Apply closes the inline editor");
+            }
+        }
     }
     f.key(key::kEscape);
     check(f.open_in(OverlayLayer::Modal) == 0, "powersearch sheet: Escape closes it");

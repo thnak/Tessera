@@ -8734,6 +8734,7 @@ prop packages/tessera-ui/MoreMenu.tsx MoreMenu.label
 
 component packages/tessera-ui/MultiSelector.tsx MultiSelector
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.clearable
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.defaultValue
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.disabled
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.disabledOptions
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.label
@@ -8876,13 +8877,19 @@ prop packages/tessera-ui/Popover.tsx Popover.side
 prop packages/tessera-ui/Popover.tsx Popover.triggerLabel
 
 component packages/tessera-ui/PowerSearch.tsx PowerSearch
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.cancelLabel
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.clearLabel
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.defaultValue
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.disabled
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.endContent
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.fields
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.label
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onChange
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.operators
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.placeholder
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.saveLabel
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.sheet
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.values
 part packages/tessera-ui/PowerSearch.tsx PowerSearch::field-label
 
 component packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken
@@ -9556,6 +9563,7 @@ component packages/tessera-ui/TransferList.tsx TransferList
 prop packages/tessera-ui/TransferList.tsx TransferList.applyLabel
 prop packages/tessera-ui/TransferList.tsx TransferList.availableLabel
 prop packages/tessera-ui/TransferList.tsx TransferList.cancelLabel
+prop packages/tessera-ui/TransferList.tsx TransferList.defaultValue
 prop packages/tessera-ui/TransferList.tsx TransferList.disabled
 prop packages/tessera-ui/TransferList.tsx TransferList.footer
 prop packages/tessera-ui/TransferList.tsx TransferList.items
@@ -9570,14 +9578,20 @@ component packages/tessera-ui/TransferListRow.tsx TransferListRow
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.actionLabel
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.direction
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.disabled
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.first
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.hidden
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.label
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.last
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.onMove
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.onMoveDown
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.onMoveUp
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.reorderable
 
 component packages/tessera-ui/TransferListSelector.tsx TransferListSelector
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.applyLabel
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.availableLabel
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.cancelLabel
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.defaultValue
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.description
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.disabled
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.items

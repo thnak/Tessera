@@ -565,7 +565,7 @@ if (TESSERA_BUILD_TESTS)
     # own stylesheets are loaded (resources.cpp), so the placement and the CSS timer are the real ones.
     add_executable(gallery_wavec_runtime_tests wavec_runtime_tests.cpp wavec_overlay_tests.cpp
                    wavec_form_tests.cpp wavec_alert_tests.cpp wavec_selector_tests.cpp
-                   wavec_sheet_tests.cpp wavec_fixture.cpp)
+                   wavec_sheet_tests.cpp wavec_partial_tests.cpp wavec_fixture.cpp)
     target_link_libraries(gallery_wavec_runtime_tests PRIVATE gallery_pages gallery_resources)
     get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
     target_compile_definitions(gallery_wavec_runtime_tests PRIVATE ${_gallery_defs})

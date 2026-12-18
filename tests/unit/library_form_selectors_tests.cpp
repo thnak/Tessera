@@ -237,7 +237,7 @@ export function MultiPage() {
   return (
     <View>
       <MultiSelector label="Tags" options={["Bug", "Idea", "Docs"]} disabledOptions={[3]} clearable
-          onChange={(p: int) => setLast(p)} />
+          defaultValue={[1, 3, 99]} onChange={(p: int) => setLast(p)} />
       <MultiSelector label="Locked" options={["A"]} disabled />
       <MultiSelector label="Touch tags" options={["Bug", "Idea"]} sheet />
     </View>
@@ -311,7 +311,7 @@ export function TransferPage() {
   const [last, setLast] = useState<int>(0);
   return (
     <View>
-      <TransferList label="Roles" items={["Admin", "Editor", "Viewer"]} onChange={(p: int) => setLast(p)} />
+      <TransferList label="Roles" items={["Admin", "Editor", "Viewer"]} defaultValue={["Editor"]} onChange={(p: int) => setLast(p)} />
       <TransferList label="Columns" items={["Name", "Email"]} footer searchable={false} />
     </View>
   );
@@ -346,8 +346,8 @@ import { TransferListSelector } from "./TransferListSelector";
 export function TlsPage() {
   return (
     <View>
-      <TransferListSelector label="Members" description="Who can see this" items={["Ann", "Bao", "Chi"]} />
-      <TransferListSelector label="Touch members" items={["Ann", "Bao"]} sheet />
+      <TransferListSelector label="Members" description="Who can see this" items={["Ann", "Bao", "Chi"]} defaultValue={["Ann"]} />
+      <TransferListSelector label="Touch members" items={["Ann", "Bao"]} defaultValue={["Bao"]} sheet />
     </View>
   );
 }
@@ -371,8 +371,11 @@ import { PowerSearch } from "./PowerSearch";
 export function PowerPage() {
   return (
     <View>
-      <PowerSearch label="Filters" fields={["status", "owner"]} />
-      <PowerSearch label="Touch filters" fields={["status"]} sheet />
+      <PowerSearch label="Filters" fields={["status", "owner"]} operators={["is", "is not"]}
+          values={["open", "closed"]} saveLabel="Apply filter" cancelLabel="Cancel filter"
+          defaultValue={["archived"]} endContent={<Text>Saved</Text>} />
+      <PowerSearch label="Touch filters" fields={["status"]} operators={["is"]}
+          values={["open"]} defaultValue={["draft"]} endContent={<Text>Saved</Text>} sheet />
     </View>
   );
 }

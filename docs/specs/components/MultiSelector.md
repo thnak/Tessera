@@ -20,7 +20,7 @@ The multi-choice sibling of [Select](Select.md) and the tier-5 contract of
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `options`, `disabledOptions`, `placeholder`, `clearable`, `disabled`, `sheet`, `onChange` | section 3 |
+| Props | `label`, `options`, `defaultValue`, `disabledOptions`, `placeholder`, `clearable`, `disabled`, `sheet`, `onChange` | section 3 |
 | Behavior | Trigger summarises the chosen set; a listbox on the overlay host toggles rows and stays open; `sheet` mounts the same listbox in a modal bottom sheet | FR1 to FR7 |
 | Accessibility | `button` trigger, `listbox` popup of `option`s, polite live summary | AR1 to AR4 |
 | Theming | Parts `tms-*`; popup unreachable by `::part()` | section 6 |
@@ -41,6 +41,7 @@ the dual list for long lists ([TransferListSelector](TransferListSelector.md)).
 |---|---|---|---|---|
 | `label` | string | required | Name of the trigger and the listbox | n/a |
 | `options` | `string[]` | `[]` | The closed list; the value of a row is its 1-based position | n/a |
+| `defaultValue` | `int[]` | `[]` | 1-based positions that start in the chosen set, seeded once at build | out of range ignored |
 | `disabledOptions` | `int[]` | `[]` | 1-based positions that cannot be toggled | out of range ignored |
 | `placeholder` | string | `"Select"` | Shown while the set is empty | n/a |
 | `clearable` | bool | false | A trailing button empties the set | n/a |
@@ -60,6 +61,7 @@ the dual list for long lists ([TransferListSelector](TransferListSelector.md)).
 | FR6 | Escape, an outside press and a blur MUST close the popup and return focus to the trigger. | Host contract. |
 | FR7 | `clearable` MUST show the clear button only while the set is non-empty and enabled; it empties the set and reports 0. | Nothing to clear is not a control. |
 | FR8 | With `sheet`, opening MUST mount the listbox in a modal bottom sheet (`<Overlay layer="modal" side="bottom" align="center" focus="content">`) with a heading under a `region`; the anchored overlay-layer popup MUST NOT open; an outside press and Escape dismiss it and the rows toggle as in FR4. | Touch access to the same choice. |
+| FR9 | At build the chosen set MUST start with every position of `defaultValue` that lies in `options` (1-based); out-of-range positions MUST be ignored and the initial trigger summary MUST count them. | A seed starts an edit from a chosen set. |
 | AV1 | A theme may restyle the trigger, the box and the popup; it may not change the listbox pattern or the 24 px minimum target. | Interaction is portable. |
 | PR1 | A closed MultiSelector MUST own no popup node. | The host creates a layer on first use. |
 
@@ -105,14 +107,14 @@ Composes `MultiSelectorOption`, `Overlay`; hooks `useState`, `useRef`; needs the
 | FR3, AR1, AR2 | `library_form_selectors` (Overlay, anchor, listbox and option roles) | wrong IR |
 | FR8 | `library_form_selectors` (second modal-layer Overlay, bottom side, no anchor, region child) and `gallery_wavec_runtime` (sheet opens in the modal layer, toggles and dismisses) | sheet does not open |
 | FR4 | `library_form_selectors` (the set is a `Set<int>` list state that lowers and generates) | state does not generate |
+| FR9 | `library_form_selectors` (`defaultValue` lowers into the seeded set expression) and `gallery_wavec_runtime` (`test_multiselector_default`: one valid position seeded, 99 ignored, toggle adds up, Clear empties) | wrong seed |
 | Section 6 | `library_form_selectors` class coverage of `multiselector.css` | unstyled class |
 | FR1, FR2, FR5, FR6, FR7, AR3, AR4 | `gallery_wavec_runtime` (`test_multiselector`: summary text, toggle stays open, disabled row, clear, Escape/Enter focus return) | wrong state |
 
 ## 9. Current state
 
-Implemented, and run headless (`gallery_wavec_runtime`, `test_multiselector` in `samples/gallery/wavec_selector_tests.cpp`, plus the sheet case): placeholder and "<n> selected" summary, toggle on/off by pointer and keyboard with one `onChange` per toggle and the popup staying open, `aria-selected` plus the filled box, a disabled row that never toggles and is skipped by the arrows, Clear emptying the set and reporting 0, Escape/Enter focus return to the trigger, and the `sheet` modal bottom sheet (same listbox, heading, outside dismissal). A `Set` state can now be built at run time (`new Set(list)`, spread, `filter` and the other list-valued initials, jsx-subset-v1 section 8.3), so a caller can seed one from options or a selection. Gaps:
+Implemented, and run headless (`gallery_wavec_runtime`, `test_multiselector` in `samples/gallery/wavec_selector_tests.cpp`, `test_multiselector_default`, plus the sheet case): placeholder and "<n> selected" summary, toggle on/off by pointer and keyboard with one `onChange` per toggle and the popup staying open, `aria-selected` plus the filled box, a disabled row that never toggles and is skipped by the arrows, Clear emptying the set and reporting 0, Escape/Enter focus return to the trigger, the `defaultValue` seed (valid positions only), and the `sheet` modal bottom sheet (same listbox, heading, outside dismissal). A `Set` state can be built at run time from a list (`new Set(list)`, spread, `filter` and the other list-valued initials, jsx-subset-v1 section 8.3). Gaps:
 
-- **No `defaultValue` prop.** The component's set starts empty; a seed needs a component-side prop, which is not added yet.
 - **No controlled value.** The caller learns the toggled position through `onChange` (a string or list is not a callback payload, #1091).
 - **Search row is not built.** A search input inside the popup needs a way to move focus from the input to the roving listbox (ComboBox avoids it by keeping its input outside the overlay).
 - **No automatic sheet selection.** `sheet` is chosen by the caller; the variant does not probe the input form.
@@ -123,4 +125,4 @@ Implemented, and run headless (`gallery_wavec_runtime`, `test_multiselector` in 
 
 - DEC1: the popup stays open on a toggle; the single-choice close-on-choice rule is Select's.
 - DEC2: the summary is a count, not a join of labels, because V1 has no string join over a list.
-- Open: `aria-multiselectable` in the aria set; an overlay focus target; a `defaultValue` seed prop.
+- Open: `aria-multiselectable` in the aria set; an overlay focus target; a controlled value.

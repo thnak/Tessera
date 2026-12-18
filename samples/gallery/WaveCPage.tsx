@@ -20,6 +20,7 @@ import { Select } from "./Select";
 import { ComboBox } from "./ComboBox";
 import { MultiSelector } from "./MultiSelector";
 import { PowerSearch } from "./PowerSearch";
+import { TransferList } from "./TransferList";
 import { TransferListSelector } from "./TransferListSelector";
 import { ComplexSelector } from "./ComplexSelector";
 import { CommandPalette } from "./CommandPalette";
@@ -43,7 +44,12 @@ export function WaveCPage() {
   const [tags, setTags] = useState<int>(-1);
   const [sheetTags, setSheetTags] = useState<int>(-1);
   const [filters, setFilters] = useState<int>(0);
+  const [quickFilters, setQuickFilters] = useState<int>(-1);
   const [members, setMembers] = useState<int>(0);
+  const [seededMembers, setSeededMembers] = useState<int>(-1);
+  const [rolePos, setRolePos] = useState<int>(-1);
+  const [roleCount, setRoleCount] = useState<int>(-1);
+  const [roleCancel, setRoleCancel] = useState<int>(0);
   const [plan, setPlan] = useState<int>(0);
   const [paletteOpen, setPaletteOpen] = useState<bool>(false);
   const [command, setCommand] = useState<int>(0);
@@ -183,6 +189,8 @@ export function WaveCPage() {
       <PowerSearch
         label="Touch filters"
         fields={["status", "owner"]}
+        operators={["is", "is not"]}
+        values={["open", "closed"]}
         sheet
         onChange={(c: int) => setFilters(c)}
       />
@@ -286,6 +294,41 @@ export function WaveCPage() {
       <Text>{alertLog}</Text>
       <Text>{dialogLog}</Text>
       <Text>{dismissLog}</Text>
+      <PowerSearch
+        label="Inline filters"
+        fields={["status", "owner"]}
+        operators={["is", "is not"]}
+        values={["open", "closed"]}
+        defaultValue={["archived"]}
+        endContent={<Text>Saved</Text>}
+        onChange={(c: int) => setQuickFilters(c)}
+      />
+      <Text>{quickFilters}</Text>
+      <TransferList
+        label="Team roles"
+        items={["Admin", "Editor", "Viewer"]}
+        defaultValue={["Viewer", "Admin"]}
+        footer
+        onChange={(p: int) => setRolePos(p)}
+        onApply={(n: int) => setRoleCount(n)}
+        onCancel={() => setRoleCancel(1)}
+      />
+      <Text>{rolePos}</Text>
+      <Text>{roleCount}</Text>
+      <Text>{roleCancel}</Text>
+      <TransferListSelector
+        label="Seeded members"
+        items={["Ann", "Bao", "Chi"]}
+        defaultValue={["Bao", "Ann"]}
+        onApply={(n: int) => setSeededMembers(n)}
+      />
+      <Text>{seededMembers}</Text>
+      <MultiSelector
+        label="Seeded tags"
+        options={["Bug", "Idea"]}
+        defaultValue={[1, 99]}
+        clearable
+      />
     </View>
   );
 }

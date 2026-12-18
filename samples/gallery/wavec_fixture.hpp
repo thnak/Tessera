@@ -159,5 +159,9 @@ void test_commandpalette();
 void test_multiselector_sheet();
 void test_powersearch_sheet();
 void test_transferlistselector_sheet();
+void test_multiselector_default();
+void test_transferlist_reorder();
+void test_transferlist_selector_default();
+void test_powersearch_editor();
 
 } // namespace wavec

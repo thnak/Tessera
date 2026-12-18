@@ -14,17 +14,19 @@
 //
 // The chosen set is a `Set<int>` of 1-based positions, immutable React-style (ADR-111 item 4):
 // `setSel(new Set([...sel, p]))` to add, `setSel(new Set(sel.filter(...)))` to remove. The state can
-// be built at run time from a list (`new Set(defaultSelection)`), not only from a literal. A string
-// is not a callback payload in V1 (#1091), so `onChange(position)` reports the toggled 1-based
-// position and the caller keeps its own copy. There is no seed from a prop: the set starts empty.
-// `disabledOptions` lists 1-based positions that cannot be toggled; `clearable` shows a trailing
-// button that empties the set and reports `onChange(0)`.
+// be built at run time from a list (`new Set(defaultSelection)`), not only from a literal.
+// `defaultValue` seeds it once with the listed positions that fall inside `options`; the rest are
+// ignored. A string is not a callback payload in V1 (#1091), so `onChange(position)` reports the
+// toggled 1-based position and the caller keeps its own copy. `disabledOptions` lists 1-based
+// positions that cannot be toggled; `clearable` shows a trailing button that empties the set and
+// reports `onChange(0)`.
 //
 // The trigger shows `placeholder` while the set is empty and "<n> selected" otherwise, as a polite
 // live region so a change is announced without moving focus. Parts: `tms`, `tms-field`,
 // `tms-trigger`, `tms-value`, `tms-placeholder`, `tms-chevron`, `tms-clear`, `tms-popup`,
 // `tms-sheet`, `tms-sheet-heading`, `tms-sheet-list` from `multiselector.css`; rows are
-// `MultiSelectorOption`'s. Not built (spec section 9): the in-popup search row.
+// `MultiSelectorOption`'s. Not built (spec section 9): the in-popup search row, a controlled value
+// and automatic sheet selection (`sheet` is chosen by the caller).
 
 import { KeyEvent, length, useRef, useState } from "tessera";
 import { MultiSelectorOption } from "./MultiSelectorOption";
@@ -32,6 +34,7 @@ import { MultiSelectorOption } from "./MultiSelectorOption";
 export type MultiSelectorProps = {
   label: string;
   options?: string[];
+  defaultValue?: int[];
   disabledOptions?: int[];
   placeholder?: string;
   clearable?: boolean;
@@ -43,6 +46,7 @@ export type MultiSelectorProps = {
 export function MultiSelector({
   label,
   options = [],
+  defaultValue = [],
   disabledOptions = [],
   placeholder = "Select",
   clearable = false,
@@ -51,7 +55,7 @@ export function MultiSelector({
   onChange,
 }: MultiSelectorProps) {
   const [open, setOpen] = useState<bool>(false);
-  const [sel, setSel] = useState<Set < int>>(new Set());
+  const [sel, setSel] = useState<Set < int>>(new Set(defaultValue.filter((p) => p >= 1 && p <= length(options))));
   const triggerRef = useRef<View>(null);
   return (
     <View className={`tms ${open ? "tms-open" : "tms-closed"} ${disabled ? "tms-disabled" : "tms-enabled"}`}>

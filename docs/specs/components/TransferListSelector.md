@@ -7,7 +7,7 @@ family: Form Controls
 tier: 5
 status: implemented-pending-verification
 implementation: complete, packages/tessera-ui/TransferListSelector.tsx, transferlistselector.css (body: transferlist.css)
-verified_by: [library_form_selectors (lowering, validation, codegen, class coverage)]
+verified_by: [library_form_selectors (lowering, validation, codegen, class coverage); gallery_wavec_runtime (headless runtime)]
 ---
 ```
 
@@ -19,8 +19,8 @@ A field whose value is picked in a [TransferList](TransferList.md) inside a popu
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `items`, `description`, `placeholder`, list and button labels, `disabled`, `sheet`, `onChange`, `onApply` | section 3 |
-| Behavior | A trigger shows the applied count; its popup holds a TransferList with Apply and Cancel | FR1 to FR6 |
+| Props | `label`, `items`, `defaultValue`, `description`, `placeholder`, list and button labels, `disabled`, `sheet`, `onChange`, `onApply` | section 3 |
+| Behavior | A trigger shows the applied count; its popup holds a TransferList with Apply and Cancel | FR1 to FR7 |
 | Accessibility | `button` trigger with `aria-haspopup="dialog"`; the TransferList's roles inside | AR1, AR2 |
 
 ## 2. Intent and ownership
@@ -36,6 +36,7 @@ For choosing many of a list too long for a checkbox popup ([MultiSelector](Multi
 |---|---|---|---|---|
 | `label` | string | required | Field label, trigger name and TransferList name | n/a |
 | `items` | `string[]` | `[]` | The closed list; texts unique | see TransferList |
+| `defaultValue` | `string[]` | `[]` | Item texts applied initially, in order; forwarded to TransferList and counted once at build | see TransferList |
 | `description` | string | `""` | Help text under the label; empty draws nothing | n/a |
 | `placeholder` | string | `"Select"` | Shown while nothing is applied | n/a |
 | `availableLabel`, `selectedLabel`, `applyLabel`, `cancelLabel` | string | as TransferList | Forwarded | n/a |
@@ -48,7 +49,7 @@ For choosing many of a list too long for a checkbox popup ([MultiSelector](Multi
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | The trigger MUST show `placeholder` while the applied count is 0 and "<n> selected" otherwise. | The applied set is the visible state. |
+| FR1 | The trigger MUST show `placeholder` while the applied count is 0 and "<n> selected" otherwise; `defaultValue` seeds the initial applied count and rows. | The applied set is the visible state. |
 | FR2 | A click, ArrowDown or ArrowUp on the trigger MUST open the popup; a click while open MUST close it. | Disclosure pattern. |
 | FR3 | Apply MUST update the count, report it and close; Cancel MUST restore the applied set and close. | Commit or discard. |
 | FR4 | Escape, an outside press and a blur MUST close the popup; the draft MUST be kept for the next open. | Dismissal is not a decision. |
@@ -74,7 +75,7 @@ States: open `ttls-open`, disabled `ttls-disabled`. ORD1: `disabled` beats open.
 | `ttls-trigger`, `ttls-chevron` | target | Trigger box and indicator. |
 | `ttls-popup` | none (reason: reachability-gap) | Mounted in the overlay layer. |
 | `ttls-sheet`, `ttls-sheet-heading`, `ttls-sheet-body` | reachable | Modal bottom sheet, heading and body (mounted in the modal layer). |
-| Transfer list | delegatesTo TransferList | Body, footer and rows. |
+| Transfer list | delegatesTo TransferList | Body, footer, reorder controls and rows. |
 
 ## 7. Relationships
 
@@ -84,16 +85,22 @@ Composes `TransferList`, `Overlay`; hooks `useState`, `useRef`; needs the built-
 
 | Rule | Test | Failure signal |
 |---|---|---|
-| FR2, AR1 | `library_form_selectors` (Overlay, anchor, dismissal binding) | wrong IR |
+| FR1, FR2, AR1 | `library_form_selectors` (Overlay, anchor, dismissal binding) and `gallery_wavec_runtime` (`test_transferlist_selector_default`: seed count, popup order, Apply) | wrong IR or count |
 | FR7 | `library_form_selectors` (modal-layer Overlay, bottom side, no anchor, region child, `sheet` bool prop) and `gallery_wavec_runtime` (sheet opens the TransferList, Apply closes and reports) | sheet does not open |
 | Section 6 | `library_form_selectors` class coverage of `transferlistselector.css` | unstyled class |
-| FR1, FR3 to FR6, AR2 | Evidence gap: headless test not written | wrong state |
+| FR3 to FR6, AR2 | `gallery_wavec_runtime` (`test_transferlist_selector_default` and `test_transferlistselector_sheet`) | wrong commit or close |
 
 ## 9. Current state
 
-Implemented, not yet run headless as a standalone page; the popup and `sheet` variants are covered through the gallery. Gaps: those of [TransferList](TransferList.md) (no seed prop, no reorder); the applied set is not readable by the caller (only its count, #1091); the pointer popup is non-modal, so a dialog-style focus trap is not applied there (the host's Escape and outside dismissal are; the `sheet` variant is modal); FR6 relies on a component inside an `<Overlay>` keeping its state, which the integration run must confirm.
+Implemented, and the popup and `sheet` variants are covered headless through the gallery
+(`test_transferlist_selector_default`, `test_transferlistselector_sheet`). Gaps: the applied list is
+not readable by the caller (only its count, #1091); the pointer popup is non-modal, so a dialog-style
+focus trap is not applied there (the host's Escape and outside dismissal are; the `sheet` variant is
+modal); FR6 relies on a component inside an `<Overlay>` keeping its state, which the headless reopen
+check covers for the sheet.
 
 ## 10. Decisions and open questions
 
 - DEC1: Apply and Cancel live in the TransferList (`footer`) so the draft and the applied set stay in one component.
-- Open: an automatic sheet choice from the window input form (the caller passes `sheet` today); a `defaultValue` seed.
+- DEC2: `defaultValue` is forwarded unchanged to both TransferList instances and counted at build;
+  the caller picks `sheet`, and automatic sheet selection is not built.

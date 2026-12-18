@@ -2,25 +2,29 @@
 
 // `TransferList`, the dual-list picker (docs/specs/components/TransferList.md, ADR-064 tier 5): an
 // "Available" column and a "Selected" column over one closed list; activating a row moves it across,
-// the bulk buttons move every row, and an optional search narrows both columns. It is the pattern for
-// "choose many of a long list and see what you chose" (roles for a user, columns for a table).
+// the bulk buttons move every row, an optional search narrows both columns, and the selected rows can
+// be reordered. It is the pattern for "choose many of a long list and see what you chose" (roles for
+// a user, columns for a table).
 //
-// The chosen set is a `Set<string>` of the item texts, immutable React-style (ADR-111 item 4), so an
-// item text MUST be unique within `items`; a duplicate moves with its twin. A string is not a callback
-// payload in V1 (#1091), so `onChange(position)` reports the 1-based position of the row that moved
-// (0 for a bulk move) and the caller keeps its own copy. There is no seed prop: the set state starts
-// empty, though a `Set` initial can now be built at run time (`new Set(items)`, jsx-subset-v1 section
-// 8.3), so both columns start with everything available. Both columns draw every item and hide the
-// ones that belong to the other (`ttl-row-hidden`), so a move changes a class, never the loop; the
-// selected column therefore keeps the order of `items` (reordering needs a second state and a column
-// that iterates it, spec section 9).
+// The chosen list is a `string[]` of item texts in chosen order, immutable React-style (ADR-111
+// item 4), so an item text MUST be unique within `items`. A string is not a callback payload in V1
+// (#1091), so `onChange(position)` reports the 1-based position of the row in the column it moved
+// from (its new position for a reorder; 0 for a bulk move) and the caller keeps its own copy.
+// `defaultValue` seeds the chosen and applied lists. The Available column draws every item and hides
+// the chosen ones (`ttl-row-hidden`); the Selected column iterates the chosen list, so a move changes
+// a class in Available and adds or removes a row in Selected, and the row's key is its text.
+//
+// Reordering: the selected row carries Move up and Move down buttons that swap it with its neighbour
+// in the chosen list (`slice` and spread, JSX subset section 8.3) and report its new position. Search
+// hides the reorder controls because the visible neighbours need not be adjacent in the chosen list.
 //
 // `footer` adds Apply and Cancel: moves edit a draft, Apply commits it (`onApply(count)`), Cancel
-// restores the last applied set (`onCancel()`). Without it every move is final. A polite live region
-// announces "<n> of <m> selected" after each move. Accessibility: a `group` named by `label`; each
-// column is a roving `listbox` (one tab stop, arrows, typeahead) of `option` rows. Parts: `ttl`,
-// `ttl-search`, `ttl-columns`, `ttl-col`, `ttl-col-head`, `ttl-list`, `ttl-actions`, `ttl-status`,
-// `ttl-footer` from `transferlist.css`; rows are `TransferListRow`'s.
+// restores the last applied set and order (`onCancel()`). Without it every move is final. A polite
+// live region announces "<n> of <m> selected" after each move. Accessibility: a `group` named by
+// `label`; each column is a roving `listbox` (one tab stop, arrows, typeahead) of `option` rows.
+// Parts: `ttl`, `ttl-search`, `ttl-columns`, `ttl-col`, `ttl-col-head`, `ttl-list`, `ttl-row-reorder`,
+// `ttl-row-move`, `ttl-actions`, `ttl-status`, `ttl-footer` from `transferlist.css`; rows are
+// `TransferListRow`'s.
 
 import { length, TextChangeEvent, useState } from "tessera";
 import { Button } from "./Button";
@@ -29,6 +33,7 @@ import { TransferListRow } from "./TransferListRow";
 export type TransferListProps = {
   label: string;
   items?: string[];
+  defaultValue?: string[];
   availableLabel?: string;
   selectedLabel?: string;
   searchable?: boolean;
@@ -44,6 +49,7 @@ export type TransferListProps = {
 export function TransferList({
   label,
   items = [],
+  defaultValue = [],
   availableLabel = "Available",
   selectedLabel = "Selected",
   searchable = true,
@@ -55,8 +61,8 @@ export function TransferList({
   onApply,
   onCancel,
 }: TransferListProps) {
-  const [chosen, setChosen] = useState<Set < string>>(new Set());
-  const [applied, setApplied] = useState<Set < string>>(new Set());
+  const [chosen, setChosen] = useState<string[]>(new Set(defaultValue));
+  const [applied, setApplied] = useState<string[]>(new Set(defaultValue));
   const [query, setQuery] = useState<string>("");
   return (
     <View
@@ -87,14 +93,14 @@ export function TransferList({
           >
             {items.map((item, i) => (
               <TransferListRow
-                key={i}
+                key={item}
                 label={item}
                 direction="add"
                 actionLabel="+"
                 disabled={disabled}
-                hidden={chosen.has(item) || !item.toLowerCase().includes(query.toLowerCase())}
+                hidden={chosen.includes(item) || !item.toLowerCase().includes(query.toLowerCase())}
                 onMove={() => {
-                  setChosen(new Set([...chosen, item]));
+                  setChosen([...chosen, item]);
                   onChange(i + 1);
                 }}
               />
@@ -142,16 +148,37 @@ export function TransferList({
             typeahead
             className="ttl-list"
           >
-            {items.map((item, i) => (
+            {chosen.map((item, i) => (
               <TransferListRow
-                key={i}
+                key={item}
                 label={item}
                 direction="remove"
                 actionLabel="-"
                 disabled={disabled}
-                hidden={!chosen.has(item) || !item.toLowerCase().includes(query.toLowerCase())}
+                hidden={!item.toLowerCase().includes(query.toLowerCase())}
+                reorderable={query === ""}
+                first={i === 0}
+                last={i + 1 === chosen.length}
+                onMoveUp={() => {
+                  setChosen([
+                    ...chosen.slice(0, i - 1),
+                    item,
+                    chosen[i - 1],
+                    ...chosen.slice(i + 1),
+                  ]);
+                  onChange(i);
+                }}
+                onMoveDown={() => {
+                  setChosen([
+                    ...chosen.slice(0, i),
+                    chosen[i + 1],
+                    item,
+                    ...chosen.slice(i + 2),
+                  ]);
+                  onChange(i + 2);
+                }}
                 onMove={() => {
-                  setChosen(new Set(chosen.filter((v) => v !== item)));
+                  setChosen(chosen.filter((v) => v !== item));
                   onChange(i + 1);
                 }}
               />

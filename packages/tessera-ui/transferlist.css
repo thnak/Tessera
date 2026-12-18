@@ -131,11 +131,56 @@ TransferListRow {
 }
 
 .ttl-row-label {
+  flex-grow: 1;
   white-space: nowrap;
 }
 
 .ttl-row-action {
   color: var(--on-surface-muted);
+}
+
+.ttl-row-reorder {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ttl-row-move {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-raised);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.ttl-row-move:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttl-row-move:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ttl-row-move-on {
+  cursor: pointer;
+}
+
+.ttl-row-move-off {
+  opacity: var(--opacity-disabled);
+  cursor: default;
 }
 
 .ttl-row.ttl-row-hidden {

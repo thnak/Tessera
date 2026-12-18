@@ -23,12 +23,13 @@
 // `ttls-sheet-heading`, `ttls-sheet-body` from `transferlistselector.css`; the popup body uses
 // `transferlist.css`, which must be registered too.
 
-import { KeyEvent, useRef, useState } from "tessera";
+import { KeyEvent, length, useRef, useState } from "tessera";
 import { TransferList } from "./TransferList";
 
 export type TransferListSelectorProps = {
   label: string;
   items?: string[];
+  defaultValue?: string[];
   description?: string;
   placeholder?: string;
   availableLabel?: string;
@@ -44,6 +45,7 @@ export type TransferListSelectorProps = {
 export function TransferListSelector({
   label,
   items = [],
+  defaultValue = [],
   description = "",
   placeholder = "Select",
   availableLabel = "Available",
@@ -56,7 +58,7 @@ export function TransferListSelector({
   onApply,
 }: TransferListSelectorProps) {
   const [open, setOpen] = useState<bool>(false);
-  const [count, setCount] = useState<int>(0);
+  const [count, setCount] = useState<int>(length(new Set(defaultValue)));
   const triggerRef = useRef<View>(null);
   return (
     <View className={`ttls ${open ? "ttls-open" : "ttls-closed"} ${disabled ? "ttls-disabled" : "ttls-enabled"}`}>
@@ -96,6 +98,7 @@ export function TransferListSelector({
           <TransferList
             label={label}
             items={items}
+            defaultValue={defaultValue}
             availableLabel={availableLabel}
             selectedLabel={selectedLabel}
             applyLabel={applyLabel}
@@ -129,6 +132,7 @@ export function TransferListSelector({
             <TransferList
               label={label}
               items={items}
+              defaultValue={defaultValue}
               availableLabel={availableLabel}
               selectedLabel={selectedLabel}
               applyLabel={applyLabel}
