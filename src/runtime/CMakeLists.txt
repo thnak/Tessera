@@ -20,6 +20,7 @@ add_library(tessera_runtime STATIC
     diagnostics.cpp
     fixed_step.cpp
     frame_pacer.cpp
+    frame_scheduler.cpp
     # When to give freed heap pages back to the OS (a policy with a backoff, not a reflex).
     heap_trim.cpp
     io_executor.cpp
@@ -58,6 +59,11 @@ if (TESSERA_BUILD_TESTS)
     # The timer wake source (AF2, issue #174; ADR-050 section 5 item 2). Layer 0 only: the ordering
     # of equal deadlines and the "a far timer parks with zero presents" proof, driven by
     # `ManualClock` with no wall clock, sleep or thread.
+    add_executable(frame_scheduler_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/frame_scheduler_tests.cpp)
+    target_link_libraries(frame_scheduler_tests PRIVATE tessera_runtime)
+    add_test(NAME frame_scheduler COMMAND frame_scheduler_tests)
+
     add_executable(runtime_timer_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/runtime_timer_main.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/runtime_timer_tests.cpp

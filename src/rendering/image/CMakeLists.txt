@@ -2,6 +2,7 @@
 
 add_library(tessera_image STATIC
     image_decode_cache.cpp
+    image_animation.cpp
     image_decoder_registry.cpp
     icc_profile.cpp
     image_metadata.cpp
@@ -109,6 +110,13 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(image_metadata_icc_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(image_metadata_icc_tests PRIVATE tessera_image)
     add_test(NAME image_metadata_icc COMMAND image_metadata_icc_tests)
+
+    add_executable(image_animation_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/image_animation_tests.cpp)
+    target_link_libraries(image_animation_tests PRIVATE tessera_image)
+    target_compile_definitions(image_animation_tests PRIVATE
+        TESSERA_IMAGE_FIXTURE_DIR="${TESSERA_IMAGE_FIXTURE_DIR}")
+    add_test(NAME image_animation COMMAND image_animation_tests)
 
     add_executable(image_decoder_registry_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/image_decoder_registry_tests.cpp)
