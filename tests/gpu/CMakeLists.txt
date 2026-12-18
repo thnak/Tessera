@@ -2027,7 +2027,19 @@ tessera_add_test_executable(frame_graph_compile_tests TEST frame_graph_compile
     SOURCES frame_graph/frame_graph_compile_tests.cpp
     LIBS tessera_frame_graph tessera_rhi_null)
 
+# Frame graph ordering and cache (ADR-146, issue #1854): RAW/WAR/WAW/explicit edges, cycle
+# detection, queue resolution and the CompileKey plan cache. Split from frame_graph_compile_tests.
+tessera_add_test_executable(frame_graph_order_tests TEST frame_graph_order
+    SOURCES frame_graph/frame_graph_order_tests.cpp
+    LIBS tessera_frame_graph tessera_rhi_null)
+
 # Frame graph execution: ordered pass recording on the null backend and the culled-pass skip.
 tessera_add_test_executable(frame_graph_record_tests TEST frame_graph_record
     SOURCES frame_graph/frame_graph_record_tests.cpp
+    LIBS tessera_frame_graph tessera_rhi_null)
+
+# Frame graph resource planning (ADR-146, issue #1854): transition/barrier derivation, transient
+# lifetimes, pooled slots and memory-aliasing groups on the null RHI types.
+tessera_add_test_executable(frame_graph_resources_tests TEST frame_graph_resources
+    SOURCES frame_graph/frame_graph_resources_tests.cpp
     LIBS tessera_frame_graph tessera_rhi_null)

@@ -13,12 +13,21 @@ bool fits(std::size_t required, std::size_t capacity) {
     return required <= capacity;
 }
 
+bool same_bucket(const ResourceDesc& a, const ResourceDesc& b) {
+    return a.kind == b.kind && a.extent.width == b.extent.width &&
+           a.extent.height == b.extent.height && a.format == b.format &&
+           a.sample_count == b.sample_count && a.byte_size == b.byte_size;
+}
+
 } // namespace
 
 CompiledFrameGraph::CompiledFrameGraph(FrameGraphLimits limits) {
     passes_.reserve(limits.max_passes);
     reads_.reserve(limits.max_accesses);
     writes_.reserve(limits.max_accesses);
+    transitions_.reserve(limits.max_transitions);
+    terminal_transitions_.reserve(limits.max_resources);
+    transients_.reserve(limits.max_resources);
     culled_.reserve(limits.max_passes);
     live_.reserve(limits.max_passes);
     last_writer_.reserve(limits.max_resources);
@@ -31,6 +40,10 @@ CompiledFrameGraph::CompiledFrameGraph(FrameGraphLimits limits) {
     edge_next_.reserve(limits.max_edges);
     order_.reserve(limits.max_passes);
     stack_.reserve(limits.max_passes);
+    state_.reserve(limits.max_resources);
+    first_use_.reserve(limits.max_resources);
+    last_use_.reserve(limits.max_resources);
+    intervals_.reserve(limits.max_resources);
 }
 
 std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGraph& graph,
@@ -40,6 +53,9 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
     passes_.clear();
     reads_.clear();
     writes_.clear();
+    transitions_.clear();
+    terminal_transitions_.clear();
+    transients_.clear();
     culled_.clear();
     edge_count_ = 0;
     resource_count_ = static_cast<std::uint32_t>(graph.resource_count());
@@ -53,7 +69,12 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
         !fits(resource_count, read_head_.capacity()) ||
         !fits(graph.reads_.size(), reads_.capacity()) ||
         !fits(graph.reads_.size(), producer_.capacity()) ||
-        !fits(graph.writes_.size(), writes_.capacity())) {
+        !fits(graph.writes_.size(), writes_.capacity()) ||
+        !fits(resource_count, terminal_transitions_.capacity()) ||
+        !fits(resource_count, transients_.capacity()) || !fits(resource_count, state_.capacity()) ||
+        !fits(resource_count, first_use_.capacity()) ||
+        !fits(resource_count, last_use_.capacity()) ||
+        !fits(resource_count, intervals_.capacity())) {
         return std::unexpected(FrameGraphError{FrameGraphErrorCode::CapacityExceeded});
     }
 
@@ -152,7 +173,8 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
             const int previous = last_writer_[resource.index];
             if (previous >= 0 && previous != current && !add_edge(previous, current)) {
                 return std::unexpected(FrameGraphError{FrameGraphErrorCode::CapacityExceeded,
-                                                       PassId{static_cast<std::uint32_t>(p)}});
+                                                       PassId{static_cast<std::uint32_t>(p)},
+                                                       resource});
             }
             for (int reader = read_head_[resource.index]; reader >= 0;
                  reader = read_next_[static_cast<std::size_t>(reader)]) {
@@ -171,7 +193,8 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
             const int previous = last_writer_[resource.index];
             if (previous >= 0 && previous != current && !add_edge(previous, current)) {
                 return std::unexpected(FrameGraphError{FrameGraphErrorCode::CapacityExceeded,
-                                                       PassId{static_cast<std::uint32_t>(p)}});
+                                                       PassId{static_cast<std::uint32_t>(p)},
+                                                       resource});
             }
             read_next_[p] = read_head_[resource.index];
             read_head_[resource.index] = current;
@@ -222,8 +245,26 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
         }
     }
 
-    // Emit the plan in compile order. All capacities were checked above, so push_back/insert stay
-    // within the reserved storage.
+    // Initialize the state timeline and transient lifetimes for the emit pass.
+    state_.resize(resource_count);
+    first_use_.resize(resource_count);
+    last_use_.resize(resource_count);
+    for (std::size_t r = 0; r < resource_count; ++r) {
+        state_[r] = graph.resources_[r].initial_state;
+        first_use_[r] = kInvalidFrameGraphIndex;
+        last_use_[r] = kInvalidFrameGraphIndex;
+    }
+    auto add_transition = [&](ResourceTransition transition,
+                              PassId pass) -> std::expected<void, FrameGraphError> {
+        if (transitions_.size() >= transitions_.capacity()) {
+            return std::unexpected(
+                FrameGraphError{FrameGraphErrorCode::CapacityExceeded, pass, transition.resource});
+        }
+        transitions_.push_back(transition);
+        return {};
+    };
+
+    // Emit the plan in compile order, deriving state transitions and transient lifetimes.
     for (std::size_t o = 0; o < live_count; ++o) {
         const std::size_t p = static_cast<std::size_t>(order_[o]);
         const FrameGraph::PassRecord& record = graph.passes_[p];
@@ -255,7 +296,133 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
             writes_.insert(writes_.end(), graph.writes_.begin() + record.write_offset,
                            graph.writes_.begin() + record.write_offset + record.write_count);
         }
+
+        compiled.transition_offset = static_cast<std::uint32_t>(transitions_.size());
+        auto process_access =
+            [&](const ResourceAccess& access) -> std::expected<void, FrameGraphError> {
+            const ResourceId resource = access.resource;
+            if (state_[resource.index] != access.state) {
+                const auto added = add_transition({resource, state_[resource.index], access.state},
+                                                  compiled.source);
+                if (!added) {
+                    return added;
+                }
+                state_[resource.index] = access.state;
+            }
+            if (first_use_[resource.index] == kInvalidFrameGraphIndex) {
+                first_use_[resource.index] = static_cast<std::uint32_t>(o);
+            }
+            last_use_[resource.index] = static_cast<std::uint32_t>(o);
+            return {};
+        };
+        for (std::size_t i = 0; i < record.read_count; ++i) {
+            const auto processed =
+                process_access(graph.reads_[record.read_offset + static_cast<std::uint32_t>(i)]);
+            if (!processed) {
+                return processed;
+            }
+        }
+        for (std::size_t i = 0; i < record.write_count; ++i) {
+            const auto processed =
+                process_access(graph.writes_[record.write_offset + static_cast<std::uint32_t>(i)]);
+            if (!processed) {
+                return processed;
+            }
+        }
+        const auto begin = transitions_.begin() + compiled.transition_offset;
+        std::sort(begin, transitions_.end(),
+                  [](const ResourceTransition& a, const ResourceTransition& b) {
+                      return a.resource.index < b.resource.index;
+                  });
+        compiled.transition_count =
+            static_cast<std::uint32_t>(transitions_.size() - compiled.transition_offset);
         passes_.push_back(compiled);
+    }
+
+    // Terminal transitions to every used resource's declared final state, in resource order.
+    for (std::size_t r = 0; r < resource_count; ++r) {
+        const ResourceDesc& resource = graph.resources_[r];
+        if (first_use_[r] == kInvalidFrameGraphIndex ||
+            resource.final_state == ResourceState::Undefined || state_[r] == resource.final_state) {
+            continue;
+        }
+        if (terminal_transitions_.size() >= terminal_transitions_.capacity()) {
+            return std::unexpected(FrameGraphError{FrameGraphErrorCode::CapacityExceeded, PassId{},
+                                                   ResourceId{static_cast<std::uint32_t>(r)}});
+        }
+        terminal_transitions_.push_back(ResourceTransition{
+            ResourceId{static_cast<std::uint32_t>(r)}, state_[r], resource.final_state});
+        state_[r] = resource.final_state;
+    }
+
+    // Transient lifetimes: sorted by first pass then resource id, then assigned a pooled bucket
+    // slot and (with the aliasing capability) a memory-aliasing group from disjoint intervals.
+    intervals_.clear();
+    for (std::size_t r = 0; r < resource_count; ++r) {
+        if (graph.resources_[r].lifetime == ResourceLifetime::Transient &&
+            first_use_[r] != kInvalidFrameGraphIndex) {
+            intervals_.push_back(TransientInterval{ResourceId{static_cast<std::uint32_t>(r)},
+                                                   first_use_[r], last_use_[r]});
+        }
+    }
+    std::sort(intervals_.begin(), intervals_.end(),
+              [](const TransientInterval& a, const TransientInterval& b) {
+                  if (a.first_pass != b.first_pass) {
+                      return a.first_pass < b.first_pass;
+                  }
+                  return a.resource.index < b.resource.index;
+              });
+    const bool aliasing = (desc.key.capabilities & kCapabilityMemoryAliasing) != 0;
+    std::uint32_t next_alias_group = 0;
+    for (const TransientInterval& interval : intervals_) {
+        const ResourceDesc& desc_for_resource = graph.resources_[interval.resource.index];
+        std::uint32_t pool_slot = 0;
+        for (;;) {
+            bool conflicts = false;
+            for (const TransientAllocation& existing : transients_) {
+                if (existing.pool_slot == pool_slot &&
+                    same_bucket(desc_for_resource, graph.resources_[existing.resource.index]) &&
+                    existing.last_pass >= interval.first_pass) {
+                    conflicts = true;
+                    break;
+                }
+            }
+            if (!conflicts) {
+                break;
+            }
+            ++pool_slot;
+        }
+        TransientAllocation allocation;
+        allocation.resource = interval.resource;
+        allocation.first_pass = interval.first_pass;
+        allocation.last_pass = interval.last_pass;
+        allocation.pool_slot = pool_slot;
+        if (aliasing) {
+            std::uint32_t chosen = kInvalidFrameGraphIndex;
+            for (const TransientAllocation& existing : transients_) {
+                if (existing.alias_group == kInvalidFrameGraphIndex ||
+                    !same_bucket(desc_for_resource, graph.resources_[existing.resource.index]) ||
+                    (chosen != kInvalidFrameGraphIndex && existing.alias_group >= chosen)) {
+                    continue;
+                }
+                bool disjoint = true;
+                for (const TransientAllocation& group_member : transients_) {
+                    if (group_member.alias_group == existing.alias_group &&
+                        same_bucket(desc_for_resource,
+                                    graph.resources_[group_member.resource.index]) &&
+                        group_member.last_pass >= interval.first_pass) {
+                        disjoint = false;
+                        break;
+                    }
+                }
+                if (disjoint) {
+                    chosen = existing.alias_group;
+                }
+            }
+            allocation.alias_group =
+                chosen == kInvalidFrameGraphIndex ? next_alias_group++ : chosen;
+        }
+        transients_.push_back(allocation);
     }
     for (std::size_t p = 0; p < pass_count; ++p) {
         if (live_[p] == 0) {

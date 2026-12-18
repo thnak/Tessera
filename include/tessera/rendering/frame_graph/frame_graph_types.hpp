@@ -112,6 +112,7 @@ struct FrameGraphLimits {
     std::size_t max_accesses = 0;
     std::size_t max_dependencies = 0;
     std::size_t max_edges = 0;
+    std::size_t max_transitions = 0;
 };
 
 struct ResourceDesc {
@@ -121,6 +122,10 @@ struct ResourceDesc {
     rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
     std::uint32_t sample_count = 1;
     std::uint32_t byte_size = 0; // Buffers only.
+    // State the resource is in before the first pass (Undefined for a fresh transient) and the
+    // state the plan transitions it to after the last pass (Undefined = leave as used).
+    ResourceState initial_state = ResourceState::Undefined;
+    ResourceState final_state = ResourceState::Undefined;
     // Writing this resource is observable outside the graph (e.g. a persistent target kept across
     // frames or an imported image), so a pass that writes it is a compile root.
     bool side_effect = false;
@@ -131,6 +136,29 @@ struct ResourceAccess {
     ResourceState state = ResourceState::ShaderRead;
 
     constexpr bool operator==(const ResourceAccess&) const noexcept = default;
+};
+
+// One abstract resource-state transition derived by the compiler. Backends lower it to native
+// image/buffer barriers; the graph never names a layout or API primitive.
+struct ResourceTransition {
+    ResourceId resource{};
+    ResourceState before = ResourceState::Undefined;
+    ResourceState after = ResourceState::Undefined;
+
+    constexpr bool operator==(const ResourceTransition&) const noexcept = default;
+};
+
+// Lifetime and planned storage of one transient resource over the ordered plan. `first_pass` and
+// `last_pass` are inclusive indices into CompiledFrameGraph::passes(). `pool_slot` identifies the
+// reusable bucket slot (two resources with the same descriptor and disjoint lifetimes share it);
+// `alias_group` is a memory-aliasing group when the plan was compiled with
+// kCapabilityMemoryAliasing, else kInvalidFrameGraphIndex.
+struct TransientAllocation {
+    ResourceId resource{};
+    std::uint32_t first_pass = 0;
+    std::uint32_t last_pass = 0;
+    std::uint32_t pool_slot = 0;
+    std::uint32_t alias_group = kInvalidFrameGraphIndex;
 };
 
 // Called once per live pass by an executor; context is defined in frame_graph_executor.hpp.

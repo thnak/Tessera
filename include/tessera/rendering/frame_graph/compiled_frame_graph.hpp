@@ -30,6 +30,8 @@ struct CompiledPass {
     std::uint32_t read_count = 0;
     std::uint32_t write_offset = 0;
     std::uint32_t write_count = 0;
+    std::uint32_t transition_offset = 0;
+    std::uint32_t transition_count = 0;
 };
 
 class CompiledFrameGraph {
@@ -59,6 +61,18 @@ public:
     [[nodiscard]] std::span<const ResourceAccess> writes(const CompiledPass& pass) const noexcept {
         return {writes_.data() + pass.write_offset, pass.write_count};
     }
+    [[nodiscard]] std::span<const ResourceTransition>
+    transitions(const CompiledPass& pass) const noexcept {
+        return {transitions_.data() + pass.transition_offset, pass.transition_count};
+    }
+    // Transitions from the last pass's end state to each resource's declared final state.
+    [[nodiscard]] std::span<const ResourceTransition> terminal_transitions() const noexcept {
+        return terminal_transitions_;
+    }
+    // One entry per live transient resource, sorted by first pass then resource id.
+    [[nodiscard]] std::span<const TransientAllocation> transients() const noexcept {
+        return transients_;
+    }
     [[nodiscard]] std::span<const PassId> culled() const noexcept {
         return culled_;
     }
@@ -78,9 +92,18 @@ private:
     std::uint32_t resource_count_ = 0;
     std::uint32_t edge_count_ = 0;
 
+    struct TransientInterval {
+        ResourceId resource{};
+        std::uint32_t first_pass = 0;
+        std::uint32_t last_pass = 0;
+    };
+
     std::vector<CompiledPass> passes_;
     std::vector<ResourceAccess> reads_;
     std::vector<ResourceAccess> writes_;
+    std::vector<ResourceTransition> transitions_;
+    std::vector<ResourceTransition> terminal_transitions_;
+    std::vector<TransientAllocation> transients_;
     std::vector<PassId> culled_;
 
     // Workspace reserved at construction; sizes are reset on every compile.
@@ -96,6 +119,11 @@ private:
     std::vector<int> edge_next_;
     std::vector<int> order_;
     std::vector<int> stack_;
+    // Transition and transient planning workspace, reserved at construction.
+    std::vector<ResourceState> state_;
+    std::vector<std::uint32_t> first_use_;
+    std::vector<std::uint32_t> last_use_;
+    std::vector<TransientInterval> intervals_;
 };
 
 } // namespace tessera::rendering::frame_graph

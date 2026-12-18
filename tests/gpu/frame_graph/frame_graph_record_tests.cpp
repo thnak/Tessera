@@ -61,7 +61,7 @@ fg::ResourceDesc resource_desc(fg::ResourceKind kind, fg::ResourceLifetime lifet
 
 int main() {
     bool ok = true;
-    const auto limits = fg::FrameGraphLimits{8, 8, 16, 8, 16};
+    const auto limits = fg::FrameGraphLimits{8, 8, 16, 8, 16, 16};
     fg::FrameGraph graph(limits);
     const fg::ResourceId tex = *graph.add_resource(
         resource_desc(fg::ResourceKind::RenderTarget, fg::ResourceLifetime::Transient));

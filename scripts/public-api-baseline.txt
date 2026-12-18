@@ -2237,6 +2237,8 @@ struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rend
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceAccess
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceDesc
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceId
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceTransition
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::TransientAllocation
 enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::FrameGraphErrorCode
 enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassKind
 enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::Queue

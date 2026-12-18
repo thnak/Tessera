@@ -38,6 +38,13 @@ bool valid_state(ResourceKind kind, ResourceState state) {
 }
 
 bool valid_desc(const ResourceDesc& desc) {
+    const bool initial_ok = desc.initial_state == ResourceState::Undefined ||
+                            valid_state(desc.kind, desc.initial_state);
+    const bool final_ok =
+        desc.final_state == ResourceState::Undefined || valid_state(desc.kind, desc.final_state);
+    if (!initial_ok || !final_ok) {
+        return false;
+    }
     switch (desc.kind) {
     case ResourceKind::Buffer:
         return desc.byte_size > 0 && desc.sample_count == 1;
