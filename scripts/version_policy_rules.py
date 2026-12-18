@@ -97,11 +97,22 @@ def classify_fields(
                 )
             )
         if before.get("required") != entry.get("required"):
-            breaking.append(
-                "`{}` changed required-ness from `{}` to `{}` ({})".format(
-                    key, before.get("required", "-"), entry.get("required", "-"), entry["source"]
+            if entry.get("required") == "yes":
+                breaking.append(
+                    "`{}` changed required-ness from `{}` to `{}` ({})".format(
+                        key, before.get("required", "-"), entry.get("required", "-"),
+                        entry["source"]
+                    )
                 )
-            )
+            else:
+                # Relaxing a requirement (yes -> no) keeps older artifacts valid; it is an
+                # additive schema change, not a break.
+                additive.append(
+                    "`{}` relaxed required-ness from `{}` to `{}` ({})".format(
+                        key, before.get("required", "-"), entry.get("required", "-"),
+                        entry["source"]
+                    )
+                )
         if before.get("default") != entry.get("default"):
             breaking.append(
                 "`{}` changed default from `{}` to `{}` ({})".format(

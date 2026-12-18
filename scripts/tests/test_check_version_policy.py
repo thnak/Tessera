@@ -283,6 +283,20 @@ class VersionPolicyGateTests(unittest.TestCase):
         self.assertEqual(recorded.returncode, 0, recorded.stdout + recorded.stderr)
         self.assertEqual(self.run_gate("--check").returncode, 0)
 
+    def test_relaxing_a_requirement_is_recorded_as_additive(self) -> None:
+        # Relaxing `yes` -> `no` keeps every older artifact valid, so it is additive, not a break:
+        # no version bump is required and `--update` records the relaxation.
+        self.replace("docs/specs/project-config-v1.md",
+                     "| `app` | object | yes | — | Application identity |",
+                     "| `app` | object | no | — | Application identity |")
+        relaxed = self.run_gate("--check")
+        self.assert_fails(relaxed)
+        self.assertIn("additive `tessera.json` schema change, no version bump needed", relaxed.stdout)
+        self.assertIn("relaxed required-ness from `yes` to `no`", relaxed.stdout)
+        recorded = self.run_gate("--update")
+        self.assertEqual(recorded.returncode, 0, recorded.stdout + recorded.stderr)
+        self.assertEqual(self.run_gate("--check").returncode, 0)
+
     def test_unreadable_surface_input_is_a_setup_error(self) -> None:
         (self.repo / "docs/specs/ir-v1.md").write_bytes(b"# IR\n\n\xff not utf-8\n")
         result = self.run_gate("--check")
