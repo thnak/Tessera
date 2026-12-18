@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // The detail pane of the trash route: a read-only preview of the note under the cursor (the service
-// puts it in `current`) and the two actions on it. Deleting for good asks first (ListPane shows the
-// confirmation).
+// puts it in `current`) and the two actions on it. Deleting for good asks first (ListPane shows a
+// modal AlertDialog).
 
 import { useService, useObservable } from "tessera";
 import { useTranslation } from "react-i18next";

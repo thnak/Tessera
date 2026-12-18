@@ -102,6 +102,8 @@ AppRoot::create(tessera::ui::UpdateScheduler& scheduler, const AppRootConfig& co
         root->services_.provide<LocaleService>(*root->locale_).has_value() &&
         root->services_.provide<NotesService>(*root->notes_).has_value() &&
         root->services_.provide<tessera::store::NotesUiStore>(*root->ui_).has_value() &&
+        root->services_.provide<tessera::appfw::OverlayService>(root->overlay_service_)
+            .has_value() &&
         root->services_.freeze().has_value();
     if (!provided) {
         return std::unexpected("the service registry rejected a service");

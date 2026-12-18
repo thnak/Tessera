@@ -359,15 +359,22 @@ void test_notebooks_and_nesting() {
     app.go("/notebook/" + std::to_string(archive_id));
     testing::expect(has_text(app.root(), "Delete notebook"), "an inner notebook can be deleted");
     testing::expect(app.tap_in("sidebar", "Delete notebook"), "the delete button is tappable");
+    app.settle_overlay();
     testing::expect(
-        has_text(app.root(), "Delete this notebook? Its notes move to the parent notebook."),
-        "a confirmation appears: " + joined(app.root()));
-    testing::expect(app.tap_in("listpane", "Cancel") && !has_text(app.root(), "Please confirm") &&
+        has_text(app.root(), "Please confirm") &&
+            find_role(app.root(), "alertdialog", "Please confirm") != nullptr &&
+            has_text(app.root(), "Delete this notebook? Its notes move to the parent notebook."),
+        "a modal AlertDialog confirmation appears: " + joined(app.root()));
+    testing::expect(app.tap_text("Cancel"), "Cancel in the dialog is tappable");
+    app.settle_overlay();
+    testing::expect(!has_text(app.root(), "Please confirm") &&
                         notes::find_notebook(app.service().library(), archive_id) != nullptr,
                     "Cancel keeps it");
-    testing::expect(app.tap_in("sidebar", "Delete notebook") &&
-                        app.tap_in("listpane", "Yes, continue"),
-                    "confirm it");
+    testing::expect(app.tap_in("sidebar", "Delete notebook"),
+                    "the delete button is tappable again");
+    app.settle_overlay();
+    testing::expect(app.tap_text("Yes, continue"), "the acknowledge button is tappable");
+    app.settle_overlay();
     testing::expect(notes::find_notebook(app.service().library(), archive_id) == nullptr &&
                         app.path() == "/notebook/0",
                     "confirming deletes it and returns to All notes");
@@ -443,19 +450,25 @@ void test_trash_restore_and_purge() {
     const int in_trash = app.service().info().get().trash;
     testing::expect(in_trash == 2, "the larger seed has two notes in the trash");
     app.chord(key::kDelete);
-    testing::expect(has_text(app.root(), "Delete the selected notes for good?"),
-                    "Delete asks first in the trash");
+    app.settle_overlay();
+    testing::expect(has_text(app.root(), "Delete the selected notes for good?") &&
+                        find_role(app.root(), "alertdialog", "Please confirm") != nullptr,
+                    "Delete asks first in the trash: " + joined(app.root()));
     app.chord(key::kEscape);
+    app.settle_overlay();
     testing::expect(!has_text(app.root(), "Please confirm") &&
                         app.service().info().get().trash == in_trash,
                     "Escape cancels the confirmation");
     testing::expect(app.tap_in("listpane", "Empty trash"), "Empty trash is tappable");
+    app.settle_overlay();
     testing::expect(has_text(app.root(), "Delete all 2 notes in the trash for good?"),
                     "it asks how many: " + joined(app.root()));
-    testing::expect(
-        app.tap_in("listpane", "Yes, continue") && app.service().info().get().trash == 0 &&
-            app.service().library().entries.size() == 28 && has_text(app.root(), "2 notes deleted"),
-        "confirming deletes them for good: " + joined(app.root()));
+    testing::expect(app.tap_text("Yes, continue"), "the acknowledge button is tappable");
+    app.settle_overlay();
+    testing::expect(app.service().info().get().trash == 0 &&
+                        app.service().library().entries.size() == 28 &&
+                        has_text(app.root(), "2 notes deleted"),
+                    "confirming deletes them for good: " + joined(app.root()));
 }
 
 } // namespace

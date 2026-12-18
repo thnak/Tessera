@@ -7,7 +7,8 @@
 // What it owns: the route table and NavController (the `Routes` of ui/App.tsx name its patterns;
 // the notebook route nests the note route, ui/App.tsx),
 // the router service the react-router shim lowers to, the LocaleService over the en and vi
-// catalogs, the generated zustand store, and the NotesService.
+// catalogs, the generated zustand store, the NotesService and the window's OverlayService (bound
+// once the host exists, so the library Dialog/AlertDialog components mount over it).
 #pragma once
 
 #include "NotesUiStore.store.hpp"
@@ -16,6 +17,7 @@
 #include "tessera/appfw/i18n_service.hpp"
 #include "tessera/appfw/navigation_route.hpp"
 #include "tessera/appfw/navigation_stack.hpp"
+#include "tessera/appfw/overlay_service.hpp"
 #include "tessera/appfw/router_service.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -110,6 +112,18 @@ class CommittingRouter final : public tessera::appfw::RouterService {
     tessera::appfw::NavRouterService* inner_;
 };
 
+// The window's OverlayHost arrives after AppRoot::create (WindowHost or capture_frame creates it),
+// so the service is frozen into the context with a pointer bound before the app mounts. Components
+// with an `<Overlay>` (AlertDialog) resolve OverlayService::host() at mount and keep the pointer.
+class DeferredOverlayService final : public tessera::appfw::OverlayService {
+  public:
+    void bind(tessera::ui::OverlayHost& host) noexcept { host_ = &host; }
+    [[nodiscard]] tessera::ui::OverlayHost& host() noexcept override { return *host_; }
+
+  private:
+    tessera::ui::OverlayHost* host_ = nullptr;
+};
+
 struct AppRootConfig {
     // The directory holding en.json and vi.json (the project's `locales`).
     std::string locales_dir = "locales";
@@ -131,6 +145,8 @@ class AppRoot {
     [[nodiscard]] tessera::appfw::LocaleService& locale() noexcept { return *locale_; }
     [[nodiscard]] tessera::appfw::NavController& nav() noexcept { return *controller_; }
     [[nodiscard]] tessera::appfw::RouterService& router() noexcept { return *router_; }
+    // Must be called before the generated app mounts, with the window's overlay host.
+    void attach_overlays(tessera::ui::OverlayHost& host) noexcept { overlay_service_.bind(host); }
 
   private:
     AppRoot() = default;
@@ -143,6 +159,7 @@ class AppRoot {
     std::unique_ptr<tessera::appfw::LocaleService> locale_;
     std::unique_ptr<tessera::store::NotesUiStore> ui_;
     std::unique_ptr<NotesService> notes_;
+    DeferredOverlayService overlay_service_;
     tessera::appfw::ServiceContext services_;
 };
 

@@ -235,13 +235,13 @@ by name may exist under another one.
 | 3 controls | Button, IconButton, Indicator, Checkbox, CheckboxList, RadioGroup/RadioOptions, Switch, ProgressBar | |
 | 4 field stack | Field, TextField, TextAreaField, Form, FieldLabel, FieldStatus (multi-root components, [ADR-133](../../decisions/ADR-133-multi-root-components.md); the three fields compose them and keep their trees and the `field-label`/`field-status` parts) | |
 | 5 collections | List, ListItem, Item (`row` form, [spec](../specs/components/Item.md)) | Selector (#1035), DropdownMenu |
-| 6 composites | Tabs/Tab/TabPanel, Banner, EmptyState | Dialog, AlertDialog, Toast (#1248, #1052), Table, Layout, Section |
+| 6 composites | Tabs/Tab/TabPanel, Banner, EmptyState, Dialog, AlertDialog | Toast (#1052), Table, Layout, Section |
 
 Beyond the catalogue: Avatar, Chip, Meter, Range, Skeleton, Sparkline, Details, SafeArea, Spacer, Kbd,
 Code and the
 chart set. Component specs under `docs/specs/components/` exist for the built components (Button, Icon,
-StatusDot, Indicator, CheckboxList, ScrollableArea, Item) plus draft ones ahead of their implementation (Selector,
-DropdownMenu, Dialog, AlertDialog, Toast, Lottie) — the design contract a component is tested against
+StatusDot, Indicator, CheckboxList, ScrollableArea, Item, Dialog, AlertDialog) plus draft ones ahead of their implementation (Selector,
+DropdownMenu, Toast, Lottie) — the design contract a component is tested against
 once it lands. The twelve core behavior hooks have specs and are closed
 (#624-#635); the hooks that need an engine feature (`useAnimator`, ...) are not
 started. `useScrollableArea` is not one of them: the engine paints and drives the overlay thumb, so

@@ -106,8 +106,9 @@ void NotesService::undo_trash() {
     rebuild();
 }
 
-// Destructive actions take two steps: ask() raises a confirmation the TSX shows inline (the
-// library has no dialog or overlay yet, docs/guides/native-app.md), confirm() carries it out.
+// Destructive actions take two steps: ask() sets the pending confirmation that ListPane shows in a
+// modal AlertDialog (`open` follows the pending code; its buttons call confirm()/cancel()),
+// confirm() carries it out. A host dismissal (Escape) counts as Cancel.
 void NotesService::ask(const std::string& what) {
     sync_route();
     const bool known =

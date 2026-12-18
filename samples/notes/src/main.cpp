@@ -19,6 +19,7 @@
 //   there.
 
 #include "App.hpp"
+#include "app_files.hpp"
 #include "app_root.hpp"
 #include "bench_script.hpp"
 #include "persistence.hpp"
@@ -44,7 +45,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
-#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -56,70 +56,6 @@ namespace {
 
 constexpr tessera::ui::NodeId kRootId = 900;
 
-constexpr const char* kFontCandidates[] = {
-    "assets/fonts/Inter-Regular.ttf",
-    "assets/fonts/NotoSans-Regular.ttf",
-};
-constexpr const char* kLibrarySheets[] = {
-    "button.css", "switch.css",    "radio.css",  "divider.css", "layout.css",
-    "card.css",   "textfield.css", "banner.css", "chip.css",    "tabs.css"};
-
-std::string read_text(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-        return {};
-    }
-    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-}
-
-std::string resolve_font() {
-    for (const char* candidate : kFontCandidates) {
-        if (!read_text(candidate).empty()) {
-            return candidate;
-        }
-    }
-    return kFontCandidates[0];
-}
-
-std::string load_css() {
-    std::string css;
-    for (const char* sheet : kLibrarySheets) {
-        css += read_text(std::string("packages/tessera-ui/") + sheet) + "\n";
-    }
-    for (const char* sheet : {"ui/app.css", "ui/detail.css", "ui/narrow.css"}) {
-        const std::string part = read_text(sheet);
-        if (part.empty()) {
-            return {};
-        }
-        css += part + "\n";
-    }
-    return css;
-}
-
-bool configure_theme(tessera::app::AppHost& host, const std::string& theme) {
-    const auto asset = tessera::ui::style::parse_theme_asset(
-        read_text("packages/tessera-ui/themes/instrument.theme.json"));
-    if (!asset) {
-        std::cerr << "notes: theme asset: " << asset.error().message << "\n";
-        return false;
-    }
-    host.register_embedded_theme(tessera::ui::style::serialize_theme_asset(*asset));
-    return host.set_theme(theme);
-}
-
-// "2026-11-29 17:05", local time: the label a saved note shows.
-std::string now_label() {
-    const std::time_t t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-    std::tm tm{};
-#if defined(_WIN32)
-    localtime_s(&tm, &t);
-#else
-    localtime_r(&t, &tm);
-#endif
-    char text[32];
-    std::strftime(text, sizeof text, "%Y-%m-%d %H:%M", &tm);
-    return text;
-}
 // Trace timestamps start near zero so the Perfetto timeline is the session, not uptime.
 class TraceClock final : public tessera::runtime::Clock {
   public:
@@ -136,7 +72,7 @@ class TraceClock final : public tessera::runtime::Clock {
 
 int main(int argc, char** argv) {
     std::string capture;
-    std::string font = resolve_font();
+    std::string font = notes::resolve_font();
     std::string route = "/notebook/0";
     std::string theme = "instrument-light";
     std::string lang = "en";
@@ -227,11 +163,11 @@ int main(int argc, char** argv) {
             return arg == "--help" ? 0 : 2;
         }
     }
-    if (read_text(font).empty()) {
+    if (notes::read_text(font).empty()) {
         std::cerr << "notes: cannot read the font '" << font << "'; pass --font\n";
         return 1;
     }
-    const std::string css = load_css();
+    const std::string css = notes::load_css();
     if (css.empty()) {
         std::cerr << "notes: cannot read ui/app.css; run from the project root\n";
         return 1;
@@ -240,7 +176,7 @@ int main(int argc, char** argv) {
     tessera::ui::Node root{kRootId};
     tessera::ui::UpdateScheduler scheduler;
     notes::AppRootConfig config;
-    config.now = now_label;
+    config.now = notes::now_label;
     auto composed = notes::AppRoot::create(scheduler, config);
     if (!composed) {
         std::cerr << "notes: " << composed.error() << "\n";
@@ -251,8 +187,13 @@ int main(int argc, char** argv) {
     notes::App app;
     app.build(root);
     app.attach_scheduler(scheduler);
-    app.mount(app_root.services());
-    app.update(); // a service-reading component renders for real only after mount
+    // Components with an `<Overlay>` (AlertDialog) resolve `OverlayService` at mount, and the host
+    // exists only once the window or capture rig is built; each path mounts the app right after.
+    const auto mount_app = [&](tessera::app::AppHost& host) {
+        app_root.attach_overlays(host.overlays());
+        app.mount(app_root.services());
+        app.update(); // a service-reading component renders for real only after mount
+    };
 
     // The generated fields expose no text runtimes, so the seam answers the driver's caret policy
     // and target by walking the scene from the root (issue #1273). It walks the tree the app builds
@@ -350,9 +291,13 @@ int main(int argc, char** argv) {
         notes::RecordOptions record;
         record.directory = record_dir;
         record.fps = static_cast<std::uint32_t>(fps);
+        // The capture rig owns the host, so mount inside its configure hook and unmount before it
+        // tears the host down (the overlay bindings close their entries on it).
+        shot.before_teardown = [&app](tessera::app::AppHost&) { app.unmount(); };
         return notes::run_record(root, sheet, shot, app_root, scheduler, record, start_scene,
-                                 [](tessera::app::AppHost& host, const std::string& name) {
-                                     (void)configure_theme(host, name);
+                                 [&](tessera::app::AppHost& host, const std::string& name) {
+                                     (void)notes::configure_theme(host, name);
+                                     mount_app(host);
                                  });
     }
 
@@ -367,9 +312,11 @@ int main(int argc, char** argv) {
         shot.height = options.height;
         shot.font_path = font;
         shot.scheduler = &scheduler;
-        shot.configure_host = [&theme](tessera::app::AppHost& host) {
-            configure_theme(host, theme);
+        shot.configure_host = [&](tessera::app::AppHost& host) {
+            notes::configure_theme(host, theme);
+            mount_app(host);
         };
+        shot.before_teardown = [&app](tessera::app::AppHost&) { app.unmount(); };
         // --check-row K: check row K after the first frame, as a click on its check box does, so
         // the capture shows the re-render that follows a change (the static --check does not).
         const auto frame = tessera::app::capture_frame(root, sheet, shot, [&] {
@@ -424,9 +371,10 @@ int main(int argc, char** argv) {
         std::cout << "notes: skipped (no window backend or presentation surface)\n";
         return 0;
     }
-    if (!configure_theme(host.host(), "instrument-light")) {
+    if (!notes::configure_theme(host.host(), "instrument-light")) {
         return 1;
     }
+    mount_app(host.host());
     // The store's dark flag is the theme: the toggles set it, the host applies it (a handler cannot
     // call useThemeState's setter yet).
     struct ThemeSync {
@@ -480,6 +428,7 @@ int main(int argc, char** argv) {
         const int code = notes::run_bench_script(host, root, app_root, scheduler, bench);
         host.set_input_hook(nullptr);
         tessera::ui::detach_behaviors_of(app);
+        app.unmount();
         executor.shutdown();
         (void)write_trace();
         return code;
@@ -494,6 +443,7 @@ int main(int argc, char** argv) {
               << " gpu_ms=" << stats.last_gpu_frame_time_ms << "\n";
     host.set_input_hook(nullptr);
     tessera::ui::detach_behaviors_of(app);
+    app.unmount();
     executor.shutdown();
     (void)write_trace();
     return 0;

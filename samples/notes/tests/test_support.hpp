@@ -38,8 +38,9 @@ inline std::string read_text(const std::string& path) {
 
 inline std::string stylesheet() {
     std::string css;
-    for (const char* sheet : {"button.css", "switch.css", "radio.css", "divider.css", "layout.css",
-                              "card.css", "textfield.css", "banner.css", "chip.css", "tabs.css"}) {
+    for (const char* sheet :
+         {"button.css", "switch.css", "radio.css", "divider.css", "layout.css", "card.css",
+          "textfield.css", "banner.css", "chip.css", "tabs.css", "alertdialog.css"}) {
         css += read_text(std::string("packages/tessera-ui/") + sheet) + "\n";
     }
     for (const char* sheet : {"ui/app.css", "ui/detail.css", "ui/narrow.css"}) {
@@ -232,7 +233,10 @@ class NotesApp final : public testing::TestApp {
         root_ = std::move(*composed);
     }
 
-    void build_scene() override { mount(app_, root_->services()); }
+    void build_scene() override {
+        root_->attach_overlays(host().overlays());
+        mount(app_, root_->services());
+    }
 
     // The router publishes its location at the frame boundary, so read it after a settled frame.
     [[nodiscard]] std::string path() {
@@ -252,6 +256,11 @@ class NotesApp final : public testing::TestApp {
 
     // The host realizes the virtual rows after layout; this only lets the frame settle.
     void sync_rows() { settle_frame(); }
+
+    // The state edge applies in one frame and the overlay host mounts or retires the entry at the
+    // next frame boundary, so a confirmation check needs one more settled frame after the click or
+    // key that changed `info.confirm`.
+    void settle_overlay() { settle_frame(); }
 
     void chord(tessera::ui::KeyCode key, Modifier modifiers = Modifier::None) {
         tessera::ui::InputEvent event;

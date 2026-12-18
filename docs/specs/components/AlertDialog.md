@@ -116,7 +116,7 @@ MUST NOT be rendered: an AlertDialog has no X, only its named actions.
 | AR2 | `title` is a required prop of the component (lowering rejects a missing one); no separate test | open | Nameless alert |
 | AR3 | Evidence gap: no layer-scoped announcement | open | Name and body not announced |
 | AR4 | same: the acknowledge button holds focus on open, Tab stays inside | open | Focus starts on Cancel |
-| AV1 | Evidence gap: no theme golden for an AlertDialog | rest | Variant not themed |
+| AV1 | same: the variant class follows `danger`, the default `warning` and `info`; danger draws a destructive acknowledge button; no themed golden yet (evidence gap) | rest | Variant not themed |
 
 ## 9. Current state
 
@@ -126,7 +126,8 @@ Implemented (issue #1248): `packages/tessera-ui/AlertDialog.tsx` and `alertdialo
 `wavec` (`gallery_wavec_runtime`, `wavec_alert_tests.cpp`): closed means no modal entry; open mounts an `alertdialog`
 named by the title, described by the description, with the buttons Delete and Keep and no Close; the acknowledge action holds
 initial focus and Tab stays inside; an outside press closes nothing; Escape counts as Cancel when there is one; an alert with
-no Cancel ignores Escape and an outside press and closes only through its acknowledge action.
+no Cancel ignores Escape and an outside press and closes only through its acknowledge action. The page also covers the default
+`warning` variant (class, one acknowledge action) and the `info` variant (class, one OK action that closes).
 
 Where the component differs from the draft above:
 

@@ -20,6 +20,6 @@ Dialog
   - Click Close, Cancel, Delete: onClose, onSecondary, onPrimary run once each.
   - closeLabel="" hides the close button; primaryLabel and secondaryLabel both "" removes the footer.
   - class tdlg-sm / tdlg-md / tdlg-lg follows size. flush adds tdlg-flush to the box (conditional class, default off; byte-identical classes otherwise). Flush bounds: gallery_wavec_runtime test_dialog (band flush with body at the content edge; header title inset 20px).
-(d) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.
+(d) Verified: lowers and generates C++ through tessera_codegen; runtime contract in ctest gallery_wavec_runtime (wavec_overlay_tests.cpp).
 (e) Docs: docs/specs/components/Dialog.md was rewritten from draft to current (already indexed).
 (g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

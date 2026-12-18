@@ -111,8 +111,8 @@ void test_alert_dialog() {
           "alertdialog without cancel: opens");
     layer = f.layer(OverlayLayer::Modal);
     box = layer != nullptr ? f.by_role("alertdialog", "Session expired", layer) : nullptr;
-    check(box != nullptr && join_labels(f, *box) == "Sign in",
-          "alertdialog without cancel: only the acknowledge action");
+    check(box != nullptr && join_labels(f, *box) == "Sign in" && has_class(*box, "tald-warning"),
+          "alertdialog without cancel: only the acknowledge action, default warning variant");
     f.key(key::kEscape);
     check(f.page().lockOpen() && f.open_in(OverlayLayer::Modal) == 1,
           "alertdialog without cancel: Escape closes nothing");
@@ -125,6 +125,25 @@ void test_alert_dialog() {
               "alertdialog without cancel: the acknowledge action closes it");
     } else {
         check(false, "alertdialog without cancel: Sign in exists");
+    }
+    // The info variant colours the border differently while keeping the same contract.
+    ui::Node* backup = f.by_role("button", "Backup ready");
+    check(backup != nullptr, "alertdialog info: the opener exists");
+    if (backup != nullptr) {
+        f.click(*backup);
+        check(f.page().infoOpen() && f.open_in(OverlayLayer::Modal) == 1,
+              "alertdialog info: opens");
+        layer = f.layer(OverlayLayer::Modal);
+        ui::Node* info =
+            layer != nullptr ? f.by_role("alertdialog", "Backup ready", layer) : nullptr;
+        check(info != nullptr && has_class(*info, "tald-info") && join_labels(f, *info) == "OK",
+              "alertdialog info: a tald-info alertdialog with one acknowledge action");
+        ui::Node* ok = layer != nullptr ? f.by_role("button", "OK", layer) : nullptr;
+        if (ok != nullptr) {
+            f.click(*ok);
+        }
+        check(!f.page().infoOpen() && f.open_in(OverlayLayer::Modal) == 0,
+              "alertdialog info: OK acknowledges and closes");
     }
 }
 

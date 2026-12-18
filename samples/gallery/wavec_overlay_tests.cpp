@@ -49,6 +49,7 @@ void test_dialog() {
 
     f.click(*opener);
     check(f.page().dialogOpen(), "dialog: the opener sets open");
+    check(f.page().dialogLog() == "opened", "dialog: the opener sets the log");
     check(f.open_in(OverlayLayer::Modal) == 1, "dialog open: one modal-layer entry");
     ui::Node* layer = f.layer(OverlayLayer::Modal);
     ui::Node* region = layer != nullptr ? f.by_role("region", "Delete project?", layer) : nullptr;
@@ -76,6 +77,7 @@ void test_dialog() {
 
     f.key(key::kEscape);
     check(!f.page().dialogOpen(), "dialog: Escape reaches onClose, which closes");
+    check(f.page().dialogLog() == "close", "dialog: Escape ran onClose once");
     check(f.open_in(OverlayLayer::Modal) == 0, "dialog: the entry closes after Escape");
 
     // Opened from the keyboard, focus returns to the opener on close. (A pointer press on the
@@ -104,8 +106,13 @@ void test_dialog() {
             return;
         }
         f.click(*button);
+        const std::string expected = std::string(name) == "Close"    ? "close"
+                                     : std::string(name) == "Cancel" ? "secondary"
+                                                                     : "primary";
         check(!f.page().dialogOpen() && f.open_in(OverlayLayer::Modal) == 0,
               std::string("dialog: ") + name + " closes it");
+        check(f.page().dialogLog() == expected,
+              std::string("dialog: ") + name + " ran its callback once: " + f.page().dialogLog());
         f.click(*opener);
     }
 
@@ -121,8 +128,8 @@ void test_dialog() {
     check(f.open_in(OverlayLayer::Modal) == 1, "dialog flush: one modal entry");
     layer = f.layer(OverlayLayer::Modal);
     ui::Node* flushed = layer != nullptr ? f.by_role("region", "Welcome", layer) : nullptr;
-    check(flushed != nullptr && has_class(*flushed, "tdlg-flush"),
-          "dialog flush: the region carries tdlg-flush");
+    check(flushed != nullptr && has_class(*flushed, "tdlg-flush") && has_class(*flushed, "tdlg-lg"),
+          "dialog flush: the region carries tdlg-flush and its size class tdlg-lg");
     if (flushed == nullptr) {
         return;
     }
@@ -161,6 +168,62 @@ void test_dialog() {
                   " body.w=" + std::to_string(body_box.width));
     }
     f.key(key::kEscape);
+    check(f.open_in(OverlayLayer::Modal) == 0, "dialog flush: Escape closes it");
+
+    // A Dialog with closeLabel="" and no action labels: no buttons, size sm, Escape still closes.
+    ui::Node* notice = f.by_role("button", "Notice");
+    check(notice != nullptr, "dialog compact: the opener exists");
+    if (notice == nullptr) {
+        return;
+    }
+    f.focus(*notice);
+    f.key(key::kEnter);
+    layer = f.layer(OverlayLayer::Modal);
+    ui::Node* small = layer != nullptr ? f.by_role("region", "Notice", layer) : nullptr;
+    check(small != nullptr && has_class(*small, "tdlg-sm") && !has_class(*small, "tdlg-flush"),
+          "dialog compact: a tdlg-sm region with no close control");
+    if (small != nullptr) {
+        check(join(button_labels(f, *small)).empty(),
+              "dialog compact: no close button and no footer buttons: " +
+                  join(button_labels(f, *small)));
+        check(f.find([](const ui::Node& n) { return n.role() == "heading"; }, small) != nullptr,
+              "dialog compact: the title heading stays");
+    }
+    f.key(key::kEscape);
+    check(!f.page().compactOpen() && f.open_in(OverlayLayer::Modal) == 0,
+          "dialog compact: Escape closes it");
+
+    // dismissOnEscape={false}, dismissOnOutside={true} (ADR-100): Escape does nothing, the outside
+    // press reaches onClose, and Done reaches onPrimary.
+    ui::Node* configure = f.by_role("button", "Configure");
+    check(configure != nullptr, "dialog flags: the opener exists");
+    if (configure == nullptr) {
+        return;
+    }
+    f.focus(*configure);
+    f.key(key::kEnter);
+    check(f.page().dismissOpen() && f.page().dismissLog() == "opened" &&
+              f.open_in(OverlayLayer::Modal) == 1,
+          "dialog flags: opens");
+    f.key(key::kEscape);
+    check(f.page().dismissOpen() && f.open_in(OverlayLayer::Modal) == 1 &&
+              f.page().dismissLog() == "opened",
+          "dialog flags: Escape is disabled");
+    f.click_at(790.0f, 630.0f);
+    check(!f.page().dismissOpen() && f.open_in(OverlayLayer::Modal) == 0 &&
+              f.page().dismissLog() == "close",
+          "dialog flags: an outside press dismisses and runs onClose once");
+    f.focus(*configure);
+    f.key(key::kEnter);
+    layer = f.layer(OverlayLayer::Modal);
+    ui::Node* done = layer != nullptr ? f.by_role("button", "Done", layer) : nullptr;
+    check(done != nullptr, "dialog flags: Done exists");
+    if (done != nullptr) {
+        f.click(*done);
+        check(!f.page().dismissOpen() && f.open_in(OverlayLayer::Modal) == 0 &&
+                  f.page().dismissLog() == "primary",
+              "dialog flags: Done runs onPrimary once and closes");
+    }
 }
 
 void test_popover() {

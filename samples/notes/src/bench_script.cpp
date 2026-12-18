@@ -172,7 +172,7 @@ int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root
         }
     }
     if (press_target == 3) {
-        // The sidebar's Delete notebook on an inner notebook raises the inline confirmation.
+        // The sidebar's Delete notebook on an inner notebook raises the modal confirmation.
         root.notes().open_notebook(2);
         settle(20);
         root.notes().ask("delete_notebook");

@@ -9,6 +9,7 @@
 import { useService, useObservable } from "tessera";
 import { useTranslation } from "react-i18next";
 import { Button } from "tessera-ui/Button";
+import { AlertDialog } from "tessera-ui/AlertDialog";
 import { Chip } from "tessera-ui/Chip";
 import { Heading } from "tessera-ui/Heading";
 import { Spacer } from "tessera-ui/Spacer";
@@ -159,33 +160,21 @@ export function ListPane() {
           </Button>
         </View>
       )}
-      {info.confirm !== "" && (
-        <View className="confirm" role="status" aria-label={t("confirm.label")}>
-          {info.confirm === "empty_trash" && (
-            <Text>{t("confirm.empty_trash", { count: trash })}</Text>
-          )}
-          {info.confirm === "purge" && <Text>{t("confirm.purge")}</Text>}
-          {info.confirm === "delete_notebook" && <Text>{t("confirm.delete_notebook")}</Text>}
-          <View className="confirm-actions">
-            <Button
-              label={t("confirm.ok")}
-              size="sm"
-              variant="danger"
-              onPress={() => notes.confirm()}
-            >
-              <Text>{t("confirm.ok")}</Text>
-            </Button>
-            <Button
-              label={t("confirm.cancel")}
-              size="sm"
-              variant="ghost"
-              onPress={() => notes.cancel()}
-            >
-              <Text>{t("confirm.cancel")}</Text>
-            </Button>
-          </View>
-        </View>
-      )}
+      <AlertDialog
+        open={info.confirm !== ""}
+        title={t("confirm.label")}
+        variant="danger"
+        acknowledgeLabel={t("confirm.ok")}
+        cancelLabel={t("confirm.cancel")}
+        onAcknowledge={() => notes.confirm()}
+        onCancel={() => notes.cancel()}
+      >
+        {info.confirm === "empty_trash" && (
+          <Text>{t("confirm.empty_trash", { count: trash })}</Text>
+        )}
+        {info.confirm === "purge" && <Text>{t("confirm.purge")}</Text>}
+        {info.confirm === "delete_notebook" && <Text>{t("confirm.delete_notebook")}</Text>}
+      </AlertDialog>
       {info.shown === 0 && info.first_run && info.view === "notebook" && (
         <View className="hint" role="status" aria-label={t("list.welcome")}>
           <Heading level={3}>{t("list.welcome")}</Heading>

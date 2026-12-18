@@ -32,6 +32,11 @@ export function WaveCPage() {
   const [heroOpen, setHeroOpen] = useState<bool>(false);
   const [alertOpen, setAlertOpen] = useState<bool>(false);
   const [lockOpen, setLockOpen] = useState<bool>(false);
+  const [infoOpen, setInfoOpen] = useState<bool>(false);
+  const [dismissOpen, setDismissOpen] = useState<bool>(false);
+  const [compactOpen, setCompactOpen] = useState<bool>(false);
+  const [dialogLog, setDialogLog] = useState<string>("none");
+  const [dismissLog, setDismissLog] = useState<string>("none");
   const [alertLog, setAlertLog] = useState<string>("none");
   const [picked, setPicked] = useState<string>("none");
   const [fruit, setFruit] = useState<int>(2);
@@ -47,7 +52,7 @@ export function WaveCPage() {
   return (
     <View className="g-page">
       <Text className="g-title">Wave C components</Text>
-      <Button label="Delete project" onPress={() => setDialogOpen(true)}>
+      <Button label="Delete project" onPress={() => { setDialogLog("opened"); setDialogOpen(true); }}>
         <Text>Delete project</Text>
       </Button>
       <Dialog
@@ -56,16 +61,59 @@ export function WaveCPage() {
         description="This cannot be undone."
         primaryLabel="Delete"
         secondaryLabel="Cancel"
-        onClose={() => setDialogOpen(false)}
-        onPrimary={() => setDialogOpen(false)}
-        onSecondary={() => setDialogOpen(false)}
+        onClose={() => {
+          setDialogLog("close");
+          setDialogOpen(false);
+        }}
+        onPrimary={() => {
+          setDialogLog("primary");
+          setDialogOpen(false);
+        }}
+        onSecondary={() => {
+          setDialogLog("secondary");
+          setDialogOpen(false);
+        }}
       >
         <Text>All files in the project are removed.</Text>
+      </Dialog>
+      <Button label="Configure" onPress={() => { setDismissLog("opened"); setDismissOpen(true); }}>
+        <Text>Configure</Text>
+      </Button>
+      <Dialog
+        open={dismissOpen}
+        title="Configure workspace"
+        description="Escape is disabled; an outside press dismisses."
+        dismissOnEscape={false}
+        dismissOnOutside={true}
+        primaryLabel="Done"
+        onClose={() => {
+          setDismissLog("close");
+          setDismissOpen(false);
+        }}
+        onPrimary={() => {
+          setDismissLog("primary");
+          setDismissOpen(false);
+        }}
+      >
+        <Text>Settings are saved when you choose Done.</Text>
+      </Dialog>
+      <Button label="Notice" onPress={() => setCompactOpen(true)}>
+        <Text>Notice</Text>
+      </Button>
+      <Dialog
+        open={compactOpen}
+        title="Notice"
+        size="sm"
+        closeLabel=""
+        onClose={() => setCompactOpen(false)}
+      >
+        <Text>A notice with no close control and no footer.</Text>
       </Dialog>
       <Button label="Welcome" onPress={() => setHeroOpen(true)}><Text>Welcome</Text></Button>
       <Dialog
         open={heroOpen}
         title="Welcome"
+        size="lg"
         flush
         primaryLabel="Start"
         onClose={() => setHeroOpen(false)}
@@ -223,7 +271,21 @@ export function WaveCPage() {
       >
         <Text>Sign in again to continue.</Text>
       </AlertDialog>
+      <Button label="Backup ready" onPress={() => setInfoOpen(true)}>
+        <Text>Backup ready</Text>
+      </Button>
+      <AlertDialog
+        open={infoOpen}
+        title="Backup ready"
+        variant="info"
+        acknowledgeLabel="OK"
+        onAcknowledge={() => setInfoOpen(false)}
+      >
+        <Text>Your notes are backed up.</Text>
+      </AlertDialog>
       <Text>{alertLog}</Text>
+      <Text>{dialogLog}</Text>
+      <Text>{dismissLog}</Text>
     </View>
   );
 }

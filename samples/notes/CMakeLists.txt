@@ -76,7 +76,7 @@ endif ()
 # its outputs at configure time, which the CLI cannot give before it is built, so the list of
 # generated files is kept by hand (`--list-outputs` writes the real one for a check:
 # docs/guides/native-app.md, "Gaps").
-set(NOTES_LIBRARY_COMPONENTS Button Spinner Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs)
+set(NOTES_LIBRARY_COMPONENTS Button Spinner Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs AlertDialog)
 set(NOTES_COMPONENTS App Shell Sidebar ListPane StatusBar NotebookFrame EditorPlaceholder NoteEditor TrashDetail
     SettingsPage SideRow MdRun ListRow)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp
@@ -110,7 +110,7 @@ add_custom_command(
 
 # The app, as a library of its own so the TestApp tests link exactly what the window links.
 add_library(notes_core STATIC
-    src/model.cpp src/markdown.cpp src/transfer.cpp src/seed.cpp
+    src/app_files.cpp src/model.cpp src/markdown.cpp src/transfer.cpp src/seed.cpp
     src/notes_service.cpp src/notes_view.cpp src/notes_editor.cpp src/notes_actions.cpp
     src/persistence.cpp src/app_root.cpp src/bench_script.cpp src/record_script.cpp
     ${GENERATED_SOURCES})
