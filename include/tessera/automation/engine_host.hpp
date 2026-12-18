@@ -18,6 +18,10 @@
 #include <string>
 #include <string_view>
 
+namespace tessera::element {
+class ElementSceneHost;
+} // namespace tessera::element
+
 namespace tessera::diagnostics {
 class MetricsRegistry;
 class TraceRecorder;
@@ -67,6 +71,10 @@ public:
         // Live virtual collections of the scene (`ManifestScene::virtual_collections()`). Null
         // keeps `scrollIntoView` node-only; an `itemIndex` then fails as a non-collection target.
         VirtualCollectionRegistry* virtual_collections = nullptr;
+        // Scene bridge hosting the app's custom elements (`ElementSceneHost`). Null keeps
+        // `custom`/`assertCustom` failing as "no custom element host"; a mounted app sets this
+        // once, alongside the node tree it serves.
+        element::ElementSceneHost* elements = nullptr;
     };
 
     EngineAutomationHost(ui::Node& root, app::AppHost& host, runtime::RuntimeLoop& loop,
@@ -97,6 +105,14 @@ public:
     [[nodiscard]] std::expected<harness::AuditArtifact, harness::ProtocolError>
     run_audit(std::string_view profile) override;
 
+    // Custom-element test hooks (spec section 11.5): `custom` dispatches a debug/headless-only
+    // `on_test_command` through the configured `ElementSceneHost`; `customSnapshot` serializes
+    // the element's snapshot as the JSON document `assertCustom` evaluates paths against.
+    [[nodiscard]] std::expected<bool, harness::ProtocolError>
+    dispatch_custom(const harness::CustomCommand& command) override;
+    [[nodiscard]] std::expected<harness::JsonValue, harness::ProtocolError>
+    custom_snapshot(const harness::CustomSnapshotCommand& command) override;
+
     // Replaces the hook attachment. Disabling drops no engine state, so a later enable records the
     // operations that happen after it.
     void set_diagnostics(AutomationDiagnostics diagnostics);
@@ -118,6 +134,8 @@ public:
         std::uint64_t settle_frames = 0;
         std::uint64_t trace_events = 0;
         std::uint64_t audit_reports = 0;
+        std::uint64_t custom_commands = 0;
+        std::uint64_t custom_snapshots = 0;
         std::uint64_t emitted_nodes = 0; // node count of the last snapshot
     };
 

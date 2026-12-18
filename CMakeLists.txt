@@ -185,6 +185,15 @@ endif()
 option(TESSERA_ENABLE_TRACING
     "Compile the trace recorder and Chrome trace exporter (dev, CI and automation builds)" OFF)
 
+# Custom-element test hooks (ADR-028 section 11.5, docs/specs/custom-elements-v1.md section 11.5):
+# `CustomElement::on_test_command` and the headless `custom` command are debug/headless-only. OFF
+# compiles the virtual hook out of the element ABI; `ElementHost::test_command` answers with
+# `TESSERA_ELEMENT_TEST_HOOKS_DISABLED` instead. Dev, CI and automation builds turn it ON; release
+# packaging leaves it OFF.
+option(TESSERA_ENABLE_ELEMENT_TEST_HOOKS
+    "Compile CustomElement on_test_command and the headless custom command (debug/headless builds)"
+    OFF)
+
 # X11 backs the Linux window and the Vulkan Xlib present surface. Without it (and without
 # Win32) the HAL keeps the headless stub and the Vulkan device reports NotSupported for
 # presentation, so headless Linux builds still work.

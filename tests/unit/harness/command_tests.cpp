@@ -22,6 +22,7 @@ using tessera::harness::CommandPayload;
 using tessera::harness::decode_command;
 using tessera::harness::decode_request;
 using tessera::harness::encode_command;
+using tessera::harness::JsonValue;
 using tessera::harness::ProtocolError;
 using tessera::harness::ProtocolErrorCode;
 using tessera::harness::SnapshotCommand;
@@ -290,6 +291,64 @@ void check_encoding() {
            "empty audit profile cannot be encoded");
 }
 
+void check_custom() {
+    using tessera::harness::CustomCommand;
+    using tessera::harness::CustomSnapshotCommand;
+    const auto request = decode_request(
+        R"({"id":14,"cmd":"custom","uiId":"42","command":"set_camera","args":{"yaw":1.2}})");
+    expect(request.has_value(), "custom request decodes");
+    if (request.has_value()) {
+        const auto command = decode_command(*request);
+        expect(command.has_value(), "custom command decodes");
+        if (command.has_value()) {
+            const auto* custom = payload<CustomCommand>(*command);
+            expect(custom != nullptr && custom->ui_id == 42 && custom->command == "set_camera",
+                   "custom payload fields");
+            expect(custom != nullptr && custom->args.find("yaw") != nullptr &&
+                       custom->args.find("yaw")->as_number() == std::optional<double>{1.2},
+                   "custom payload args");
+            const auto encoded = encode_command(14, *command);
+            expect(
+                encoded.has_value() &&
+                    *encoded ==
+                        R"({"protocolVersion":1,"id":"14","cmd":"custom","uiId":"42","command":"set_camera","args":{"yaw":1.2}})",
+                "custom request round-trips to canonical bytes");
+        }
+    }
+    const auto snapshot_flat = decode_flat("customSnapshot", R"("uiId":"42")");
+    expect(!snapshot_flat.has_value(), "customSnapshot decodes");
+    const auto snapshot_request = decode_request(R"({"id":15,"cmd":"customSnapshot","uiId":"42"})");
+    const auto snapshot_command = decode_command(*snapshot_request);
+    expect(snapshot_command.has_value() &&
+               payload<CustomSnapshotCommand>(*snapshot_command) != nullptr &&
+               payload<CustomSnapshotCommand>(*snapshot_command)->ui_id == 42,
+           "customSnapshot payload");
+    const auto encoded_snapshot = encode_command(15, *snapshot_command);
+    expect(encoded_snapshot.has_value() &&
+               *encoded_snapshot ==
+                   R"({"protocolVersion":1,"id":"15","cmd":"customSnapshot","uiId":"42"})",
+           "customSnapshot request bytes");
+    expect(decode_flat("custom", R"("uiId":"42")") == ProtocolErrorCode::InvalidArgument,
+           "custom requires command");
+    expect(decode_flat("custom", R"("uiId":"42","command":"")") ==
+               ProtocolErrorCode::InvalidArgument,
+           "custom rejects empty command");
+    expect(decode_flat("custom", R"("uiId":"42","command":"x","args":[1])") ==
+               ProtocolErrorCode::InvalidArgument,
+           "custom args must be an object");
+    expect(decode_flat("custom", R"("uiId":"42","command":"x","extra":1)") ==
+               ProtocolErrorCode::InvalidArgument,
+           "custom rejects unknown members");
+    expect(decode_flat("customSnapshot", "") == ProtocolErrorCode::InvalidArgument,
+           "customSnapshot requires uiId");
+    expect(encode_command(1, CustomCommand{42, "", JsonValue::object()}).error().code ==
+               ProtocolErrorCode::InvalidArgument,
+           "empty custom command cannot be encoded");
+    expect(command_name(CustomCommand{}) == "custom", "custom command name");
+    expect(command_name(CustomSnapshotCommand{}) == "customSnapshot",
+           "customSnapshot command name");
+}
+
 void check_names() {
     expect(to_string(ActionKind::Click) == "click", "click name");
     expect(to_string(ActionKind::SetValue) == "setValue", "setValue name");
@@ -315,6 +374,7 @@ int main() {
     check_decoding();
     check_rejections();
     check_encoding();
+    check_custom();
     check_names();
     if (failures != 0) {
         tessera::testing::err() << "harness_command: " << failures << " failure(s)\n";

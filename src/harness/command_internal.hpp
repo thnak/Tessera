@@ -28,4 +28,15 @@ reject_unknown(const JsonValue& value, std::initializer_list<std::string_view> a
 [[nodiscard]] bool read_ui_id(const JsonValue& value, UiId& out);
 [[nodiscard]] std::optional<std::string> read_string(const JsonValue* value);
 
+// Custom-element command codec halves (command_custom.cpp): split from command.cpp at the
+// source-size limit; both apply the shared argument rules above.
+[[nodiscard]] std::expected<CommandPayload, ProtocolError>
+decode_custom_command(const JsonValue& arguments);
+[[nodiscard]] std::expected<CommandPayload, ProtocolError>
+decode_custom_snapshot_command(const JsonValue& arguments);
+[[nodiscard]] std::expected<JsonValue, ProtocolError>
+encode_custom_command(const CustomCommand& command);
+[[nodiscard]] std::expected<JsonValue, ProtocolError>
+encode_custom_snapshot_command(const CustomSnapshotCommand& command);
+
 } // namespace tessera::harness::detail

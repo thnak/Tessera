@@ -370,7 +370,13 @@ std::string_view command_name(const CommandPayload& payload) noexcept {
     if (std::holds_alternative<TraceCommand>(payload)) {
         return kTraceCommand;
     }
-    return kAuditCommand;
+    if (std::holds_alternative<AuditCommand>(payload)) {
+        return kAuditCommand;
+    }
+    if (std::holds_alternative<CustomCommand>(payload)) {
+        return kCustomCommand;
+    }
+    return kCustomSnapshotCommand;
 }
 
 std::expected<CommandPayload, ProtocolError> decode_command(std::string_view name,
@@ -384,6 +390,12 @@ std::expected<CommandPayload, ProtocolError> decode_command(std::string_view nam
     if (name == kAuditCommand) {
         return decode_audit(arguments);
     }
+    if (name == kCustomCommand) {
+        return detail::decode_custom_command(arguments);
+    }
+    if (name == kCustomSnapshotCommand) {
+        return detail::decode_custom_snapshot_command(arguments);
+    }
     if (const auto kind = action_kind_from_string(name); kind.has_value()) {
         return decode_action(*kind, arguments);
     }
@@ -396,13 +408,18 @@ std::expected<CommandPayload, ProtocolError> decode_command(const Request& reque
 }
 
 std::expected<JsonValue, ProtocolError> encode_command_arguments(const CommandPayload& command) {
-    return std::visit(Overloaded{
-                          [](const SnapshotCommand& value) { return encode_snapshot(value); },
-                          [](const ActionCommand& value) { return encode_action(value); },
-                          [](const TraceCommand& value) { return encode_trace(value); },
-                          [](const AuditCommand& value) { return encode_audit(value); },
-                      },
-                      command);
+    return std::visit(
+        Overloaded{
+            [](const SnapshotCommand& value) { return encode_snapshot(value); },
+            [](const ActionCommand& value) { return encode_action(value); },
+            [](const TraceCommand& value) { return encode_trace(value); },
+            [](const AuditCommand& value) { return encode_audit(value); },
+            [](const CustomCommand& value) { return detail::encode_custom_command(value); },
+            [](const CustomSnapshotCommand& value) {
+                return detail::encode_custom_snapshot_command(value);
+            },
+        },
+        command);
 }
 
 std::expected<std::string, ProtocolError> encode_command(RequestId id,

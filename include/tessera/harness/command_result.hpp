@@ -53,7 +53,24 @@ struct AuditResult {
     friend bool operator==(const AuditResult&, const AuditResult&) = default;
 };
 
-using CommandResult = std::variant<SnapshotResult, ActionResult, TraceResult, AuditResult>;
+// Echo of a handled custom-element test command (`custom`).
+struct CustomResult {
+    UiId ui_id = 0;
+    std::string command;
+
+    friend bool operator==(const CustomResult&, const CustomResult&) = default;
+};
+
+// The custom element snapshot document returned for `customSnapshot` (and consumed by
+// `assertCustom`).
+struct CustomSnapshotResult {
+    JsonValue snapshot;
+
+    friend bool operator==(const CustomSnapshotResult&, const CustomSnapshotResult&) = default;
+};
+
+using CommandResult = std::variant<SnapshotResult, ActionResult, TraceResult, AuditResult,
+                                   CustomResult, CustomSnapshotResult>;
 
 // Canonical result object: fixed field order per kind, ids as decimal strings, no insignificant
 // whitespace. An inconsistent result (empty trace path, non-finite score, a snapshot payload that

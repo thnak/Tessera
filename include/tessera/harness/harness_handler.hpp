@@ -49,6 +49,10 @@ private:
     handle_trace(const TraceCommand& command);
     [[nodiscard]] std::expected<CommandResult, ProtocolError>
     handle_audit(const AuditCommand& command);
+    [[nodiscard]] std::expected<CommandResult, ProtocolError>
+    handle_custom(const CustomCommand& command);
+    [[nodiscard]] std::expected<CommandResult, ProtocolError>
+    handle_custom_snapshot(const CustomSnapshotCommand& command);
 
     [[nodiscard]] std::string default_artifact_path(std::string_view name) const;
 

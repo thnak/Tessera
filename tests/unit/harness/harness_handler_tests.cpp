@@ -20,6 +20,10 @@ using tessera::harness::AuditArtifact;
 using tessera::harness::AuditCommand;
 using tessera::harness::AuditResult;
 using tessera::harness::AutomationHost;
+using tessera::harness::CustomCommand;
+using tessera::harness::CustomResult;
+using tessera::harness::CustomSnapshotCommand;
+using tessera::harness::CustomSnapshotResult;
 using tessera::harness::FileArtifactSink;
 using tessera::harness::HarnessCommandHandler;
 using tessera::harness::HarnessHandlerConfig;
@@ -101,6 +105,24 @@ public:
         return audit;
     }
 
+    [[nodiscard]] std::expected<bool, ProtocolError>
+    dispatch_custom(const CustomCommand& command) override {
+        custom_commands.push_back(command);
+        if (custom_error.has_value()) {
+            return std::unexpected(*custom_error);
+        }
+        return custom_handled;
+    }
+
+    [[nodiscard]] std::expected<JsonValue, ProtocolError>
+    custom_snapshot(const CustomSnapshotCommand& command) override {
+        custom_snapshots.push_back(command.ui_id);
+        if (custom_snapshot_error.has_value()) {
+            return std::unexpected(*custom_snapshot_error);
+        }
+        return custom_snapshot_value;
+    }
+
     JsonValue snapshot = JsonValue::object({{"root", JsonValue::object()}});
     TraceArtifact trace{"{\"traceEvents\":[]}", 3};
     AuditArtifact audit{"{\"score\":97}", 97.0, true};
@@ -110,6 +132,12 @@ public:
     std::optional<ProtocolError> audit_error;
     std::vector<tessera::harness::ActionCommand> actions;
     std::vector<std::string> audit_profiles;
+    std::vector<CustomCommand> custom_commands;
+    std::vector<std::uint64_t> custom_snapshots;
+    JsonValue custom_snapshot_value = JsonValue::object({{"last_event", JsonValue::string("x")}});
+    std::optional<ProtocolError> custom_error;
+    std::optional<ProtocolError> custom_snapshot_error;
+    bool custom_handled = true;
     bool last_include_hidden = false;
     int snapshot_calls = 0;
     int trace_calls = 0;
@@ -374,6 +402,50 @@ int main() {
         }
         expect(bytes == "{\"ok\":1}", "file sink wrote the exact bytes");
         std::filesystem::remove_all(root, ignored);
+    }
+
+    // Custom element commands route to the host and echo what was handled.
+    {
+        FakeHost host;
+        FakeSink sink;
+        HarnessCommandHandler handler(host, sink);
+        const auto args = JsonValue::object({{"yaw", JsonValue::number(1.2)}});
+        const auto custom = handler.handle(CustomCommand{42, "set_camera", args});
+        expect(custom.has_value(), "handled custom command succeeds");
+        if (custom.has_value()) {
+            const auto& result = std::get<CustomResult>(*custom);
+            expect(result.ui_id == 42 && result.command == "set_camera",
+                   "custom result echoes target and command");
+        }
+        expect(host.custom_commands.size() == 1 &&
+                   host.custom_commands[0].args.find("yaw")->as_number() ==
+                       std::optional<double>{1.2},
+               "custom args forwarded to host");
+
+        const auto snapshot = handler.handle(CustomSnapshotCommand{42});
+        expect(snapshot.has_value() &&
+                   std::get<CustomSnapshotResult>(*snapshot).snapshot == host.custom_snapshot_value,
+               "custom snapshot forwards host document");
+        expect(host.custom_snapshots == std::vector<std::uint64_t>{42},
+               "custom snapshot target forwarded");
+
+        host.custom_handled = false;
+        const auto unhandled = handler.handle(CustomCommand{42, "unknown", JsonValue::object()});
+        expect(!unhandled.has_value() &&
+                   unhandled.error().code == ProtocolErrorCode::InvalidArgument,
+               "unhandled custom command fails");
+        host.custom_handled = true;
+        host.custom_error = make_error(ProtocolErrorCode::InvalidArgument, "disabled");
+        const auto failed = handler.handle(CustomCommand{42, "set_camera", JsonValue::object()});
+        expect(!failed.has_value() && failed.error().code == ProtocolErrorCode::InvalidArgument &&
+                   failed.error().detail == "disabled",
+               "custom host error propagates");
+        host.custom_error.reset();
+        host.custom_snapshot_value = JsonValue::array();
+        const auto bad_snapshot = handler.handle(CustomSnapshotCommand{42});
+        expect(!bad_snapshot.has_value() &&
+                   bad_snapshot.error().code == ProtocolErrorCode::Internal,
+               "non-object custom snapshot rejected");
     }
 
     if (failures != 0) {

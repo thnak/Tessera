@@ -2,6 +2,9 @@
 
 #include "script_internal.hpp"
 
+#include <charconv>
+#include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -47,6 +50,62 @@ std::optional<std::string> check_flag(const JsonValue& node, std::string_view ke
            (*expected ? "true" : "false");
 }
 
+const JsonValue* resolve_segments(const JsonValue& current, std::string_view path) {
+    if (path.empty()) {
+        return nullptr;
+    }
+    // The custom snapshot document carries the element's own names as exact flat keys (for
+    // example `state.camera.yaw`), so try the whole remaining path first. If the path continues
+    // past a flat key (`state.vec.1`), the longest dotted prefix that is a direct member of the
+    // current object wins over walking one segment at a time.
+    if (const JsonValue* exact = current.find(path); exact != nullptr) {
+        return exact;
+    }
+    if (current.is_object()) {
+        std::string_view::size_type dot = path.rfind('.');
+        while (dot != std::string_view::npos && dot != 0) {
+            if (const JsonValue* child = current.find(path.substr(0, dot)); child != nullptr) {
+                return resolve_segments(*child, path.substr(dot + 1));
+            }
+            dot = dot == 0 ? std::string_view::npos : path.rfind('.', dot - 1);
+        }
+        const std::string_view::size_type first = path.find('.');
+        if (first == std::string_view::npos || first == 0) {
+            return nullptr;
+        }
+        const JsonValue* child = current.find(path.substr(0, first));
+        return child == nullptr ? nullptr : resolve_segments(*child, path.substr(first + 1));
+    }
+    if (const JsonValue::Array* array = current.as_array(); array != nullptr) {
+        const std::string_view::size_type dot = path.find('.');
+        const std::string_view segment = dot == std::string_view::npos ? path : path.substr(0, dot);
+        std::size_t index = 0;
+        const char* first = segment.data();
+        const char* last = first + segment.size();
+        const auto parsed = std::from_chars(first, last, index);
+        if (parsed.ec != std::errc{} || parsed.ptr != last || index >= array->size()) {
+            return nullptr;
+        }
+        const JsonValue& element = (*array)[index];
+        return dot == std::string_view::npos ? &element
+                                             : resolve_segments(element, path.substr(dot + 1));
+    }
+    return nullptr;
+}
+
+const JsonValue* resolve_path(const JsonValue& root, std::string_view path) {
+    return resolve_segments(root, path);
+}
+
+bool custom_values_equal(const JsonValue& actual, const JsonValue& expected) {
+    const auto actual_number = actual.as_number();
+    const auto expected_number = expected.as_number();
+    if (actual_number.has_value() && expected_number.has_value()) {
+        return *actual_number == *expected_number;
+    }
+    return actual == expected;
+}
+
 std::optional<std::string> check_text(const JsonValue& node, std::string_view key,
                                       const std::optional<std::string>& expected) {
     if (!expected.has_value()) {
@@ -86,6 +145,21 @@ std::optional<std::string> evaluate_assertion(const ScriptStep& step, const Json
         }
     }
     return std::nullopt;
+}
+
+std::optional<std::string> evaluate_custom_assertion(const ScriptStep& step,
+                                                     const JsonValue& snapshot) {
+    if (!step.equals.has_value()) {
+        return std::string("assertCustom step has no expected value");
+    }
+    const JsonValue* actual = resolve_path(snapshot, step.path);
+    if (actual == nullptr) {
+        return "path \"" + step.path + "\" was not found in the custom snapshot";
+    }
+    if (custom_values_equal(*actual, *step.equals)) {
+        return std::nullopt;
+    }
+    return "path \"" + step.path + "\" did not equal the expected value";
 }
 
 } // namespace tessera::harness::detail

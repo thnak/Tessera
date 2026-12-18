@@ -330,8 +330,11 @@ Rules:
   Slice 6's compiler path is in place: the full manifest reader, `generated/elements.g.hpp/.cpp`
   registry, `<CustomElement>` lowering into the IR, and generated `CustomElement` kind/id metadata.
   The null-RHI structural (`custom_element_render`) and lavapipe golden (`custom_element_golden`)
-  tests pass.
+  tests pass. The headless `custom`/`assertCustom` protocol (wire commands `custom` and
+  `customSnapshot`, script actions `custom`/`assertCustom`) runs over
+  `EngineAutomationHost::Config::elements` (the app's `ElementSceneHost`), and test-command release
+  gating is the `TESSERA_ENABLE_ELEMENT_TEST_HOOKS` CMake option (OFF by default; `release` leaves
+  it OFF while dev/CI turn it ON).
 - Still open: generated JSX custom-event adapters and `ElementSceneHost`/registry mounting in
-  generated apps, the appfw `custom`/`assertCustom` protocol, release gating of `on_test_command`,
-  inline composition, and the ADR-093 `native=` declaration (#1393).
+  generated apps, inline composition, and the ADR-093 `native=` declaration (#1393).
 - Native elements are trusted compile-time code; no dynamic plugins/runtime shaders.

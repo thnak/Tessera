@@ -52,6 +52,24 @@ public:
     [[nodiscard]] virtual std::expected<void, ProtocolError>
     dispatch_action(const ActionCommand& action) = 0;
 
+    // Custom-element headless hooks (spec section 4.1, custom-elements-v1 section 11.5). The
+    // default implementations keep hosts without custom elements working: `custom` is an
+    // invalidArgument and `customSnapshot` is internal, never a silently successful no-op.
+    [[nodiscard]] virtual std::expected<bool, ProtocolError>
+    dispatch_custom(const CustomCommand& command) {
+        (void)command;
+        return std::unexpected(ProtocolError{ProtocolErrorCode::InvalidArgument,
+                                             "this host has no custom elements", "custom",
+                                             std::nullopt});
+    }
+    [[nodiscard]] virtual std::expected<JsonValue, ProtocolError>
+    custom_snapshot(const CustomSnapshotCommand& command) {
+        (void)command;
+        return std::unexpected(ProtocolError{ProtocolErrorCode::Internal,
+                                             "this host has no custom elements", "customSnapshot",
+                                             std::nullopt});
+    }
+
     [[nodiscard]] virtual std::expected<TraceArtifact, ProtocolError> collect_trace() = 0;
     // Devtools protocol `trace` start/stop. The defaults keep a host that only implements the
     // snapshot path working: start is a no-op and stop returns the current snapshot.

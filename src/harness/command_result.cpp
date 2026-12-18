@@ -80,6 +80,27 @@ encode_audit_result(const AuditResult& result) {
     return JsonValue::object(std::move(members));
 }
 
+[[nodiscard]] std::expected<JsonValue, ProtocolError>
+encode_custom_result(const CustomResult& result) {
+    if (result.command.empty()) {
+        return invalid_argument("custom command must not be empty", "command");
+    }
+    JsonValue::Object members;
+    members.emplace_back("command", JsonValue::string(result.command));
+    members.emplace_back("uiId", JsonValue::string(std::to_string(result.ui_id)));
+    return JsonValue::object(std::move(members));
+}
+
+[[nodiscard]] std::expected<JsonValue, ProtocolError>
+encode_custom_snapshot_result(const CustomSnapshotResult& result) {
+    if (!result.snapshot.is_object()) {
+        return invalid_argument("custom snapshot result must be a JSON object", "snapshot");
+    }
+    JsonValue::Object members;
+    members.emplace_back("snapshot", result.snapshot);
+    return JsonValue::object(std::move(members));
+}
+
 [[nodiscard]] std::expected<CommandResult, ProtocolError>
 decode_snapshot_result(const JsonValue& value) {
     if (auto error = reject_unknown(value, {"snapshot", "includeHidden"}); error.has_value()) {
@@ -203,16 +224,58 @@ decode_audit_result(const JsonValue& value) {
     return CommandResult{std::move(result)};
 }
 
+[[nodiscard]] std::expected<CommandResult, ProtocolError>
+decode_custom_result(const JsonValue& value) {
+    if (auto error = reject_unknown(value, {"command", "uiId"}); error.has_value()) {
+        return std::unexpected(std::move(*error));
+    }
+    const JsonValue* command = value.find("command");
+    auto command_text = read_string(command);
+    if (command == nullptr) {
+        return invalid_argument("custom result must carry command", "command");
+    }
+    if (!command_text.has_value() || command_text->empty()) {
+        return invalid_argument("command must be a non-empty string", "command");
+    }
+    CustomResult result;
+    result.command = std::move(*command_text);
+    const JsonValue* ui_id = value.find("uiId");
+    if (ui_id == nullptr) {
+        return invalid_argument("custom result must carry uiId", "uiId");
+    }
+    if (!read_ui_id(*ui_id, result.ui_id)) {
+        return invalid_argument("uiId must be an unsigned decimal string", "uiId");
+    }
+    return CommandResult{std::move(result)};
+}
+
+[[nodiscard]] std::expected<CommandResult, ProtocolError>
+decode_custom_snapshot_result(const JsonValue& value) {
+    if (auto error = reject_unknown(value, {"snapshot"}); error.has_value()) {
+        return std::unexpected(std::move(*error));
+    }
+    const JsonValue* snapshot = value.find("snapshot");
+    if (snapshot == nullptr || !snapshot->is_object()) {
+        return invalid_argument("custom snapshot result must carry a snapshot object", "snapshot");
+    }
+    CustomSnapshotResult result;
+    result.snapshot = *snapshot;
+    return CommandResult{std::move(result)};
+}
+
 } // namespace
 
 std::expected<JsonValue, ProtocolError> encode_command_result(const CommandResult& result) {
-    return std::visit(Overloaded{
-                          [](const SnapshotResult& value) { return encode_snapshot_result(value); },
-                          [](const ActionResult& value) { return encode_action_result(value); },
-                          [](const TraceResult& value) { return encode_trace_result(value); },
-                          [](const AuditResult& value) { return encode_audit_result(value); },
-                      },
-                      result);
+    return std::visit(
+        Overloaded{
+            [](const SnapshotResult& value) { return encode_snapshot_result(value); },
+            [](const ActionResult& value) { return encode_action_result(value); },
+            [](const TraceResult& value) { return encode_trace_result(value); },
+            [](const AuditResult& value) { return encode_audit_result(value); },
+            [](const CustomResult& value) { return encode_custom_result(value); },
+            [](const CustomSnapshotResult& value) { return encode_custom_snapshot_result(value); },
+        },
+        result);
 }
 
 std::expected<CommandResult, ProtocolError> decode_command_result(const JsonValue& value,
@@ -225,6 +288,12 @@ std::expected<CommandResult, ProtocolError> decode_command_result(const JsonValu
     }
     if (command == kAuditCommand) {
         return decode_audit_result(value);
+    }
+    if (command == kCustomCommand) {
+        return decode_custom_result(value);
+    }
+    if (command == kCustomSnapshotCommand) {
+        return decode_custom_snapshot_result(value);
     }
     if (action_kind_from_string(command).has_value()) {
         return decode_action_result(value);

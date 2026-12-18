@@ -68,8 +68,12 @@ HarnessCommandHandler::handle(const CommandPayload& command) {
                 return handle_action(value);
             } else if constexpr (std::is_same_v<Type, TraceCommand>) {
                 return handle_trace(value);
-            } else {
+            } else if constexpr (std::is_same_v<Type, AuditCommand>) {
                 return handle_audit(value);
+            } else if constexpr (std::is_same_v<Type, CustomCommand>) {
+                return handle_custom(value);
+            } else {
+                return handle_custom_snapshot(value);
             }
         },
         command);
@@ -147,6 +151,32 @@ HarnessCommandHandler::handle_audit(const AuditCommand& command) {
         return unexpected(std::move(written.error()));
     }
     return CommandResult{AuditResult{command.profile, path, artifact->score, artifact->passed}};
+}
+
+std::expected<CommandResult, ProtocolError>
+HarnessCommandHandler::handle_custom(const CustomCommand& command) {
+    auto handled = host_.dispatch_custom(command);
+    if (!handled.has_value()) {
+        return unexpected(std::move(handled.error()));
+    }
+    if (!*handled) {
+        return unexpected(ProtocolError{ProtocolErrorCode::InvalidArgument,
+                                        "custom command was not handled", command.command,
+                                        std::nullopt});
+    }
+    return CommandResult{CustomResult{command.ui_id, command.command}};
+}
+
+std::expected<CommandResult, ProtocolError>
+HarnessCommandHandler::handle_custom_snapshot(const CustomSnapshotCommand& command) {
+    auto snapshot = host_.custom_snapshot(command);
+    if (!snapshot.has_value()) {
+        return unexpected(std::move(snapshot.error()));
+    }
+    if (!snapshot->is_object()) {
+        return unexpected(internal_error("custom snapshot must be a JSON object", "snapshot"));
+    }
+    return CommandResult{CustomSnapshotResult{std::move(*snapshot)}};
 }
 
 } // namespace tessera::harness

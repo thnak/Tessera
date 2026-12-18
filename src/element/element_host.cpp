@@ -277,6 +277,7 @@ std::expected<bool, ui::boundary::Error> ElementHost::test_command(std::string_v
     if (auto gated = gate_live("test_command"); !gated) {
         return std::unexpected(gated.error());
     }
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     bool handled = false;
     try {
         handled = instance_->on_test_command(name, args);
@@ -291,6 +292,13 @@ std::expected<bool, ui::boundary::Error> ElementHost::test_command(std::string_v
         return std::unexpected(*error_);
     }
     return handled;
+#else
+    (void)name;
+    (void)args;
+    return std::unexpected(make_error("TESSERA_ELEMENT_TEST_HOOKS_DISABLED",
+                                      "test_command: test hooks are compiled out of this build "
+                                      "(TESSERA_ENABLE_ELEMENT_TEST_HOOKS)"));
+#endif
 }
 
 std::expected<void, ui::boundary::Error> ElementHost::semantics(SemanticsBuilder& builder) {

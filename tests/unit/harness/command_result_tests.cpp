@@ -19,6 +19,8 @@ using tessera::harness::ActionKind;
 using tessera::harness::ActionResult;
 using tessera::harness::AuditResult;
 using tessera::harness::CommandResult;
+using tessera::harness::CustomResult;
+using tessera::harness::CustomSnapshotResult;
 using tessera::harness::decode_command_result;
 using tessera::harness::encode_command_result;
 using tessera::harness::JsonValue;
@@ -96,6 +98,15 @@ void check_encoding() {
     default_path.score = 88.0;
     expect(result_text(default_path) == R"({"profile":"desktop","score":88,"passed":false})",
            "empty audit path omitted");
+
+    CustomResult custom;
+    custom.ui_id = 42;
+    custom.command = "set_camera";
+    expect(result_text(custom) == R"({"command":"set_camera","uiId":"42"})", "custom result bytes");
+    CustomSnapshotResult custom_snapshot;
+    custom_snapshot.snapshot = JsonValue::object({{"element_id", JsonValue::string("Gauge")}});
+    expect(result_text(custom_snapshot) == R"({"snapshot":{"element_id":"Gauge"}})",
+           "custom snapshot result bytes");
 }
 
 void check_round_trips() {
@@ -113,9 +124,14 @@ void check_round_trips() {
     audit.score = 100.0;
     audit.passed = true;
 
-    const CommandResult results[] = {snapshot, action, trace, audit};
-    const char* names[] = {"snapshot", "scroll", "trace", "audit"};
-    for (std::size_t index = 0; index < 4; ++index) {
+    CustomResult custom;
+    custom.ui_id = 42;
+    custom.command = "set_camera";
+    CustomSnapshotResult custom_snapshot;
+    custom_snapshot.snapshot = JsonValue::object({{"last_event", JsonValue::string("select")}});
+    const CommandResult results[] = {snapshot, action, trace, audit, custom, custom_snapshot};
+    const char* names[] = {"snapshot", "scroll", "trace", "audit", "custom", "customSnapshot"};
+    for (std::size_t index = 0; index < 6; ++index) {
         const auto encoded = encode_command_result(results[index]);
         if (!expect(encoded.has_value(), "result encode")) {
             continue;
@@ -187,6 +203,25 @@ void check_rejections() {
     non_object.snapshot = JsonValue::array();
     expect(encode_command_result(non_object).error().code == ProtocolErrorCode::InvalidArgument,
            "non-object snapshot cannot be encoded");
+    expect(decode_error(R"({"command":"","uiId":"1"})", "custom") ==
+               ProtocolErrorCode::InvalidArgument,
+           "empty custom result command rejected");
+    expect(decode_error(R"({"command":"x"})", "custom") == ProtocolErrorCode::InvalidArgument,
+           "custom result requires uiId");
+    expect(decode_error(R"({"snapshot":[]})", "customSnapshot") ==
+               ProtocolErrorCode::InvalidArgument,
+           "custom snapshot result must be an object");
+    expect(decode_error(R"({"snapshot":{},"extra":1})", "customSnapshot") ==
+               ProtocolErrorCode::InvalidArgument,
+           "unknown custom snapshot result field");
+    expect(encode_command_result(CustomResult{42, ""}).error().code ==
+               ProtocolErrorCode::InvalidArgument,
+           "empty custom result cannot be encoded");
+    CustomSnapshotResult non_object_custom;
+    non_object_custom.snapshot = JsonValue::array();
+    expect(encode_command_result(non_object_custom).error().code ==
+               ProtocolErrorCode::InvalidArgument,
+           "non-object custom snapshot cannot be encoded");
 }
 
 } // namespace

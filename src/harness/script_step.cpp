@@ -163,9 +163,12 @@ std::expected<ScriptStep, ScriptError> parse_script_step(const JsonValue& value,
     const bool has_ui_id = *action == ScriptAction::Click || *action == ScriptAction::Type ||
                            *action == ScriptAction::Focus || *action == ScriptAction::Scroll ||
                            *action == ScriptAction::ScrollIntoView ||
-                           *action == ScriptAction::Assert || *action == ScriptAction::WaitFor;
+                           *action == ScriptAction::Assert || *action == ScriptAction::WaitFor ||
+                           *action == ScriptAction::Custom || *action == ScriptAction::AssertCustom;
     const bool is_assert = *action == ScriptAction::Assert;
     const bool is_wait = *action == ScriptAction::WaitFor;
+    const bool is_custom = *action == ScriptAction::Custom;
+    const bool is_assert_custom = *action == ScriptAction::AssertCustom;
     const bool is_scroll_into_view = *action == ScriptAction::ScrollIntoView;
     const bool has_text = *action == ScriptAction::Type;
     const bool has_scroll = *action == ScriptAction::Scroll;
@@ -176,17 +179,18 @@ std::expected<ScriptStep, ScriptError> parse_script_step(const JsonValue& value,
     const JsonValue::Object* members = value.as_object();
     for (const JsonValue::Member& member : *members) {
         const std::string_view key = member.first;
-        const bool known = key == "action" || key == "timeoutMs" ||
-                           (has_ui_id && (key == "uiId" || key == "itemKey")) ||
-                           (is_scroll_into_view && (key == "itemIndex" || key == "alignment")) ||
-                           (has_text && key == "text") ||
-                           (has_scroll && (key == "dx" || key == "dy")) ||
-                           (has_path && key == "path") || (has_profile && key == "profile") ||
-                           (*action == ScriptAction::Snapshot && key == "includeHidden") ||
-                           (is_wait && key == "state") ||
-                           (is_assert && (key == "exists" || key == "visible" || key == "enabled" ||
-                                          key == "focused" || key == "selected" || key == "text" ||
-                                          key == "name"));
+        const bool known =
+            key == "action" || key == "timeoutMs" ||
+            (has_ui_id && (key == "uiId" || key == "itemKey")) ||
+            (is_scroll_into_view && (key == "itemIndex" || key == "alignment")) ||
+            (has_text && key == "text") || (has_scroll && (key == "dx" || key == "dy")) ||
+            (has_path && key == "path") || (has_profile && key == "profile") ||
+            (*action == ScriptAction::Snapshot && key == "includeHidden") ||
+            (is_wait && key == "state") || (is_custom && (key == "command" || key == "args")) ||
+            (is_assert_custom && (key == "path" || key == "equals")) ||
+            (is_assert &&
+             (key == "exists" || key == "visible" || key == "enabled" || key == "focused" ||
+              key == "selected" || key == "text" || key == "name"));
         if (!known) {
             return unexpected(script_error(ScriptErrorCode::InvalidStep,
                                            "step has an unknown member", std::string(key), index));
@@ -253,6 +257,42 @@ std::expected<ScriptStep, ScriptError> parse_script_step(const JsonValue& value,
                                                "alignment", index));
             }
         }
+    }
+
+    if (is_custom) {
+        const auto command = read_string(value.find("command"), kMaxScriptItemKeyBytes);
+        if (!command.has_value() || command->empty()) {
+            return unexpected(
+                script_error(ScriptErrorCode::InvalidStep,
+                             "step.command is required for custom and must be a non-empty string",
+                             "command", index));
+        }
+        step.command = std::move(*command);
+        if (const JsonValue* args = value.find("args"); args != nullptr) {
+            if (!args->is_object()) {
+                return unexpected(script_error(ScriptErrorCode::InvalidStep,
+                                               "step.args must be an object", "args", index));
+            }
+            step.args = *args;
+        }
+    }
+
+    if (is_assert_custom) {
+        const auto path = read_string(value.find("path"), kMaxScriptItemKeyBytes);
+        if (!path.has_value() || path->empty()) {
+            return unexpected(script_error(
+                ScriptErrorCode::InvalidStep,
+                "step.path is required for assertCustom and must be a non-empty string", "path",
+                index));
+        }
+        step.path = std::move(*path);
+        const JsonValue* equals = value.find("equals");
+        if (equals == nullptr) {
+            return unexpected(script_error(ScriptErrorCode::InvalidStep,
+                                           "step.equals is required for assertCustom", "equals",
+                                           index));
+        }
+        step.equals = *equals;
     }
 
     if (has_text) {

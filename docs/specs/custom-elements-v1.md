@@ -540,17 +540,17 @@ the tree binds the source it owns; the a11y layer never links the element librar
 - Trace spans: `element.attach`, `element.update`, `element.event`, `element.render`,
   `element.detach`; carry `uiId`/`componentId`/`nodeId`.
 
-Slice 4 as built (queries here, protocol in appfw): `ElementSceneHost::test_command(node, name,
-args)` routes the `custom` action's command - no entry answers `TESSERA_ELEMENT_SCENE_NO_ELEMENT`,
-a parked element still runs it, a disabled element answers `_DISABLED`, and the element's bool
-propagates. `snapshot(node)` carries what `assertCustom` needs on the state half (element id,
-lifecycle state, `part_id`, disabled error text, last event, and the element's own
-`state.camera.yaw`-style fields as name/value pairs); the path evaluator itself is appfw's, as is
-the `custom`/`assertCustom` protocol wiring. Release gating remains open. Spans: `ElementHost`
-records `element.attach`/`.update`/`.event`/`.detach` as RAII windows on the borrowed diagnostics
-recorder (absent recorder records nothing) and bumps matching `ui::perf` counters; `element.render`
-comes from `ElementHost::render` (slice 5). The recorder has no args map, so spans carry the frame
-index, not `uiId`/`componentId`/`nodeId` (named gap).
+Slice 4 as built: `ElementSceneHost::test_command` routes `custom` (no entry `...NO_ELEMENT`; parked
+runs; disabled `_DISABLED`; bool propagates); `snapshot` carries element id, lifecycle, `part_id`,
+error, last event, and element `state.camera.yaw`-style fields. `engine_host_custom.cpp` adds wire
+`custom`/`customSnapshot`, script `custom`/`assertCustom`, and `Config::elements`; `assertCustom`
+resolves full flat keys first, then dotted members / array indices, comparing numbers numerically;
+the snapshot has `element_id`, `lifecycle`, `part_id`, `error`, `last_event`, plus each field by
+name (scalars typed; vectors as number arrays). Release gating: CMake option `TESSERA_ENABLE_ELEMENT_TEST_HOOKS` (default OFF) compiles `on_test_command` out;
+`ElementHost::test_command` answers `TESSERA_ELEMENT_TEST_HOOKS_DISABLED` (suite
+`custom_element_test_hooks_off`); dev/CI ON, `release` OFF; `ElementHost` records
+`element.attach`/`.update`/`.event`/`.detach` RAII spans and `ui::perf` counters; `element.render`
+is `ElementHost::render` (slice 5); no args map, so spans carry the frame index only (named gap).
 
 ## 12. Security and failure
 

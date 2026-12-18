@@ -1221,6 +1221,7 @@ header include/tessera/automation/engine_host.hpp
 class include/tessera/automation/engine_host.hpp tessera::automation::EngineAutomationHost
 class include/tessera/automation/engine_host.hpp tessera::diagnostics::MetricsRegistry
 class include/tessera/automation/engine_host.hpp tessera::diagnostics::TraceRecorder
+class include/tessera/automation/engine_host.hpp tessera::element::ElementSceneHost
 struct include/tessera/automation/engine_host.hpp tessera::automation::AutomationDiagnostics
 alias include/tessera/automation/engine_host.hpp tessera::automation::kMaxSnapshotDepth
 alias include/tessera/automation/engine_host.hpp tessera::automation::kMaxSnapshotNodes
@@ -1930,6 +1931,8 @@ function include/tessera/harness/cli_frame.hpp tessera::harness::run_cli_frame_c
 header include/tessera/harness/command.hpp
 struct include/tessera/harness/command.hpp tessera::harness::ActionCommand
 struct include/tessera/harness/command.hpp tessera::harness::AuditCommand
+struct include/tessera/harness/command.hpp tessera::harness::CustomCommand
+struct include/tessera/harness/command.hpp tessera::harness::CustomSnapshotCommand
 struct include/tessera/harness/command.hpp tessera::harness::SnapshotCommand
 struct include/tessera/harness/command.hpp tessera::harness::TraceCommand
 enum include/tessera/harness/command.hpp tessera::harness::ActionKind
@@ -1946,6 +1949,8 @@ function include/tessera/harness/command.hpp tessera::harness::scroll_alignment_
 function include/tessera/harness/command.hpp tessera::harness::to_string
 constant include/tessera/harness/command.hpp tessera::harness::kAuditCommand
 constant include/tessera/harness/command.hpp tessera::harness::kClickCommand
+constant include/tessera/harness/command.hpp tessera::harness::kCustomCommand
+constant include/tessera/harness/command.hpp tessera::harness::kCustomSnapshotCommand
 constant include/tessera/harness/command.hpp tessera::harness::kFocusCommand
 constant include/tessera/harness/command.hpp tessera::harness::kScrollCommand
 constant include/tessera/harness/command.hpp tessera::harness::kScrollIntoViewCommand
@@ -1959,6 +1964,8 @@ class include/tessera/harness/command_handler.hpp tessera::harness::CommandHandl
 header include/tessera/harness/command_result.hpp
 struct include/tessera/harness/command_result.hpp tessera::harness::ActionResult
 struct include/tessera/harness/command_result.hpp tessera::harness::AuditResult
+struct include/tessera/harness/command_result.hpp tessera::harness::CustomResult
+struct include/tessera/harness/command_result.hpp tessera::harness::CustomSnapshotResult
 struct include/tessera/harness/command_result.hpp tessera::harness::SnapshotResult
 struct include/tessera/harness/command_result.hpp tessera::harness::TraceResult
 alias include/tessera/harness/command_result.hpp tessera::harness::CommandResult

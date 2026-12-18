@@ -147,6 +147,7 @@ public:
         return snap;
     }
 
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     bool on_test_command(std::string_view name, const element::TestArgs& args) override {
         log.push_back("cmd:" + std::string(name));
         if (name == "ping") {
@@ -155,6 +156,7 @@ public:
         }
         return false;
     }
+#endif
 
     std::uint32_t hit_test_part(float, float) const override {
         return 5;

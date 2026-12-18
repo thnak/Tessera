@@ -84,12 +84,14 @@ public:
         builder = announce;
     }
 
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     bool on_test_command(std::string_view, const element::TestArgs&) override {
         if (command_throws) {
             throw std::runtime_error("command boom");
         }
         return true;
     }
+#endif
 };
 
 std::vector<AnnouncingElement*> g_announcing_created;

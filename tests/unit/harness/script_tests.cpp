@@ -215,6 +215,55 @@ int main() {
                "non-object step rejected");
     }
 
+    // Custom element actions (spec section 11.5): command/args and path/equals decode exactly.
+    {
+        const auto parsed = parse_script(R"({"scriptVersion":1,"steps":[
+            {"action":"custom","uiId":"42","command":"set_camera","args":{"yaw":1.2,"on":true}},
+            {"action":"assertCustom","uiId":"42","path":"state.camera.yaw","equals":1.2},
+            {"action":"assertCustom","uiId":"42","path":"last_event","equals":"select"}
+        ]})");
+        expect(parsed.has_value() && parsed->steps.size() == 3, "custom actions parse");
+        if (parsed.has_value()) {
+            const auto& custom = parsed->steps[0];
+            expect(custom.action == ScriptAction::Custom && custom.ui_id == 42 &&
+                       custom.command == "set_camera",
+                   "custom step fields");
+            expect(custom.args.find("yaw") != nullptr &&
+                       custom.args.find("yaw")->as_number() == std::optional<double>{1.2},
+                   "custom args preserve numbers");
+            const auto& assertion = parsed->steps[1];
+            expect(assertion.action == ScriptAction::AssertCustom &&
+                       assertion.path == "state.camera.yaw" && assertion.equals.has_value() &&
+                       assertion.equals->as_number() == std::optional<double>{1.2},
+                   "assertCustom numeric expectation");
+            expect(parsed->steps[2].equals == tessera::harness::JsonValue::string("select"),
+                   "assertCustom string expectation");
+        }
+        expect(script_action_from_string("custom") == ScriptAction::Custom &&
+                   script_action_from_string("assertCustom") == ScriptAction::AssertCustom,
+               "custom action spellings");
+        expect(parse_error(step_document(R"({"action":"custom","uiId":"1"})")) ==
+                   ScriptErrorCode::InvalidStep,
+               "custom requires command");
+        expect(parse_error(step_document(R"({"action":"custom","uiId":"1","command":""})")) ==
+                   ScriptErrorCode::InvalidStep,
+               "custom command must not be empty");
+        expect(parse_error(
+                   step_document(R"({"action":"custom","uiId":"1","command":"x","args":[1]})")) ==
+                   ScriptErrorCode::InvalidStep,
+               "custom args must be an object");
+        expect(parse_error(step_document(R"({"action":"assertCustom","uiId":"1","equals":1})")) ==
+                   ScriptErrorCode::InvalidStep,
+               "assertCustom requires path");
+        expect(parse_error(step_document(R"({"action":"assertCustom","uiId":"1","path":"x"})")) ==
+                   ScriptErrorCode::InvalidStep,
+               "assertCustom requires equals");
+        expect(parse_error(step_document(
+                   R"({"action":"assertCustom","uiId":"1","path":"x","equals":1,"value":2})")) ==
+                   ScriptErrorCode::InvalidStep,
+               "assertCustom rejects unknown members");
+    }
+
     if (failures != 0) {
         tessera::testing::err() << "script: " << failures << " failure(s)\n";
         return 1;

@@ -34,6 +34,10 @@ std::string_view to_string(ScriptAction action) noexcept {
         return "assert";
     case ScriptAction::WaitFor:
         return "waitFor";
+    case ScriptAction::Custom:
+        return "custom";
+    case ScriptAction::AssertCustom:
+        return "assertCustom";
     }
     return kClickCommand;
 }
@@ -68,6 +72,12 @@ std::optional<ScriptAction> script_action_from_string(std::string_view text) noe
     }
     if (text == "waitFor") {
         return ScriptAction::WaitFor;
+    }
+    if (text == "custom") {
+        return ScriptAction::Custom;
+    }
+    if (text == "assertCustom") {
+        return ScriptAction::AssertCustom;
     }
     return std::nullopt;
 }

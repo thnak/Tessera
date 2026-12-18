@@ -33,6 +33,12 @@ reject_unknown(const JsonValue& value, std::initializer_list<std::string_view> a
 [[nodiscard]] std::optional<std::string> evaluate_assertion(const ScriptStep& step,
                                                             const JsonValue& snapshot);
 
+// Evaluates an assertCustom step against the custom snapshot document: resolves the dotted path
+// (exact key first, then object members / array indices) and compares the value to `equals`.
+// Returns the failure detail, or nullopt on a match.
+[[nodiscard]] std::optional<std::string> evaluate_custom_assertion(const ScriptStep& step,
+                                                                   const JsonValue& snapshot);
+
 [[nodiscard]] std::expected<ScriptProfile, ScriptError>
 parse_script_profile(const JsonValue& value);
 [[nodiscard]] std::expected<std::string, ScriptError> parse_script_app(const JsonValue& value);

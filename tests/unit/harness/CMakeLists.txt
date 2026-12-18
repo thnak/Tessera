@@ -162,6 +162,12 @@ tessera_add_test_executable(harness_engine_host_items_tests TEST harness_engine_
     SOURCES engine_host_items_tests.cpp
     LIBS tessera_automation_host)
 
+# Custom-element headless protocol (issue #1432, spec section 11.5): `custom`/`assertCustom`
+# over a real ElementSceneHost + ElementRegistry + AppHost, including the hooks-off build.
+tessera_add_test_executable(harness_engine_host_custom_tests TEST harness_engine_host_custom
+    SOURCES engine_host_custom_tests.cpp
+    LIBS tessera_automation_host tessera_element_scene tessera_element)
+
 # `scrollIntoView` over an unrealized virtual item (docs/specs/headless-automation-v1.md section
 # 6.8): the manifest scene's live collections, index targeting, alignment offsets, grid rows, the
 # typed failures, and the unchanged node-targeting form.

@@ -80,6 +80,7 @@ public:
         element::CustomElement::on_semantics(builder);
     }
 
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     bool on_test_command(std::string_view name, const element::TestArgs&) override {
         last_command = std::string(name);
         if (log != nullptr) {
@@ -90,6 +91,7 @@ public:
         }
         return command_handled;
     }
+#endif
 
     int semantics_calls = 0;
 };

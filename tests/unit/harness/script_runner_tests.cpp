@@ -78,12 +78,37 @@ public:
         return audit;
     }
 
+    [[nodiscard]] std::expected<bool, ProtocolError>
+    dispatch_custom(const tessera::harness::CustomCommand& custom) override {
+        custom_commands.push_back(custom);
+        if (custom_error.has_value()) {
+            return std::unexpected(*custom_error);
+        }
+        return custom_handled;
+    }
+
+    [[nodiscard]] std::expected<JsonValue, ProtocolError>
+    custom_snapshot(const tessera::harness::CustomSnapshotCommand& command) override {
+        custom_snapshots.push_back(command.ui_id);
+        return custom_snapshot_value;
+    }
+
     JsonValue snapshot = JsonValue::object(
         {{"nodes", JsonValue::array({JsonValue::object({{"text", JsonValue::string("hi")}})})}});
     TraceArtifact trace{"{\"traceEvents\":[]}", 2};
     AuditArtifact audit{"{\"score\":97}", 97.0, true};
     std::vector<ActionCommand> actions;
     std::vector<std::string> audit_profiles;
+    std::vector<tessera::harness::CustomCommand> custom_commands;
+    std::vector<std::uint64_t> custom_snapshots;
+    JsonValue custom_snapshot_value = JsonValue::object({
+        {"element_id", JsonValue::string("Gauge")},
+        {"last_event", JsonValue::string("select")},
+        {"state.camera.yaw", JsonValue::number(1.2)},
+        {"state", JsonValue::object({{"intensity", JsonValue::number(0.4)}})},
+    });
+    std::optional<ProtocolError> custom_error;
+    bool custom_handled = true;
     std::optional<ProtocolError> action_error;
     ManualClock* clock = nullptr;
     std::uint64_t action_advance_us = 0;
@@ -188,7 +213,6 @@ int main() {
                "report artifact field");
         expect(json->find("\"stepsRun\":7") != std::string::npos, "report step count");
     }
-
     // A snapshot with no path is embedded in the step result instead of written.
     {
         Fixture fixture;
@@ -396,7 +420,77 @@ int main() {
         expect(!run(R"({"action":"assert","uiId":"5","itemKey":"nope","exists":true})").passed,
                "itemKey narrows the match");
     }
-
+    // Custom element steps route through `custom`/`customSnapshot` and evaluate snapshot paths.
+    {
+        Fixture fixture;
+        const auto parsed = parse_script(R"({"scriptVersion":1,"steps":[
+            {"action":"custom","uiId":"42","command":"set_camera","args":{"yaw":1.2}},
+            {"action":"assertCustom","uiId":"42","path":"state.camera.yaw","equals":1.2},
+            {"action":"assertCustom","uiId":"42","path":"state.intensity","equals":0.4},
+            {"action":"assertCustom","uiId":"42","path":"last_event","equals":"select"},
+            {"action":"assertCustom","uiId":"42","path":"element_id","equals":"Gauge"}
+        ]})");
+        expect(parsed.has_value(), "custom script parses");
+        ScriptRunner runner(*parsed, fixture.handler, fixture.sink, fixture.clock);
+        drain(runner);
+        const auto& report = runner.report();
+        expect(report.passed && report.steps_executed == 5, "custom and asserts pass");
+        expect(fixture.host.custom_commands.size() == 1 &&
+                   fixture.host.custom_commands[0].ui_id == 42 &&
+                   fixture.host.custom_commands[0].command == "set_camera" &&
+                   fixture.host.custom_commands[0].args.find("yaw")->as_number() ==
+                       std::optional<double>{1.2},
+               "custom command and args forwarded");
+        expect(fixture.host.custom_snapshots.size() == 4 &&
+                   fixture.host.custom_snapshots[0] == 42 && report.steps[1].ok &&
+                   report.steps[2].ok && report.steps[3].ok && report.steps[4].ok &&
+                   report.steps[1].result.is_object() && report.steps[1].result.empty(),
+               "each assertCustom queries the snapshot and reports only the verdict");
+    }
+    {
+        Fixture fixture;
+        const auto mismatched = parse_script(R"({"scriptVersion":1,"steps":[
+            {"action":"assertCustom","uiId":"42","path":"state.camera.yaw","equals":2.0},
+            {"action":"custom","uiId":"42","command":"noop"}]})");
+        ScriptRunner runner(*mismatched, fixture.handler, fixture.sink, fixture.clock);
+        drain(runner);
+        const auto& report = runner.report();
+        expect(!report.passed && report.steps_executed == 1 &&
+                   report.steps[0].error.code == ScriptErrorCode::AssertionFailed &&
+                   report.steps[0].error.detail.find("state.camera.yaw") != std::string::npos,
+               "assertCustom mismatch fails fast and names the path");
+        expect(fixture.host.custom_commands.empty(), "failed assertion stops the run");
+        Fixture missing;
+        const auto absent = parse_script(R"({"scriptVersion":1,"steps":[
+            {"action":"assertCustom","uiId":"42","path":"state.missing","equals":1}]})");
+        ScriptRunner missing_runner(*absent, missing.handler, missing.sink, missing.clock);
+        drain(missing_runner);
+        expect(missing_runner.report().steps[0].error.code == ScriptErrorCode::AssertionFailed &&
+                   missing_runner.report().steps[0].error.detail.find("state.missing") !=
+                       std::string::npos,
+               "missing custom snapshot path fails the assertion");
+    }
+    {
+        const auto parsed = parse_script(
+            R"({"scriptVersion":1,"steps":[{"action":"custom","uiId":"42","command":"unknown"}]})");
+        Fixture fixture;
+        fixture.host.custom_handled = false;
+        ScriptRunner runner(*parsed, fixture.handler, fixture.sink, fixture.clock);
+        drain(runner);
+        expect(!runner.report().passed &&
+                   runner.report().steps[0].error.code == ScriptErrorCode::HandlerError &&
+                   runner.report().steps[0].error.protocol_code ==
+                       std::optional<ProtocolErrorCode>{ProtocolErrorCode::InvalidArgument},
+               "unhandled custom command is a handler error");
+        Fixture failed;
+        failed.host.custom_error =
+            ProtocolError{ProtocolErrorCode::InvalidArgument, "disabled", "custom", std::nullopt};
+        ScriptRunner failed_runner(*parsed, failed.handler, failed.sink, failed.clock);
+        drain(failed_runner);
+        expect(failed_runner.report().steps[0].error.protocol_code ==
+                   std::optional<ProtocolErrorCode>{ProtocolErrorCode::InvalidArgument},
+               "host custom error keeps its protocol code");
+    }
     if (failures != 0) {
         tessera::testing::err() << "script_runner: " << failures << " failure(s)\n";
         return 1;

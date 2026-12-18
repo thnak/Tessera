@@ -12,6 +12,7 @@ add_library(tessera_harness STATIC
     artifact_sink.cpp
     command.cpp
     command_args.cpp
+    command_custom.cpp
     command_result.cpp
     harness_handler.cpp
     in_process_transport.cpp
@@ -66,6 +67,7 @@ add_library(tessera_automation_host STATIC
     cli_frame.cpp
     headless_serve.cpp
     engine_host.cpp
+    engine_host_custom.cpp
     engine_host_diagnostics.cpp
     engine_host_items.cpp
     engine_host_snapshot.cpp
@@ -83,6 +85,8 @@ target_link_libraries(tessera_automation_host PUBLIC
     # The scene -> snapshot walk (issue #166): the harness and the design-time preview share it.
     tessera_automation_scene
     tessera_diagnostics
+    # Custom-element headless protocol (`custom`/`assertCustom`, issue #1432): the scene bridge.
+    tessera_element_scene
     # `tessera new` dispatches out of cli.cpp (issue #77).
     tessera_generator
     tessera_harness

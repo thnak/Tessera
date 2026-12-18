@@ -6,6 +6,8 @@
 src/hal/caps/*.cpp  # tessera_hal_caps_noisa: the caps library with every ISA option off
 src/platform/linux/caps_probe_posix.cpp  # tessera_hal_caps_noisa (ISA-off variant)
 src/rendering/image/downscale_kernels*.cpp  # tessera_image_noisa: the kernels with SIMD off
+# Custom-element release-gating variant (issue #1432): the core with the test hooks compiled out.
+src/element/*.cpp  # tessera_element_hooks_off: the element core with test hooks off
 tests/unit/image_downscale_isa_tests.cpp  # the same test with and without SIMD (TESSERA_EXPECT_NO_SIMD)
 
 # Pure translation units a test compiles without the platform window library it belongs to.

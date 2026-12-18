@@ -32,9 +32,11 @@ CustomElementSnapshot CustomElement::snapshot() const {
     return snap;
 }
 
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
 bool CustomElement::on_test_command(std::string_view, const TestArgs&) {
     return false;
 }
+#endif
 
 std::uint32_t CustomElement::hit_test_part(float, float) const {
     return 0;

@@ -86,9 +86,13 @@ public:
     // Plain-data state for structural assertions (section 11.5). No GPU statistics in slice 1.
     virtual CustomElementSnapshot snapshot() const;
 
-    // Debug/headless-only command hook (section 11.5); returns false for unknown commands. The
-    // host method is compiled in slice 1; release gating is the generated-registry slice's job.
+    // Debug/headless-only command hook (section 11.5); returns false for unknown commands. Compiled
+    // out unless `TESSERA_ENABLE_ELEMENT_TEST_HOOKS` is on (dev/headless builds): a release build
+    // has no virtual hook, and `ElementHost::test_command` answers
+    // `TESSERA_ELEMENT_TEST_HOOKS_DISABLED` without calling into the element.
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     virtual bool on_test_command(std::string_view name, const TestArgs& args);
+#endif
 
     // Element-local picking refinement for 3D/sub-targets (section 8); 0 = the element itself.
     virtual std::uint32_t hit_test_part(float local_x, float local_y) const;

@@ -141,6 +141,12 @@ bool ScriptRunner::execute(const ScriptStep& step, std::uint64_t start_us,
         // Hidden nodes stay in the document so `visible:false` and `exists:false` differ.
         command = SnapshotCommand{true};
         break;
+    case ScriptAction::Custom:
+        command = CustomCommand{step.ui_id.value_or(0), step.command, step.args};
+        break;
+    case ScriptAction::AssertCustom:
+        command = CustomSnapshotCommand{step.ui_id.value_or(0)};
+        break;
     }
 
     ScriptStepReport step_report;
@@ -185,6 +191,22 @@ bool ScriptRunner::execute(const ScriptStep& step, std::uint64_t start_us,
             failure.has_value()) {
             // Only the verdict is reported: embedding the whole snapshot per assertion would bloat
             // the report without helping the reader.
+            step_report.result = JsonValue::object({});
+            step_report.error = make_step_error(ScriptErrorCode::AssertionFailed,
+                                                "assertion failed", std::move(*failure), index);
+            record_step(std::move(step_report));
+            return false;
+        }
+        step_report.result = JsonValue::object({});
+        step_report.ok = true;
+        record_step(std::move(step_report));
+        return true;
+    }
+
+    if (step.action == ScriptAction::AssertCustom) {
+        const auto& custom = std::get<CustomSnapshotResult>(*outcome);
+        if (auto failure = detail::evaluate_custom_assertion(step, custom.snapshot);
+            failure.has_value()) {
             step_report.result = JsonValue::object({});
             step_report.error = make_step_error(ScriptErrorCode::AssertionFailed,
                                                 "assertion failed", std::move(*failure), index);

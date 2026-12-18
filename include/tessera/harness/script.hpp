@@ -47,6 +47,8 @@ enum class ScriptAction : std::uint8_t {
     Audit,
     Assert,  // reads a snapshot; fails with AssertionFailed when an expectation does not hold
     WaitFor, // same check as Assert, named by the section 4 `state`; the host is already settled
+    Custom,  // dispatches a debug/headless-only on_test_command to a hosted custom element
+    AssertCustom, // reads a custom element snapshot path and compares it to `equals`
 };
 
 [[nodiscard]] std::string_view to_string(ScriptAction action) noexcept;
@@ -126,6 +128,11 @@ struct ScriptStep {
     std::optional<bool> expect_selected;
     std::optional<std::string> expect_text;
     std::optional<std::string> expect_name;
+    // custom: command name and JSON object arguments (empty object when omitted).
+    std::string command;
+    JsonValue args = JsonValue::object();
+    // assertCustom: expected value for the snapshot path in `path` (any JSON value).
+    std::optional<JsonValue> equals;
     std::uint64_t timeout_us = 0; // 0 = use the runner budget
 
     friend bool operator==(const ScriptStep&, const ScriptStep&) = default;

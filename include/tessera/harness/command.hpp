@@ -28,6 +28,8 @@ inline constexpr std::string_view kScrollCommand = "scroll";
 inline constexpr std::string_view kScrollIntoViewCommand = "scrollIntoView";
 inline constexpr std::string_view kTraceCommand = "trace";
 inline constexpr std::string_view kAuditCommand = "audit";
+inline constexpr std::string_view kCustomCommand = "custom";
+inline constexpr std::string_view kCustomSnapshotCommand = "customSnapshot";
 
 // Automation identity is a uint64 in C++, a decimal string on the wire (section 6; JavaScript loses
 // precision above 2^53). The harness only carries the value: computing UiIds is the automation-id
@@ -114,7 +116,29 @@ struct AuditCommand {
     friend bool operator==(const AuditCommand&, const AuditCommand&) = default;
 };
 
-using CommandPayload = std::variant<SnapshotCommand, ActionCommand, TraceCommand, AuditCommand>;
+// Headless `custom` action (docs/specs/custom-elements-v1.md section 11.5): run one debug/headless
+// test command against the custom element hosted on `uiId`. `args` is the JSON object the element
+// receives as `TestArgs` (bool/int/number/string values only).
+struct CustomCommand {
+    UiId ui_id = 0;
+    std::string command;
+    JsonValue args = JsonValue::object();
+
+    friend bool operator==(const CustomCommand&, const CustomCommand&) = default;
+};
+
+// The read side of `assertCustom`: fetch the hosted element's custom snapshot document (element
+// id, lifecycle state, part id, error, last event, and the element's dotted state fields). The
+// script runner evaluates `path`/`equals` against the returned object, the same way `assert` uses
+// the canonical UiSnapshot.
+struct CustomSnapshotCommand {
+    UiId ui_id = 0;
+
+    friend bool operator==(const CustomSnapshotCommand&, const CustomSnapshotCommand&) = default;
+};
+
+using CommandPayload = std::variant<SnapshotCommand, ActionCommand, TraceCommand, AuditCommand,
+                                    CustomCommand, CustomSnapshotCommand>;
 
 // The wire name of a decoded command; derived from the payload so name and payload can never
 // disagree.
