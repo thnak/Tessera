@@ -81,8 +81,9 @@ set(NOTES_COMPONENTS App Shell Sidebar ListPane StatusBar NotebookFrame EditorPl
     SettingsPage SideRow MdRun ListRow)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp
     ${GENERATED_DIR}/notes_locales.hpp ${GENERATED_DIR}/automation.manifest.json
-    ${GENERATED_DIR}/services.d.ts)
-set(GENERATED_SOURCES "")
+    ${GENERATED_DIR}/services.d.ts ${GENERATED_DIR}/elements.g.hpp
+    ${GENERATED_DIR}/elements.g.cpp ${GENERATED_DIR}/elements.d.ts)
+set(GENERATED_SOURCES "${GENERATED_DIR}/elements.g.cpp")
 foreach (component IN LISTS NOTES_LIBRARY_COMPONENTS)
     list(APPEND GENERATED_OUTPUTS ${GENERATED_DIR}/${component}.g.hpp ${GENERATED_DIR}/${component}.hpp
          ${GENERATED_DIR}/${component}.cpp)
@@ -98,7 +99,8 @@ foreach (component IN LISTS NOTES_COMPONENTS)
     list(APPEND GENERATED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/${component}.cpp)
 endforeach ()
 file(GLOB NOTES_UI_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.tsx
-     ${CMAKE_CURRENT_SOURCE_DIR}/ui/services.json ${CMAKE_CURRENT_SOURCE_DIR}/locales/*.json)
+     ${CMAKE_CURRENT_SOURCE_DIR}/ui/services.json ${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json
+     ${CMAKE_CURRENT_SOURCE_DIR}/locales/*.json)
 
 add_custom_command(
     OUTPUT ${GENERATED_OUTPUTS} ${ADD_ON_OUTPUTS}

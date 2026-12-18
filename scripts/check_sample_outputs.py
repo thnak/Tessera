@@ -264,6 +264,7 @@ def _stage_gallery(scratch: Path, explicit: Sequence[str], widget_names: Sequenc
         (packages / "primitives" / "Progress.tsx", "primitives/Progress.tsx"),
         (packages / "primitives" / "Slider.tsx", "primitives/Slider.tsx"),
         (gallery / "TagsPage.tsx", "TagsPage.tsx"),
+        (gallery / "DialogPage.tsx", "DialogPage.tsx"),
     ]:
         if not source.is_file():
             raise SetupError("gallery staging source missing: {}".format(source))
