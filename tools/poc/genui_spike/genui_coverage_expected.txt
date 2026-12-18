@@ -143,7 +143,9 @@ PieChart OK
 PinInput OK
 Popover OK
 PowerSearch OK
+PowerSearchEditor OK
 PowerSearchToken OK
+PowerSearchTokens OK
 ProgressBar OK
 Radio OK
 RadioGroup OK
