@@ -249,45 +249,17 @@ std::unique_ptr<ShellBackend> create_win32_shell_backend(runtime::IoTaskExecutor
 // --- external URLs -------------------------------------------------------------------------------
 
 std::optional<std::wstring> win32_open_url_wide(std::string_view url) {
-    constexpr auto is_alpha = [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-    };
-    for (const char c : url) {
-        if (static_cast<unsigned char>(c) < 0x20 || c == 0x7F) {
-            return std::nullopt;
-        }
-    }
-    std::size_t colon = 0;
-    while (colon < url.size() && url[colon] != ':') {
-        const char c = url[colon];
-        const bool ok = is_alpha(c) ||
-                        (colon > 0 && ((c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'));
-        if (!ok) {
-            return std::nullopt;
-        }
-        ++colon;
-    }
-    if (colon < 2 || colon + 1 >= url.size()) {
+    // One shared floor with the other back ends (`check_open_url`, shell_url.hpp): valid UTF-8, no
+    // C0/C1 control character, a scheme of at least two characters (`C:\x.exe` is a drive path, not
+    // a scheme), never `file:`, and only the `http`/`https`/`mailto`/`tel` allow list.
+    // ShellExecuteW would also run an executable path or open a `file:` URL, so nothing unlisted
+    // reaches it.
+    if (check_open_url(url) != UrlRejection::None) {
         return std::nullopt;
     }
-    std::string scheme(url.substr(0, colon));
-    for (char& c : scheme) {
-        c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
-    }
-    if (scheme == "file") {
-        return std::nullopt;
-    }
-    // The same allow list as `check_open_url` (shell_url.hpp): a scheme not listed is refused, so
-    // `javascript:`, `data:`, `ms-msdt:`, `shell:` and any unlisted scheme never reach
-    // `ShellExecuteW`. Kept in lockstep with the shared floor; `appfw_shell_open_url` tests it.
-    bool allowed = false;
-    for (const std::string_view candidate : kOpenUrlSchemes) {
-        if (scheme == candidate) {
-            allowed = true;
-            break;
-        }
-    }
-    if (!allowed) {
+    // The shared floor accepts a bare scheme; Win32 still refuses an empty remainder (`https:`).
+    const std::size_t colon = url.find(':');
+    if (colon == std::string_view::npos || colon + 1 >= url.size()) {
         return std::nullopt;
     }
     const int needed = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, url.data(),

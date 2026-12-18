@@ -62,6 +62,7 @@ void test_url_filter() {
     expect(!appfw::win32_open_url_wide("https://a\nb").has_value(),
            "a control character is refused");
     expect(!appfw::win32_open_url_wide("https://a\xFF").has_value(), "invalid UTF-8 is refused");
+    expect(!appfw::win32_open_url_wide("https://a\xC2\x85").has_value(), "a C1 control is refused");
     expect(!appfw::win32_open_url_wide("https:").has_value(), "an empty remainder is refused");
     expect(!appfw::win32_open_url_wide("").has_value(), "empty is refused");
 }

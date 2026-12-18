@@ -44,9 +44,9 @@ create_win32_shell_backend(runtime::IoTaskExecutor& executor,
 
 // The URL form `ShellExecuteW` is given, or `std::nullopt` when the back end refuses it. This is
 // defence in depth under `LinkRouter`'s scheme policy, because `ShellExecuteW("open", ...)` also
-// runs an executable path and opens a `file:` URL: the text must be valid UTF-8 without a control
-// character, and must start with a scheme of at least two characters (so a drive path such as
-// `C:\x.exe` is never a scheme) that is not `file`.
+// runs an executable path and opens a `file:` URL: the URL passes the shared `check_open_url` floor
+// (shell_url.hpp) and is refused when the scheme has no remainder (so `https:` is dropped too),
+// then converted to UTF-16.
 [[nodiscard]] std::optional<std::wstring> win32_open_url_wide(std::string_view url);
 
 // Opens one already-vetted URL in the system handler and reports whether the shell accepted it. It

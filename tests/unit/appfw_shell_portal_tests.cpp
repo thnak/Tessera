@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -195,6 +196,41 @@ void test_exchange() {
            "a closed peer is failure, not a hang");
 }
 
+// Saves and restores one environment variable across a test that must alter what
+// `linux_default_open_url` sees. The portal test binary is single-threaded.
+class ScopedEnvironment {
+public:
+    explicit ScopedEnvironment(const char* name)
+        : name_(name) {
+        const char* current = std::getenv(name);
+        if (current != nullptr) {
+            had_value_ = true;
+            saved_ = current;
+        }
+    }
+    ~ScopedEnvironment() {
+        if (had_value_) {
+            ::setenv(name_, saved_.c_str(), 1);
+        } else {
+            ::unsetenv(name_);
+        }
+    }
+    ScopedEnvironment(const ScopedEnvironment&) = delete;
+    ScopedEnvironment& operator=(const ScopedEnvironment&) = delete;
+
+    void set(const std::string& value) const {
+        ::setenv(name_, value.c_str(), 1);
+    }
+    void clear() const {
+        ::unsetenv(name_);
+    }
+
+private:
+    const char* name_;
+    bool had_value_ = false;
+    std::string saved_;
+};
+
 void test_path_lookup() {
     namespace fs = std::filesystem;
     const fs::path dir = fs::temp_directory_path() / "tessera_portal_path_test";
@@ -220,12 +256,41 @@ void test_path_lookup() {
     fs::remove_all(dir);
 }
 
+// The default launcher picks `xdg-open` when it is on the PATH and falls through to the portal's
+// OpenURI otherwise (#1129). Cleared session variables make the fallback refusal deterministic.
+void test_default_launcher_selection() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "tessera_portal_default_test";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "bin");
+    {
+        std::ofstream(dir / "bin" / "xdg-open") << "#!/bin/sh\nexit 0\n";
+    }
+    ::chmod((dir / "bin" / "xdg-open").c_str(), 0755);
+    const std::string bin = (dir / "bin").string();
+
+    ScopedEnvironment path_env("PATH");
+    ScopedEnvironment dbus_env("DBUS_SESSION_BUS_ADDRESS");
+    ScopedEnvironment runtime_env("XDG_RUNTIME_DIR");
+    path_env.set(bin);
+    expect(appfw::linux_default_open_url("https://a.test/", bin.c_str(), 2000),
+           "xdg-open on PATH is the selected launcher");
+
+    dbus_env.clear();
+    runtime_env.clear();
+    path_env.set("");
+    expect(!appfw::linux_default_open_url("https://a.test/", "", 100),
+           "without xdg-open the portal fallback refuses when there is no session bus");
+    fs::remove_all(dir);
+}
+
 } // namespace
 
 int main() {
     test_call_bytes();
     test_exchange();
     test_path_lookup();
+    test_default_launcher_selection();
     if (g_failures != 0) {
         std::cerr << "appfw_shell_portal: " << g_failures << " failure(s)\n";
         return 1;

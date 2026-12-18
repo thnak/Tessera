@@ -118,10 +118,11 @@ know whether `file:` is an attack or an app feature. `start_open_url` defaults t
 handler needs no code and the service reports `Unsupported`. `FakeShell` records the call and completes it on the
 next queue drain (`set_open_url_ok(false)` makes the platform fail it). The Win32 back end implements it (issue #1040):
 `ShellExecuteW("open")` on the I/O executor, with COM initialised on the worker. Because that call would also
-run an executable path or open a `file:` URL, the back end keeps its own floor under the caller's policy
-(`win32_open_url_wide`): valid UTF-8, no control character, a scheme of at least two characters (so `C:\x.exe`
-is not one), and never `file`. A refused URL completes as a failure and never reaches the shell. The launcher is
-injectable, so `appfw_shell_win32` runs without a browser.
+run an executable path or open a `file:` URL, `win32_open_url_wide` runs the shared `check_open_url` floor
+under the caller's policy (valid UTF-8, no control character, an allow-listed scheme of at least two
+characters, never `file:`) and additionally refuses a scheme with an empty remainder (`https:`), then converts
+the URL to UTF-16 (issue #1129). A refused URL completes as a failure and never reaches the shell. The
+launcher is injectable, so `appfw_shell_win32` runs without a browser.
 
 The Android back end (#1129, `src/platform/android/shell_android.*`, target `tessera_appfw_shell_android`) is
 pure C++ over an injected `AndroidUrlLauncher`, so the floor, completion-queue delivery and cancellation are
@@ -165,7 +166,8 @@ deadline bounds every read, so a silent bus cannot pin a worker. Every reply is 
 dropped and the exchange keeps waiting for the portal's own answer (#1485). A method return (the
 portal accepted the request) is success; the user's later `Response` signal is not awaited, the same
 "handed to the handler" meaning `xdg-open` has. `appfw_shell_portal`
-drives it over the loopback bus; `appfw_shell_portal_live` (#1160) runs it against a real session bus
+drives it over the loopback bus and covers the launcher selection (an `xdg-open` on the PATH is preferred;
+without it the portal exchange runs); `appfw_shell_portal_live` (#1160) runs it against a real session bus
 (skip with none; under `dbus-run-session` the broker answers `ServiceUnknown`, which proves SASL, `Hello`
 and the refusal path against a live `dbus-daemon`; `TESSERA_LIVE_PORTAL_EXPECT=accept` pins a real
 portal). A live `org.freedesktop.portal.Desktop` is not exercised in CI. The Wasm back end (`src/platform/web/shell_web.*`, target

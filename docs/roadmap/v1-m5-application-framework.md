@@ -127,6 +127,18 @@ there, application-framework issues stay here.
       `ManualClock`/`FakeShell`), `docs/design/shell-module.md`. **Still open:** the Linux/X11,
       macOS and mobile back ends, clipboard files/URIs, OLE drag with a drag image, the menu bar and
       tray models, and the `useClipboard` hook - all recorded in section 7 of the design note.
+- [x] #1129: External URLs on Android and Linux: `create_android_shell_backend`
+      (`src/platform/android/shell_android.*`, `tessera_appfw_shell_android`) over an injected
+      launcher, with `ACTION_VIEW`/`CATEGORY_BROWSABLE` in the JNI bridge
+      (`android/app/src/main/cpp/open_url_bridge.cpp`, `TesseraUrlOpener.java`); Linux
+      `org.freedesktop.portal.OpenURI` as the fallback when `xdg-open` is absent
+      (`src/platform/linux/portal_open_uri.*`) over the in-tree D-Bus client; and Win32
+      `win32_open_url_wide` adopting the shared `check_open_url` floor. Evidence:
+      `appfw_shell_android`, `appfw_shell_portal` (loopback bus and default-launcher selection),
+      `appfw_shell_open_url`, `appfw_shell_win32`; design in `docs/design/shell-module.md`.
+      **Still open:** building the Android JNI/Java lane, tapping a link on an emulator (which
+      also needs the app-side caller) and the live portal check in a Flatpak without `xdg-open`
+      (#1160, #1205).
 - [x] #1247: Plain user-chosen files: `ShellService` open/save/folder dialogs already existed
       on Win32 + `FakeShell` (#450); this landing adds the Linux `org.freedesktop.portal.FileChooser`
       back end (`src/platform/linux/portal_file_chooser*.{hpp,cpp}`), `Storage::read_file`/`write_file`
