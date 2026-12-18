@@ -190,7 +190,7 @@ libraries, headers, packages, notices/SBOM, `bin/tessera_codegen`, `bin/tessera_
 Conan does not generate a competing `TesseraConfig.cmake`).
 
 ```bash
-pip install "conan==2.10.0"
+pip install "conan==2.35.0"
 conan profile detect --force
 conan create . --build=missing -o tessera/*:shared=False
 

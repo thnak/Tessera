@@ -121,7 +121,7 @@ def consume_vcpkg(source: Path, work: Path, jobs: int) -> int:
 def consume_conan(source: Path, work: Path, jobs: int) -> int:
     conan = find_executable("conan")
     if not conan:
-        print("error: conan not found on PATH (pip install conan==2.10.0)", file=sys.stderr)
+        print("error: conan not found on PATH (pip install conan==2.35.0)", file=sys.stderr)
         return 2
     fixture = source / "tests" / "consume" / "minimal"
     consumer = work / "conan-consumer"
