@@ -8,6 +8,10 @@
 
 namespace tessera::stage {
 
+float srgb_to_working(float c) noexcept {
+    return c * c; // Gamma 2.0: exact in IEEE arithmetic, inverse of the Tier 0 encoder.
+}
+
 bool blank(std::string_view s) noexcept {
     return std::all_of(s.begin(), s.end(),
                        [](char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; });

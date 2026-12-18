@@ -6,12 +6,15 @@
 // its size budget, in the same way as `host_appearance.cpp` and `host_viewport.cpp`.
 
 #include "host_impl.hpp"
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 
 namespace tessera::app {
 
 ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
                                            ui::paint::PaintContext context) {
+    const diagnostics::TraceSpan paint_trace(impl_->config.trace, "paint",
+                                             diagnostics::TraceCategory::Paint);
     // The paint stage bracket (Phase 1): the window and web drivers paint through here, so this is
     // the paint half the recorded sample carries. The pipeline's own paint_frame brackets its
     // overloads the same way for direct pipeline users.

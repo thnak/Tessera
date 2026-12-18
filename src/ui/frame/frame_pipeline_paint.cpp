@@ -5,6 +5,7 @@
 // and run one paint pass.
 
 #include "redraw_cull.hpp"
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -19,6 +20,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     if (!frame_due_ && !force) {
         return result;
     }
+    const diagnostics::TraceSpan paint_trace(trace_, "paint", diagnostics::TraceCategory::Paint);
     const InterpolationPaintView view = interpolation_view();
     if (!view.empty()) {
         ++retain_epoch_; // a view paints without the cache, so it cannot drop a retained layer
@@ -61,6 +63,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     if (!frame_due_ && !force) {
         return result;
     }
+    const diagnostics::TraceSpan paint_trace(trace_, "paint", diagnostics::TraceCategory::Paint);
     const InterpolationPaintView view = interpolation_view();
     if (!view.empty()) {
         ++retain_epoch_; // a view paints without the cache, so it cannot drop a retained layer

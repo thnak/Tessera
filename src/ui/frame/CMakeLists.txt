@@ -38,6 +38,7 @@ target_link_libraries(tessera_frame PUBLIC
     tessera_paint
     tessera_scene
     tessera_damage)
+target_link_libraries(tessera_frame PRIVATE tessera_diagnostics)
 
 target_compile_features(tessera_frame PUBLIC cxx_std_23)
 

@@ -103,7 +103,15 @@ HarnessCommandHandler::handle_trace(const TraceCommand& command) {
     if (!is_safe_artifact_path(path)) {
         return unexpected(invalid_path(path));
     }
-    auto artifact = host_.collect_trace();
+    if (command.action == TraceAction::Start) {
+        auto started = host_.start_trace();
+        if (!started.has_value()) {
+            return unexpected(std::move(started.error()));
+        }
+        return CommandResult{TraceResult{path, 0}};
+    }
+    auto artifact =
+        command.action == TraceAction::Stop ? host_.stop_trace() : host_.collect_trace();
     if (!artifact.has_value()) {
         return unexpected(std::move(artifact.error()));
     }

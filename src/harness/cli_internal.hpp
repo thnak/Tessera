@@ -31,6 +31,6 @@ void print_script_error(TextSink& err, std::string_view command, const ScriptErr
                              bool diagnostics_enabled, const std::optional<LatencyProfile>& latency,
                              SessionClock& audit_clock, const automation::AppManifest* app,
                              const std::optional<CliFrameRequest>& frame_request, TextSink& out,
-                             TextSink& err);
+                             TextSink& err, std::string_view trace_path = {});
 
 } // namespace tessera::harness::detail

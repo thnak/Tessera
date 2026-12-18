@@ -14,6 +14,7 @@
 #include "tessera/app/frame_guard.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
@@ -57,6 +58,12 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         if (in_flight[slot]->gpu_frame_time_ms(gpu_frame_time_ms)) {
             frame_time.publish(gpu_frame_time_ms);
             stats.last_gpu_frame_time_ms = gpu_frame_time_ms;
+            if (options.trace != nullptr && gpu_frame_time_ms > 0.0) {
+                options.trace->complete(
+                    "gpu.frame", diagnostics::TraceCategory::Gpu,
+                    static_cast<std::uint64_t>(gpu_frame_time_ms * 1000.0 + 0.5),
+                    diagnostics::TraceTrack::Gpu, stats.frames + 1, 0);
+            }
         }
         in_flight[slot].reset();
         frame_target.frame_completed(slot); // its retention probe, if any, is readable now
@@ -159,6 +166,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     const bool offscreen = paint->offscreen;
     const rhi::Color clear_color =
         detail::frame_clear_color(translucent_presentation, host->canvas_color());
+    diagnostics::TraceSpan upload_trace(options.trace, "upload", diagnostics::TraceCategory::Rhi,
+                                        stats.frames + 1, 0);
     auto commands = device->create_command_list();
     // Arm the GPU timestamp pair before the first command is recorded. A false return (the probe
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
@@ -265,6 +274,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     }
     commands->submit_async();
     in_flight[slot] = std::move(commands);
+    upload_trace.end();
     slot = (slot + 1) % detail::kFramesInFlight;
     ++stats.frames;
     if (detail::VectorStack* const vectors = vector(); vectors != nullptr) {
@@ -278,6 +288,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     stats.vector_draws = sink()->vector_stats().draws;
     stats.path_draws = sink()->path_stats().draws;
 
+    diagnostics::TraceSpan present_trace(options.trace, "present", diagnostics::TraceCategory::Rhi,
+                                         stats.frames, 0);
     const auto present = swapchain->present(*image);
     if (present || present.error() == rhi::SwapchainError::Suboptimal) {
         ++stats.presented;
@@ -306,6 +318,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     } else if (present.error() == rhi::SwapchainError::DeviceLost) {
         return FrameResult::DeviceLost;
     }
+    present_trace.end();
     // Sample after the submit so the reported timeline value includes this frame's signal; the
     // GPU may still be running it, which is exactly what frames_in_flight reports.
     sample_frame_sync();

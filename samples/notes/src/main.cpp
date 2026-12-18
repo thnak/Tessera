@@ -1,23 +1,20 @@
 // SPDX-License-Identifier: MIT
 //
-// Notes: the window entry point and the composition root. It is the shape `tessera new` writes
-// (build the generated component, compile the stylesheet, run the app window) plus the three things
-// a complete app adds: the services (app_root.hpp), the Storage that persists the library and the
-// store (persistence.hpp), and the completion queue that delivers the storage results back to the
-// UI thread.
+// Notes: the window entry point and the composition root. It builds the generated component,
+// compiles the stylesheet, runs the app window, and adds the services (app_root.hpp), Storage and
+// the completion queue that delivers storage results back to the UI thread.
 //
 // Modes:
-//   notes [--frames N] [--seed [N]]    the window; N > 0 frames stops after N frames; --seed fills
-//   the
-//                                      library with N demo notes (14 by default) and keeps them off
-//                                      disk
+//   notes [--frames N] [--seed [N]] [--trace OUT.json]
+//                                      the window; N > 0 frames stops after N frames; --seed fills
+//                                      the library with N demo notes (14 by default) and keeps them
+//                                      off disk
 //   notes --capture out.png [--route PATH | --open ID] [--theme dark] [--lang vi] [--scale s|m|l]
 //         [--frame-target off|hybrid|always] [--seed [N]] [--query TEXT] [--tag NAME] [--check K]
 //         [--width W --height H]
 //                                      one windowless frame of a screen (the golden lane)
 //   notes --record DIR [--fps N] [--seed [N]] [--width W --height H]
 //                                      the scripted demo session as DIR/frame_NNNN.png
-//                                      (record_script.hpp)
 //   Run from the project root: the library sheets, the theme asset and locales/ are read from
 //   there.
 
@@ -31,9 +28,12 @@
 #include "tessera/app/caret_seam.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/appfw/storage.hpp"
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/hal/filesystem.hpp"
+#include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/runtime/async.hpp"
+#include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -120,7 +120,18 @@ std::string now_label() {
     std::strftime(text, sizeof text, "%Y-%m-%d %H:%M", &tm);
     return text;
 }
+// Trace timestamps start near zero so the Perfetto timeline is the session, not uptime.
+class TraceClock final : public tessera::runtime::Clock {
+  public:
+    TraceClock() : origin_(tessera::hal::steady_now_seconds()) {}
+    [[nodiscard]] double now_seconds() const override {
+        const double seconds = tessera::hal::steady_now_seconds() - origin_;
+        return seconds > 0.0 ? seconds : 0.0;
+    }
 
+  private:
+    double origin_ = 0.0;
+};
 } // namespace
 
 int main(int argc, char** argv) {
@@ -148,6 +159,7 @@ int main(int argc, char** argv) {
     int open_id = -1;
     std::string record_dir;
     int fps = 30;
+    std::string trace_file;
     for (int index = 1; index < argc; ++index) {
         const std::string arg(argv[index]);
         const bool value = index + 1 < argc;
@@ -197,6 +209,8 @@ int main(int argc, char** argv) {
             draw_cache_mb = std::atoi(argv[++index]);
         } else if (arg == "--frame-target" && value) {
             frame_target = argv[++index];
+        } else if (arg == "--trace" && value) {
+            trace_file = argv[++index];
         } else if (arg == "--seed") {
             // An optional count: `--seed` alone is a small realistic library, `--seed 5000` a big
             // one.
@@ -208,7 +222,8 @@ int main(int argc, char** argv) {
                          "[--lang en|vi] [--scale s|m|l] [--seed [N]] [--open ID] [--query TEXT] "
                          "[--tag NAME] [--check K] [--width W] [--height H] [--frames N] "
                          "[--data-dir DIR] [--font PATH] [--frame-target off|hybrid|always] "
-                         "[--script SCENE] [--script-frames N] [--show] [--check-row K]\n";
+                         "[--script SCENE] [--script-frames N] [--show] [--check-row K] "
+                         "[--trace OUT.json]\n";
             return arg == "--help" ? 0 : 2;
         }
     }
@@ -246,6 +261,28 @@ int main(int argc, char** argv) {
 
     tessera::app::WindowOptions options;
     options.title = "Notes";
+    TraceClock trace_clock;
+    tessera::diagnostics::TraceRecorder trace(4096);
+    const bool trace_enabled = !trace_file.empty();
+    if (trace_enabled) {
+        trace.set_clock(&trace_clock);
+        trace.start();
+        options.trace = &trace;
+    }
+    const auto write_trace = [&]() {
+        if (!trace_enabled) {
+            return true;
+        }
+        trace.stop();
+        const std::string document = tessera::diagnostics::to_perfetto_trace_json(trace);
+        std::ofstream out(trace_file, std::ios::binary | std::ios::trunc);
+        if (!out.write(document.data(), static_cast<std::streamsize>(document.size()))) {
+            std::cerr << "notes: cannot write trace " << trace_file << "\n";
+            return false;
+        }
+        std::cout << "notes: trace " << trace_file << " (" << trace.size() << " events)\n";
+        return true;
+    };
     caret_seam.install(options);
     options.width = static_cast<std::uint32_t>(width);
     options.height = static_cast<std::uint32_t>(height);
@@ -444,6 +481,7 @@ int main(int argc, char** argv) {
         host.set_input_hook(nullptr);
         tessera::ui::detach_behaviors_of(app);
         executor.shutdown();
+        (void)write_trace();
         return code;
     }
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(frames));
@@ -457,5 +495,6 @@ int main(int argc, char** argv) {
     host.set_input_hook(nullptr);
     tessera::ui::detach_behaviors_of(app);
     executor.shutdown();
+    (void)write_trace();
     return 0;
 }

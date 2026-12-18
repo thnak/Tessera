@@ -144,22 +144,37 @@ decode_action(ActionKind kind, const JsonValue& arguments) {
 
 [[nodiscard]] std::expected<CommandPayload, ProtocolError>
 decode_trace(const JsonValue& arguments) {
-    if (auto error = reject_unknown(arguments, {"path"}); error.has_value()) {
+    if (auto error = reject_unknown(arguments, {"path", "action"}); error.has_value()) {
         return std::unexpected(std::move(*error));
     }
+    TraceCommand command;
+    if (const JsonValue* action = arguments.find("action"); action != nullptr) {
+        auto text = read_string(action);
+        if (!text.has_value()) {
+            return invalid_argument("action must be a string", "action");
+        }
+        if (*text == "start") {
+            command.action = TraceAction::Start;
+        } else if (*text == "stop") {
+            command.action = TraceAction::Stop;
+        } else {
+            return invalid_argument("action must be start or stop", "action");
+        }
+    }
     const JsonValue* path = arguments.find("path");
-    auto text = read_string(path);
-    if (path == nullptr) {
+    if (path == nullptr && command.action != TraceAction::Stop) {
         return invalid_argument("path is required for trace", "path");
     }
-    if (!text.has_value()) {
-        return invalid_argument("path must be a string", "path");
+    if (path != nullptr) {
+        auto text = read_string(path);
+        if (!text.has_value()) {
+            return invalid_argument("path must be a string", "path");
+        }
+        if (text->empty()) {
+            return invalid_argument("path must not be empty", "path");
+        }
+        command.path = std::move(*text);
     }
-    if (text->empty()) {
-        return invalid_argument("path must not be empty", "path");
-    }
-    TraceCommand command;
-    command.path = std::move(*text);
     return CommandPayload{std::move(command)};
 }
 
@@ -245,11 +260,18 @@ encode_snapshot(const SnapshotCommand& command) {
 }
 
 [[nodiscard]] std::expected<JsonValue, ProtocolError> encode_trace(const TraceCommand& command) {
-    if (command.path.empty()) {
+    if (command.action != TraceAction::Stop && command.path.empty()) {
         return invalid_argument("path must not be empty", "path");
     }
     JsonValue::Object members;
-    members.emplace_back("path", JsonValue::string(command.path));
+    if (command.action == TraceAction::Start) {
+        members.emplace_back("action", JsonValue::string("start"));
+    } else if (command.action == TraceAction::Stop) {
+        members.emplace_back("action", JsonValue::string("stop"));
+    }
+    if (!command.path.empty()) {
+        members.emplace_back("path", JsonValue::string(command.path));
+    }
     return JsonValue::object(std::move(members));
 }
 

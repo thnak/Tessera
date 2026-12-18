@@ -11,6 +11,10 @@
 #include <utility>
 #include <vector>
 
+namespace tessera::diagnostics {
+class TraceRecorder;
+}
+
 // The element surface of Stage (ADR-126 slice 1): a tree of catalog elements with typed props, what
 // the TSX front end and the evaluator produce, is validated against the catalog and turned into
 // StageScene commands. This is the one scene runtime both the generated C++ and the evaluator
@@ -75,6 +79,8 @@ struct BuildOptions {
     // Hard caps for a generative UI grant; 0 means no cap beyond the object limit.
     std::size_t max_nodes = 0;
     std::uint32_t max_triangles = 0;
+    // Borrowed tracer for the `stage.build` CPU zone; null costs nothing.
+    diagnostics::TraceRecorder* trace = nullptr;
 };
 
 struct StageDeclaration {

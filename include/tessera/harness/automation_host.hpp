@@ -53,6 +53,14 @@ public:
     dispatch_action(const ActionCommand& action) = 0;
 
     [[nodiscard]] virtual std::expected<TraceArtifact, ProtocolError> collect_trace() = 0;
+    // Devtools protocol `trace` start/stop. The defaults keep a host that only implements the
+    // snapshot path working: start is a no-op and stop returns the current snapshot.
+    [[nodiscard]] virtual std::expected<void, ProtocolError> start_trace() {
+        return {};
+    }
+    [[nodiscard]] virtual std::expected<TraceArtifact, ProtocolError> stop_trace() {
+        return collect_trace();
+    }
     [[nodiscard]] virtual std::expected<AuditArtifact, ProtocolError>
     run_audit(std::string_view profile) = 0;
 };

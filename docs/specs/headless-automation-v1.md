@@ -199,7 +199,8 @@ code (the section 9 boundary).
 - **Commands** (`command.hpp`, `command_result.hpp`): `snapshot` (`includeHidden`); `click`,
   `setValue` (`value`), `focus`, `scroll` (`dx`, `dy`), and `scrollIntoView` (optional `itemIndex`,
   optional `alignment`), all taking `uiId` (decimal string) and an optional `itemKey`; `trace`
-  (`path`); `audit` (`profile`, optional `path`). Unknown command names
+  (`path`, optional `action` `start`/`stop`, the devtools-protocol session form); `audit`
+  (`profile`, optional `path`). Unknown command names
   and unknown parameters are rejected, not ignored. The snapshot result carries the canonical
   snapshot object from [`automation-ids-v1.md`](automation-ids-v1.md) section 5.2 as an embedded
   value; this slice does not compute or reinterpret UiIds.
@@ -275,13 +276,19 @@ real runtime, and the `tessera test` / `tessera headless` CLIs.
 - `trace` and `audit` write the host document through `ArtifactSink` under the section 5 names
   (`trace.json`, `audit.json`, default directory `out/`), capped at 4 MiB. A path taken from a
   script must be relative, `/`-separated, and made only of `[A-Za-z0-9._-]` components; absolute,
-  drive-qualified, backslash, `..`, dot, and empty components are `invalidArgument`.
+  drive-qualified, backslash, `..`, dot, and empty components are `invalidArgument`. The optional
+  devtools-protocol `action` on `trace` is `start` (arm/clear the recorder, no artifact written,
+  result span count 0) or `stop` (stop and write the recorded document; the path may be omitted
+  and defaults to `out/trace.json`).
 
 ### 6.5 CLI (implemented)
 
 `tessera_harness_cli` is built by default (promoted out of `EXCLUDE_FROM_ALL`) and implements the
 section 3 invocations: `tessera test --script FILE [--out DIR] [--report PATH] [--mode
-structural|audit]`, plus the `headless` equivalent.
+structural|audit] [--trace PATH]`, plus the `headless` equivalent. `--trace PATH` attaches the
+built-in tracer (`TESSERA_ENABLE_TRACING=ON`) for the run and writes the Perfetto JSON document
+after the script drains; the path is validated with the section 6.4 rules. `samples/notes --trace
+PATH` writes the same document after its window or bench run.
 
 - `tessera test` requires `--script`. `tessera headless --mode <m>` without `--script` serves the
   stdio protocol (section 6.2) against the fixture host (or the `--app` manifest scene) until EOF on stdin, one `RuntimeLoop` tick

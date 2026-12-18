@@ -263,6 +263,23 @@ int main() {
            "a tracing-off build reports no spans");
 #endif
 
+    // Devtools-protocol trace session: start clears/arms, stop returns the recorded document.
+    {
+        expect(first.automation.start_trace().has_value(), "start_trace arms the recorder");
+        expect(first.automation.collect_trace().has_value(), "collect_trace while tracing");
+        const auto stopped = first.automation.stop_trace();
+        expect(stopped.has_value(), "stop_trace returns the recorded document");
+#if defined(TESSERA_ENABLE_TRACING)
+        expect(stopped.has_value() && stopped->span_count >= 2 &&
+                   stopped->json.find("automation.trace.start") != std::string::npos &&
+                   stopped->json.find("automation.trace") != std::string::npos,
+               "stop_trace returns events recorded since start");
+#else
+        expect(stopped.has_value() && stopped->json == "[]" && stopped->span_count == 0,
+               "stop_trace writes the empty document when tracing is compiled out");
+#endif
+    }
+
     const std::string* audit = first_run.sink.find("out/audit.json");
     expect(audit != nullptr && audit->find("\"profile\":\"desktop\"") != std::string::npos,
            "the audit report names its profile");

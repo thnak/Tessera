@@ -5,6 +5,7 @@
 // Split out of `host.cpp`, which is at its size budget.
 
 #include "host_impl.hpp"
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/style_mark_log.hpp"
@@ -26,23 +27,33 @@ void AppHost::Impl::init_settle() {
 // re-laid-out would paint a stale style generation or replay a stale paint cache.
 void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
                                        ui::paint::SceneStyleSyncResult& sync, bool& style_rebuilt) {
-    const bool incremental = prepare_style_tree();
-    style_rebuilt = true;
-    restyle_memo.begin(*provider, incremental);
-    // The layout-unchanged gate (issue #735, slice A): when the restyle provably kept every layout
-    // input, reuse the previous result instead of rebuilding the layout input and hashing the tree.
-    // `restyled_layout_changed` recomputes only the restyled nodes, which is the work the sync
-    // below would do anyway, so a declined gate costs nothing extra.
-    last_restyle_incremental = incremental && tree != nullptr;
-    ++restyle_count;
-    const bool layout_unchanged = this->layout_unchanged(incremental);
+    bool incremental = false;
+    bool layout_unchanged = false;
+    {
+        const diagnostics::TraceSpan style_trace(config.trace, "style",
+                                                 diagnostics::TraceCategory::Style);
+        incremental = prepare_style_tree();
+        style_rebuilt = true;
+        restyle_memo.begin(*provider, incremental);
+        // The layout-unchanged gate (issue #735, slice A): when the restyle provably kept every
+        // layout input, reuse the previous result instead of rebuilding the layout input and
+        // hashing the tree. `restyled_layout_changed` recomputes only the restyled nodes, which is
+        // the work the sync below would do anyway, so a declined gate costs nothing extra.
+        last_restyle_incremental = incremental && tree != nullptr;
+        ++restyle_count;
+        layout_unchanged = this->layout_unchanged(incremental);
+    }
     const bool scoped_after_layout = !layout_unchanged && scoped_sync_allowed(incremental);
     last_pass_layout_stable = layout_unchanged && incremental && tree != nullptr;
     if (layout_unchanged) {
         ++layout_gate_hits;
     } else {
+        const diagnostics::TraceSpan layout_trace(config.trace, "layout",
+                                                  diagnostics::TraceCategory::Layout);
         run_layout_pass(restyle_memo, incremental);
     }
+    const diagnostics::TraceSpan style_sync_trace(config.trace, "style",
+                                                  diagnostics::TraceCategory::Style);
     // Scoped sync (issue #735, slice B). The gate just proved that no box moved and that only the
     // restyled subtrees changed style, so a node outside them has nothing to re-apply. Without that
     // proof the whole tree is synced, which is the pre-slice-B behaviour.

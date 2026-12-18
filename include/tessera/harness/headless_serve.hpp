@@ -19,6 +19,7 @@ namespace tessera::harness {
 // the host cannot be built.
 [[nodiscard]] int run_headless_serve(LineTransport& transport, std::string_view output_directory,
                                      bool diagnostics_enabled, const std::atomic<bool>* stop,
-                                     TextSink& err, const automation::AppManifest* app = nullptr);
+                                     TextSink& err, const automation::AppManifest* app = nullptr,
+                                     std::string_view trace_path = {});
 
 } // namespace tessera::harness

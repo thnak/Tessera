@@ -26,6 +26,7 @@ using tessera::harness::ProtocolError;
 using tessera::harness::ProtocolErrorCode;
 using tessera::harness::SnapshotCommand;
 using tessera::harness::to_string;
+using tessera::harness::TraceAction;
 using tessera::harness::TraceCommand;
 
 int failures = 0;
@@ -109,7 +110,21 @@ void check_decoding() {
 
     const auto trace = decode_request(R"({"id":8,"cmd":"trace","path":"out/trace.json"})");
     const auto trace_command = decode_command(*trace);
-    expect(payload<TraceCommand>(*trace_command)->path == "out/trace.json", "trace path");
+    expect(payload<TraceCommand>(*trace_command)->path == "out/trace.json" &&
+               payload<TraceCommand>(*trace_command)->action == TraceAction::Write,
+           "trace path");
+
+    const auto trace_start =
+        decode_request(R"({"id":8,"cmd":"trace","action":"start","path":"out/trace.json"})");
+    const auto trace_start_command = decode_command(*trace_start);
+    expect(payload<TraceCommand>(*trace_start_command)->path == "out/trace.json" &&
+               payload<TraceCommand>(*trace_start_command)->action == TraceAction::Start,
+           "trace start action");
+    const auto trace_stop = decode_request(R"({"id":8,"cmd":"trace","action":"stop"})");
+    const auto trace_stop_command = decode_command(*trace_stop);
+    expect(payload<TraceCommand>(*trace_stop_command)->path.empty() &&
+               payload<TraceCommand>(*trace_stop_command)->action == TraceAction::Stop,
+           "trace stop action without path");
 
     const auto audit = decode_request(R"({"id":9,"cmd":"audit","profile":"desktop"})");
     const auto audit_command = decode_command(*audit);
@@ -161,6 +176,12 @@ void check_rejections() {
     expect(decode_flat("trace", "") == ProtocolErrorCode::InvalidArgument, "trace requires path");
     expect(decode_flat("trace", R"("path":"")") == ProtocolErrorCode::InvalidArgument,
            "trace path must not be empty");
+    expect(decode_flat("trace", R"("action":"start")") == ProtocolErrorCode::InvalidArgument,
+           "trace start requires a path");
+    expect(decode_flat("trace", R"("action":"toggle")") == ProtocolErrorCode::InvalidArgument,
+           "unknown trace action");
+    expect(decode_flat("trace", R"("action":1)") == ProtocolErrorCode::InvalidArgument,
+           "trace action must be a string");
     expect(decode_flat("audit", "") == ProtocolErrorCode::InvalidArgument,
            "audit requires a profile");
     expect(decode_flat("audit", R"("profile":"")") == ProtocolErrorCode::InvalidArgument,
@@ -218,9 +239,14 @@ void check_encoding() {
             R"({"protocolVersion":1,"id":"6","cmd":"audit","profile":"desktop","path":"out/audit.json"})",
         "audit request bytes");
 
-    // Round-trips hold for every kind, including the action sub-kinds.
+    // Round-trips hold for every kind, including the action sub-kinds and trace actions.
+    TraceCommand trace_start{"out/trace.json"};
+    trace_start.action = TraceAction::Start;
+    TraceCommand trace_stop{};
+    trace_stop.action = TraceAction::Stop;
     const CommandPayload payloads[] = {
-        SnapshotCommand{true}, click, set_value, scroll, audit, TraceCommand{"out/trace.json"}};
+        SnapshotCommand{true},          click,       set_value, scroll, audit,
+        TraceCommand{"out/trace.json"}, trace_start, trace_stop};
     for (const CommandPayload& command : payloads) {
         const auto text = encode_command(11, command);
         if (!expect(text.has_value(), "round-trip encode")) {
@@ -233,6 +259,18 @@ void check_encoding() {
         const auto decoded = decode_command(*request);
         expect(decoded.has_value() && *decoded == command, "command round-trip");
     }
+
+    const auto trace_start_text = encode_command(12, trace_start);
+    expect(
+        trace_start_text.has_value() &&
+            *trace_start_text ==
+                R"({"protocolVersion":1,"id":"12","cmd":"trace","action":"start","path":"out/trace.json"})",
+        "trace start request bytes");
+    const auto trace_stop_text = encode_command(13, trace_stop);
+    expect(trace_stop_text.has_value() &&
+               *trace_stop_text ==
+                   R"({"protocolVersion":1,"id":"13","cmd":"trace","action":"stop"})",
+           "trace stop request bytes");
 
     // Encoding rejects a payload whose unused fields are set: the bytes must mean exactly what the
     // typed command says.

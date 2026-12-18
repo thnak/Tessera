@@ -92,9 +92,15 @@ struct ActionCommand {
     friend bool operator==(const ActionCommand&, const ActionCommand&) = default;
 };
 
-// Write a Chrome/Perfetto-compatible trace document to `path`.
+// Write a Chrome/Perfetto-compatible trace document to `path`, or (devtools protocol `trace`
+// command) start/stop a recording session:
+// `{"cmd":"trace","action":"start","path":"out/trace.json"}` and `{"cmd":"trace","action":"stop"}`.
+// The default action writes the current snapshot.
+enum class TraceAction : std::uint8_t { Write, Start, Stop };
+
 struct TraceCommand {
     std::string path;
+    TraceAction action = TraceAction::Write;
 
     friend bool operator==(const TraceCommand&, const TraceCommand&) = default;
 };

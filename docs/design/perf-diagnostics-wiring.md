@@ -94,6 +94,31 @@ Still unwired, deliberately:
   sample is a one-line follow-up deliberately left out of the surgical
   diff.
 
+## Built-in tracer zones (#1844)
+
+With `TESSERA_ENABLE_TRACING=ON`, the same production stages emit scoped CPU zones into a
+`diagnostics::TraceRecorder` that carries an injected `runtime::Clock` (clock microseconds;
+`ManualClock` gives byte-deterministic event streams). `HostConfig::trace` borrows the recorder;
+`nullptr` or `stop()` leaves one inline branch per zone.
+
+| Zone | Producer | Notes |
+|---|---|---|
+| `frame` | `AppHost::begin_frame` | outer CPU zone, frame id in `args.frame` |
+| `style` | `AppHost::Impl::restyle_and_layout` | selector/restyle and sync halves |
+| `layout` | same, around `run_layout_pass` | nested inside the frame zone |
+| `paint` | `FramePipeline::paint_frame`, `AppHost::paint_scene` | context build + paint |
+| `upload` | `WindowHost::Impl::render_and_present` | command recording through submit |
+| `present` | same, around `swapchain->present` | CPU wait of the present call |
+| `service.start` / `service.stop` | `ServiceRunner` bridge coroutine | spans the service task |
+| `stage.build` / `stage.update` / `stage.render` | `build_stage`, `StageScene::update`, `render_tier0` | Stage zones |
+
+The RHI timestamp pair read when a completed slot is recycled becomes a `gpu.frame` complete event
+on the GPU track (`tid:2`, `cat:"gpu"`, duration microseconds); no GPU event is emitted when the
+RHI probe reports timestamps unusable. `--trace <path>` on `tessera test`/`tessera headless` and
+`samples/notes` writes `to_perfetto_trace_json` (CPU + GPU track metadata, opens in
+`ui.perfetto.dev`). Tests: `diagnostics_trace` (timestamps, start/stop, GPU complete, bounded
+export) and `tracer_frame` (AppHost frame stages under `ManualClock`).
+
 ## Tests
 
 `app_host` (diagnostics block: recorded frame, zero durations under a

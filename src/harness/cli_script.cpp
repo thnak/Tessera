@@ -101,7 +101,7 @@ constexpr std::size_t kMaxScriptTicks = kMaxScriptSteps + 1;
                              bool diagnostics_enabled, const std::optional<LatencyProfile>& latency,
                              SessionClock& audit_clock, const automation::AppManifest* app,
                              const std::optional<CliFrameRequest>& frame_request, TextSink& out,
-                             TextSink& err) {
+                             TextSink& err, std::string_view trace_path) {
     SinkWriter out_writer(out);
     SinkWriter err_writer(err);
     ui::Node root(1);
@@ -119,16 +119,24 @@ constexpr std::size_t kMaxScriptTicks = kMaxScriptSteps + 1;
 
     runtime::ManualClock clock;
     runtime::RuntimeLoop loop(clock);
+    const bool trace_requested = !trace_path.empty();
+    diagnostics::TraceRecorder trace(4096);
+    if (trace_requested) {
+        trace.set_clock(&clock);
+        trace.start();
+    }
     app::HostConfig config;
     config.width = static_cast<float>(script.profile.width);
     config.height = static_cast<float>(script.profile.height);
     config.dpi_scale = static_cast<float>(script.profile.scale);
+    if (trace_requested) {
+        config.trace = &trace;
+    }
     app::AppHost host(root, ui::style::compile_stylesheet(stylesheet), loop, config);
     // One frame before the first step so layout bounds (and therefore hit testing) are valid.
     (void)host.begin_frame(0.0);
     host.end_frame();
 
-    diagnostics::TraceRecorder trace;
     diagnostics::MetricsRegistry metrics;
     automation::EngineAutomationHost::Config host_config;
     if (app != nullptr) {
@@ -172,6 +180,15 @@ constexpr std::size_t kMaxScriptTicks = kMaxScriptSteps + 1;
         err_writer << "tessera " << command << ": script did not settle within " << kMaxScriptTicks
                    << " ticks\n";
         return 2;
+    }
+    if (trace_requested) {
+        trace.stop();
+        const std::string document = diagnostics::to_perfetto_trace_json(trace);
+        if (auto written = sink.write(trace_path, document); !written.has_value()) {
+            err_writer << "tessera " << command << ": cannot write '" << trace_path
+                       << "': " << written.error().message << "\n";
+            return 2;
+        }
     }
 
     const ScriptReport& report = runner.report();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "service_bridge.hpp"
+#include "tessera/diagnostics/trace.hpp"
 
 namespace tessera::appfw::detail {
 
@@ -19,6 +20,8 @@ void report(const ReportSink& sink, std::size_t slot, std::uint32_t generation,
 
 runtime::Task<void> drive_start(runtime::TaskContext, Service& service, StartContext start,
                                 ReportSink sink, std::size_t slot, std::uint32_t generation) {
+    const diagnostics::TraceSpan trace_span(start.trace, "service.start",
+                                            diagnostics::TraceCategory::Service);
     // A service boundary (ADR-025): whatever escapes the service becomes a status value, so a
     // throwing service can never propagate into the frame loop. Recording the specific failure is
     // the diagnostics slice's job; the state machine only needs the verdict.
@@ -34,6 +37,8 @@ runtime::Task<void> drive_start(runtime::TaskContext, Service& service, StartCon
 
 runtime::Task<void> drive_stop(runtime::TaskContext, Service& service, StopContext stop,
                                ReportSink sink, std::size_t slot, std::uint32_t generation) {
+    const diagnostics::TraceSpan trace_span(stop.trace, "service.stop",
+                                            diagnostics::TraceCategory::Service);
     ServiceStatus status = ServiceStatus::Ok;
     try {
         co_await service.stop(stop);

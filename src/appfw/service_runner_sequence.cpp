@@ -62,6 +62,7 @@ bool detail::RunnerState::publish_start(std::size_t slot) {
     StartContext start;
     start.services = services;
     start.deadline_seconds = entry.deadline;
+    start.trace = config.trace;
     // The service's task takes its context (queue, priority, cancellation token, clock/timers)
     // from here. The clock/timer seams ride along so a service's own deadline machinery (a
     // `ServiceThread::join(stop_ctx)`) actually bounds at the entry deadline - without them the
@@ -100,6 +101,7 @@ bool detail::RunnerState::publish_stop(std::size_t slot) {
 
     StopContext stop;
     stop.deadline_seconds = entry.deadline;
+    stop.trace = config.trace;
     stop.task = runtime::TaskContext{completions, config.priority, entry.cancel.token(), clock,
                                      config.timers};
 

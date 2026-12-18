@@ -40,6 +40,10 @@ namespace tessera::runtime {
 class Clock;
 }
 
+namespace tessera::diagnostics {
+class TraceRecorder;
+}
+
 namespace tessera::ui::assets {
 class AssetBundle;
 class ComposedAssetBundle;
@@ -190,6 +194,8 @@ struct WindowOptions {
     // Borrowed sinks for the offscreen pool's warning and counters; null: stderr, none.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;
+    // Borrowed built-in tracer; null (or stopped) records no CPU zone or GPU interval.
+    diagnostics::TraceRecorder* trace = nullptr;
 };
 
 // The production window driver: owns the platform window, the Vulkan device + swapchain, the

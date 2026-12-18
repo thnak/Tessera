@@ -11,19 +11,35 @@
 
 #if defined(TESSERA_ENABLE_TRACING)
 
+#include "tessera/diagnostics/export.hpp"
+#include "tessera/runtime/clock.hpp"
+
+#include <array>
+#include <cstdint>
+#include <string_view>
+
 namespace {
 
+using tessera::diagnostics::chrome_trace_json;
+using tessera::diagnostics::ExportLimits;
 using tessera::diagnostics::to_chrome_trace_json;
+using tessera::diagnostics::to_perfetto_trace_json;
 using tessera::diagnostics::TraceCategory;
+using tessera::diagnostics::TraceEvent;
 using tessera::diagnostics::TracePhase;
 using tessera::diagnostics::TraceRecorder;
 using tessera::diagnostics::TraceSpan;
+using tessera::diagnostics::TraceTrack;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
         tessera::testing::err() << "diagnostics_trace: " << message << "\n";
     }
     return condition;
+}
+
+bool contains(std::string_view text, std::string_view needle) {
+    return text.find(needle) != std::string_view::npos;
 }
 
 } // namespace
@@ -109,6 +125,77 @@ int main() {
         !expect(text.find("\"args\":{\"frame\":2,\"tick\":3}") != std::string::npos,
                 "frame/tick args")) {
         return 9;
+    }
+
+    // Clock timestamps, start/stop gating, GPU complete events and the Perfetto/Chrome exports.
+    tessera::runtime::ManualClock clock(1.0);
+    TraceRecorder timed(16, &clock, false);
+    timed.begin("ignored", TraceCategory::Style);
+    if (!expect(timed.size() == 0 && !timed.active(), "stopped recorder drops events")) {
+        return 10;
+    }
+    timed.start();
+    timed.begin("style", TraceCategory::Style, 4, 0);
+    clock.advance(0.002);
+    timed.end("style", TraceCategory::Style, 4, 0);
+    clock.advance(0.010); // 1.012 s
+    timed.complete("gpu.frame", TraceCategory::Gpu, 2500, TraceTrack::Gpu, 4, 0);
+    timed.stop();
+    timed.instant("ignored.two", TraceCategory::Async);
+    const auto timed_events = timed.events();
+    if (!expect(timed_events.size() == 3, "timed recorder kept three events") ||
+        !expect(timed_events[0].phase == TracePhase::Begin && timed_events[0].ts == 1'000'000,
+                "begin stamped in clock microseconds") ||
+        !expect(timed_events[1].phase == TracePhase::End && timed_events[1].ts == 1'002'000,
+                "end stamped in clock microseconds") ||
+        !expect(timed_events[2].phase == TracePhase::Complete &&
+                    timed_events[2].track == TraceTrack::Gpu && timed_events[2].duration == 2500 &&
+                    timed_events[2].ts == 1'009'500,
+                "gpu complete event is backdated by its duration")) {
+        return 11;
+    }
+    const std::string perfetto = to_perfetto_trace_json(timed);
+    if (!expect(contains(perfetto, "\"traceEvents\":["), "perfetto traceEvents root") ||
+        !expect(contains(perfetto, "\"displayTimeUnit\":\"ms\""), "perfetto display unit") ||
+        !expect(contains(perfetto, "\"name\":\"process_name\"") &&
+                    contains(perfetto, "\"name\":\"thread_name\""),
+                "process and thread metadata") ||
+        !expect(contains(perfetto, "\"tid\":1") && contains(perfetto, "\"tid\":2"),
+                "CPU and GPU tracks") ||
+        !expect(contains(perfetto, "\"ph\":\"X\"") && contains(perfetto, "\"dur\":2500") &&
+                    contains(perfetto, "\"cat\":\"gpu\""),
+                "GPU complete event on the GPU track")) {
+        return 12;
+    }
+
+    std::array<TraceEvent, 3> span_events{};
+    span_events[0].phase = TracePhase::Begin;
+    span_events[0].name = "style";
+    span_events[0].ts = 10;
+    span_events[1].phase = TracePhase::End;
+    span_events[1].name = "style";
+    span_events[1].ts = 20;
+    span_events[2].phase = TracePhase::Complete;
+    span_events[2].track = TraceTrack::Gpu;
+    span_events[2].name = "gpu.frame";
+    span_events[2].ts = 30;
+    span_events[2].duration = 5;
+    const std::string bounded_json =
+        chrome_trace_json(std::span<const TraceEvent>(span_events), ExportLimits{2, 1U << 20});
+    if (!expect(contains(bounded_json, "\"traceEvents\":[") &&
+                    contains(bounded_json, "\"truncated\":true") &&
+                    contains(bounded_json, "\"droppedEvents\":1"),
+                "bounded chrome export reports truncation") ||
+        !expect(!contains(bounded_json, "\"ts\":10") && contains(bounded_json, "\"ts\":30"),
+                "oldest event dropped, newest kept")) {
+        return 13;
+    }
+    const std::string one_event = chrome_trace_json(
+        std::span<const TraceEvent>(span_events.data(), 1), ExportLimits{1, 1U << 20});
+    if (!expect(contains(one_event, "\"truncated\":false") &&
+                    contains(one_event, "\"droppedEvents\":0"),
+                "unbounded chrome export is not truncated")) {
+        return 14;
     }
 
     tessera::testing::out() << "diagnostics_trace: ok\n";

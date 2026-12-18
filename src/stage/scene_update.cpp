@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/stage/scene.hpp"
 
 #include <algorithm>
@@ -91,6 +92,8 @@ Aabb StageScene::local_bounds(std::uint32_t slot) const noexcept {
 }
 
 UpdateStats StageScene::update() {
+    const diagnostics::TraceSpan trace_span(trace_, "stage.update",
+                                            diagnostics::TraceCategory::Stage);
     UpdateStats stats;
     if (!order_valid_) {
         rebuild_order();

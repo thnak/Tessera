@@ -2,6 +2,7 @@
 
 #include "host_impl.hpp"
 #include "tessera/app/host.hpp"
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/hal/safe_area.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 #include "tessera/ui/key_code.hpp"
@@ -132,6 +133,7 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
     pipeline = std::make_unique<ui::frame::FramePipeline>(animations, this->loop, tracker, *damage,
                                                           dirty, this->config.pipeline);
     pipeline->set_stage_clock(loop.stage_clock()); // P1 stage brackets read the loop's clock
+    pipeline->set_trace_recorder(config.trace);
     // `@keyframes` for the animation half of the style bridge. The pipeline borrows the vector, so
     // the pointer is refreshed after every rebuild_cascade() that replaces `sheet` (issue #271).
     pipeline->set_style_keyframes(&this->sheet.keyframes());
@@ -314,6 +316,9 @@ AppHost::~AppHost() {
 HostFrame AppHost::begin_frame(double dt, double alpha) {
     Impl& state = *impl_;
     HostFrame frame;
+    const diagnostics::TraceSpan frame_trace(state.config.trace, "frame",
+                                             diagnostics::TraceCategory::Frame,
+                                             state.frame_diagnostics.frames() + 1, 0);
     // Production stage bracket (Phase 1): the style/layout split below, on the loop's clock.
     const ui::frame::FrameStageTimer frame_timer(state.loop.stage_clock());
     // Overlay opens and closes land on the frame boundary, before anything reads the tree.
@@ -473,13 +478,7 @@ bool AppHost::reduced_motion() const {
     return impl_->reduced_motion;
 }
 
-// `AppHost::set_appearance` (issue #187) lives in host_appearance.cpp: the rule it encodes - which
-// appearance changes force a cascade re-resolve - is worth stating in one place, and host.cpp is at
-// its size budget.
-
-// `AppHost::media_context` lives in host_viewport.cpp, beside the one writer of the snapshot.
-
-// `AppHost::paint_scene` lives in host_paint.cpp: building the one PaintContext it paints with
-// is worth stating in one place, and host.cpp is at its size budget.
+// `AppHost::set_appearance` lives in host_appearance.cpp; `AppHost::media_context` in
+// host_viewport.cpp; `AppHost::paint_scene` in host_paint.cpp (each at the size budget).
 
 } // namespace tessera::app

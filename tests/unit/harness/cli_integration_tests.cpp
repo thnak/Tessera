@@ -116,6 +116,22 @@ int main() {
     expect(custom.code == 0, "the custom report run passes");
     expect(fs::exists("cli_it_custom/report.json"), "the custom report path is honoured");
 
+    // `--trace PATH` writes a Perfetto JSON document after the script drains.
+    const Outcome traced = run({"test", "--script", smoke, "--out", "cli_it_headless", "--trace",
+                                "cli_it_headless/trace_run.json"});
+    expect(traced.code == 0, "the --trace run passes");
+    const std::string trace_document = read_file("cli_it_headless/trace_run.json");
+#if defined(TESSERA_ENABLE_TRACING)
+    expect(contains(trace_document, "\"traceEvents\":[") &&
+               contains(trace_document, "\"name\":\"frame\"") &&
+               contains(trace_document, "\"name\":\"CPU\"") &&
+               contains(trace_document, "\"name\":\"GPU\""),
+           "--trace writes Perfetto CPU/GPU tracks and frame zones");
+#else
+    expect(trace_document == "{\"traceEvents\":[]}",
+           "--trace writes the empty Perfetto document when tracing is compiled out");
+#endif
+
     // `tessera headless --mode audit` runs the same script and enables the diagnostics seams.
     const Outcome headless = run({"headless", "--mode", "audit", "--profile", "ci", "--script",
                                   smoke, "--out", "cli_it_headless"});

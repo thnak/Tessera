@@ -1389,7 +1389,13 @@ set_tests_properties(memory_steady_state PROPERTIES LABELS uninstrumented_baseli
 
 tessera_add_test_executable(diagnostics_trace_tests TEST diagnostics_trace
     SOURCES diagnostics_trace_tests.cpp
-    LIBS tessera_diagnostics)
+    LIBS tessera_diagnostics tessera_runtime)
+
+# Deterministic event stream through the production AppHost frame stages under ManualClock:
+# style, layout, paint, frame zones with clock microseconds plus a GPU track complete event.
+tessera_add_test_executable(tracer_frame_tests TEST tracer_frame
+    SOURCES tracer_frame_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_diagnostics)
 
 # Byte-level guarantee that the production profile ships no tracing code: the test reads the
 # tessera_diagnostics archive and fails if the recorder's own markers are in it while

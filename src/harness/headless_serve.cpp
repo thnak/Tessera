@@ -29,8 +29,8 @@ constexpr double kTickSeconds = 1.0 / 60.0;
 
 int run_headless_serve(LineTransport& transport, std::string_view output_directory,
                        bool diagnostics_enabled, const std::atomic<bool>* stop, TextSink& err,
-                       const automation::AppManifest* app) {
-    (void)err;
+                       const automation::AppManifest* app, std::string_view trace_path) {
+    SinkWriter err_writer(err);
     const ScriptProfile profile;
     ui::Node root(1);
     std::optional<automation::FixtureScene> fixture;
@@ -46,15 +46,23 @@ int run_headless_serve(LineTransport& transport, std::string_view output_directo
 
     runtime::ManualClock clock;
     runtime::RuntimeLoop loop(clock);
+    const bool trace_requested = !trace_path.empty();
+    diagnostics::TraceRecorder trace(4096);
+    if (trace_requested) {
+        trace.set_clock(&clock);
+        trace.start();
+    }
     app::HostConfig config;
     config.width = static_cast<float>(profile.width);
     config.height = static_cast<float>(profile.height);
     config.dpi_scale = static_cast<float>(profile.scale);
+    if (trace_requested) {
+        config.trace = &trace;
+    }
     app::AppHost host(root, ui::style::compile_stylesheet(stylesheet), loop, config);
     (void)host.begin_frame(0.0);
     host.end_frame();
 
-    diagnostics::TraceRecorder trace;
     diagnostics::MetricsRegistry metrics;
     automation::EngineAutomationHost::Config host_config;
     if (app != nullptr) {
@@ -83,6 +91,15 @@ int run_headless_serve(LineTransport& transport, std::string_view output_directo
         (void)loop.tick();
     };
     (void)serve(transport, handler, session_clock, options);
+    if (trace_requested) {
+        trace.stop();
+        const std::string document = diagnostics::to_perfetto_trace_json(trace);
+        if (auto written = sink.write(trace_path, document); !written.has_value()) {
+            err_writer << "tessera headless: cannot write '" << trace_path
+                       << "': " << written.error().message << "\n";
+            return 2;
+        }
+    }
     return 0;
 }
 

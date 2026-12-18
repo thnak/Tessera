@@ -76,6 +76,22 @@ public:
         return trace;
     }
 
+    [[nodiscard]] std::expected<void, ProtocolError> start_trace() override {
+        ++start_trace_calls;
+        if (trace_error.has_value()) {
+            return std::unexpected(*trace_error);
+        }
+        return {};
+    }
+
+    [[nodiscard]] std::expected<TraceArtifact, ProtocolError> stop_trace() override {
+        ++stop_trace_calls;
+        if (trace_error.has_value()) {
+            return std::unexpected(*trace_error);
+        }
+        return trace;
+    }
+
     [[nodiscard]] std::expected<AuditArtifact, ProtocolError>
     run_audit(std::string_view profile) override {
         audit_profiles.emplace_back(profile);
@@ -97,6 +113,8 @@ public:
     bool last_include_hidden = false;
     int snapshot_calls = 0;
     int trace_calls = 0;
+    int start_trace_calls = 0;
+    int stop_trace_calls = 0;
 };
 
 struct WrittenArtifact {
@@ -217,6 +235,32 @@ int main() {
         expect(sink.writes.size() == 1 && sink.writes[0].path == "out/trace.json",
                "trace written to the requested path");
         expect(sink.writes[0].bytes == host.trace.json, "trace bytes written unchanged");
+    }
+
+    // Devtools-protocol trace start/stop: start arms the session without writing, stop writes it.
+    {
+        FakeHost host;
+        FakeSink sink;
+        HarnessCommandHandler handler(host, sink);
+        tessera::harness::TraceCommand start{"out/live.json"};
+        start.action = tessera::harness::TraceAction::Start;
+        const auto started = handler.handle(start);
+        expect(started.has_value() && std::get<TraceResult>(*started).path == "out/live.json" &&
+                   std::get<TraceResult>(*started).span_count == 0,
+               "trace start result");
+        expect(host.start_trace_calls == 1 && host.trace_calls == 0 && host.stop_trace_calls == 0 &&
+                   sink.writes.empty(),
+               "trace start arms the host without writing");
+        tessera::harness::TraceCommand stop{};
+        stop.action = tessera::harness::TraceAction::Stop;
+        const auto stopped = handler.handle(stop);
+        expect(stopped.has_value() && std::get<TraceResult>(*stopped).path == "out/trace.json" &&
+                   std::get<TraceResult>(*stopped).span_count == 3,
+               "trace stop result uses the default artifact path");
+        expect(host.stop_trace_calls == 1 && host.trace_calls == 0 && sink.writes.size() == 1 &&
+                   sink.writes[0].path == "out/trace.json" &&
+                   sink.writes[0].bytes == host.trace.json,
+               "trace stop writes the stopped document");
     }
 
     // Unsafe paths are rejected before the host is asked to produce a document.

@@ -164,7 +164,8 @@ target_link_libraries(tessera_app PUBLIC
     # `tessera_scene`, so linking them here cannot cycle, and app consumers already pull the
     # same libraries in.
     tessera_text_edit
-    tessera_hal_clipboard)
+    tessera_hal_clipboard
+    tessera_diagnostics)
 
 target_compile_features(tessera_app PUBLIC cxx_std_23)
 

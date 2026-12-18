@@ -15,7 +15,8 @@
 
 namespace tessera::diagnostics {
 class Logger;
-}
+class TraceRecorder;
+} // namespace tessera::diagnostics
 
 namespace tessera::app {
 
@@ -90,6 +91,8 @@ struct HostConfig {
     bool skip_animations = false;
     // Borrowed runtime diagnostic sink; null drops diagnostics.
     diagnostics::Logger* logger = nullptr;
+    // Borrowed built-in tracer; null (or stopped) records no span on the frame path.
+    diagnostics::TraceRecorder* trace = nullptr;
 };
 
 } // namespace tessera::app

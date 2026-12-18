@@ -190,7 +190,8 @@ production build the flag has nothing to switch on, which is the point.
 ## 8. Open questions
 
 - Default production log level/retention.
-- Built-in tracer vs Perfetto/Tracy adapters.
+- Built-in tracer vs Perfetto/Tracy adapters: resolved by #1844 (built-in tracer exporting
+  Chrome Trace/Perfetto JSON; `tracing=ON` stays a debug/automation build option).
 - Crash upload service/privacy policy.
 - Overlay cost and dirty/damage interaction.
 - GPU timestamp support on lavapipe (Mesa's software Vulkan driver used in CI) and CI.

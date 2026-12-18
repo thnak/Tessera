@@ -76,22 +76,43 @@ Example shape:
 
 Implemented core (`diagnostics::TraceRecorder`, `diagnostics/trace.hpp`):
 
-- A bounded ring of `Begin`/`End`/`Instant` events with category, nesting depth, frame, and tick.
-  Timestamps are a deterministic sequence, not wall clock, so traces are reproducible.
-- `TraceSpan` is RAII (records `End` once, movable) and needs no macros.
-- `to_chrome_trace_json` emits Chrome Trace Event JSON with escaped names and frame/tick args.
+- A fixed-capacity bounded ring of `Begin`/`End`/`Instant`/`Complete` events with category, track,
+  nesting depth, frame, tick and duration. The storage is allocated once in the constructor, so
+  begin/end/instant/complete do not allocate on the hot path.
+- `start()`/`stop()` gate the recorder after one inline branch; `stop()` is what the CLI flags and
+  devtools-protocol `trace` start/stop commands drive. A Clock can be attached: timestamps are the
+  clock's microseconds (deterministic under `ManualClock`), otherwise a reproducible sequence.
+- `TraceSpan` is RAII (records `End` once, movable); its pointer overload checks null and `active()`
+  inline so an absent/stopped tracer costs one branch per zone.
+- `Complete` events carry the GPU timestamp interval from the RHI query (`WindowHost` reads the
+  completed pair without waiting) on track `tid:2`, next to CPU zones on `tid:1`. The RHI exposes
+  the completed interval duration, not an absolute GPU clock pair, so the event is backdated from
+  the injection clock; an unusable RHI probe emits no GPU event (the existing CPU fallback stays).
+- `to_chrome_trace_json` emits the Chrome Trace Event JSON array; `to_perfetto_trace_json` emits the
+  `{"traceEvents":[...],"displayTimeUnit":"ms"}` object with `process_name`/`thread_name` metadata
+  for the CPU and GPU tracks; `chrome_trace_json` (export.hpp) is the bounded object form with
+  `truncated`/`droppedEvents`.
+- CPU zones are attached to the production frame path: `frame`, `style` and `layout`
+  (`AppHost`), `paint` (`FramePipeline`/`AppHost`), `upload` and `present` (`WindowHost`), plus
+  `service.start`/`service.stop` (`ServiceRunner`/bridge) and `stage.build`/`stage.update`/
+  `stage.render` (`Stage`). `HostConfig::trace` and `WindowOptions::trace` borrow the tracer.
+- Start/stop entry points: API (`TraceRecorder::start/stop`, plus `--trace <path>` on
+  `tessera test`/`tessera headless` and `samples/notes`), and the local line protocol accepts the
+  devtools `trace` shape (`{"cmd":"trace","action":"start","path":"..."}` / `"stop"`). The full
+  devtools server itself is #1842; the trace command is protocol-neutral until then.
+- Output is one JSON document whose events open in `ui.perfetto.dev` (CPU and GPU tracks named).
 - Compiled only with `TESSERA_ENABLE_TRACING=ON` (default `OFF`): a production build has no recorder,
   no event ring and no encoder, while the header keeps an empty no-op with the same signatures so
   call sites and the documented empty `trace` document survive
   ([`build-and-packaging.md`](build-and-packaging.md) section 2.1).
-- Not implemented yet: wall-clock/GPU timestamps, trace sinks/rotation, sampling, Perfetto/ETW
-  exporters, and automatic instrumentation.
+- Not implemented yet: Perfetto protobuf, absolute GPU-clock alignment, trace sinks/rotation,
+  sampling, ETW adapters, and automatic instrumentation beyond the named stages.
 
 `diagnostics::OverlayModel` (`diagnostics/overlay.hpp`) turns a frame snapshot plus metric samples
 into short overlay lines; the batched2d proof draws them through `TextRenderer` with `--overlay`
 and the `dashboard_overlay.png` lavapipe golden.
 
-- RAII span macros:
+- RAII span macros (target shape; the implemented tracer uses `diagnostics::TraceSpan` directly):
 
   ```cpp
   TESSERA_TRACE_SCOPE("layout");
@@ -243,7 +264,9 @@ Tooling/CI may force `tracing`/capture; release defaults are the ones in [`diagn
 ## 14. Open questions
 
 - Default production log level and retention (no decision yet).
-- Built-in lightweight tracer vs Tracy/Perfetto adapters.
-- GPU timestamp support on lavapipe/CI and fallback behavior.
+- Built-in lightweight tracer vs Tracy/Perfetto adapters: resolved by #1844 (built-in tracer with
+  Chrome Trace/Perfetto JSON export; no third-party profiler dependency).
+- GPU timestamp support on lavapipe/CI and fallback behavior (interval duration only; the CPU
+  fallback is unchanged when the RHI probe reports timestamps unusable).
 - Crash upload service and privacy policy.
 - Overlay rendering cost and its interaction with dirty/damage.

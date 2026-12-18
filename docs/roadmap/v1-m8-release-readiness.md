@@ -85,3 +85,10 @@ Acceptance: a real app ships and passes validation layers and golden tests in CI
       shared enforced number. `--update` refuses to loosen. Android PSS and VMA are
       **declared and deliberately unmeasured**, and the validator rejects a budget on them.
       Evidence: `scripts/check_memory_budget.py`, `tests/golden/perf/memory_budget.json`.
+- [x] #1844: diagnostics: built-in tracer with Perfetto export. A fixed-storage bounded ring with
+      clock/ManualClock microsecond timestamps, start/stop API, CPU zones on frame stages
+      (`frame`/`style`/`layout`/`paint`/`upload`/`present`), services and Stage, RHI timestamp
+      intervals on a GPU track, and a Chrome/Perfetto JSON export that opens in `ui.perfetto.dev`;
+      `--trace` on the harness CLI and samples/notes plus the local protocol `trace` start/stop
+      command. Evidence: `include/tessera/diagnostics/trace.hpp`, `src/diagnostics/trace.cpp`,
+      `tests/unit/diagnostics_trace_tests.cpp`, `tests/unit/tracer_frame_tests.cpp`.

@@ -29,12 +29,11 @@ struct ExportLimits {
 };
 
 #if defined(TESSERA_ENABLE_TRACING)
-// Chrome Trace Event Format for `events` (chronological ring order). Phases map to B/E/i, `tid` is
-// the span depth so nested spans read as lanes, and `frame`/`tick` travel in `args` when non-zero.
-// `truncated`/`droppedEvents` report a bounded export; the document is always valid JSON.
-//
-// Declared for the bounded exporter that replaces `to_chrome_trace_json` once it lands; nothing
-// defines it yet, so no caller may use it. Only available where tracing is compiled in.
+// Chrome Trace Event Format for `events` (chronological ring order). Phases map to B/E/i/X, CPU
+// events share tid 1 and GPU complete events tid 2 (with the `process_name`/`thread_name` metadata
+// tracks Perfetto reads), and `frame`/`tick` travel in `args`. `truncated`/`droppedEvents` report a
+// bounded export; the document is always valid JSON with a `traceEvents` root key. Only available
+// where tracing is compiled in.
 [[nodiscard]] std::string chrome_trace_json(std::span<const TraceEvent> events,
                                             ExportLimits limits = {});
 #endif

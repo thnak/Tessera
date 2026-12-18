@@ -85,9 +85,12 @@ std::string_view cli_usage() noexcept {
            "Usage:\n"
            "  tessera new <dir> [--template blank|counter] [--title TEXT]\n"
            "  tessera test --script <path> [--mode structural|audit] [--out <dir>] [--report "
-           "<path>]\n"
-           "  tessera headless --mode <mode> --script <path> [--out <dir>] [--report <path>]\n"
-           "  tessera headless --mode <mode> [--app <tessera.json>]   (serve the stdio protocol)\n"
+           "<path>] [--trace <path>]\n"
+           "  tessera headless --mode <mode> --script <path> [--out <dir>] [--report <path>] "
+           "[--trace <path>]\n"
+           "  tessera headless --mode <mode> [--app <tessera.json>] [--trace <path>]   (serve the "
+           "stdio "
+           "protocol)\n"
            "  tessera test --script <path> --mode golden|gpu-smoke --baseline <png> "
            "[--update-goldens] [--font <ttf>]\n"
            "  tessera --help | --version\n"
@@ -160,6 +163,7 @@ static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, T
     std::optional<std::string_view> baseline;
     std::optional<std::string_view> font;
     std::optional<std::string_view> app_path;
+    std::optional<std::string_view> trace_path;
     bool update_goldens = false;
 
     for (std::size_t index = 1; index < args.size(); ++index) {
@@ -216,6 +220,12 @@ static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, T
                 return 2;
             }
             app_path = *value;
+        } else if (argument == "--trace") {
+            const auto value = take_value(argument);
+            if (!value.has_value()) {
+                return 2;
+            }
+            trace_path = *value;
         } else if (argument == "--font") {
             const auto value = take_value(argument);
             if (!value.has_value()) {
@@ -246,6 +256,10 @@ static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, T
     }
     if (profile.has_value() && profile->empty()) {
         err_writer << "tessera: --profile must not be empty\n";
+        return 2;
+    }
+    if (trace_path.has_value() && trace_path->empty()) {
+        err_writer << "tessera: --trace must not be empty\n";
         return 2;
     }
     if (script.has_value() && script->empty()) {
@@ -316,6 +330,15 @@ static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, T
             << "tessera: --report must be a safe relative path below the working directory\n";
         return 2;
     }
+    std::string trace_target;
+    if (trace_path.has_value()) {
+        trace_target = artifact_path(*trace_path);
+        if (!is_safe_artifact_path(trace_target)) {
+            err_writer
+                << "tessera: --trace must be a safe relative path below the working directory\n";
+            return 2;
+        }
+    }
 
     if (!script.has_value()) {
         // `headless` without a script serves the stdio protocol until EOF. The fixture host stays
@@ -337,7 +360,7 @@ static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, T
             serve_app = std::move(*loaded);
         }
         return run_headless_serve(*serve_transport, directory, mode == CliMode::Audit, nullptr, err,
-                                  serve_app.has_value() ? &*serve_app : nullptr);
+                                  serve_app.has_value() ? &*serve_app : nullptr, trace_target);
     }
 
     if (app_path.has_value()) {
@@ -399,7 +422,7 @@ static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, T
     return run_script(*parsed, command, directory, report_path,
                       mode == CliMode::Audit || wants_diagnostics(*parsed), latency,
                       audit_clock != nullptr ? *audit_clock : steady_clock,
-                      app.has_value() ? &*app : nullptr, frame_request, out, err);
+                      app.has_value() ? &*app : nullptr, frame_request, out, err, trace_target);
 }
 
 } // namespace tessera::harness

@@ -17,6 +17,10 @@
 #include <span>
 #include <string_view>
 
+namespace tessera::diagnostics {
+class TraceRecorder;
+}
+
 namespace tessera::appfw {
 
 class ServiceAvailability;
@@ -100,6 +104,8 @@ struct StartContext {
     const ServiceContext* services = nullptr;
     // Absolute deadline on the runner's clock. A start that reaches it is cancelled and Failed.
     double deadline_seconds = 0.0;
+    // Borrowed tracer from the runner config; null records nothing.
+    diagnostics::TraceRecorder* trace = nullptr;
 
     operator runtime::TaskContext() const noexcept {
         return task;
@@ -112,6 +118,8 @@ struct StopContext {
     runtime::TaskContext task;
     // Absolute deadline on the runner's clock. A stop that reaches it is cancelled and Abandoned.
     double deadline_seconds = 0.0;
+    // Borrowed tracer from the runner config; null records nothing.
+    diagnostics::TraceRecorder* trace = nullptr;
 
     operator runtime::TaskContext() const noexcept {
         return task;

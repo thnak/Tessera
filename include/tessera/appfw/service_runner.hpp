@@ -37,6 +37,10 @@ namespace tessera::runtime {
 class CompletionQueue;
 }
 
+namespace tessera::diagnostics {
+class TraceRecorder;
+}
+
 namespace tessera::appfw {
 
 class ResourceAdmission;
@@ -93,6 +97,8 @@ struct ServiceRunnerConfig {
     double total_stop_deadline_seconds = 2.0;
     std::size_t max_services = 32;
     runtime::CompletionPriority priority = runtime::CompletionPriority::Visible;
+    // Borrowed tracer for the `service.start` / `service.stop` CPU zones; null costs nothing.
+    diagnostics::TraceRecorder* trace = nullptr;
     // The timer queue the runner arms stop deadlines on (the `ServiceThread::join` caveat:
     // without clock+timer seams in the stop context, a join deadline is unbounded - the
     // deadline only bounds when these ride along). Borrowed and optional: null (the default)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "builder_internal.hpp"
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/stage/builder.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tier0_mesh.hpp"
@@ -10,11 +11,6 @@
 #include <cmath>
 
 namespace tessera::stage {
-
-float srgb_to_working(float c) noexcept {
-    // Gamma 2.0: exact in IEEE arithmetic and the inverse of the Tier 0 encoder.
-    return c * c;
-}
 
 namespace {
 
@@ -485,6 +481,8 @@ private:
 } // namespace
 
 BuildResult build_stage(const ElementNode& root, StageScene& scene, const BuildOptions& options) {
+    const diagnostics::TraceSpan trace_span(options.trace, "stage.build",
+                                            diagnostics::TraceCategory::Stage);
     const ElementNode resolved = with_initial_values(root);
     BuildResult dry;
     Walker(nullptr, options, dry).run(resolved);

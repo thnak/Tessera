@@ -11,6 +11,10 @@
 #include <string_view>
 #include <vector>
 
+namespace tessera::diagnostics {
+class TraceRecorder;
+}
+
 // The Stage scene core (ADR-126 slice 0, docs/design/stage/scene-and-elements.md section 2): a
 // retained scene of generation-checked handles over flat storage, a linear world-transform sweep,
 // world bounds, dirty domains, frustum culling, ray picking (linear reference and a BVH) and a
@@ -211,6 +215,10 @@ public:
     // Recomputes the dirty part of the scene: one linear sweep over the parent-first order in which
     // a subtree is recomputed only when its own transform or an ancestor's changed.
     UpdateStats update();
+    // Borrowed tracer for the `stage.update` CPU zone; null (default) costs nothing.
+    void set_trace_recorder(diagnostics::TraceRecorder* trace) noexcept {
+        trace_ = trace;
+    }
     // Domains raised since the last take_dirty(); an unchanged scene returns 0 without work.
     [[nodiscard]] std::uint8_t dirty_summary() const noexcept {
         return dirty_;
@@ -231,6 +239,7 @@ public:
     [[nodiscard]] std::string dump() const;
 
 private:
+    diagnostics::TraceRecorder* trace_ = nullptr;
     static constexpr std::uint32_t kNone = 0xFFFFFFFFU;
     static constexpr std::uint8_t kAlive = 1;
     static constexpr std::uint8_t kVisible = 2;

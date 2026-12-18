@@ -56,6 +56,27 @@ EngineAutomationHost::collect_trace() {
     return harness::TraceArtifact{diagnostics::to_chrome_trace_json(recorder), recorder.size()};
 }
 
+std::expected<void, harness::ProtocolError> EngineAutomationHost::start_trace() {
+    if (!diagnostics_enabled() || diagnostics().trace == nullptr) {
+        return {};
+    }
+    ++stats_.traces;
+    diagnostics::TraceRecorder& recorder = *diagnostics().trace;
+    recorder.clear();
+    recorder.start();
+    record("automation.trace.start", diagnostics::TraceCategory::Frame);
+    return {};
+}
+
+std::expected<harness::TraceArtifact, harness::ProtocolError> EngineAutomationHost::stop_trace() {
+    if (!diagnostics_enabled() || diagnostics().trace == nullptr) {
+        return harness::TraceArtifact{"[]", 0};
+    }
+    diagnostics::TraceRecorder& recorder = *diagnostics().trace;
+    recorder.stop();
+    return harness::TraceArtifact{diagnostics::to_chrome_trace_json(recorder), recorder.size()};
+}
+
 std::expected<harness::AuditArtifact, harness::ProtocolError>
 EngineAutomationHost::run_audit(std::string_view profile) {
     ++stats_.audits;

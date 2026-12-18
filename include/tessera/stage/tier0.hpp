@@ -9,6 +9,10 @@
 #include <cstdint>
 #include <vector>
 
+namespace tessera::diagnostics {
+class TraceRecorder;
+}
+
 // Tier 0 (ADR-126 slice 2, docs/design/stage/tiers-and-resources.md section 6.4): a CPU projection
 // of the scene, flat shaded per face, painter's order by view depth, rasterized with integer edge
 // functions so the result is bit-identical on every compiler and machine. No GPU, no allocation
@@ -48,7 +52,7 @@ struct Tier0Stats {
 // behind the near plane are skipped rather than clipped: Tier 0 is a poster-quality stand-in, and
 // the camera of a scene that fits the budget keeps its objects in front of it.
 Tier0Status render_tier0(const StageScene& scene, int width, int height, Image& out,
-                         Tier0Stats* stats = nullptr);
+                         Tier0Stats* stats = nullptr, diagnostics::TraceRecorder* trace = nullptr);
 
 // Text alternative: the `alt` plus an automatic summary of the scene, what a screen reader reads
 // and what the labelled placeholder shows. Deterministic.

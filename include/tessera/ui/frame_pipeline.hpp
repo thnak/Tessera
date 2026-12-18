@@ -37,6 +37,10 @@ namespace tessera::runtime {
 class RuntimeLoop;
 }
 
+namespace tessera::diagnostics {
+class TraceRecorder;
+}
+
 namespace tessera::ui::frame {
 
 struct FramePipelineConfig {
@@ -53,21 +57,13 @@ struct FramePipelineConfig {
     // already on screen. It is a pixel distance, not an alpha fraction, because the same alpha is a
     // different distance at different tick rates. 0 disables suppression. It never wakes the loop.
     float interpolation_epsilon_px = 0.0625f;
-    // Per-node paint cache (docs/design/dirty-rendering.md section 5.4). On by default: the
-    // pipeline owns one `paint::PaintCache` and passes it to both paint_frame overloads, so a
-    // clean node's recorded sink calls are replayed instead of re-emitted. When false the context
-    // gets a null cache and the paint pass is byte-identical to the pre-cache pipeline. Cache
-    // limits stay at `PaintCacheConfig`'s defaults; this switch only enables or bypasses it.
+    // Per-node paint cache (docs/design/dirty-rendering.md section 5.4): on by default, off makes
+    // the context's cache null and the paint pass byte-identical to the pre-cache pipeline.
     bool paint_cache = true;
-    // Retained layers (issue #617, docs/design/gpu/offscreen-layers-retention.md): a masked,
-    // filtered or isolated-opacity node whose subtree is unchanged is composited from pixels the
-    // sink kept instead of being painted again. Only full repaints use it (a partial one goes
-    // through a sink that cannot layer); needs `paint_cache`. False paints every layer fresh.
+    // Retained layers (issue #617): unchanged masked/filtered/opacity subtrees composite from kept
+    // pixels; full repaints only. Needs `paint_cache`.
     bool retain_layers = true;
-    // Generic layer promotion (issue #967, offscreen-layers-retention.md section 11): a clean, big,
-    // expensive container with no glass inside is kept as a retained layer too, not only a masked,
-    // filtered or faded one. Off by default: the measured full paint of a large tree is cheap, so
-    // it is opt-in until a scene shows rasterization as the bottleneck. Needs `retain_layers`.
+    // Generic layer promotion (issue #967): opt-in for big clean containers without glass.
     bool promote_layers = false;
     paint::LayerPromotionConfig layer_promotion{};
     // Retained draw list per clean subtree (issue #476), sized by the runtime config key
@@ -79,14 +75,8 @@ struct FramePipelineConfig {
     // decision), so one pair of values bounds the effect everywhere.
     rendering::gpu::GlassLimits glass{};
     // Paint-pass culling (issue #487, docs/design/dirty-rendering.md section 6.8), from the runtime
-    // config key `cullDraws`: the same "CPU culling" concept as the renderer's quad cull, so one
-    // key turns both stages off for a full-work comparison. On by default. When the redraw plan is
-    // partial, the damage-clipped `paint_frame` overload hands the paint pass the bounding box of
-    // the plan's scissors as `PaintContext::cull`, so nodes that cannot reach any painted pixel
-    // skip style resolution and emission. A full-redraw plan culls to the whole target (issue
-    // #257): its sink stays unclipped, and what it drops cannot reach a pixel of the target, so the
-    // output inside the viewport is unchanged. The full `paint_frame` overload (no plan) never
-    // culls.
+    // config key `cullDraws`: partial plans clip to the plan's bounding box and full redraws cull
+    // to the whole target; the full `paint_frame` overload (no plan) never culls.
     bool cull_paint = true;
 };
 
@@ -344,6 +334,10 @@ public:
     void set_stage_clock(const runtime::Clock* clock) noexcept {
         stage_clock_ = clock;
     }
+    // Borrowed tracer; null (or stopped) makes every stage zone a null check.
+    void set_trace_recorder(diagnostics::TraceRecorder* trace) noexcept {
+        trace_ = trace;
+    }
 
     // Pipeline-owned root-scroller timelines for `scroll()` animations (issue #1721 slice 2;
     // rule and lifetime proof in frame_scroll_timeline.hpp). Synced before every tick.
@@ -489,6 +483,7 @@ private:
     mutable animation::AnimationTickResult current_springs_;
     double alpha_ = 0.0;
     const runtime::Clock* stage_clock_ = nullptr; // borrowed; see set_stage_clock
+    diagnostics::TraceRecorder* trace_ = nullptr; // borrowed; null costs one branch per zone
     bool interpolate_ = false;
     bool reduce_effects_ = false;
     // Registered hooks in add order plus the one direct hook, always painted last. Borrowed; see

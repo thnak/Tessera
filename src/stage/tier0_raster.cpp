@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/stage/tier0.hpp"
 #include "tier0_mesh.hpp"
 
@@ -157,7 +158,9 @@ void fill(const Shaded& t, Image& img) {
 } // namespace
 
 Tier0Status render_tier0(const StageScene& scene, int width, int height, Image& out,
-                         Tier0Stats* stats) {
+                         Tier0Stats* stats, diagnostics::TraceRecorder* trace) {
+    const diagnostics::TraceSpan trace_span(trace, "stage.render",
+                                            diagnostics::TraceCategory::Stage);
     Tier0Stats local;
     Tier0Stats& st = stats != nullptr ? *stats : local;
     st = {};

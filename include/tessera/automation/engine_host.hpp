@@ -90,6 +90,10 @@ public:
     [[nodiscard]] std::expected<harness::TraceArtifact, harness::ProtocolError>
     collect_trace() override;
 
+    [[nodiscard]] std::expected<void, harness::ProtocolError> start_trace() override;
+    [[nodiscard]] std::expected<harness::TraceArtifact, harness::ProtocolError>
+    stop_trace() override;
+
     [[nodiscard]] std::expected<harness::AuditArtifact, harness::ProtocolError>
     run_audit(std::string_view profile) override;
 
