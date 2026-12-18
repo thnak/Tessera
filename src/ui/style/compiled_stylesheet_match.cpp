@@ -102,12 +102,22 @@ void CompiledStyleSheet::add_to_cascade(const StyleNode& node, CascadeTable& cas
                                         const ContainerSizeSource* containers) const {
     // One implementation of "which rules apply": the inspector reads the same list, so a rule it
     // names is a rule the cascade used.
-    cascade.set_typed_tables(typed_tables_);
+    // Sheet-local typed payloads index that sheet's tables. A cascade combines sheets (the
+    // user-agent sheet and an author sheet, attached sheets); keep the first sheet's table space
+    // and add later sheets' declarations as text so no payload index is read against another
+    // sheet's table (ADR-085 slice 7e).
+    const auto& cascade_tables = cascade.typed_tables();
+    const bool same_tables =
+        cascade_tables == nullptr || cascade_tables.get() == typed_tables_.get();
+    if (cascade_tables == nullptr) {
+        cascade.set_typed_tables(typed_tables_);
+    }
     cascade.set_typed_tokens(&typed_tokens_);
+    const bool keep_typed = typed_tables_ != nullptr && same_tables;
     for (const MatchedRule& match : matched_rules(node, containers)) {
         std::uint64_t source_order = match.rule->source_order;
         cascade.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
-                                 source_order, match.rule->layer);
+                                 source_order, match.rule->layer, keep_typed);
     }
     add_host_display(node, cascade);
 }

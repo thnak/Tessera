@@ -4,6 +4,7 @@
 // does, and any author declaration beats it regardless of specificity or order.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/ua_stylesheet.hpp"
 
@@ -24,16 +25,24 @@ bool expect(bool condition, const char* message) {
     return condition;
 }
 
+bool same_color(std::string_view left, std::string_view right) {
+    const auto a = style::parse_color(left);
+    const auto b = style::parse_color(right);
+    return a.ok && b.ok && a.color.r == b.color.r && a.color.g == b.color.g &&
+           a.color.b == b.color.b && a.color.a == b.color.a;
+}
+
 bool value_is(const style::ComputedStyle& computed, const char* property,
               std::string_view expected) {
     const auto value = computed.find(property);
-    if (value == nullptr || *value != expected) {
-        tessera::testing::err() << "ua_stylesheet: " << property << " is "
-                                << (value == nullptr ? std::string("<unset>") : *value)
-                                << ", expected " << expected << "\n";
-        return false;
+    if (value != nullptr && (*value == expected || (std::string_view(property).ends_with("color") &&
+                                                    same_color(*value, expected)))) {
+        return true;
     }
-    return true;
+    tessera::testing::err() << "ua_stylesheet: " << property << " is "
+                            << (value == nullptr ? std::string("<unset>") : *value) << ", expected "
+                            << expected << "\n";
+    return false;
 }
 
 // UA first, then the author sheet (if any), the way the preview and the app host build their

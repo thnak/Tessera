@@ -2,6 +2,7 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/container_query.hpp"
 #include "tessera/ui/style/scene_style.hpp"
@@ -51,7 +52,16 @@ bool lookup(void* context, const Node& node, ContainerSize& out) {
 
 bool has_color(const ComputedStyle& style, std::string_view expected) {
     const auto value = style.find("background-color");
-    return value != nullptr && *value == expected;
+    if (value == nullptr) {
+        return false;
+    }
+    if (*value == expected) {
+        return true;
+    }
+    const auto a = tessera::ui::style::parse_color(*value);
+    const auto b = tessera::ui::style::parse_color(expected);
+    return a.ok && b.ok && a.color.r == b.color.r && a.color.g == b.color.g &&
+           a.color.b == b.color.b && a.color.a == b.color.a;
 }
 
 int parse_and_evaluate() {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <string_view>
@@ -32,7 +33,26 @@ void attach(StyleNode& parent, StyleNode& child) {
 
 bool value_is(const ComputedStyle& style, const char* property, std::string_view expected) {
     const auto value = style.find(property);
-    return value != nullptr && *value == expected;
+    if (value == nullptr) {
+        return false;
+    }
+    if (*value == expected) {
+        return true;
+    }
+    // `find` derives text from the canonical typed colour (ADR-085 slice 7e), so a named or hex
+    // source value reads back as `rgb(...)`; compare colours semantically.
+    if (!std::string_view(property).ends_with("color")) {
+        return false;
+    }
+    const auto left = tessera::ui::style::parse_color(*value);
+    const auto right = tessera::ui::style::parse_color(expected);
+    if (!(left.ok && right.ok && left.color.r == right.color.r && left.color.g == right.color.g &&
+          left.color.b == right.color.b && left.color.a == right.color.a)) {
+        tessera::testing::err() << "compiled_stylesheet: " << property << " is " << *value
+                                << ", expected " << expected << "\n";
+        return false;
+    }
+    return true;
 }
 
 } // namespace

@@ -196,8 +196,26 @@ bool contains_inline_size(const ComputedStyle& style) {
            detail::is_property_keyword(style, style::PropertyId::ContainerType, "size");
 }
 
+namespace {
+
+// The CSS initial value of `width`/`height` is `auto`, and so is an undeclared property: a
+// hand-built style (no defaults attached) has no entry at all, which means the same as `auto`.
+bool is_auto_or_absent(const ComputedStyle& style, style::PropertyId id) {
+    if (const auto typed = style.effective_typed(id)) {
+        if (typed->tag != style::ValueTag::Keyword &&
+            typed->tag != style::ValueTag::InlineKeyword) {
+            return false;
+        }
+        return style.typed_keyword(id) == "auto";
+    }
+    const style::StyleValue value = style.find(id);
+    return value == nullptr || detail::equals_keyword(*value, "auto");
+}
+
+} // namespace
+
 bool has_auto_width(const ComputedStyle& style) {
-    return detail::is_property_keyword(style, style::PropertyId::Width, "auto");
+    return is_auto_or_absent(style, style::PropertyId::Width);
 }
 
 void apply_size_containment(YGNodeRef node, const ComputedStyle& style) {
@@ -210,7 +228,7 @@ void apply_size_containment(YGNodeRef node, const ComputedStyle& style) {
     if (contain_inline && has_auto_width(style)) {
         YGNodeStyleSetWidth(node, 0.0f);
     }
-    if (contain_block && detail::is_property_keyword(style, style::PropertyId::Height, "auto")) {
+    if (contain_block && is_auto_or_absent(style, style::PropertyId::Height)) {
         YGNodeStyleSetHeight(node, 0.0f);
     }
 }
