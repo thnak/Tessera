@@ -541,7 +541,7 @@ Two presets, Ninja + RelWithDebInfo + clang + `TESSERA_BUILD_TESTS=ON`, driven b
 `-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all` plus LSan at exit (a leak fails the lane); `tsan` = `-fsanitize=thread -fno-omit-frame-pointer`, never
 combined with `asan`. Runtime options come from the caller, not the binary. Locally: `cmake --preset asan && cmake --build --preset asan`, then `ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
 UBSAN_OPTIONS=print_stacktrace=1 ctest --preset asan --output-on-failure` (`tsan` with `TSAN_OPTIONS=halt_on_error=1`). Both run nightly and on demand in `.github/workflows/sanitizers.yml`
-(advisory: a failure opens one tracking issue, never blocks a merge). Third-party suppressions live in `tests/sanitizers/{asan,lsan,tsan}.supp`, one comment line per entry with its reason;
+(advisory: a failure opens one tracking issue, never blocks a merge). Each job tees its build log as well as the ctest log (uploaded with the JUnit XML as `sanitizers-{asan,tsan}-log`); a build failure's tail fills the issue excerpt when ctest never ran (issue #1560). Third-party suppressions live in `tests/sanitizers/{asan,lsan,tsan}.supp`, one comment line per entry with its reason;
 Tessera's own code is never suppressed, and ASan/LSan read separate files because `leak:` is LSan-only. UBSan has no runtime suppression file: the one justified third-party compile-time
 entry (cgltf's type-punned component loads) lives in `cmake/ubsan_ignorelist.txt` and applies only to `tessera_cgltf`. Vulkan validation layers are mandatory in debug builds;
 clang-tidy/format are gates. Two more lanes, `msan` and `cfi`, run by hand: [sanitizers-msan-cfi.md](sanitizers-msan-cfi.md).

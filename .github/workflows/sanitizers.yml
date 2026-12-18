@@ -109,7 +109,11 @@ jobs:
         run: cmake --preset asan -DTESSERA_WARNINGS_AS_ERRORS=ON
 
       - name: Build
-        run: cmake --build --preset asan
+        # Tee the build log so a failure before ctest still leaves an artifact and a useful
+        # tracking-issue excerpt (issue #1560: a clang -Werror build failure had neither).
+        run: |
+          set -o pipefail
+          cmake --build --preset asan 2>&1 | tee "$RUNNER_TEMP/asan-build.log"
 
       - name: ccache summary and save
         if: always()
@@ -140,9 +144,14 @@ jobs:
         id: excerpt
         if: failure()
         run: |
+          # Prefer the test log; a build failure never creates it, so fall back to the build log.
+          log="$RUNNER_TEMP/asan-tests.log"
+          if [ ! -s "$log" ]; then
+            log="$RUNNER_TEMP/asan-build.log"
+          fi
           {
             echo "excerpt<<SANITIZER_EXCERPT_EOF"
-            tail -n 60 "$RUNNER_TEMP/asan-tests.log" 2>/dev/null || true
+            tail -n 60 "$log" 2>/dev/null || true
             echo "SANITIZER_EXCERPT_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -152,6 +161,7 @@ jobs:
         with:
           name: sanitizers-asan-log
           path: |
+            ${{ runner.temp }}/asan-build.log
             ${{ runner.temp }}/asan-tests.log
             build/asan/sanitizers-junit.xml
           if-no-files-found: warn
@@ -207,7 +217,9 @@ jobs:
         run: cmake --preset tsan -DTESSERA_WARNINGS_AS_ERRORS=ON
 
       - name: Build
-        run: cmake --build --preset tsan
+        run: |
+          set -o pipefail
+          cmake --build --preset tsan 2>&1 | tee "$RUNNER_TEMP/tsan-build.log"
 
       - name: ccache summary and save
         if: always()
@@ -229,9 +241,14 @@ jobs:
         id: excerpt
         if: failure()
         run: |
+          # Prefer the test log; a build failure never creates it, so fall back to the build log.
+          log="$RUNNER_TEMP/tsan-tests.log"
+          if [ ! -s "$log" ]; then
+            log="$RUNNER_TEMP/tsan-build.log"
+          fi
           {
             echo "excerpt<<SANITIZER_EXCERPT_EOF"
-            tail -n 60 "$RUNNER_TEMP/tsan-tests.log" 2>/dev/null || true
+            tail -n 60 "$log" 2>/dev/null || true
             echo "SANITIZER_EXCERPT_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -241,6 +258,7 @@ jobs:
         with:
           name: sanitizers-tsan-log
           path: |
+            ${{ runner.temp }}/tsan-build.log
             ${{ runner.temp }}/tsan-tests.log
             build/tsan/sanitizers-junit.xml
           if-no-files-found: warn
