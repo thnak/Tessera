@@ -2510,6 +2510,17 @@ if (TESSERA_BUILD_TESTS)
         INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit
         DEFS TESSERA_CODEGEN_LIST_MAP_GOLDEN_DIR="${_tessera_codegen_list_map_golden_dir}")
 
+    # Issue #1524: async effects lowered from TSX (tests/unit/codegen_async_effect_fixture.hpp):
+    # `useAsyncEffect`, the `useEffect` async-function spelling and the `onError` callback.
+    # `codegen_async_effect_tests --write` owns tests/golden/codegen/async_effect.
+    set(_tessera_codegen_async_effect_golden_dir ${_tessera_codegen_golden_dir}/async_effect)
+    tessera_add_test_executable(codegen_async_effect_tests
+        TEST codegen_async_effect
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_effect_tests.cpp
+        LIBS tessera_lowering tessera_codegen tessera_ir_ids
+        INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit
+        DEFS TESSERA_CODEGEN_ASYNC_EFFECT_GOLDEN_DIR="${_tessera_codegen_async_effect_golden_dir}")
+
     if (EXISTS ${_tessera_codegen_list_map_golden_dir}/Board.g.hpp)
         tessera_add_test_executable(codegen_list_map_runtime_tests
             TEST codegen_list_map_runtime

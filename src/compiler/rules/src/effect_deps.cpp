@@ -138,6 +138,13 @@ void check_listed(Context& ctx, EffectInfo& effect, const Expr& array,
 
 void check_effect(Context& ctx, EffectInfo& effect) {
     effect.reads = required_names(ctx, *effect.body, true);
+    if (effect.on_error != nullptr) {
+        for (const std::string& read : required_names(ctx, *effect.on_error, true)) {
+            if (!contains(effect.reads, read)) {
+                effect.reads.push_back(read);
+            }
+        }
+    }
     if (effect.dependency_array == nullptr) {
         ctx.error("TESSERA_REACT_EFFECT_DEPS",
                   "`useEffect` needs a dependency array (V1 dependencies are exact)",

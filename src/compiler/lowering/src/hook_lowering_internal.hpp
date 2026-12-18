@@ -30,7 +30,8 @@ struct PendingCallback {
 struct PendingEffect {
     std::size_t effect = 0; // index into LoweredHooks::effects
     const jsx::Expr* arrow = nullptr;
-    const jsx::Expr* cleanup = nullptr; // the `return () => ...` arrow (#1235), or null
+    const jsx::Expr* cleanup = nullptr;  // the `return () => ...` arrow (#1235), or null
+    const jsx::Expr* on_error = nullptr; // issue #1524: the optional onError callback, or null
 };
 
 // A `useMutation` callback (`onSuccess`/`onError`) arrow, lowered after the body pass so its

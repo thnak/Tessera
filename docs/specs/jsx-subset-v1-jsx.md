@@ -218,7 +218,7 @@ and no silent skipping.
 | `class`, `this`, `new`, `extends` | `TESSERA_JSX_SUBSET_CLASS` | Use function components |
 | `let`, `var`, reassignment, `++`, `--`, `+=` and other assignment operators | `TESSERA_JSX_SUBSET_MUTATION` | Use `const` and setters |
 | `if`, `for`, `while`, `do`, `switch`, `try`, `throw`, labels in a component body | `TESSERA_JSX_SUBSET_STATEMENT` | Use `?:`, `&&`, `.map` in JSX. In a handler, `if`/`else`, `for (const x of list) { ... }` with its `break`/`continue`, and an early `return;` are accepted (section 9.2); `let`/`var`, `for (;;)`, `for...in`, a destructured item, a labeled jump, a jump outside any loop, and a jump or early return in an `async` handler or effect stay this code (the async one is `TESSERA_JSX_SUBSET_ASYNC`) and name the supported form |
-| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); the exceptions are `useAsyncEffect(async () => { ... })` with `await sleep(ms)` or a service call, and `try`/`catch`/`finally` in it ([section 12.2](#122-async-effects-adr-104)), and the async handlers and `.then`/`.catch`/`.finally` chains of an async service method ([section 12.3](#123-async-handlers-and-promise-chains-adr-124)) |
+| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); the exceptions are `useAsyncEffect(async () => { ... })` and its `useEffect(() => { void run(); async function run() { ... } })` spelling with `await sleep(ms)` or a service call, and `try`/`catch`/`finally` or an `onError` callback in it ([section 12.2](#122-async-effects-adr-104)), and the async handlers and `.then`/`.catch`/`.finally` chains of an async service method ([section 12.3](#123-async-handlers-and-promise-chains-adr-124)) |
 | `import()`, `require`, default import/export, `import * as` | `TESSERA_JSX_SUBSET_IMPORT` | Use named imports |
 | Custom hooks | supported | Expanded at each call site ([`custom-hooks-v1.md`](custom-hooks-v1.md)) |
 | Context outside the static form: an untyped `createContext`, a `useContext` of something that is not a module-scope context, a provider codegen cannot resolve at compile time, or a handler-context provider value that is not a declared handler or `null` | `TESSERA_REACT_CONTEXT_FORM`, `TESSERA_REACT_CONTEXT_DYNAMIC`, `TESSERA_IR_UNSUPPORTED` | Use the static form ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 7); for app-wide or changing state use a service; a callback prop is forwarded through a declared handler |
@@ -228,7 +228,7 @@ and no silent skipping.
 | Lowercase tags with no alias mapping | `TESSERA_JSX_SUBSET_HTML_TAG` | See the alternative in `jsx-intrinsics-v1/html-aliases.md` |
 | Dynamic component type, member tags outside the built-in startup namespaces, namespace tags | `TESSERA_JSX_SUBSET_DYNAMIC_TAG` | Use a fixed tag; the startup exception is [`startup-api-v1.md`](startup-api-v1.md) section 4 |
 | `==`, `!=` | `TESSERA_JSX_SUBSET_LOOSE_EQUALITY` | Use `===`, `!==` |
-| `??`, `?.`, `**`, bitwise operators, comma, `typeof`, `instanceof`, `delete`, `void` (except `??`/`?.` over optionals and `key in map` membership) | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in V1 |
+| `??`, `?.`, `**`, bitwise operators, comma, `typeof`, `instanceof`, `delete`, `void` (except `??`/`?.` over optionals, `key in map` membership, and `void run();` starting the `async function run()` of an effect, section 12.2) | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in V1 |
 | Arbitrary calls, method calls other than `.set`/`.map` (`.test` only on a regex literal) | `TESSERA_JSX_SUBSET_CALL` | Use an allowlisted function or a native handler |
 | Arrow or function values outside section 9 | `TESSERA_JSX_SUBSET_FUNCTION_VALUE` | Declare a handler |
 | Object/array literals outside sections 8.4 and 8.5 | `TESSERA_JSX_SUBSET_LITERAL` | Use state or a constant |
@@ -318,46 +318,46 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
 
 ### 12.2 Async effects (ADR-104)
 
-`useAsyncEffect` is the one place `async` and `await` are accepted. Implemented in a constrained form; the design
-and what is still open are [ADR-104](../../decisions/ADR-104-timers-and-async-in-effects.md) decision 2.
+`useAsyncEffect`, and its `useEffect(() => { void run(); async function run() { ... } })` equivalent, are the one place
+`async` and `await` are accepted; design and open points: [ADR-104](../../decisions/ADR-104-timers-and-async-in-effects.md).
 
 ```tsx
 useAsyncEffect(async () => {
   setStatus("saving");
   await sleep(delayMs);
   setStatus("saved");
-  await sleep(3000);
-  setStatus("idle");
+}, [delayMs], (e) => setError(e.message));
+useEffect(() => {
+  void run();
+  async function run() { setStatus("saving"); await sleep(delayMs); setStatus("saved"); }
 }, [delayMs]);
 ```
 
-- **Form.** `useAsyncEffect(async () => { ... }, [deps])` as a component-body statement: a parameterless `async` arrow
-  with a block body, imported from `"tessera"` like `useEffect` (the front end rewrites it to the `useEffect` of an
-  async arrow). `async` and `await` are rejected everywhere else (`TESSERA_JSX_SUBSET_ASYNC`), including in an arrow
-  nested in the body. The dependency rule is unchanged (`TESSERA_REACT_EFFECT_DEPS`): the delay's reads are dependencies.
+- **Form.** `useAsyncEffect(async () => { ... }, [deps], onError?)` is a component-body statement: a parameterless
+  `async` arrow with a block body, imported from `"tessera"`, rewritten to the `useEffect` of an async arrow. The
+  equivalent `useEffect(() => { void run(); async function run() { ... } }, [deps], onError?)` passes that arrow after
+  checking its body is exactly `void run();` and one parameterless `async function run()` declaration, in either order.
+  `void` is accepted only there; `async function`, `async` or `await` elsewhere is `TESSERA_JSX_SUBSET_ASYNC`. Reads are
+  dependencies as before (`TESSERA_REACT_EFFECT_DEPS`), including `onError`'s.
 - **Body.** The inline-effect statements of section 12.1 (setter, dispatch, service and timer calls) and top-level
-  `await sleep(ms)`, where `ms` is a pure expression; `sleep` is the global (a component symbol of that name shadows
-  it). Each `await` is a step boundary. No `bind::` region (it cannot hold an `await`), no `await` inside an `if`
-  or another arrow, no `await` of anything but `sleep` or a service call, and no cleanup: `TESSERA_JSX_SUBSET_ASYNC`
-  or `TESSERA_REACT_EFFECT_RETURN`.
+  `await sleep(ms)` (`ms` pure; `sleep` is the global unless shadowed). Each `await` is a step boundary. No `bind::`
+  region (it cannot hold an `await`), no `await` inside an `if` or another arrow, no `await` of anything but `sleep` or
+  a service call, and no cleanup: `TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_REACT_EFFECT_RETURN`.
 - **Awaiting a service.** `await api.load(id);` and `const r = await api.load(id);` on a method the manifest declares
-  `"async": true` ([`services-manifest-v1.md`](services-manifest-v1.md) section 2); an async method must be awaited and
-  a sync one cannot be (`TESSERA_REACT_SERVICE_ASYNC`). `r` is a local of the later statements (scalar, record, list;
-  `r.field` reads a field); it cannot be a C++ keyword. The C++ method is a coroutine taking the run's `TaskContext` first,
-  so the request it starts is cancelled with the run.
-- **Errors.** `try { ... } catch (e) { ... } finally { ... }` (also `catch {}`, `try/finally`), top level or nested, in an
-  async effect only. `await` is allowed in the try body, not in a catch or finally body (no `co_await` in a C++ handler;
-  `try` elsewhere is still `TESSERA_JSX_SUBSET_STATEMENT`). `e` (and `e.message`) is the error text, a string. A
-  cancelled run runs no clause: cancellation is not an error. An error nothing catches (outside a `try`, or a `try` with
-  only `finally`, after its `finally` ran) ends the run and is reported to `AsyncEffectHost::report_failure` (counted, last text kept,
-  optional sink), never thrown into the frame loop.
-- **Lifetime.** The body is a coroutine run as a task under the `AsyncEffectHost` service the component requires
-  (`tessera.async_effects`, added implicitly). A changed dependency, and unmount, cancel the run; the task checks its token
-  before every resume, so a cancelled run never reaches its next setter. Nothing runs inline: the first step is
-  posted to the completion queue. A full scope refuses the run; nothing runs detached. `sleep` is on the injected
-  clock and shares the timers' pause.
-- **Not yet** (ADR-104 follow-up): `onError`, `await` of another `Task<T>`, routing a host failure to an error boundary,
-  and the `useEffect(() => { void run(); async function run() { ... } })` spelling.
+  `"async": true` ([`services-manifest-v1.md`](services-manifest-v1.md) section 2); async must be awaited and sync cannot
+  (`TESSERA_REACT_SERVICE_ASYNC`). `r` is a local of later statements (scalar, record, list; `r.field` reads a field),
+  not a C++ keyword. The C++ method is a coroutine taking the run's `TaskContext` first, so its request cancels with it.
+- **Errors.** `try { ... } catch (e) { ... } finally { ... }` (also `catch {}`, `try/finally`), async effect only,
+  top-level or nested. `await` in the try body only, not catch/finally (no `co_await` in a C++ handler; `try` elsewhere
+  is `TESSERA_JSX_SUBSET_STATEMENT`). `e` and `e.message` are the error string; a cancelled run runs no clause.
+  An uncaught error runs the optional fourth argument `onError`, a parameterless or `(e)` arrow of setter, dispatch and
+  service calls only (`TESSERA_REACT_HOOK_ARG`, also on a sync effect); without it the run ends and
+  `AsyncEffectHost::report_failure` records it (counted, last text, optional sink), never thrown into the frame loop.
+- **Lifetime.** The body is a task under the `AsyncEffectHost` service the component requires (`tessera.async_effects`,
+  added implicitly); a changed dependency and unmount cancel it, and the task checks its token before every resume, so a
+  cancelled run never reaches its next setter. Nothing runs inline (the first step posts to the completion queue); a full
+  scope refuses the run. `sleep` is on the injected clock and shares the timers' pause.
+- **Not yet** (ADR-104 follow-up): `await` of another `Task<T>`, host-failure boundary routing, `WindowDevice` host.
 
 ### 12.3 Async handlers and promise chains (ADR-124)
 

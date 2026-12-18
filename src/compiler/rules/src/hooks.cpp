@@ -136,7 +136,8 @@ void check_animated(Context& ctx, std::size_t index, const Statement& statement,
 
 void check_effect(Context& ctx, std::size_t index, const Statement& statement, const Expr& call) {
     const bool shape = statement.kind == StatementKind::Expression && call.operands.size() >= 2 &&
-                       call.operands.size() <= 3 && call.operands[1]->kind == ExprKind::Arrow &&
+                       call.operands.size() <= 4 && call.operands[1] &&
+                       call.operands[1]->kind == ExprKind::Arrow &&
                        call.operands[1]->params.empty();
     if (!shape) {
         form_error(ctx, "useEffect", statement, "useEffect(() => { ... }, [dep, ...]);");
@@ -146,19 +147,17 @@ void check_effect(Context& ctx, std::size_t index, const Statement& statement, c
     effect.statement = index;
     effect.body = call.operands[1].get();
     effect.bind_id = statement.bind_id;
-    effect.dependency_array = call.operands.size() == 3 ? call.operands[2].get() : nullptr;
+    effect.dependency_array = call.operands.size() >= 3 ? call.operands[2].get() : nullptr;
+    effect.on_error = call.operands.size() == 4 ? call.operands[3].get() : nullptr;
     ctx.out.effects.push_back(std::move(effect));
 }
 
 // A behavior hook call (ADR-064 item 7; docs/specs/behavior-hooks-v1.md section 2):
-//
 //   const trap = useFocusTrap(trapRef, { active: open, restoreFocus: true, onEscape: () => ... });
-//
 // The call is one `const` binding (or a bare statement), the leading arguments are `useRef` names
 // in manifest order, and the last argument is the options object literal. The manifest is the
-// authority on how many targets and which fields, so the check compares against it rather than
-// re-deriving the shape; a hook the manifest does not declare is `TESSERA_REACT_UNKNOWN_HOOK` as
-// for any other.
+// authority on how many targets and which fields; an undeclared hook is
+// `TESSERA_REACT_UNKNOWN_HOOK`.
 void check_behavior(Context& ctx, std::size_t index, const Statement& statement, const Expr& call,
                     const jsx::HookEntry& hook) {
     BehaviorInfo info;

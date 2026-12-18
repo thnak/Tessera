@@ -1,7 +1,8 @@
 # ADR-104: Timers and async work inside `useEffect`
 
 - Status: **Accepted** for timers (implemented); async effects **implemented in a constrained form**
-  (`await sleep(ms)`, awaiting an `async` manifest service method and `try/catch/finally`; see "Implemented slice" 1 and 2)
+  (`await sleep(ms)`, awaiting an `async` manifest service method, `try/catch/finally`, the `useEffect(() => { void
+  run(); async function run() { ... } })` spelling and an `onError` callback; see "Implemented slice" 1-3)
 - Date: 2026-12-08
 - Related: [ADR-050](ADR-050/README.md) (`TaskScope`, the timer wake source), [ADR-090](ADR-090-no-imperative-animation-apis.md)
   (no imperative animation), [ADR-069](ADR-069-awaitable-declares-no-resume.md), [ADR-021](ADR-021-async-runtime.md)
@@ -128,6 +129,26 @@ What landed of decision 2, and where it deliberately narrows the text above:
 - **Tests.** `ir_validate_async`, `services_manifest`, `services_typings`, `codegen_async_service_tsx_runtime` (generated C++
   over a TestApp: value through setters, replaced run, catch/finally, uncaught failure, unmount).
 
+### Implemented slice 3 (issue #1524, wrapper spelling and `onError`)
+
+- **`useEffect` spelling.** `useEffect(() => { void run(); async function run() { ... } }, [deps])` is accepted: the parser
+  accepts `async function run() { ... }` (parameterless) and `void run();` only in the callback arrow of a `useEffect`,
+  and the async-effect rewrite folds the function body into that arrow, marking it async (same IR and semantics as
+  `useAsyncEffect`). The body must be exactly the declaration and the `void run();` start (in either order); any other
+  statement, a mismatched or duplicate start, a missing declaration, or a `void` elsewhere is `TESSERA_JSX_SUBSET_ASYNC`
+  (`TESSERA_JSX_SUBSET_OPERATOR` for `void` outside the callback).
+- **`onError`.** `useAsyncEffect(async () => { ... }, [deps], onError)` and the same fourth argument on the `useEffect`
+  spelling accept a parameterless arrow or one taking `(e)` (the error text, like `catch (e)`), whose body is setter,
+  dispatch and service calls only. Lowering wraps the whole run in one `try` whose catch is the callback: an error nothing
+  caught in the body reaches the callback instead of `report_failure`, and cancellation still runs no clause. Reads in the
+  callback are effect dependencies (`TESSERA_REACT_EFFECT_DEPS`); a bad shape, or `onError` on a sync effect, is
+  `TESSERA_REACT_HOOK_ARG`.
+- **`TestApp` wiring.** `TestApp` owns a `TaskScope` and an `AsyncEffectHost` over its clock, timer queue and completion
+  queue and provides the host in `services()` next to `TimerHost`, so an async effect needs no test wiring.
+- **Tests.** `lowering_async_effect` (both spellings, `onError` lowering and rejections), `codegen_async_service_tsx_runtime`
+  (`Fallback`: wrapper spelling + `onError` over the fake catalog and the no-wiring `TestApp` host), and the
+  `codegen_async_effect` golden (`Pulse.g.hpp`: both spellings, `sleep`, `onError` `try` wrapper, cancellation rethrow).
+
 ## Consequences
 
 - Timers cost one `TimerSlot` (16 bytes) per call site and one queue entry while armed; nothing is allocated per
@@ -145,11 +166,14 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 ## Follow-up
 
-Open and exact: (1) the rest of async effects, Decision 2 (`await` of `Task<T>` and `onError` are decided by [ADR-124](ADR-124-promise-style-handler-apis.md), whose async handlers also reuse the effect machinery; `onError`; routing a host failure to the boundary; the
-`void run(); async function run()` spelling; `await` of another `Task<T>`; providing `AsyncEffectHost` from
-`Application`/`Window` next to `TimerHost`; the service awaits and `try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611): `WindowDevice` (the loop's owner, which every `WindowHost` presents through)
+Open and exact: (1) the rest of async effects, Decision 2 (`onError` and the `useEffect(() => { void run(); async function
+run() { ... } })` spelling landed in slice 3; still open: routing a host failure to the boundary/diagnostics, `await` of
+another `Task<T>`, and providing `AsyncEffectHost` from `WindowDevice`/`Application` next to `TimerHost` (`TestApp` does
+now); the service awaits and
+`try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611): `WindowDevice` (the loop's owner, which every `WindowHost` presents through)
 provides a `TimerHost` on its clock and timer queue, anchored once with `system_epoch_offset_ms`, in a frozen
-`services()` scope (`WindowHost::services()` forwards it), and `TestApp` provides one on its `ManualClock`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
+`services()` scope (`WindowHost::services()` forwards it), and `TestApp` provides one on its `ManualClock`, plus the
+`AsyncEffectHost` above; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
 app-level `Suspended` pause exists today); (5) done: a literal `setInterval` delay below the clamp lowers with `TESSERA_JSX_TIMER_INTERVAL_CLAMPED` (warning).
 
 ## Owner decisions (2026-12-08)

@@ -222,7 +222,9 @@ ExprPtr Parser::parse_unary() {
             is_unary = true;
         }
     } else if (cur_.kind == TokenKind::Keyword) {
-        if (text == "typeof" || text == "void" || text == "delete") {
+        if (text == "void" && void_allowed_) {
+            is_unary = true;
+        } else if (text == "typeof" || text == "void" || text == "delete") {
             report(kOperatorCode, "`" + std::string(text) + "` is not supported", cur_.span,
                    std::string(kNotAvailable));
             is_unary = true;
@@ -297,11 +299,14 @@ ExprPtr Parser::parse_postfix() {
         } else if (generic || at_punct("(")) {
             const bool async_callee =
                 expr->kind == ExprKind::Identifier && expr->text == "useAsyncEffect";
+            const bool effect_callee =
+                expr->kind == ExprKind::Identifier && expr->text == "useEffect";
             const bool then_callee = expr->kind == ExprKind::Member && expr->text == "then";
             operands.push_back(std::move(expr));
             advance(LexMode::Code);
             while (!fatal_ && !at_punct(")")) {
                 async_arrow_allowed_ = async_callee && operands.size() == 1;
+                effect_body_allowed_ = effect_callee && operands.size() == 1;
                 allow_array_param_ = then_callee && operands.size() == 1 && at_punct("(");
                 ExprPtr argument;
                 if (at_punct("...")) {
@@ -321,6 +326,7 @@ ExprPtr Parser::parse_postfix() {
                     argument = parse_expr();
                 }
                 async_arrow_allowed_ = false;
+                effect_body_allowed_ = false;
                 allow_array_param_ = false;
                 if (!argument) {
                     return nullptr;

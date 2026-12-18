@@ -86,12 +86,9 @@ public:
 
 struct Rig {
     tessera::testing::TestApp app;
-    tessera::appfw::TaskScope scope{app.clock(), app.completions()};
-    tessera::appfw::AsyncEffectHost host{scope, app.clock(), app.timers(), app.completions()};
     FakeRemote remote;
 
     Rig() {
-        check(app.provide<tessera::appfw::AsyncEffectHost>(host).has_value(), "host provided");
         check(app.provide<demo::Remote>(remote).has_value(), "remote provided");
         check(app.prepare().has_value(), "the registry freezes");
     }
@@ -137,8 +134,8 @@ void check_fan_values(Rig& rig) {
     check_text(text_at(rig.app.root(), 1), "4", "the second member is the count: both were bound");
     check_text(text_at(rig.app.root(), 2), "1", "the finally ran once, after the join");
     check(rig.remote.loads == 1 && rig.remote.counts == 1, "each child started once");
-    check(rig.host.failures() == 0, "no failure was reported");
-    check(rig.scope.live() == 0 && rig.app.timers().size() == 0,
+    check(rig.app.async_effect_host().failures() == 0, "no failure was reported");
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
           "the run retired, nothing stays scheduled");
 }
 
@@ -172,8 +169,8 @@ void test_a_failing_child_reaches_the_error_route() {
     check_text(text_at(rig.app.root(), 0), "failed", "the join rejected into the catch");
     check_text(text_at(rig.app.root(), 1), "0", "no member was bound");
     check_text(text_at(rig.app.root(), 2), "1", "the finally ran");
-    check(rig.host.failures() == 0, "a routed error is not a host failure");
-    check(rig.scope.live() == 0, "the run retired");
+    check(rig.app.async_effect_host().failures() == 0, "a routed error is not a host failure");
+    check(rig.app.async_scope().live() == 0, "the run retired");
     fail.unmount();
 }
 
@@ -184,8 +181,9 @@ void test_race_resolves_with_the_winner_and_cancels_the_losers() {
     check_text(text_at(rig.app.root(), 0), "item-1", "the faster child won");
     check(rig.remote.loads == 2, "both children started");
     check(rig.remote.finished == 1, "the loser was cancelled before it finished");
-    check(rig.host.failures() == 0, "a cancelled loser is not a failure");
-    check(rig.scope.live() == 0 && rig.app.timers().size() == 0, "nothing is left running");
+    check(rig.app.async_effect_host().failures() == 0, "a cancelled loser is not a failure");
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
+          "nothing is left running");
     racer.unmount();
 }
 
@@ -196,7 +194,8 @@ void test_all_settled_turns_a_failure_into_a_value() {
     check_text(text_at(rig.app.root(), 0), "boom", "a.error carries the failed child's text");
     check_text(text_at(rig.app.root(), 1), "1", "b.ok held for the succeeding child");
     check_text(text_at(rig.app.root(), 2), "1", "the statement after the join ran");
-    check(rig.host.failures() == 0, "allSettled needs no error route and reports no failure");
+    check(rig.app.async_effect_host().failures() == 0,
+          "allSettled needs no error route and reports no failure");
     settler.unmount();
 }
 
@@ -211,7 +210,7 @@ void test_unmount_cancels_every_child() {
     fan.unmount();
     rig.settle(1.5);
     check(rig.remote.finished == 0, "no child ran to its end after unmount");
-    check(rig.scope.live() == 0 && rig.app.timers().size() == 0,
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
           "nothing is left live or scheduled");
 }
 

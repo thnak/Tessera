@@ -28,9 +28,11 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/app/window_notice.hpp"
+#include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/appfw/filesystem_fake.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_runner.hpp"
+#include "tessera/appfw/task_scope.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/synthetic_events.hpp"
@@ -260,22 +262,17 @@ public:
 
     // --- the deterministic stack -------------------------------------------------------------
 
-    [[nodiscard]] runtime::ManualClock& clock() noexcept {
-        return clock_;
-    }
-    [[nodiscard]] runtime::CompletionQueue& completions() noexcept {
-        return completions_;
-    }
-    [[nodiscard]] runtime::ManualIoExecutor& executor() noexcept {
-        return executor_;
-    }
-    [[nodiscard]] runtime::TimerQueue& timers() noexcept {
-        return timers_;
-    }
+    [[nodiscard]] runtime::ManualClock& clock() noexcept;
+    [[nodiscard]] runtime::CompletionQueue& completions() noexcept;
+    [[nodiscard]] runtime::ManualIoExecutor& executor() noexcept;
+    [[nodiscard]] runtime::TimerQueue& timers() noexcept;
     // The app's `TimerHost` (#1611), already in `services()`: timers and `useNow` need no wiring.
     [[nodiscard]] appfw::TimerHost& timer_host() noexcept {
         return timer_host_;
     }
+    // Issue #1524: the app's `TaskScope` and `AsyncEffectHost` (already in `services()`).
+    [[nodiscard]] appfw::TaskScope& async_scope() noexcept;
+    [[nodiscard]] appfw::AsyncEffectHost& async_effect_host() noexcept;
     [[nodiscard]] runtime::RuntimeLoop& loop() noexcept {
         return loop_;
     }
@@ -470,6 +467,8 @@ private:
     runtime::ManualIoExecutor executor_;
     runtime::TimerQueue timers_;
     appfw::TimerHost timer_host_{clock_, timers_};
+    appfw::TaskScope async_scope_{clock_, completions_};
+    appfw::AsyncEffectHost async_effect_host_{async_scope_, clock_, timers_, completions_};
     runtime::RuntimeLoopConfig loop_config_;
     runtime::RuntimeLoop loop_;
     app::AppHost host_;

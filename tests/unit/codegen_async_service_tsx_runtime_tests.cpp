@@ -12,6 +12,7 @@
 // stays scheduled afterwards.
 
 #include "Bare.hpp"
+#include "Fallback.hpp"
 #include "Loader.hpp"
 #include "demo/async_catalog.hpp"
 #include "tessera/appfw/async_effect_host.hpp"
@@ -71,12 +72,9 @@ public:
 
 struct Rig {
     tessera::testing::TestApp app;
-    tessera::appfw::TaskScope scope{app.clock(), app.completions()};
-    tessera::appfw::AsyncEffectHost host{scope, app.clock(), app.timers(), app.completions()};
     FakeCatalog catalog;
 
     Rig() {
-        check(app.provide<tessera::appfw::AsyncEffectHost>(host).has_value(), "host provided");
         check(app.provide<demo::Catalog>(catalog).has_value(), "catalog provided");
         check(app.prepare().has_value(), "the registry freezes");
     }
@@ -127,8 +125,8 @@ void test_value_flows_through_setters_and_finally_runs() {
                "the next awaited call (void) ran, then the setter");
     check_text(text_at(rig.app.root(), 2), "2", "the finally body ran after the try");
     check(rig.catalog.pings == 1, "ping was awaited once");
-    check(rig.host.failures() == 0, "no failure was reported");
-    check(rig.scope.live() == 0 && rig.app.timers().size() == 0,
+    check(rig.app.async_effect_host().failures() == 0, "no failure was reported");
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
           "the run retired, nothing stays scheduled");
     loader.unmount();
 }
@@ -168,7 +166,7 @@ void test_a_failed_call_reaches_catch_and_finally() {
     check_text(text_at(rig.app.root(), 1), "boom", "the catch variable is the error text");
     check_text(text_at(rig.app.root(), 0), "item-2", "a failed call leaves the previous value");
     check_text(text_at(rig.app.root(), 2), "2", "the finally ran after the catch");
-    check(rig.host.failures() == 0, "a caught error is not a host failure");
+    check(rig.app.async_effect_host().failures() == 0, "a caught error is not a host failure");
     loader.unmount();
 }
 
@@ -180,10 +178,38 @@ void test_uncaught_failure_is_a_value_for_the_host() {
     check_text(text_at(rig.app.root(), 1), "9", "the finally of the try-without-catch ran");
     rig.app.advance(0.3);
     check_text(text_at(rig.app.root(), 0), "none", "the failed load wrote nothing");
-    check(rig.host.failures() == 1 && rig.host.last_failure() == "boom",
+    check(rig.app.async_effect_host().failures() == 1 &&
+              rig.app.async_effect_host().last_failure() == "boom",
           "the uncaught error was reported to the host");
-    check(rig.scope.failed() == 0, "and did not leave the task as an exception");
+    check(rig.app.async_scope().failed() == 0, "and did not leave the task as an exception");
     bare.unmount();
+}
+
+void test_use_effect_spelling_and_on_error() {
+    Rig rig;
+    demo::Fallback fallback;
+    rig.mount(fallback);
+    rig.app.pump_ticks(1);
+    check_text(text_at(rig.app.root(), 1), "loading",
+               "the `useEffect` async-function form runs its first step");
+    rig.app.advance(0.3);
+    check_text(text_at(rig.app.root(), 0), "item-1", "the awaited value reaches state");
+    check_text(text_at(rig.app.root(), 1), "ok", "the success status is set");
+    click(rig.app.root()); // id 2
+    fallback.update();
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.3);
+    click(rig.app.root()); // id 3 fails
+    fallback.update();
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.1);
+    check_text(text_at(rig.app.root(), 1), "loading", "the failing run started");
+    rig.app.advance(0.2);
+    check_text(text_at(rig.app.root(), 1), "boom", "the onError callback receives the error text");
+    check_text(text_at(rig.app.root(), 0), "item-2", "the failed call leaves the previous value");
+    check(rig.app.async_effect_host().failures() == 0,
+          "a caught onError failure is not reported to the host");
+    fallback.unmount();
 }
 
 void test_unmount_cancels_the_request() {
@@ -194,7 +220,7 @@ void test_unmount_cancels_the_request() {
     rig.app.advance(0.1);
     loader.unmount();
     rig.app.advance(5.0);
-    check(rig.scope.live() == 0 && rig.app.timers().size() == 0,
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
           "nothing is left live or scheduled");
 }
 
@@ -206,6 +232,7 @@ int main() {
     test_dependency_change_replaces_the_run();
     test_a_failed_call_reaches_catch_and_finally();
     test_uncaught_failure_is_a_value_for_the_host();
+    test_use_effect_spelling_and_on_error();
     test_unmount_cancels_the_request();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

@@ -183,7 +183,12 @@ ExprPtr Parser::parse_return_statement() {
 
 ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
     const bool is_async = std::exchange(next_arrow_async_, false);
+    const bool effect_body = std::exchange(effect_body_allowed_, false);
     const AwaitScope await_scope(await_allowed_, is_async);
+    // Issue #1524: only the callback arrow of a `useEffect` may hold an `async function`
+    // declaration and a `void run();` start; a nested arrow starts with both off.
+    const AwaitScope async_function_scope(async_function_allowed_, effect_body && !is_async);
+    const AwaitScope void_scope(void_allowed_, effect_body && !is_async);
     // Issue #1533: a jump binds the innermost loop of its own arrow, so a nested arrow inside a
     // loop body starts at loop depth zero.
     const std::size_t outer_loops = loop_depth_;
@@ -236,9 +241,9 @@ bool Parser::parse_statement_list(std::vector<ExprPtr>& statements) {
         }
         // An `if` is self-terminating: it ends with its branch's `}`, so a `;` after it is optional
         // and a missing one is not an error. Every other statement needs its `;` (spec 3.6).
-        const bool self_terminating = statement->kind == ExprKind::If ||
-                                      statement->kind == ExprKind::Try ||
-                                      statement->kind == ExprKind::ForOf;
+        const bool self_terminating =
+            statement->kind == ExprKind::If || statement->kind == ExprKind::Try ||
+            statement->kind == ExprKind::ForOf || statement->kind == ExprKind::AsyncFunction;
         statements.push_back(std::move(statement));
         if (at_punct(";")) {
             advance(LexMode::Code);
@@ -305,6 +310,9 @@ ExprPtr Parser::parse_block_statement() {
     }
     if (cur_.is_keyword("for")) {
         return parse_for_of_statement();
+    }
+    if (cur_.is_keyword("async") && async_function_allowed_) {
+        return parse_async_function_statement();
     }
     if (cur_.is_keyword("const")) {
         return parse_const_in_block();

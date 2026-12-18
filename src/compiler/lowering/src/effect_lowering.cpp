@@ -307,6 +307,40 @@ void lower_pending_effects(HookState& state, LoweredHooks& out) {
             state.error = violation;
             return;
         }
+        // Issue #1524: an `onError` callback is the catch body of the whole effect run. Wrapping
+        // the actions in one `Try` reuses the existing catch lowering and codegen; an error
+        // nothing catches still reaches `AsyncEffectHost::report_failure` (cancellation is not an
+        // error and runs no clause).
+        if (pending.on_error != nullptr) {
+            const std::string catch_var =
+                pending.on_error->params.empty() ? std::string() : pending.on_error->params.front();
+            if (!catch_var.empty() && !usable_local_name(catch_var)) {
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                          "`" + catch_var +
+                              "` cannot name the caught error of `onError`: it is a C++ keyword "
+                              "or a name the generated code uses",
+                          pending.on_error->span, "rename the parameter");
+                return;
+            }
+            std::vector<ir::Action> caught =
+                lower_statements(state, *pending.on_error, pending.on_error->operands.size());
+            if (state.error) {
+                return;
+            }
+            if (const std::optional<jsx::Diagnostic> violation =
+                    check_callback_calls(state.context, {}, caught, pending.on_error->span)) {
+                state.error = violation;
+                return;
+            }
+            ir::Action wrapper;
+            wrapper.kind = ir::ActionKind::Try;
+            wrapper.has_catch = true;
+            wrapper.result = catch_var;
+            wrapper.then_actions = std::move(actions);
+            wrapper.catch_actions = std::move(caught);
+            actions.clear();
+            actions.push_back(std::move(wrapper));
+        }
         out.effects[pending.effect].handler = out.add_handler(
             {}, std::move(actions),
             to_source_span(state.context.source_map, arrow.span, state.context.file));
@@ -388,7 +422,7 @@ void lower_effect_hook(HookState& state, std::size_t index, LoweredHooks& out) {
     }
     if (inline_body) {
         state.pending_effects.push_back(
-            PendingEffect{out.effects.size(), info->body, info->cleanup});
+            PendingEffect{out.effects.size(), info->body, info->cleanup, info->on_error});
         out.effects.push_back(std::move(effect));
         return;
     }

@@ -10,6 +10,25 @@
 
 namespace tessera::testing {
 
+runtime::ManualClock& TestApp::clock() noexcept {
+    return clock_;
+}
+runtime::CompletionQueue& TestApp::completions() noexcept {
+    return completions_;
+}
+runtime::ManualIoExecutor& TestApp::executor() noexcept {
+    return executor_;
+}
+runtime::TimerQueue& TestApp::timers() noexcept {
+    return timers_;
+}
+appfw::TaskScope& TestApp::async_scope() noexcept {
+    return async_scope_;
+}
+appfw::AsyncEffectHost& TestApp::async_effect_host() noexcept {
+    return async_effect_host_;
+}
+
 // The layout read model, a window title and a clipboard, handed to every behavior through the
 // router at attach time; a behavior that reads the layout re-reads it right after each frame's
 // layout, as in a window.
@@ -29,6 +48,11 @@ void TestApp::install_host_services() {
     // ADR-104 follow-up 3 (#1611): the timers of effects and `useNow` resolve with no wiring.
     if (auto provided = services_.provide<appfw::TimerHost>(timer_host_); !provided) {
         std::abort(); // a fresh kit scope cannot refuse its first service: a kit bug
+    }
+    // Issue #1524: the async effect host resolves with no wiring too; it shares the app's clock,
+    // timer queue and completion queue.
+    if (auto provided = services_.provide<appfw::AsyncEffectHost>(async_effect_host_); !provided) {
+        std::abort(); // a fresh kit scope cannot refuse its second service: a kit bug
     }
 }
 

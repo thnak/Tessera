@@ -4747,6 +4747,7 @@ if (TARGET codegen_async_service_tsx_emit)
     add_custom_command(
         OUTPUT ${_tessera_async_service_tsx_dir}/Loader.g.hpp
             ${_tessera_async_service_tsx_dir}/Bare.g.hpp
+            ${_tessera_async_service_tsx_dir}/Fallback.g.hpp
         COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_service_tsx_dir}
         COMMAND codegen_async_service_tsx_emit ${_tessera_async_service_tsx_dir}
         DEPENDS codegen_async_service_tsx_emit
@@ -4754,7 +4755,8 @@ if (TARGET codegen_async_service_tsx_emit)
     add_executable(codegen_async_service_tsx_runtime_tests
         codegen_async_service_tsx_runtime_tests.cpp
         ${_tessera_async_service_tsx_dir}/Loader.g.hpp
-        ${_tessera_async_service_tsx_dir}/Bare.g.hpp)
+        ${_tessera_async_service_tsx_dir}/Bare.g.hpp
+        ${_tessera_async_service_tsx_dir}/Fallback.g.hpp)
     target_include_directories(codegen_async_service_tsx_runtime_tests PRIVATE
         ${_tessera_async_service_tsx_dir}
         ${CMAKE_CURRENT_SOURCE_DIR}/codegen_base/async_service_tsx)

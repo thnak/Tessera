@@ -67,6 +67,11 @@ enum class ExprKind : std::uint8_t {
     // kind carries both jumps; lowering maps it to the `break`/`continue` IR actions. Only the
     // unlabeled form parses, and only inside a `for...of` body (the parser's loop depth).
     BreakContinue,
+    // Issue #1524: `async function run() { ... }` declared in a `useEffect` body, with
+    // `void run();` starting it (the `useEffect(() => { void run(); async function run() ... })`
+    // spelling of an async effect). `text` is the name; operands are the statements of the body.
+    // The async-effect rewrite folds the declaration into the effect arrow before the rules run.
+    AsyncFunction,
 };
 
 struct ParamBinding {

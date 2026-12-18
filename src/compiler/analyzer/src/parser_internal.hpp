@@ -188,6 +188,8 @@ private:
     ExprPtr parse_parenthesized_or_arrow();
     // `async () => { ... }`, the callback of `useAsyncEffect` (ADR-104 decision 2).
     ExprPtr parse_async_arrow();
+    // Issue #1524: `async function run() { ... }` inside a `useEffect` callback body.
+    ExprPtr parse_async_function_statement();
     // A `({ a, b: c }) =>` parameter is accepted only as the value of a JSX attribute (the
     // NavLink state, router-shim-v1.md section 4.2); the shim consumes it, any other use is
     // an unresolved name downstream. Set by the attribute parser, taken by the first paren.
@@ -353,6 +355,13 @@ private:
     bool async_arrow_allowed_ = false;
     bool next_arrow_async_ = false;
     bool await_allowed_ = false;
+    // Issue #1524: the first argument of `useEffect(...)` may hold `async function run() { ... }`
+    // and `void run();`; `parse_arrow` consumes the flag into its body scope, so a nested arrow
+    // never inherits it. `async_function_allowed_` and `void_allowed_` are true only while that
+    // effect callback's body is parsed (and, for `await_allowed_`, the async function's body).
+    bool effect_body_allowed_ = false;
+    bool async_function_allowed_ = false;
+    bool void_allowed_ = false;
     // Issue #1533: `for...of` bodies currently being parsed in this arrow. A jump binds the
     // innermost loop, so `break`/`continue` need depth > 0; a nested arrow resets it (parse_arrow).
     std::size_t loop_depth_ = 0;

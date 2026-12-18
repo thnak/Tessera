@@ -35,6 +35,7 @@ bool is_pure(const Expr& expr) {
     case ExprKind::If:
     case ExprKind::Switch:
     case ExprKind::Try:
+    case ExprKind::AsyncFunction:
         return false;
     default:
         break;

@@ -319,6 +319,7 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
     case jsx::ExprKind::Try:
     case jsx::ExprKind::BreakContinue:
     case jsx::ExprKind::ForOf:
+    case jsx::ExprKind::AsyncFunction:
         fail(state, kUnsupported,
              "`if`, a block, `const`, `for...of` and `switch` are handler statements, not "
              "expressions; they are "

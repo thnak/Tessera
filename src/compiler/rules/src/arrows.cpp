@@ -330,12 +330,43 @@ void check_async_effect(Context& ctx, const EffectInfo& effect) {
     }
 }
 
+// Issue #1524: `useEffect(callback, [deps], onError)` (or the `useAsyncEffect` sugar with the
+// third argument) routes an uncaught error to a callback of setter, dispatch and service calls.
+// The parameter is the error text (`e`/`e.message`). Only an async effect may have one.
+void check_effect_on_error(Context& ctx, const EffectInfo& effect) {
+    const Expr& callback = *effect.on_error;
+    if (!effect.body->is_async) {
+        ctx.error("TESSERA_REACT_HOOK_ARG", "`onError` is supported only for an async effect",
+                  callback.span, "remove the `onError` argument");
+        return;
+    }
+    if (callback.kind != ExprKind::Arrow || callback.is_async || callback.params.size() > 1) {
+        ctx.error("TESSERA_REACT_HOOK_ARG",
+                  "the `onError` callback is an arrow with no parameter or one `(e)` error "
+                  "parameter",
+                  callback.span, "write `(e) => { setError(e.message); }`");
+        return;
+    }
+    const bool body_ok = std::all_of(callback.operands.begin(), callback.operands.end(),
+                                     [&](const jsx::ExprPtr& statement) {
+                                         return statement && is_handler_statement(ctx, *statement);
+                                     });
+    if (!body_ok) {
+        ctx.error("TESSERA_REACT_HOOK_ARG",
+                  "the `onError` callback is made of setter, dispatch and service calls only",
+                  callback.span, "write `(e) => { setError(e.message); }`");
+    }
+}
+
 void classify_effects(Context& ctx) {
     for (auto& effect : ctx.out.effects) {
         add_arrow(ctx, *effect.body, ArrowRole::Effect, effect.bind_id);
         EffectReturnChecker checker(ctx, *effect.body);
         effect.cleanup = checker.find_cleanup();
         effect.inline_body = effect.bind_id.empty() && inline_effect_shape(ctx, effect);
+        if (effect.on_error != nullptr) {
+            check_effect_on_error(ctx, effect);
+        }
         if (effect.body->is_async) {
             check_async_effect(ctx, effect);
         }

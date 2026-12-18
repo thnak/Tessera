@@ -86,12 +86,9 @@ public:
 
 struct Rig {
     tessera::testing::TestApp app;
-    tessera::appfw::TaskScope scope{app.clock(), app.completions()};
-    tessera::appfw::AsyncEffectHost host{scope, app.clock(), app.timers(), app.completions()};
     FakeRemote remote;
 
     Rig() {
-        check(app.provide<tessera::appfw::AsyncEffectHost>(host).has_value(), "host provided");
         check(app.provide<demo::Remote>(remote).has_value(), "remote provided");
         check(app.prepare().has_value(), "the registry freezes");
     }
@@ -149,8 +146,8 @@ void test_chain_values_flow_through_setters() {
     check_text(text_at(rig.app.root(), 1), "ok", "the last then wrote its setters");
     check_text(text_at(rig.app.root(), 2), "1", "the finally ran after the success route");
     check(rig.remote.counts == 1, "count was called once");
-    check(rig.host.failures() == 0, "no failure was reported");
-    check(rig.scope.live() == 0 && rig.app.timers().size() == 0,
+    check(rig.app.async_effect_host().failures() == 0, "no failure was reported");
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
           "the run retired, nothing stays scheduled");
     reader.unmount();
 }
@@ -167,7 +164,7 @@ void test_error_route_and_finally() {
     }
     check_text(text_at(rig.app.root(), 1), "boom", "the catch parameter is the error text");
     check_text(text_at(rig.app.root(), 2), "3", "the finally ran after the error route too");
-    check(rig.host.failures() == 0, "a routed error is not a host failure");
+    check(rig.app.async_effect_host().failures() == 0, "a routed error is not a host failure");
     reader.unmount();
 }
 
@@ -186,7 +183,8 @@ void test_latest_wins_for_an_idempotent_method() {
     check(rig.remote.counts == 1, "only the latest run reached its second step");
     check_text(text_at(rig.app.root(), 2), "1",
                "the replaced run's finally never ran: cancellation is not an error");
-    check(rig.host.ignored() == 0, "an idempotent start is replaced, not ignored");
+    check(rig.app.async_effect_host().ignored() == 0,
+          "an idempotent start is replaced, not ignored");
     reader.unmount();
 }
 
@@ -200,7 +198,7 @@ void test_non_idempotent_second_start_is_ignored() {
     rig.app.advance(0.1);
     click(rig.app.root()); // while the write runs
     rig.app.pump_ticks(1);
-    check(rig.host.ignored() == 1, "the second click was ignored and counted");
+    check(rig.app.async_effect_host().ignored() == 1, "the second click was ignored and counted");
     rig.settle(0.3);
     check(rig.remote.saves == 1, "the write was not started twice or cancelled");
     check_text(text_at(rig.app.root(), 0), "saved-1", "its late result was delivered once");
@@ -222,7 +220,7 @@ void test_async_handler_try_catch_finally() {
     rig.settle(0.3);
     check_text(text_at(rig.app.root(), 0), "boom", "the failed await reached the catch");
     check_text(text_at(rig.app.root(), 1), "1", "the finally ran");
-    check(rig.host.failures() == 0, "a caught error is not a host failure");
+    check(rig.app.async_effect_host().failures() == 0, "a caught error is not a host failure");
     runner.unmount();
 }
 
@@ -237,7 +235,7 @@ void test_unmount_cancels_the_request() {
     reader.unmount();
     rig.settle(2.0);
     check(rig.remote.counts == 0, "no later step started after unmount");
-    check(rig.scope.live() == 0 && rig.app.timers().size() == 0,
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
           "nothing is left live or scheduled");
 }
 
@@ -246,11 +244,12 @@ void test_a_refused_run_is_a_budget_failure() {
     demo::Runner runner;
     rig.mount(runner);
     rig.app.pump_ticks(1);
-    rig.scope.cancel(); // a closed scope refuses the spawn
+    rig.app.async_scope().cancel(); // a closed scope refuses the spawn
     click(rig.app.root());
     rig.app.pump_ticks(1);
-    check(rig.host.refused() == 1, "the scope refused the run");
-    check(rig.host.failures() == 1 && rig.host.last_failure().rfind("Budget", 0) == 0,
+    check(rig.app.async_effect_host().refused() == 1, "the scope refused the run");
+    check(rig.app.async_effect_host().failures() == 1 &&
+              rig.app.async_effect_host().last_failure().rfind("Budget", 0) == 0,
           "the refusal is a counted Budget failure, never a throw");
     runner.unmount();
 }

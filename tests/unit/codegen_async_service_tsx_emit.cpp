@@ -86,6 +86,32 @@ constexpr const char* kBare = "import { useState, useService, useAsyncEffect } f
                               "  );\n"
                               "}\n";
 
+// `Fallback` (issue #1524): the `useEffect(() => { void run(); async function run() { ... } })`
+// spelling with the optional `onError` callback, so a failed load reaches that callback instead of
+// the host.
+constexpr const char* kFallback = "import { useState, useService, useEffect } from \"tessera\";\n"
+                                  "export function Fallback() {\n"
+                                  "  const api = useService<Catalog>();\n"
+                                  "  const [id, setId] = useState<int>(1);\n"
+                                  "  const [title, setTitle] = useState<string>(\"none\");\n"
+                                  "  const [status, setStatus] = useState<string>(\"idle\");\n"
+                                  "  useEffect(() => {\n"
+                                  "    void run();\n"
+                                  "    async function run() {\n"
+                                  "      setStatus(\"loading\");\n"
+                                  "      const name = await api.load(id);\n"
+                                  "      setTitle(name);\n"
+                                  "      setStatus(\"ok\");\n"
+                                  "    }\n"
+                                  "  }, [id], (e) => { setStatus(e.message); });\n"
+                                  "  return (\n"
+                                  "    <View onClick={() => { setId(id + 1); }}>\n"
+                                  "      <Text>{title}</Text>\n"
+                                  "      <Text>{status}</Text>\n"
+                                  "    </View>\n"
+                                  "  );\n"
+                                  "}\n";
+
 } // namespace
 
 namespace {
@@ -154,14 +180,18 @@ int main(int argc, char** argv) {
 
     Compiled loader;
     Compiled bare;
-    if (!compile(kLoader, manifest, loader) || !compile(kBare, manifest, bare)) {
+    Compiled fallback;
+    if (!compile(kLoader, manifest, loader) || !compile(kBare, manifest, bare) ||
+        !compile(kFallback, manifest, fallback)) {
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{
         lowering::ModuleSource{"ui/Loader.tsx", loader.parsed.root.get(), loader.analyzed.get(),
                                loader.map.get()},
         lowering::ModuleSource{"ui/Bare.tsx", bare.parsed.root.get(), bare.analyzed.get(),
-                               bare.map.get()}};
+                               bare.map.get()},
+        lowering::ModuleSource{"ui/Fallback.tsx", fallback.parsed.root.get(),
+                               fallback.analyzed.get(), fallback.map.get()}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     if (!lowered) {
         tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "

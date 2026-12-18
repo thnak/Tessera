@@ -7,6 +7,8 @@
 
 #include "parser_internal.hpp"
 
+#include <utility>
+
 namespace tessera::compiler::jsx {
 
 // `async (...) => { ... }` with a block body: the analyzer decides what the block may contain and
@@ -33,6 +35,53 @@ ExprPtr Parser::parse_async_arrow() {
     }
     arrow->span = span_from(begin);
     return arrow;
+}
+
+// Issue #1524: `async function run() { ... }` inside the callback of a `useEffect` (the
+// `useEffect(() => { void run(); async function run() { ... } })` spelling). The async-effect
+// rewrite folds the body into the effect arrow; `await` is allowed in the declaration's body and
+// nowhere else. Parameters are rejected here because an async effect reads state and props.
+ExprPtr Parser::parse_async_function_statement() {
+    const std::uint32_t begin = cur_.span.offset;
+    advance(LexMode::Code); // past `async`
+    if (!cur_.is_keyword("function")) {
+        fail("TESSERA_JSX_SUBSET_ASYNC", "`async` in a `useEffect` body is `async function run()`",
+             span_from(begin),
+             "write `void run(); async function run() { ... }` inside the `useEffect` arrow");
+        return nullptr;
+    }
+    advance(LexMode::Code); // past `function`
+    if (cur_.kind != TokenKind::Identifier) {
+        fail_unexpected("a name for the async function");
+        return nullptr;
+    }
+    ExprPtr expr = make_expr(ExprKind::AsyncFunction, begin);
+    expr->text = std::string(cur_.text);
+    advance(LexMode::Code);
+    if (!expect_punct("(", LexMode::Code)) {
+        return nullptr;
+    }
+    if (!at_punct(")")) {
+        fail("TESSERA_JSX_SUBSET_ASYNC",
+             "an async function declared in a `useEffect` body takes no parameters", cur_.span,
+             "read state and props from the enclosing component instead");
+        return nullptr;
+    }
+    advance(LexMode::Code);
+    if (!at_punct("{")) {
+        fail_unexpected("`{`");
+        return nullptr;
+    }
+    const AwaitScope await_scope(await_allowed_, true);
+    const AwaitScope nested_async_scope(async_function_allowed_, false);
+    const AwaitScope void_scope(void_allowed_, false);
+    ExprPtr block = parse_branch_block();
+    if (!block) {
+        return nullptr;
+    }
+    expr->operands = std::move(block->operands);
+    expr->arrow_block_body = true;
+    return finish_node(*expr) ? std::move(expr) : nullptr;
 }
 
 } // namespace tessera::compiler::jsx
