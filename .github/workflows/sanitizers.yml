@@ -15,6 +15,11 @@
 #
 # The runtime options are set here, never baked into the binary, so the same build tree can be
 # re-run locally with or without leak detection (docs/guides/testing.md section 6).
+#
+# Both presets set TESSERA_BUILD_GALLERY=OFF: samples/gallery's page-table TUs include every
+# generated component base (header-only CRTP templates), and under ASan+UBSan they take hours
+# each and fill the build disk (issue #1891). The gallery app, runtime tests and goldens remain
+# covered by the gating Linux lavapipe lane; pass -DTESSERA_BUILD_GALLERY=ON locally to opt in.
 
 name: Sanitizers
 
@@ -157,8 +162,8 @@ jobs:
     timeout-minutes: 150
     env:
       # halt_on_error=1 makes the first race report fail the test process instead of being printed
-      # and stepped over. The suppressions file is in-repo and every entry carries its reason; it is
-      # empty today (see tests/sanitizers/tsan.supp).
+      # and stepped over. The suppressions file is in-repo and every entry carries its reason (see
+      # tests/sanitizers/tsan.supp).
       TSAN_OPTIONS: halt_on_error=1:suppressions=${{ github.workspace }}/tests/sanitizers/tsan.supp
     outputs:
       excerpt: ${{ steps.excerpt.outputs.excerpt }}

@@ -13,9 +13,9 @@
 #   * Only a third-party library may be listed, and only with a reason that names the library, the
 #     report it emits and why the report is not ours to fix.
 #
-# CURRENT STATE: two entries, both for Mesa's lavapipe software Vulkan driver and the LLVM it JITs
-# through. They are the only third-party reports the full suite produces; everything else the lane
-# found was Tessera's own code and was fixed rather than suppressed.
+# CURRENT STATE: three entries: two for Mesa's lavapipe software Vulkan driver and the LLVM it JITs
+# through, and one for the Khronos validation layer. Everything else the lane found was Tessera's
+# own code and was fixed rather than suppressed.
 
 # Mesa lavapipe (libvulkan_lvp.so), the software Vulkan ICD the Linux lane renders with. Its
 # `llvmpipe` worker threads tear down a mutex while another worker still locks it, which TSan
@@ -34,3 +34,11 @@ race:libvulkan_lvp.so
 # reasoning as the entry above: third-party, not ours to fix, and it only becomes visible once the
 # lavapipe entry stops `halt_on_error=1` at the first report.
 race:libLLVM.so
+
+# Khronos Vulkan validation layer (libVkLayer_khronos_validation.so), loaded by the debug lavapipe
+# device tests. During `VulkanDevice::destroy()` the layer itself races between its worker/object-
+# tracker teardown and another layer thread; both racing accesses are inside the layer library, and
+# Tessera appears only as the caller destroying the device (issue #1891, custom_element_golden).
+# It is not ours to fix and not a Tessera defect; matched on the module name so a race with Tessera
+# frames in it is still reported.
+race:libVkLayer_khronos_validation.so

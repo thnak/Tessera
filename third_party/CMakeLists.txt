@@ -31,6 +31,13 @@ if (TESSERA_ENABLE_VIEWER3D)
         tessera_vendored_quiet(tessera_cgltf)
     else()
         target_compile_options(tessera_cgltf PRIVATE -w)
+        # UBSan alignment inside cgltf's type-punned component loaders is third-party, not
+        # Tessera: the justified ignorelist entry lives in cmake/ubsan_ignorelist.txt
+        # (issue #1891). Only this vendored target sees the list.
+        if (TESSERA_SANITIZER_HAS_UNDEFINED GREATER -1)
+            target_compile_options(tessera_cgltf PRIVATE
+                -fsanitize-ignorelist=${PROJECT_SOURCE_DIR}/cmake/ubsan_ignorelist.txt)
+        endif()
     endif()
 endif()
 

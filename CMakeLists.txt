@@ -139,6 +139,12 @@ option(TESSERA_ISA_AVX512 "Compile the x86-64 AVX-512 (F+BW) kernels" ON)
 option(TESSERA_ISA_NEON "Compile the AArch64 NEON kernels (none exist yet)" ON)
 option(TESSERA_BUILD_POC "Build Phase 0 proof-of-concept tools" ON)
 option(TESSERA_BUILD_TESTS "Build unit tests" ON)
+# The gallery sample is the generated-component showcase (samples/gallery). Its page table
+# includes every generated component base (header-only CRTP templates), so a sanitizer build of
+# its TUs is massively slower than the application build; the asan/tsan presets turn it off
+# (issue #1891) while the gating Linux lane still builds and goldens it.
+option(TESSERA_BUILD_GALLERY
+    "Build the gallery sample, runtime tests and lavapipe goldens" ON)
 option(TESSERA_BUILD_VULKAN "Build the Vulkan backend and PoC" ON)
 option(TESSERA_BUILD_D3D12 "Build the native Direct3D 12 backend (Windows only; needs TESSERA_SHADER_CROSS)" OFF)
 option(TESSERA_BUILD_WEBGPU
@@ -529,7 +535,9 @@ if (EMSCRIPTEN)
     add_subdirectory(samples/web_render)
     # The gallery on the web app driver (issue #1023); its page generation runs the Emscripten (Node)
     # build of the codegen CLI.
-    add_subdirectory(samples/gallery)
+    if (TESSERA_BUILD_GALLERY)
+        add_subdirectory(samples/gallery)
+    endif()
 endif()
 
 # Metal mapping tables are API-free and always built (their unit tests run on every host); the
@@ -558,7 +566,9 @@ if (TESSERA_BUILD_VULKAN)
         # Vulkan surface path, so it is gated like the PoCs.
         if (NOT CMAKE_CROSSCOMPILING)
             add_subdirectory(samples/click-demo)
-            add_subdirectory(samples/gallery)
+            if (TESSERA_BUILD_GALLERY)
+                add_subdirectory(samples/gallery)
+            endif()
             add_subdirectory(tools/bench/tessera)
         endif()
     endif()

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+#
+# Clang UBSan compile-time ignorelist for third-party code (issue #1891).
+#
+# POLICY: Tessera's own code is never ignored here. Only a vendored third-party header may list a
+# check, with the reason below; any UB in our code stays a finding to fix.
+#
+# cgltf's component readers type-pun the glTF buffer through aligned pointers (for example
+# `*((const float*) in)` in `cgltf_component_read_float`). A buffer view whose byte offset is not
+# naturally aligned (implicit in a GLB bin chunk, and exercised by the loader's quantized fixture)
+# trips UBSan's `alignment` check inside the third-party header. The load is harmless on x86 and
+# the fix belongs upstream; suppressing only `alignment` in this reader keeps every ASan/TSan and
+# every other UBSan check active for both cgltf and Tessera.
+[alignment]
+fun:*cgltf_component_read_float*

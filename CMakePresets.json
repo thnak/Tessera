@@ -102,6 +102,7 @@
         "CMAKE_C_COMPILER": "clang",
         "CMAKE_CXX_COMPILER": "clang++",
         "TESSERA_BUILD_TESTS": "ON",
+        "TESSERA_BUILD_GALLERY": "OFF",
         "TESSERA_SANITIZERS": "address,undefined"
       }
     },
@@ -138,6 +139,7 @@
         "CMAKE_C_COMPILER": "clang",
         "CMAKE_CXX_COMPILER": "clang++",
         "TESSERA_BUILD_TESTS": "ON",
+        "TESSERA_BUILD_GALLERY": "OFF",
         "TESSERA_SANITIZERS": "thread"
       }
     },
