@@ -123,6 +123,48 @@ void test_forms() {
              "a mixed union key is rejected");
 }
 
+// Issue #1884: generic type aliases and generic components. Applications are substituted into the
+// concrete type, so every later pass sees an ordinary object/array/union type; the declaration
+// keeps its parameters for dump stability.
+void test_generic_type_aliases() {
+    check_eq(dump_module("type Box<T> = { value: T };\ntype IntBox = Box<int>;"),
+             dump_module("type Box<T> = { value: T };\ntype IntBox = { value: int };"),
+             "a generic alias application substitutes its type argument");
+    check_eq(dump_module("type Pair<A, B> = { a: A; b: B };\ntype P = Pair<int, string>;"),
+             dump_module("type Pair<A, B> = { a: A; b: B };\ntype P = { a: int; b: string };"),
+             "two type parameters substitute positionally");
+    check_eq(dump_module("type Box<T> = { value: T };\ntype P = { box: Box<string> };"),
+             dump_module("type Box<T> = { value: T };\ntype P = { box: { value: string } };"),
+             "an application nested in a member expands like any type");
+    check_eq(dump_module("type Row = { id: string };\n"
+                         "type Column<Row> = { key: keyof Row & string; render?: (row: Row) => "
+                         "ReactNode };\n"
+                         "type C = Column<{ id: string }>;"),
+             dump_module("type Row = { id: string };\n"
+                         "type Column<Row> = { key: string; render?: (row: Row) => ReactNode };\n"
+                         "type C = { key: string; render?: (row: { id: string }) => ReactNode };"),
+             "keyof of a type parameter and an intersection with string normalize to string");
+    check_eq(codes(parse_module("type Box<T> = { value: T };\n"
+                                "function Card<T>({ value }: Box<T>) { return <View />; }\n")),
+             "", "a generic component declaration parses");
+    check_eq(codes(parse_module("type Box<T> = { value: T };\n"
+                                "function Card<T extends Record<string, int>>({ value }: Box<T>) "
+                                "{ return <View />; }\n")),
+             "", "the type-parameter constraint parses");
+    check_eq(codes(parse_module("type Box<T> = { value: T };\ntype X = Box;")),
+             "TESSERA_JSX_SUBSET_TYPES;", "a missing type argument is rejected");
+    check_eq(codes(parse_module("type Box<T> = { value: T };\ntype X = Box<int, string>;")),
+             "TESSERA_JSX_SUBSET_TYPES;", "too many type arguments are rejected");
+    check_eq(codes(parse_module("type Plain = { value: int };\ntype X = Plain<int>;")),
+             "TESSERA_JSX_SUBSET_TYPES;", "arguments to a non-generic alias are rejected");
+    check_eq(codes(parse_module("type B<T = int> = { value: T };")), "TESSERA_JSX_SUBSET_TYPES;",
+             "a default type argument is rejected");
+    check_eq(codes(parse_module("type Loop<T> = Loop<T>;\ntype X = Loop<int>;")),
+             "TESSERA_JSX_LIMIT_DEPTH;", "a recursive generic alias hits the named depth cap");
+    check_eq(codes(parse_module("type Loop<T> = { next?: Loop<T> };\ntype X = Loop<int>;")),
+             "TESSERA_JSX_LIMIT_DEPTH;", "a recursive generic through its body hits the cap");
+}
+
 // #1034: a namespace is known to the whole file, whatever the order of the declarations.
 void test_declared_after_use() {
     check_eq(dump_module("const k = Color.Blue;\nenum Color { Red = \"red\", Blue = \"blue\" }"),
@@ -166,5 +208,6 @@ void test_declared_after_use() {
 int main() {
     test_forms();
     test_declared_after_use();
+    test_generic_type_aliases();
     return finish("jsx type forms tests");
 }

@@ -43,6 +43,9 @@ bool is_utility(std::string_view name) {
     return name == "Partial" || name == "Required" || name == "Pick" || name == "Omit";
 }
 
+constexpr std::size_t kMaxGenericExpandDepth = 8;
+constexpr std::size_t kMaxGenericExpansions = 256;
+
 bool is_string_literal_union(const TypeNode& type) {
     if (type.kind == TypeKind::StringLiteral) {
         return true;
@@ -88,7 +91,14 @@ private:
         if (done_.contains(&item) || !visiting_.insert(&item).second) {
             return; // done, or a cycle: the lowering reports a cycle where the developer wrote it
         }
+        // Concrete parts of a generic body expand now; forms that still name a parameter wait
+        // for an application to substitute the argument (issue #1884).
+        active_params_.clear();
+        for (const TypeParam& param : item.type_params) {
+            active_params_.push_back(param.name);
+        }
         expand(item.type);
+        active_params_.clear();
         visiting_.erase(&item);
         done_.insert(&item);
     }
@@ -236,6 +246,87 @@ private:
         }
     }
 
+    // Issue #1884: a generic alias application (`Column<Capture>`) is replaced by its body with
+    // the arguments substituted, then expanded like any written type. Recursive or deeply nested
+    // applications are bounded by named caps and reported as a depth limit.
+    bool references_active_param(const TypeNode& type) const {
+        if (type.kind == TypeKind::Name && type.children.empty() &&
+            std::ranges::find(active_params_, std::string_view(type.text)) !=
+                active_params_.end()) {
+            return true;
+        }
+        if (std::ranges::any_of(type.children, [this](const TypePtr& child) {
+                return child && references_active_param(*child);
+            })) {
+            return true;
+        }
+        return std::ranges::any_of(type.members, [this](const TypeMember& member) {
+            return member.type && references_active_param(*member.type);
+        });
+    }
+
+    bool expand_generic_application(TypePtr& type) {
+        if (type->kind != TypeKind::Name ||
+            (type->children.empty() &&
+             std::ranges::find(active_params_, std::string_view(type->text)) !=
+                 active_params_.end())) {
+            return false;
+        }
+        const auto found = aliases_.find(type->text);
+        if (found == aliases_.end() || found->second == nullptr) {
+            return false;
+        }
+        const ModuleItem& alias = *found->second;
+        if (alias.type_params.empty()) {
+            if (!type->children.empty()) {
+                report_("TESSERA_JSX_SUBSET_TYPES",
+                        "type alias `" + type->text + "` takes no type arguments", type->span,
+                        "write `" + type->text + "`, or declare it generic: `type " + type->text +
+                            "<T> = ...`");
+                return true;
+            }
+            return false;
+        }
+        if (!type->children.empty() &&
+            std::ranges::any_of(type->children, [this](const TypePtr& child) {
+                return child && references_active_param(*child);
+            })) {
+            return false; // an instantiation that still contains a parameter
+        }
+        if (type->children.size() != alias.type_params.size() || !alias.type) {
+            report_("TESSERA_JSX_SUBSET_TYPES",
+                    "type alias `" + type->text + "` takes " +
+                        std::to_string(alias.type_params.size()) + " type argument(s)",
+                    type->span,
+                    "write `" + type->text + "<...>` with one argument per declared parameter");
+            return true;
+        }
+        if (generic_depth_ >= kMaxGenericExpandDepth ||
+            generic_expansions_ >= kMaxGenericExpansions) {
+            report_("TESSERA_JSX_LIMIT_DEPTH",
+                    "generic type alias expansion is cyclic or deeper than " +
+                        std::to_string(kMaxGenericExpandDepth) + " levels",
+                    type->span, "write the concrete type, or split the alias chain");
+            return true;
+        }
+        ++generic_depth_;
+        ++generic_expansions_;
+        const Span call_span = type->span;
+        TypePtr substituted =
+            substitute_type_params(*alias.type, alias.type_params, type->children, call_span);
+        if (substituted == nullptr) {
+            --generic_depth_;
+            report_("TESSERA_JSX_SUBSET_TYPES",
+                    "type alias `" + type->text + "` could not be instantiated", call_span,
+                    "pass one concrete type argument per declared parameter");
+            return true;
+        }
+        expand(substituted);
+        --generic_depth_;
+        type = std::move(substituted);
+        return true;
+    }
+
     void expand(TypePtr& type) {
         if (!type) {
             return;
@@ -246,9 +337,15 @@ private:
         for (TypeMember& member : type->members) {
             expand(member.type);
         }
+        if (type->kind == TypeKind::Name && expand_generic_application(type)) {
+            return;
+        }
         if (type->kind == TypeKind::Name &&
             (type->text == "Record" || type->text == "Map" || type->text == "ReadonlyMap")) {
             normalize_map_key(*type);
+        }
+        if (references_active_param(*type)) {
+            return; // keep parameter-dependent forms for the application's substitution
         }
         if (type->kind == TypeKind::Intersection) {
             expand_intersection(type);
@@ -259,6 +356,24 @@ private:
     }
 
     void expand_intersection(TypePtr& type) {
+        // Issue #1884: `keyof Row & string` (both normalized to `string`) is an intersection of
+        // key types, not records. A conjunction of `string` and string-literal unions is the
+        // string key type the subset's maps and records use.
+        const bool all_key_types = !type->children.empty() &&
+                                   std::ranges::all_of(type->children, [](const TypePtr& child) {
+                                       if (!child) {
+                                           return false;
+                                       }
+                                       if (child->kind == TypeKind::Name &&
+                                           child->children.empty() && child->text == "string") {
+                                           return true;
+                                       }
+                                       return is_string_literal_union(*child);
+                                   });
+        if (all_key_types) {
+            type = string_key_node(type->span);
+            return;
+        }
         auto merged = std::make_unique<TypeNode>();
         merged->kind = TypeKind::Object;
         merged->span = type->span;
@@ -363,9 +478,12 @@ private:
 
     Module& module_;
     Report report_;
+    std::vector<std::string_view> active_params_;
     std::unordered_map<std::string, ModuleItem*> aliases_;
     std::unordered_set<const ModuleItem*> done_;
     std::unordered_set<const ModuleItem*> visiting_;
+    std::size_t generic_depth_ = 0;
+    std::size_t generic_expansions_ = 0;
 };
 
 } // namespace

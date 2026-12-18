@@ -138,9 +138,12 @@ contain `const` declarations and expression statements before the one `return`.
 - **`return` in an arrow block** is parsed as an `ExprKind::Return` statement. Whether a given
   block may contain one (an effect cleanup, a native preview body) is analyzer work.
 - **Types** (`parse_type`): names with generic arguments, string literals, `T[]`, unions, object
-  types, function types, homogeneous tuples (normalized to arrays), `(typeof X)[number]` and
-  `keyof typeof X`. `>>` closing nested arguments is split. `number`, `any`, `unknown`, `never`,
-  `object`, `Function`, intersections, mixed tuples and other `typeof` forms are rejected.
+  types, function types, homogeneous tuples (normalized to arrays), `(typeof X)[number]`,
+  `keyof typeof X`, and `keyof T` (normalized to `string`). `>>` closing nested arguments is split.
+  `number`, `any`, `unknown`, `never`, `object`, `Function`, intersections, mixed tuples and other
+  `typeof` forms are rejected. Generic aliases and components (`type Column<Row> = ...`,
+  `function Table<Row>(...)`) declare type parameters, substituted at each local application in
+  the module type-expansion pass with depth 8 / 256-expansion caps; defaults are rejected.
 
 ### Slice 4: handlers, `bind::`, list loops, attribute rules
 

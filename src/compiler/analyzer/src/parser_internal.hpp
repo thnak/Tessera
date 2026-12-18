@@ -32,6 +32,13 @@ namespace tessera::compiler::jsx {
 // parser_type_queries.cpp (issue #1884): whether a parsed type is a string-literal key union.
 [[nodiscard]] bool is_string_literal_type(const TypeNode& type);
 
+// parser_type_generics.cpp (issue #1884): clone `body` replacing each declared type parameter
+// name with its matching argument. `budget` is decremented per substituted node; null when the
+// declaration's arity does not match the application.
+[[nodiscard]] TypePtr substitute_type_params(const TypeNode& body,
+                                             const std::vector<TypeParam>& params,
+                                             const std::vector<TypePtr>& args, Span call_span);
+
 // Recursive-descent parser over the parser-driven Lexer. It holds one token of lookahead (`cur_`)
 // that was lexed in the mode the previous advance() asked for, so every consumption site states
 // the mode of the token that follows (see LexMode).
@@ -238,6 +245,9 @@ private:
     // `keyof typeof X` over a map-typed or literal object constant.
     TypePtr parse_parenthesized_typeof(std::uint32_t begin);
     TypePtr parse_keyof_typeof(std::uint32_t begin);
+    // Issue #1884: `keyof Row` over a type parameter or alias normalizes to `string` (the subset
+    // keys are strings; the `keyof typeof X` forms above keep their literal unions).
+    TypePtr parse_keyof_type(std::uint32_t begin);
     TypePtr make_string_literal_union(const std::vector<std::string>& values, Span span);
     TypePtr parse_tuple_type(std::uint32_t begin);
     TypePtr parse_type_object(std::uint32_t begin);
@@ -249,6 +259,8 @@ private:
     bool parse_import(ModuleItem& item);
     bool parse_reexport(ModuleItem& item);
     bool parse_type_alias(ModuleItem& item);
+    // Issue #1884: `<Row, T extends Bound>` after a type alias or component name.
+    bool parse_type_params(ModuleItem& item);
     bool parse_interface(ModuleItem& item);
     bool parse_enum(ModuleItem& item);
     // After `const X = { ... }`: a trailing `as const`, and the literal members of the object.

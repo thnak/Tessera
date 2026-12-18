@@ -109,6 +109,9 @@ TypePtr Parser::parse_type_primary() {
         if (cur_.is_keyword("typeof")) {
             return parse_keyof_typeof(begin);
         }
+        if (cur_.kind == TokenKind::Identifier) {
+            return parse_keyof_type(begin);
+        }
         restore(std::move(saved));
     }
     if (cur_.kind == TokenKind::Identifier) {

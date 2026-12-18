@@ -99,6 +99,24 @@ void dump_import_name(std::string& out, const ImportName& name, bool item_type_o
     }
 }
 
+std::string dump_type_params(const ModuleItem& item) {
+    if (item.type_params.empty()) {
+        return {};
+    }
+    std::string out = "<";
+    for (std::size_t i = 0; i < item.type_params.size(); ++i) {
+        if (i != 0) {
+            out += ",";
+        }
+        out += item.type_params[i].name;
+        if (item.type_params[i].constraint) {
+            out += " extends " + type_text(*item.type_params[i].constraint);
+        }
+    }
+    out += ">";
+    return out;
+}
+
 void dump_statement(std::string& out, const Statement& statement) {
     if (statement.kind == StatementKind::Expression) {
         out += " (expr " + (statement.bind_id.empty() ? "" : "@" + statement.bind_id + " ") +
@@ -149,7 +167,7 @@ void dump_item(std::string& out, const ModuleItem& item) {
         out += ")";
         return;
     case ItemKind::TypeAlias:
-        out += "(type " + item.name + " " + type_text(*item.type) + ")";
+        out += "(type " + item.name + dump_type_params(item) + " " + type_text(*item.type) + ")";
         return;
     case ItemKind::Const:
         out += "(const " + item.name;
@@ -164,7 +182,8 @@ void dump_item(std::string& out, const ModuleItem& item) {
         out += "(helper " + item.name + ")";
         return;
     case ItemKind::Component:
-        out += (item.exported ? "(export-component " : "(component ") + item.name;
+        out += (item.exported ? "(export-component " : "(component ") + item.name +
+               dump_type_params(item);
         if (item.has_props) {
             out += " (props ";
             if (item.props_destructured) {

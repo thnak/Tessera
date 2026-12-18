@@ -16,6 +16,16 @@ namespace tessera::compiler::jsx {
 struct TypeNode;
 using TypePtr = std::unique_ptr<TypeNode>;
 
+// One declared type parameter of a generic alias or component (`type Column<Row> = ...`,
+// `function Table<Row extends Record<string, int>>(...)`). `constraint` is the optional
+// `extends` bound; it is parsed so the declaration reads like TypeScript, but this subset has no
+// type checking, so it never changes lowering.
+struct TypeParam {
+    std::string name;
+    Span span;
+    TypePtr constraint;
+};
+
 enum class TypeKind : std::uint8_t {
     Name,          // text = name (`int`, `Props`, `null`); children = generic arguments
     StringLiteral, // text = decoded contents

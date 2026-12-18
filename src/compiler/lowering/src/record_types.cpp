@@ -264,6 +264,11 @@ collect_record_types(std::span<const RecordTypeSource> files, const TypeNameTabl
             if (props_aliases.contains(&item)) {
                 continue; // a component signature, not a value record
             }
+            if (!item.type_params.empty()) {
+                // Issue #1884: a generic alias has no single concrete record shape; each
+                // application instantiates its body, so the declaration itself is not a record.
+                continue;
+            }
             const jsx::TypeNode* body = resolve_object_body(names, file.file, item.name);
             if (body == nullptr) {
                 continue; // not a record: a primitive/union/array/function alias, or a cycle

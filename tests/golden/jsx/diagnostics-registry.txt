@@ -31,7 +31,7 @@ TESSERA_JSX_PARSE_UNCLOSED_ELEMENT	parse-unclosed-element	element `<A>` is not c
 TESSERA_JSX_PARSE_UNEXPECTED_TOKEN	parse-unexpected-token	unexpected end of input, expected an expression
 TESSERA_JSX_PARSE_UNKNOWN_ENTITY	parse-unknown-entity	unknown entity `&bogus;`
 TESSERA_JSX_PICTURE_SOURCE	picture-source	`<source>` has a dynamic or malformed `srcSet`; the `<img>` is used
-TESSERA_JSX_SUBSET_ARRAY_METHOD	subset-array-method	array method `.reverse` is not supported; `.map`, `.filter`, `.reduce`, `.slice` and `.sort` are
+TESSERA_JSX_SUBSET_ARRAY_METHOD	subset-array-method	array method `.reverse` is not supported; `.map`, `.filter`, `.reduce`, `.slice`, `.sort` and `.findIndex` are
 TESSERA_JSX_SUBSET_ASYNC	subset-async	`await` is not supported
 TESSERA_JSX_SUBSET_CALL	subset-call	`.map` takes exactly one arrow function
 TESSERA_JSX_SUBSET_CLASS	subset-class	`new` is not supported
@@ -53,7 +53,7 @@ TESSERA_JSX_SUBSET_UNKNOWN_PROP	subset-unknown-prop	attribute `data-x` is not an
 TESSERA_JSX_TYPE_ANY	type-any	`any` is not a Tessera type
 TESSERA_JSX_TYPE_ENUM	type-enum	enum member `A` has no string value
 TESSERA_JSX_TYPE_INTERSECTION	type-intersection	member `a` is declared by more than one intersected type
-TESSERA_JSX_TYPE_MAP	type-map	`Record` keys must be `string`
+TESSERA_JSX_TYPE_MAP	type-map	`Record` keys must be `string` or a string-literal union
 TESSERA_JSX_TYPE_NUMBER	type-number	bare `number` is not a Tessera type
 TESSERA_JSX_TYPE_STATE_UNTYPED	type-state-untyped	an empty array initial has no element type
 TESSERA_JSX_TYPE_UTILITY	type-utility	`z` is not a member of the record

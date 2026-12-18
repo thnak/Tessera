@@ -126,6 +126,22 @@ void test_typeof_queries_and_record_key_alias_lower_like_plain() {
              "typeof queries and a string-literal union key lower to the plain IR");
 }
 
+// Issue #1884: a generic props alias instantiated with a concrete type lowers to the same prop
+// records as the object type written out by hand.
+void test_generic_props_alias_lowers_like_plain() {
+    const std::string sugar = kImports + "type Box<T> = { value: T; label: string; };\n"
+                                         "function Page({ value, label }: Box<int>) {\n"
+                                         "  return <View><Text>{label}{value}</Text></View>;\n"
+                                         "}\n";
+    const std::string plain = kImports + "type Box<T> = { value: T; label: string; };\n"
+                                         "type PageProps = { value: int; label: string; };\n"
+                                         "function Page({ value, label }: PageProps) {\n"
+                                         "  return <View><Text>{label}{value}</Text></View>;\n"
+                                         "}\n";
+    check_eq(lowered(sugar), lowered(plain),
+             "a generic props alias instance lowers to the same IR as the concrete object type");
+}
+
 void test_rejections_carry_the_fix() {
     const auto fixture = parse_file_raw("ui/Bad.tsx", "interface P extends Q { a: int }\n");
     check(!fixture->parsed.ok(), "interface extends is rejected");
@@ -140,6 +156,7 @@ int main() {
     test_homogeneous_tuple_lowers_as_an_array();
     test_assertions_and_contextual_type_lower_like_plain();
     test_typeof_queries_and_record_key_alias_lower_like_plain();
+    test_generic_props_alias_lowers_like_plain();
     test_rejections_carry_the_fix();
     return finish("jsx type forms lowering tests");
 }

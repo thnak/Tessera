@@ -211,7 +211,7 @@ Type syntax is parsed so that source looks like TypeScript, and is used to choos
 ```ebnf
 TypeExpr   = UnionType ;
 UnionType  = PrimaryType { "|" PrimaryType } ;
-PrimaryType= "number" | "boolean" | "string" | "null"
+PrimaryType= "number" | "boolean" | "string" | "null" | "keyof" IDENT  (* key type: string *)
            | STRING                                  (* string literal type *)
            | IDENT [ "<" TypeExpr { "," TypeExpr } ">" ]   (* alias or built-in *)
            | PrimaryType "[]"
@@ -251,8 +251,8 @@ ParamType  = IDENT ":" TypeExpr ;
 - Issue #1884: homogeneous tuples `[T, T]` normalize to `T[]` (mixed/empty is `TESSERA_JSX_SUBSET_TYPES`),
   `as T` assertions parse and drop, `Record`/`Map` keys accept a string-literal union or alias, and
   `(typeof X)[number]` / `keyof typeof X` cover string-literal array and map/literal-object constants.
-- Not accepted: `any`, `unknown`, `never`, `object`, `Function`, intersections (`&`), conditional or
-  mapped types, other `keyof`/`typeof` types, numeric enums and `interface extends` (string `enum` and plain `interface` are absorbed, see react-compat), generics on user declarations, non-null `!` assertions, `satisfies`, decorators.
+- Issue #1884: **generic type aliases and generic components** (`type Column<Row> = ...`, `function Table<Row>(...)`): `type Column<Row> = { key: keyof Row & string; render?: (row: Row) => ReactNode }` and `function Table<Row extends Record<string, int>>(...)` parse; a type-parameter constraint is accepted and recorded. An application `Column<User>` must pass one type argument per parameter (no defaults, no omitted arguments; arity is `TESSERA_JSX_SUBSET_TYPES`) and is substituted into a concrete type before lowering, so the IR is the same as if the object type were written out. A parameter may be used in member types (`keyof T` is `string`, the key of the subset's records and maps, so `keyof T & string` is `string`). Applications that recurse or nest deeper than 8 levels (256 total expansions) are refused with `TESSERA_JSX_LIMIT_DEPTH`. Cross-file generic aliases are not instantiated in V1.
+- Not accepted: `any`, `unknown`, `never`, `object`, `Function`, intersections of non-record/non-key types (`&`), conditional or mapped types, other `keyof`/`typeof` forms, numeric enums and `interface extends` (string `enum` and plain `interface` are absorbed, see react-compat), generic interfaces and generic type applications outside the declared form, non-null `!` assertions, `satisfies`, decorators.
 
 ## 6. Components
 

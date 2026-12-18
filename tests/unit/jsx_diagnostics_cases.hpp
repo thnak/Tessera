@@ -233,7 +233,7 @@ inline const std::vector<Case> kCases = {
             "type A = { a: int };\ntype B = { a: int };\ntype C = A & B;\n", 32, 6, 2),
     fixture("TESSERA_JSX_TYPE_UTILITY", "type-utility", Entry::kModule,
             "type A = { a: int };\ntype C = Pick<A, \"z\">;\n", 38, 3, 2),
-    fixture("TESSERA_JSX_TYPE_MAP", "type-map", Entry::kType, "Record<int, int>", 0, 6),
+    fixture("TESSERA_JSX_TYPE_MAP", "type-map", Entry::kType, "Record<int, int>", 7, 3),
     fixture("TESSERA_JSX_TYPE_NUMBER", "type-number", Entry::kType, "number", 0, 6),
     fixture("TESSERA_JSX_TYPE_STATE_UNTYPED", "type-state-untyped", Entry::kRules,
             "function A() {\n"

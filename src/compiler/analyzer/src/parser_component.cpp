@@ -67,6 +67,11 @@ bool Parser::parse_component(ModuleItem& item) {
         item.kind = ItemKind::Helper;
     }
     advance(LexMode::Code);
+    // Issue #1884: `function Table<Row extends Record<string, int>>(...)`. The parameters are
+    // recorded for the props/type lowering; the bound is parsed like any type.
+    if (at_punct("<") && !parse_type_params(item)) {
+        return false;
+    }
     if (!expect_punct("(", LexMode::Code)) {
         return false;
     }

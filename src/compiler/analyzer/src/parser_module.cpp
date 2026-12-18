@@ -350,6 +350,9 @@ bool Parser::parse_type_alias(ModuleItem& item) {
     item.name = std::string(cur_.text);
     item.name_span = cur_.span;
     advance(LexMode::Code);
+    if (at_punct("<") && !parse_type_params(item)) {
+        return false;
+    }
     if (!expect_punct("=", LexMode::Code)) {
         return false;
     }

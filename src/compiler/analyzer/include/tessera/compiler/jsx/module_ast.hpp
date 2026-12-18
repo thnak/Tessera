@@ -182,6 +182,9 @@ struct ModuleItem {
     std::string name;
     Span name_span;
     TypePtr type; // alias target, const annotation, or component return type
+    // Issue #1884: declared type parameters of a generic type alias or component declaration
+    // (`type Column<Row> = ...`, `function Table<Row>(...)`). Empty for every non-generic item.
+    std::vector<TypeParam> type_params;
     ExprPtr init; // Const
 
     // Component: zero or one parameter, the body statements, and the single returned element.
