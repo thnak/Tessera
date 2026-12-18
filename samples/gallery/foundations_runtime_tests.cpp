@@ -3,8 +3,9 @@
 // Headless contract test of the library foundations components (issue #240, ADR-047 item 10),
 // through the generated `FoundationsPage`: a Heading is a `heading` carrying its level as
 // `aria-level`, VisuallyHidden stays in the accessibility
-// tree (no role, not hidden), and nothing on the page is focusable. Class parts are checked too,
-// since the stylesheet keys on them. No GPU, no clock.
+// tree (no role, not hidden), Spacer is a presentation filler in a Stack row (issue #1083), and
+// nothing on the page is focusable. Class parts are checked too, since the stylesheet keys on
+// them. No GPU, no clock.
 
 #include "FoundationsPage.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -82,8 +83,13 @@ int main() {
     }
 
     std::size_t headings = 0;
+    std::size_t spacers = 0;
     std::string levels;
     for (const ui::Node* node : nodes) {
+        if (has_class(*node, "tspc")) {
+            ++spacers;
+            check(node->role() == "presentation", "a Spacer is presentation");
+        }
         if (has_class(*node, "thd")) {
             ++headings;
             check(node->role() == "heading", "a Heading is a heading");
@@ -100,13 +106,14 @@ int main() {
     check(count_class(nodes, "thd-1") == 1 && count_class(nodes, "thd-3") == 1,
           "the level is a class");
     check(count_class(nodes, "tvh") == 1, "one VisuallyHidden");
-    check(count_class(nodes, "tstk") == 3 && count_class(nodes, "tstk-row") == 2 &&
+    check(spacers == 1 && count_class(nodes, "tspc") == 1, "one Spacer");
+    check(count_class(nodes, "tstk") == 4 && count_class(nodes, "tstk-row") == 3 &&
               count_class(nodes, "tstk-column") == 1,
           "Stack directions are classes");
-    check(count_class(nodes, "tstk-gap-sm") == 1 && count_class(nodes, "tstk-gap-md") == 1 &&
+    check(count_class(nodes, "tstk-gap-sm") == 1 && count_class(nodes, "tstk-gap-md") == 2 &&
               count_class(nodes, "tstk-gap-lg") == 1,
           "Stack gaps are classes");
-    check(count_class(nodes, "tstk-align-center") == 2 &&
+    check(count_class(nodes, "tstk-align-center") == 3 &&
               count_class(nodes, "tstk-align-start") == 1,
           "Stack alignments are classes");
 

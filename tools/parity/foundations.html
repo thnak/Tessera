@@ -1,10 +1,10 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MIT -->
 <!--
-  The browser twin of samples/gallery/FoundationsPage.tsx (issue #240). The structure is the same,
-  element for element (View -> div, Text -> span), and the stylesheets are the very files the engine
-  loads: packages/tessera-ui/{layout,badge,divider,visually-hidden}.css and
-  samples/gallery/gallery.css. scripts/ci/chrome_parity.mjs adds the theme tokens as :root
+  The browser twin of samples/gallery/FoundationsPage.tsx (issue #240; Spacer row, issue #1083).
+  The structure is the same, element for element (View -> div, Text -> span), and the stylesheets
+  are the very files the engine loads: packages/tessera-ui/{layout,badge,divider,visually-hidden}.css
+  and samples/gallery/gallery.css. scripts/ci/chrome_parity.mjs adds the theme tokens as :root
   variables from instrument.theme.json and the font; nothing else is styled here except the reset
   below.
 
@@ -46,7 +46,7 @@
 <body>
 <div id="root">
 <div class="g-page">
-  <span class="g-title">Heading, VisuallyHidden, Stack</span>
+  <span class="g-title">Heading, VisuallyHidden, Stack, Spacer</span>
   <div role="heading" aria-level="1" class="thd thd-1"><span>Level one</span></div>
   <div role="heading" aria-level="2" class="thd thd-2"><span>Level two</span></div>
   <div role="heading" aria-level="3" class="thd thd-3"><span>Level three</span></div>
@@ -54,6 +54,11 @@
   <div class="tstk tstk-row tstk-gap-md tstk-align-center">
     <div class="tbdg tbdg-neutral"><span>Left</span></div>
     <div class="tbdg tbdg-accent"><span>Right</span></div>
+  </div>
+  <div class="tstk tstk-row tstk-gap-md tstk-align-center">
+    <div class="tbdg tbdg-neutral"><span>Start</span></div>
+    <div class="tspc" role="presentation"></div>
+    <div class="tbdg tbdg-accent"><span>End</span></div>
   </div>
   <div class="tstk tstk-row tstk-gap-lg tstk-align-start">
     <div class="tbdg tbdg-success"><span>Gap lg</span></div>

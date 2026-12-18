@@ -96,8 +96,9 @@ footer rows. It is not a semantic group: a labelled region is `Section`.
 ## 9. Current state
 
 Complete in `packages/tessera-ui/Stack.tsx` and `layout.css`. The stack does not scroll and has no
-`justify` prop; ScrollView is a separate unbuilt component. Not done: a Chrome parity twin for
-the Settings row (`Stack direction="row"` with `Spacer`).
+`justify` prop; the scroll container is `ScrollableArea` (#1407). Chrome twins:
+`tools/parity/foundations.html` includes a Stack row with `Spacer` (#1083); the Settings footer row
+is covered by `gallery_settings_runtime` and the `settings_*` goldens.
 
 ## 10. Decisions and open questions
 

@@ -87,8 +87,9 @@ Settings footer uses it between the save note and the Save button. It is not a g
 ## 9. Current state
 
 Complete in `packages/tessera-ui/Spacer.tsx` and `layout.css`. There is no standalone gallery
-page because there are no variants; the Settings footer row is the gallery evidence (golden) and
-the runtime check. No Chrome parity twin includes Spacer yet.
+page because there are no variants; the Settings footer row and the foundations page's Spacer row
+(#1083) are the gallery evidence (goldens), with the runtime check. The Chrome twin
+`tools/parity/foundations.html` includes it since #1083.
 
 ## 10. Decisions and open questions
 

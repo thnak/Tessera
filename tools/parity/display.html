@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!--
+  The browser twin of samples/gallery/DisplayPage.tsx (issue #240; Chrome twin, issue #1083). The
+  structure is the same, element for element (View -> div, Text -> span, each library component ->
+  the View it renders), and the stylesheets are the very files the engine loads:
+  packages/tessera-ui/{badge,status-dot,divider,card,avatar,skeleton,spinner}.css and
+  samples/gallery/gallery.css. scripts/ci/chrome_parity.mjs adds the theme tokens as :root
+  variables from instrument.theme.json and the font; nothing else is styled here except the reset
+  below.
+
+  The reset is the engine's own box model written as CSS, because the engine does not apply the
+  browser defaults: every View is a flex container laid out by Yoga (column, stretch, no shrink;
+  the box model stays the CSS default, content-box, which is what the engine implements). A Text
+  is a block box that takes no shrink, so `span` is `display: block` and inherits the font. The
+  generated page wraps each library component in a classless `Component` host node, which adds no
+  box of its own (display: contents, ADR-136), so the twin writes the component's own View and
+  omits the host.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tessera parity display</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  body { width: 100vw; height: 100vh; overflow: hidden; }
+  span { display: block; }
+  div {
+    display: flex; flex-direction: column;
+    flex-shrink: 0; position: relative; margin: 0; min-width: 0;
+    align-items: stretch; align-content: flex-start;
+    font: inherit; color: inherit; background: transparent; border: 0; outline: 0;
+  }
+  span { flex-shrink: 0; position: relative; margin: 0; min-width: 0; font: inherit; color: inherit; }
+  #root { width: 100%; height: 100%; }
+  /* the engine measures text with a stub (line height 1.2): pin the page to it so boxes compare */
+  body { line-height: 1.2; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<link rel="stylesheet" href="../../packages/tessera-ui/badge.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/status-dot.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/divider.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/card.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/avatar.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/skeleton.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/spinner.css">
+<link rel="stylesheet" href="../../samples/gallery/gallery.css">
+</head>
+<body>
+<div id="root">
+<div class="g-page">
+  <span class="g-title">Badge, StatusDot, Divider, Card, Avatar, Skeleton, Spinner</span>
+  <div class="g-row">
+    <div class="tbdg tbdg-neutral"><span>Neutral</span></div>
+    <div class="tbdg tbdg-accent"><span>Accent</span></div>
+    <div class="tbdg tbdg-success"><span>Passed</span></div>
+    <div class="tbdg tbdg-warning"><span>Pending</span></div>
+    <div class="tbdg tbdg-danger"><span>Failed</span></div>
+  </div>
+  <div class="g-row">
+    <div role="presentation" aria-hidden="true" class="stdot stdot-neutral"></div>
+    <div role="presentation" aria-hidden="true" class="stdot stdot-accent"></div>
+    <div role="presentation" aria-hidden="true" class="stdot stdot-success"></div>
+    <div role="presentation" aria-hidden="true" class="stdot stdot-warning"></div>
+    <div role="presentation" aria-hidden="true" class="stdot stdot-danger"></div>
+    <div role="presentation" aria-hidden="true" class="stdot stdot-success stdot-pulse"></div>
+  </div>
+  <div role="presentation" aria-hidden="true" class="tdiv tdiv-horizontal"></div>
+  <div class="g-row">
+    <div role="img" aria-label="Ada Lovelace" class="tav tav-sm"><span class="tav-initials">AL</span></div>
+    <div role="img" aria-label="Grace Hopper" class="tav tav-md"><span class="tav-initials">GH</span></div>
+    <div role="img" aria-label="Alan Turing" class="tav tav-lg"><span class="tav-initials">AT</span></div>
+    <div role="presentation" aria-hidden="true" class="tdiv tdiv-vertical"></div>
+    <div role="progressbar" aria-label="Syncing" class="tspn tspn-sm"><div class="tspn-dot"></div></div>
+    <div role="progressbar" aria-label="Loading" class="tspn tspn-md"><div class="tspn-dot"></div></div>
+  </div>
+  <div class="g-row">
+    <div class="tcard tcard-raised">
+      <span class="tcard-title">Account</span>
+      <div class="tcard-body">
+        <span>Signed in as Ada</span>
+        <div class="tbdg tbdg-accent"><span>Admin</span></div>
+      </div>
+    </div>
+    <div class="tcard tcard-flat">
+      <span class="tcard-title">Plan</span>
+      <div class="tcard-body"><span>Team, 5 seats</span></div>
+    </div>
+  </div>
+  <div class="tcard tcard-flat">
+    <div class="tcard-body">
+      <div class="g-row">
+        <div role="presentation" aria-hidden="true" class="tsk tsk-circle"></div>
+        <div class="g-skeleton-lines">
+          <div role="presentation" aria-hidden="true" class="tsk tsk-text"></div>
+          <div role="presentation" aria-hidden="true" class="tsk tsk-text"></div>
+        </div>
+      </div>
+      <div role="presentation" aria-hidden="true" class="tsk tsk-rect"></div>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>

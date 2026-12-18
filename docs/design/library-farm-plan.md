@@ -44,9 +44,12 @@ are worth more than a component that merely renders.
 **Status:** the `foundations` page exists (`tools/parity/foundations.html`, `--page foundations`,
 520x420): Heading levels 1 to 3, Divider, Stack as row and column, VisuallyHidden and Badge. Its
 first run is **structure difference 0.06 %** (pixel difference 1.98 %), well under the 0.5 % gate.
-The `widgets` twin (`tools/parity/widgets.html`, `--page widgets`, 640x760, #1077) adds horizontal
-and vertical Tabs, IconButton, Link, removable Chip, the warning/danger/success Banners and
-EmptyState.
+The `foundations` twin now includes the Spacer row (#1083; structure difference 0.07 %, pixel
+difference 2.25 % on its re-run). The `widgets` twin (`tools/parity/widgets.html`, `--page widgets`,
+640x760, #1077) adds horizontal and vertical Tabs, IconButton, Link, removable Chip, the
+warning/danger/success Banners and EmptyState. The `display` twin (`tools/parity/display.html`,
+`--page display`, 640x560, #1083) covers Badge, StatusDot, Divider, Card, Avatar, Skeleton and
+Spinner (structure difference 0.08 %, pixel difference 2.15 %).
 
 ## 3. Phase order
 
