@@ -26,22 +26,21 @@ bool contains(const std::string& text, std::string_view needle) {
     return text.find(needle) != std::string::npos;
 }
 
-constexpr std::string_view kHome = "export function Home() { return <View><Text>home</Text></View>; }\n";
+constexpr std::string_view kHome =
+    "export function Home() { return <View><Text>home</Text></View>; }\n";
 constexpr std::string_view kOrders =
     "export function Orders() { return <View><Text>orders</Text></View>; }\n";
 constexpr std::string_view kLeaf =
     "export function Leaf() { return <View><Text>leaf</Text></View>; }\n";
-constexpr std::string_view kLayout =
-    "import { Outlet } from \"react-router-dom\";\n"
-    "import { Children } from \"tessera\";\n"
-    "export type LayoutProps = { children: Children };\n"
-    "export function Layout({ children }: LayoutProps) {\n"
-    "  return <View><Text>layout</Text><Outlet /></View>;\n"
-    "}\n";
+constexpr std::string_view kLayout = "import { Outlet } from \"react-router-dom\";\n"
+                                     "import { Children } from \"tessera\";\n"
+                                     "export type LayoutProps = { children: Children };\n"
+                                     "export function Layout({ children }: LayoutProps) {\n"
+                                     "  return <View><Text>layout</Text><Outlet /></View>;\n"
+                                     "}\n";
 
-constexpr std::string_view kRoutesImport =
-    "import { Routes, Route } from \"react-router-dom\";\n"
-    "import { lazy } from \"react\";\n";
+constexpr std::string_view kRoutesImport = "import { Routes, Route } from \"react-router-dom\";\n"
+                                           "import { lazy } from \"react\";\n";
 
 struct LoweredRoutes {
     std::optional<ir::IrModule> module;
@@ -160,27 +159,29 @@ void test_lazy_route_elements_build_on_first_show_and_idle() {
     check(orders != nullptr && orders->lazy && orders->mount == "idle",
           "mount=idle on the lazy Orders route element is kept as the pre-init hint");
     const auto generated = generate(*module);
-    check(generated.has_value(),
-          "the lazy route module generates: " + (generated ? std::string() : generated.error().front()));
+    check(generated.has_value(), "the lazy route module generates: " +
+                                     (generated ? std::string() : generated.error().front()));
     if (!generated) {
         return;
     }
     const std::string base = file_text(generated, "Nav.g.hpp");
-    check(contains(base, "void build_branch_") && contains(base, "bool idle_build();") &&
-              contains(base, "update_ticket_.idle = [](void* context) {"),
-          "the lazy routes are built by their branch builders and the idle route has the idle hook");
+    check(
+        contains(base, "void build_branch_") && contains(base, "bool idle_build();") &&
+            contains(base, "update_ticket_.idle = [](void* context) {"),
+        "the lazy routes are built by their branch builders and the idle route has the idle hook");
     check(contains(base, "if (!branch_") && contains(base, "built_) { build_branch_"),
           "apply_children builds an unbuilt lazy route on its first show");
 }
 
 // `mount="eager"` is the author's explicit opt-out, even on a `lazy` binding.
 void test_mount_eager_opts_out_of_lazy_route() {
-    const std::string nav = std::string(kRoutesImport) +
-                            "const Home = lazy(() => import(\"./Home\"));\n"
-                            "export function Nav() {\n"
-                            "  return <Routes><Route path=\"/\" element={<Home mount=\"eager\" />} />"
-                            "</Routes>;\n"
-                            "}\n";
+    const std::string nav =
+        std::string(kRoutesImport) +
+        "const Home = lazy(() => import(\"./Home\"));\n"
+        "export function Nav() {\n"
+        "  return <Routes><Route path=\"/\" element={<Home mount=\"eager\" />} />"
+        "</Routes>;\n"
+        "}\n";
     const auto module = lower_nav(nav, false, false);
     if (!module) {
         return;
@@ -191,9 +192,8 @@ void test_mount_eager_opts_out_of_lazy_route() {
     check(home != nullptr && home->lazy && home->mount == "eager",
           "mount=eager is kept on the lazy route element");
     const auto generated = generate(*module);
-    check(generated.has_value(),
-          "mount=eager on a lazy route generates: " +
-              (generated ? std::string() : generated.error().front()));
+    check(generated.has_value(), "mount=eager on a lazy route generates: " +
+                                     (generated ? std::string() : generated.error().front()));
     if (!generated) {
         return;
     }
@@ -256,24 +256,22 @@ void test_lazy_leaf_in_layout_slot_content_is_ineligible() {
 
 // Without `lazy`, the same ineligible shapes are built eagerly and silently (ADR-087's rule).
 void test_non_lazy_ineligible_route_stays_eager_and_silent() {
-    const std::string nav =
-        "import { Routes, Route } from \"react-router-dom\";\n"
-        "import { Layout } from \"./Layout\";\n"
-        "export function Nav() {\n"
-        "  return <Routes>\n"
-        "    <Route path=\"/a\" element={<Layout />}>\n"
-        "      <Route index element={<Text>i</Text>} />\n"
-        "    </Route>\n"
-        "  </Routes>;\n"
-        "}\n";
+    const std::string nav = "import { Routes, Route } from \"react-router-dom\";\n"
+                            "import { Layout } from \"./Layout\";\n"
+                            "export function Nav() {\n"
+                            "  return <Routes>\n"
+                            "    <Route path=\"/a\" element={<Layout />}>\n"
+                            "      <Route index element={<Text>i</Text>} />\n"
+                            "    </Route>\n"
+                            "  </Routes>;\n"
+                            "}\n";
     const auto module = lower_nav(nav, false, true);
     if (!module) {
         return;
     }
     const auto generated = generate(*module);
-    check(generated.has_value(),
-          "a plain ineligible layout route stays silent: " +
-              (generated ? std::string() : generated.error().front()));
+    check(generated.has_value(), "a plain ineligible layout route stays silent: " +
+                                     (generated ? std::string() : generated.error().front()));
     if (!generated) {
         return;
     }
