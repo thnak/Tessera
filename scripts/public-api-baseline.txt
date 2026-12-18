@@ -7877,6 +7877,7 @@ prop packages/tessera-ui/Card.tsx Card.variant
 component packages/tessera-ui/Carousel.tsx Carousel
 prop packages/tessera-ui/Carousel.tsx Carousel.children
 prop packages/tessera-ui/Carousel.tsx Carousel.label
+prop packages/tessera-ui/Carousel.tsx Carousel.pageCount
 part packages/tessera-ui/Carousel.tsx Carousel::items
 
 component packages/tessera-ui/Center.tsx Center
