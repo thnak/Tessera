@@ -1,7 +1,9 @@
 # Platform modules: networking, notifications, and security
 
-Part of the [services design set](README.md). Sections 5, 6 and 8 are targets only: none of these
-modules has code yet, and the security rules apply to every part of the set.
+Part of the [services design set](README.md). Sections 5 and 8 are targets only; the security rules
+apply to every part of the set. Section 6's normative contract is
+[`notifications-v1.md`](../../specs/notifications-v1.md) and its module is
+`tessera_appfw_notification`; OS back ends and real push providers are tracked in #1036.
 
 ## 5. Networking
 
@@ -15,6 +17,10 @@ modules has code yet, and the security rules apply to every part of the set.
 - Tests: timeout, cancel, retry, TLS failure, offline, large body, redirect policy.
 
 ## 6. Notifications
+
+The normative rules, request model, consent, activation, push events, badges and platform
+mapping live in [`notifications-v1.md`](../../specs/notifications-v1.md). The design targets it
+resolves are:
 
 - OS notifications with permission flow; no notification without user consent.
 - Actions/categories map to app callbacks; payloads are validated.

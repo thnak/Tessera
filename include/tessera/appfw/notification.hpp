@@ -4,9 +4,10 @@
 //
 // `NotificationBackend` is the whole platform boundary: a toast, a UserNotifications request, an
 // Android channel post or a desktop-notification D-Bus call all reduce to "post this, cancel that,
-// set the badge". The module owns every rule that must hold on every platform (consent, channel
-// validation, deduplication, the pending bound, cold versus hot activation), so the contract suite
-// pins them once against the in-tree fake instead of per platform.
+// set the badge", plus a capability flag for push support. The module owns every rule that must
+// hold on every platform (consent, channel validation, deduplication, the pending bound, cold
+// versus hot activation, provider-neutral push normalization), so the contract suite pins them
+// once against the in-tree fake instead of per platform.
 
 #pragma once
 
@@ -29,6 +30,9 @@ struct NotificationChannel {
 struct NotificationAction {
     std::string id;
     std::string title;
+
+    [[nodiscard]] friend bool operator==(const NotificationAction&,
+                                         const NotificationAction&) = default;
 };
 
 struct NotificationRequest {
@@ -44,6 +48,9 @@ struct NotificationRequest {
     // The deep link a tap opens (deep-linking-v1.md). Untrusted at activation time: it is parsed
     // against the app's allowlists then, not here.
     std::string link;
+
+    [[nodiscard]] friend bool operator==(const NotificationRequest&,
+                                         const NotificationRequest&) = default;
 };
 
 // Every outcome of `schedule` is a value. A denied permission is a status, never an error or an
@@ -59,6 +66,8 @@ enum class NotificationStatus : std::uint8_t {
     TooManyPending,
     // The back end cannot do what was asked (scheduling, actions, badge on this platform).
     Unsupported,
+    // A push token was accepted and normalized (section 6); token registration is not a post.
+    Registered,
 };
 
 [[nodiscard]] constexpr std::string_view
@@ -78,6 +87,8 @@ notification_status_name(NotificationStatus status) noexcept {
         return "too-many-pending";
     case NotificationStatus::Unsupported:
         return "unsupported";
+    case NotificationStatus::Registered:
+        return "registered";
     }
     return "unsupported";
 }
@@ -98,6 +109,61 @@ struct NotificationBackendCapabilities {
     bool scheduling = true;
     bool actions = true;
     bool badge = true;
+    // Provider-neutral push token registration and remote payload delivery are available (section
+    // 7: false on Linux desktop, Windows unpackaged without WNS, and any back end with no
+    // provider).
+    bool push = true;
+};
+
+// Push (spec section 6). A provider token is opaque and treated as a secret: never log it and
+// never put it in a deep link. The provider id is a stable name ("fcm", "apns", "wns", ...).
+struct PushToken {
+    std::string provider;
+    std::string token;
+
+    [[nodiscard]] friend bool operator==(const PushToken&, const PushToken&) = default;
+};
+
+// One remote push message as the platform adapter received it. `message_id` identifies the
+// provider's message; `notification` is the normalized payload. An empty `notification.id` falls
+// back to `message_id`, which is the deduplication id (section 6 rule 3).
+struct PushPayload {
+    std::string message_id;
+    NotificationRequest notification;
+
+    [[nodiscard]] friend bool operator==(const PushPayload&, const PushPayload&) = default;
+};
+
+// The normalized push events named in os-events-v1.md section 2.4 (spec section 6). They use the
+// notification service handler, not a second OS-event path.
+enum class PushEventKind : std::uint8_t {
+    // A provider token was registered or refreshed for `provider`.
+    TokenRegistered = 0,
+    // A remote payload was accepted and posted as a notification.
+    PayloadDelivered,
+};
+
+[[nodiscard]] constexpr std::string_view push_event_kind_name(PushEventKind kind) noexcept {
+    switch (kind) {
+    case PushEventKind::TokenRegistered:
+        return "push-token-registered";
+    case PushEventKind::PayloadDelivered:
+        return "push-payload-delivered";
+    }
+    return "unknown";
+}
+
+// Flattened rather than a variant, following the sensor/sample pattern: every field is always
+// present and equality-comparable. `provider`/`token` are live for TokenRegistered;
+// `message_id`/`notification` are live for PayloadDelivered.
+struct PushEvent {
+    PushEventKind kind = PushEventKind::TokenRegistered;
+    std::string provider;
+    std::string token;
+    std::string message_id;
+    NotificationRequest notification;
+
+    [[nodiscard]] friend bool operator==(const PushEvent&, const PushEvent&) = default;
 };
 
 class NotificationBackend {

@@ -148,7 +148,20 @@ there, application-framework issues stay here.
       rule 2 but the AST check lands with #455, which is the first component that requests a
       permission; permission groups, iOS provisional authorization and the `permissionText` manifest
       emission are open questions 1-3 of the spec.
-- [ ] #452: Notifications: `notifications-v1` spec and `NotificationService` (spec first; after #451).
+- [x] #452: Notifications: `notifications-v1` spec and `NotificationService` (spec first; after #451).
+      **Done.** `docs/specs/notifications-v1.md` owns local notifications (channels, actions,
+      deduplication id, pending bound, badges), push token registration and payload delivery as
+      `PushTokenRegistered`/`PushPayloadDelivered` normalized events in `os-events-v1.md` section
+      2.4, cold/hot activation through deep linking, consent through `PermissionService`, and the
+      per-platform mapping table (including push providers). `tessera_appfw_notification`
+      (`include/tessera/appfw/notification.hpp`, `notification_service.hpp`, `notification_fake.hpp`)
+      implements the policy over a `NotificationBackend` seam; `FakeNotificationBackend` scripts
+      scheduling, armed and shown replacement, refusal, badge and capability (including push)
+      switches. Tests: `tests/unit/appfw_notification_*` (ctest `appfw_notification`, local and
+      push TUs with a shared fixture): schedule then cancel, cold and hot tap routed to a deep
+      link, denied/undeclared permission as a value, revocation, push token/payload events and
+      held-event bound. **Still open:** per-platform back ends and real push
+      providers/credentials (#1036).
 - [x] #453: Background work policy: V1 is in-process `TaskScope` only; OS-scheduled jobs deferred (owner-gated). `BackgroundCoordinator` + `TimerQueue::set_paused` land the Suspended/Hidden policy ([design](../../docs/design/background-work.md) sections 5-6).
 - [x] #454: App-level test support `tessera_testing` and a guide (`ready`): service fakes, lifecycle injection, `tap/find/advance`.
       **Done.** `include/tessera/testing/` (`test_app.hpp`, `expect.hpp`) and the `src/testing/` target:

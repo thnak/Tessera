@@ -986,10 +986,13 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME appfw_permission COMMAND appfw_permission_tests)
 
     # The notification contract suite (issue #452, docs/specs/notifications-v1.md section 10):
-    # schedule/cancel, consent, and cold/hot activation into deep links. Fake back ends, a manual
-    # clock and a hand-drained completion queue: no OS, no wall clock.
+    # local notifications, consent, cold/hot activation into deep links, and push token/payload
+    # events with the held-event bound. Fake back ends, a manual clock and a hand-drained
+    # completion queue: no OS, no wall clock.
     add_executable(appfw_notification_tests
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_notification_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_notification_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_notification_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_notification_push_tests.cpp)
     target_include_directories(appfw_notification_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_notification_tests PRIVATE

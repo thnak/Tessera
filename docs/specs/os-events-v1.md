@@ -246,7 +246,10 @@ Named fixtures: `make_back_pop_back_exit_script`, `make_home_resume_script`,
 
 ### 2.4 Notification events
 
-`NotificationActivated` (id, action id, link; `cold_start` set by the service) and `NotificationDelivered` (id) ride this path ([`notifications-v1.md`](notifications-v1.md) section 6); push token/payload events are reserved.
+`NotificationActivated` (id, action id, link; `cold_start` set by the service),
+`NotificationDelivered` (id), `PushTokenRegistered` (provider, token; redacted in logs) and
+`PushPayloadDelivered` (message id, normalized notification) ride this path
+([`notifications-v1.md`](notifications-v1.md) section 6). No second event path exists.
 
 ## 3. Event ordering and delivery
 

@@ -664,8 +664,13 @@ struct include/tessera/appfw/notification.hpp tessera::appfw::NotificationActiva
 struct include/tessera/appfw/notification.hpp tessera::appfw::NotificationBackendCapabilities
 struct include/tessera/appfw/notification.hpp tessera::appfw::NotificationChannel
 struct include/tessera/appfw/notification.hpp tessera::appfw::NotificationRequest
+struct include/tessera/appfw/notification.hpp tessera::appfw::PushEvent
+struct include/tessera/appfw/notification.hpp tessera::appfw::PushPayload
+struct include/tessera/appfw/notification.hpp tessera::appfw::PushToken
 enum include/tessera/appfw/notification.hpp tessera::appfw::NotificationStatus
+enum include/tessera/appfw/notification.hpp tessera::appfw::PushEventKind
 function include/tessera/appfw/notification.hpp tessera::appfw::notification_status_name
+function include/tessera/appfw/notification.hpp tessera::appfw::push_event_kind_name
 
 header include/tessera/appfw/notification_fake.hpp
 class include/tessera/appfw/notification_fake.hpp tessera::appfw::FakeNotificationBackend
