@@ -79,11 +79,22 @@ not handle yet but CSS interpolates (filter lists, multi-value shorthands) are d
 classified as discrete and keep their 50% flip (issue #1317). A `visibility` sample stays `visible`
 for the whole run when either end is visible. Tests: `transition_behavior`.
 
+**`@starting-style`** (issue #1313). Rules inside a `@starting-style` block prepare with
+`PreparedItem::starting_style`; the blob carries the flag (format 5, engine schema 8) and the static
+stylesheet tables do too. `CompiledStyleSheet::compute_starting` (and the attached-sheet form)
+computes the after-change style with matching starting-style rules applied in addition under the
+normal cascade (specificity, layers, `!important`, source order), inheriting from the parent's
+after-change style; `has_starting_style()` gates the work. `SceneStyleProvider::starting_style`
+exposes it to `StyleBridge`, which tracks nodes observed in the rendered tree only while the sheet
+has a starting-style rule. A node's first style after entering the rendered tree (newly inserted,
+or rendered again after leaving it) starts its declared transitions from its starting style to its
+after-change style; a node that stayed rendered keeps the after-change baseline. The starting block
+never applies to the after-change style and is never memoised. Rules nested under `@media`,
+`@supports`, `@layer`, `@scope` and `@container` keep the flag. Tests: `starting_style`,
+`static_stylesheet`, `stylesheet_blob`.
+
 **Not implemented, and why**
 
-- `@starting-style`: needs a prepared-sheet item kind (so a blob format bump and regenerated blob
-  goldens), a second cascade per node for the starting style, and a first-style baseline in
-  `StyleBridge` that today deliberately starts nothing. The block is parsed and ignored.
 - `display` and `visibility` transitions: `StyleBridge` skips nodes outside the rendered tree, so
   a node that hides stops being tracked before an exit transition could run. Allow-discrete on those
   two needs a retention rule in the scene (keep the node rendered until its transitions settle).

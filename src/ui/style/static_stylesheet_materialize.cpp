@@ -161,6 +161,7 @@ private:
                 }
                 item.scopes.push_back(std::move(region));
             }
+            item.starting_style = row.starting_style;
             break;
         case PreparedItemKind::Layer: {
             const auto refs = slice(view_.refs, row.layer_refs);

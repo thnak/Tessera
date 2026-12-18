@@ -58,6 +58,10 @@ constexpr std::string_view kCorpus[] = {
     // Background layer geometry (issue #1883 slice 5): the aggregate-backed lists round-trip.
     ".g1 { background-image: linear-gradient(90deg, #000, #fff); background-size: 100% 66px; "
     "background-position: bottom; background-repeat: no-repeat, repeat; }\n",
+    // `@starting-style` (issue #1313): the rule joins the starting style cascade only, and the flag
+    // must survive the round trip.
+    "@starting-style { .enter { opacity: 0 } } .enter { opacity: 1; transition: opacity 200ms "
+    "linear }\n",
     "",
 };
 
@@ -71,6 +75,7 @@ bool same_rules(const CompiledStyleSheet& lhs, const CompiledStyleSheet& rhs) {
         lhs.layer_order() != rhs.layer_order() ||
         lhs.container_queries().size() != rhs.container_queries().size() ||
         lhs.has_container_queries() != rhs.has_container_queries() ||
+        lhs.has_starting_style() != rhs.has_starting_style() ||
         lhs.diagnostics().size() != rhs.diagnostics().size() ||
         lhs.index().size() != rhs.index().size()) {
         return false;
@@ -79,7 +84,8 @@ bool same_rules(const CompiledStyleSheet& lhs, const CompiledStyleSheet& rhs) {
         const CompiledRule& a = lhs.rules()[i];
         const CompiledRule& b = rhs.rules()[i];
         if (a.source_order != b.source_order || a.layer != b.layer ||
-            a.part_crossing != b.part_crossing || a.declarations.size() != b.declarations.size() ||
+            a.part_crossing != b.part_crossing || a.starting_style != b.starting_style ||
+            a.declarations.size() != b.declarations.size() ||
             a.containers.size() != b.containers.size() || a.scopes.size() != b.scopes.size()) {
             return false;
         }
@@ -131,12 +137,12 @@ void output_is_deterministic() {
     for (const std::string_view css : kCorpus) {
         expect(blob_of(css) == blob_of(css), "two serializations are identical");
     }
-    // Byte-level regression guard for the v4 layout of a small sheet. Format 3 added the typed
+    // Byte-level regression guard for the v5 layout of a small sheet. Format 3 added the typed
     // keyword/colour tables ahead of the layers (two empty/one-entry counts here) and eight typed
-    // bytes to every declaration (ADR-085 slice 3); format 4 adds the aggregate table count
-    // (ADR-085 slice 5).
+    // bytes to every declaration (ADR-085 slice 3); format 4 added the aggregate table count
+    // (ADR-085 slice 5); format 5 added the `starting_style` flag to every rule (issue #1313).
     const std::vector<std::uint8_t> bytes = blob_of(".a { color: red }");
-    expect(bytes.size() == 175, "v4 layout size of the reference sheet is 175 bytes, got " +
+    expect(bytes.size() == 176, "v5 layout size of the reference sheet is 176 bytes, got " +
                                     std::to_string(bytes.size()));
     expect(std::string_view(reinterpret_cast<const char*>(bytes.data()), 4) == "TSSB",
            "blob starts with the magic");

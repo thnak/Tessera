@@ -108,6 +108,13 @@ public:
     [[nodiscard]] ComputedStyle compute(const CompiledStyleSheet& sheet, const Node& node,
                                         ContainerSizeFn container_size = nullptr,
                                         void* container_context = nullptr);
+    // The element's starting style (CSS Transitions Level 2, issue #1313): the after-change style
+    // computed with `@starting-style` rules applied in addition, inheriting from the parent's
+    // after-change style. Inline declarations are included. Never memoised: only a node entering
+    // the rendered tree asks for it.
+    [[nodiscard]] ComputedStyle compute_starting(const CompiledStyleSheet& sheet, const Node& node,
+                                                 ContainerSizeFn container_size = nullptr,
+                                                 void* container_context = nullptr);
 
     // A per-generation memo (issue #711). Each node's computed style is computed once from its
     // parent's memoised style (instead of recomputing the whole ancestor chain per node, which made

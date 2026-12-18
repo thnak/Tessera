@@ -28,14 +28,27 @@ ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
                                                    const ContainerSizeSource* containers,
                                                    const std::vector<Declaration>* inline_customs,
                                                    std::span<const AttachedSheet> attached) const {
+    return compute_attached_impl(node, parent, containers, inline_customs, attached, false);
+}
+
+ComputedStyle CompiledStyleSheet::compute_attached_starting(
+    const StyleNode& node, const ComputedStyle* parent, const ContainerSizeSource* containers,
+    const std::vector<Declaration>* inline_customs, std::span<const AttachedSheet> attached) const {
+    return compute_attached_impl(node, parent, containers, inline_customs, attached, true);
+}
+
+ComputedStyle CompiledStyleSheet::compute_attached_impl(
+    const StyleNode& node, const ComputedStyle* parent, const ContainerSizeSource* containers,
+    const std::vector<Declaration>* inline_customs, std::span<const AttachedSheet> attached,
+    bool include_starting) const {
     ++compute_stats_.matches;
     CascadeTable table;
     table.set_typed_tables(typed_tables_);
     table.set_typed_tokens(&typed_tokens_);
     // Inside an isolation boundary the global sheet is an outer source: only theme-origin
     // declarations and `::part()` selectors cross (ADR-141 section 3).
-    for (const MatchedRule& match :
-         matched_rules_scoped(node, containers, {}, nullptr, node.inside_boundary)) {
+    for (const MatchedRule& match : matched_rules_scoped(node, containers, {}, nullptr,
+                                                         node.inside_boundary, include_starting)) {
         std::uint64_t source_order = match.rule->source_order;
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
                                source_order, match.rule->layer);
@@ -66,8 +79,8 @@ ComputedStyle CompiledStyleSheet::compute_attached(const StyleNode& node,
         // computed style only when the attached sheet's tables agree with this sheet's; otherwise
         // the raw text entry is kept (the table-ownership join belongs to the consumer slices).
         const bool keep_typed = detail::typed_tables_equal(*typed_tables_, *sheet->typed_tables_);
-        for (const MatchedRule& match :
-             sheet->matched_rules_scoped(node, containers, {}, attachment.host, attachment.outer)) {
+        for (const MatchedRule& match : sheet->matched_rules_scoped(
+                 node, containers, {}, attachment.host, attachment.outer, include_starting)) {
             const std::uint32_t layer =
                 match.rule->layer == kUnlayeredLayer || match.rule->layer >= layer_map.size()
                     ? kUnlayeredLayer

@@ -68,6 +68,9 @@ struct PreparedItem {
     // Enclosing `@scope` regions, outermost first. All of them must hold (nesting is a
     // conjunction).
     std::vector<ScopeRegion> scopes;
+    // Rule came from a `@starting-style` block (issue #1313): it participates only in the starting
+    // style cascade (CSS Transitions Level 2), never in the after-change style.
+    bool starting_style = false;
 
     // Layer: every layer the at-rule names or creates, in order of first appearance.
     std::vector<std::uint32_t> layer_refs;

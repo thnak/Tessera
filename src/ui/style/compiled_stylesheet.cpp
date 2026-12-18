@@ -198,6 +198,7 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
                                           .part_crossing = selectors_cross_part(item.selectors),
                                           .containers = item.containers,
                                           .scopes = item.scopes,
+                                          .starting_style = item.starting_style,
                                           .origin = origin_,
                                           .selector = std::move(selector),
                                           .offset = item.offset,
@@ -207,6 +208,7 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
                 has_container_units_ || declarations_use_container_units(item.declarations);
             has_counter_features_ =
                 has_counter_features_ || declarations_use_counters(item.declarations);
+            has_starting_style_ = has_starting_style_ || item.starting_style;
             next_source_order_ += item.declarations.size();
             const std::optional<SelectorList> resolved =
                 resolve_scope_pseudo(item.selectors, item.scopes);
@@ -323,6 +325,30 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
         memo_.store(parent, memo_items_, result);
     }
     return result;
+}
+
+ComputedStyle
+CompiledStyleSheet::compute_starting(const StyleNode& node, const ComputedStyle* parent,
+                                     const ContainerSizeSource* containers,
+                                     const std::vector<Declaration>* inline_customs) const {
+    const std::vector<MatchedRule> matched =
+        matched_rules_scoped(node, containers, {}, nullptr, false, true);
+    CascadeTable table;
+    table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
+    for (const MatchedRule& match : matched) {
+        std::uint64_t source_order = match.rule->source_order;
+        table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                               source_order, match.rule->layer);
+    }
+    add_host_display(node, table);
+    if (inline_customs != nullptr && !inline_customs->empty()) {
+        std::uint64_t source_order = std::numeric_limits<std::uint64_t>::max() / 2;
+        table.add_declarations(*inline_customs, Origin::Inline, Specificity{}, source_order,
+                               kUnlayeredLayer);
+    }
+    return interner_->intern(registry_.compute_with_initial(parent, table, environment_.get(),
+                                                            &property_registrations_));
 }
 
 CompiledStyleSheet compile_stylesheet(std::string_view source, Origin origin,

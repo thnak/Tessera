@@ -220,6 +220,7 @@ private:
                 scopes.push_back(static_cast<std::uint32_t>(out_.scopes.size() - 1));
             }
             row.scopes = refs_of(scopes);
+            row.starting_style = item.starting_style;
             break;
         }
         case PreparedItemKind::Layer:

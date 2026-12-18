@@ -183,7 +183,8 @@ std::string write_static_stylesheet_source(const FlatStyleSheet& flat,
                std::to_string(v.selectors) + ", " + range(v.declarations) + ", " +
                unsigned_text(v.layer) + ", " + range(v.containers) + ", " + range(v.scopes) + ", " +
                range(v.layer_refs) + ", " + std::to_string(v.container) + ", " +
-               literal(v.keyframes_name) + ", " + range(v.keyframe_steps) + "}";
+               literal(v.keyframes_name) + ", " + range(v.keyframe_steps) + ", " +
+               boolean(v.starting_style) + "}";
     });
     const std::string id(identifier);
     out += "inline constexpr tus::StaticStyleSheetView k" + id + "View = {\n";

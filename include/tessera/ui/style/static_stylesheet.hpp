@@ -135,6 +135,7 @@ struct StaticItem {
     std::int32_t container = -1;     // Container: index into `container_queries`
     std::string_view keyframes_name; // Keyframes
     StaticRange keyframe_steps;      // Keyframes: into `keyframe_steps`
+    bool starting_style = false;     // Rule: from an `@starting-style` block (issue #1313)
 };
 
 // The whole sheet as spans over constexpr arrays. Trivially copyable; a generated header holds one

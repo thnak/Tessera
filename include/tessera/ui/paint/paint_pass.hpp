@@ -50,6 +50,21 @@ public:
         return scratch_;
     }
 
+    // The element's starting style (CSS Transitions Level 2, issue #1313): the after-change style
+    // with matching `@starting-style` rules applied in addition, for a node entering the rendered
+    // tree. Null (the default, and every provider with no starting rules) means the sheet has no
+    // starting style, so the bridge treats the first style as a plain baseline. Providers that do
+    // not support it inherit the default.
+    [[nodiscard]] virtual std::optional<style::ComputedStyle> starting_style(const Node& node) {
+        (void)node;
+        return std::nullopt;
+    }
+    // True when the provider's sheet carries any `@starting-style` rule, so the bridge tracks which
+    // nodes were rendered before. False by default keeps the steady-state path allocation-free.
+    [[nodiscard]] virtual bool has_starting_style() const noexcept {
+        return false;
+    }
+
     // The style of `node`'s `::<element>` pseudo-element over `element_style` (see
     // `CompiledStyleSheet::compute_pseudo_element`); null when the provider has none, which is
     // the default (a test stub, an animation overlay).
@@ -86,6 +101,8 @@ public:
     [[nodiscard]] style::ComputedStyle compute(const Node& node) override;
     // Served from the tree's restyle memo while one is open (`begin_restyle`), else a copy.
     [[nodiscard]] const style::ComputedStyle& resolve(const Node& node) override;
+    [[nodiscard]] std::optional<style::ComputedStyle> starting_style(const Node& node) override;
+    [[nodiscard]] bool has_starting_style() const noexcept override;
     [[nodiscard]] const style::FontFeatureValuesTable* font_feature_values() const override;
     [[nodiscard]] std::optional<style::ComputedStyle>
     compute_pseudo_element(const Node& node, std::string_view element,

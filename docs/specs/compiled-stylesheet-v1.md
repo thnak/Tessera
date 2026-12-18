@@ -69,8 +69,8 @@ payload (every element takes at least one byte), so a hostile count cannot drive
 ```text
 header (24 bytes)
   magic            4   "TSSB"
-  format_version   u32 4
-  engine_schema    u32 7
+  format_version   u32 5
+  engine_schema    u32 8
   source_hash      u64 FNV-1a 64 of the input CSS text (0 when prepared from a parsed tree)
   payload_size     u32 bytes after the header; must equal the remaining length exactly
 payload
@@ -93,7 +93,8 @@ while writing the body, never by hash-map iteration, so equal input gives equal 
 ## 4. Item bodies
 
 - **Rule**: selector list, declarations, `u32 layer` (index into `layers` or `0xFFFFFFFF` for
-  unlayered), `u32 count` then container queries.
+  unlayered), `u32 count` then container queries, scope regions, and a `u8 starting_style` flag
+  (format 5, issue #1313: the rule came from an `@starting-style` block).
 - **Layer**: `u32 count` then `u32` layer indices.
 - **Container**: one container query.
 - **Keyframes**: name, `u32 count`, then per step `f64 offset` and declarations.
@@ -129,18 +130,20 @@ Shared structures:
 ## 5. Versioning and compatibility
 
 - `format_version` changes when the byte layout changes. A loader rejects any version other than
-  the one it was built with (`UnsupportedFormatVersion`); there is no forward reading. It is **4**
-  since ADR-085 slice 5: the blob carries the sheet-local aggregate table after the colour table
-  and `ValueTag::Ref` payloads index it. A format 3 blob (which predates that table) is refused
-  with `UnsupportedFormatVersion`; blob goldens are regenerated with the layout change. It was **3**
-  since ADR-085 slice 3: the sheet-local typed keyword/colour tables preceded the layers and every
-  declaration gained eight typed bytes.
+  the one it was built with (`UnsupportedFormatVersion`); there is no forward reading. It is **5**
+  since every rule carries its `starting_style` flag (issue #1313). It was **4** since ADR-085 slice
+  5: the blob carries the sheet-local aggregate table after the colour table and `ValueTag::Ref`
+  payloads index it. A format 3 blob (which predates that table) is refused with
+  `UnsupportedFormatVersion`. It was **3** since ADR-085 slice 3: the sheet-local typed
+  keyword/colour tables preceded the layers and every declaration gained eight typed bytes.
   It was **2** since enclosing `@scope` regions (issue #622) added the scope regions to the rule
   body; it was **1** before that.
 - `engine_schema` changes when an engine change alters what prepared data means without changing the
   layout (new selector forms, different shorthand expansion, new supported at-rules). A mismatch is
-  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **7**
-  since ADR-085 slice 7 remainder appended the clip-path/mask/object-position aggregate kinds (it
+  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **8**
+  since `@starting-style` rules are prepared and applied to the starting style cascade (issue
+  #1313): a blob carrying them now animates entry transitions instead of dropping them. It was **7**
+  when ADR-085 slice 7 remainder appended the clip-path/mask/object-position aggregate kinds (it
   was **6** when background geometry appended its three kinds). It was **5** when
   `animation-timeline` became a registered longhand (issue #1721): a blob carrying it now binds its
   animation to the frame's root scroller instead of dropping the declaration. It was **3** since

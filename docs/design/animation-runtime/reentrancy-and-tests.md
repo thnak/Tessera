@@ -86,12 +86,13 @@ The tick result already contains the union of dirty domains from the post-callba
 | `animation_reduced_motion` | opacity clamp, instant non-opacity, spring snap |
 | `animation_pipeline` | parse -> lookup -> start -> tick -> overlay |
 | `animation_style` | longhands, shorthand fallback, paused starts, invalid input |
+| `starting_style` | `@starting-style` prepare/cascade/blob/static and entry transitions through `FramePipeline` |
 | `frame_pipeline` | animation -> target dirty, needs-style/layout, damage/redraw plan, full-redraw normalization, idle skip |
 
 ## 15. Deferred
 
-- `@starting-style` entry transitions, `display`/`visibility` exit transitions, `interpolate-size`,
-  `offset-path` and non-sRGB colour interpolation (section 17).
+- `display`/`visibility` exit transitions, `interpolate-size`, `offset-path` and non-sRGB colour
+  interpolation (section 17). `@starting-style` entry transitions ship.
 - `animation-composition` across iterations and for lists other than `transform`, numbers, lengths
   and colours (section 17).
 - `view()` phases, named timelines/`timeline-scope`, and per-ancestor scrollers beyond the

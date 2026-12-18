@@ -181,8 +181,8 @@ Record:
 
 ## 11. Deferred/open questions
 
-- `@starting-style`, discrete `display`/`visibility` transitions, `interpolate-size`, `offset-path`
-  (`animation-composition` and `transition-behavior` ship; see
+- Discrete `display`/`visibility` exit transitions, `interpolate-size`, `offset-path`
+  (`@starting-style` entry transitions, `animation-composition` and `transition-behavior` ship; see
   [animation-runtime/ section 17](animation-runtime/interpolation-composition-scroll.md#17-composition-and-transition-behavior-issue-1313)).
 - Scroll-driven animations.
 - Shared-element transitions (window-root view transitions: see [`view-transitions-v1.md`](../specs/view-transitions-v1.md)).

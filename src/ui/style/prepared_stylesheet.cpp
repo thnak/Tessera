@@ -70,6 +70,8 @@ private:
     std::vector<MediaQueryList> media_;
     std::vector<ContainerQuery> containers_;
     std::vector<ScopeRegion> scopes_;
+    // Depth of enclosing `@starting-style` blocks (issue #1313).
+    int starting_style_depth_ = 0;
     const PrepareOptions* options_ = nullptr;
     // The files being inlined now (the chain) and every file inlined so far (the once-only rule).
     std::vector<std::string> import_stack_;
@@ -82,6 +84,7 @@ PreparedItem Preparer::make_item(PreparedItemKind kind) const {
     item.kind = kind;
     item.media = media_;
     item.scopes = scopes_;
+    item.starting_style = kind == PreparedItemKind::Rule && starting_style_depth_ > 0;
     return item;
 }
 
@@ -404,6 +407,16 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
         if (evaluate_supports(condition.condition, registry_)) {
             rules(parse_stylesheet(source.block), layer, depth + 1);
         }
+        return;
+    }
+    if (name == "starting-style") {
+        if (!source.prelude.empty()) {
+            diagnose(source, name, "@starting-style takes no prelude");
+            return;
+        }
+        ++starting_style_depth_;
+        rules(parse_stylesheet(source.block), layer, depth + 1);
+        --starting_style_depth_;
         return;
     }
     if (name == "property") {

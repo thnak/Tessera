@@ -221,6 +221,8 @@ PreparedItem read_item(Reader& in, std::size_t layer_count, std::size_t keyword_
             }
             item.scopes.push_back(std::move(region));
         }
+        // `@starting-style` (issue #1313): format 5 adds the flag.
+        item.starting_style = in.boolean();
         break;
     }
     case PreparedItemKind::Layer: {

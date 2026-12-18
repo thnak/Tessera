@@ -136,7 +136,8 @@ bool same_item(const style::PreparedItem& a, const style::PreparedItem& b) {
     case style::PreparedItemKind::Rule:
         if (!same_list(a.selectors, b.selectors) ||
             !same_declarations(a.declarations, b.declarations) || a.layer != b.layer ||
-            a.containers.size() != b.containers.size() || a.scopes.size() != b.scopes.size()) {
+            a.starting_style != b.starting_style || a.containers.size() != b.containers.size() ||
+            a.scopes.size() != b.scopes.size()) {
             return false;
         }
         for (std::size_t i = 0; i < a.containers.size(); ++i) {

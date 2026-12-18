@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -54,6 +55,12 @@ struct StyleBridgeResult {
 // The sync is change-driven, one walk per style stage, so it never runs on a paint-only frame.
 class StyleBridge {
 public:
+    // Resolves a node's starting style for a node entering the rendered tree (issue #1313); null
+    // when the sheet has no `@starting-style` rules or none match. `node` is the same node
+    // `compute` was just called for.
+    using StartingStyleFn = std::optional<style::ComputedStyle> (*)(void* context,
+                                                                    const Node& node);
+
     // Walks `root`, resolving each rendered node's style once. `keyframes` is the compiled sheet's
     // `@keyframes` table and may be empty (a sheet without animations), in which case the animation
     // half is a no-op. `on_complete` is the runtime's completion callback for started transitions.
@@ -65,7 +72,8 @@ public:
                            void* context, const std::vector<style::KeyframeBlock>& keyframes,
                            AnimationCallback on_complete = {}, TimelineBinding timelines = {},
                            ViewTimelineFn resolve_view = nullptr, void* view_context = nullptr,
-                           bool suppress_presence = false);
+                           bool suppress_presence = false, StartingStyleFn starting_style = nullptr,
+                           void* starting_context = nullptr);
 
     // The same walk over `roots` and their subtrees only, for a caller that can prove every other
     // node kept its computed style, its structure and its `visible()`. It never erases a snapshot
@@ -77,11 +85,14 @@ public:
                                   AnimationCallback on_complete = {},
                                   TimelineBinding timelines = {},
                                   ViewTimelineFn resolve_view = nullptr,
-                                  void* view_context = nullptr, bool suppress_presence = false);
+                                  void* view_context = nullptr, bool suppress_presence = false,
+                                  StartingStyleFn starting_style = nullptr,
+                                  void* starting_context = nullptr);
 
     // Drops every snapshot: the next sync re-establishes the baseline and starts nothing.
     void clear() {
         previous_.clear();
+        rendered_.clear();
         idle_memo_.clear();
     }
 
@@ -101,9 +112,14 @@ private:
                    void* context, const std::vector<style::KeyframeBlock>& keyframes,
                    const AnimationCallback& on_complete, std::uint64_t generation,
                    StyleBridgeResult& result, TimelineBinding timelines,
-                   ViewTimelineFn resolve_view, void* view_context, bool suppress_presence);
+                   ViewTimelineFn resolve_view, void* view_context, bool suppress_presence,
+                   StartingStyleFn starting_style, void* starting_context);
 
     std::unordered_map<NodeId, TrackedStyle> previous_;
+    // Nodes observed in the rendered tree since they last left it, stamped per sync generation.
+    // Populated only when the provider's sheet carries `@starting-style` rules (issue #1313), so a
+    // sheet without them pays nothing.
+    std::unordered_map<NodeId, std::uint64_t> rendered_;
     // Nodes whose style declared no transition and no animation the last time they were seen. The
     // same style (by identity) declares none now either, so the walk skips parsing it again.
     style::SyncMemo idle_memo_;

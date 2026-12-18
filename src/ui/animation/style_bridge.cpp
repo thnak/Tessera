@@ -61,13 +61,25 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                             void* context, const std::vector<style::KeyframeBlock>& keyframes,
                             const AnimationCallback& on_complete, std::uint64_t generation,
                             StyleBridgeResult& result, TimelineBinding timelines,
-                            ViewTimelineFn resolve_view, void* view_context,
-                            bool suppress_presence) {
+                            ViewTimelineFn resolve_view, void* view_context, bool suppress_presence,
+                            StartingStyleFn starting_style, void* starting_context) {
     if (!node.rendered()) {
         // A node outside the rendered tree is not animated: leaving or entering it re-establishes
         // the baseline rather than animating the change, which is what CSS does for `display: none`
         // and matches the paint / hit-test / a11y gate.
         return;
+    }
+    // A node entering the rendered tree has no before-change style: CSS Transitions 2 uses its
+    // starting style (the after-change style with `@starting-style` rules applied in addition) as
+    // the "from" side of a transition (issue #1313). A node that was already rendered keeps a real
+    // before-change style even when it declared no transition at that time.
+    bool first_render = false;
+    if (starting_style != nullptr) {
+        const auto [entry, inserted] = rendered_.try_emplace(node.id(), generation);
+        first_render = inserted;
+        if (!inserted) {
+            entry->second = generation;
+        }
     }
 
     const style::ComputedStyle& current = compute(context, node);
@@ -93,6 +105,16 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
             // `ComputedStyle` per node. A suppressed presence change still establishes the
             // baseline so a later change outside the view transition diffs against this value.
             if (declares_transition) {
+                if (!presence_suppressed && first_render && starting_style != nullptr) {
+                    if (const std::optional<style::ComputedStyle> starting =
+                            starting_style(starting_context, node)) {
+                        const std::vector<AnimationId> ids =
+                            start_style_transitions(runtime, node.id(), parsed.transitions,
+                                                    *starting, current, on_complete);
+                        result.transitions_started += ids.size();
+                        result.ids.insert(result.ids.end(), ids.begin(), ids.end());
+                    }
+                }
                 previous_.emplace(node.id(), TrackedStyle{current, generation});
             }
         } else {
@@ -166,7 +188,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
 
     for (const auto& child : node.live_children()) {
         sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result,
-                  timelines, resolve_view, view_context, suppress_presence);
+                  timelines, resolve_view, view_context, suppress_presence, starting_style,
+                  starting_context);
     }
 }
 
@@ -176,7 +199,8 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
                                            const std::vector<style::KeyframeBlock>& keyframes,
                                            AnimationCallback on_complete, TimelineBinding timelines,
                                            ViewTimelineFn resolve_view, void* view_context,
-                                           bool suppress_presence) {
+                                           bool suppress_presence, StartingStyleFn starting_style,
+                                           void* starting_context) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -193,18 +217,18 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
         }
         if (reachable) {
             sync_node(runtime, *root, compute, context, keyframes, on_complete, generation, result,
-                      timelines, resolve_view, view_context, suppress_presence);
+                      timelines, resolve_view, view_context, suppress_presence, starting_style,
+                      starting_context);
         }
     }
     return result;
 }
 
-StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
-                                    StyleBridgeFn compute, void* context,
-                                    const std::vector<style::KeyframeBlock>& keyframes,
-                                    AnimationCallback on_complete, TimelineBinding timelines,
-                                    ViewTimelineFn resolve_view, void* view_context,
-                                    bool suppress_presence) {
+StyleBridgeResult
+StyleBridge::sync(AnimationRuntime& runtime, const Node& root, StyleBridgeFn compute, void* context,
+                  const std::vector<style::KeyframeBlock>& keyframes, AnimationCallback on_complete,
+                  TimelineBinding timelines, ViewTimelineFn resolve_view, void* view_context,
+                  bool suppress_presence, StartingStyleFn starting_style, void* starting_context) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -215,13 +239,23 @@ StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
     const std::uint64_t generation = ++generation_;
     idle_memo_.begin();
     sync_node(runtime, root, compute, context, keyframes, on_complete, generation, result,
-              timelines, resolve_view, view_context, suppress_presence);
+              timelines, resolve_view, view_context, suppress_presence, starting_style,
+              starting_context);
     idle_memo_.sweep();
     for (auto it = previous_.begin(); it != previous_.end();) {
         if (it->second.generation != generation) {
             it = previous_.erase(it);
         } else {
             ++it;
+        }
+    }
+    if (starting_style != nullptr) {
+        for (auto it = rendered_.begin(); it != rendered_.end();) {
+            if (it->second != generation) {
+                it = rendered_.erase(it);
+            } else {
+                ++it;
+            }
         }
     }
     return result;

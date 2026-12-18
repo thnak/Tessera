@@ -18,6 +18,17 @@ const style::ComputedStyle& SceneStyleProvider::resolve(const Node& node) {
     return tree_->memo_active() ? tree_->resolve(*sheet_, node) : StyleProvider::resolve(node);
 }
 
+std::optional<style::ComputedStyle> SceneStyleProvider::starting_style(const Node& node) {
+    if (sheet_ == nullptr || tree_ == nullptr || !sheet_->has_starting_style()) {
+        return std::nullopt;
+    }
+    return tree_->compute_starting(*sheet_, node);
+}
+
+bool SceneStyleProvider::has_starting_style() const noexcept {
+    return sheet_ != nullptr && sheet_->has_starting_style();
+}
+
 const style::FontFeatureValuesTable* SceneStyleProvider::font_feature_values() const {
     return sheet_ != nullptr ? &sheet_->font_feature_values() : nullptr;
 }

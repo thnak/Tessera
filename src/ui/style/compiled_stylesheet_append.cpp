@@ -98,6 +98,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
                                       .part_crossing = rule.part_crossing,
                                       .containers = rule.containers,
                                       .scopes = rule.scopes,
+                                      .starting_style = rule.starting_style,
                                       .origin = rule.origin,
                                       .selector = rule.selector,
                                       .offset = rule.offset,
@@ -140,6 +141,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
     has_container_queries_ = has_container_queries_ || sheet.has_container_queries_;
     has_container_units_ = has_container_units_ || sheet.has_container_units_;
     has_counter_features_ = has_counter_features_ || sheet.has_counter_features_;
+    has_starting_style_ = has_starting_style_ || sheet.has_starting_style();
     next_source_order_ = order_base + sheet.next_source_order_;
 }
 

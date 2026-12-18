@@ -29,7 +29,9 @@ struct EmbeddedStylesheet {
 // 3: the sheet-local typed keyword/colour tables and each declaration's typed scalar value
 // (ADR-085 slice 3), so the payload begins with the tables and every declaration gained 8 bytes.
 // 4: the aggregate table (ADR-085 slice 5): kind + text per entry, referenced by `ValueTag::Ref`.
-inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 4;
+// 5: a rule carries whether it came from `@starting-style` (issue #1313), so the rule body gained
+// a boolean.
+inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 5;
 // Bumped whenever a change to the engine alters what prepared data means (selector forms, property
 // expansion, supported at-rules) without changing the layout of the blob. 2: `::part()` selectors
 // now match a part element across the component boundary (issue #235), so a blob that carries one
@@ -41,8 +43,10 @@ inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 4;
 // so a blob carrying it now binds its animation to the frame's root scroller instead of dropping
 // the declaration as unknown. 6: `background-position`, `background-repeat` and `background-size`
 // are registered longhands (issue #1883 slice 5), so a blob carrying them now computes and paints
-// them instead of dropping them as unknown.
-inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 7;
+// them instead of dropping them as unknown. 8: `@starting-style` rules are applied to the starting
+// style cascade (issue #1313), so a blob carrying them now animates entry transitions instead of
+// dropping them as unknown.
+inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 8;
 
 enum class BlobErrorCode : std::uint8_t {
     Truncated,

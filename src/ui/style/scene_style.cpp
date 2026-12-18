@@ -371,4 +371,58 @@ ComputedStyle SceneStyleTree::compute(const CompiledStyleSheet& sheet, const Nod
     return std::move(styles.back());
 }
 
+ComputedStyle SceneStyleTree::compute_starting(const CompiledStyleSheet& sheet, const Node& node,
+                                               ContainerSizeFn container_size,
+                                               void* container_context) {
+    std::vector<const StyleNode*> chain;
+    std::vector<const Node*> nodes;
+    for (const Node* current = &node; current != nullptr; current = current->parent()) {
+        StyleNode* view = mutable_view(*current);
+        if (view == nullptr) {
+            break;
+        }
+        chain.push_back(view);
+        nodes.push_back(current);
+    }
+    if (chain.empty()) {
+        return sheet.registry().initial_style();
+    }
+    std::reverse(chain.begin(), chain.end());
+    std::reverse(nodes.begin(), nodes.end());
+
+    AncestorContainers containers(container_size, container_context);
+    const bool use_containers = container_size != nullptr && sheet.has_container_queries();
+    std::vector<ComputedStyle> styles;
+    styles.reserve(chain.size());
+    for (std::size_t i = 0; i < chain.size(); ++i) {
+        const ComputedStyle* parent = i == 0 ? nullptr : &styles.back();
+        const std::vector<Declaration> customs = inline_custom_properties(*nodes[i]);
+        const std::vector<AttachedSheet> attached = attached_for(*nodes[i]);
+        const bool starting = i + 1 == chain.size();
+        ComputedStyle computed;
+        if (starting) {
+            computed =
+                attached.empty()
+                    ? sheet.compute_starting(*chain[i], parent,
+                                             use_containers ? &containers : nullptr, &customs)
+                    : sheet.compute_attached_starting(*chain[i], parent,
+                                                      use_containers ? &containers : nullptr,
+                                                      &customs, attached);
+        } else {
+            computed = attached.empty()
+                           ? sheet.compute(*chain[i], parent,
+                                           use_containers ? &containers : nullptr, &customs)
+                           : sheet.compute_attached(*chain[i], parent,
+                                                    use_containers ? &containers : nullptr,
+                                                    &customs, attached);
+        }
+        apply_inline_declarations(sheet, *nodes[i], computed, parent);
+        if (use_containers && !starting) {
+            containers.push(*nodes[i], computed);
+        }
+        styles.push_back(std::move(computed));
+    }
+    return std::move(styles.back());
+}
+
 } // namespace tessera::ui::style

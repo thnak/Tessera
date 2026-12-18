@@ -40,6 +40,7 @@ a[href^='http'], [data-x~=y], [lang|=en], [title*=ab] { text-decoration: underli
 @layer components { .btn { color: navy; border: 1px solid #cccccc; border-radius: 4px; } }
 @keyframes pulse { from { opacity: 0; } 50% { opacity: 0.5; } to { opacity: 1; } }
 .anim { animation: pulse 1s ease-in-out infinite; }
+@starting-style { .anim { opacity: 0; } }
 .unknown { not-a-property: 1; color: red; }
 @page { margin: 1px; }
 )css";

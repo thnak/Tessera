@@ -46,12 +46,12 @@ bool in_scope(const ScopeRegion& region, const StyleNode& node) {
 std::vector<CompiledStyleSheet::MatchedRule>
 CompiledStyleSheet::matched_rules(const StyleNode& node, const ContainerSizeSource* containers,
                                   std::string_view pseudo_element) const {
-    return matched_rules_scoped(node, containers, pseudo_element, nullptr, false);
+    return matched_rules_scoped(node, containers, pseudo_element, nullptr, false, false);
 }
 
 std::vector<CompiledStyleSheet::MatchedRule> CompiledStyleSheet::matched_rules_scoped(
     const StyleNode& node, const ContainerSizeSource* containers, std::string_view pseudo_element,
-    const StyleNode* host, bool outer_only) const {
+    const StyleNode* host, bool outer_only, bool include_starting) const {
     std::vector<MatchedRule> matched;
     // The selector matches go into a reused buffer, so a whole-tree style pass does not allocate
     // one vector per node (security review finding P3).
@@ -63,6 +63,9 @@ std::vector<CompiledStyleSheet::MatchedRule> CompiledStyleSheet::matched_rules_s
             continue;
         }
         const CompiledRule& rule = rules_[match.value];
+        if (!include_starting && rule.starting_style) {
+            continue;
+        }
         // Outside a boundary, only theme-origin declarations (custom-property tokens) and
         // `::part()` selectors cross (ADR-141 section 3).
         if (outer_only && !rule.part_crossing && rule.origin != Origin::Theme) {

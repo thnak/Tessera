@@ -2687,6 +2687,12 @@ tessera_add_test_executable(transition_wiring_tests TEST transition_wiring
     SOURCES transition_wiring_tests.cpp
     LIBS tessera_frame tessera_runtime)
 
+# `@starting-style` entry transitions (issue #1313): prepare/cascade/blob/static and the pipeline
+# path from a node entering the rendered tree to the running transition.
+tessera_add_test_executable(starting_style_tests TEST starting_style
+    SOURCES starting_style_tests.cpp
+    LIBS tessera_frame tessera_runtime)
+
 # The scoped interaction sync and transition bridge walk only the restyled roots, and fall back to
 # the whole tree after a visible() flip or a shape change (issue #735).
 tessera_add_test_executable(scoped_style_sync_tests TEST scoped_style_sync

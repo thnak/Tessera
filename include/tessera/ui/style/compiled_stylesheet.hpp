@@ -41,6 +41,9 @@ struct CompiledRule {
     // Enclosing `@scope` regions, outermost first (issue #622). All of them must hold: the node
     // must be inside every one of them. Empty for an unscoped rule.
     std::vector<ScopeRegion> scopes;
+    // Rule came from a `@starting-style` block (issue #1313): it joins the starting style cascade
+    // only, never the after-change style.
+    bool starting_style = false;
     // Cascade origin of this rule. A single-source sheet has one origin for all its rules; a
     // combination carries the origin of the sheet each rule came from.
     Origin origin = Origin::Author;
@@ -173,6 +176,20 @@ public:
                                                  const ContainerSizeSource* containers,
                                                  const std::vector<Declaration>* inline_customs,
                                                  std::span<const AttachedSheet> attached) const;
+    // The element's starting style (CSS Transitions Level 2, issue #1313): the after-change style
+    // computed with matching `@starting-style` rules applied in addition. It inherits from `parent`
+    // (the parent's after-change style) and is never memoised: only a node entering the rendered
+    // tree asks for it.
+    [[nodiscard]] ComputedStyle
+    compute_starting(const StyleNode& node, const ComputedStyle* parent,
+                     const ContainerSizeSource* containers = nullptr,
+                     const std::vector<Declaration>* inline_customs = nullptr) const;
+    // `compute_starting` with attached sheets (ADR-141 section 2).
+    [[nodiscard]] ComputedStyle
+    compute_attached_starting(const StyleNode& node, const ComputedStyle* parent,
+                              const ContainerSizeSource* containers,
+                              const std::vector<Declaration>* inline_customs,
+                              std::span<const AttachedSheet> attached) const;
     // Every `@container` query of the sheet, in source order, for the container-query tracker.
     [[nodiscard]] const std::vector<ContainerQuery>& container_queries() const {
         return container_queries_;
@@ -193,6 +210,11 @@ public:
     // nothing for the feature.
     [[nodiscard]] bool has_counter_features() const {
         return has_counter_features_;
+    }
+    // True when any rule came from an `@starting-style` block (issue #1313). Only such a sheet can
+    // make a starting style differ from the after-change style.
+    [[nodiscard]] bool has_starting_style() const noexcept {
+        return has_starting_style_;
     }
     // True when no selector reads a sibling, `:has()` or a structural pseudo-class, so a restyle of
     // one subtree cannot change a node outside it.
@@ -288,8 +310,15 @@ private:
     // `::part()` rules cross (ADR-141 section 3).
     [[nodiscard]] std::vector<MatchedRule>
     matched_rules_scoped(const StyleNode& node, const ContainerSizeSource* containers,
-                         std::string_view pseudo_element, const StyleNode* host,
-                         bool outer_only) const;
+                         std::string_view pseudo_element, const StyleNode* host, bool outer_only,
+                         bool include_starting) const;
+    // Shared body of `compute_attached` and `compute_attached_starting`; `include_starting` adds
+    // the `@starting-style` rules (issue #1313).
+    [[nodiscard]] ComputedStyle
+    compute_attached_impl(const StyleNode& node, const ComputedStyle* parent,
+                          const ContainerSizeSource* containers,
+                          const std::vector<Declaration>* inline_customs,
+                          std::span<const AttachedSheet> attached, bool include_starting) const;
     // The component-host `display: contents` default (issue #1237, ADR-136): a user-agent-origin
     // declaration fed into `cascade` for a host node, below every author declaration.
     void add_host_display(const StyleNode& node, CascadeTable& cascade) const;
@@ -321,6 +350,7 @@ private:
     bool has_container_queries_ = false;
     bool has_container_units_ = false;
     bool has_counter_features_ = false;
+    bool has_starting_style_ = false;
     bool subtree_local_ = true;
     // Next free global layer slot and source order, so an appended sheet continues the cascade.
     std::uint32_t next_layer_ = 0;

@@ -40,6 +40,15 @@ public:
         return inner_->resolve(node);
     }
 
+    [[nodiscard]] std::optional<ui::style::ComputedStyle>
+    starting_style(const ui::Node& node) override {
+        return inner_ != nullptr ? inner_->starting_style(node) : std::nullopt;
+    }
+
+    [[nodiscard]] bool has_starting_style() const noexcept override {
+        return inner_ != nullptr && inner_->has_starting_style();
+    }
+
 private:
     ui::paint::SceneStyleProvider* inner_ = nullptr;
 };

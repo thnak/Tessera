@@ -275,7 +275,8 @@ The registry accepts these names so the cascade stores them and `@supports` answ
 `FramePipeline::sync_style` runs `StyleBridge` on every style stage, which is what makes these
 names real (issue #271): the transition diff starts `start_style_transitions` for the properties the
 computed style changed, and the animation half calls `sync_style_animations`. Both are evidenced by
-`transition_wiring` end to end. The animation half needs the compiled sheet's `@keyframes` table:
+`transition_wiring` end to end. A node entering the rendered tree starts its transitions from its
+`@starting-style` starting style when the sheet has one (issue #1313, `starting_style`). The animation half needs the compiled sheet's `@keyframes` table:
 `AppHost` installs it with `FramePipeline::set_style_keyframes` (`src/app/host.cpp`, at construction
 and after every cascade rebuild, because the pipeline borrows the vector), so both halves run in the
 app; a pipeline built without that call runs the transition half only, which is what the

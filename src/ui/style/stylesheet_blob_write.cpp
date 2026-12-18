@@ -145,6 +145,8 @@ void write_item(Writer& out, const PreparedItem& item) {
                 write_selector_list(out, region.end);
             }
         }
+        // `@starting-style` (issue #1313): format 5 adds the flag.
+        out.boolean(item.starting_style);
         break;
     case PreparedItemKind::Layer:
         out.count(item.layer_refs.size());
