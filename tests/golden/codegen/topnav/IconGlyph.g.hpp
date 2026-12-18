@@ -427,9 +427,9 @@ namespace topnav_demo {
               std::string previous_meta_1_aria_aria_hidden = std::move(meta_1_aria_aria_hidden_value_);
               meta_1_aria_aria_hidden_value_ = std::move(next_meta_1_aria_aria_hidden);
               if (meta_1_aria_aria_hidden_value_.empty()) {
-                meta_1_aria_aria_hidden_node_->remove_aria("aria-hidden");
+                meta_1_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
               } else {
-                meta_1_aria_aria_hidden_node_->set_aria("aria-hidden", meta_1_aria_aria_hidden_value_);
+                meta_1_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_1_aria_aria_hidden_value_);
               }
           }
         }

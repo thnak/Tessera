@@ -113,7 +113,7 @@ void test_generated_shape() {
           "dynamic className applies through set_class_name");
     check(contains(text, "meta_1_role_node_->set_role(meta_1_role_value_);"),
           "dynamic role applies through set_role");
-    check(contains(text, "meta_1_aria_aria_label_node_->set_aria(\"aria-label\","),
+    check(contains(text, "meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label,"),
           "dynamic aria applies through set_aria");
     check(contains(text, "->set_automation_id(1ull);"), "automation id");
     check(contains(text, "this->text_node_3_ = node_3.get();"),

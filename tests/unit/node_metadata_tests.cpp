@@ -8,6 +8,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/symbol.hpp"
 #include "tessera/ui/virtual/inline_px.hpp"
 
 #include <cstddef>
@@ -247,6 +248,43 @@ void test_aria_pairs() {
           "aria-href keeps the longer URL cap");
 }
 
+void test_typed_role_and_aria_setters() {
+    ui::Node node(1);
+    node.set_role(ui::AriaRole::Button);
+    check_eq(node.role(), "button", "the role constant stores the canonical spelling");
+    check(node.role_kind() == ui::AriaRole::Button, "the role constant parses directly");
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "a role constant marks Dirty::Style");
+    node.clear_dirty(ui::Dirty::All);
+    node.set_role(ui::AriaRole::Button);
+    check(node.dirty() == ui::Dirty::Clean, "the same role constant is a no-op");
+
+    const ui::style::Symbol navigation = ui::style::symbols().intern("navigation");
+    node.set_role(navigation);
+    check_eq(node.role(), "navigation", "a role symbol stores its authored text");
+    check(node.role_kind() == ui::AriaRole::Generic, "an unknown role symbol stays Generic");
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "a role symbol marks Dirty::Style");
+    node.clear_dirty(ui::Dirty::All);
+    node.set_role(navigation);
+    check(node.dirty() == ui::Dirty::Clean, "the same role symbol is a no-op");
+
+    check(node.set_aria(ui::AriaKey::Label, "close"), "a key setter stores the canonical pair");
+    check(node.aria_attributes().size() == 1, "one pair is stored");
+    check_eq(node.aria_attributes()[0].name, "aria-label", "the key stores its spelling");
+    check_eq(node.aria_attributes()[0].value, "close", "the value is stored");
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "a key setter marks Dirty::Style");
+    node.clear_dirty(ui::Dirty::All);
+    check(node.set_aria(ui::AriaKey::Label, "close"), "the same key value succeeds");
+    check(node.dirty() == ui::Dirty::Clean, "the same key value is a no-op");
+
+    check(node.set_aria(ui::AriaKey::Hidden, "true"), "a state key stores its pair");
+    check(node.aria_hidden(), "a state key derives its parsed bit");
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "a state key marks Dirty::Style");
+    check(node.remove_aria(ui::AriaKey::Hidden), "removing a key pair reports it");
+    check(!node.aria_hidden(), "removing a key pair clears its bit");
+    check(!node.remove_aria(ui::AriaKey::Hidden), "removing an absent key pair reports false");
+    check(!node.set_aria(ui::AriaKey::Unknown, "x"), "the unknown key is rejected");
+}
+
 // The regression this file exists to pin (review finding): toggling aria-expanded through the
 // setter must make an [aria-expanded="true"] rule apply on the next restyle, with no tree
 // rebuild and no other edit. Drives the host's real mechanism: the memo keeps the style, the
@@ -304,6 +342,7 @@ int main() {
     test_inline_px();
     test_automation_and_role();
     test_aria_pairs();
+    test_typed_role_and_aria_setters();
     test_aria_toggle_restyles();
     test_custom_element_id();
     if (failures != 0) {

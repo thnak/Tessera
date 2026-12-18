@@ -143,6 +143,7 @@ add_library(tessera_codegen STATIC
     src/interpolation.cpp
     src/interpolation_format.cpp
     src/emit_metadata.cpp
+    src/emit_aria_constants.cpp
     src/emit_focus_group.cpp
     src/value_ops.cpp
     src/value_expr_type.cpp

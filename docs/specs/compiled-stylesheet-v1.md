@@ -117,7 +117,8 @@ Shared structures:
   compounds, `u32 count` of combinators (`u8`, 0..3; the count must be compounds minus one).
 - *Compound*: tag, id, classes (`u32` + strings), attributes (name, `u8 op` 0..6, value,
   `u8 case_insensitive`), pseudos (name, argument, `u8 pseudo_element`, `u8 has_nested`, then a
-  nested selector list when set). Nesting depth is limited to 16. A `::part()` pseudo-element
+  nested selector list when set). An attribute name is written as text (the format is unchanged)
+  and interned into a symbol once by the loader (ADR-086 slice 86e). Nesting depth is limited to 16. A `::part()` pseudo-element
   ([`stylesheet-v1.md`](stylesheet-v1.md) section 6.3) needs no new field: it is a pseudo with name
   `part`, `pseudo_element = 1`, and the whitespace-separated part names in `argument`, so the blob
   layout did not change for it.

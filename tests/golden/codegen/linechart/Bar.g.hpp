@@ -194,7 +194,7 @@ namespace line_chart_demo {
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_class_name(tessera::ui::style::kClassList<"tbar">);
       node_1->set_automation_id(17743468326500106681ull);
-      node_1->set_role("img");
+      node_1->set_role(tessera::ui::AriaRole::Image);
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14136654112352349045ull + node_id_base_));
       node_2->set_element_kind("View");
@@ -265,9 +265,9 @@ namespace line_chart_demo {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }

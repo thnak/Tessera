@@ -37,8 +37,9 @@ namespace bottomsheet_switcher_demo::gen::static_names_BottomSheetSwitcher {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens1 = {tessera::ui::style::kSymbol<"tbsh-handle">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens2 = {tessera::ui::style::kSymbol<"tbsh-handle-bar">};
   inline constexpr std::array<tessera::ui::style::Symbol, 2> kTokens3 = {tessera::ui::style::kSymbol<"tbsh-root">, tessera::ui::style::kSymbol<"tbsw">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 7> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 8> kSymbols = {{
     {"bottomsheetswitcher", tessera::ui::style::kSymbol<"bottomsheetswitcher">},
+    {"region", tessera::ui::style::kSymbol<"region">},
     {"tbsh-content", tessera::ui::style::kSymbol<"tbsh-content">},
     {"tbsh-handle", tessera::ui::style::kSymbol<"tbsh-handle">},
     {"tbsh-handle-bar", tessera::ui::style::kSymbol<"tbsh-handle-bar">},
@@ -407,7 +408,7 @@ namespace bottomsheet_switcher_demo {
       meta_3_class_node_ = node_3.get();
       meta_3_aria_aria_label_node_ = node_3.get();
       node_3->set_automation_id(13455104667187663514ull);
-      node_3->set_role("region");
+      node_3->set_role(tessera::ui::style::kSymbol<"region">);
       this->children_parent_3_ = node_3.get();
       // node::4 events={onClick:handler::3}
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16163832217456121175ull + node_id_base_));
@@ -415,7 +416,7 @@ namespace bottomsheet_switcher_demo {
       meta_4_aria_aria_label_node_ = node_4.get();
       node_4->set_class_name(tessera::ui::style::kClassList<"tbsh-handle">);
       node_4->set_automation_id(16163832217456121175ull);
-      node_4->set_role("button");
+      node_4->set_role(tessera::ui::AriaRole::Button);
       node_4->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_4_onClick, this);
       node_4->set_focusable(true);
       node_4->set_tab_index(0);
@@ -432,8 +433,8 @@ namespace bottomsheet_switcher_demo {
       meta_6_aria_aria_label_node_ = node_6.get();
       node_6->set_class_name(tessera::ui::style::kClassList<"tbsh-content tbsw-panel">);
       node_6->set_automation_id(16495498973078421875ull);
-      node_6->set_role("region");
-      node_6->set_aria("aria-live", "polite");
+      node_6->set_role(tessera::ui::style::kSymbol<"region">);
+      node_6->set_aria(tessera::ui::AriaKey::Live, "polite");
       this->ref_panelRef_ = node_6.get();
       this->children_parent_6_ = node_6.get();
       // node::7 (indexed slot `panels`: one entry attaches here)
@@ -485,9 +486,9 @@ namespace bottomsheet_switcher_demo {
               std::string previous_meta_3_aria_aria_label = std::move(meta_3_aria_aria_label_value_);
               meta_3_aria_aria_label_value_ = std::move(next_meta_3_aria_aria_label);
               if (meta_3_aria_aria_label_value_.empty()) {
-                meta_3_aria_aria_label_node_->remove_aria("aria-label");
+                meta_3_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_3_aria_aria_label_node_->set_aria("aria-label", meta_3_aria_aria_label_value_);
+                meta_3_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_3_aria_aria_label_value_);
               }
           }
         }
@@ -505,9 +506,9 @@ namespace bottomsheet_switcher_demo {
               std::string previous_meta_4_aria_aria_label = std::move(meta_4_aria_aria_label_value_);
               meta_4_aria_aria_label_value_ = std::move(next_meta_4_aria_aria_label);
               if (meta_4_aria_aria_label_value_.empty()) {
-                meta_4_aria_aria_label_node_->remove_aria("aria-label");
+                meta_4_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_4_aria_aria_label_node_->set_aria("aria-label", meta_4_aria_aria_label_value_);
+                meta_4_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_4_aria_aria_label_value_);
               }
           }
         }
@@ -525,9 +526,9 @@ namespace bottomsheet_switcher_demo {
               std::string previous_meta_6_aria_aria_label = std::move(meta_6_aria_aria_label_value_);
               meta_6_aria_aria_label_value_ = std::move(next_meta_6_aria_aria_label);
               if (meta_6_aria_aria_label_value_.empty()) {
-                meta_6_aria_aria_label_node_->remove_aria("aria-label");
+                meta_6_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_6_aria_aria_label_node_->set_aria("aria-label", meta_6_aria_aria_label_value_);
+                meta_6_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_6_aria_aria_label_value_);
               }
           }
         }

@@ -73,6 +73,10 @@ public:
     void clear_item_key() noexcept;
     [[nodiscard]] std::optional<std::uint64_t> item_key() const noexcept;
     void set_role(std::string_view role);
+    // Build-time forms (ADR-086 slices 86d/86e): a parsed role enum or a symbol constant from
+    // generated code (`kSymbol<"button">`; the static name gives the authored text).
+    void set_role(style::Symbol role);
+    void set_role(AriaRole role);
     void clear_role();
     [[nodiscard]] std::string_view role() const;
     // The parsed ARIA role of `role()`, computed once at set time (ADR-086 slice 86d): passes
@@ -80,7 +84,10 @@ public:
     [[nodiscard]] AriaRole role_kind() const;
     // Stores or replaces one `aria-*` pair; false at the pair cap or for an empty name.
     bool set_aria(std::string_view name, std::string_view value);
+    // Generated-code forms (ADR-086 slice 86e): the known key is an enum constant.
+    bool set_aria(AriaKey key, std::string_view value);
     bool remove_aria(std::string_view name);
+    bool remove_aria(AriaKey key);
     void clear_aria();
     [[nodiscard]] std::span<const AriaAttribute> aria_attributes() const;
     // Parsed aria state, derived at set time (ADR-086 slice 86d): a pass reads a bit or enum.
@@ -132,6 +139,7 @@ protected:
     ~NodeMetadataApi() = default;
 
 private:
+    void write_role(std::string_view next, AriaRole kind);
     [[nodiscard]] Node& node() noexcept;
     [[nodiscard]] const Node& node() const noexcept;
 };

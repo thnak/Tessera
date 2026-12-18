@@ -55,7 +55,8 @@ int main() {
                 "descendant combinator") ||
         !expect(symbols().name(parsed.list.selectors[0].compounds[0].id) == "main", "id") ||
         !expect(parsed.list.selectors[0].compounds[1].attributes.size() == 1, "attribute") ||
-        !expect(parsed.list.selectors[0].compounds[1].attributes[0].name == "data-role",
+        !expect(symbols().name(parsed.list.selectors[0].compounds[1].attributes[0].name) ==
+                    "data-role",
                 "attribute name") ||
         !expect(parsed.list.selectors[0].compounds[1].attributes[0].op == AttributeOperator::Equals,
                 "attribute equals") ||

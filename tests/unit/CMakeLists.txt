@@ -4641,6 +4641,15 @@ target_include_directories(static_names_hash_pin_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/compiler/codegen/src)
 add_test(NAME static_names_hash_pin COMMAND static_names_hash_pin_tests)
 
+# ADR-086 slice 86e: the codegen ARIA key/role tables agree with the engine enums and emit
+# constants only for exact canonical spellings (aliases and custom names stay symbol/text).
+add_executable(aria_codegen_constants_tests
+    aria_codegen_constants_tests.cpp)
+target_link_libraries(aria_codegen_constants_tests PRIVATE tessera_scene tessera_codegen)
+target_include_directories(aria_codegen_constants_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/compiler/codegen/src)
+add_test(NAME aria_codegen_constants COMMAND aria_codegen_constants_tests)
+
 tessera_add_test_executable(static_names_allocation TEST static_names_allocation
     SOURCES static_names_allocation.cpp
     LIBS tessera_scene)

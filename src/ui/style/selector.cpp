@@ -318,7 +318,7 @@ private:
         if (at_end() || peek().type != TokenType::Ident) {
             return false;
         }
-        attribute.name = std::string(take().value);
+        attribute.name = symbols().intern(take().value);
         skip_trivia(nullptr);
 
         if (!at_end() && peek().type == TokenType::RightBracket) {

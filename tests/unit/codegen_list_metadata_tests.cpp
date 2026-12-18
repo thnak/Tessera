@@ -115,10 +115,10 @@ void test_every_metadata_kind() {
     const std::string& text = (*result)[0].text;
     check(text.find("->set_element_id(") != std::string::npos,
           "a per-item id re-applies through set_element_id");
-    check(text.find("->set_role(\"listitem\")") != std::string::npos ||
+    check(text.find("->set_role(tessera::ui::AriaRole::ListItem)") != std::string::npos ||
               text.find("->set_role(") != std::string::npos,
           "a per-item role re-applies through set_role");
-    check(text.find("->set_aria(\"aria-label\", ") != std::string::npos,
+    check(text.find("->set_aria(tessera::ui::AriaKey::Label, ") != std::string::npos,
           "a per-item aria value re-applies through set_aria");
     check(text.find("->set_focus_group(") != std::string::npos,
           "a per-item focusGroup re-applies through set_focus_group");
@@ -165,7 +165,7 @@ void test_virtual_item_metadata_is_per_item() {
     const std::string& text = (*result)[0].text;
     check(text.find("std::array<tessera::ui::Node*, 1> meta_nodes{};") != std::string::npos,
           "the virtual item record keeps the metadata node pointer");
-    check(text.find(".meta_nodes[0]->set_aria(\"aria-label\", ") != std::string::npos,
+    check(text.find(".meta_nodes[0]->set_aria(tessera::ui::AriaKey::Label, ") != std::string::npos,
           "the content pass re-applies the aria label to the realized row");
 }
 

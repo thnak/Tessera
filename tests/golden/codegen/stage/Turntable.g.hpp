@@ -149,7 +149,7 @@ namespace demo {
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2u + node_id_base_));
       node_2->set_element_kind("View");
       node_2->set_class_name(tessera::ui::style::kClassList<"scene">);
-      node_2->set_role("img");
+      node_2->set_role(tessera::ui::AriaRole::Image);
       // node::2 (a Stage: its 10 3D element(s) are built into a scene by apply_state())
       node_1->add_child(std::move(node_2));
       // node::13 events={onClick:handler::1}

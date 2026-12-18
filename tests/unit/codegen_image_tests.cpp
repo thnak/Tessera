@@ -88,15 +88,15 @@ void test_alt_mapping() {
         return;
     }
     const std::string source = concatenated(*result);
-    check(contains(source, "node_2->set_aria(\"aria-label\", \"Hero\");"),
+    check(contains(source, "node_2->set_aria(tessera::ui::AriaKey::Label, \"Hero\");"),
           "a non-empty alt becomes the accessible name");
-    check(contains(source, "node_3->set_role(\"presentation\");"),
+    check(contains(source, "node_3->set_role(tessera::ui::AriaRole::Presentation);"),
           "alt=\"\" marks the image decorative");
-    check(!contains(source, "node_3->set_aria(\"aria-label\", \"\")"),
+    check(!contains(source, "node_3->set_aria(tessera::ui::AriaKey::Label, \"\")"),
           "a decorative image gets no empty aria-label");
-    check(contains(source, "node_5->set_aria(\"aria-label\", \"Settings\");"),
+    check(contains(source, "node_5->set_aria(tessera::ui::AriaKey::Label, \"Settings\");"),
           "the explicit aria-label is emitted");
-    check(!contains(source, "node_5->set_aria(\"aria-label\", \"Icon\")"),
+    check(!contains(source, "node_5->set_aria(tessera::ui::AriaKey::Label, \"Icon\")"),
           "alt does not overwrite an explicit aria-label");
 }
 

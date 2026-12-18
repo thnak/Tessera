@@ -206,7 +206,7 @@ record-field references (`prop::row.x`, `event.value`), `%` (int vs float remain
 Scene APIs in use, in documented per-node emission order: `set_element_kind`, `set_element_id`, `set_class_name`,
 `set_automation_id`, `set_role`, `set_focus_group` (literal at build time; expression via `apply_state`), `set_aria` (`aria-*` in name order),
 event bindings, focusability (`Button`/`TextInput`/`TextArea`), scroll flags (`Scroll.axis`), D9 text (`set_paint_data`),
-then children and `add_child`. Element metadata is borrowed ([`scene-graph.md`](scene-graph.md) section 5): dynamic
+then children and `add_child`. A literal `role` emits `AriaRole::<canonical>` for an exact canonical spelling, `style::kSymbol<"...">` (collected in the component's `kSymbols` table) for any other bounded role text, and quoted text past the static name cap; a literal `aria-*` emits `AriaKey::<key>` for a known key and quoted custom text (ADR-086 slice 86e), with dynamic values on the string setters. Element metadata is borrowed ([`scene-graph.md`](scene-graph.md) section 5): dynamic
 `id`/`className`/`role`/`focusGroup`/`aria-*` go through `apply_state()`; `automationId`/`tag`/`part` stay literal (`TESSERA_CODEGEN_UNSUPPORTED`).
 Inline styles use the typed setter seam (ADR-085 slices 6-7): the CLI resolver turns a static literal into `PropertyId::<longhand>` + `ComputedValue` at generation time, a dynamic declaration into
 `set_inline_style(PropertyId, value)` (parsed once at the call), and unknown properties or invalid literals fail with the node's source location; table-backed literals emit the typed property setter with

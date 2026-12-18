@@ -24,9 +24,13 @@ struct StaticNames {
     std::vector<std::string> tags;
     // Component instance hosts' component names, sorted and unique.
     std::vector<std::string> components;
+    // Literal roles that are not canonical `AriaRole` spellings (`progressbar`, `navigation`),
+    // emitted as `kSymbol<"...">` constants, sorted and unique.
+    std::vector<std::string> roles;
 
     [[nodiscard]] bool empty() const {
-        return class_lists.empty() && ids.empty() && tags.empty() && components.empty();
+        return class_lists.empty() && ids.empty() && tags.empty() && components.empty() &&
+               roles.empty();
     }
 };
 

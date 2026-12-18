@@ -436,11 +436,11 @@ void emit_image_alt(CppWriter& writer, const ir::Node& node, std::string_view va
     if (text->empty()) {
         // `alt=""`: decorative. `role="presentation"` drops the node and its subtree from the
         // accessibility tree (a11y_tree.cpp), the documented meaning of an empty alt.
-        writer.line(std::string(variable) + "->set_role(\"presentation\");");
+        writer.line(std::string(variable) + "->set_role(tessera::ui::AriaRole::Presentation);");
         return;
     }
-    writer.line(std::string(variable) + "->set_aria(\"aria-label\", " + escape_string(*text) +
-                ");");
+    writer.line(std::string(variable) + "->set_aria(tessera::ui::AriaKey::Label, " +
+                escape_string(*text) + ");");
 }
 
 } // namespace tessera::compiler::codegen::internal

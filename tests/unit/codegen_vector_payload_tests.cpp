@@ -239,9 +239,9 @@ void test_emitted_payload_lines() {
         check(contains(source->text, snippet),
               std::string("the emitted payload contains: ") + std::string(snippet));
     }
-    check(contains(source->text, "node_2->set_aria(\"aria-label\", \"Logo\");"),
+    check(contains(source->text, "node_2->set_aria(tessera::ui::AriaKey::Label, \"Logo\");"),
           "the `label` prop becomes the accessible name");
-    check(!contains(source->text, "node_3->set_aria(\"aria-label\""),
+    check(!contains(source->text, "node_3->set_aria(tessera::ui::AriaKey::Label"),
           "a `Path` without a label emits no accessible name");
 
     // The registration: one extra module-level file with the embedded bundle.

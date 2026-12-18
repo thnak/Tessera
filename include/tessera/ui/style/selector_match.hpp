@@ -20,9 +20,21 @@
 
 namespace tessera::ui::style {
 
+// A captured attribute of a node: the name is a symbol (role, aria or a hand-built view's name),
+// the value stays text (ADR-086 slice 86e).
 struct AttributeView {
-    std::string_view name;
+    Symbol name = Symbol::None;
     std::string_view value;
+
+    AttributeView() = default;
+    AttributeView(Symbol attribute, std::string_view text) noexcept
+        : name(attribute),
+          value(text) {}
+    // Hand-built views (tests, tools, the interpreter) name the attribute as text; it is interned
+    // once here, at the boundary, so matching still compares symbols.
+    AttributeView(std::string_view attribute, std::string_view text)
+        : name(symbols().intern(attribute)),
+          value(text) {}
 };
 
 // The names a selector can match by (tag, alias tag, id, classes) are symbols (ADR-086), interned

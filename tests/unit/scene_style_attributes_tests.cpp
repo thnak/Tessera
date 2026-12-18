@@ -49,8 +49,9 @@ int main() {
         bool role = false;
         bool level = false;
         for (const style::AttributeView& attribute : view->attributes()) {
-            role |= attribute.name == "role" && attribute.value == "heading";
-            level |= attribute.name == "aria-level" && attribute.value == "2";
+            const std::string_view name = style::symbols().name(attribute.name);
+            role |= name == "role" && attribute.value == "heading";
+            level |= name == "aria-level" && attribute.value == "2";
         }
         ok &= expect(role, "role is an attribute");
         ok &= expect(level, "aria-level is an attribute");

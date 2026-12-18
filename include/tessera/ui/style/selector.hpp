@@ -31,8 +31,10 @@ enum class AttributeOperator : std::uint8_t {
     Substring,
 };
 
+// The attribute name is a symbol (ADR-086 slice 86e): the parser interns it once and matching
+// compares integers. The value stays text (a selector value can be any authored string).
 struct AttributeSelector {
-    std::string name;
+    Symbol name = Symbol::None;
     AttributeOperator op = AttributeOperator::Exists;
     std::string value;
     bool case_insensitive = false;

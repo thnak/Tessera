@@ -485,7 +485,7 @@ bool emit_vector_label(CppWriter& writer, const ir::Node& node, std::string_view
                                "as the accessible name");
     }
     if (!text->empty()) {
-        writer.line(std::string(variable) + "->set_aria(\"aria-label\", " +
+        writer.line(std::string(variable) + "->set_aria(tessera::ui::AriaKey::Label, " +
                     literal_text(ir::LiteralValue{std::string(*text)}) + ");");
     }
     return true;

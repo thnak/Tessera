@@ -206,7 +206,7 @@ namespace line_chart_demo {
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_class_name(tessera::ui::style::kClassList<"tlinechart">);
       node_1->set_automation_id(5632410784929999551ull);
-      node_1->set_role("group");
+      node_1->set_role(tessera::ui::AriaRole::Group);
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(8537666523175618483ull + node_id_base_));
       node_2->set_element_kind("View");
@@ -242,7 +242,7 @@ namespace line_chart_demo {
       meta_6_aria_aria_label_node_ = node_6.get();
       node_6->set_class_name(tessera::ui::style::kClassList<"tchart-surface">);
       node_6->set_automation_id(4106716009517536171ull);
-      node_6->set_role("img");
+      node_6->set_role(tessera::ui::AriaRole::Image);
       node_4->add_child(std::move(node_6));
       node_2->add_child(std::move(node_4));
       node_1->add_child(std::move(node_2));
@@ -294,9 +294,9 @@ namespace line_chart_demo {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }
@@ -331,9 +331,9 @@ namespace line_chart_demo {
               std::string previous_meta_6_aria_aria_label = std::move(meta_6_aria_aria_label_value_);
               meta_6_aria_aria_label_value_ = std::move(next_meta_6_aria_aria_label);
               if (meta_6_aria_aria_label_value_.empty()) {
-                meta_6_aria_aria_label_node_->remove_aria("aria-label");
+                meta_6_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_6_aria_aria_label_node_->set_aria("aria-label", meta_6_aria_aria_label_value_);
+                meta_6_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_6_aria_aria_label_value_);
               }
           }
         }

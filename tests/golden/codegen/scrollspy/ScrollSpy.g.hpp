@@ -304,7 +304,7 @@ namespace scrollspy_demo {
         if (live == nullptr && !owned) {
           owned = std::make_unique<tessera::ui::Node>(id);
           owned->set_element_kind("View");
-          owned->set_aria("aria-hidden", "true");
+          owned->set_aria(tessera::ui::AriaKey::Hidden, "true");
           (void)owned->set_inline_style(tessera::ui::style::PropertyId::FlexShrink, tessera::ui::style::ComputedValue::number(0.0f));
           (void)owned->set_inline_style(tessera::ui::style::PropertyId::PointerEvents, tessera::ui::style::inline_keyword_value("none"));
         }
@@ -358,7 +358,7 @@ namespace scrollspy_demo {
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_class_name(tessera::ui::style::kClassList<"tspy">);
       node_1->set_automation_id(8940486109664959469ull);
-      node_1->set_role("group");
+      node_1->set_role(tessera::ui::AriaRole::Group);
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9551152473537776044ull + node_id_base_));
       node_2->set_element_kind("View");
@@ -434,9 +434,9 @@ namespace scrollspy_demo {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }

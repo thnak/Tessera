@@ -47,11 +47,12 @@ namespace topnav_demo::gen::static_names_TopNav {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens3 = {tessera::ui::style::kSymbol<"ttn-product">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens4 = {tessera::ui::style::kSymbol<"ttn-product-icon">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens5 = {tessera::ui::style::kSymbol<"ttn-product-name">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 10> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 11> kSymbols = {{
     {"Icon", tessera::ui::style::kSymbol<"Icon">},
     {"Menu", tessera::ui::style::kSymbol<"Menu">},
     {"MenuItem", tessera::ui::style::kSymbol<"MenuItem">},
     {"TopNavItem", tessera::ui::style::kSymbol<"TopNavItem">},
+    {"navigation", tessera::ui::style::kSymbol<"navigation">},
     {"ttn", tessera::ui::style::kSymbol<"ttn">},
     {"ttn-items", tessera::ui::style::kSymbol<"ttn-items">},
     {"ttn-measure", tessera::ui::style::kSymbol<"ttn-measure">},
@@ -502,7 +503,7 @@ namespace topnav_demo {
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_class_name(tessera::ui::style::kClassList<"ttn">);
       node_1->set_automation_id(7159782491748717810ull);
-      node_1->set_role("navigation");
+      node_1->set_role(tessera::ui::style::kSymbol<"navigation">);
       this->children_parent_1_ = node_1.get();
       // node::2 events={onClick:handler::1}
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(10393586906983434141ull + node_id_base_));
@@ -510,7 +511,7 @@ namespace topnav_demo {
       meta_2_aria_aria_label_node_ = node_2.get();
       node_2->set_class_name(tessera::ui::style::kClassList<"ttn-product">);
       node_2->set_automation_id(10393586906983434141ull);
-      node_2->set_role("button");
+      node_2->set_role(tessera::ui::AriaRole::Button);
       node_2->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_2_onClick, this);
       node_2->set_focusable(true);
       node_2->set_tab_index(0);
@@ -672,9 +673,9 @@ namespace topnav_demo {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }
@@ -700,9 +701,9 @@ namespace topnav_demo {
               std::string previous_meta_2_aria_aria_label = std::move(meta_2_aria_aria_label_value_);
               meta_2_aria_aria_label_value_ = std::move(next_meta_2_aria_aria_label);
               if (meta_2_aria_aria_label_value_.empty()) {
-                meta_2_aria_aria_label_node_->remove_aria("aria-label");
+                meta_2_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_2_aria_aria_label_node_->set_aria("aria-label", meta_2_aria_aria_label_value_);
+                meta_2_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_2_aria_aria_label_value_);
               }
           }
         }

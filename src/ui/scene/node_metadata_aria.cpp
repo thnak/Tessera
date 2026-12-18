@@ -28,14 +28,8 @@ std::string_view bounded_aria_view(std::string_view text, std::size_t max_bytes)
 
 } // namespace
 
-bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
-    const std::string_view bounded_name = bounded_aria_view(name, kMaxAriaNameBytes);
-    if (bounded_name.empty()) {
-        return false;
-    }
-    const AriaKey key = aria_key_from_name(bounded_name);
-    const std::string_view bounded_value =
-        bounded_aria_view(value, key == AriaKey::Href ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
+bool NodeMetadata::set_aria_entry(AriaKey key, std::string_view bounded_name,
+                                  std::string_view bounded_value) {
     if (!aria_) {
         aria_ = std::make_unique<AriaTable>();
     }
@@ -55,6 +49,32 @@ bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
         note_aria_modal_change(true);
     }
     return true;
+}
+
+bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
+    const std::string_view bounded_name = bounded_aria_view(name, kMaxAriaNameBytes);
+    if (bounded_name.empty()) {
+        return false;
+    }
+    const AriaKey key = aria_key_from_name(bounded_name);
+    const std::string_view bounded_value =
+        bounded_aria_view(value, key == AriaKey::Href ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
+    return set_aria_entry(key, bounded_name, bounded_value);
+}
+
+bool NodeMetadata::set_aria(AriaKey key, std::string_view value) {
+    const std::string_view name = aria_key_name(key);
+    if (name.empty()) {
+        return false;
+    }
+    const std::string_view bounded_value =
+        bounded_aria_view(value, key == AriaKey::Href ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
+    return set_aria_entry(key, name, bounded_value);
+}
+
+bool NodeMetadata::remove_aria(AriaKey key) {
+    const std::string_view name = aria_key_name(key);
+    return !name.empty() && remove_aria(name);
 }
 
 bool NodeMetadata::remove_aria(std::string_view name) {

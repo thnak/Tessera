@@ -15,7 +15,7 @@ namespace tessera::ui::style::detail {
 
 using tessera::detail::lower;
 
-const AttributeView* find_attribute(const StyleNode& node, std::string_view name) {
+const AttributeView* find_attribute(const StyleNode& node, Symbol name) {
     for (const AttributeView& attribute : node.attributes()) {
         if (attribute.name == name) {
             return &attribute;

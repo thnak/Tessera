@@ -126,7 +126,7 @@ private:
                 row.attributes.begin = static_cast<std::uint32_t>(out_.attributes.size());
                 for (const AttributeSelector& attribute : compound.attributes) {
                     out_.attributes.push_back(StaticAttribute{
-                        keep(attribute.name), keep(attribute.value),
+                        symbol_of(attribute.name), keep(attribute.value),
                         static_cast<std::uint8_t>(attribute.op), attribute.case_insensitive});
                 }
                 row.attributes.count = static_cast<std::uint32_t>(compound.attributes.size());

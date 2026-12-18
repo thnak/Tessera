@@ -60,7 +60,7 @@ void write_compound(Writer& out, const CompoundSelector& compound) {
     }
     out.count(compound.attributes.size());
     for (const AttributeSelector& attribute : compound.attributes) {
-        out.str(attribute.name);
+        out.str(std::string(symbols().name(attribute.name)));
         out.u8(static_cast<std::uint8_t>(attribute.op));
         out.str(attribute.value);
         out.boolean(attribute.case_insensitive);

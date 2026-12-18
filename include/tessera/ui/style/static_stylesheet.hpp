@@ -54,7 +54,7 @@ struct StaticAggregate {
 };
 
 struct StaticAttribute {
-    std::string_view name;
+    Symbol name = Symbol::None;
     std::string_view value;
     std::uint8_t op = 0;
     bool case_insensitive = false;

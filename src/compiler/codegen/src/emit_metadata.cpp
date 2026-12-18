@@ -5,6 +5,7 @@
 // the value changes. Split from interpolation.cpp at the 500-line hard limit.
 
 #include "codegen_internal.hpp"
+#include "emit_aria_constants.hpp"
 #include "emit_focus_group.hpp"
 #include "inline_style_scope.hpp"
 #include "interpolation.hpp"
@@ -80,13 +81,11 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
         // Line-based: `close(suffix)` already emits `}`, so `"} else {"` unbalances braces.
         writer.line("if (" + value + ".empty()) {");
         ++writer.indent;
-        writer.line(node + "->remove_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
-                    ");");
+        writer.line(node + "->remove_aria(" + aria_key_argument(name) + ");");
         --writer.indent;
         writer.line("} else {");
         ++writer.indent;
-        writer.line(node + "->set_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
-                    ", " + value + ");");
+        writer.line(node + "->set_aria(" + aria_key_argument(name) + ", " + value + ");");
         --writer.indent;
         writer.line("}");
         break;

@@ -109,7 +109,7 @@ void test_spanned_text_codegen() {
     check(next_line != std::string::npos &&
               text.find("->add_child(std::move(", next_line) < text.find('\n', next_line),
           "a span id is read before its node is moved into the parent");
-    check(text.find("->set_role(\"link\");") != std::string::npos,
+    check(text.find("->set_role(tessera::ui::AriaRole::Link);") != std::string::npos,
           "the span role is emitted on its own child node");
     check(text.find("->set_inline_style_text(\"font-weight\", \"700\");") != std::string::npos,
           "the span style is emitted on its own child node");

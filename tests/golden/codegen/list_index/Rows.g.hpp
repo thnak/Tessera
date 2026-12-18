@@ -246,7 +246,7 @@ namespace list_index {
         if (live == nullptr && !owned) {
           owned = std::make_unique<tessera::ui::Node>(id);
           owned->set_element_kind("View");
-          owned->set_aria("aria-hidden", "true");
+          owned->set_aria(tessera::ui::AriaKey::Hidden, "true");
           (void)owned->set_inline_style(tessera::ui::style::PropertyId::FlexShrink, tessera::ui::style::ComputedValue::number(0.0f));
           (void)owned->set_inline_style(tessera::ui::style::PropertyId::PointerEvents, tessera::ui::style::inline_keyword_value("none"));
         }

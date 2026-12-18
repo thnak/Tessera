@@ -247,7 +247,7 @@ namespace topnav_demo {
       meta_2_aria_aria_label_node_ = node_2.get();
       node_2->set_class_name(tessera::ui::style::kClassList<"ticon-box">);
       node_2->set_automation_id(17779787267420486286ull);
-      node_2->set_role("img");
+      node_2->set_role(tessera::ui::AriaRole::Image);
       // node::3 ("comp::IconGlyph" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16821772329176166380ull + node_id_base_));
       node_3->set_element_kind("Component");
@@ -264,7 +264,7 @@ namespace topnav_demo {
       meta_4_aria_aria_hidden_node_ = node_4.get();
       node_4->set_class_name(tessera::ui::style::kClassList<"ticon-box">);
       node_4->set_automation_id(17618081030962731995ull);
-      node_4->set_role("presentation");
+      node_4->set_role(tessera::ui::AriaRole::Presentation);
       // node::5 ("comp::IconGlyph" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(13071420766692232688ull + node_id_base_));
       node_5->set_element_kind("Component");
@@ -358,9 +358,9 @@ namespace topnav_demo {
               std::string previous_meta_2_aria_aria_label = std::move(meta_2_aria_aria_label_value_);
               meta_2_aria_aria_label_value_ = std::move(next_meta_2_aria_aria_label);
               if (meta_2_aria_aria_label_value_.empty()) {
-                meta_2_aria_aria_label_node_->remove_aria("aria-label");
+                meta_2_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_2_aria_aria_label_node_->set_aria("aria-label", meta_2_aria_aria_label_value_);
+                meta_2_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_2_aria_aria_label_value_);
               }
           }
         }
@@ -378,9 +378,9 @@ namespace topnav_demo {
               std::string previous_meta_4_aria_aria_hidden = std::move(meta_4_aria_aria_hidden_value_);
               meta_4_aria_aria_hidden_value_ = std::move(next_meta_4_aria_aria_hidden);
               if (meta_4_aria_aria_hidden_value_.empty()) {
-                meta_4_aria_aria_hidden_node_->remove_aria("aria-hidden");
+                meta_4_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
               } else {
-                meta_4_aria_aria_hidden_node_->set_aria("aria-hidden", meta_4_aria_aria_hidden_value_);
+                meta_4_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_4_aria_aria_hidden_value_);
               }
           }
         }

@@ -76,7 +76,7 @@ namespace vicon {
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2ull + node_id_base_));
       node_2->set_element_kind("Path");
-      node_2->set_aria("aria-label", "Logo");
+      node_2->set_aria(tessera::ui::AriaKey::Label, "Logo");
       tessera::ui::PaintData paint_node_2;
       paint_node_2.kind = tessera::ui::PaintKind::Vector;
       paint_node_2.vector_mut().asset = "vector/VectorIcon/2.svg";

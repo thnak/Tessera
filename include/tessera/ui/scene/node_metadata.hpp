@@ -243,9 +243,13 @@ public:
     // Stores or replaces one `aria-*` pair. False when the pair cap is reached or the name is
     // empty; the name is truncated to kMaxAriaNameBytes and the value to kMaxAriaValueBytes.
     bool set_aria(std::string_view name, std::string_view value);
+    // Generated-code form (ADR-086 slice 86e): the known key arrives as an enum constant, so no
+    // name lookup or cap probe runs at run time. `Unknown` is rejected.
+    bool set_aria(AriaKey key, std::string_view value);
     // Drops one pair; true when it existed. Pairs borrow their text, so an owner of that text
     // removes them before the text dies.
     bool remove_aria(std::string_view name);
+    bool remove_aria(AriaKey key);
     void clear_aria();
     // The stored pairs in insertion order: the accessor the accessibility bridge consumes.
     [[nodiscard]] std::span<const AriaAttribute> aria_attributes() const {
@@ -344,6 +348,7 @@ public:
     Dirty clear_paint_data();
 
 private:
+    bool set_aria_entry(AriaKey key, std::string_view bounded_name, std::string_view bounded_value);
     // Rarely used payloads live behind lazily allocated pointers so a plain View pays one pointer
     // each instead of the full inline tables (docs/design/performance.md, memory budgets). A table
     // is allocated by the first set/bind and kept until the node dies; clearing only resets the

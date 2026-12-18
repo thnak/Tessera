@@ -15,7 +15,7 @@ void append_compound(std::string& out, const CompoundSelector& compound);
 // printed form is always a selector the parser accepts again.
 void append_attribute(std::string& out, const AttributeSelector& attribute) {
     out.push_back('[');
-    out += attribute.name;
+    out += symbols().name(attribute.name);
     const char* op = nullptr;
     switch (attribute.op) {
     case AttributeOperator::Exists:

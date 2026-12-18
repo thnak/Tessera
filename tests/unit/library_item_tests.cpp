@@ -184,9 +184,9 @@ int main() {
         check(contains(source, "set_role(meta_") && contains(source, "\"option\"") &&
                   contains(source, "\"menuitem\"") && contains(source, "\"listitem\""),
               "the generated row applies the `as` role at run time (FR6)");
-        check(contains(source, "remove_aria(\"aria-selected\")"),
+        check(contains(source, "remove_aria(tessera::ui::AriaKey::Selected)"),
               "the generated row drops aria-selected outside the option form (FR6)");
-        check(contains(source, "set_aria(\"aria-selected\""),
+        check(contains(source, "set_aria(tessera::ui::AriaKey::Selected"),
               "the generated row sets aria-selected in the option form (FR6)");
         check(contains(source, "prevent_default = true"),
               "the row form claims Enter/Space before selecting (FR1)");

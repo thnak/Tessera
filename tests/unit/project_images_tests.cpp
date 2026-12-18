@@ -202,7 +202,7 @@ int main(int argc, char** argv) {
               "the Image node emits an image payload");
         check(base.find("image_mut().asset = \"assets/scenes/checker.png\"") != std::string::npos,
               "the payload names the project image");
-        check(base.find("set_aria(\"aria-label\", \"Checker\")") != std::string::npos,
+        check(base.find("set_aria(tessera::ui::AriaKey::Label, \"Checker\")") != std::string::npos,
               "alt becomes the accessible name");
         check_namespace_tail(header);
         if (argc >= 5) {

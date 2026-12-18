@@ -112,7 +112,7 @@ void emit_window_helper(CppWriter& writer) {
     writer.open("if (live == nullptr && !owned)");
     writer.line("owned = std::make_unique<tessera::ui::Node>(id);");
     writer.line("owned->set_element_kind(\"View\");");
-    writer.line("owned->set_aria(\"aria-hidden\", \"true\");");
+    writer.line("owned->set_aria(tessera::ui::AriaKey::Hidden, \"true\");");
     writer.line("(void)owned->set_inline_style(tessera::ui::style::PropertyId::FlexShrink, "
                 "tessera::ui::style::ComputedValue::number(0.0f));");
     writer.line("(void)owned->set_inline_style(tessera::ui::style::PropertyId::PointerEvents, "

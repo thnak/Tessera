@@ -500,7 +500,7 @@ matches):**
 
 ## 12. Integration
 
-- **StyleNode**: `tag`, `id`, `classes`, attributes, `part` names and the nearest component host, parent/siblings, pseudo-state bits, inline style, theme scope.
+- **StyleNode**: `tag`, `id`, `classes`, attributes, `part` names and the nearest component host, parent/siblings, pseudo-state bits, inline style, theme scope. Selector attribute names and captured attribute names are symbols; attribute values stay text (ADR-086 slice 86e).
 - **Layout**: `ui/layout` reads layout longhands and maps them to Yoga nodes ([ADR-005](../../decisions/ADR-005-yoga-layout-adapter.md)). See
   [`layout.md`](../design/layout.md).
 - **Paint**: the batched 2D renderer reads paint longhands and produces quads/SDF/text. See

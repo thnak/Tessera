@@ -6,6 +6,7 @@
 // refs, focus, scroll, paint) live in emit_node_behavior.cpp; the order both files run in is the
 // call list in emit_node.cpp.
 
+#include "emit_aria_constants.hpp"
 #include "emit_canvas.hpp"
 #include "emit_image.hpp"
 #include "emit_node_groups.hpp"
@@ -342,8 +343,8 @@ bool emit_element_metadata(NodeEmitContext& context) {
     if (const ir::Expr* role_prop = context.prop("role")) {
         const std::optional<std::string_view> text = literal_string(role_prop);
         if (text) {
-            context.writer.line(context.variable + "->set_role(" +
-                                literal_text(ir::LiteralValue{std::string(*text)}) + ");");
+            context.writer.line(context.variable + "->set_role(" + aria_role_argument(*text) +
+                                ");");
         } else if (!context.is_dynamic_metadata(MetadataField::Role, "role") &&
                    !context.has_item_metadata()) {
             return fail(context.error, "role: a dynamic role has no printable type");
@@ -383,8 +384,7 @@ bool emit_aria_attributes(NodeEmitContext& context) {
         }
         const std::optional<std::string_view> text = literal_string(value.get());
         if (text) {
-            context.writer.line(context.variable + "->set_aria(" +
-                                literal_text(ir::LiteralValue{std::string(name)}) + ", " +
+            context.writer.line(context.variable + "->set_aria(" + aria_key_argument(name) + ", " +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
         } else if (!context.is_dynamic_metadata(MetadataField::Aria, name) &&
                    !context.has_item_metadata()) {
@@ -417,11 +417,11 @@ bool emit_aria_attributes(NodeEmitContext& context) {
         const std::optional<std::string_view> text =
             alt != nullptr ? literal_string(alt) : std::nullopt;
         if (text && context.prop("aria-label") == nullptr) {
-            context.writer.line(context.variable + "->set_aria(\"aria-label\", " +
+            context.writer.line(context.variable + "->set_aria(tessera::ui::AriaKey::Label, " +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
         }
         if (context.prop("role") == nullptr) {
-            context.writer.line(context.variable + "->set_role(\"img\");");
+            context.writer.line(context.variable + "->set_role(tessera::ui::AriaRole::Image);");
         }
     }
     return true;

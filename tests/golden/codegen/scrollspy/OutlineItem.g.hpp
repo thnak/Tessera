@@ -240,7 +240,7 @@ namespace scrollspy_demo {
       meta_1_aria_aria_current_node_ = node_1.get();
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_automation_id(9471404978656147394ull);
-      node_1->set_role("link");
+      node_1->set_role(tessera::ui::AriaRole::Link);
       node_1->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_1_onClick, this);
       node_1->set_focusable(true);
       node_1->set_tab_index(0);
@@ -336,9 +336,9 @@ namespace scrollspy_demo {
               std::string previous_meta_1_aria_aria_current = std::move(meta_1_aria_aria_current_value_);
               meta_1_aria_aria_current_value_ = std::move(next_meta_1_aria_aria_current);
               if (meta_1_aria_aria_current_value_.empty()) {
-                meta_1_aria_aria_current_node_->remove_aria("aria-current");
+                meta_1_aria_aria_current_node_->remove_aria(tessera::ui::AriaKey::Current);
               } else {
-                meta_1_aria_aria_current_node_->set_aria("aria-current", meta_1_aria_aria_current_value_);
+                meta_1_aria_aria_current_node_->set_aria(tessera::ui::AriaKey::Current, meta_1_aria_aria_current_value_);
               }
           }
         }
@@ -356,9 +356,9 @@ namespace scrollspy_demo {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }
@@ -376,9 +376,9 @@ namespace scrollspy_demo {
               std::string previous_meta_2_aria_aria_hidden = std::move(meta_2_aria_aria_hidden_value_);
               meta_2_aria_aria_hidden_value_ = std::move(next_meta_2_aria_aria_hidden);
               if (meta_2_aria_aria_hidden_value_.empty()) {
-                meta_2_aria_aria_hidden_node_->remove_aria("aria-hidden");
+                meta_2_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
               } else {
-                meta_2_aria_aria_hidden_node_->set_aria("aria-hidden", meta_2_aria_aria_hidden_value_);
+                meta_2_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_2_aria_aria_hidden_value_);
               }
           }
         }

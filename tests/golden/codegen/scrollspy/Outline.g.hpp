@@ -28,7 +28,8 @@
 namespace scrollspy_demo::gen::static_names_Outline {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"tol">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens1 = {tessera::ui::style::kSymbol<"tol-track">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 3> kSymbols = {{
+    {"navigation", tessera::ui::style::kSymbol<"navigation">},
     {"tol", tessera::ui::style::kSymbol<"tol">},
     {"tol-track", tessera::ui::style::kSymbol<"tol-track">},
   }};
@@ -170,7 +171,7 @@ namespace scrollspy_demo {
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_class_name(tessera::ui::style::kClassList<"tol">);
       node_1->set_automation_id(8487606229944143020ull);
-      node_1->set_role("navigation");
+      node_1->set_role(tessera::ui::style::kSymbol<"navigation">);
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16825928976238966497ull + node_id_base_));
       node_2->set_element_kind("View");
@@ -204,9 +205,9 @@ namespace scrollspy_demo {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }

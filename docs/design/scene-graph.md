@@ -129,11 +129,14 @@ four-byte `AriaState` stored in the `NodeMetadata` slot's spare bytes. `set_role
 role into `AriaRole` next to the borrowed role text in `NodeDecor`; the text stays exact for
 `role()` and attribute selectors. The accessibility build, click synthesis, focus groups and list
 markers read those bits and enums instead of scanning pairs or comparing strings; `aria-label` and
-the other free-text pairs stay views and are never parsed in a pass.
+the other free-text pairs stay views and are never parsed in a pass. Slice 86e adds the generated
+form setters: `set_aria(AriaKey, value)` skips the name lookup, and `set_role(AriaRole)` stores the
+canonical spelling directly while `set_role(style::Symbol)` stores a static symbol's authored text.
+The string overloads remain the boundary for dynamic metadata, hand-written scenes and Studio.
 Values are truncated to the documented byte caps (metadata is treated as ASCII identifiers/ARIA
-values; no UTF-8 boundary logic). `id` and `className` are the selector inputs and mark
-`Dirty::Style`; element kind, role, `aria-*` and `automationId` are metadata only and mark no dirty
-domain. Text is not a metadata field: generated text attaches the existing D9 `PaintData` through
+values; no UTF-8 boundary logic). `id`, `className`, role and `aria-*` are selector inputs and mark
+`Dirty::Style` when their text changes; element kind and `automationId` are metadata only and mark
+no dirty domain. Text is not a metadata field: generated text attaches the existing D9 `PaintData` through
 `set_paint_data`, and layout never reads that payload.
 
 `style::SceneStyleTree` exposes that metadata to the selector matcher: `tag` comes from
@@ -145,7 +148,10 @@ tag from `element_tag_symbol()` (all copied as handles, never re-interned per re
 class and id selector without an extra element layer, and reaches a component's inner elements
 through `::part()` ([`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 6.3); `role` and the
 `aria-*` pairs are exposed as selector attributes (`[role="list"]`, `[aria-level="2"]`) from
-`aria_attributes()`. Rebuild the tree when children are added or removed.
+`aria_attributes()`. An attribute view stores the name as a `style::Symbol` and the value as text
+(ADR-086 slice 86e): capture caches the `role` symbol and one symbol per known `AriaKey` and interns
+only custom `aria-*` names, so matching compares integers; attribute selector parsing interns its
+name once and blob load interns names on read. Rebuild the tree when children are added or removed.
 
 `set_part`/`clear_part` and `set_component_name`/`clear_component_name` add the component-library
 metadata ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-language.md) item 3).

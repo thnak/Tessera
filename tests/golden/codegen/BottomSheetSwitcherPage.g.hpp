@@ -195,8 +195,8 @@ namespace bottomsheet_switcher_demo {
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5609682444431696231ull + node_id_base_));
       node_2->set_element_kind("View");
       node_2->set_automation_id(5609682444431696231ull);
-      node_2->set_role("button");
-      node_2->set_aria("aria-label", "Open sheet");
+      node_2->set_role(tessera::ui::AriaRole::Button);
+      node_2->set_aria(tessera::ui::AriaKey::Label, "Open sheet");
       node_2->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_2_onClick, this);
       node_2->set_focusable(true);
       node_2->set_tab_index(0);
@@ -213,8 +213,8 @@ namespace bottomsheet_switcher_demo {
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1132205299120866580ull + node_id_base_));
       node_4->set_element_kind("View");
       node_4->set_automation_id(1132205299120866580ull);
-      node_4->set_role("button");
-      node_4->set_aria("aria-label", "Next panel");
+      node_4->set_role(tessera::ui::AriaRole::Button);
+      node_4->set_aria(tessera::ui::AriaKey::Label, "Next panel");
       node_4->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_4_onClick, this);
       node_4->set_focusable(true);
       node_4->set_tab_index(0);
@@ -242,8 +242,8 @@ namespace bottomsheet_switcher_demo {
       auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7905069333827054070ull + node_id_base_));
       node_8->set_element_kind("View");
       node_8->set_automation_id(7905069333827054070ull);
-      node_8->set_role("button");
-      node_8->set_aria("aria-label", "Pick one");
+      node_8->set_role(tessera::ui::AriaRole::Button);
+      node_8->set_aria(tessera::ui::AriaKey::Label, "Pick one");
       node_8->set_focusable(true);
       node_8->set_tab_index(0);
       // node::9
@@ -264,8 +264,8 @@ namespace bottomsheet_switcher_demo {
       auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3140781494707478330ull + node_id_base_));
       node_11->set_element_kind("View");
       node_11->set_automation_id(3140781494707478330ull);
-      node_11->set_role("button");
-      node_11->set_aria("aria-label", "Confirm one");
+      node_11->set_role(tessera::ui::AriaRole::Button);
+      node_11->set_aria(tessera::ui::AriaKey::Label, "Confirm one");
       node_11->set_focusable(true);
       node_11->set_tab_index(0);
       // node::12

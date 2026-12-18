@@ -27,7 +27,8 @@
 #include <type_traits>
 namespace behavior_forward::gen::static_names_Spinner {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"tspn-dot">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"progressbar", tessera::ui::style::kSymbol<"progressbar">},
     {"tspn-dot", tessera::ui::style::kSymbol<"tspn-dot">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -150,7 +151,7 @@ namespace behavior_forward {
       meta_1_class_node_ = node_1.get();
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_automation_id(273621985997066307ull);
-      node_1->set_role("progressbar");
+      node_1->set_role(tessera::ui::style::kSymbol<"progressbar">);
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3801619602901241827ull + node_id_base_));
       node_2->set_element_kind("View");
@@ -198,9 +199,9 @@ namespace behavior_forward {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }

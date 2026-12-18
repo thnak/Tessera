@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "emit_aria_constants.hpp"
 #include "emit_multi_root.hpp"
 #include "emit_node_support.hpp"
 #include "emit_static_names.hpp"
@@ -57,7 +58,8 @@ std::vector<std::string> tokens_of(std::string_view text) {
 
 void collect(const ir::IrModule& module, const ir::Node& node, bool in_template,
              std::set<std::string>& classes, std::set<std::string>& ids,
-             std::set<std::string>& tags, std::set<std::string>& components) {
+             std::set<std::string>& tags, std::set<std::string>& components,
+             std::set<std::string>& roles) {
     in_template = in_template || node.loop.has_value();
     if (node.kind == ir::NodeKind::Component && !instance_root_shape(&module, node).multi) {
         // A multi-root instance has no host node and never calls `set_component_name` (ADR-133),
@@ -107,15 +109,21 @@ void collect(const ir::IrModule& module, const ir::Node& node, bool in_template,
                 classes.emplace(*text);
             }
         }
+        if (const auto it = node.props.find("role"); it != node.props.end()) {
+            const auto text = literal_string(it->second.get());
+            if (text && aria_role_uses_static_symbol(*text)) {
+                roles.emplace(*text);
+            }
+        }
     }
     for (const ir::Node& child : node.children) {
-        collect(module, child, in_template, classes, ids, tags, components);
+        collect(module, child, in_template, classes, ids, tags, components, roles);
     }
     if (node.fallback) {
-        collect(module, *node.fallback, in_template, classes, ids, tags, components);
+        collect(module, *node.fallback, in_template, classes, ids, tags, components, roles);
     }
     if (node.item_template) {
-        collect(module, *node.item_template, true, classes, ids, tags, components);
+        collect(module, *node.item_template, true, classes, ids, tags, components, roles);
     }
 }
 
@@ -274,11 +282,13 @@ StaticNames collect_static_names(const ir::IrModule& module, const ir::Component
     std::set<std::string> ids;
     std::set<std::string> tags;
     std::set<std::string> components;
-    collect(module, component.root, false, classes, ids, tags, components);
+    std::set<std::string> roles;
+    collect(module, component.root, false, classes, ids, tags, components, roles);
     return StaticNames{std::vector<std::string>(classes.begin(), classes.end()),
                        std::vector<std::string>(ids.begin(), ids.end()),
                        std::vector<std::string>(tags.begin(), tags.end()),
-                       std::vector<std::string>(components.begin(), components.end())};
+                       std::vector<std::string>(components.begin(), components.end()),
+                       std::vector<std::string>(roles.begin(), roles.end())};
 }
 
 std::string static_name_collision(const ir::IrModule& module) {
@@ -327,6 +337,12 @@ std::string static_name_collision(const ir::IrModule& module) {
                 return error;
             }
         }
+        for (const std::string& name : names.roles) {
+            if (auto error = claim(symbol_owner, static_symbol_hash(name), name, "role");
+                !error.empty()) {
+                return error;
+            }
+        }
     }
     return {};
 }
@@ -344,6 +360,7 @@ void emit_static_names_block(CppWriter& writer, const ir::IrModule& module,
     std::set<std::string> symbol_names(names.ids.begin(), names.ids.end());
     symbol_names.insert(names.tags.begin(), names.tags.end());
     symbol_names.insert(names.components.begin(), names.components.end());
+    symbol_names.insert(names.roles.begin(), names.roles.end());
     for (const std::string& text : names.class_lists) {
         for (std::string& token : tokens_of(text)) {
             symbol_names.insert(std::move(token));

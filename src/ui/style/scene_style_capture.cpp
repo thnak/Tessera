@@ -26,6 +26,40 @@ namespace {
 constexpr std::size_t kElementKindSymbols = kBuiltinElementKinds + ElementKind::kMaxDynamic + 1;
 std::array<std::atomic<Symbol>, kElementKindSymbols> g_element_kind_symbols{};
 
+// The selector attribute names are a closed vocabulary (role, the known aria-* keys, plus any
+// custom aria-* name), so their symbols are cached once: capture copies four bytes per attribute
+// instead of hashing the name for every node on every build or restyle (ADR-086 slice 86e).
+constexpr std::size_t kAriaKeySymbols = static_cast<std::size_t>(AriaKey::kCount);
+std::array<std::atomic<Symbol>, kAriaKeySymbols> g_aria_key_symbols{};
+std::atomic<Symbol> g_role_attribute_symbol{};
+
+Symbol cached_symbol(std::atomic<Symbol>& slot, std::string_view name) noexcept {
+    if (const Symbol cached = slot.load(std::memory_order_acquire); cached != Symbol::None) {
+        return cached;
+    }
+    const Symbol symbol = symbols().intern(name);
+    if (symbol != Symbol::None) {
+        slot.store(symbol, std::memory_order_release);
+    }
+    return symbol;
+}
+
+Symbol role_attribute_symbol() noexcept {
+    static constexpr std::string_view kName = "role";
+    return cached_symbol(g_role_attribute_symbol, kName);
+}
+
+Symbol aria_attribute_symbol(std::string_view name) noexcept {
+    const AriaKey key = aria_key_from_name(name);
+    if (key != AriaKey::Unknown) {
+        const auto index = static_cast<std::size_t>(key);
+        if (index < g_aria_key_symbols.size()) {
+            return cached_symbol(g_aria_key_symbols[index], aria_key_name(key));
+        }
+    }
+    return symbols().intern(name);
+}
+
 Symbol element_kind_symbol(ElementKind kind) noexcept {
     const auto id = static_cast<std::size_t>(kind.id());
     if (id >= kElementKindSymbols) {
@@ -79,10 +113,10 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
         view.attributes().reserve(count);
     }
     if (has_role) {
-        view.attributes().push_back(AttributeView{"role", node.role()});
+        view.attributes().push_back(AttributeView{role_attribute_symbol(), node.role()});
     }
     for (const Node::AriaAttribute& aria : aria_attributes) {
-        view.attributes().push_back(AttributeView{aria.name, aria.value});
+        view.attributes().push_back(AttributeView{aria_attribute_symbol(aria.name), aria.value});
     }
 
     // The node's class attribute is an interned list whose tokens were split into symbols when the

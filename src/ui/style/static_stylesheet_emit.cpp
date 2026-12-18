@@ -118,7 +118,7 @@ std::string write_static_stylesheet_source(const FlatStyleSheet& flat,
         });
     arr("tus::Symbol", "classes", flat.classes, [](Symbol v) { return symbol(v); });
     arr("tus::StaticAttribute", "attributes", flat.attributes, [](const StaticAttribute& v) {
-        return "{" + literal(v.name) + ", " + literal(v.value) + ", " + unsigned_text(v.op) + ", " +
+        return "{" + symbol(v.name) + ", " + literal(v.value) + ", " + unsigned_text(v.op) + ", " +
                boolean(v.case_insensitive) + "}";
     });
     arr("tus::StaticPseudo", "pseudos", flat.pseudos, [](const StaticPseudo& v) {

@@ -414,7 +414,7 @@ namespace topnav_demo {
       meta_1_aria_aria_haspopup_node_ = node_1.get();
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_automation_id(661103134472306302ull);
-      node_1->set_role("menuitem");
+      node_1->set_role(tessera::ui::AriaRole::MenuItem);
       node_1->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_1_onClick, this);
       node_1->bind_event(tessera::ui::EventType::KeyDown, &Thunks<Self>::event_adapter_1_onKeyDown, this);
       this->ref_itemRef_ = node_1.get();
@@ -450,7 +450,7 @@ namespace topnav_demo {
       meta_6_aria_aria_label_node_ = node_6.get();
       node_6->set_class_name(tessera::ui::style::kClassList<"tmenu-popup tmenu-submenu">);
       node_6->set_automation_id(11840705963591140076ull);
-      node_6->set_role("menu");
+      node_6->set_role(tessera::ui::AriaRole::Menu);
       node_6->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_6_onClick, this);
       node_6->bind_event(tessera::ui::EventType::KeyDown, &Thunks<Self>::event_adapter_6_onKeyDown, this);
       node_6->set_typeahead(true);
@@ -543,9 +543,9 @@ namespace topnav_demo {
               std::string previous_meta_1_aria_aria_disabled = std::move(meta_1_aria_aria_disabled_value_);
               meta_1_aria_aria_disabled_value_ = std::move(next_meta_1_aria_aria_disabled);
               if (meta_1_aria_aria_disabled_value_.empty()) {
-                meta_1_aria_aria_disabled_node_->remove_aria("aria-disabled");
+                meta_1_aria_aria_disabled_node_->remove_aria(tessera::ui::AriaKey::Disabled);
               } else {
-                meta_1_aria_aria_disabled_node_->set_aria("aria-disabled", meta_1_aria_aria_disabled_value_);
+                meta_1_aria_aria_disabled_node_->set_aria(tessera::ui::AriaKey::Disabled, meta_1_aria_aria_disabled_value_);
               }
           }
         }
@@ -571,9 +571,9 @@ namespace topnav_demo {
               std::string previous_meta_1_aria_aria_expanded = std::move(meta_1_aria_aria_expanded_value_);
               meta_1_aria_aria_expanded_value_ = std::move(next_meta_1_aria_aria_expanded);
               if (meta_1_aria_aria_expanded_value_.empty()) {
-                meta_1_aria_aria_expanded_node_->remove_aria("aria-expanded");
+                meta_1_aria_aria_expanded_node_->remove_aria(tessera::ui::AriaKey::Expanded);
               } else {
-                meta_1_aria_aria_expanded_node_->set_aria("aria-expanded", meta_1_aria_aria_expanded_value_);
+                meta_1_aria_aria_expanded_node_->set_aria(tessera::ui::AriaKey::Expanded, meta_1_aria_aria_expanded_value_);
               }
           }
         }
@@ -599,9 +599,9 @@ namespace topnav_demo {
               std::string previous_meta_1_aria_aria_haspopup = std::move(meta_1_aria_aria_haspopup_value_);
               meta_1_aria_aria_haspopup_value_ = std::move(next_meta_1_aria_aria_haspopup);
               if (meta_1_aria_aria_haspopup_value_.empty()) {
-                meta_1_aria_aria_haspopup_node_->remove_aria("aria-haspopup");
+                meta_1_aria_aria_haspopup_node_->remove_aria(tessera::ui::AriaKey::HasPopup);
               } else {
-                meta_1_aria_aria_haspopup_node_->set_aria("aria-haspopup", meta_1_aria_aria_haspopup_value_);
+                meta_1_aria_aria_haspopup_node_->set_aria(tessera::ui::AriaKey::HasPopup, meta_1_aria_aria_haspopup_value_);
               }
           }
         }
@@ -619,9 +619,9 @@ namespace topnav_demo {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
               if (meta_1_aria_aria_label_value_.empty()) {
-                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+                meta_1_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+                meta_1_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_1_aria_aria_label_value_);
               }
           }
         }
@@ -639,9 +639,9 @@ namespace topnav_demo {
               std::string previous_meta_4_aria_aria_hidden = std::move(meta_4_aria_aria_hidden_value_);
               meta_4_aria_aria_hidden_value_ = std::move(next_meta_4_aria_aria_hidden);
               if (meta_4_aria_aria_hidden_value_.empty()) {
-                meta_4_aria_aria_hidden_node_->remove_aria("aria-hidden");
+                meta_4_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
               } else {
-                meta_4_aria_aria_hidden_node_->set_aria("aria-hidden", meta_4_aria_aria_hidden_value_);
+                meta_4_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_4_aria_aria_hidden_value_);
               }
           }
         }
@@ -659,9 +659,9 @@ namespace topnav_demo {
               std::string previous_meta_6_aria_aria_label = std::move(meta_6_aria_aria_label_value_);
               meta_6_aria_aria_label_value_ = std::move(next_meta_6_aria_aria_label);
               if (meta_6_aria_aria_label_value_.empty()) {
-                meta_6_aria_aria_label_node_->remove_aria("aria-label");
+                meta_6_aria_aria_label_node_->remove_aria(tessera::ui::AriaKey::Label);
               } else {
-                meta_6_aria_aria_label_node_->set_aria("aria-label", meta_6_aria_aria_label_value_);
+                meta_6_aria_aria_label_node_->set_aria(tessera::ui::AriaKey::Label, meta_6_aria_aria_label_value_);
               }
           }
         }

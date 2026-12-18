@@ -290,13 +290,10 @@ void NodeMetadataApi::set_automation_id(std::uint64_t automation_id) {
     });
 }
 
-void NodeMetadataApi::set_role(std::string_view role) {
-    const std::string_view next = bounded_view(role, kMaxMetadataBytes);
-    const AriaRole kind = aria_role_from_name(next);
+// Stores the authored role text and its parsed enum together, marking the selector domain when
+// either changed (the selector views read `role`, scene_style_capture fill_view).
+void NodeMetadataApi::write_role(std::string_view next, AriaRole kind) {
     Node& self = node();
-    // The selector views read `role` (scene_style_capture fill_view), so a change must restyle
-    // like a class or tag change does; writing the slot alone left [role=...] rules unapplied
-    // until an unrelated change dirtied the node. The parsed role is derived here, once.
     if (self.write_slot<NodeDecor>([&](NodeDecor& decor) {
             const bool changed = decor.role != next || decor.role_kind != kind;
             decor.role = next;
@@ -307,8 +304,22 @@ void NodeMetadataApi::set_role(std::string_view role) {
     }
 }
 
+void NodeMetadataApi::set_role(std::string_view role) {
+    const std::string_view next = bounded_view(role, kMaxMetadataBytes);
+    write_role(next, aria_role_from_name(next));
+}
+
+void NodeMetadataApi::set_role(style::Symbol role) {
+    const std::string_view next = style::symbols().name(role);
+    write_role(next, aria_role_from_name(next));
+}
+
+void NodeMetadataApi::set_role(AriaRole role) {
+    write_role(aria_role_name(role), role);
+}
+
 void NodeMetadataApi::clear_role() {
-    set_role({});
+    set_role(std::string_view{});
 }
 
 bool NodeMetadataApi::set_inline_style_text(std::string_view name, std::string_view value) {
@@ -358,6 +369,35 @@ bool NodeMetadataApi::set_aria(std::string_view name, std::string_view value) {
         self.mark_dirty(Dirty::Style);
     }
     return true;
+}
+
+bool NodeMetadataApi::set_aria(AriaKey key, std::string_view value) {
+    const std::string_view name = aria_key_name(key);
+    if (name.empty()) {
+        return false;
+    }
+    Node& self = node();
+    NodeMetadata& meta = self.slot<NodeMetadata>();
+    std::optional<std::string_view> before;
+    for (const AriaAttribute& pair : meta.aria_attributes()) {
+        if (pair.name == name) {
+            before = pair.value;
+            break;
+        }
+    }
+    if (!meta.set_aria(key, value)) {
+        return false;
+    }
+    const std::string_view bounded_value =
+        bounded_view(value, key == AriaKey::Href ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
+    if (!before.has_value() || *before != bounded_value) {
+        self.mark_dirty(Dirty::Style);
+    }
+    return true;
+}
+
+bool NodeMetadataApi::remove_aria(AriaKey key) {
+    return remove_aria(aria_key_name(key));
 }
 
 bool NodeMetadataApi::remove_aria(std::string_view name) {

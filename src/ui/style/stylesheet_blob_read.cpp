@@ -98,7 +98,7 @@ CompoundSelector read_compound(Reader& in, int depth) {
     const std::size_t attributes = in.count();
     for (std::size_t i = 0; i < attributes && !in.failed(); ++i) {
         AttributeSelector attribute;
-        attribute.name = in.str();
+        attribute.name = symbols().intern(in.str());
         attribute.op = static_cast<AttributeOperator>(in.enumeration(kMaxAttributeOperator));
         attribute.value = in.str();
         attribute.case_insensitive = in.boolean();

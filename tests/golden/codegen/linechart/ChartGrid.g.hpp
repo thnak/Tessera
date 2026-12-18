@@ -145,7 +145,7 @@ namespace line_chart_demo {
       meta_1_aria_aria_hidden_node_ = node_1.get();
       node_1->set_class_name(tessera::ui::style::kClassList<"tchart-grid">);
       node_1->set_automation_id(11298122315445898805ull);
-      node_1->set_role("presentation");
+      node_1->set_role(tessera::ui::AriaRole::Presentation);
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12796866313098572340ull + node_id_base_));
       node_2->set_element_kind("View");
@@ -196,9 +196,9 @@ namespace line_chart_demo {
               std::string previous_meta_1_aria_aria_hidden = std::move(meta_1_aria_aria_hidden_value_);
               meta_1_aria_aria_hidden_value_ = std::move(next_meta_1_aria_aria_hidden);
               if (meta_1_aria_aria_hidden_value_.empty()) {
-                meta_1_aria_aria_hidden_node_->remove_aria("aria-hidden");
+                meta_1_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
               } else {
-                meta_1_aria_aria_hidden_node_->set_aria("aria-hidden", meta_1_aria_aria_hidden_value_);
+                meta_1_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_1_aria_aria_hidden_value_);
               }
           }
         }

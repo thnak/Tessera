@@ -78,7 +78,7 @@ private:
                 compound.classes.assign(classes.begin(), classes.end());
                 for (const StaticAttribute& attribute : slice(view_.attributes, row.attributes)) {
                     compound.attributes.push_back(AttributeSelector{
-                        std::string(attribute.name), static_cast<AttributeOperator>(attribute.op),
+                        attribute.name, static_cast<AttributeOperator>(attribute.op),
                         std::string(attribute.value), attribute.case_insensitive});
                 }
                 for (const StaticPseudo& pseudo : slice(view_.pseudos, row.pseudos)) {

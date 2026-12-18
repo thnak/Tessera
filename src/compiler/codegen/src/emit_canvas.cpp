@@ -47,7 +47,7 @@ bool emit_canvas_label(CppWriter& writer, const ir::Node& node, std::string_view
     const ir::Expr* label = prop_of(node, "label");
     if (label == nullptr) {
         if (!explicit_named && prop_of(node, "role") == nullptr) {
-            writer.line(std::string(variable) + "->set_role(\"presentation\");");
+            writer.line(std::string(variable) + "->set_role(tessera::ui::AriaRole::Presentation);");
         }
         return true;
     }
@@ -62,11 +62,11 @@ bool emit_canvas_label(CppWriter& writer, const ir::Node& node, std::string_view
     }
     if (text->empty()) {
         if (prop_of(node, "role") == nullptr) {
-            writer.line(std::string(variable) + "->set_role(\"presentation\");");
+            writer.line(std::string(variable) + "->set_role(tessera::ui::AriaRole::Presentation);");
         }
         return true;
     }
-    writer.line(std::string(variable) + "->set_aria(\"aria-label\", " +
+    writer.line(std::string(variable) + "->set_aria(tessera::ui::AriaKey::Label, " +
                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
     return true;
 }
