@@ -19,15 +19,15 @@ if (DEFINED ENV{TESSERA_PORT_SOURCE_DIR} AND NOT "$ENV{TESSERA_PORT_SOURCE_DIR}"
             "TESSERA_PORT_SOURCE_DIR does not contain a Tessera checkout: ${SOURCE_PATH}")
     endif ()
 else ()
-    # Pinned commit for reproducible builds: a main-branch commit that carries the CMake package
-    # support (issue #1846) and the Node forward-declaration fix, so the source builds cleanly on
-    # every triplet. Bump REF on a later release/source change. Local overlay runs use
+    # Pinned commit for reproducible builds: the main-branch commit that carries the CMake package
+    # support (issue #1846) and the compiler/build fixes needed to configure and compile the SDK
+    # cleanly on every triplet. Bump REF on a later release/source change. Local overlay runs use
     # TESSERA_PORT_SOURCE_DIR above so they build the working tree without network access.
     # vcpkg_from_git fetches the exact commit and verifies it resolves to REF.
     vcpkg_from_git(
         OUT_SOURCE_PATH SOURCE_PATH
         URL https://github.com/thnak/Tessera.git
-        REF d0c6c041ac818a07667602f5c442647a7f7dd2ad
+        REF 86b4ed21166b2470a6b0a480af1e34bb7f44ee59
     )
 endif ()
 
