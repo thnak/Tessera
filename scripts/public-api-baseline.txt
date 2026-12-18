@@ -3911,8 +3911,8 @@ class include/tessera/ui/behavior/menu_aim.hpp tessera::ui::behavior::MenuAim
 function include/tessera/ui/behavior/menu_aim.hpp tessera::ui::behavior::create_menu_aim
 
 header include/tessera/ui/behavior/menu_aim_arbiter.hpp
+class include/tessera/ui/behavior/menu_aim_arbiter.hpp tessera::ui::Node
 class include/tessera/ui/behavior/menu_aim_arbiter.hpp tessera::ui::behavior::MenuAimArbiter
-struct include/tessera/ui/behavior/menu_aim_arbiter.hpp tessera::ui::Node
 
 header include/tessera/ui/behavior/menu_aim_geometry.hpp
 struct include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::AimPoint
