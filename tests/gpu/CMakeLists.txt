@@ -2020,3 +2020,14 @@ if (TARGET tessera_harness_capture)
             SKIP_REGULAR_EXPRESSION "skipped")
     endif()
 endif()
+
+# Frame graph above the RHI (ADR-146, issue #1854): declaration validation, culling, dependency
+# ordering, cycle detection, queue resolution and the plan cache. Null backend, deterministic.
+tessera_add_test_executable(frame_graph_compile_tests TEST frame_graph_compile
+    SOURCES frame_graph/frame_graph_compile_tests.cpp
+    LIBS tessera_frame_graph tessera_rhi_null)
+
+# Frame graph execution: ordered pass recording on the null backend and the culled-pass skip.
+tessera_add_test_executable(frame_graph_record_tests TEST frame_graph_record
+    SOURCES frame_graph/frame_graph_record_tests.cpp
+    LIBS tessera_frame_graph tessera_rhi_null)

@@ -290,6 +290,7 @@ include(cmake/TesseraWayland.cmake)
 # notices explicitly). Linking targets still build them as dependencies.
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 add_subdirectory(src/rendering/rhi)
+add_subdirectory(src/rendering/frame_graph)
 add_subdirectory(src/rendering/memory)
 add_subdirectory(src/rendering/gpu)
 add_subdirectory(src/rendering/damage)

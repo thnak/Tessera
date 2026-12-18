@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: MIT
+//
+// A compiled frame-graph plan (ADR-146, issue #1854): ordered live passes, resolved queues, the
+// culled pass list and the compile key. Compile is pure and writes into reserved storage; the plan
+// is cached by its key.
+
+#pragma once
+
+#include "tessera/rendering/frame_graph/frame_graph.hpp"
+#include "tessera/rendering/frame_graph/frame_graph_types.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <span>
+#include <vector>
+
+namespace tessera::rendering::frame_graph {
+
+struct CompiledPass {
+    PassId source{};
+    PassKind kind = PassKind::Graphics;
+    Queue queue =
+        Queue::Graphics; // resolved: a Compute/Transfer request without capability is Graphics
+    bool side_effect = false;
+    std::string_view name;
+    FrameGraphPassRecord record = nullptr;
+    void* user = nullptr;
+    std::uint32_t read_offset = 0;
+    std::uint32_t read_count = 0;
+    std::uint32_t write_offset = 0;
+    std::uint32_t write_count = 0;
+};
+
+class CompiledFrameGraph {
+public:
+    explicit CompiledFrameGraph(FrameGraphLimits limits = {});
+
+    CompiledFrameGraph(const CompiledFrameGraph&) = delete;
+    CompiledFrameGraph& operator=(const CompiledFrameGraph&) = delete;
+
+    // Compiles `graph` into this plan. On error the plan is marked invalid and the previous
+    // contents must not be used. No allocation happens after construction.
+    [[nodiscard]] std::expected<void, FrameGraphError> compile(const FrameGraph& graph,
+                                                               const CompileDesc& desc);
+
+    [[nodiscard]] bool valid() const noexcept {
+        return valid_;
+    }
+    [[nodiscard]] const CompileKey& key() const noexcept {
+        return key_;
+    }
+    [[nodiscard]] std::span<const CompiledPass> passes() const noexcept {
+        return passes_;
+    }
+    [[nodiscard]] std::span<const ResourceAccess> reads(const CompiledPass& pass) const noexcept {
+        return {reads_.data() + pass.read_offset, pass.read_count};
+    }
+    [[nodiscard]] std::span<const ResourceAccess> writes(const CompiledPass& pass) const noexcept {
+        return {writes_.data() + pass.write_offset, pass.write_count};
+    }
+    [[nodiscard]] std::span<const PassId> culled() const noexcept {
+        return culled_;
+    }
+    [[nodiscard]] std::uint32_t resource_count() const noexcept {
+        return resource_count_;
+    }
+    // Diagnostics from the last successful compile.
+    [[nodiscard]] std::uint32_t edge_count() const noexcept {
+        return edge_count_;
+    }
+
+private:
+    [[nodiscard]] std::expected<void, FrameGraphError> add_edge(int from, int to);
+
+    bool valid_ = false;
+    CompileKey key_{};
+    std::uint32_t resource_count_ = 0;
+    std::uint32_t edge_count_ = 0;
+
+    std::vector<CompiledPass> passes_;
+    std::vector<ResourceAccess> reads_;
+    std::vector<ResourceAccess> writes_;
+    std::vector<PassId> culled_;
+
+    // Workspace reserved at construction; sizes are reset on every compile.
+    std::vector<std::uint8_t> live_;
+    std::vector<int> last_writer_;
+    std::vector<int> read_head_;
+    std::vector<int> read_next_;
+    std::vector<int> pass_reads_offset_;
+    std::vector<int> producer_;
+    std::vector<int> adj_head_;
+    std::vector<std::uint32_t> indegree_;
+    std::vector<int> edge_to_;
+    std::vector<int> edge_next_;
+    std::vector<int> order_;
+    std::vector<int> stack_;
+};
+
+} // namespace tessera::rendering::frame_graph

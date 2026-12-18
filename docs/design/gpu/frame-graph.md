@@ -3,7 +3,10 @@
 Status: design note for [ADR-146](../../../decisions/ADR-146-frame-graph-and-os-compositor.md)
 (accepted 2026-12-16, issue [#1854](https://github.com/thnak/Tessera/issues/1854)). The decision and
 the ordered landings are in the ADR; this note records the rationale, the shapes and the limits.
-Nothing here is implemented yet. Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
+Landing 1 (section 3-4 model and compiler, plan cache, null-backend recording) is implemented in
+`include/tessera/rendering/frame_graph/`, `src/rendering/frame_graph/` and the `frame_graph_compile`
+and `frame_graph_record` tests; transitions, transient resources and the window-path switch remain.
+Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
 [`offscreen-layers.md`](offscreen-layers.md), [`../window-resize.md`](../window-resize.md),
 [`../dirty-rendering.md`](../dirty-rendering.md), ADR-003, ADR-083 (superseded), ADR-142.
 

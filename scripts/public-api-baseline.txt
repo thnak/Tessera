@@ -2211,6 +2211,45 @@ header include/tessera/rendering/damage.hpp
 class include/tessera/rendering/damage.hpp tessera::rendering::DamageAccumulator
 struct include/tessera/rendering/damage.hpp tessera::rendering::DamageConfig
 
+header include/tessera/rendering/frame_graph/compiled_frame_graph.hpp
+class include/tessera/rendering/frame_graph/compiled_frame_graph.hpp tessera::rendering::frame_graph::CompiledFrameGraph
+struct include/tessera/rendering/frame_graph/compiled_frame_graph.hpp tessera::rendering::frame_graph::CompiledPass
+
+header include/tessera/rendering/frame_graph/frame_graph.hpp
+class include/tessera/rendering/frame_graph/frame_graph.hpp tessera::rendering::frame_graph::FrameGraph
+
+header include/tessera/rendering/frame_graph/frame_graph_executor.hpp
+struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphPassContext
+function include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::record_frame_graph
+
+header include/tessera/rendering/frame_graph/frame_graph_plan_cache.hpp
+class include/tessera/rendering/frame_graph/frame_graph_plan_cache.hpp tessera::rendering::frame_graph::FrameGraphPlanCache
+
+header include/tessera/rendering/frame_graph/frame_graph_types.hpp
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::CompileDesc
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::CompileKey
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::FrameGraphError
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::FrameGraphLimits
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::FrameGraphPassContext
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassDesc
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassId
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassView
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceAccess
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceDesc
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceId
+enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::FrameGraphErrorCode
+enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassKind
+enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::Queue
+enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceKind
+enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceLifetime
+enum include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceState
+alias include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::FrameGraphPassRecord
+alias include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::rhi
+function include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::valid_sample_count
+constant include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::kCapabilityAsyncCompute
+constant include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::kCapabilityMemoryAliasing
+constant include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::kInvalidFrameGraphIndex
+
 header include/tessera/rendering/golden/difference_class.hpp
 struct include/tessera/rendering/golden/difference_class.hpp tessera::rendering::golden::DifferenceClassOptions
 struct include/tessera/rendering/golden/difference_class.hpp tessera::rendering::golden::DifferenceCounts

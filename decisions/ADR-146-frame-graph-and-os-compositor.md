@@ -6,7 +6,7 @@
 - Issues: #1854, #1840, #1850, #1835, #1836, #1302, #1848
 - Amends: ADR-003, ADR-018, ADR-020
 - Supersedes: ADR-083
-- Evidence: Accepted (owner, 2026-12-16, [#1854](https://github.com/thnak/Tessera/issues/1854)); the design is in [`../docs/design/gpu/frame-graph.md`](../docs/design/gpu/frame-graph.md). Landings 1 to 7 add the code, tests and measurements.
+- Evidence: Accepted (owner, 2026-12-16, [#1854](https://github.com/thnak/Tessera/issues/1854)); the design is in [`../docs/design/gpu/frame-graph.md`](../docs/design/gpu/frame-graph.md). Landing 1 is on main: [`frame_graph_types.hpp`](../include/tessera/rendering/frame_graph/frame_graph_types.hpp), [`frame_graph.hpp`](../include/tessera/rendering/frame_graph/frame_graph.hpp), [`compiled_frame_graph.hpp`](../include/tessera/rendering/frame_graph/compiled_frame_graph.hpp), [`frame_graph_plan_cache.hpp`](../include/tessera/rendering/frame_graph/frame_graph_plan_cache.hpp), [`frame_graph_executor.hpp`](../include/tessera/rendering/frame_graph/frame_graph_executor.hpp), [`src/rendering/frame_graph/`](../src/rendering/frame_graph/frame_graph.cpp) and tests `frame_graph_compile`, `frame_graph_record`; landings 2 to 6 add transitions/resources, the window switch, feature nodes, OS compositor layers and measurements.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI stays thin; amended by
   section 9), [ADR-083](ADR-083-persistent-frame-target.md) (persistent frame target; superseded by
   section 3 and folded into a graph resource), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md)
@@ -32,8 +32,9 @@
   **OS layer** = an OS-compositor surface separate from the window's UI target (DirectComposition
   visual, Wayland subsurface, Core Animation layer later). **Parity gate** = section 7.
 - History: Accepted (owner, 2026-12-16, issue [#1854](https://github.com/thnak/Tessera/issues/1854));
-  the three decisions in section 2 are the owner's, recorded on the issue. Nothing here is implemented
-  yet; section 8 orders the landings. ADR-083's decision is folded in and superseded.
+  the three decisions in section 2 are the owner's, recorded on the issue. Landing 1 (the frame-graph
+  model, compiler and plan cache, with null-backend recording tests) has landed; section 8 orders the
+  remaining landings. ADR-083's decision is folded in and superseded.
 
 ## Context
 
