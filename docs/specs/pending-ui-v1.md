@@ -30,7 +30,7 @@ State of the code at the time of writing, which this spec must not hide:
 - The IR already has the `Suspense` kind, the optional `transition` flag on a `set` action and the
   validator rules for both.
 - Implemented (#656, slices 1 to 3): `<Suspense fallback={...}>` lowers to the `Suspense` node (sections
-  4, 9), `lazy(() => import(...))` is identity (section 7), `useTransition()` lowers to a
+  4, 9), `lazy(() => import(...))` is lazy initialization, never code loading (section 7), `useTransition()` lowers to a
   transition-marked `set` action plus the read-only `isPending` (section 5), `useResource` lowers to
   the `resources` list with typed `.data` and `.status` (section 3), `useDeferredValue` lowers to a
   `deferred_value` behavior (section 6), the boundary holds its old subtree while a transition is
@@ -306,35 +306,13 @@ const [isPending, startTransition] = useTransition();
 
 ## 7. `lazy` is lazy init, never code loading (ADR-121)
 
-- `const Heavy = lazy(() => import("./Heavy"))` resolves the import at compile time (ADR-067 item 6).
-  A native app is one binary and fetches no code, so `lazy` never splits or loads code: it is a
-  commitment to **lazy initialization** — building the instance on its first show (`mount="lazy"`,
-  ADR-087 slice 6) when it is used as a route element or a conditional branch. An instance that
-  cannot be built late is the named codegen error `TESSERA_LAZY_INELIGIBLE` with the reason (see
-  [`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.4), never a silent eager
-  build. A `lazy` use outside a route element or conditional branch (a static instance, a `Suspense`
-  child) carries the mark but defers nothing today; it renders at once and is not an error.
-- The call form is exactly that: one parameterless arrow with one `import("<specifier>")`, bound by a
-  module-level `const` whose name is the component's own (uppercase) name. The front end treats it as
-  `import { Heavy } from "./Heavy"` (the same project-file resolution, cycle rules and diagnostics as a
-  named import), so the component named `Heavy` of `./Heavy` is used directly. Anything else (a
-  `.then`, an `async` arrow, a computed specifier, a lowercase or differently named binding) is the
-  existing `TESSERA_REACT_UNSUPPORTED_API`.
-- A `lazy` component is valid inside `Suspense` and never suspends by itself. The documentation MUST
-  state that no splitting occurs: `lazy` is **lazy initialization, never code loading** (ADR-121). A web bundle
-  split (ADR-046) may later back it without a source change.
-- As the `element` of a `Route` or the instance of a conditional branch, a `lazy` component is built on its first
-  show (`mount="lazy"`, ADR-087 slice 6) as a commitment: an instance that cannot be built late (slot children,
-  a list, a behavior, a form role, size observation, a context or environment read, slot content, or a bare
-  element branch) is the codegen error `TESSERA_LAZY_INELIGIBLE`, which names the
-  instance, the component (when it has one) and the reason, not a silent eager build. `mount="eager"` on the instance is the author's
-  explicit opt-out. The lowering marks every instance of a `lazy` binding (`ir::Node::lazy`, IR JSON `"lazy": true`,
-  written only when set); a plain `import` carries no commitment.
-  A layout route with an `Outlet` slot stays eager and only its leaf routes are lazy (ADR-121 decision 5). Limit of the
-  first implementation: a leaf route written directly in the layout's slot content is a slot-host branch, which is not
-  built late yet, so a `lazy` leaf there reports `TESSERA_LAZY_INELIGIBLE` ("inside slot content") until the slot-host
-  build lands.
-- It produces no IR of its own: lowering emits the `Component` node of the resolved import.
+- `const Heavy = lazy(() => import("./Heavy"))` resolves the import at compile time (ADR-067 item 6). A native app is one binary and fetches no code, so `lazy` never splits or loads code: it is a commitment to **lazy initialization** — building the instance on its first show (`mount="lazy"`, ADR-087 slice 6) when it is used as a route element or a conditional branch. An instance that cannot be built late is the named codegen error `TESSERA_LAZY_INELIGIBLE` with the reason (see [`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.4), never a silent eager build. A `lazy` use outside a route element or conditional branch (a static instance, a `Suspense` child) carries the mark but defers nothing today; it is built with its owner and is not an error.
+- **Idle pre-init (ADR-121 decision 3).** A `lazy` route the app expects to open next may carry `mount="idle"` on its element (`<Route path="/next" element={<Next mount="idle" />} />`): the branch is still built on its first show, and the owner's `UpdateTicket::idle` hook (ADR-087 slice 6) also builds it while the scene is quiet, one branch per idle turn, so the first navigation is instant. `mount="eager"` on the element without `lazy` is the explicit opt-out from late building.
+- The call form is exactly that: one parameterless arrow with one `import("<specifier>")`, bound by a module-level `const` whose name is the component's own (uppercase) name. The front end treats it as `import { Heavy } from "./Heavy"` (the same project-file resolution, cycle rules and diagnostics as a named import), so the component named `Heavy` of `./Heavy` is used directly. Anything else (a `.then`, an `async` arrow, a computed specifier, a lowercase or differently named binding) is the existing `TESSERA_REACT_UNSUPPORTED_API`.
+- A `lazy` component is valid inside `Suspense` and never suspends by itself. The documentation MUST state that no code is split or loaded: `lazy` is **lazy initialization, never code loading** (ADR-121).
+- As the `element` of a `Route` or the instance of a conditional branch, a `lazy` component is built on its first show (`mount="lazy"`, ADR-087 slice 6) as a commitment: an instance that cannot be built late (slot children, a list, a behavior, a form role, size observation, a context or environment read, slot content, or a bare element branch) is the codegen error `TESSERA_LAZY_INELIGIBLE`, which names the instance, the component (when it has one) and the reason, not a silent eager build. `mount="eager"` on the instance is the author's explicit opt-out. The lowering marks every instance of a `lazy` binding (`ir::Node::lazy`, IR JSON `"lazy": true`, written only when set); a plain `import` carries no commitment. A layout route with an `Outlet` slot stays eager and only its leaf routes are lazy (ADR-121 decision 5). Limit of the first implementation: a leaf route written directly in the layout's slot content is a slot-host branch, which is not built late yet, so a `lazy` leaf there reports `TESSERA_LAZY_INELIGIBLE` ("inside slot content") until the slot-host build lands.
+- **Per-route data is still open (ADR-121 decision 4).** The static names, strings and stylesheet tables of ADR-120 are installed at start-up today (each generated component header installs its name tables and the app calls `AppHost::register_static_stylesheets`); there is no route-to-table mapping or route-scoped registration, and ADR-120 slice 2 (StyleId/variants) is not built. A lazy route defers its subtree, state, effects and first-build work, not its module's static tables.
+- It produces no IR of its own: lowering emits the `Component` node of the resolved import; each instance carries `ir::Node::lazy` (`"lazy": true` in IR JSON, written only when set).
 
 ## 8. Accessibility and layout
 
@@ -483,6 +461,7 @@ Every normative rule has a test at one of three layers, plus the usual front-end
 | Boundary hold and deferred rule | a held boundary keeps its content, releasing re-applies the rule; `DeferredScalar` | `pending_model`, `pending_behavior` |
 | TSX to generated C++ and the evaluator | one TSX component (resource, `Suspense`, `useTransition`, `useDeferredValue`) agrees with the evaluator after every step, including the held old subtree | `codegen_pending_tsx` |
 | Front end (#656 slice 1) | `<Suspense>`, `lazy` and `useTransition` lower to the IR above; the rejected forms are rejected; the module validates; a component without them is unchanged | `lowering_pending`, `tests/golden/ir/pending-ui.json`, `hook_manifest`, `schema` |
+| Lazy init (ADR-121, #1563) | `lazy` is never code loading; a lazy route element or conditional branch builds on first show, `mount="idle"` pre-builds, and an ineligible instance is `TESSERA_LAZY_INELIGIBLE` with the reason | `lowering_pending`, `shim_router_lazy`, `codegen_lazy`, `codegen_instances` |
 | Preview (#657) | the fallback on open, the data restoring the content, a marked click showing `isPending` with the content held, a stale completion dropped, a failed refresh keeping data, and the page-facing report | `scene_pending` (`tests/unit/scene_pending_tests.cpp`) |
 | Determinism with a fake resource | the fake resource (`include/tessera/ui/pending/fake_resource.hpp`) has the store's status and epoch rules, no clock, no randomness | all of the above |
 
@@ -504,7 +483,7 @@ An implementation conforms when all of these hold (new tests are named in the im
 - [ ] A transition mark on a non-setter action is `TESSERA_IR_TRANSITION`.
 - [ ] Nested boundaries: the nearest covers the read.
 - [ ] `useDeferredValue` equals its argument when nothing pends, and the last settled value otherwise.
-- [ ] `lazy` renders the component at once, inside and outside `Suspense`.
+- [x] `lazy` is lazy initialization, never code loading: an eligible route element or conditional branch builds on first show, `mount="idle"` pre-builds, and an ineligible `lazy` instance is `TESSERA_LAZY_INELIGIBLE` (ADR-121; `shim_router_lazy`, `codegen_lazy`).
 - [ ] The evaluator and generated code agree on the differential script (all compilers of the CI matrix).
 - [ ] Updates allocate nothing after warm-up; the data-store read is allocation-free (section 3.3).
 - [ ] A component without `Suspense`, resources or transition marks is byte-identical in IR and in

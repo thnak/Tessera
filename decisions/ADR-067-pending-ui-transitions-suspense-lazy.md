@@ -8,6 +8,7 @@
 - Date: 2026-11-20
 - Related: [`async-data-v1.md`](../docs/specs/async-data-v1.md) (the `Resource<T>` model, implemented
   in `src/runtime/data_store*.cpp`), [ADR-021](ADR-021-async-runtime.md) (async runtime),
+  [ADR-121](ADR-121-lazy-is-lazy-init.md) (`lazy` is lazy initialization, never code loading),
   [ADR-050](ADR-050/README.md) (services, `useObservable`),
   [`error-boundaries-v1.md`](../docs/specs/error-boundaries-v1.md) (`ErrorBoundary`, the precedent for a
   static boundary node), [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md),
@@ -58,10 +59,14 @@ Selector with a search, dialogs with a lazy body) be written against one rule.
    suspending read of the transition lane was pending; it equals `value` when nothing is pending. It is
    a behavior output of the same engine class as the transition, so a search box can show the typed text
    at once and the filtered list from the settled text.
-6. **`lazy` is accepted as an identity.** `const Heavy = lazy(() => import("./Heavy"))` resolves the
-   import at compile time and renders `Heavy` immediately. A native app is one binary and has no code
-   to fetch; on the web target (ADR-046) a bundle split may later back it without a source change. A
-   `lazy` component is still valid inside `Suspense`.
+6. **`lazy` is lazy initialization, never code loading.** `const Heavy = lazy(() => import("./Heavy"))`
+   resolves the import at compile time. A native app is one binary and has no code to fetch, so nothing
+   is split or loaded late (ADR-121): what `lazy` defers is **initialization**. A `lazy` component used
+   as the `element` of a `Route` or as a conditional branch is built on its first show (`mount="lazy"`,
+   ADR-087 slice 6) as a commitment; when the instance cannot be built late, the compiler reports
+   `TESSERA_LAZY_INELIGIBLE` with the reason instead of silently building it eagerly. `mount="idle"`
+   on the element pre-builds the next route while the scene is quiet. A `lazy` component is still valid
+   inside `Suspense` and never suspends by itself.
 7. **One rule for accessibility and layout.** A fallback keeps the layout stable and announces loading
    once, at the bounded rate of `accessibility-v1.md` section 10.1; an `isPending` UI shows a subtle
    indicator and never clears the screen (`async-data-v1.md` section 6).
@@ -85,7 +90,7 @@ Selector with a search, dialogs with a lazy body) be written against one rule.
   spec and tests.
 - `useDeferredValue` has a weaker meaning than React's (it is the settled value, not a lower-priority
   render): code that relies on React's rendering priority gets the same result but not the same timing.
-- `lazy` as identity hides that no splitting occurs; the documentation must say so.
+- `lazy` defers initialization only, never code loading; the documentation says so everywhere (ADR-121).
 - The model depends on the data store being reachable from generated components through services
   (ADR-050); until `useService` is lowered by the front end, nothing here can run.
 
@@ -97,7 +102,8 @@ Selector with a search, dialogs with a lazy body) be written against one rule.
   threads and FFI are forbidden, and there is no promise to throw.
 - **Aliasing `useTransition` to "never pending".** Rejected: it would compile ported code and silently
   remove the pending UI.
-- **No `lazy`.** Rejected: ported code uses it for routes; an identity costs a parser rule.
+- **No `lazy`.** Rejected: ported code uses it for routes; accepting it as a compile-time import plus
+  the lazy-init contract of ADR-121 costs a parser rule.
 
 ## Evidence required before Accepted
 

@@ -96,6 +96,14 @@ emulating a browser history:
    `Slot` node itself, a multi-root callee with a `Slot` root (ADR-133 M4), a conditional list
    template (`cond && items.map(...)`), and a lazy slot-host branch
    ([`pending-ui-v1.md`](../specs/pending-ui-v1.md) section 7).
+
+   *Lazy route elements (ADR-121).* `lazy` is lazy initialization, never code loading. A route
+   element is an ordinary conditional branch, so an eligible component builds on its first show
+   (ADR-087 slice 6); `mount="idle"` on the element pre-builds that branch from the owner's idle
+   hook, and an ineligible `lazy` instance (slot children of a layout, a behavior, a form role, size
+   observation, a context read, a bare element branch, or a leaf in a layout's slot content) is
+   `TESSERA_LAZY_INELIGIBLE` with the reason instead of a silent eager build. No route-specific
+   compiler code exists.
 10. **`useParams` is a keyed observable, not a record.** The route's params differ per row, so no
     fixed member or hand-written record type can carry them. The services manifest gains one
     additive field, `observables[].keyed`: the accessor takes a string key and TSX reads

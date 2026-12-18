@@ -23,8 +23,9 @@ preload calls, or platform bootstrap code.
 
 Non-goals:
 
-- A JavaScript runtime, suspense, `lazy`, or code splitting ([ADR-024](../../decisions/ADR-024-native-first-boundaries.md),
-  [component-model-v1.md](component-model-v1.md) section 8).
+- A JavaScript runtime or dynamic code loading (code splitting) ([ADR-024](../../decisions/ADR-024-native-first-boundaries.md),
+  [component-model-v1.md](component-model-v1.md) section 8); `lazy` is lazy initialization, never code loading
+  ([ADR-121](../../decisions/ADR-121-lazy-is-lazy-init.md)).
 - Dynamic startup configuration: the startup declaration is compile-time metadata; runtime policy
   changes go through `tessera.json` or the programmatic `AppConfig` (section 7).
 - A new resource model: `Resources.*` hints feed the existing lifecycle

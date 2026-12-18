@@ -108,6 +108,8 @@ resources:
 
 ## 8. Status
 
-- Matrix/guide only; not implemented.
+- Matrix/guide only; not implemented. In the compiled native runtime `lazy` is lazy initialization only,
+  never code loading (ADR-121); a `lazy` route element builds on first show and `mount="idle"`
+  pre-builds it while the scene is quiet.
 - Mobile budgets: not specified (no numbers in any document). [`startup-and-loading.md`](../design/startup-and-loading.md) states only qualitatively that they are stricter than desktop. Measure on real devices.
 - Record the chosen profile in the app's design doc and test it in CI (no CI job for this exists yet).

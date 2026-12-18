@@ -131,7 +131,7 @@ Rules:
   - `from "tessera"` imports built-in intrinsics and hooks (for example `useState`, `View`,
     `CustomElement`). Library components such as `Field` and `Form` are not built in: importing one
     from `"tessera"` is `TESSERA_IR_UNSUPPORTED` naming `tessera-ui`. `from "react"` is accepted for hooks, `lazy` and `Suspense`, as an alias of `"tessera"`;
-    `const X = lazy(() => import("./X"))` is the import `{ X } from "./X"` ([`pending-ui-v1.md`](pending-ui-v1.md) section 7; other forms are `TESSERA_REACT_UNSUPPORTED_API`).
+    `const X = lazy(() => import("./X"))` is the import `{ X } from "./X"` plus the lazy-initialization commitment, never code loading ([`pending-ui-v1.md`](pending-ui-v1.md) section 7, [ADR-121](../../decisions/ADR-121-lazy-is-lazy-init.md); other forms are `TESSERA_REACT_UNSUPPORTED_API`).
   - **`import React from "react"` and `import * as React from "react"` are accepted and ignored**
     (ADR-066 item 1): the automatic JSX runtime means the binding is never read, so a port that keeps
     the import compiles. Any other default or namespace import stays `TESSERA_JSX_SUBSET_IMPORT`.

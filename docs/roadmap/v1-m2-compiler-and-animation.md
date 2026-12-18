@@ -205,6 +205,18 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       view-transition driver (#1810 landed its root transition wiring).
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).
 
+## Added 2026-12-18 (ADR-121 lazy init)
+
+- [x] `lazy` is lazy initialization, never code loading — [#1563](https://github.com/thnak/Tessera/issues/1563),
+      ADR-121: docs updated across ADR-067, pending-ui-v1 section 7, router-shim-v1, jsx-subset-v1,
+      ir-v1, react-core-coverage and compiler-node-state section 2.1; a lazy route element or
+      conditional branch builds on first show (`emit_lazy_branches.cpp`, ADR-087 slice 6), an
+      ineligible instance is `TESSERA_LAZY_INELIGIBLE` with the reason (`codegen_lazy_tests.cpp`,
+      `shim_router_lazy_tests.cpp`), and `mount="idle"` on the route element pre-builds the next
+      route from the owner's idle hook (`shim_router_lazy_tests.cpp`). Remaining on #1563: per-route
+      static data registration (ADR-120 tables still install at start-up; needs ADR-120 slice 2 plus
+      a route-to-data mapping) and the lazy-image behavior slices (ADR-121 decisions 7-9).
+
 ## Added 2026-12-17 (TSX subset foundations)
 
 - [x] ISO C++ numeric types and a type table for `%` and arithmetic — [#1887](https://github.com/thnak/Tessera/issues/1887); land before other IR-changing front-end work. Landed in #1889: `src/compiler/ir/src/numeric_types.cpp`, `numeric_expr_type.cpp`, `src/compiler/eval/src/builtins_numeric.cpp`, `tests/unit/ir_numeric_types_tests.cpp`, `ir_numeric_expr_type_tests.cpp`, `lowering_numeric_warnings_tests.cpp`, `lowering_numeric_types_tests.cpp`, `codegen_modulo_tests.cpp`, `codegen_numeric_cast_tests.cpp`, `ir_eval_binary32_tests.cpp`, `ir_eval_message_tests.cpp`.

@@ -76,7 +76,7 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-064](ADR-064-astryx-style-component-system.md) | First-party UI library follows Astryx's system design (catalogue, anatomy, role-token theme model, behavior hooks, plugin tables with caller-owned server data); Instrument becomes a demo theme (amends ADR-047 item 5) | Proposed (item 6 Accepted 2026-11-26) |
 | [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md) | Custom hooks are accepted in V1 by compile-time inlining at each call site (amends ADR-036 item 3; answers ADR-058 question 3 for custom hooks) | Proposed |
 | [ADR-066](ADR-066-react-core-additions-for-v1.md) | React core additions for V1: arrow components, `import React`, `memo`, `useId`, `useMemo`/`useCallback`, `??`/`?.`, handler control flow, list and string expressions, limited `useReducer` and static `useContext` (amends ADR-036) | Proposed |
-| [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) | Pending UI: `useResource`, `Suspense` as a static boundary, `useTransition`, `useDeferredValue`, `lazy` as identity, on the data store's resource model | Accepted |
+| [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) | Pending UI: `useResource`, `Suspense` as a static boundary, `useTransition`, `useDeferredValue`, `lazy` as lazy initialization (ADR-121), on the data store's resource model | Accepted |
 | [ADR-068](ADR-068-clip-state-in-a-storage-buffer.md) | Clip state in a per-frame storage buffer: RHI 1.12 `bind_storage_buffer`, clip records for rounded rect, ellipse and polygon, `CpuCanvas` shaped-clip reference, for `clip-path` (#615) | Accepted |
 | [ADR-069](ADR-069-awaitable-declares-no-resume.md) | An awaitable declares when its frame will never resume: `declare_no_resume` drops the continuation reference so an abandoned task pair is freed at its owner instead of leaking (#770) | Accepted |
 | [ADR-070](ADR-070-frame-arena-not-pmr.md) | A custom frame arena, not `std::pmr`: one block with an explicit reset, a high-water counter and a fixed capacity that fails with a diagnostic; closes memory-model-v1 open question 1 (#701) | Accepted |
@@ -253,7 +253,7 @@ ADR-113 dynamic style via custom properties ── ADR-016 stylesheet engine, AD
 ADR-115 useMutation ── ADR-075 fetch shim and query layer, ADR-108 typed data layer, ADR-067 useResource, ADR-050 services, ADR-104 inline callbacks, query-v1 section 3
 ADR-117 map chart family surface ── ADR-101 raster map, ADR-103 record-typed props, ADR-018 dirty rendering and frame pacing
 ADR-120 build-time names and style tables ── ADR-048 blob, ADR-085 typed values, ADR-086 symbols, ADR-088 build-time resolution, ADR-110 DOM substitutes
-ADR-121 lazy is lazy init ── ADR-067 lazy identity, ADR-087 dormant subtrees and mount, ADR-080 conditional keeps state, ADR-120 style tables, router-shim-v1
+ADR-121 lazy is lazy init ── ADR-067 pending UI, ADR-087 dormant subtrees and mount, ADR-080 conditional keeps state, ADR-120 style tables, router-shim-v1
 ADR-123 interaction cost independent of off-screen rows ── ADR-087 dormant subtrees, ADR-089 journal, ADR-095, ADR-096 Yoga fork, perf-scale-with-rows
 ADR-122 generative UI sandbox ── ADR-040 generated base, ADR-050 services, ADR-110 DOM substitutes, ADR-121 lazy init, compiler-wasm section 7, ir-v1, jsx-subset-v1
 ADR-124 promise-style handler APIs ── ADR-075 fetch chain, ADR-104 async effects, ADR-111 handler gaps, ADR-021 async runtime, ADR-108 epochs, ADR-087 parked, ADR-122 genui

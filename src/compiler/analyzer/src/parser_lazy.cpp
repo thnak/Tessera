@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// `lazy(() => import("./Name"))` (ADR-067 item 6, docs/specs/pending-ui-v1.md section 7). Split out
-// of parser_module.cpp, which sits at the file-size limit; the subject is one module-level form.
+// `lazy(() => import("./Name"))` (ADR-067 item 6, ADR-121: lazy init, never code loading;
+// docs/specs/pending-ui-v1.md section 7). Split out of parser_module.cpp, which sits at the
+// file-size limit; the subject is one module-level form.
 
 #include "parser_internal.hpp"
 

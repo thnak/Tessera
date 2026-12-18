@@ -192,8 +192,10 @@ IR kind `Suspense`; semantics in [`pending-ui-v1.md`](../pending-ui-v1.md). The 
 | `fallback` | one element | yes | - | N | node field `fallback` | The `fallback` rule of `ErrorBoundary` above |
 
 - Children: exactly one element, with the `ErrorBoundary` rule and code (`TESSERA_JSX_CHILDREN_COUNT`).
-- Events: none. Ref: rejected. A `lazy` component (`pending-ui-v1.md` section 7) is an ordinary
-  component element here.
+- Events: none. Ref: rejected. A `lazy` component (`pending-ui-v1.md` section 7, ADR-121) is an
+  ordinary component element here: it never suspends by itself, and it is built on its first show
+  when it is a route element or a conditional branch; `lazy` is lazy initialization, never code
+  loading.
 
 ### 4.2 `Overlay`
 

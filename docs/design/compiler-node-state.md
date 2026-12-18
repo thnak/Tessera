@@ -59,7 +59,14 @@ the keep-alive branch of section 2.
   inside a list item, inside slot content, a behavior, a form role, size observation, a context or
   environment read, and a bare element branch (a conditional child that is not a `Component` node,
   e.g. a route whose `element` is a bare `<View>`; the mark reaches it through the node itself).
-  `mount="eager"` opts out explicitly, for a bare branch as for an instance.
+  `mount="eager"` opts out explicitly, for a bare branch as for an instance. Route elements lower
+  through the router shim to conditional branches (`tesseraRoutePattern === "/p" && <X />`), so the
+  same eligibility decides them: an eligible lazy route element builds on first show, `mount="idle"`
+  on its element also builds it from the owner's idle hook (`idle_build()`), and a lazy layout route
+  (slot children) or lazy leaf in a layout's slot content (slot content) is
+  `TESSERA_LAZY_INELIGIBLE`. Per-route static data registration (ADR-121 decision 4) is not built:
+  ADR-120 tables still install at start-up. Tests: `shim_router_lazy`, `codegen_lazy`,
+  `codegen_instances`, `lowering_pending`.
 - `build_branch_<n>()` first pushes the instance's props (every value evaluated, no dirty gate: the
   owner's cells may have been consumed while the branch was unbuilt), builds the instance, then joins
   the owner's lifecycle the way a late list item does: it mounts when `mounted_` is set and attaches to

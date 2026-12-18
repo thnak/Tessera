@@ -117,7 +117,11 @@ route element is an ordinary conditional branch and the same eligibility decides
 no lazy-specific code. A route whose `element` is a bare element (`<View>`, not a component) is a bare element
 branch: `lazy` on it cannot defer anything and reports the same error. A layout with an `Outlet` slot stays eager;
 only its leaf routes are lazy. Today the layout's own slot-content routes are not built late yet (see
-[pending-ui-v1.md](pending-ui-v1.md) section 7), so `lazy` on those reports the error.
+[pending-ui-v1.md](pending-ui-v1.md) section 7), so `lazy` on those reports the error. A lazy route the app
+expects to open next may carry `mount="idle"` on its element
+(`<Route path="/next" element={<Next mount="idle" />} />`): the same branch is pre-built from the owner's idle hook
+while the scene is quiet (ADR-087 slice 6), so the first navigation is instant; `mount="eager"` on the element opts
+out of late building. Per-route static data registration is not route-scoped yet (pending-ui-v1.md section 7).
 
 A `className` on a non-spliced `Routes` (the component root, or an element in an expression) is kept on the wrapper `View` the rewrite emits, so the class reaches the DOM/class naming pass like any `View`'s (issue #1237). A spliced `Routes` (a direct child of an element) lowers to a `Fragment` with no box and refuses a `className` (section 3).
 

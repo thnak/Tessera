@@ -1,8 +1,12 @@
 # ADR-121: `lazy` is lazy initialization, never code loading
 
-- Status: **Accepted** (owner, 2026-12-09; issue #1563). Decisions 1 and 2 are implemented (the `lazy` mark on the IR
-  node and `TESSERA_LAZY_INELIGIBLE` on every ineligible conditional shape, bare element branches included since
-  #1563's diagnostic slice); 3 to 9 are open, and decision 5's layout-slot case is reported, not built late.
+- Status: **Accepted** (owner, 2026-12-09; issue #1563). Decisions 1 and 2 are implemented (the `lazy`
+  mark on the IR node and `TESSERA_LAZY_INELIGIBLE` on every ineligible conditional shape, bare element
+  branches included since #1563's diagnostic slice) and the route-level spelling of decision 3
+  (`mount="idle"` on the route element) is tested; the docs describing `lazy` say lazy init, never code
+  loading. Decision 4 (per-route static data) remains open: ADR-120 tables still install at start-up
+  and ADR-120 slice 2 is not built. Decision 5's layout-slot case is reported, not built late; decisions
+  6 to 9 (lazy images and measurement) remain open.
 - Date: 2026-12-09
 - Related: [ADR-118](ADR-118-persisted-state-use-storage.md) (`useIntersection`), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
   slice 6, [ADR-080](ADR-080-conditional-instance-keeps-state.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md),
@@ -11,8 +15,8 @@
 
 ## Context
 
-`const Heavy = lazy(() => import("./Heavy"))` is accepted as an identity (ADR-067 item 6): the front end reads it as
-`import { Heavy } from "./Heavy"` and `Heavy` renders at once. A native Tessera app is one binary and fetches no
+`const Heavy = lazy(() => import("./Heavy"))` is accepted as a compile-time import (ADR-067 item 6): the front end reads it as
+`import { Heavy } from "./Heavy"`. A native Tessera app is one binary and fetches no
 code, so nothing is split or loaded late, and nothing will be. What a React author means by `lazy` is "do not pay for
 this screen until it is needed", and the part of that which a single binary can honor is **initialization**: building
 the subtree, its state, effects and per-route data on first show.
@@ -71,6 +75,39 @@ eagerly and silently. An author who wrote `lazy` believes the route is deferred 
 9. **Measure before and after.** Time to first frame and resident memory of an app with many routes, with and without
    `lazy`, on the Linux box, recorded in `docs/design/performance-findings.md`.
 
+## Implementation notes (2026-12-18; #1563)
+
+- **Decision 1 (docs).** Every document that describes `lazy` now says lazy initialization, never code
+  loading: [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6 and its consequences,
+  [react-core-coverage](../docs/reference/react-core-coverage.md), [pending-ui-v1](../docs/specs/pending-ui-v1.md)
+  section 7, [router-shim-v1](../docs/specs/router-shim-v1.md), [jsx-subset-v1](../docs/specs/jsx-subset-v1.md),
+  [ir-v1](../docs/specs/ir-v1.md) and [ir-v1-expr](../docs/specs/ir-v1-expr.md),
+  [compiler-node-state](../docs/design/compiler-node-state.md) section 2.1, [compiler.md](../docs/design/compiler.md),
+  [compiler-diagnostics-v1](../docs/specs/compiler-diagnostics-v1.md) section 3.4 and the `lazy` rows of the
+  React compatibility references.
+- **Decision 2 (commitment and diagnostic).** Lowering marks every instance of a `lazy` binding
+  (`ir::Node::lazy`); `mark_lazy_branches` (`src/compiler/codegen/src/emit_lazy_branches.cpp`) builds an
+  eligible conditional instance on first show and returns `TESSERA_LAZY_INELIGIBLE` with the first
+  reason when a `lazy` instance is ineligible. Route elements are conditional branches after the
+  router-shim rewrite, so the same rule covers them: `tests/unit/shim_router_lazy_tests.cpp` proves an
+  eligible lazy route builds on first show, a lazy layout route (slot children) and a lazy leaf in a
+  layout's slot content (slot content) report the diagnostic, and a plain ineligible route stays eager
+  and silent. `tests/unit/codegen_lazy_tests.cpp` pins every reason on hand-built IR, including a bare
+  element branch.
+- **Decision 3 (idle hint).** The hint is the ADR-087 slice 6 spelling on the route element:
+  `<Route path="/next" element={<Next mount="idle" />} />` lowers to a lazy conditional branch with the
+  `idle` mount; codegen emits `idle_build()` and the owner's `UpdateTicket::idle` hook builds one waiting
+  branch per idle turn. `shim_router_lazy` and `codegen_instances` pin it. Per-app "next route" hints
+  beyond that attribute are not built.
+- **Decision 4 (per-route data).** Inspected and deliberately left open. Generated component static
+  name tables install at start-up through an `inline const bool` in each component header
+  (`emit_static_names.cpp`); stylesheet tables are installed at start-up by the app with
+  `AppHost::register_static_stylesheets` (`kStaticStylesheets`). There is no route-to-table mapping and
+  no route-scoped host registration API, and deferring name installation is not safe while a dynamic
+  intern or blob parse at start-up can hold the same name first. A lazy route defers its subtree,
+  state, effects and first-build work, not static tables or strings; this needs the ADR-120 slice 2
+  work plus a route-to-data mapping.
+
 ## Consequences
 
 - No new syntax: `lazy` already parses; only its meaning for `mount` changes. Existing apps that use `lazy` on an
@@ -82,6 +119,6 @@ eagerly and silently. An author who wrote `lazy` believes the route is deferred 
 
 - **Real lazy loading of code.** A native app is one binary; splitting adds a loader, a failure mode and a security
   surface for no memory a lazy init does not already save.
-- **Keep `lazy` as a silent identity.** It misleads: the author believes startup is cheaper when it may not be.
+- **Keep `lazy` as a silent alias.** It misleads: the author believes startup is cheaper when it may not be.
 - **Make every route lazy regardless of eligibility.** An ineligible instance owns state or lifetime the compiler cannot
   defer safely; the diagnostic is the honest answer.

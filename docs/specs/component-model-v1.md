@@ -234,7 +234,8 @@ A custom element is an intrinsic native-render node declared from JSX:
 - direct DOM/window/OS access
 - inline function components without a stable name
 - runtime style object construction beyond static literals/allowlisted pure calls (the allowlist is not specified in this file)
-- dynamic imports and code splitting
+- dynamic code loading (code splitting) or run-time component loading; `lazy` is lazy initialization,
+  never code loading (ADR-121)
 
 Rejections are compile errors with source spans; no silent fallback.
 

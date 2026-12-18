@@ -312,7 +312,8 @@ The `loop` is a field of the node it repeats; the key is that node's `key`:
   diagnostics: [`pending-ui-v1.md`](pending-ui-v1.md).
 - A `set` action may carry `"transition": true` (written only when true; `TESSERA_IR_TRANSITION` on anything but a state setter).
 - Additive: `irVersion` stays `1`. A `.tsx` `<Suspense fallback={...}>` element lowers to this node;
-  `lazy(() => import(...))` produces no IR of its own.
+  `lazy(() => import(...))` produces no IR of its own; each instance of the resolved component carries
+  `lazy: true` (ADR-121: lazy initialization, never code loading).
 
 ## 6. Binding
 

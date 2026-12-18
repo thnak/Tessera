@@ -152,7 +152,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `sizes` | kept; the layout width for a `w` `srcSet`, lowered to `Image`'s `sources.sizes` (#1299). With an `x` list it is `TESSERA_CODEGEN_UNSUPPORTED` |
 | `sources` | written by the `<picture>` rewrite (section 5.1), not authored: a structured priority-group list (ADR-092, #1299) |
 | `onLoad`, `onError` | lower to the `Image` load-outcome events (#1358, ADR-098): `onLoad` takes the winning candidate index, `onError` no payload, one call per resolved selection |
-| `loading` | `"lazy"`: fetch, decode and upload start when the node first meets the viewport (ADR-121, planned); `"eager"` (default) at mount; until implemented `HTML_ATTR` (no V1 meaning) |
+| `loading` | the literal `"eager"` (default) or `"lazy"`; `"lazy"` starts fetch, decode and upload when the node first meets the viewport, `"eager"` at mount. Any other value is a codegen error. The remaining lazy-image behavior (dwell, budgets, caches) is ADR-121 decision 8 |
 | `decoding`, `crossOrigin` | `HTML_ATTR` (no V1 meaning) |
 
 ### 3.5 `a` and `label`

@@ -154,7 +154,8 @@ rest are eager, silently.
 A `lazy` use outside a route element or conditional branch (a static instance, a `Suspense` child)
 defers nothing today and is not reported: only a conditional branch can be built late, so only
 there is the commitment broken. `mount="eager"` on the branch is the author's explicit opt-out and
-is never reported.
+is never reported. A `lazy` route element with `mount="idle"` is eligible and is also built from the
+owner's idle hook; the diagnostic is unchanged.
 
 ### 3.5 Numeric codes (issue #1887)
 

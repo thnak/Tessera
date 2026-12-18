@@ -329,6 +329,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement`, `Component`, `Slot`, `Stage`, `Stage3D`, `FlowFigure`, `FlowFigureItem`, `Canvas` (P18, [`canvas-seam.md`](../design/canvas-seam.md): a leaf box painted by a registered foreign surface; additive, `irVersion` stays `1`) |
 | `component` | string | for `Component` | Id of the referenced component (section 3.4) |
 | `mount` | string | no | Only on a `Component` that carries `condition` ([ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md) slice 6): absent builds the branch on its first show, `eager` builds it with its owner, `idle` builds it when the scene is quiet. Additive, `irVersion` stays `1` |
+| `lazy` | bool | no | Only on a `Component` (ADR-121): the instance comes from a `lazy(() => import(...))` binding, a commitment to build it on its first show; written only when true. An ineligible `lazy` instance is `TESSERA_LAZY_INELIGIBLE` |
 | `element` | string | for `CustomElement` and `Stage3D` | Static element id from `ui/elements.json` (`CustomElement`), or the Stage catalog id from `src/stage/stage_elements.json` (`Stage3D`, section 3.8) |
 | `source` | SourceSpan | yes | Span of the node's JSX element (section 8) |
 | `key` | string/int/null/Expr | no | Stable list identity; an Expression (section 4) on a node that carries `loop`, a literal otherwise |
@@ -345,8 +346,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `providerValue` | Expr/null | only with `provider` | The provided value, a pure expression of its component's props and state. A record-typed context makes this a record value (section 4.3). A handler-valued context carries a `handlerRef` expression naming a declared handler (or `null`), or a record value whose handler members are `handlerRef` expressions (issue #1612) |
 | `sources` | Group[] | no | [ADR-092](../../decisions/ADR-092-structured-image-sources.md) (#1299): a structured responsive source list on an `Image`, omitted when empty so a module without `<picture>` is byte-identical. Each group is `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`, in priority order (first matching `media` wins, the `<img>` fallback last); it lowers to one `paint::ResponseSources` with per-group priority and `sizes`. A group and a group's candidates are capped at 8; a candidate names a non-empty `src` and at most one of `x`/`w` |
 
-Node kinds are closed in V1; the list above, with `Component` and `Slot` (section 3.4), is the complete list.
-A reference to a project or library component is a `Component` node; there is no dynamic
+Node kinds are closed in V1; the list above, with `Component` and `Slot` (section 3.4), is the complete list. A reference to a project or library component is a `Component` node; there is no dynamic
 component type. `CustomElement` is an intrinsic native-render node, not a dynamic component type; see [`custom-elements-v1.md`](custom-elements-v1.md).
 
 `VirtualList` and `VirtualGrid` are collection nodes defined in

@@ -147,7 +147,9 @@ Rules:
 
 ## 6. Screen/route load
 
-- Route code/data/resources are lazy by default.
+- Route data/resources are lazy by default. In a native Tessera app `lazy` is lazy initialization,
+  never code loading (ADR-121): a `lazy` route element builds on first show; per-route static data
+  registration is not implemented yet.
 - Show the route shell first; load data/resources progressively.
 - Cancel route loads when navigation changes; don't update a stale route.
 - Preload the next route on intent (hover/focus/press/back-stack restore), bounded and
