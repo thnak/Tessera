@@ -11,7 +11,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 ### In force
 
 - [ADR-017](../ADR-017-input-and-fixed-step-runtime.md) — Input handler and fixed-step runtime loop — **Implemented**.
-- [ADR-018](../ADR-018-dirty-rendering-and-frame-pacing.md) — Dirty rendering, frame pacing, and display refresh — **Implemented** (amended by ADR-083, ADR-087, ADR-089).
+- [ADR-018](../ADR-018-dirty-rendering-and-frame-pacing.md) — Dirty rendering, frame pacing, and display refresh — **Implemented** (amended by ADR-083, ADR-087, ADR-089, ADR-146).
 - [ADR-019](../ADR-019-power-aware-runtime.md) — Power-aware runtime defaults; no full-load game loop — **Implemented**.
 - [ADR-021](../ADR-021-async-runtime.md) — Async/await runtime; never block the UI thread — **Implemented**.
 - [ADR-022](../ADR-022-diagnostics-and-profiling.md) — Structured diagnostics, tracing, and profiling — **Implemented**.

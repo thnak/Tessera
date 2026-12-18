@@ -2,6 +2,7 @@
 
 - Status: Implemented
 - Date: 2026-11-07
+- Amended by: [ADR-146](ADR-146-frame-graph-and-os-compositor.md) (2026-12-16): the frame graph lives above the RHI and owns pass ordering, lifetimes, aliasing, transitions and queues; the RHI stays the only GPU seam and gains only a defaulted additive minor for abstract state transitions.
 - Area: rendering
 - Issues: none
 - Evidence: [version.hpp](../include/tessera/rendering/rhi/version.hpp) and [batched2d_flush.cpp](../src/rendering/gpu/batched2d_flush.cpp) are the thin RHI seam and batched 2D flush.

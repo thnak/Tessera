@@ -1,0 +1,299 @@
+# Frame graph above the RHI and OS compositor for special surfaces
+
+Status: design note for [ADR-146](../../../decisions/ADR-146-frame-graph-and-os-compositor.md)
+(accepted 2026-12-16, issue [#1854](https://github.com/thnak/Tessera/issues/1854)). The decision and
+the ordered landings are in the ADR; this note records the rationale, the shapes and the limits.
+Nothing here is implemented yet. Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
+[`offscreen-layers.md`](offscreen-layers.md), [`../window-resize.md`](../window-resize.md),
+[`../dirty-rendering.md`](../dirty-rendering.md), ADR-003, ADR-083 (superseded), ADR-142.
+
+## 1. Where the graph sits
+
+```text
+UI: scene, style, layout, animation, paint pass     AppHost frame pipeline
+        |                                                 |
+        |  batched 2D / custom element / feature passes   |
+        v                                                 v
+frame graph (tessera::rendering::frame_graph)   <--- feature declarations
+  declare passes/resources -> compile -> execute
+        |
+        v
+RHI: Device, CommandList, Swapchain               (only GPU seam, stays thin)
+        |
+        v
+Vulkan | D3D12 | WebGPU | Metal | Null           (API objects, layouts, memory, barriers)
+```
+
+The graph is a rendering layer above the RHI and above the batched 2D renderer's own pass lifecycle.
+It knows passes, resources, states, lifetimes, pools and queue placement. It never names GPU API
+objects, OS handles, layouts or native synchronisation primitives. The RHI keeps owning API objects,
+memory, queue ownership and native barriers (ADR-003); the backend receives abstract
+state transitions and pass declarations and lowers them.
+
+## 2. Why the four hand-written paths cannot grow
+
+Today `WindowHost::Impl::prepare_paint_target` (`src/app/window_present_targets.cpp`) picks one of
+four painting targets, and `WindowHost::Impl::render_and_present` (`src/app/window_frame.cpp`) has
+one branch per target plus the persistent frame target of ADR-083 and view-transition composition:
+
+- direct: `Batched2D` pass into the acquired swapchain image, present;
+- adaptive scale: per-slot offscreen target at `renderScale`, linear `blit_target` into the image;
+- glass: per-slot offscreen target at presented extent so the backdrop copy has a source, 1:1 blit;
+- 4x MSAA: per-slot multisampled target, `present_target` sampled quad into the image;
+- persistent frame target (ADR-083): partial `begin_damaged` with `LoadOp::Load`, damage-only
+  `copy_target_regions`, retention canary probe, hybrid direct full-redraw mode;
+- view transition compose: A/B targets composed into the persistent target then copied.
+
+The branches are mutually exclusive and each repaints the whole window. New work (underlay/overlay
+hooks #1850, external textures #1302, tiled pyramid #1835, compute debayer #1836, Stage 3D, glass,
+`NodePaintHook` offscreen, `NativeHost` #1848) would multiply the combinations by the same factor
+grid and table were glued onto Yoga (#1851). The graph replaces the branch tree with declarations:
+a feature adds a pass and declares its reads and writes, and the compiler derives the rest.
+
+## 3. Graph model
+
+Public headers live in `include/tessera/rendering/frame_graph/`, implementation in
+`src/rendering/frame_graph/`, namespace `tessera::rendering::frame_graph`. One primary type per
+header (code-style.md); no header includes any backend or third-party GPU header. The shapes below
+fix the model; names may move in review, ownership and allocation rules may not.
+
+```cpp
+// Handles: stable names within one builder, small copyable values.
+enum class ResourceKind : std::uint8_t { Texture, RenderTarget, Buffer, ExternalTexture, PresentTarget };
+enum class ResourceLifetime : std::uint8_t { Transient, Persistent, Imported };
+enum class PassKind : std::uint8_t { Graphics, Compute, Transfer, Present, Custom };
+enum class Queue : std::uint8_t { Graphics, Compute, Transfer };
+enum class ResourceState : std::uint8_t {
+    Undefined, ShaderRead, ColorAttachment, DepthAttachment,
+    TransferSrc, TransferDst, StorageRead, StorageWrite, Present,
+};
+
+struct ResourceDesc {
+    ResourceKind kind = ResourceKind::RenderTarget;
+    ResourceLifetime lifetime = ResourceLifetime::Transient;
+    rhi::Extent2D extent{};            // textures and render targets
+    rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
+    std::uint32_t sample_count = 1;
+    std::uint32_t byte_size = 0;       // buffers
+    bool side_effect = false;          // persistent writes, canary readback, external imports
+};
+
+struct ResourceAccess {
+    ResourceId resource{};
+    ResourceState state = ResourceState::ShaderRead;
+};
+
+struct PassDesc {
+    PassKind kind = PassKind::Graphics;
+    Queue queue = Queue::Graphics;
+    std::string_view name;             // borrowed; diagnostics and traces
+    bool side_effect = false;          // roots: present, custom hooks, probes
+    std::span<const ResourceAccess> reads{};
+    std::span<const ResourceAccess> writes{};
+    void* user = nullptr;              // record callback context
+};
+
+class FrameGraph {
+public:
+    explicit FrameGraph(std::size_t max_resources, std::size_t max_passes); // reserves, never allocs later
+    [[nodiscard]] ResourceId add_resource(const ResourceDesc&);
+    [[nodiscard]] PassId add_pass(const PassDesc&);
+    [[nodiscard]] std::expected<CompiledFrameGraph, FrameGraphError>
+    compile(const CompileDesc&) const; // pure, deterministic, no allocation after reserve
+    void reset() noexcept;             // keeps capacity
+};
+```
+
+Rules:
+
+- **No steady-state allocation.** The builder reserves its arrays at construction (`max_resources`,
+  `max_passes`); `add_*`, `compile` and `reset` use those arrays and caller-supplied scratch. A
+  compile plan is cached by `CompileDesc` key (extent, format, sample count, backend capability bits,
+  configuration id, damage class) and rebuilt only when the key or generation changes. Pass
+  callbacks are plain function pointer/context pairs, not `std::function`; no RTTI.
+- **Resources** are transient (allocated and released inside the frame), persistent (kept across
+  frames: window frame target, retention canary probe/buffer, persistent caches) or imported
+  (owned outside: acquired swapchain image, external texture import, OS layer target). Imported
+  resources declare their capacity and validation rejects uses able to exceed it.
+- **Passes** declare every read and write with its target state. A pass that reads and writes the
+  same resource must declare an allowed in-pass usage (none in V1; a copy/blur sequence is two
+  passes). Present/side-effecting passes are roots. Graphics passes name their color/depth
+  attachments through their writes; clear/load store comes from the resource's description or an
+  explicit attachment view.
+- **Validation** returns `std::expected<CompiledFrameGraph, FrameGraphError>` with a stable error
+  code and the offending pass/resource id: unknown id, missing write for a read, conflicting states,
+  transient used after release, imported extent/format mismatch, capacity exceeded, dependency cycle,
+  unsupported queue capability. Compile never throws on the frame path (ADR-025 boundary).
+
+## 4. Compilation pipeline
+
+1. **Cull.** Walk backwards from every root (side-effecting present/custom pass) through resource
+   producers; a pass that neither produces a needed value nor has a side effect is dropped. Culled
+   passes appear in diagnostics counters, never in the plan.
+2. **Order.** Build a dependency graph from declared accesses: writer→reader (RAW), reader→writer
+   (WAR), writer→writer (WAW), plus explicit queue/execute edges. Topological sort uses declaration
+   order as the deterministic tie-break; a cycle is a compile error naming the passes. The
+   conservative order is always legal.
+3. **State timeline and barriers.** Each resource has a state sequence: initial state (imported
+   description, persistent state from last frame, or undefined for a fresh transient), every use's
+   required state, and final state. Adjacent uses with the same state need no transition; otherwise
+   the compiler emits a transition at the earliest safe boundary (just before the producer/consumer
+   pass), batches transitions that touch the same stage scope into one list, and splits/ends render
+   passes around transitions the API cannot do inside a pass. Across queue families (async compute)
+   it emits release/acquire ownership edges in addition to the state transition. The plan records
+   abstract transitions only; backends lower them to native barriers.
+4. **Render-pass grouping.** Consecutive graphics passes that share compatible attachments and
+   need no intervening transition merge into one render pass where the backend has render-pass
+   objects (Vulkan dynamic rendering, WebGPU pass encoder). A pass that samples an attachment of the
+   currently open pass forces a break (the same rule `Batched2DRenderer::break_pass` already
+   implements for glass).
+5. **Transients and aliasing.** Each transient gets a lifetime interval `[first pass, last pass]`
+   over the ordered plan. Targets are bucketed by extent/format/samples/usage and served from a
+   bounded, retained pool; a target is reused only after its last reader completed (frames-in-flight
+   rule of the existing offscreen pool). When the backend reports memory aliasing, intervals that
+   do not overlap may share one allocation with the required alignment; otherwise the pool returns
+   distinct resources. Bucket growth and alias offsets follow fixed rules so memory stays bounded
+   and a live resize inside headroom allocates nothing.
+6. **Queues and async compute.** A pass is placed on the compute queue only when the backend and
+   device report async compute and the pass-declared queue edge is legal. The conservative schedule
+   (one graphics queue in topological order) is always available and is the default until
+   measurements show a win; compute never writes a swapchain image (ADR-083 constraint carried over).
+7. **Plan output.** `CompiledFrameGraph` holds ordered pass records, resolved resource bindings,
+   per-pass transition lists, transient allocation descriptors (pool slot or alias offset), queue
+   edges and timing/trace hooks. It is plain data plus pointer-sized record callbacks.
+
+## 5. Execution and the additive RHI seam
+
+Execution walks the compiled plan and records RHI commands into one `CommandList` (or one per
+queue when async compute is enabled). Passes that are the batched 2D renderer call its existing
+`begin`/`begin_damaged`/`break_pass`/`resume_pass`/`end` seam into the resolved target; transfer and
+present passes call `copy_target_region(s)`/`blit_target`/`present_target`; custom hooks receive an
+opaque graph pass context and record RHI commands.
+
+To let the graph derive transitions instead of relying on the backend's per-operation implicit
+layout changes, the RHI gains one additive defaulted minor (next free number per ADR-049) with an
+abstract state-declaration surface, for example:
+
+- `CommandList::transition_resources(std::span<const ResourceTransition>)`, a batched set of
+  (resource, before-state, after-state) pairs recorded outside a render pass, lowered by each
+  backend to its native barriers;
+- pass-boundary attachment declarations already expressible through `begin_render_pass`, extended
+  only where a pass-level state is missing (depth, storage, present);
+- queue dependency/signal edges only used by the async-compute landing.
+
+Every new method defaults to a no-op/throw so backends that do not implement it compile and behave
+unchanged; the null backend records transitions, pass order, transient acquire/release and queue
+edges into its deterministic command log, which is the test oracle for compilation. Vulkan lowers
+to `VkImageMemoryBarrier`/`VkBufferMemoryBarrier` with dynamic rendering; D3D12 to resource
+barriers; WebGPU keeps backend-tracked states and uses usage scopes/pass encoders; Metal maps to
+encoder boundaries and hazard tracking when enabled; lavapipe validation with synchronization
+validation is the correctness gate.
+
+## 6. The four paths and ADR-083 as configurations
+
+The driver keeps the inputs it already has and asks the graph planner for a configuration:
+
+| Current branch in `prepare_paint_target` | Graph configuration |
+|---|---|
+| direct into acquired image | single UI graphics pass writing the imported swapchain image, present root |
+| adaptive scale offscreen + `blit_target` | UI pass into transient/pooled target at scaled extent, scaled composite pass into the swapchain image |
+| glass offscreen + 1:1 blit | UI pass into target holding backdrop, backdrop copy/blur passes (existing offscreen pool seam), composite into swapchain image |
+| 4x MSAA + `present_target` | multisampled UI pass, resolve, present pass into swapchain image |
+| persistent frame target `off`/`hybrid`/`always` (ADR-083) | imported persistent frame-target resource in the graph; partial pass with `LoadOp::Load` over damage regions; composite pass with per-image damage list and canary probe pass; direct full-redraw configuration marks the target stale |
+| view transition compose | A/B resources and composition pass feeding the composite/present pass |
+
+Because configurations are combinations of independent resource/pass choices:
+
+- **adaptive scale on an oversized swapchain:** the composite pass reads only the window-sized
+  region of the scaled target and writes only the window region of the image, so the resample no
+  longer stretches the whole oversized image (#1270 closed by construction);
+- **glass + 4x MSAA:** the multisampled target's resolved image is the backdrop copy source, so the
+  glass passes read the resolve resource rather than allocating a second target;
+- **damage-aware presentation:** the `RedrawPlan` sets the regions of the UI pass and composite
+  pass; partial redraw over the persistent target is a configuration, not a special branch.
+
+ADR-083 rules are preserved verbatim in the planner: hybrid full redraw paints directly and stale
+marks the target; partial frames keep full-quality extent; damage-only composite requires a Verified
+retention canary and falls back to whole-target; image ages reset on swapchain recreation/size
+change; deferred target replacement; the planner is cheap, allocation-free, observable (chosen
+configuration and reason in diagnostics) and forceable by `runtime.frameTarget`.
+
+## 7. OS compositor layers for special surfaces
+
+Ordinary UI renders into one window target per frame. Only **special surfaces** may be separate OS
+layers: video/external surfaces (#1302), `NativeHost` child windows (#1848) and underlay/overlay
+hooks (#1850). Tiling UI content into OS layers is explicitly out of scope.
+
+Seam (landing 5, after the platform refactor of ADR-142): the process platform owns the OS
+connection and compositor object; the window owns layer lifetime and surface association. An
+additive HAL interface describes a layer (physical pixel extent, alpha mode, z-order relative to the
+UI target and other layers, visibility/opacity/transform, hit-test/input policy: pass-through,
+input-owning native child, or UI-owned region). A layer's presentation target is obtained through
+the RHI's existing surface/swapchain path with a platform-provided native handle, or through an
+external-texture import when the content is sampled inside the UI target.
+
+| OS | Special-surface layer | Fallback |
+|---|---|---|
+| Windows | DirectComposition visual tree attached to the HWND; UI target and each special surface are visuals with composition swapchains; dirty/opacity/transform via visuals | none needed; native child HWND for `NativeHost` is handled per #1848 |
+| Wayland | `wl_subsurface` with its own buffer/swapchain, synchronized commit with the parent, input region and position from layout | native child surface where subsurface semantics cannot express the content |
+| X11 | no OS compositor layer protocol | external texture sampled in the UI target (#1302) or child window (#1848) |
+| macOS | Core Animation layer (post-V1, advisory) | in-target composition |
+| Web/Wasm | no OS layers; compose in one target through imported textures | in-target composition |
+
+Graph relation: a layer target is an imported/persistent resource with its own present pass; an
+external surface sampled by UI is an imported `ExternalTexture` resource. Layer frames share the
+window's frame pacer, damage/idle rule (nothing changed means no UI and no layer present), occlusion
+and hide behavior, and device-loss recovery. Z-order and hit-testing obey the platform's airspace
+rules and the `NativeHost` decision (#1848); UI layout never moves into the OS compositor.
+
+## 8. Testing plan
+
+- **Unit / null backend (`tests/gpu/frame_graph/`):** declaration validation errors, culling of
+  dead passes and roots that are side-effecting, topological order including deterministic
+  tie-breaks and cycle errors, transition/barrier derivation and batching across pass boundaries,
+  render-pass grouping, transient lifetime intervals and aliasing (only disjoint lifetimes, pooled
+  reuse bounded), compile-plan cache hit/rebuild and no steady-state allocation (allocation probe),
+  deterministic null command log for pass order/transitions/copies/presents.
+- **Backend conformance:** Vulkan/lavapipe synchronization-validation clean for the compiled plan
+  transitions; D3D12 barriers on the native lane; WebGPU mapping tests for usage scopes.
+- **Parity (landing 3):** byte-identical goldens under `tests/golden/`, ported window tests with
+  every assertion (`app_window_frame_target`, `app_window_render_scale`, `app_window_view_transition`,
+  `app_window_recovery`, `app_window_resize`), idle tests unchanged, benchmarks (hybrid and off) not
+  slower against an `origin/main` baseline, and symbol search empty for removed old-path symbols.
+- **Feature landings:** each #1850/#1302/#1835/#1836/#1848 feature adds its own graph node tests and
+  keeps the parity gate.
+- **OS compositor (landing 5):** deterministic layer-seam tests with a fake platform (z-order,
+  layer lifecycle, visibility, idle zero presents, device-loss recovery); DirectComposition on
+  Windows and Wayland subsurface on Linux; documented X11 fallback.
+
+## 9. Consequences and alternatives
+
+Expected gains: one frame path instead of four; previously excluded combinations work; new features
+declare passes instead of branching `prepare_paint_target`; per-pass timings and graph diagnostics
+come for free; the persistent frame target and retention rules live in one model.
+
+Costs: compile must be cached and allocation-free; barriers/aliasing correctness moves above the
+RHI and needs synchronization validation; ML-style render-pass grouping and aliasing capabilities
+must degrade cleanly on backends without them (WebGPU, null); OS compositor layers add a platform
+surface seam that only some platforms can implement; one additive RHI minor is required.
+
+Alternatives rejected: keeping four paths and adding a fifth per feature (the current problem);
+putting the graph inside the RHI (violates ADR-003's thin RHI and single-seam rule; backend
+policy); automatic pass reordering without declared reads/writes (fragile); tiling ordinary UI into
+OS layers (compositor complexity and platform variance; not in scope — special surfaces only).
+
+## 10. Conservative readings recorded for implementation
+
+- Exact type/field/method names in section 3 and 5 may be adjusted in the landing that introduces
+  them; the rules (above-RHI boundary, no steady-state allocation, null deterministic recorder,
+  `std::expected` compile errors, defaulted RHI methods) may not.
+- Until the additive RHI minor exists, landings 1 and 2 are a library no product path calls;
+  landing 3 switches the window paths in one wholesale change and deletes `prepare_paint_target`.
+- `runtime.frameTarget` keeps its `off`/`hybrid`/`always` values as the planner's forcing knob so
+  the parity gate and measurement baseline can compare old and new builds.
+- X11 OS-compositor layers are not claimed; special surfaces use external-texture sampling or a
+  child window there, documented rather than emulated. Core Animation and Metal stay post-V1 /
+  advisory; V1 gating lanes are Vulkan/D3D12/WebGPU/null.
+- Async compute is scheduled by the graph only after per-machine measurement; the conservative
+  single-graphics-queue schedule is always the fallback.
+- The RHI minor number is allocated in the landing that adds the seam, not reserved here.

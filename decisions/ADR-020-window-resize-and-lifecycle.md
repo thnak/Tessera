@@ -2,6 +2,7 @@
 
 - Status: Implemented
 - Date: 2026-11-07
+- Amended by: [ADR-146](ADR-146-frame-graph-and-os-compositor.md) (2026-12-16): presented-frame pass selection, damage-aware presentation and ADR-083's persistent frame target move to the frame graph; swapchain recreation, resize and lifecycle rules stay in force.
 - Area: platform
 - Issues: none
 - Evidence: [window_metrics_tests.cpp](../tests/unit/window_metrics_tests.cpp) and the Win32/X11 lifecycle paths implement resize/DPI/lifecycle separation (amended by ADR-083 and ADR-142).

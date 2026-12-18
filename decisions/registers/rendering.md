@@ -12,7 +12,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 
 - [ADR-001](../ADR-001-vulkan-1-3-baseline.md) — Vulkan 1.3 as the native rendering baseline — **Implemented**.
 - [ADR-002](../ADR-002-webgpu-dawn-for-wasm.md) — WebGPU (Dawn) for design-time Wasm, separate from the Vulkan backend — **Implemented** (amended by ADR-046).
-- [ADR-003](../ADR-003-thin-rhi-and-batched-2d-renderer.md) — Thin RHI plus a batched 2D renderer — **Implemented** (amended by ADR-072).
+- [ADR-003](../ADR-003-thin-rhi-and-batched-2d-renderer.md) — Thin RHI plus a batched 2D renderer — **Implemented** (amended by ADR-072, ADR-146).
 - [ADR-004](../ADR-004-buy-vector-path-rasterization.md) — Buy vector path rasterization (ThorVG or Skia Graphite), do not write it in V1 — **Implemented** (amended by ADR-057, ADR-071).
 - [ADR-006](../ADR-006-text-stack.md) — Text stack — FreeType, HarfBuzz, SheenBidi, ICU — **Implemented**.
 - [ADR-011](../ADR-011-shader-authoring-and-cross-compilation.md) — Shader authoring and cross-compilation (Vulkan SPIR-V + WebGPU WGSL) — **Implemented** (amended by ADR-049).
@@ -24,14 +24,18 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-071](../ADR-071-gpu-compute-tile-rasterizer.md) — A GPU compute tile rasterizer for vector paths — **Accepted** (amends ADR-004, ADR-057).
 - [ADR-072](../ADR-072-rhi-copy-buffer-to-texture.md) — RHI 1.17, copy a buffer into a texture inside a command list — **Implemented** (amends ADR-003).
 - [ADR-076](../ADR-076-per-fragment-gradients.md) — Per-fragment gradients, RHI 1.20 — **Implemented** (amends ADR-068).
-- [ADR-083](../ADR-083-persistent-frame-target.md) — Persistent frame target, composited into the swapchain — **Implemented** (amends ADR-018, ADR-020).
 - [ADR-084](../ADR-084-native-d3d12-backend.md) — Windows gets a native Direct3D 12 backend (Tier 3 first) — **Implemented**.
 - [ADR-093](../ADR-093-developer-authored-native-subtree.md) — Developer-authored native subtree for a component of known anatomy — **Implemented**.
+- [ADR-146](../ADR-146-frame-graph-and-os-compositor.md) — A frame graph above the RHI replaces the four hand-written frame paths; OS compositor layers for special surfaces — **Accepted** (supersedes ADR-083; amends ADR-003, ADR-018, ADR-020).
 
 ### Proposed
 
 - [ADR-126](../ADR-126-stage-3d-scene-component.md) — Stage, a tiered 3D scene component with a declarative three.js-style TSX API — **Proposed**.
 - [ADR-137](../ADR-137-gpu-external-memory-interop.md) — Vendor-neutral GPU external memory and semaphore interop in the RHI; vendor compute stays in developer services — **Proposed**.
+
+### Superseded or withdrawn
+
+- [ADR-083](../ADR-083-persistent-frame-target.md) — Persistent frame target, composited into the swapchain — **Superseded** (superseded by ADR-146; amends ADR-018, ADR-020).
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions

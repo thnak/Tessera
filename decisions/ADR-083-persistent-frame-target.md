@@ -1,11 +1,12 @@
 # ADR-083: Persistent frame target, composited into the swapchain
 
-- Status: Implemented
+- Status: Superseded
 - Date: 2026-11-30
 - Area: rendering
 - Issues: #1253, #1269, #1270
 - Amends: ADR-018, ADR-020
-- Evidence: [frame_target.cpp](../src/app/frame_target.cpp) and the `runtime.frameTarget` config implement the persistent frame target (`hybrid` default, direct-path `off` switch); measurements are recorded in [performance.md](../docs/design/performance.md).
+- Superseded-by: ADR-146
+- Evidence: Superseded by ADR-146: the persistent frame target becomes a frame-graph resource and its hybrid/damage-only/resize rules become graph configurations ([frame-graph.md](../docs/design/gpu/frame-graph.md)); the previous implementation was [frame_target.cpp](../src/app/frame_target.cpp) and `runtime.frameTarget` (`hybrid` default, direct-path `off` switch), measurements in [performance.md](../docs/design/performance.md).
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), issues #1253, #1270 and PR #1269
   (oversized MAILBOX swapchain), [dirty-rendering.md](../docs/design/dirty-rendering.md) section 6,

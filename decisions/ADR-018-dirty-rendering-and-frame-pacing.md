@@ -2,6 +2,7 @@
 
 - Status: Implemented
 - Date: 2026-11-07
+- Amended by: [ADR-146](ADR-146-frame-graph-and-os-compositor.md) (2026-12-16): damage-aware presentation and the presented-frame pass selection move to the frame graph, folding in ADR-083's persistent-frame-target decision; dirty flags, damage derivation and pacing stay in force.
 - Area: runtime
 - Issues: none
 - Evidence: [frame_pacer.cpp](../src/runtime/frame_pacer.cpp), [dirty_pass.cpp](../src/ui/scene/dirty_pass.cpp) and [frame_pipeline.cpp](../src/ui/frame/frame_pipeline.cpp) implement dirty rendering, pacing and damage.

@@ -10,7 +10,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 <!-- generated:register-decisions:start -->
 ### In force
 
-- [ADR-020](../ADR-020-window-resize-and-lifecycle.md) — Window resize, DPI, and lifecycle separation — **Implemented** (amended by ADR-083, ADR-142).
+- [ADR-020](../ADR-020-window-resize-and-lifecycle.md) — Window resize, DPI, and lifecycle separation — **Implemented** (amended by ADR-083, ADR-142, ADR-146).
 - [ADR-023](../ADR-023-os-event-normalization-and-foldables.md) — OS event normalization and foldable metrics — **Implemented**.
 - [ADR-026](../ADR-026-deep-links-and-external-activation.md) — Deep links and external activation — **Implemented**.
 - [ADR-044](../ADR-044-system-window-chrome-in-v1.md) — Window chrome policy in V1: system by default, Windows client-side title bar opt-in — **Implemented**.

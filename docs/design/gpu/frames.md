@@ -70,6 +70,10 @@ The frame-slot idea is implemented by `Batched2DRenderer`, not yet by a device-l
 
 ## 4. Pass plan
 
+ADR-146 places a frame graph above the RHI and replaces this hand-owned pass plan with
+declared passes and resources ([`frame-graph.md`](frame-graph.md)); the list below describes the
+implemented paths until that refactor's replacement landing.
+
 V1 uses an explicit pass list, not a general render graph:
 
 1. **Upload/copy** — staging to textures/buffers; no UI draws.

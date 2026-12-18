@@ -225,7 +225,7 @@ This page is the map and reading order for the framework.
 - [`design/gpu/README.md`](design/gpu/README.md) — GPU docs index: RHI, frames/sync, resources,
   pipelines, backends, tests
 - [`design/gpu/rhi.md`](design/gpu/rhi.md) — device/resource/command contract, lifetime, errors
-- [`design/gpu/frames.md`](design/gpu/frames.md) — frame lifecycle, frames in flight, barriers, uploads/readbacks, resize; render-thread vs UI-thread recording spike in [`design/gpu/render-thread.md`](design/gpu/render-thread.md) (#1855)
+- [`design/gpu/frames.md`](design/gpu/frames.md) — frame lifecycle, frames in flight, barriers, uploads/readbacks, resize; render-thread vs UI-thread recording spike in [`design/gpu/render-thread.md`](design/gpu/render-thread.md) (#1855); frame graph above the RHI and OS compositor in [`design/gpu/frame-graph.md`](design/gpu/frame-graph.md) (ADR-146, #1854)
 - [`design/gpu/resources.md`](design/gpu/resources.md) — buffers/textures/targets/samplers/memory
 - [`design/gpu/pipelines.md`](design/gpu/pipelines.md) — pipeline cache, descriptors, vertex layout, shaders
 - [`design/gpu/backends.md`](design/gpu/backends.md) — Vulkan/WebGPU/null/software parity, capabilities

@@ -140,7 +140,7 @@ answers it in the source spec or design note.
 | [ADR-080](ADR-080-conditional-instance-keeps-state.md) | A conditional component instance keeps its state (keep-alive branch slots) | Proposed | compiler |
 | [ADR-081](ADR-081-declarative-overlay-element.md) | Overlays open from TSX through a declarative `<Overlay>` element anchored by a `ref` | Implemented | compiler |
 | [ADR-082](ADR-082-add-on-packages-and-extension-api.md) | Add-ons: build-time extension packages, a versioned Extension API, and a runtime sandbox spike | Accepted | app-framework |
-| [ADR-083](ADR-083-persistent-frame-target.md) | Persistent frame target, composited into the swapchain | Implemented | rendering |
+| [ADR-083](ADR-083-persistent-frame-target.md) | Persistent frame target, composited into the swapchain | Superseded | rendering |
 | [ADR-084](ADR-084-native-d3d12-backend.md) | Windows gets a native Direct3D 12 backend (Tier 3 first) | Implemented | rendering |
 | [ADR-085](ADR-085-typed-style-values.md) | Typed style values and property ids, parsed at prepare time and in generated code | Implemented | styling |
 | [ADR-086](ADR-086-symbols-not-strings.md) | Identifiers are symbols, not strings, in the production runtime | Accepted | runtime |
@@ -203,6 +203,7 @@ answers it in the source spec or design note.
 | [ADR-143](ADR-143-layout-formatting-contexts.md) | A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, grid lanes as the proof | Accepted | layout |
 | [ADR-144](ADR-144-menu-aim-hover-intent.md) | Menu-aim hover intent as a behavior hook, with a host-owned wake deadline | Implemented | components |
 | [ADR-145](ADR-145-startup-caches-across-launches.md) | Caches for the next launch: build-time GPU textures and glyphs, pipeline cache blobs, a decoded-image disk tier and one shared `CacheStore` policy | Accepted | app-framework |
+| [ADR-146](ADR-146-frame-graph-and-os-compositor.md) | A frame graph above the RHI replaces the four hand-written frame paths; OS compositor layers for special surfaces | Accepted | rendering |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -213,7 +214,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 <!-- generated:adr-graph:start -->
 - **ADR-001** (rendering): links ADR-002, ADR-003, ADR-009, ADR-011
 - **ADR-002** (rendering): amended by ADR-046; links ADR-001, ADR-003, ADR-011
-- **ADR-003** (rendering): amended by ADR-072; links ADR-001, ADR-002, ADR-004, ADR-009
+- **ADR-003** (rendering): amended by ADR-072, ADR-146; links ADR-001, ADR-002, ADR-004, ADR-009
 - **ADR-004** (rendering): amended by ADR-057, ADR-071; links ADR-003, ADR-009
 - **ADR-005** (layout): superseded by ADR-143; links ADR-003, ADR-006
 - **ADR-006** (rendering): links ADR-003, ADR-005, ADR-009
@@ -228,9 +229,9 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-015** (governance): amended by ADR-038; links ADR-008, ADR-012
 - **ADR-016** (styling): amended by ADR-085, ADR-088; links ADR-005, ADR-009, ADR-014, ADR-017, ADR-018
 - **ADR-017** (runtime): links ADR-003, ADR-009, ADR-016, ADR-018
-- **ADR-018** (runtime): amended by ADR-083, ADR-087, ADR-089; links ADR-003, ADR-009, ADR-017
+- **ADR-018** (runtime): amended by ADR-083, ADR-087, ADR-089, ADR-146; links ADR-003, ADR-009, ADR-017
 - **ADR-019** (runtime): links ADR-009, ADR-017, ADR-018
-- **ADR-020** (platform): amended by ADR-083, ADR-142; links ADR-003, ADR-017, ADR-018, ADR-019, ADR-021
+- **ADR-020** (platform): amended by ADR-083, ADR-142, ADR-146; links ADR-003, ADR-017, ADR-018, ADR-019, ADR-021
 - **ADR-021** (runtime): links ADR-017, ADR-018, ADR-020, ADR-022
 - **ADR-022** (runtime): links ADR-009, ADR-018, ADR-019, ADR-021
 - **ADR-023** (platform): links ADR-017, ADR-020, ADR-021, ADR-022
@@ -293,7 +294,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-080** (compiler): amended by ADR-087; links ADR-036
 - **ADR-081** (compiler): links ADR-029, ADR-036, ADR-080
 - **ADR-082** (app-framework): links ADR-012, ADR-024, ADR-028, ADR-047, ADR-049, ADR-050, ADR-065
-- **ADR-083** (rendering): amends ADR-018, ADR-020; links ADR-003, ADR-049
+- **ADR-083** (rendering): superseded by ADR-146; amends ADR-018, ADR-020; links ADR-003, ADR-049
 - **ADR-084** (rendering): links ADR-003, ADR-049, ADR-053
 - **ADR-085** (styling): amends ADR-016, ADR-048; links ADR-086, ADR-089
 - **ADR-086** (runtime): amends ADR-024, ADR-040; links ADR-085, ADR-089
@@ -356,6 +357,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-143** (layout): supersedes ADR-005, ADR-096; links ADR-018, ADR-041, ADR-079, ADR-087, ADR-123, ADR-125, ADR-136
 - **ADR-144** (components): links ADR-018, ADR-020, ADR-021, ADR-064, ADR-081
 - **ADR-145** (app-framework): links ADR-019, ADR-021, ADR-043, ADR-050
+- **ADR-146** (rendering): supersedes ADR-083; amends ADR-003, ADR-018, ADR-020; links ADR-021, ADR-049, ADR-050, ADR-053, ADR-084, ADR-142
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR
