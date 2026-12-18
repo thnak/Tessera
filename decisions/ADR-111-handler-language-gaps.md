@@ -36,8 +36,9 @@ per gap. Reading the code first changed the picture: three of the five items wer
    exactly those of an `if` branch (setter, `.set`, `focus`/`blur`, `callProp`, `callService`, nested
    `if`/`forEach`). The item is an action local for the body only. No `break`, `continue`, `let`, index,
    destructured item, `for...in`, `while` or three-part head: each keeps `TESSERA_JSX_SUBSET_STATEMENT` (or
-   `..._MUTATION` for `let`) with a help line naming the supported form. A loop that accumulates needs a reduction
-   expression, a separate decision. The evaluator reads the source once before the body runs; generated code is
+   `..._MUTATION` for `let`) with a help line naming the supported form. A loop that accumulates is the follow-up
+   accumulator form (below): `let acc = init; for (const x of list) { acc += ...; }` folds to `list.reduce`; any
+   other accumulator shape keeps `TESSERA_JSX_SUBSET_MUTATION`. The evaluator reads the source once before the body runs; generated code is
    `for ([[maybe_unused]] const auto& x : <source>)` with the item's IR type taken from the source's declared
    `list<T>` (the same derivation list templates use, `loop_source_type`), so no C++ element type is guessed. The
    loop is bounded by the list it walks.
@@ -147,18 +148,21 @@ Item 2's fold is extended, without changing its decision text above: an `if` gua
 `return a;`, several in a row) folds to a conditional over the rest of the body, and an `if`/`else` whose
 branches each end in `return <PureExpr>;` (an `else if` chain recurses) folds to one conditional. Locals
 declared before the `if` are visible in both branches; a branch local is scoped to its branch. Everything the
-item already refused stays refused by the same code — loops included: loop-carried accumulation still needs
-a `forEach`-backed lowering (follow-up 2 below), not a fold. The normative statement is the subset spec
-section 7 Memo row and react-compat section 4.2; the suites are `lowering_block_memo`, `ir_eval_block_memo`,
-`block_memo_parity` and `scene_block_memo`.
+item already refused stays refused by the same code — loops included: loop-carried accumulation stays refused
+in a memo (the accumulating handler form of section 9.2 is a handler desugar, not a memo fold). The normative
+statement is the subset spec section 7 Memo row and react-compat section 4.2; the suites are `lowering_block_memo`,
+`ir_eval_block_memo`, `block_memo_parity` and `scene_block_memo`.
 
 ## Follow-up (not built)
 
 1. Map iteration beyond `Object.keys`/`mapKeys` as a loop source (`Object.entries`, `Object.values`, a direct
    `for...of` over a map value), and `Set` sharing the key index. The evaluator map value and `Object.keys(m)` loop
    source are built (above).
-2. A reduction expression for accumulating loops (`let` stays `TESSERA_JSX_SUBSET_MUTATION`). `listConcat` as a
-   loop source is built (above).
+2. Accumulating loops: `.reduce((acc, item) => <value>, init)` is built as the value expression (`listReduce`,
+   issue #1533), and the constrained handler form `let acc = init; for (const x of item) { acc = ... / acc += ... }`
+   (optionally under pure `if`/`else`) lowers in the parser to that `reduce` call, so `let` stays
+   `TESSERA_JSX_SUBSET_MUTATION` only outside that form (setter calls in the body, `break`/`continue`, multiple
+   updates, another target, a shadowing item). A classic `for (;;)` head stays rejected.
 3. `number`: the diagnostic stays an explicit choice (decision 5); a project-level default (`int`/`float`) was
    considered and left out because it would make one spelling mean two things across modules.
 4. Measure the private app with `tessera_corpus_measure` once its sources can be run through it locally.

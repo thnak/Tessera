@@ -184,6 +184,98 @@ void test_collection_forms() {
     check_eq(codes(labeled), "TESSERA_JSX_SUBSET_STATEMENT;", "a labeled break is rejected");
 }
 
+// Issue #1533: the constrained accumulating loop (`let` + `for...of` + accumulator update) is
+// folded to `const name = source.reduce((name, item) => ..., init)`. Other `let` forms keep
+// TESSERA_JSX_SUBSET_MUTATION with a help line naming the accumulator form.
+void test_accumulating_loop_fold() {
+    const auto folded = parse_module("function A({ rows }: { rows: int[] }) {\n"
+                                     "  const [total, setTotal] = useState<int>(0);\n"
+                                     "  const run = () => {\n"
+                                     "    let sum = 0;\n"
+                                     "    for (const row of rows) {\n"
+                                     "      if (row > 0) { sum += row; }\n"
+                                     "    }\n"
+                                     "    setTotal(sum);\n"
+                                     "  };\n"
+                                     "  return <div onClick={run} />;\n"
+                                     "}");
+    check_eq(codes(folded), "", "an accumulating sum parses");
+    // The handler arrow's statements are [Const, Call]; the let and for became one Const whose
+    // initializer is a `.reduce(...)` call.
+    check(folded.root != nullptr && folded.root->items.size() == 1 &&
+              folded.root->items[0].body.size() >= 2,
+          "the component body parsed");
+    if (folded.root != nullptr && folded.root->items.size() == 1 &&
+        folded.root->items[0].body.size() >= 2) {
+        const Expr* arrow = folded.root->items[0].body[1].init.get();
+        if (arrow != nullptr && arrow->kind == ExprKind::Arrow && arrow->operands.size() == 2) {
+            const Expr& local = *arrow->operands[0];
+            check(local.kind == ExprKind::Const && local.text == "sum",
+                  "the let and loop fold into one const local");
+            const Expr* call = local.operands.empty() ? nullptr : local.operands[0].get();
+            check(call != nullptr && call->kind == ExprKind::Call && call->operands.size() == 3 &&
+                      call->operands[0] && call->operands[0]->kind == ExprKind::Member &&
+                      call->operands[0]->text == "reduce",
+                  "the local is a reduce call");
+        } else {
+            check(false, "the handler arrow has two statements (the folded local and the setter)");
+        }
+    }
+    const auto compound = parse_module("function A({ rows }: { rows: int[] }) {\n"
+                                       "  const [n, setN] = useState<int>(0);\n"
+                                       "  const run = () => { let acc = 1; for (const x of rows) { "
+                                       "acc = acc * x; } setN(acc); };\n"
+                                       "  return <div onClick={run} />;\n"
+                                       "}");
+    check_eq(codes(compound), "", "an assigned accumulation parses");
+    const auto typed = parse_module("function A({ rows }: { rows: int[] }) {\n"
+                                    "  const [n, setN] = useState<int>(0);\n"
+                                    "  const run = () => { let acc: int = 0; for (const x of rows) "
+                                    "{ acc -= x; } setN(acc); };\n"
+                                    "  return <div onClick={run} />;\n"
+                                    "}");
+    check_eq(codes(typed), "", "a typed compound accumulation parses");
+
+    const auto lone_let = parse_module("function A() {\n"
+                                       "  const run = () => { let x = 1; setN(x); };\n"
+                                       "  return <div onClick={run} />;\n"
+                                       "}");
+    check_eq(codes(lone_let), "TESSERA_JSX_SUBSET_MUTATION;",
+             "a let without its loop stays rejected");
+    check(!lone_let.diagnostics.empty() &&
+              lone_let.diagnostics.front().suggestion.find("rows.reduce") != std::string::npos,
+          "the let help names the accumulator and reduce forms");
+    const auto side_effect_body = parse_module(
+        "function A({ rows }: { rows: int[] }) {\n"
+        "  const [n, setN] = useState<int>(0);\n"
+        "  const run = () => { let acc = 0; for (const x of rows) { setN(x); } setN(acc); };\n"
+        "  return <div onClick={run} />;\n"
+        "}");
+    check_eq(codes(side_effect_body), "TESSERA_JSX_SUBSET_MUTATION;",
+             "an accumulating loop body with a setter stays rejected");
+    const auto shadow = parse_module(
+        "function A({ rows }: { rows: int[] }) {\n"
+        "  const [n, setN] = useState<int>(0);\n"
+        "  const run = () => { let x = 0; for (const x of rows) { x += 1; } setN(x); };\n"
+        "  return <div onClick={run} />;\n"
+        "}");
+    check_eq(codes(shadow), "TESSERA_JSX_SUBSET_MUTATION;",
+             "a loop item shadowing the accumulator stays rejected");
+    const auto indexed = parse_module(
+        "function A({ rows }: { rows: int[] }) {\n"
+        "  const [n, setN] = useState<int>(0);\n"
+        "  const run = () => { let acc = 0; for (let i = 0; i < 3; i++) { acc += rows[i]; } "
+        "setN(acc); };\n"
+        "  return <div onClick={run} />;\n"
+        "}");
+    check_eq(codes(indexed), "TESSERA_JSX_SUBSET_STATEMENT;",
+             "a classic for head after let names the supported const loop");
+    // A component body still rejects `let` with the plain mutation help.
+    const auto component_body = parse_module("function A() { let x = 1; return <div />; }");
+    check_eq(codes(component_body), "TESSERA_JSX_SUBSET_MUTATION;",
+             "a component-body let stays rejected");
+}
+
 } // namespace
 
 int main() {
@@ -191,5 +283,6 @@ int main() {
     test_block_memo_refusals();
     test_number_hint_by_name();
     test_collection_forms();
+    test_accumulating_loop_fold();
     return finish("jsx block memo tests");
 }

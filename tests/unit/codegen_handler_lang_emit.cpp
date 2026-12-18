@@ -43,6 +43,8 @@ constexpr const char* kSource =
     "      <View onClick={() => setChosen(new Set())} />\n"
     "      <View onClick={() => { for (const it of [...items, \"d\"]) { setCount(count + 100); } "
     "}} />\n"
+    "      <View onClick={() => { let sum = 0; for (const it of items) { if (it !== \"b\") { "
+    "sum += 1; } } setCount(sum); }} />\n"
     "      <Text>{chosen.has(\"b\") ? \"yes\" : \"no\"}</Text>\n"
     "    </View>\n"
     "  );\n"

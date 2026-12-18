@@ -9,6 +9,63 @@
 
 namespace tessera::compiler::jsx {
 
+ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
+    const bool is_async = std::exchange(next_arrow_async_, false);
+    const bool effect_body = std::exchange(effect_body_allowed_, false);
+    const AwaitScope await_scope(await_allowed_, is_async);
+    // Issue #1524: only the callback arrow of a `useEffect` may hold an `async function`
+    // declaration and a `void run();` start; a nested arrow starts with both off.
+    const AwaitScope async_function_scope(async_function_allowed_, effect_body && !is_async);
+    const AwaitScope void_scope(void_allowed_, effect_body && !is_async);
+    // Issue #1533: a jump binds the innermost loop of its own arrow, so a nested arrow inside a
+    // loop body starts at loop depth zero.
+    const std::size_t outer_loops = loop_depth_;
+    loop_depth_ = 0;
+    struct RestoreLoops {
+        std::size_t& ref;
+        std::size_t value;
+        ~RestoreLoops() {
+            ref = value;
+        }
+    } restore_loops{loop_depth_, outer_loops};
+    advance(LexMode::Code); // past `=>`
+    std::vector<ExprPtr> body;
+    bool block = false;
+    if (at_punct("{")) {
+        block = true;
+        advance(LexMode::Code);
+        // Issue #1533: `let` inside an arrow block body is the accumulating loop form; a nested
+        // arrow starts with no accumulator binding of its own.
+        const std::string outer_accumulator = std::exchange(accumulator_name_, std::string());
+        ++block_body_depth_;
+        const bool parsed = parse_statement_list(body);
+        --block_body_depth_;
+        accumulator_name_ = outer_accumulator;
+        if (!parsed) {
+            return nullptr;
+        }
+        if (!expect_punct("}", LexMode::Code)) {
+            return nullptr;
+        }
+    } else {
+        ExprPtr value = parse_expr();
+        if (!value) {
+            return nullptr;
+        }
+        body.push_back(std::move(value));
+    }
+    ExprPtr expr = make_expr(ExprKind::Arrow, begin);
+    expr->params = std::move(signature.params);
+    expr->param_pattern = std::move(signature.pattern);
+    expr->array_pattern = std::move(signature.array_pattern);
+    expr->param_types = std::move(signature.types);
+    expr->return_type = std::move(signature.return_type);
+    expr->operands = std::move(body);
+    expr->arrow_block_body = block;
+    expr->is_async = is_async;
+    return finish_node(*expr) ? std::move(expr) : nullptr;
+}
+
 ExprPtr Parser::parse_parenthesized_or_arrow() {
     const std::uint32_t begin = cur_.span.offset;
     // `(a, b) =>` and `(expr)` share a prefix, so try the arrow parameter list first and back

@@ -93,6 +93,14 @@ void test_loop_over_a_filtered_source() {
     check(rig.picker.count() == 20, "the loop walked filter(chosen.has): a and b, +10 each");
 }
 
+void test_accumulating_loop_runs_as_reduce() {
+    // Issue #1533: `let sum = 0; for (const it of items) { if (...) sum += 1; }` is a
+    // `reduce_list` local; the click stores the folded count (two items are not "b").
+    Rig rig;
+    check(rig.click(6), "the accumulating loop view has a click binding");
+    check(rig.picker.count() == 2, "the fold counted the two items that are not b");
+}
+
 } // namespace
 
 int main() {
@@ -102,6 +110,7 @@ int main() {
     test_set_state_built_at_run_time();
     test_loop_over_a_spread_source();
     test_loop_over_a_filtered_source();
+    test_accumulating_loop_runs_as_reduce();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

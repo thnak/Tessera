@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// Corpus fixture: a `let` and a `for` loop inside a handler. ADR-066 item 2 keeps these in native
-// handlers; the fixture measures how often the port would need the escape hatch.
+// Corpus fixture: a `let` accumulator and a `for...of` loop inside a handler. Issue #1533
+// follow-up: the accumulating form folds to a `reduce` local (ADR-111); the fixture measures the
+// accepted shape.
 
 import { useState } from "react";
 

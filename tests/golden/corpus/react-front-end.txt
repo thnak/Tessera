@@ -1,7 +1,7 @@
 corpus: 60 file(s)
-front end accepted: 48 (80.0%), 12 rejected
-front end accepted with a component declaration: 48 (80.0%)
-pipeline accepted: 42 (70.0%)
+front end accepted: 49 (81.7%), 11 rejected
+front end accepted with a component declaration: 49 (81.7%)
+pipeline accepted: 43 (71.7%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -9,7 +9,6 @@ front-end rejections (code, occurrences, files):
   TESSERA_JSX_SUBSET_DOM 2 2
   TESSERA_JSX_TYPE_NUMBER 2 1
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1 1
-  TESSERA_JSX_SUBSET_MUTATION 1 1
   TESSERA_REACT_EFFECT_DEPS 1 1
   TESSERA_REACT_HOOK_ORDER 1 1
   TESSERA_REACT_UNKNOWN_HOOK 1 1
@@ -18,7 +17,6 @@ front-end first rejections (code, files):
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 4
   TESSERA_JSX_SUBSET_DOM 2
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1
-  TESSERA_JSX_SUBSET_MUTATION 1
   TESSERA_JSX_TYPE_NUMBER 1
   TESSERA_REACT_EFFECT_DEPS 1
   TESSERA_REACT_HOOK_ORDER 1
@@ -32,7 +30,6 @@ pipeline rejections (first blocking code, files):
   TESSERA_IR_BINDING 1
   TESSERA_IR_UNRESOLVED 1
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1
-  TESSERA_JSX_SUBSET_MUTATION 1
   TESSERA_JSX_TYPE_NUMBER 1
   TESSERA_REACT_EFFECT_DEPS 1
   TESSERA_REACT_HOOK_ORDER 1
@@ -72,7 +69,7 @@ files:
   accepted react/handlers/handler-control-flow.tsx components=1 pipeline=ok
   accepted react/handlers/handler-for-of.tsx components=1 pipeline=ok
   accepted react/handlers/handler-loop-derived.tsx components=1 pipeline=ok
-  rejected react/handlers/handler-loop.tsx components=1: TESSERA_JSX_SUBSET_MUTATION pipeline=TESSERA_JSX_SUBSET_MUTATION
+  accepted react/handlers/handler-loop.tsx components=1 pipeline=ok
   rejected react/hooks/hook-order.tsx components=1: TESSERA_REACT_HOOK_ORDER pipeline=TESSERA_REACT_HOOK_ORDER
   accepted react/hooks/map-state.tsx components=1 pipeline=ok
   accepted react/hooks/set-state.tsx components=1 pipeline=ok

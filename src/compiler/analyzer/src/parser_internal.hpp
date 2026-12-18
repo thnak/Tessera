@@ -224,6 +224,10 @@ private:
     // parser_collections.cpp (ADR-111): `for (const x of list) { ... }` and `new Set(...)`.
     ExprPtr parse_for_of_statement();
     ExprPtr parse_new_expression();
+    // Issue #1533: the constrained accumulating `let` + `for...of` form (parser_accumulation.cpp).
+    bool try_parse_accumulating_loop(std::vector<ExprPtr>& statements);
+    ExprPtr fold_accumulator_body(ExprPtr body, const std::string& accumulator,
+                                  Span accumulator_span);
     ExprPtr parse_case_body();
     // Whether the helper body about to be parsed declares a `switch` (a reducer).
     bool helper_has_switch();
@@ -365,6 +369,10 @@ private:
     // Issue #1533: `for...of` bodies currently being parsed in this arrow. A jump binds the
     // innermost loop, so `break`/`continue` need depth > 0; a nested arrow resets it (parse_arrow).
     std::size_t loop_depth_ = 0;
+    // Issue #1533: inside an arrow block body a rejected `let` names the accumulator form, and
+    // while parsing that loop body the accumulator assignment is parsed for the fold check.
+    std::size_t block_body_depth_ = 0;
+    std::string accumulator_name_;
     bool in_component_ = false; // inside a component body: enables the props-spread rule
     std::string props_name_;    // name of the props parameter, empty when destructured
     std::set<std::string> css_module_names_; // `import styles from "./x.module.css"` bindings

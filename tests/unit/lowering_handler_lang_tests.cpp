@@ -214,6 +214,54 @@ void test_map_with_another_key_type_stays_rejected() {
           "a non-string key keeps TESSERA_JSX_TYPE_MAP");
 }
 
+// Issue #1533: a `let` accumulator over a `for...of` loop folds to one `listReduce` local; the
+// generated body is the fold expression and no `forEach` action remains.
+void test_accumulating_loop_lowers_to_list_reduce() {
+    const std::string source = "function A({ rows }: { rows: int[] }) {\n"
+                               "  const [n, setN] = useState<int>(0);\n"
+                               "  const act = () => {\n"
+                               "    let sum = 0;\n"
+                               "    for (const row of rows) {\n"
+                               "      if (row > 0) { sum += row; }\n"
+                               "    }\n"
+                               "    setN(sum);\n"
+                               "  };\n"
+                               "  return <View onClick={act} />;\n"
+                               "}\n";
+    const auto fixture = parse(source);
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(),
+          "an accumulating loop lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"kind\":\"listReduce\"") != std::string::npos,
+          "the accumulator is a listReduce: " + text);
+    check(text.find("\"acc\":\"sum\"") != std::string::npos &&
+              text.find("\"item\":\"row\"") != std::string::npos,
+          "the reduce binds the accumulator and item names: " + text);
+    check(text.find("forEach") == std::string::npos,
+          "the folded accumulator leaves no forEach action: " + text);
+    check(text.find("set state::n ") != std::string::npos,
+          "the setter after the loop stores the fold: " + text);
+}
+
+// Unsupported accumulating shapes keep a named rejection naming the supported fold form.
+void test_accumulating_loop_bad_shapes_are_rejected() {
+    const auto fixture = parse_raw(component_with("    let acc = 0;\n"
+                                                  "    for (const it of items) { setN(1); }\n"
+                                                  "    setN(acc);\n"));
+    check(has_code(fixture->parsed, "TESSERA_JSX_SUBSET_MUTATION"),
+          "a body with a setter call is TESSERA_JSX_SUBSET_MUTATION");
+    bool mentions_form = false;
+    for (const auto& diagnostic : fixture->parsed.diagnostics) {
+        mentions_form =
+            mentions_form || diagnostic.suggestion.find("total += x") != std::string::npos;
+    }
+    check(mentions_form, "the rejection names the accumulating form");
+}
+
 } // namespace
 
 int main() {
@@ -227,5 +275,7 @@ int main() {
     test_set_state_built_at_run_time();
     test_set_mutators_name_the_supported_form();
     test_map_with_another_key_type_stays_rejected();
+    test_accumulating_loop_lowers_to_list_reduce();
+    test_accumulating_loop_bad_shapes_are_rejected();
     return finish("lowering handler lang tests");
 }

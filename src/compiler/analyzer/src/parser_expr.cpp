@@ -120,8 +120,12 @@ ExprPtr Parser::parse_expr() {
     }
     const std::uint32_t begin = expr->span.offset;
     std::string op(cur_.text);
-    report("TESSERA_JSX_SUBSET_MUTATION", "assignment `" + op + "` is not supported", cur_.span,
-           "use `const` and state setters");
+    // Issue #1533: an accumulating loop body parses its accumulator update for the fold check
+    // (parser_accumulation.cpp), which reports any other assignment itself.
+    if (accumulator_name_.empty()) {
+        report("TESSERA_JSX_SUBSET_MUTATION", "assignment `" + op + "` is not supported", cur_.span,
+               "use `const` and state setters");
+    }
     advance(LexMode::Code);
     ExprPtr value = parse_expr();
     if (!value) {
