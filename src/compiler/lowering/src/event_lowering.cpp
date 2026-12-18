@@ -2,34 +2,34 @@
 
 // Event attributes of slice 7 (docs/specs/jsx-subset-v1.md section 9). The value is a declared
 // handler (`bind::` or `handler::` id), an inline setter arrow (a `handler::N` record) or a state
-// setter reference (a `handler::N` record with one `set` action); the payload record of the event
-// comes from the shared schema table.
+// setter reference (a `handler::N` record with one `set` action); the payload type of the event
+// comes from the shared schema table or, for a manifest custom event (issue #1432 slice 6), from
+// the generated payload record named by the manifest.
 
 #include "node_lowering_internal.hpp"
+#include "record_internal.hpp"
 
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace tessera::compiler::lowering::internal {
 namespace {
 
-std::string event_name(const schema::EventRow& event) {
-    return std::string(event.name);
-}
-
 // A setter reference (subset 9.1) receives the primary member of the payload record when it has
 // one, and the whole payload otherwise.
-void setter_action_value(const schema::TypeRecord* record, ir::Action& action) {
-    if (record != nullptr && !record->primary.empty()) {
-        action.value = ir::make_ref("e." + std::string(record->primary));
+void setter_action_value(std::string_view primary, ir::Action& action) {
+    if (!primary.empty()) {
+        action.value = ir::make_ref("e." + std::string(primary));
     } else {
         action.value = ir::make_ref("e");
     }
 }
 
-bool lower_event_arrow(NodeState& state, const schema::EventRow& event, const jsx::Expr& arrow,
-                       jsx::Span span, ir::Node& node) {
+bool lower_event_arrow(NodeState& state, std::string_view jsx_name, std::string_view payload,
+                       const jsx::Expr& arrow, jsx::Span span, ir::Node& node) {
     if (arrow.params.size() > 1) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
                   "an event handler takes at most one parameter (subset 9.4)", span);
@@ -37,14 +37,14 @@ bool lower_event_arrow(NodeState& state, const schema::EventRow& event, const js
     }
     std::vector<ir::Param> params;
     if (!arrow.params.empty()) {
-        if (event.payload.empty()) {
+        if (payload.empty()) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                      "the payload of `" + event_name(event) +
+                      "the payload of `" + std::string(jsx_name) +
                           "` is defined by the manifest, not by the schema",
                       span);
             return false;
         }
-        params.push_back(ir::Param{arrow.params[0], std::string(event.payload)});
+        params.push_back(ir::Param{arrow.params[0], std::string(payload)});
     }
     std::vector<std::string> captures;
     HandlerActionsResult actions =
@@ -64,65 +64,55 @@ bool lower_event_arrow(NodeState& state, const schema::EventRow& event, const js
         std::move(params), std::move(*actions),
         to_source_span(state.context.source_map, arrow.span, state.context.file),
         std::move(captures));
-    node.events[event_name(event)] = id;
+    node.events[std::string(jsx_name)] = id;
     return true;
 }
 
-bool lower_setter_reference(NodeState& state, const schema::EventRow& event,
-                            const NamedSetter& setter, jsx::Span span, ir::Node& node) {
-    if (event.payload.empty()) {
+bool lower_setter_reference(NodeState& state, std::string_view jsx_name, std::string_view payload,
+                            std::string_view primary, const NamedSetter& setter, jsx::Span span,
+                            ir::Node& node) {
+    if (payload.empty()) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                  "`" + event_name(event) + "` has no payload record to pass to a setter", span);
+                  "`" + std::string(jsx_name) + "` has no payload record to pass to a setter",
+                  span);
         return false;
     }
     ir::Action action;
     action.kind = ir::ActionKind::Set;
     action.target = setter.state_id;
-    if (event.payload == "string") {
-        action.value = ir::make_ref("e");
-    } else {
-        const schema::TypeRecord* record = schema::find_type_record(event.payload);
-        if (record == nullptr) {
-            fail_node(state, "TESSERA_IR_MALFORMED",
-                      "the schema has no payload record `" + std::string(event.payload) + "`",
-                      span);
-            return false;
-        }
-        setter_action_value(record, action);
-    }
+    setter_action_value(primary, action);
     std::vector<ir::Action> actions;
     actions.push_back(std::move(action));
     std::vector<ir::Param> params;
-    params.push_back(ir::Param{"e", std::string(event.payload)});
+    params.push_back(ir::Param{"e", std::string(payload)});
     const std::string id =
         state.hooks.add_handler(std::move(params), std::move(actions),
                                 to_source_span(state.context.source_map, span, state.context.file));
-    node.events[event_name(event)] = id;
+    node.events[std::string(jsx_name)] = id;
     return true;
 }
 
-} // namespace
-
-bool lower_event_value(NodeState& state, const ElementInfo& info, const schema::EventRow& event,
-                       const jsx::Expr& value, jsx::Span span, ir::Node& node) {
+bool lower_event_impl(NodeState& state, std::string_view jsx_name, std::string_view payload,
+                      std::string_view primary, const jsx::Expr& value, jsx::Span span,
+                      ir::Node& node) {
     if (value.kind == jsx::ExprKind::Arrow) {
-        return lower_event_arrow(state, event, value, span, node);
+        return lower_event_arrow(state, jsx_name, payload, value, span, node);
     }
     if (value.kind == jsx::ExprKind::Identifier) {
         if (const HandlerRef* handler = state.hooks.find_handler(value.text); handler != nullptr) {
-            node.events[event_name(event)] = handler->id;
+            node.events[std::string(jsx_name)] = handler->id;
             return true;
         }
         if (const NamedSetter* setter = state.hooks.find_setter(value.text); setter != nullptr) {
-            return lower_setter_reference(state, event, *setter, span, node);
+            return lower_setter_reference(state, jsx_name, payload, primary, *setter, span, node);
         }
         const ForwardedCallback forwarded =
-            forward_callback_prop(state, value.text, event_name(event), event.payload, span);
+            forward_callback_prop(state, value.text, jsx_name, payload, span);
         if (forwarded.matched) {
             if (forwarded.handler_id.empty()) {
                 return false;
             }
-            node.events[event_name(event)] = forwarded.handler_id;
+            node.events[std::string(jsx_name)] = forwarded.handler_id;
             return true;
         }
         fail_node(state, "TESSERA_IR_UNRESOLVED",
@@ -132,9 +122,37 @@ bool lower_event_value(NodeState& state, const ElementInfo& info, const schema::
                   span);
         return false;
     }
-    (void)info;
     fail_node(state, "TESSERA_IR_UNSUPPORTED", "an event value must be a handler (subset 9)", span);
     return false;
+}
+
+} // namespace
+
+bool lower_event_value(NodeState& state, const ElementInfo& info, const schema::EventRow& event,
+                       const jsx::Expr& value, jsx::Span span, ir::Node& node) {
+    (void)info;
+    std::string_view primary;
+    if (const schema::TypeRecord* record = schema::find_type_record(event.payload);
+        record != nullptr) {
+        primary = record->primary;
+    }
+    return lower_event_impl(state, event.name, event.payload, primary, value, span, node);
+}
+
+bool lower_custom_event_value(NodeState& state, std::string_view jsx_name,
+                              std::string_view payload_record, const jsx::Expr& value,
+                              jsx::Span span, ir::Node& node) {
+    // A generated custom-event payload record has no schema "primary" designation; a single-field
+    // payload is passed as the setter value (the common `select` -> `setSelected` shape), a
+    // multi-field payload as the whole record.
+    std::string_view primary;
+    if (!payload_record.empty() && state.context.records != nullptr) {
+        if (const ir::RecordType* record = find_record(*state.context.records, payload_record);
+            record != nullptr && record->members.size() == 1) {
+            primary = record->members.front().name;
+        }
+    }
+    return lower_event_impl(state, jsx_name, payload_record, primary, value, span, node);
 }
 
 } // namespace tessera::compiler::lowering::internal

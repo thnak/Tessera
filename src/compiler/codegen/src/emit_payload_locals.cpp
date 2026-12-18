@@ -74,6 +74,12 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name, param.name, param.type}); // a scalar callback payload
             continue;
         }
+        // Issue #1432 slice 6: a generated custom-element event payload record (`CustomElement_*`)
+        // is an ordinary declared aggregate; bind the parameter itself so `e.id` emits `e.id`.
+        if (param.type.starts_with("CustomElement_") && !param.name.empty()) {
+            locals.push_back({param.name, param.name, param.type});
+            continue;
+        }
         if (param.type == "error" && !param.name.empty()) {
             // The caught error of an async effect's `catch (e)` (issue #1524): a string, the
             // error text; `e.message` reads the same string.

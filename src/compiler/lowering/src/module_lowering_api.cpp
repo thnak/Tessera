@@ -49,4 +49,24 @@ ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
                                  optimize_report);
 }
 
+ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
+                                   std::string_view module_name,
+                                   std::span<const PackageRoot> packages,
+                                   std::span<const StylesheetFile> stylesheets,
+                                   std::span<const CustomElementSpec> custom_elements) {
+    return internal::lower_files(files, module_name, packages, stylesheets,
+                                 ir::optimize::PipelineConfig{}, nullptr, custom_elements);
+}
+
+ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
+                                   std::string_view module_name,
+                                   std::span<const PackageRoot> packages,
+                                   std::span<const StylesheetFile> stylesheets,
+                                   std::span<const CustomElementSpec> custom_elements,
+                                   const ir::optimize::PipelineConfig& optimize,
+                                   ir::optimize::PipelineReport* optimize_report) {
+    return internal::lower_files(files, module_name, packages, stylesheets, optimize,
+                                 optimize_report, custom_elements);
+}
+
 } // namespace tessera::compiler::lowering

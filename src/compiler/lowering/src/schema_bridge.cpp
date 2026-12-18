@@ -264,11 +264,6 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
         }
     }
     if (const schema::ElementRow* row = schema::find_element(element.tag); row != nullptr) {
-        if (row->tag == "CustomElement") {
-            fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                      "`<custom elements>` are lowered in slice 11", element.tag_span);
-            return std::nullopt;
-        }
         const std::optional<ir::NodeKind> kind = ir_node_kind(row->ir_kind);
         if (!kind) {
             fail_node(state, "TESSERA_IR_MALFORMED",

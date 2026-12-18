@@ -37,9 +37,6 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     const unsigned self = ++ordinal;
     plan.max_ordinal = self;
     switch (node.kind) {
-    case ir::NodeKind::CustomElement:
-        return fail(error, "`" + std::string(ir::node_kind_name(node.kind)) +
-                               "` nodes are deferred (custom elements are a later codegen slice)");
     case ir::NodeKind::VirtualList:
     case ir::NodeKind::VirtualGrid:
         if (node.condition) {

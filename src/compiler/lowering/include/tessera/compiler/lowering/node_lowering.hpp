@@ -6,6 +6,7 @@
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/types.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
+#include "tessera/compiler/lowering/custom_element.hpp"
 #include "tessera/compiler/lowering/hook_lowering.hpp"
 #include "tessera/compiler/rules/analyzed_module.hpp"
 
@@ -150,6 +151,21 @@ struct StylesheetFile {
 [[nodiscard]] ModuleLoweringResult
 lower_project(std::span<const ModuleSource> files, std::string_view module_name,
               std::span<const PackageRoot> packages, std::span<const StylesheetFile> stylesheets,
+              const ir::optimize::PipelineConfig& optimize, ir::optimize::PipelineReport* report);
+
+// As above, with the project's custom-element manifests (issue #1432 slice 6): `<CustomElement
+// element="Id">` resolves against `custom_elements`, its props are checked against the manifest
+// and its event bindings get the generated payload record in `LoweredModule::types`. The overload
+// without manifests lowers `<CustomElement>` with no known element (every `element` is unknown).
+[[nodiscard]] ModuleLoweringResult
+lower_project(std::span<const ModuleSource> files, std::string_view module_name,
+              std::span<const PackageRoot> packages, std::span<const StylesheetFile> stylesheets,
+              std::span<const CustomElementSpec> custom_elements);
+
+[[nodiscard]] ModuleLoweringResult
+lower_project(std::span<const ModuleSource> files, std::string_view module_name,
+              std::span<const PackageRoot> packages, std::span<const StylesheetFile> stylesheets,
+              std::span<const CustomElementSpec> custom_elements,
               const ir::optimize::PipelineConfig& optimize, ir::optimize::PipelineReport* report);
 
 } // namespace tessera::compiler::lowering

@@ -25,7 +25,7 @@ implemented feature. In the Status columns, B1, B2, and B3 are the phases of [Bi
 | `src/app/` | app host (`tessera_app`) + window driver (`tessera_app_window`: window, Vulkan swapchain, renderer, text, capture) | implemented; input polish next |
 | `src/rendering/rhi/` | thin RHI (render hardware interface) interfaces | B1; swapchain seam B3 |
 | `src/rendering/gpu/` | batched 2D renderer | B1 |
-| `src/element/` | custom native element runtime, registry, snapshots | planned (B2/C) |
+| `src/element/` | custom native element runtime, registry, host, scene bridge, input, rendering, snapshots | B2 runtime slices 1-5; generated app bindings open |
 | `src/rendering/null/` | deterministic no-GPU backend + swapchain | B1; swapchain seam B3 |
 | `src/rendering/backend/vulkan/` | Vulkan 1.3 backend (volk + VMA (Vulkan Memory Allocator)) | B1 offscreen; B3 swapchain/present |
 | `src/rendering/backend/webgpu/` | WebGPU/Dawn backend | planned (D) |
@@ -105,7 +105,7 @@ Only `include/tessera/` is public. Current headers:
 | `rendering/gpu/glass_compositor.hpp` | glass backdrop composite passes + bounded offscreen pool |
 | `rendering/gpu/glass_blur.hpp` | glass kernel, limits, dependency region |
 | `rendering/gpu/offscreen_target_pool.hpp` | bounded pooled render targets for the isolated-layer seam |
-| `element/custom_element.hpp` | custom native element interface/contexts (planned) |
+| `element/custom_element.hpp` | custom native element interface/contexts |
 | `rendering/damage.hpp` | damage rectangles: clip, merge, cap, full-redraw fallback |
 | `rendering/redraw_plan.hpp` | damage rects -> scissor plan + full-redraw policy |
 | `rendering/golden/image_diff.hpp` | RGBA8 golden diff + mismatch ratio (B2) |

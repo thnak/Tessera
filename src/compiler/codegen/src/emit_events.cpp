@@ -114,10 +114,14 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     // An Overlay's `onDismiss` (ADR-081) is the OverlayBinding callback, wired by emit_overlay.cpp.
     const bool callback_props =
         node.kind == ir::NodeKind::Component || node.kind == ir::NodeKind::Overlay;
+    // Custom-element manifest and input events are delivered by ElementSceneHost's custom-event
+    // sink, not by a scene EventType adapter; the generated binding path lands with the runtime
+    // mounting slice.
+    const bool custom_element = node.kind == ir::NodeKind::CustomElement;
     const bool virtual_collection =
         node.kind == ir::NodeKind::VirtualList || node.kind == ir::NodeKind::VirtualGrid;
     for (const auto& [jsx_name, target] : node.events) {
-        if (callback_props) {
+        if (callback_props || custom_element) {
             continue;
         }
         if (virtual_collection && (jsx_name == "onScroll" || jsx_name == "onEndReached")) {
@@ -200,7 +204,8 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         }
         bool typed = false;
         std::string param_name;
-        const std::optional<std::string> signature = payload_signature(*params, typed, param_name);
+        const std::optional<std::string> signature =
+            payload_signature(*params, typed, param_name, records);
         if (!signature) {
             return fail(error, "event `" + jsx_name + "` payload record `" + params->front().type +
                                    "` has no C++ record");

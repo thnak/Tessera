@@ -52,7 +52,7 @@ bool emit_handler_method(CppWriter& writer, const ir::Component& component,
         }
         return true;
     }
-    const std::optional<PayloadParams> params = handler_params(handler, handler_captures);
+    const std::optional<PayloadParams> params = handler_params(handler, handler_captures, records);
     if (!params) {
         return fail_with(error, "handler `" + handler.id + "` has an unsupported payload record");
     }

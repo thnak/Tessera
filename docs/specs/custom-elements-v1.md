@@ -1,18 +1,17 @@
 # Custom native elements v1
 
 Status: proposed (Big Steps B2, C, and D, defined in [`AGENTS.md`](../../AGENTS.md#big-steps-group-work-dont-micro-step): runtime slice, compiler
-vertical slice, design-time preview). Slice 1 of the runtime (issue #1432) is built: the CPU core
-(`tessera_element` - `CustomElement` base, runtime `ElementManifest`, typed `PropertyBag`,
-`ElementRegistry`, `ElementHost` lifecycle driver, `testing::FakeContext`) covers sections 3, 5,
-8 (shapes), 9 (host half), 11.1 and 12. Slice 2 is built: the scene bridge (`tessera_element_scene`) gives one
-`ElementHost` a node home (section 9 as built below). Slice 3 is built: scene input routing into
-the element with local coordinates, `hit_test_part`, capture/focus wiring, and typed custom-event
-delivery to a host sink (section 8 as built below). Slice 4 is built: `on_semantics` into the
-accessibility tree with manifest defaults, the bridge's test-command query, and trace spans
-(sections 10 and 11.5 as built below). Slice 5 is built: offscreen rendering through the
-RHI (`render_tick` + `paint_node_content` composite, section 7.1 as built below; inline stays a
-later slice). Still unimplemented: the generated registry and typings
-of section 2 (slice 6), and the ADR-093 `native=` declaration (issue #1393). Decision:
+vertical slice, design-time preview). Slices 1-5 of issue #1432 are built: the CPU core
+(`tessera_element`), the scene bridge (`tessera_element_scene`) with offscreen RHI rendering,
+input routing, semantics and test-command queries (sections 3, 5, 7.1, 8, 9, 10, 11.1 and 12).
+Slice 6 is built: the compiler reads the manifest schema, emits `elements.g.hpp`/`.g.cpp`
+(`<module>::gen::elements::manifests()` and `register_factories(ElementRegistry&)`) and
+`elements.d.ts`, resolves `<CustomElement>` against the project manifest, synthesizes payload
+records and emits `CustomElement` kind and manifest id metadata (section 4 as built below).
+Slice 7's null-RHI structural and lavapipe golden tests pass. Still open: generated JSX
+custom-event bindings and `ElementSceneHost` mounting in generated apps, the appfw
+`custom`/`assertCustom` protocol, release gating of `on_test_command`, inline composition, and the
+ADR-093 `native=` declaration (issue #1393). Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
 [`ir-v1.md`](ir-v1.md) (compiler intermediate representation),
 [`shader-manifest-v1.md`](shader-manifest-v1.md) (shader interface manifest),
@@ -191,6 +190,13 @@ Rules:
 The compiler generates `generated/elements.d.ts` so TypeScript validates element ids, props,
 and event payloads at authoring time.
 
+Slice 6 as built: the driver reads the full manifest schema and emits `elements.g.hpp`/`.g.cpp`
+(`<module>::gen::elements::manifests()` and `register_factories(ElementRegistry&)`) beside
+`elements.d.ts`. Lowering resolves the literal `element` against the project manifest, validates
+props/events and required props, synthesizes `CustomElement_<id>_<event>` payload records (`vec2/3/4`
+as `std::array<float, N>`), and codegen emits the `CustomElement` kind and manifest id metadata.
+Open: generated custom-event adapters/sink routing and host mounting, and generic-input payload records.
+
 ## 5. Native API
 
 ```cpp
@@ -300,17 +306,15 @@ Rules:
 - Cost: target memory/resolve/copy; target is cached and retired after frames in flight.
 - Resize recreates the target; old target retires after in-flight frames.
 
-Slice 5 as built (offscreen only; inline of §7.2 stays a later slice): `ElementSceneHost` is
-the `paint::NodePaintHook` and renders in `render_tick` (called pre-paint, same thread — no
-scheduler; `continuous` re-renders every tick while visible, stops hidden/parked). Targets are
-framework-owned (`rgba8_unorm` color, D32 depth iff the manifest asks depth test/write or names
-`d32_float`, samples 1; `inline`/`samples != 1|4`/other formats refuse at registration). A
-replaced target dies only after its own synchronous `submit()` completed (the §9 retirement,
-inline). `request_render()` re-arms onDemand; paint composites ONE `draw_texture` quad and, on
-any failure, a deterministic 2x2 magenta/black checker (no new PaintOp). Reentrancy:
-`update`/`resize`/`detach` from inside `on_render` refuse with
-`TESSERA_ELEMENT_RENDER_REENTRANT` (counted); `request_render` is the safe exception. Threading
-fact: the paint pass is synchronous here, so `on_render` inherits the UI thread.
+Slice 5 as built (offscreen only; inline of §7.2 later): `ElementSceneHost` is the
+`paint::NodePaintHook` and renders in `render_tick` (pre-paint, UI thread; `continuous` re-renders
+every tick while visible, stops hidden/parked). Targets are framework-owned (`rgba8_unorm` color,
+D32 depth iff the manifest asks depth test/write or names `d32_float`, samples 1; `inline`,
+`samples != 1|4` and other formats refuse at registration); a replaced target dies after its own
+synchronous `submit()`. `request_render()` re-arms onDemand; paint composites one `draw_texture`
+quad and a deterministic 2x2 magenta/black checker on any failure. Reentrancy: `update`/`resize`/
+`detach` from inside `on_render` refuse with `TESSERA_ELEMENT_RENDER_REENTRANT` (counted);
+`request_render` is the safe exception. `on_render` inherits the UI thread (paint is synchronous).
 
 ### 7.2 Inline (advanced)
 
@@ -462,8 +466,7 @@ no node-death hook (the structure journal carries node ids, which may repeat acr
 the mounting code must `detach(node)` before the node is destroyed or removed from the tree -
 `detach` then runs `on_detach` exactly once and is idempotent. Destroying the host first is the
 safe whole-scene teardown route (every element detaches without touching a node). Parked elements
-suppress update/resize; a disabled element answers with the host's named codes - the bridge never
-throws. Rendering (`on_render`), input routing (§8) and semantics wiring (§10) are later slices.
+suppress update/resize; a disabled element answers with the host's named codes (never throws).
 
 ## 10. Accessibility
 
@@ -543,12 +546,11 @@ a parked element still runs it, a disabled element answers `_DISABLED`, and the 
 propagates. `snapshot(node)` carries what `assertCustom` needs on the state half (element id,
 lifecycle state, `part_id`, disabled error text, last event, and the element's own
 `state.camera.yaw`-style fields as name/value pairs); the path evaluator itself is appfw's, as is
-the `custom`/`assertCustom` protocol wiring. Release gating ships with the generated registry
-(slice 6). Spans: `ElementHost` records `element.attach`/`.update`/`.event`/`.detach` as RAII
-windows on the borrowed diagnostics recorder (attached by the mounting code; absent recorder ->
-nothing recorded) and bumps matching `ui::perf` counters either way. `element.render` lands with slice 5 (`ElementHost::render`, the render guard, the
-`element.render` span + counter). The recorder has no args map,
-so spans carry the frame index, not `uiId`/`componentId`/`nodeId` (named gap).
+the `custom`/`assertCustom` protocol wiring. Release gating remains open. Spans: `ElementHost`
+records `element.attach`/`.update`/`.event`/`.detach` as RAII windows on the borrowed diagnostics
+recorder (absent recorder records nothing) and bumps matching `ui::perf` counters; `element.render`
+comes from `ElementHost::render` (slice 5). The recorder has no args map, so spans carry the frame
+index, not `uiId`/`componentId`/`nodeId` (named gap).
 
 ## 12. Security and failure
 

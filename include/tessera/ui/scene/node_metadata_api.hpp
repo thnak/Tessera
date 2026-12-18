@@ -60,6 +60,10 @@ public:
     void set_element_tag(style::Symbol tag);
     [[nodiscard]] std::string_view element_tag() const;
     [[nodiscard]] style::Symbol element_tag_symbol() const;
+    void set_custom_element_id(std::string_view id);
+    void set_custom_element_id(style::Symbol id);
+    [[nodiscard]] std::string_view custom_element_id() const;
+    [[nodiscard]] style::Symbol custom_element_symbol() const;
     void set_automation_id(std::uint64_t automation_id);
     [[nodiscard]] std::uint64_t automation_id() const;
     // List/grid instance identity (automation-ids-v1 section 1): a realized virtual item keeps its

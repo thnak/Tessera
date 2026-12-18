@@ -281,6 +281,20 @@ void test_aria_toggle_restyles() {
     tree.end_memo();
 }
 
+void test_custom_element_id() {
+    ui::Node node(1);
+    check(node.custom_element_id().empty(), "a fresh node has no custom element id");
+    node.set_custom_element_id("acme.Gauge");
+    check_eq(node.custom_element_id(), "acme.Gauge", "the manifest id is read back");
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "setting the manifest id marks Style");
+    node.clear_dirty(ui::Dirty::All);
+    node.set_custom_element_id("acme.Gauge");
+    check(node.dirty() == ui::Dirty::Clean, "the same manifest id is a no-op");
+    node.set_custom_element_id(long_text(ui::Node::kMaxMetadataBytes + 8));
+    check(node.custom_element_id().size() == ui::Node::kMaxMetadataBytes,
+          "the manifest id is truncated to the metadata byte cap");
+}
+
 } // namespace
 
 int main() {
@@ -291,6 +305,7 @@ int main() {
     test_automation_and_role();
     test_aria_pairs();
     test_aria_toggle_restyles();
+    test_custom_element_id();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

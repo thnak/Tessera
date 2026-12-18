@@ -11,6 +11,7 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
 #include "tessera/compiler/jsx/source_map.hpp"
+#include "tessera/compiler/lowering/custom_element.hpp"
 #include "tessera/compiler/lowering/type_alias.hpp"
 #include "tessera/compiler/rules/analyzed_module.hpp"
 #include "tessera/compiler/rules/component_analysis.hpp"
@@ -120,6 +121,9 @@ struct HookLoweringContext {
     // Issue #1610: the component's lowered states, once the hooks are lowered, so an index read
     // in a node or a handler knows a state list's element type. Null while the hooks lower.
     const std::vector<ir::State>* states = nullptr;
+    // The project's custom-element manifests (issue #1432 slice 6): `<CustomElement>` resolves its
+    // literal `element` against this table. Empty when no manifest was supplied.
+    std::span<const CustomElementSpec> custom_elements{};
 };
 
 // What an event attribute value resolves to (docs/specs/ir-v1.md sections 2.1 and 6).

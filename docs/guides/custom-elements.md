@@ -326,6 +326,12 @@ Rules:
 
 ## 11. Status
 
-- Specs/guide only; custom element API, generated registry, and headless hooks are not
-  implemented (no source for them exists in `src/` yet).
+- Runtime slices 1-5 are implemented (`src/element/`, `tessera_element`, `tessera_element_scene`).
+  Slice 6's compiler path is in place: the full manifest reader, `generated/elements.g.hpp/.cpp`
+  registry, `<CustomElement>` lowering into the IR, and generated `CustomElement` kind/id metadata.
+  The null-RHI structural (`custom_element_render`) and lavapipe golden (`custom_element_golden`)
+  tests pass.
+- Still open: generated JSX custom-event adapters and `ElementSceneHost`/registry mounting in
+  generated apps, the appfw `custom`/`assertCustom` protocol, release gating of `on_test_command`,
+  inline composition, and the ADR-093 `native=` declaration (#1393).
 - Native elements are trusted compile-time code; no dynamic plugins/runtime shaders.

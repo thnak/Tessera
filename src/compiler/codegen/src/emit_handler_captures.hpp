@@ -57,8 +57,9 @@ namespace tessera::compiler::codegen::internal {
 
 // payload_params of the handler with its captures first: `const std::string& item, int i, <payload
 // parameters>`, the declaration of the handler method. Null when a payload has no C++ form.
-[[nodiscard]] std::optional<PayloadParams> handler_params(const ir::Handler& handler,
-                                                          const HandlerCaptureTable& table);
+[[nodiscard]] std::optional<PayloadParams>
+handler_params(const ir::Handler& handler, const HandlerCaptureTable& table,
+               std::span<const ir::RecordType> records = {});
 
 // The handler's parameters followed by its captures as typed parameters, for emit_actions (a
 // capture reads like a scalar callback payload).

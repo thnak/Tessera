@@ -251,8 +251,9 @@ bool collect_handler_captures(const ir::Component& component, const DynamicPlan&
 }
 
 std::optional<PayloadParams> handler_params(const ir::Handler& handler,
-                                            const HandlerCaptureTable& table) {
-    std::optional<PayloadParams> params = payload_params(handler.params);
+                                            const HandlerCaptureTable& table,
+                                            std::span<const ir::RecordType> records) {
+    std::optional<PayloadParams> params = payload_params(handler.params, records);
     const auto found = table.find(handler.id);
     if (!params || found == table.end()) {
         return params;

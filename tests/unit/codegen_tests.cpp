@@ -325,8 +325,17 @@ void test_rejections() {
         ir::IrModule module = make_sample_module();
         module.components[0].root.kind = ir::NodeKind::CustomElement;
         module.components[0].root.element = "Waterfall3D";
+        module.components[0].root.children.clear();
+        module.components[0].root.events.clear();
         const auto result = generate_base(module);
-        check(!result.has_value(), "a CustomElement node is deferred");
+        check(result.has_value(), "a CustomElement node generates");
+        if (result) {
+            const std::string& text = (*result)[0].text;
+            check(contains(text, "set_element_kind(\"CustomElement\")"),
+                  "the CustomElement element kind is emitted");
+            check(contains(text, "set_custom_element_id(\"Waterfall3D\")"),
+                  "the manifest id is stored on the node");
+        }
     }
     {
         ir::IrModule module = make_sample_module();

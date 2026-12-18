@@ -46,6 +46,12 @@ bool emit_event_bindings(NodeEmitContext& context) {
                                  context.node.kind == ir::NodeKind::VirtualGrid;
     for (const auto& [jsx_name, target] : context.node.events) {
         (void)target;
+        if (context.node.kind == ir::NodeKind::CustomElement) {
+            // Manifest and input events are delivered by ElementSceneHost's custom-event sink, not
+            // by a scene EventType binding (issue #1432 slice 6; the generated binding path lands
+            // with the runtime mounting slice).
+            continue;
+        }
         if (collection_node && (jsx_name == "onScroll" || jsx_name == "onEndReached")) {
             // Collection-level events are dispatched by the generated scroll_virtual_<n> entry
             // point (emit_virtual_scroll.cpp); they are not scene event bindings.

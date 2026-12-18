@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// Slice 9: module- and project-level lowering (docs/design/jsx-ir-lowering.md section 2 and
-// decision 13). Every component declaration of every file is lowered once with the slice 6 to 8
-// helpers; a component tag resolves to a component declared in the same file or imported from
-// another project file, and becomes a `Component` node naming it (never an inlined subtree). File
-// reading stays with the caller.
+// Slice 9: module- and project-level lowering (docs/design/jsx-ir-lowering.md section 2, decision
+// 13). Each component lowers once; a tag is a `Component` node naming a declaration, never an
+// inline copy.
 
 #include "library_inclusion.hpp"
 #include "library_resolution.hpp"
@@ -47,6 +45,7 @@ struct ProjectState {
     std::vector<std::size_t> order; // file indices sorted by path, the lowering order
     internal::StylesheetSet css;
     std::optional<jsx::Diagnostic> error;
+    std::span<const CustomElementSpec> custom_elements;
 };
 
 void fail(ProjectState& state, const ModuleSource& source, std::string_view code,
@@ -134,9 +133,8 @@ std::optional<std::size_t> resolve_project_file(ProjectState& state, const Modul
     const bool relative = item.source.rfind("./", 0) == 0 || item.source.rfind("../", 0) == 0;
     std::string target_key;
     if (!relative) {
-        // A bare specifier names a configured package root: `pkg/Sub` resolves to `<root>/Sub` and
-        // a bare `pkg` to `<root>/index`. Everything after that follows the ordinary cross-file
-        // rules, so a package is compiled by the same pipeline.
+        // A bare specifier names a package root (`pkg/Sub` -> `<root>/Sub`, `pkg` -> `index`); the
+        // rest follows the ordinary cross-file rules, so a package compiles the same way.
         const PackageRoot* package = nullptr;
         std::string_view sub;
         for (const PackageRoot& candidate : packages) {
@@ -174,10 +172,8 @@ std::optional<std::size_t> resolve_project_file(ProjectState& state, const Modul
     return target;
 }
 
-// Bundled `tessera-ui` resolution lives in library_resolution.cpp (the staged-sources condition
-// and the `tessera-ui/<Name>` registry lookup); this file hands it the project paths and the
-// entry being resolved through thin views, so the preview walk and the lowering cannot disagree
-// about when the registry answers.
+// Bundled `tessera-ui` resolution lives in library_resolution.cpp; this file hands it the project
+// paths and entry through thin views so the preview walk and lowering cannot disagree.
 
 // Builds the component references and import graph of one file. False after reporting an error.
 bool resolve_imports(ProjectState& state, std::size_t index, std::span<const PackageRoot> packages,
@@ -333,20 +329,21 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
                      "component `" + item.name + "` was not analysed", item.span);
                 return std::nullopt;
             }
-            const HookLoweringContext context{item,
-                                              *analysis,
-                                              *source.source_map,
-                                              source.file,
-                                              entry.component_refs,
-                                              source.module,
-                                              types,
-                                              records,
-                                              anonymous_records,
-                                              entry.css_modules,
-                                              source.analysis,
-                                              nullptr,
-                                              nullptr,
-                                              &callee_props};
+            HookLoweringContext context{item,
+                                        *analysis,
+                                        *source.source_map,
+                                        source.file,
+                                        entry.component_refs,
+                                        source.module,
+                                        types,
+                                        records,
+                                        anonymous_records,
+                                        entry.css_modules,
+                                        source.analysis,
+                                        nullptr,
+                                        nullptr,
+                                        &callee_props};
+            context.custom_elements = state.custom_elements;
             LoweredComponentResult component = lower_component(context);
             if (!component) {
                 if (!state.error && !component.error().empty()) {
@@ -421,8 +418,10 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
                                  std::span<const PackageRoot> packages,
                                  std::span<const StylesheetFile> stylesheets,
                                  const ir::optimize::PipelineConfig& optimize,
-                                 ir::optimize::PipelineReport* optimize_report) {
+                                 ir::optimize::PipelineReport* optimize_report,
+                                 std::span<const CustomElementSpec> custom_elements) {
     ProjectState state;
+    state.custom_elements = custom_elements;
     state.files.resize(sources.size());
     for (std::size_t i = 0; i < sources.size(); ++i) {
         if (sources[i].module == nullptr || sources[i].analysis == nullptr ||
@@ -516,7 +515,8 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
         state.error = std::move(collected.error());
         return std::unexpected(NodeLoweringErrors{*state.error});
     }
-    const std::vector<ir::RecordType>& records = collected->table;
+    std::vector<ir::RecordType> records =
+        internal::with_custom_element_records(collected->table, sources, custom_elements);
     std::optional<LoweredModule> module =
         finish(state, module_name, &types.table, &records, &collected->anonymous);
     if (!module) {

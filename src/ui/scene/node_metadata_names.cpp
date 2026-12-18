@@ -57,6 +57,18 @@ void NodeMetadataApi::set_element_tag(style::Symbol tag) {
     self.mark_dirty(self.slot<NodeMetadata>().set_element_tag(tag));
 }
 
+void NodeMetadataApi::set_custom_element_id(std::string_view id) {
+    set_custom_element_id(style::symbols().intern(bounded_view(id, kMaxMetadataBytes)));
+}
+
+void NodeMetadataApi::set_custom_element_id(style::Symbol id) {
+    Node& self = node();
+    if (self.peek<NodeMetadata>().custom_element_symbol() == id) {
+        return;
+    }
+    self.mark_dirty(self.slot<NodeMetadata>().set_custom_element_id(id));
+}
+
 void NodeMetadataApi::set_component_name(std::string_view component) {
     set_component_name(style::symbols().intern(bounded_view(component, kMaxMetadataBytes)));
 }

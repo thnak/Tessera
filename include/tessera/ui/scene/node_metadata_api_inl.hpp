@@ -43,6 +43,9 @@ inline style::Symbol NodeMetadataApi::component_symbol() const {
 inline style::Symbol NodeMetadataApi::element_tag_symbol() const {
     return node().peek<NodeMetadata>().element_tag_symbol();
 }
+inline style::Symbol NodeMetadataApi::custom_element_symbol() const {
+    return node().peek<NodeMetadata>().custom_element_symbol();
+}
 inline std::string_view NodeMetadataApi::component_name() const {
     return node().peek<NodeMetadata>().component_name();
 }
@@ -56,6 +59,9 @@ inline void* NodeMetadataApi::text_runtime() const {
 }
 inline std::string_view NodeMetadataApi::element_tag() const {
     return node().peek<NodeMetadata>().element_tag();
+}
+inline std::string_view NodeMetadataApi::custom_element_id() const {
+    return node().peek<NodeMetadata>().custom_element_id();
 }
 inline std::uint64_t NodeMetadataApi::automation_id() const {
     return node().peek<NodeDecor>().automation_id;

@@ -237,10 +237,34 @@ Outcome run_impl(const Options& options) {
         }
     }
     const auto stylesheet_files = internal::lowering_stylesheets(stylesheets);
+    // Issue #1432 slice 6: the project's element manifest is lowering input, so TSX
+    // `<CustomElement element="...">` checks its props and lowers its manifest events.
+    std::vector<lowering::CustomElementSpec> custom_elements;
+    custom_elements.reserve(contributions.elements.size());
+    for (const internal::ElementEntry& entry : contributions.elements) {
+        lowering::CustomElementSpec spec;
+        spec.id = entry.id;
+        for (const internal::ElementProp& prop : entry.props) {
+            spec.props.push_back(
+                lowering::CustomElementPropSpec{prop.name, prop.type, prop.required});
+        }
+        for (const internal::ElementEvent& event : entry.events) {
+            lowering::CustomElementEventSpec lowered_event;
+            lowered_event.name = event.name;
+            for (const auto& [field, type] : event.payload) {
+                lowered_event.payload.push_back(
+                    lowering::CustomElementPayloadFieldSpec{field, type});
+            }
+            spec.events.push_back(std::move(lowered_event));
+        }
+        spec.input = entry.input;
+        custom_elements.push_back(std::move(spec));
+    }
     ir::optimize::PipelineReport optimized;
     lowering::ModuleLoweringResult lowered = lowering::lower_project(
         std::span<const lowering::ModuleSource>(module_sources), module_name, packages,
-        stylesheet_files, internal::pipeline_config(*identity, options), &optimized);
+        stylesheet_files, std::span<const lowering::CustomElementSpec>(custom_elements),
+        internal::pipeline_config(*identity, options), &optimized);
     if (!lowered) {
         const lowering::NodeLoweringErrors& errors = lowered.error();
         if (errors.empty()) {

@@ -37,8 +37,9 @@ struct EventTypeMapping {
 // `const tessera::ui::ClickEvent& e` when the first IR param names a payload record, otherwise
 // `const tessera::ui::Event& event`. `typed` says which form was chosen; nullopt means the IR
 // names a payload record that has no C++ mapping.
-[[nodiscard]] std::optional<std::string> payload_signature(const std::vector<ir::Param>& params,
-                                                           bool& typed, std::string& param_name);
+[[nodiscard]] std::optional<std::string>
+payload_signature(const std::vector<ir::Param>& params, bool& typed, std::string& param_name,
+                  std::span<const ir::RecordType> records = {});
 
 // The C++ parameter list of a handler (#1178). One parameter is a payload record, a scalar or a
 // string; several (a behavior callback with a multi-value payload) must all be scalars or strings.
@@ -51,7 +52,8 @@ struct PayloadParams {
     std::vector<std::string> names;
     bool typed = false; // the single parameter is a payload record
 };
-[[nodiscard]] std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params);
+[[nodiscard]] std::optional<PayloadParams>
+payload_params(const std::vector<ir::Param>& params, std::span<const ir::RecordType> records = {});
 
 // `handler::1` -> `handler_1`: the generated member name of an IR record id.
 // The adapter statement that ends the scene dispatch when the handler just called asked for it
@@ -90,7 +92,8 @@ using HandlerCaptureTable = std::map<std::string, std::vector<HandlerCapture>>;
 
 // C++ type text for an IR type used as a return type: a payload record maps to its C++ record,
 // otherwise the primitive mapping. Empty when there is no C++ form.
-[[nodiscard]] std::string handler_type(std::string_view ir_type);
+[[nodiscard]] std::string handler_type(std::string_view ir_type,
+                                       std::span<const ir::RecordType> records = {});
 
 // A free adapter function the generated build() installs with Node::bind_event.
 struct EventAdapter {

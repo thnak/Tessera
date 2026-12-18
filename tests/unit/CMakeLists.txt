@@ -2848,6 +2848,11 @@ tessera_add_test_executable(lowering_nodes_reject_tests TEST lowering_nodes_reje
     SOURCES lowering_nodes_reject_tests.cpp
     LIBS tessera_lowering)
 
+# Issue #1432 slice 6: `<CustomElement>` lowering against the project manifest.
+tessera_add_test_executable(lowering_custom_element_tests TEST lowering_custom_element
+    SOURCES lowering_custom_element_tests.cpp
+    LIBS tessera_lowering tessera_ir_ids)
+
 add_executable(lowering_nodes_determinism_tests
     lowering_nodes_determinism_tests.cpp)
 

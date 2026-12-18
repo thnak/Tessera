@@ -1353,6 +1353,62 @@ if (TESSERA_BUILD_TESTS)
                     LIBS tessera_canvas tessera_paint tessera_scene tessera_runtime
                     INCLUDES ${_tessera_canvas_tsx_dir} ${_tessera_codegen_base_dev_dir}/canvas_tsx ${PROJECT_SOURCE_DIR}/tests/unit
                     FEATURES cxx_std_23)
+                # Issue #1432 slice 6: the CustomElement TSX path end to end - a page with
+                # `<CustomElement element="Gauge" ...>` lowers against the manifest spec and
+                # generates its base, which the runtime test builds and inspects.
+                add_executable(codegen_custom_element_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_element_tsx_emit.cpp)
+                target_link_libraries(codegen_custom_element_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_custom_element_tsx_dir
+                    ${CMAKE_CURRENT_BINARY_DIR}/codegen_custom_element_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_custom_element_tsx_dir}/ElementPage.g.hpp
+                           ${_tessera_custom_element_tsx_dir}/demo_types.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_custom_element_tsx_dir}
+                    COMMAND codegen_custom_element_tsx_emit ${_tessera_custom_element_tsx_dir}
+                    DEPENDS codegen_custom_element_tsx_emit
+                    VERBATIM)
+                tessera_add_test_executable(codegen_custom_element_tsx_runtime_tests
+                    TEST codegen_custom_element_tsx_runtime
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_element_tsx_runtime_tests.cpp
+                            ${_tessera_custom_element_tsx_dir}/ElementPage.g.hpp
+                            ${_tessera_custom_element_tsx_dir}/demo_types.hpp
+                    LIBS tessera_scene
+                    INCLUDES ${_tessera_custom_element_tsx_dir}
+                             ${_tessera_codegen_base_dev_dir}/custom_element_tsx
+                    FEATURES cxx_std_23)
+
+                # Issue #1432 slice 6: the generated compile-time registry (`elements.g.cpp`)
+                # compiled into a test executable, registering the manifest factory.
+                add_executable(codegen_custom_element_registry_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_element_registry_emit.cpp)
+                target_include_directories(codegen_custom_element_registry_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tools/codegen)
+                target_link_libraries(codegen_custom_element_registry_emit PRIVATE
+                    tessera_codegen_driver tessera_codegen_project tessera_lowering tessera_harness)
+                set(_tessera_custom_element_registry_dir
+                    ${CMAKE_CURRENT_BINARY_DIR}/codegen_custom_element_registry)
+                add_custom_command(
+                    OUTPUT ${_tessera_custom_element_registry_dir}/elements.g.hpp
+                           ${_tessera_custom_element_registry_dir}/elements.g.cpp
+                           ${_tessera_custom_element_registry_dir}/ui/elements/Gauge.cpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory
+                            ${_tessera_custom_element_registry_dir}
+                    COMMAND codegen_custom_element_registry_emit
+                            ${_tessera_custom_element_registry_dir}
+                    DEPENDS codegen_custom_element_registry_emit
+                    VERBATIM)
+                tessera_add_test_executable(custom_element_registry_generated_tests
+                    TEST custom_element_registry_generated
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_registry_generated_tests.cpp
+                            ${_tessera_custom_element_registry_dir}/elements.g.cpp
+                            ${_tessera_custom_element_registry_dir}/ui/elements/Gauge.cpp
+                    LIBS tessera_element
+                    INCLUDES ${_tessera_custom_element_registry_dir}
+                    FEATURES cxx_std_23)
+
 
                 # Issue #1524: the emitter for the async-service-await component pair; the runtime test
                 # that drives it over a TestApp lives in tests/unit/CMakeLists.txt (a shipping target

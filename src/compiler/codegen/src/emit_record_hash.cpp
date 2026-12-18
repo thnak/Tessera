@@ -73,6 +73,13 @@ bool emit_value_hash(CppWriter& writer, std::string_view type, const std::string
                     access + ")));");
         return true;
     }
+    if (type == "vec2" || type == "vec3" || type == "vec4") {
+        const std::string item = "tessera_vec_item_" + std::to_string(depth);
+        writer.open("for (const float " + item + " : " + access + ")");
+        writer.line("hash = tessera::ui::effect_hash(hash, " + item + ");");
+        writer.close("");
+        return true;
+    }
     if (string_like(type)) {
         // A bare string would bind the string_view overload ambiguously with the char* one; name
         // it, as the scalar prop guards do.

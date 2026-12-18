@@ -43,6 +43,10 @@ std::string_view NodeMetadata::element_tag() const {
     return style::symbols().name(element_tag_symbol());
 }
 
+std::string_view NodeMetadata::custom_element_id() const {
+    return style::symbols().name(custom_element_symbol());
+}
+
 Dirty NodeMetadata::set_part(std::string_view part) {
     return set_part(style::class_lists().intern(bounded_view(part, kMaxMetadataBytes)));
 }
@@ -76,6 +80,18 @@ Dirty NodeMetadata::set_element_tag(style::Symbol tag) {
         return Dirty::Clean;
     }
     ensure_component_metadata().element_tag = tag;
+    return Dirty::Style;
+}
+
+Dirty NodeMetadata::set_custom_element_id(std::string_view id) {
+    return set_custom_element_id(style::symbols().intern(bounded_view(id, kMaxMetadataBytes)));
+}
+
+Dirty NodeMetadata::set_custom_element_id(style::Symbol id) {
+    if (custom_element_symbol() == id) {
+        return Dirty::Clean;
+    }
+    ensure_component_metadata().custom_element_id = id;
     return Dirty::Style;
 }
 
@@ -118,7 +134,8 @@ void NodeMetadata::set_text_runtime(void* runtime) {
     // only `parts_` for a field that detached.
     if (component_metadata_->part == style::ClassList::None &&
         component_metadata_->component_name == style::Symbol::None &&
-        component_metadata_->element_tag == style::Symbol::None && runtime == nullptr) {
+        component_metadata_->element_tag == style::Symbol::None &&
+        component_metadata_->custom_element_id == style::Symbol::None && runtime == nullptr) {
         component_metadata_.reset();
     }
 }

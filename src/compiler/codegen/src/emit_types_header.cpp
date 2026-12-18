@@ -98,6 +98,22 @@ const ir::RecordType* find_record_type(const ir::IrModule& module, std::string_v
     return nullptr;
 }
 
+namespace {
+
+bool uses_vector_record_members(const ir::IrModule& module) {
+    for (const ir::RecordType& record : module.types) {
+        for (const ir::RecordMember& member : record.members) {
+            const std::string_view inner = innermost_record_name(member.type);
+            if (inner == "vec2" || inner == "vec3" || inner == "vec4") {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::string& error) {
     CppWriter writer;
     writer.line("// SPDX-License-Identifier: MIT");
@@ -109,6 +125,9 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
     writer.line("#include \"tessera/ui/scene/component_lifecycle.hpp\"");
     writer.line("");
     writer.line("#include <cstdint>");
+    if (uses_vector_record_members(module)) {
+        writer.line("#include <array>");
+    }
     writer.line("#include <optional>");
     writer.line("#include <string>");
     writer.line("#include <vector>");
@@ -182,6 +201,15 @@ bool uses_record_types(const ir::Component& component, const ir::IrModule& modul
     for (const ir::Prop& prop : component.props) {
         if (find_record_type(module, innermost_record_name(prop.type)) != nullptr) {
             return true;
+        }
+    }
+    // A handler parameter can name a declared record (a custom-element manifest event payload,
+    // issue #1432 slice 6): the generated handler signature needs the aggregate header.
+    for (const ir::Handler& handler : component.handlers) {
+        for (const ir::Param& param : handler.params) {
+            if (find_record_type(module, innermost_record_name(param.type)) != nullptr) {
+                return true;
+            }
         }
     }
     for (const ir::State& state : component.state) {

@@ -89,10 +89,6 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
     const ir::Node& node = context.node;
     NodeEmitState& state = context.state;
     switch (node.kind) {
-    case ir::NodeKind::CustomElement:
-        fail(context.error, "`" + std::string(ir::node_kind_name(node.kind)) +
-                                "` nodes are deferred (custom elements are a later codegen slice)");
-        return NodeEmitContext::Outcome::Failed;
     case ir::NodeKind::VirtualList:
     case ir::NodeKind::VirtualGrid:
         // The collection is a plain fixed container; its item window is attached by
@@ -251,6 +247,14 @@ bool emit_element_kind(NodeEmitContext& context) {
             ? std::string("View")
             : std::string(ir::node_kind_name(context.node.kind));
     context.writer.line(context.variable + "->set_element_kind(\"" + kind + "\");");
+    if (context.node.kind == ir::NodeKind::CustomElement) {
+        if (context.node.element.empty()) {
+            return fail(context.error, "a CustomElement (`" + context.node.id +
+                                           "`) needs its manifest `element` id");
+        }
+        context.writer.line(context.variable + "->set_custom_element_id(" +
+                            literal_text(ir::LiteralValue{context.node.element}) + ");");
+    }
     if (context.node.kind != ir::NodeKind::VirtualList &&
         context.node.kind != ir::NodeKind::VirtualGrid) {
         return true;

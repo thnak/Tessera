@@ -6,6 +6,7 @@
 #include "emit_events.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -99,15 +100,21 @@ const PayloadRecord* find_payload(std::string_view record) {
     return nullptr;
 }
 
-std::string handler_type(std::string_view ir_type) {
+std::string handler_type(std::string_view ir_type, std::span<const ir::RecordType> records) {
     if (const PayloadRecord* payload = find_payload(ir_type)) {
         return "tessera::ui::" + std::string(payload->cpp_type);
+    }
+    for (const ir::RecordType& record : records) {
+        if (record.name == ir_type) {
+            return record.name;
+        }
     }
     const std::optional<std::string> mapped = cpp_type(ir_type);
     return mapped ? *mapped : std::string();
 }
 
-std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params) {
+std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params,
+                                            std::span<const ir::RecordType> records) {
     PayloadParams out;
     if (params.empty()) {
         out.decl = "const tessera::ui::Event& event";
@@ -134,11 +141,19 @@ std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params
         std::string type = scalar_type(only.type);
         if (type.empty()) {
             const PayloadRecord* payload = find_payload(only.type);
-            if (payload == nullptr) {
-                return std::nullopt;
+            if (payload != nullptr) {
+                out.typed = true;
+                type = "const tessera::ui::" + std::string(payload->cpp_type) + "&";
+            } else {
+                const auto record = std::find_if(
+                    records.begin(), records.end(),
+                    [&](const ir::RecordType& candidate) { return candidate.name == only.type; });
+                if (record == records.end()) {
+                    return std::nullopt;
+                }
+                out.typed = true;
+                type = "const " + record->name + "&";
             }
-            out.typed = true;
-            type = "const tessera::ui::" + std::string(payload->cpp_type) + "&";
         }
         out.decl = type + " " + name;
         out.types = type;
@@ -170,8 +185,9 @@ std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params
 }
 
 std::optional<std::string> payload_signature(const std::vector<ir::Param>& params, bool& typed,
-                                             std::string& param_name) {
-    const std::optional<PayloadParams> parsed = payload_params(params);
+                                             std::string& param_name,
+                                             std::span<const ir::RecordType> records) {
+    const std::optional<PayloadParams> parsed = payload_params(params, records);
     typed = false;
     param_name = "event";
     if (!parsed) {

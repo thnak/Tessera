@@ -185,6 +185,17 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     if (ir_type == "length") {
         return std::string("double");
     }
+    // Custom-element payload vectors (issue #1432 slice 6): the manifest `vecN` types are fixed
+    // float arrays, the same layout as the runtime `VecNValue` aliases.
+    if (ir_type == "vec2") {
+        return std::string("std::array<float, 2>");
+    }
+    if (ir_type == "vec3") {
+        return std::string("std::array<float, 3>");
+    }
+    if (ir_type == "vec4") {
+        return std::string("std::array<float, 4>");
+    }
     if (ir_type == "node_ref") {
         return std::string("tessera::ui::Node*");
     }

@@ -202,10 +202,12 @@ void test_later_slice_boundaries() {
           "a virtualized collection needs its `.map` item template");
     check_eq(first_code(virtual_list_result), "TESSERA_IR_VIRTUAL", "the code");
 
+    // Issue #1432 slice 6: `<CustomElement>` lowers against the project manifest; this entry point
+    // has no manifest, so the element id is unknown.
     const auto custom = parse(component("", "<CustomElement element=\"Waterfall\" />"));
     const auto custom_result = lower(*custom);
-    check(!custom_result.has_value(), "CustomElement is slice 11");
-    check_eq(first_code(custom_result), "TESSERA_IR_UNSUPPORTED", "the code");
+    check(!custom_result.has_value(), "CustomElement needs a declared manifest entry");
+    check_eq(first_code(custom_result), "TESSERA_JSX_CUSTOM_ELEMENT_UNKNOWN", "the code");
 }
 
 void test_virtual_collection_event_rejections() {

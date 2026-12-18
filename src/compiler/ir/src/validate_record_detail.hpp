@@ -23,8 +23,8 @@ inline bool starts_with(std::string_view text, std::string_view prefix) {
 }
 
 inline bool is_primitive_type(std::string_view type) {
-    for (const std::string_view primitive :
-         {"bool", "int", "float", "string", "color", "length", "node_ref"}) {
+    for (const std::string_view primitive : {"bool", "int", "float", "string", "color", "length",
+                                             "node_ref", "vec2", "vec3", "vec4"}) {
         if (type == primitive) {
             return true;
         }

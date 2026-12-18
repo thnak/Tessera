@@ -392,7 +392,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
                         "(tessera::runtime::TaskContext tessera_context);");
             continue;
         }
-        const std::optional<PayloadParams> params = handler_params(handler, capture_table);
+        const std::optional<PayloadParams> params =
+            handler_params(handler, capture_table, module.types);
         if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }

@@ -30,7 +30,8 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
                                  std::span<const PackageRoot> packages,
                                  std::span<const StylesheetFile> stylesheets,
                                  const ir::optimize::PipelineConfig& optimize,
-                                 ir::optimize::PipelineReport* optimize_report);
+                                 ir::optimize::PipelineReport* optimize_report,
+                                 std::span<const CustomElementSpec> custom_elements = {});
 
 struct NodeState {
     NodeState(const HookLoweringContext& lowering_context, LoweredHooks& lowered_hooks)
@@ -382,6 +383,38 @@ struct ChildItem {
 [[nodiscard]] bool lower_event_value(NodeState& state, const ElementInfo& info,
                                      const schema::EventRow& event, const jsx::Expr& value,
                                      jsx::Span span, ir::Node& node);
+
+// Issue #1432 slice 6: a manifest custom event attribute (`onSelect` for manifest event `select`)
+// or an input event of a custom element. `payload_record` is the generated record name in
+// `state.context.records`, empty for an event with no payload.
+[[nodiscard]] bool lower_custom_event_value(NodeState& state, std::string_view jsx_name,
+                                            std::string_view payload_record, const jsx::Expr& value,
+                                            jsx::Span span, ir::Node& node);
+
+// Issue #1432 slice 6: one `<CustomElement>` node. `element` names the manifest entry in
+// `state.context.custom_elements`; its `props` object literal is checked against the manifest's
+// prop table (required props included), manifest events and declared generic input events are
+// lowered as events, and common attributes delegate to the ordinary attribute lowering. Children
+// are rejected by the schema's leaf rule.
+[[nodiscard]] bool lower_custom_element_node(NodeState& state, const jsx::JsxNode& element,
+                                             const ElementInfo& info, ir::Node& node);
+
+// Issue #1432 slice 6: the payload record types for custom-element events that the project's TSX
+// actually binds, sorted by name. `sources` are the project modules; the specs are the parsed
+// manifests.
+[[nodiscard]] std::vector<ir::RecordType>
+collect_custom_element_records(std::span<const ModuleSource> sources,
+                               std::span<const CustomElementSpec> specs);
+
+// Issue #1432 slice 6: `base` with the custom-element event payload records appended and the
+// result sorted by name. The manifest event payload records are declared types in the module
+// table, so a `<CustomElement onSelect={(e) => ...}>` handler parameter names a C++ aggregate.
+// Only events a JSX node actually binds become entries (an unused entry would trip the
+// dead-record warning).
+[[nodiscard]] std::vector<ir::RecordType>
+with_custom_element_records(const std::vector<ir::RecordType>& base,
+                            std::span<const ModuleSource> sources,
+                            std::span<const CustomElementSpec> specs);
 
 // `style={{...}}`: object literal only; camelCase keys become kebab-case and numbers of length
 // properties become "<n>px" (decision 10). The property names are checked against the schema.

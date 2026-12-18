@@ -188,6 +188,14 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
     node.kind = info->kind;
     node.id = next_node_id(state);
     node.source = to_source_span(state.context.source_map, element.span, state.context.file);
+    // Issue #1432 slice 6: `<CustomElement>` has its own attribute and children lowering (the
+    // manifest supplies the props and events, not the schema row).
+    if (info->kind == ir::NodeKind::CustomElement) {
+        if (!lower_custom_element_node(state, element, *info, node)) {
+            return std::nullopt;
+        }
+        return node;
+    }
     if (!info->provider.empty()) {
         // ADR-066 item 5 (issue #802): a `<Ctx.Provider value={...}>` wrapper. The node is a View
         // holding the provided subtree; the provider fields name the context and carry the value,

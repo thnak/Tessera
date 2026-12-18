@@ -229,6 +229,16 @@ public:
     Dirty set_element_tag(std::string_view tag);
     Dirty set_element_tag(style::Symbol tag);
 
+    // The manifest id of a `CustomElement` node (`Gauge`, `acme.Gauge`, issue #1432 slice 6); empty
+    // elsewhere. The entry table and the element snapshot are the authority for lifecycle; this is
+    // the node's build-time marker the mounting code reads to find the manifest entry.
+    [[nodiscard]] std::string_view custom_element_id() const;
+    [[nodiscard]] style::Symbol custom_element_symbol() const {
+        return component_metadata_ ? component_metadata_->custom_element_id : style::Symbol::None;
+    }
+    Dirty set_custom_element_id(std::string_view id);
+    Dirty set_custom_element_id(style::Symbol id);
+
     // Stores or replaces one `aria-*` pair. False when the pair cap is reached or the name is
     // empty; the name is truncated to kMaxAriaNameBytes and the value to kMaxAriaValueBytes.
     bool set_aria(std::string_view name, std::string_view value);
@@ -316,14 +326,16 @@ private:
         std::array<EventBinding, kMaxEventBindings> items{};
         std::size_t count = 0;
     };
-    // The component-library metadata (`part` names, the component name of a component instance host
-    // and its element tag). All three are names of a component source (ADR-086: interned, four
-    // bytes each) and most nodes carry none, so they live behind one lazily allocated record: a
-    // plain View pays the pointer only, exactly like the other rare payloads above.
+    // The component-library metadata (`part` names, the component name of a component instance
+    // host, its element tag and the manifest id of a custom element). All are interned names
+    // (ADR-086: four bytes each) and most nodes carry none, so they live behind one lazily
+    // allocated record: a plain View pays the pointer only, exactly like the other rare payloads
+    // above.
     struct ComponentMetadata {
         style::ClassList part = style::ClassList::None;
         style::Symbol component_name = style::Symbol::None;
         style::Symbol element_tag = style::Symbol::None;
+        style::Symbol custom_element_id = style::Symbol::None;
         // The generated `TextInputRuntime` whose decoration carries this field's caret
         // (`TextInputRuntime::attach` sets it, issue #1273). Borrowed and typed as `void*` so this
         // header does not depend on the text layer; a node is never a component host and a field

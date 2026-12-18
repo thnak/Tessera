@@ -32,8 +32,9 @@ constexpr std::string_view kFunctions[] = {
     // `/pattern/.test(text)`.
     "maxOf", "minOf", "regexTest"};
 // `element` is a named slot and `list<element>` an indexed one (ADR-131).
-constexpr std::string_view kPrimitiveTypes[] = {"bool",   "int",      "float",    "string", "color",
-                                                "length", "node_ref", "children", "element"};
+constexpr std::string_view kPrimitiveTypes[] = {"bool",    "int",    "float",    "string",
+                                                "color",   "length", "node_ref", "children",
+                                                "element", "vec2",   "vec3",     "vec4"};
 
 template<std::size_t N> bool contains(const std::string_view (&list)[N], std::string_view value) {
     return std::find(std::begin(list), std::end(list), value) != std::end(list);
