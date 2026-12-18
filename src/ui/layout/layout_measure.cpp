@@ -258,7 +258,11 @@ float table_containing_block_width(const LayoutInput& container, YGNodeConstRef 
 
 YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& viewport,
                         text::TextMeasureCache& cache, float width, YGMeasureMode width_mode,
-                        float height, YGMeasureMode height_mode, float containing_width) {
+                        float height, YGMeasureMode height_mode, float containing_width,
+                        bool table_percent_height, bool* table_percent_resolved) {
+    if (table_percent_resolved != nullptr) {
+        *table_percent_resolved = false;
+    }
     // Only an exact constraint makes the container size definite. `AtMost` is Yoga's fit-content
     // probe: the grid then sizes to its content and is clamped to the probe, so a `fr` track does
     // not claim space the container has not been given and `auto` tracks do not stretch.
@@ -280,6 +284,16 @@ YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& view
         content.height_definite = true;
         content.height = declared;
         content.height_excludes_captions = true;
+    } else if (table_percent_height && is_table_container(container.style) &&
+               height_mode == YGMeasureModeExactly) {
+        // Yoga resolved the authored percentage against the containing block's height; the
+        // constraint is the table box's content height, and the wrapper adds the captions.
+        content.height_definite = true;
+        content.height = std::max(0.0f, height);
+        content.height_excludes_captions = true;
+        if (table_percent_resolved != nullptr) {
+            *table_percent_resolved = true;
+        }
     }
     float out_width = 0.0f;
     float out_height = 0.0f;
@@ -348,6 +362,14 @@ GridItemLayout layout_grid_item(void* raw, const LayoutInput& item, float availa
         }
     }
     return layout;
+}
+
+void set_table_wrapper_height(YGNodeRef node, float wrapper_height) {
+    const float inset =
+        YGNodeLayoutGetPadding(node, YGEdgeTop) + YGNodeLayoutGetPadding(node, YGEdgeBottom) +
+        YGNodeLayoutGetBorder(node, YGEdgeTop) + YGNodeLayoutGetBorder(node, YGEdgeBottom);
+    const bool border_box = YGNodeStyleGetBoxSizing(node) == YGBoxSizingBorderBox;
+    YGNodeStyleSetHeight(node, std::max(0.0f, wrapper_height) + (border_box ? inset : 0.0f));
 }
 
 void shrink_to_table_box(LayoutBox& box, const TableCaptions& captions) {

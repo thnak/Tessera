@@ -153,8 +153,14 @@ then spans the padded border box. An authored point
 `height` is the table box's (CSS 17.4) and the captions come on top of it: `apply_style` leaves such a
 table's Yoga height auto (`table_declared_content_height`), and the measure callback runs the engine with
 `GridContentBox::height_excludes_captions`, so the rows fill `height + captions` and Yoga sizes the wrapper
-to the result. A percentage `height` still spans the captions (the containing block's height is not
-known to the callback).
+to the result. A percentage `height` resolves the same way through a second layout pass: Yoga resolves
+the percentage against the containing block's height and hands the measure callback the table box's
+content height as an exact constraint; the callback returns that height plus the captions, and
+`set_table_wrapper_height` pins the wrapper to it as a point height (through `box-sizing`) so the
+captions sit outside the table box (`rerun_percent_height_tables` in the retained tree, which then
+restores the percentage style so a containing-block change re-resolves; the cold tree records the same
+height per grid context). In `box-sizing: border-box` the resolved percentage padding comes out of an
+authored point height too (`table_declared_content_height` takes the containing width).
 
 **Anonymous table wrapper** (CSS 17.2.1). In a block container (`display: block`, `flow-root`,
 `inline-block`, `list-item`) each run of consecutive `table-*` children is wrapped in an anonymous
@@ -203,7 +209,8 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 
 | Test | Covers |
 |---|---|
-| `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), definite heights excluding the captions, percentage padding in the caption width, the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
+| `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), percentage padding in the caption width, the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
+| `table_height` | point and percentage table heights excluding captions (content-box and border-box), updated through the retained update path, and border-box percentage padding in the height (#1093) |
 | `table_gap` | baseline alignment of cells (#1049) |
 | `table_row_border` | a row, `col` or `colgroup` border wider than its cells' borders pushes them in; column boxes (#1093) |
 | `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged, `hidden` removes a boundary, a row border takes part |
@@ -217,10 +224,7 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049; the
 wrapper box (caption outside the border, anonymous table) and the collapsed-border resolution landed
 with #1066; `border-style: hidden`, row and row-group borders, the corner join and `th scope` landed
-with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. The table `height` that excludes the captions (point heights), row/group borders pushing cells, column and column-group borders (section 4), and percentage padding in the caption width (section 5) landed with #1093. Still open, tracked
-in #1093, with the seam each needs:
-
-- **Percentage `height`.** Needs the containing block's height in the measure callback (today it gets
-  only the table's own exact/at-most size); then the same `height_excludes_captions` path applies.
-
-Column and column-group borders landed with #1093 (section 4).
+with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. The table `height` that
+excludes the captions (point and percentage heights), row/group borders pushing cells, column and
+column-group borders (section 4), percentage padding in the caption width, and border-box percentage
+padding in the height (section 5) landed with #1093. Nothing tracked in #1093 remains open.

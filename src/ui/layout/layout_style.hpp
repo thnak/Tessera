@@ -79,6 +79,13 @@ void apply_style(YGNodeRef node, const style::ComputedStyle& style, const Layout
                                                   const LayoutViewport& viewport,
                                                   float containing_width = -1.0f);
 
+// The authored percentage of a table's `height`, or negative when the style is not a table or the
+// height is not a non-negative percentage. Yoga resolves it against the containing block's height;
+// the table box is that tall and the captions come on top (CSS 17.4), so the measure callback
+// sizes the wrapper from the resolved content height (#1093).
+[[nodiscard]] float table_percent_height(const style::ComputedStyle& style,
+                                         const LayoutViewport& viewport);
+
 // A block-level child with `width: auto` and an auto side margin (`margin: 0 auto`) fills its
 // container, capped by `max-width`, and the auto margins take the rest, as in CSS. Yoga would
 // shrink it to its content, so the fill is made explicit. Call after `apply_style`, for a child of

@@ -83,6 +83,18 @@ float table_declared_content_height(const style::ComputedStyle& style,
     return std::max(0.0f, height);
 }
 
+float table_percent_height(const style::ComputedStyle& style, const LayoutViewport& viewport) {
+    if (!is_table_container(style)) {
+        return -1.0f;
+    }
+    const LayoutViewport element = with_element_font_size(viewport, style);
+    const std::optional<Length> length = typed_length(style, "height", element);
+    if (!length || length->kind != Length::Kind::Percent || length->value < 0.0f) {
+        return -1.0f;
+    }
+    return length->value;
+}
+
 TableEngine::TableEngine(const LayoutInput& container, const LayoutViewport& viewport,
                          const GridItemLayouter& layouter, float containing_width)
     : container_(container),

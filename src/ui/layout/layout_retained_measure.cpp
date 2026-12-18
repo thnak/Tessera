@@ -33,11 +33,51 @@ YGSize retained_measure_grid(YGNodeConstRef node, float width, YGMeasureMode wid
         retained->aux->lists.grid_input == nullptr) {
         return YGSize{0.0f, 0.0f};
     }
-    return measure_grid_box(*retained->aux->lists.grid_input, retained->aux->walk.owner->viewport,
-                            *retained->aux->walk.owner->cache, width, width_mode, height,
-                            height_mode,
-                            table_containing_block_width(*retained->aux->lists.grid_input, node,
-                                                         retained->aux->walk.owner->viewport));
+    RetainedTreeState& state = *retained->aux->walk.owner;
+    const LayoutInput& input = *retained->aux->lists.grid_input;
+    const bool percent_height =
+        is_table_container(input.style) && YGNodeStyleGetHeight(node).unit == YGUnitPercent;
+    bool resolved_percent = false;
+    const YGSize measured =
+        measure_grid_box(input, state.viewport, *state.cache, width, width_mode, height,
+                         height_mode, table_containing_block_width(input, node, state.viewport),
+                         percent_height, &resolved_percent);
+    if (resolved_percent) {
+        record_percent_height_table(state, *retained, measured.height);
+    }
+    return measured;
+}
+
+void record_percent_height_table(RetainedTreeState& state, RetainedNode& retained,
+                                 float wrapper_height) {
+    for (PercentHeightTable& entry : state.percent_tables) {
+        if (entry.node == &retained) {
+            entry.wrapper_height = wrapper_height;
+            return;
+        }
+    }
+    state.percent_tables.push_back(PercentHeightTable{&retained, wrapper_height});
+}
+
+void rerun_percent_height_tables(RetainedTreeState& state, YGNodeRef root, float available_width,
+                                 float available_height, YGDirection direction) {
+    if (state.percent_tables.empty()) {
+        return;
+    }
+    for (const PercentHeightTable& entry : state.percent_tables) {
+        set_table_wrapper_height(entry.node->node, entry.wrapper_height);
+    }
+    YGNodeCalculateLayout(root, available_width, available_height, direction);
+    for (const PercentHeightTable& entry : state.percent_tables) {
+        const LayoutInput* input = entry.node->aux->lists.grid_input.get();
+        if (input != nullptr) {
+            const float percent = table_percent_height(input->style, state.viewport);
+            if (percent >= 0.0f) {
+                YGNodeStyleSetHeightPercent(entry.node->node, percent);
+            }
+        }
+    }
+    state.percent_tables.clear();
 }
 
 } // namespace tessera::ui::layout::detail

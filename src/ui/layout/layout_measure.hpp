@@ -92,10 +92,24 @@ void emit_zero_boxes(const LayoutInput& input, float x, float y, LayoutResult& r
                                       text::TextMeasureCache& cache, float width,
                                       YGMeasureMode width_mode, float height,
                                       YGMeasureMode height_mode);
+// `table_percent_height` is true when Yoga's style height on the table node is an authored
+// percentage (`table_percent_height`), so an exact height constraint is the table box's resolved
+// content height: the captions come on top of it. `table_percent_resolved` (optional) is set true
+// in that case, and the returned height is the wrapper height (table box plus captions) the caller
+// then pins on the node with `set_table_wrapper_height` (#1093).
 [[nodiscard]] YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& viewport,
                                       text::TextMeasureCache& cache, float width,
                                       YGMeasureMode width_mode, float height,
-                                      YGMeasureMode height_mode, float containing_width);
+                                      YGMeasureMode height_mode, float containing_width,
+                                      bool table_percent_height,
+                                      bool* table_percent_resolved = nullptr);
+
+// After Yoga resolved a table's authored percentage `height`, pins the table node (the wrapper)
+// to the table box's resolved content height plus the captions (`wrapper_height` is the wrapper's
+// content height). Yoga reads the points through the node's `box-sizing`, so border-box includes
+// the table's padding and border here; the next layout pass keeps the captions outside the table
+// box.
+void set_table_wrapper_height(YGNodeRef node, float wrapper_height);
 
 // The containing block's content width Yoga used for `container`'s percentage padding, or -1 when
 // no padding side is a percentage (and so nothing needs it). Yoga has already resolved a

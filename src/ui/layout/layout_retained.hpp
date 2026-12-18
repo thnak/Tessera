@@ -163,6 +163,14 @@ struct AppliedStyleKeyHash {
     }
 };
 
+// One table whose authored percentage height Yoga resolved on this pass's first layout (#1093):
+// the measure callback returned the wrapper height (table box plus captions), which the second
+// layout pass pins as the wrapper's point height before restoring the percentage style.
+struct PercentHeightTable {
+    RetainedNode* node = nullptr;
+    float wrapper_height = 0.0f;
+};
+
 struct RetainedTreeState {
     RetainedNodePool pool;
     std::unordered_map<std::uint64_t, RetainedNode*> nodes;
@@ -217,6 +225,9 @@ struct RetainedTreeState {
     // compactions moved (see `compact_yoga_nodes`).
     std::uint64_t next_compaction = 0;
     std::size_t compacted_nodes = 0;
+    // Tables whose percentage height resolved this pass, filled by `retained_measure_grid` for
+    // `rerun_percent_height_tables` (issue #1093). Cleared every pass.
+    std::vector<PercentHeightTable> percent_tables;
 };
 
 class RetainedTree {
@@ -290,6 +301,16 @@ YGSize retained_measure_text(YGNodeConstRef node, float width, YGMeasureMode wid
                              float height, YGMeasureMode height_mode);
 YGSize retained_measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode,
                              float height, YGMeasureMode height_mode);
+
+// #1093: records a table whose authored percentage height resolved on this pass's first layout,
+// with the wrapper content height (table box + captions) its measure callback returned.
+void record_percent_height_table(RetainedTreeState& state, RetainedNode& retained,
+                                 float wrapper_height);
+// #1093: when any table's percentage height resolved, pins each such wrapper to its resolved
+// height (a second layout pass so captions sit outside the table box), then restores the
+// percentage style so the next pass resolves against its containing block again.
+void rerun_percent_height_tables(RetainedTreeState& state, YGNodeRef root, float available_width,
+                                 float available_height, YGDirection direction);
 
 // layout_retained_compact.cpp: when the Yoga node arena is mostly holes (a first layout built every
 // row, then the rows were parked and their nodes freed), re-creates the nodes that sit above a

@@ -50,6 +50,9 @@ struct GridContext {
     const LayoutInput* input = nullptr;
     const LayoutViewport* viewport = nullptr;
     text::TextMeasureCache* cache = nullptr;
+    YGNodeRef node = nullptr;
+    // #1093: the wrapper content height a resolved percentage table height needs, or negative.
+    float table_wrapper_height = -1.0f;
 };
 
 struct LayoutContext {
@@ -73,9 +76,17 @@ YGSize measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode, 
     if (context == nullptr) {
         return YGSize{0.0f, 0.0f};
     }
-    return measure_grid_box(
+    const bool percent_height = is_table_container(context->input->style) &&
+                                YGNodeStyleGetHeight(node).unit == YGUnitPercent;
+    bool resolved_percent = false;
+    const YGSize measured = measure_grid_box(
         *context->input, *context->viewport, *context->cache, width, width_mode, height,
-        height_mode, table_containing_block_width(*context->input, node, *context->viewport));
+        height_mode, table_containing_block_width(*context->input, node, *context->viewport),
+        percent_height, &resolved_percent);
+    if (resolved_percent) {
+        context->table_wrapper_height = measured.height;
+    }
+    return measured;
 }
 
 YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
@@ -113,6 +124,7 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
         context->input = &input;
         context->viewport = &viewport;
         context->cache = &cache;
+        context->node = node;
         YGNodeSetContext(node, context.get());
         YGNodeSetMeasureFunc(node, measure_grid);
         grid_contexts.push_back(std::move(context));
@@ -250,9 +262,20 @@ LayoutResult layout_cold(const LayoutInput& root, const LayoutViewport& viewport
         apply_block_auto_margin_fill(root_node, true);
         apply_root_min_height(root_node, available_height);
     }
-    YGNodeCalculateLayout(root_node, available_width < 0.0f ? YGUndefined : available_width,
-                          page || available_height < 0.0f ? YGUndefined : available_height,
-                          root_direction(root));
+    const float yoga_width = available_width < 0.0f ? YGUndefined : available_width;
+    const float yoga_height = page || available_height < 0.0f ? YGUndefined : available_height;
+    const YGDirection direction = root_direction(root);
+    YGNodeCalculateLayout(root_node, yoga_width, yoga_height, direction);
+    bool percent_heights = false;
+    for (const auto& context : grid_contexts) {
+        if (context->table_wrapper_height >= 0.0f) {
+            set_table_wrapper_height(context->node, context->table_wrapper_height);
+            percent_heights = true;
+        }
+    }
+    if (percent_heights) {
+        YGNodeCalculateLayout(root_node, yoga_width, yoga_height, direction);
+    }
 
     LayoutResult result;
     result.boxes.reserve(16);

@@ -104,6 +104,13 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(table_gap_tests PRIVATE tessera_layout)
     add_test(NAME table_gap COMMAND table_gap_tests)
 
+    # Table heights (#1093): point and percentage heights exclude the captions, and box-sizing
+    # reads percentage padding in the height.
+    add_executable(table_height_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/table_height_tests.cpp)
+    target_link_libraries(table_height_tests PRIVATE tessera_layout)
+    add_test(NAME table_height COMMAND table_height_tests)
+
     add_executable(table_row_border_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/table_row_border_tests.cpp)
     target_link_libraries(table_row_border_tests PRIVATE tessera_layout)

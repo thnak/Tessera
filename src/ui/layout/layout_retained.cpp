@@ -330,6 +330,7 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
                                const LayoutViewport& viewport, text::TextMeasureCache& cache) {
     RetainedTreeState& state = *state_;
     state.cache = &cache;
+    state.percent_tables.clear();
     // A style applied last pass says nothing about this one: the viewport may have moved.
     state.applied.clear();
     // `apply_style` bakes `vw`/`vh`/`rem` into points and the page adjustments depend on the
@@ -392,9 +393,11 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
         apply_root_min_height(retained_root->node, viewport.height);
     }
 
-    YGNodeCalculateLayout(retained_root->node, viewport.width < 0.0f ? YGUndefined : viewport.width,
-                          page || viewport.height < 0.0f ? YGUndefined : viewport.height,
-                          retained_root->aux->walk.rtl ? YGDirectionRTL : YGDirectionLTR);
+    const float yoga_width = viewport.width < 0.0f ? YGUndefined : viewport.width;
+    const float yoga_height = page || viewport.height < 0.0f ? YGUndefined : viewport.height;
+    const YGDirection direction = retained_root->aux->walk.rtl ? YGDirectionRTL : YGDirectionLTR;
+    YGNodeCalculateLayout(retained_root->node, yoga_width, yoga_height, direction);
+    rerun_percent_height_tables(state, retained_root->node, yoga_width, yoga_height, direction);
 
     const float origin_x =
         page ? root_auto_margin_offset(retained_root->node, viewport.width) : 0.0f;
