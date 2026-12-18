@@ -25,7 +25,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `SVGIcon` | lab | — | Planned |
 | `Schedule` | lab | Header start slot; Header title; Loading spinner; Header end slot; View body; Event; Current time line | Planned |
 | `Stat` | lab | — | Built — Stat |
-| `Text` | core | Text; Heading; Truncation tooltip | Built — Heading / intrinsic Text |
+| `Text` | core | Text; Heading; Truncation tooltip | Built — [Heading](../../specs/components/Heading.md) / intrinsic Text |
 | `Thumbnail` | core | Image; Placeholder; Remove button; Upload overlay; Skeleton | Built — Thumbnail (`src`: asset or https URL, #1300) |
 | `Timer` | core | Elapsed time | Built — Timer (owner-driven clock) |
 | `Timestamp` | core | Formatted text; Hover card; Hover card row; Copy button | Built — Timestamp (one-row tooltip; no relative time) |

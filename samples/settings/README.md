@@ -23,9 +23,10 @@ gallery --page settings [--theme instrument-dark] [--density compact] [--text-sc
 ## Gaps the template exposed
 
 Heading, Divider, Spacer, Card and Stack replaced the plain `View` classes the first version used (#1063), and
-`Text` stays the intrinsic by decision. Still open: the `ProgressBar` track is a fixed 240 px (it does not fill
-the card; tracked in #1167), Select, Badge, Tooltip and a navigation shell, each an issue. The display name is the library
-`TextField` (it restates `Field`'s label/helper/error because `Field` needs a surrounding `Form`, #1064).
+`Text` stays the intrinsic by decision; the stage-1 specs are under `docs/specs/components/`. The `ProgressBar`
+track fills the card (`width: 100%` down the wrapper chain, #1167), guarded by `library_controls_style`. Still open:
+Select, Badge, Tooltip and a navigation shell, each an issue. The display name is the library `TextField` (it
+restates `Field`'s label/helper/error because `Field` needs a surrounding `Form`, #1064).
 
 `Spacer` and `Stack` rely on the component-host default (ADR-136): a host is `display: contents`, so a grow or a
 cross-axis stretch on the root reaches the flex parent. The two type selectors in `layout.css` restate that default;

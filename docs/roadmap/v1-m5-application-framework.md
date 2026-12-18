@@ -228,6 +228,12 @@ there, application-framework issues stay here.
 - [ ] #240: Library stage 1 tracking (ready; #223 `SafeArea` is its first item).
   - [ ] #530: `Icon` over the emitted icon set (partial: component, tool glyph table, tint, gallery page and
     goldens; Chrome parity page open) — `docs/specs/components/Icon.md`, `tests/golden/gallery/icons_*.png`.
+  - [x] #1063: Stage-1 foundations and layout — `Heading`, `Divider`, `Spacer`, `Card`, `Stack`
+    (`packages/tessera-ui/`, `layout.css`, `divider.css`, `card.css`; `Text` stays the intrinsic).
+    Specs `docs/specs/components/{Heading,Divider,Spacer,Card,Stack}.md`; the Settings starter
+    consumes them and the `settings_*` goldens replace the fake View classes; ProgressBar fills its
+    container (#1167). Evidence: `library_stage1`, `library_controls_style`,
+    `gallery_settings_runtime`, `gallery_foundations_runtime`, `gallery_display_runtime`.
 - [x] #223: `SafeArea` (safe-area-v1): inset arithmetic, host-resolved padding or margin with per-edge easing, the library component and gallery page. Evidence: `packages/tessera-ui/SafeArea.tsx`, `include/tessera/hal/safe_area.hpp`, `src/app/safe_area_state.cpp`, ctest `safe_area`, `app_safe_area`, `library_safe_area_*`, `gallery_golden_safe_area_*`.
   - [x] #301 (part): component defaults (AppBar/BottomNavigation `tsafe` tokens; window-anchored overlays placed in the host safe viewport), `TwoPane` foldable layout (`packages/tessera-ui/TwoPane.tsx`, `two-pane.css`, ctest `library_two_pane_runtime`), focused-field scroll on keyboard growth (`src/app/host_scroll.cpp`, ctest `app_safe_area`), list/length props for `SafeArea` (`library_safe_area_lowering`, golden codegen). Remaining on #301: platform insets animation curve and Android/iOS fill of `ime_insets`/`gesture_insets`/`fold` (blocked on platform backends); TwoPane gallery page/golden and a `TwoPane` opt-out placement flag are open. Stages 2 to 6
       (including `LiveCapsule`, #224) follow V1.

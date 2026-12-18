@@ -19,12 +19,12 @@ comparison set shows, and one screen a stranger can build is the evidence the ar
 
 ## 2. The named V1 set (fallback list, 23 components)
 
-| Group | V1 | Status (2026-11-28) |
+| Group | V1 | Status (2026-12-18) |
 |---|---|---|
-| Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer, VisuallyHidden built** (#1063, #240); Text stays an intrinsic |
+| Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer, VisuallyHidden built** (#1063, #240; #1063 complete); Text stays an intrinsic |
 | Actions | Button, IconButton, Link | **Button, IconButton and Link built** |
 | Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox, Switch, TextField (TextInput) and TextAreaField (TextArea) built** (section 8); Select blocked (section 4) |
-| Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063); ScrollView not built |
+| Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063 complete); ScrollView not built |
 | Feedback | Spinner, Progress, Badge, EmptyState | **Spinner, Badge, EmptyState built**, Progress is `ProgressBar` (Chip and Banner, V1.1 under the fallback, are built too) |
 | Overlay | Tooltip | not built (the overlay host landed in #302) |
 | Media / data | Image, List | **List built** (static rows, section 8); Image not built |
@@ -44,7 +44,7 @@ fallback they ship as available components that are not part of the V1 exit gate
 Ordered by dependency, within [library-farm-plan.md](library-farm-plan.md) phases:
 
 1. Controlled toggles: Switch, Checkbox, RadioGroup (**done**, this slice).
-2. Foundations and layout: Text, Heading, Divider, Spacer, VisuallyHidden, Stack, Card, ScrollView.
+2. Foundations and layout: Text, Heading, Divider, Spacer, VisuallyHidden, Stack, Card, ScrollView (done except Text stays intrinsic and ScrollView is unbuilt).
 3. Actions: IconButton, Link (**done**, with Tabs, Chip and Banner, section 7). Inputs on the existing primitives: TextInput, TextArea (**done**, section 8).
 4. Feedback: Spinner, Progress, Badge, EmptyState. Media and data: Image, List. Tooltip.
 5. Select, once its popup is decided (section 4).
@@ -131,10 +131,14 @@ definition of done and the parity page from the farm plan.
   inner `flex-grow` never reached the Stack. The Settings starter now uses it (footer row).
 - Text decision: a library `Text` would shadow the intrinsic `<Text>` in every TSX file, so `Text`
   stays the intrinsic and typography is `Heading` levels plus the theme's body and label tokens.
+- #1063 completion: Heading, Divider, Spacer, Card and Stack have specs under
+  `docs/specs/components/`, the Settings starter consumes them (its goldens are `settings_*`), and
+  the ProgressBar track fills its container since #1167. Lowering, source and CSS checks are
+  `library_stage1`, `library_controls_style` and `gallery_settings_runtime` / `gallery_foundations_runtime`.
 - Gallery: the `foundations` page, goldens per theme and right-to-left
   (`tests/golden/gallery/foundations_*.png`), `gallery_foundations_runtime` (heading levels, kept
   text, class parts) and `library_controls_style`. Not done: ScrollView, Image, List, TextInput
-  inside `Field`, TextArea polish, Tooltip (ADR-081) and the Chrome parity twin (#1083).
+  inside `Field`, TextArea polish and Tooltip (ADR-081); the Chrome parity twin landed (#1371).
 
 ## 6. Select: decision note (#1035)
 
@@ -218,8 +222,8 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   (`tests/golden/gallery/inputs_*.png`) and `gallery_inputs_runtime`, a headless test through the real
   `InputRouter` (typing, the field's buffer, the caller's `onChange`, Enter in a text area, roles and
   names).
-- Not done: PasswordInput, SearchInput, NumberInput, parity twins (`tools/parity`), the Spacer `grow`
-  host fix, ScrollView, Image and Tooltip (still open under #1083).
+- Not done: PasswordInput, SearchInput, NumberInput, parity twins (`tools/parity`), ScrollView,
+  Image and Tooltip (still open under #1083). The Spacer grow host fix landed (#1083).
 
 ## 9. Coverage of the ADR-064 catalogue (2026-12-01)
 
@@ -240,7 +244,8 @@ by name may exist under another one.
 Beyond the catalogue: Avatar, Chip, Meter, Range, Skeleton, Sparkline, Details, SafeArea, Spacer, Kbd,
 Code and the
 chart set. Component specs under `docs/specs/components/` exist for the built components (Button, Icon,
-StatusDot, Indicator, CheckboxList, ScrollableArea, Item, Dialog, AlertDialog) plus draft ones ahead of their implementation (Selector,
+Heading, Divider, Spacer, Card, Stack, StatusDot, Indicator, CheckboxList, ScrollableArea, Item,
+Dialog, AlertDialog) plus draft ones ahead of their implementation (Selector,
 DropdownMenu, Toast, Lottie) — the design contract a component is tested against
 once it lands. The twelve core behavior hooks have specs and are closed
 (#624-#635); the hooks that need an engine feature (`useAnimator`, ...) are not
