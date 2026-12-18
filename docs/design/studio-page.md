@@ -341,17 +341,17 @@ startup state at the stored toolbar or the default.
 
 ## 5. Layout and gating
 
-### 5.1 The three states
+### 5.1 The shell layout
 
-| Width | Layout |
-|---|---|
-| `>= 1200px` | three columns: a 232 px tree rail, the code column, the preview column; the status line spans the bottom |
-| `760-1199px` | two columns: the tree rail and the code column side by side, the preview spanning beneath them |
-| `< 720px` | superseded by W5: one visible dock group with a tab switcher (`phoneLayout()`) |
-
-The phone rule is `display: block` rather than a shrinking grid, and the flexible tracks are
-`minmax(0, ...)`: a grid item's default `min-width: auto` lets a `wrap="off"` textarea or a 1280-px canvas
-push its track wider than the page, which is exactly the horizontal scroll the acceptance forbids.
+The desktop shell is the VS Code region model (W5b, #561): the activity bar (`regions/ActivityBar.tsx`,
+icon column, left or right via `shell.sideBar`) chooses the side bar group's live views (Project/Explorer,
+Search, Assets, History, Theme; `source-control` reserved, never drawn), then the dock groups and status bar.
+`Ctrl+B` (`view.toggleSideBar`) and `Ctrl+J` (`view.togglePanelArea`) toggle the side bar and panel area; `view.toggleActivityBar` and `view.toggleStatusBar` flip persisted `shell` flags; `shell.zen` is transient and never stored.
+The activity bar is a labelled button group with a roving tabindex (one tab stop; arrows/Home/End move focus and the tab stop, Enter/Space switches views), and a stored `shell.sideBar` flag over the other edge is repaired at load.
+Below 720 px W5's phone projection shows one visible dock group with a tab switcher (`phoneLayout()`),
+superseding the old three-column width table. The phone rule is `display: block` rather than a shrinking
+grid, and the flexible tracks are `minmax(0, ...)`: default `min-width: auto` lets a `wrap="off"` textarea
+or a 1280-px canvas push its track wider than the page, which is the horizontal scroll the acceptance forbids.
 `scripts/ci/preview_browser_layout.mjs` measures `document.documentElement.scrollWidth <= clientWidth` at
 390x844 (`390 vs 390`), with one visible group and every panel reachable from its switcher.
 

@@ -5,7 +5,8 @@
 
 import { defaultContext } from "./layout-context";
 import { defaultTarget, finish, insertPanel } from "./place";
-import { cloneLayout, groupsOf, normalize, openPanels } from "./tree";
+import { setSideBar } from "./sidebar";
+import { cloneLayout, groupOfPanel, groupsOf, normalize, openPanels } from "./tree";
 import type { Context, Layout } from "./types";
 
 export function reconcile(input: Layout, ctx: Context = defaultContext): Layout {
@@ -51,5 +52,24 @@ export function reconcile(input: Layout, ctx: Context = defaultContext): Layout 
     layout.collapsed = [];
   }
   layout.version = Math.max(layout.version, ctx.defaults.version);
-  return finish(layout);
+  return reconcileSideBar(finish(layout));
+}
+
+/**
+ * `shell.sideBar` is the stored side of the side bar; when a direct child of a root row is on the other edge
+ * (hand-edited or imported document), put the group back on the side the flag names. A side bar group nested
+ * deeper was placed there by the viewer and is left alone.
+ */
+function reconcileSideBar(layout: Layout): Layout {
+  const root = layout.root;
+  if (root.type !== "split" || root.dir !== "row") {
+    return layout;
+  }
+  const group = groupOfPanel(layout, "project");
+  if (group === null || !root.children.includes(group)) {
+    return layout;
+  }
+  const side = layout.shell.sideBar;
+  const placed = side === "left" ? root.children[0] === group : root.children[root.children.length - 1] === group;
+  return placed ? layout : setSideBar(layout, side).layout;
 }

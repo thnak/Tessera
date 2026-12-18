@@ -3,7 +3,11 @@
 Status: library choice (flexlayout-react 0.11.2, section 5.4) Accepted by the owner 2026-11-19; the
 model and its operations, migration, reconcile, phone projection and persistence (sections 1 to 3) are
 implemented in `designer/web/src/workbench/` (W4, [#556](https://github.com/thnak/Tessera/issues/556)) and
-gated by `scripts/ci/workbench_layout.mjs`; the rest is proposed until its slice lands. Companion of [studio-workbench-v1.md](studio-workbench-v1.md) (commands, menus,
+gated by `scripts/ci/workbench_layout.mjs`; the dock adapter is W5 ([#560](https://github.com/thnak/Tessera/issues/560)),
+and the shell — activity bar, side bar views, `view.toggleSideBar`/`Ctrl+B`, `view.togglePanelArea`/`Ctrl+J`,
+`view.toggleActivityBar`, `view.toggleStatusBar`, `view.moveSideBar` and the `shell` flags — is W5b
+([#561](https://github.com/thnak/Tessera/issues/561), `regions/ActivityBar.tsx`, `workbench/sidebar.ts`,
+gated by `scripts/ci/workbench_commands_dock.mjs`). The rest is proposed until its slice lands. Companion of [studio-workbench-v1.md](studio-workbench-v1.md) (commands, menus,
 toolbar, slice plan, open decisions). Implements the design that
 [#516](https://github.com/thnak/Tessera/issues/516) requires "before code", and supersedes the
 "three panes inside one right-hand column" rule of [../design/studio-page.md](../design/studio-page.md)
@@ -28,7 +32,7 @@ and reports user gestures back as operations. The library's own serialization is
 | Split | a row or column of groups and nested splits with proportional sizes |
 | Root | exactly one split (or one group) |
 | Shell | the VS Code-shaped frame around the dock: title/menu bar, optional toolbar, **activity bar** (icon column choosing the side bar view), status bar. Visibility flags live in the layout document's `shell` block |
-| Side bar | a group-like container (left by default, right allowed) holding view panels (`project` now; `search`, `source-control` reserved); one view visible at a time, switched by the activity bar |
+| Side bar | a group-like container (left by default, right allowed) holding view panels (`project`, `search` (#580), `assets`, `history`, `theme` live; `source-control` reserved and never drawn); one view visible at a time, switched by the activity bar |
 | Editor area | the central splits holding the `editor` panel (and later editor groups, main spec section 6) |
 | Panel area | the bottom group of the default layout (Problems/Output analogues: Problems, Diagnostics, Mock console, Call trace, Platform events); it can be collapsed, maximized, or dragged elsewhere |
 | Region | the shell areas collectively: menu bar, toolbar, activity bar, dock, status bar; only the dock content is user-arrangeable |
@@ -113,7 +117,7 @@ Rules (all enforced by `validateLayout`, a hand-written validator with no schema
   hidden panel area). Toggling (`Ctrl+J`, a status-bar item, a new diagnostic arriving when
   `diagnostics.autoOpen` is on) removes the id; it does not move or remount panels. A group id in
   `collapsed` must exist. **The default layout lists `g-bottom` here.**
-- `shell` holds the booleans of the shell (`zen` is transient: never written to storage).
+- `shell` holds the booleans (`activityBar`, `statusBar`, `toolbar`) and the side (`sideBar` is `"left"` or `"right"`); `zen` is transient: never written to storage, and cleared when a stored layout loads.
 - `maximized` is `null` or a panel id (one group fills the dock; the others stay mounted).
 - Group ids are `g-<slug>` strings, unique, minted by the model (never by a library).
 - Size limit 64 KiB on read; deeper than 8 levels is invalid.
@@ -129,10 +133,14 @@ to call the panel host contract (section 4.2). The operations are the **only** w
 changes: drag-and-drop, menu items, palette commands and keyboard moves all end here, so they are
 testable without a browser and a Tessera-built UI gets them for free.
 
-Commands (registered in the workbench registry): `view.togglePanel {panelId}`, `view.togglePanelArea`,
-`view.toggleSideBar`, `view.moveSideBar {side}` (the side bar group to the `left` or `right` root edge, `shell.sideBar` in step; no side flips), `view.zenMode`, `view.layoutPreset {presetId}`,
-`view.movePanel {panelId, target}`, `view.maximizePanel`, `view.resetLayout`,
-`view.focusNextRegion`, `view.focusPanel {panelId}`.
+Commands (registered in the workbench registry): `view.togglePanel {panelId}`, `view.togglePanelArea`
+(`Ctrl+J`), `view.toggleSideBar` (`Ctrl+B`), `view.toggleActivityBar`, `view.toggleStatusBar`,
+`view.moveSideBar {side}` (the side bar group to the `left` or `right` root edge, `shell.sideBar` in step; no side flips), `view.zenMode`, `view.layoutPreset {presetId}`,
+`view.movePanel {panelId, target}`, `view.maximizePanel`, `view.resetLayout`, `view.focusNextRegion`,
+`view.focusPanel {panelId}`. The activity bar (`regions/ActivityBar.tsx`, W5b #561) is a labelled group of
+toggle buttons whose views are the non-reserved panels of the side bar group; it uses a roving tabindex
+(one tab stop; arrows, Home and End move focus and the tab stop together), clicking the shown view or
+`Ctrl+B` collapses the side bar, clicking another reveals that view, and reserved views are never rendered.
 
 ## 2. Serialization, versioning, migration
 
@@ -179,6 +187,10 @@ build:
    everyone who has not closed it (`problems` bumped the version only to be placed *first*, section 2.2).
 4. If `editor` is missing (never closable in the default; defined `closable: false`) it is restored.
 5. Panels with unmet `requires` stay in the layout (their unsupported state is the panel's content).
+6. If `shell.sideBar` names a side and the side bar group (`project`) is a direct child of a root row on
+   the other edge, the group moves to the named edge with the `sideBar` operation; a group the viewer
+   nested elsewhere is left alone.
+7. `shell.zen` is cleared: zen is transient, so a stored document never starts a reload in zen.
 
 ### 2.4 Why not persist the library's JSON
 
@@ -237,7 +249,8 @@ different states; the model has both.
   undo step ("Undo layout change" in the notification). Saving user presets is deferred to W8.
 - **Zen mode** (`Ctrl+K Z`) sets `shell.zen`: it hides menu bar, toolbar, activity bar, side bar,
   panel area and status bar without modifying `collapsed`; `Esc Esc` or the command exits. Zen is
-  transient, so a reload never starts in zen. Panels stay mounted.
+  transient (`serializeLayout`, `exportLayout` and `loadLayout` clear it), so a reload never starts in
+  zen. Panels stay mounted.
 
 ### 3.4 Phone-width collapse
 

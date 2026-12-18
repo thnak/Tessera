@@ -1,8 +1,8 @@
 # Studio workbench v1: commands, menus, toolbar and slice plan
 
 Status: library choice and decisions 1-10 and 13 Accepted by the owner 2026-11-19 (section 8);
-decisions 11-12 remain open. Slice W0 is done; W1 (core), W2 (menus, toolbar) and W3 (palette, quick open, context menus) and W3b (notifications) are implemented, see [studio-workbench-core.md](../design/studio-workbench-core.md); the studio today has loose buttons
-(`designer/web/src/regions/`) and a fixed three-column layout.
+decisions 11-12 remain open. W0-W5 (workbench-core, menus/toolbar, palette/quick open/context menus,
+notifications, dock) and W5b (#561) are implemented; see [studio-workbench-core.md](../design/studio-workbench-core.md) and [studio-workbench-dock.md](../design/studio-workbench-dock.md).
 Owner feedback 2026-11-19: (1) the page needs an IDE-style action bar with menus, (2) there is still
 no real dock ([#516](https://github.com/thnak/Tessera/issues/516)).
 Companion: [studio-workbench-layout-v1.md](studio-workbench-layout-v1.md) (dock model, hard
@@ -478,7 +478,7 @@ reading order (left, centre, right, then bottom), status line.
 ## 6. Parity matrix vs VS Code / Visual Studio
 
 Owner direction 2026-11-19: be as close to VS Code and Visual Studio as possible; their conventions
-are the default reference. Status is **in the Studio today** (no workbench code has landed). Slice
+are the default reference. Status is **in the Studio today** (as of W5b, #561). Slice
 names are section 7 (W*) and the IDE slices (E2-E8, numbering unconfirmed, open decision 6).
 VS = Visual Studio. "Chord" = VS Code default unless noted.
 
@@ -488,11 +488,11 @@ VS = Visual Studio. "Chord" = VS Code default unless noted.
 | Command palette | `Ctrl+Shift+P`, `F1`, `>` prefix | none | W3 |
 | Quick open | `Ctrl+P`, fuzzy file search, `:line`, `@symbol` | none | W3 (files), IDE (symbols) |
 | Go to line / symbol | `Ctrl+G`, `Ctrl+Shift+O` | CodeMirror has none bound | W3 / IDE |
-| Activity bar | icon column switching side bar views | `ActivityBar.tsx`, `view.toggleActivityBar` (#561); gated in `workbench_commands_dock.mjs` | done |
-| Side bar | Explorer, Search, Source Control, Run views | group at either edge: `view.moveSideBar` (#1165) | W5b |
+| Activity bar | icon column switching side bar views | `ActivityBar.tsx`: live side bar views, roving tabindex (one tab stop), reserved views hidden; `view.toggleActivityBar`; gated in `workbench_commands_dock.mjs` | done (W5b, #561) |
+| Side bar | Explorer, Search, Source Control, Run views | dock group of live views (Project, Search, Assets, History, Theme); `view.moveSideBar` / `shell.sideBar` left or right (#1165); gated in `workbench_commands_dock.mjs` | done (W5b, #561) |
 | Explorer | tree, new/rename/delete, context menu | tree + buttons (#439) | W2 (menu), W3 (context menu) |
 | Search (project-wide) | `Ctrl+Shift+F` | live (#580): the `search` panel, worker-backed ([studio-services-v1.md](studio-services-v1.md) section 15) | done |
-| Source control | `Ctrl+Shift+G`, badges | none | IDE (placeholder in W5b) |
+| Source control | `Ctrl+Shift+G`, badges | reserved and hidden (in `panels.json`, `commands.json`); dropped by reconcile, never drawn | reserved (W5b); IDE slice |
 | Editor groups | splits, tabs, drag between groups | one editor, per-file tab strip (#431); splits and drag between groups remain (#562 follow-up) | W5c (decision 12) |
 | Preview (italic) tabs | single click opens a replaceable preview tab, edit or double click pins | live (#562): a tree single click opens the one italic preview tab, an edit or a double click (tab or tree row) pins; rules in `lib/editor-tabs.ts` | done |
 | Editor tab features | dirty dot, close, `Ctrl+W` | dirty dot, close | exists; chord W2 |
@@ -509,7 +509,7 @@ VS = Visual Studio. "Chord" = VS Code default unless noted.
 | Settings UI | `Ctrl+,` search + JSON | done (W8): `Ctrl+,` dialog with Keyboard shortcuts, Layout and Appearance tabs; no search box over settings | done (W8) |
 | Zen mode | `Ctrl+K Z`, hides chrome, `Esc Esc` | done (transient, never stored; gate in `workbench_commands_dock.mjs`) | done (W7) |
 | Layout presets | VS: Window > Apply Window Layout, Save; VS Code: layout picker, customize layout | done: four presets, one Undo step | done (W7) |
-| Toggle side bar / panel | `Ctrl+B`, `Ctrl+J` | none | W5b |
+| Toggle side bar / panel | `Ctrl+B`, `Ctrl+J` | `view.toggleSideBar` (`Ctrl+B`) and `view.togglePanelArea` (`Ctrl+J`), gated in `workbench_commands_dock.mjs` | done (W5b, #561) |
 | Focus cycling | `F6`, `Ctrl+1..3` groups | `F6` / `Shift+F6` ring over every region | done (W7; `Ctrl+1` not capturable, use `F6`) |
 | Panel keyboard move | VS Code: command "Move View/Panel To..." | `Alt+Shift+Arrow`, tab menu Move Left/Right/Top/Bottom/Into Group, live message | done (W7) |
 | Floating / pop-out windows | VS and VS Code: Move into new window | none | out of scope (decision 8) |
@@ -520,7 +520,7 @@ VS = Visual Studio. "Chord" = VS Code default unless noted.
 
 Reading the matrix: W2 gives the menu bar, toolbar, status-bar commands; W3 gives palette, quick
 open, go to line, context menus, notifications; W5 the dock (panel area, maximize, drag-and-drop,
-sashes); W5b the activity bar and side bar shell; W5c editor groups, preview tabs and breadcrumbs.
+sashes); W5b the activity bar and side bar shell (landed, #561); W5c editor groups, preview tabs and breadcrumbs.
 
 ## 7. Slice plan
 
@@ -536,7 +536,7 @@ size"). Numbers are proposed issue titles; none is filed yet. "After" lists hard
 | W3b | Notifications and toasts service | W1 | a `notify` command/service with actions and a bell history; replaces the per-region status lines |
 | W4 | Layout model, panel registry, persistence, migrations (pure, no library) | W1 | JSON schema, `layout.default.json`, validator, migration table, node tests; adapter interface |
 | W5 | Dock renderer (the library adapter), panel area (collapsed by default), maximize, drop-zone overlays, sash snapping, panel host contract | W4, W0, the CodeMirror editor panel ([#517](https://github.com/thnak/Tessera/issues/517)) | #516 acceptance: drag/split/tab/resize, reload restores, canvas never remounts, hidden never draws, phone collapse |
-| W5b | Activity bar and side bar shell (Explorer live; Search and Source Control reserved), `Ctrl+B`/`Ctrl+J` | W5 | VS Code region model; side bar is a dock region holding views |
+| W5b | Activity bar and side bar shell (Explorer live; Search live since #580, Source Control reserved), `Ctrl+B`/`Ctrl+J` | W5 | VS Code region model; side bar is a dock region holding views; implemented (#561), gated in `workbench_commands_dock.mjs` and `workbench_layout.mjs` |
 | W5c | Editor groups, preview tabs, breadcrumbs (path) | W5, editor panel | preview tabs and breadcrumbs done (#562, `preview_browser_editor_tabs.mjs`); splits remain, decision 12 |
 | W6 | Rewrite `scripts/ci/preview_browser_layout.mjs` for the dock | W5 | layout spec section 4.5; rewritten (#563), the frame assertions need WebGPU |
 | W7 | Keyboard model: F6 region cycle, move-panel commands, separator keyboard resize, zen mode, layout presets, a11y audit | W5, W3 | WAI-ARIA checks in the browser script; implemented, see [`guides/studio-keyboard.md`](../guides/studio-keyboard.md); collapse by key is Shift+Home/End on a separator (#991) |

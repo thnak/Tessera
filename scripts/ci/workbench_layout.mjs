@@ -177,6 +177,22 @@ test("validator: 64 KiB cap (document and stored text) and the shell block", () 
   const shell = dflt();
   shell.shell.sideBar = "top";
   assert.ok(rules(shell).includes("shell"));
+  shell.shell.sideBar = "right";
+  assert.deepEqual(rules(shell), [], "sideBar accepts left and right");
+  for (const key of ["activityBar", "statusBar", "toolbar", "zen"]) {
+    const missing = dflt();
+    delete missing.shell[key];
+    assert.ok(rules(missing).includes("shell"), `${key} is required`);
+    const wrong = dflt();
+    wrong.shell[key] = "yes";
+    assert.ok(rules(wrong).includes("shell"), `${key} is a boolean`);
+  }
+  const noShell = dflt();
+  delete noShell.shell;
+  assert.ok(rules(noShell).includes("shell"), "shell is required");
+  const arrayShell = dflt();
+  arrayShell.shell = [];
+  assert.ok(rules(arrayShell).includes("shell"), "shell is an object");
 });
 
 // ---- 3. operations ------------------------------------------------------------------------------------------
@@ -383,6 +399,17 @@ test("reconcile: a new panel appears, a closed one stays closed, the editor is r
   const reserved = clone(doc);
   reserved.root.children[0].panels.push("source-control");
   assert.equal(wb.groupOfPanel(wb.reconcile(reserved), "source-control"), null, "a reserved panel is dropped");
+  const rightFlag = clone(doc);
+  rightFlag.shell.sideBar = "right";
+  const repairedRight = wb.reconcile(rightFlag);
+  assertValid(repairedRight, "repaired right");
+  assert.equal(repairedRight.shell.sideBar, "right", "the shell keeps the named side");
+  assert.equal(repairedRight.root.children.at(-1).id, "g-project", "a stored right flag over a left tree moves the side bar group to the right edge");
+  const leftFlag = clone(repairedRight);
+  leftFlag.shell.sideBar = "left";
+  const repairedLeft = wb.reconcile(leftFlag);
+  assertValid(repairedLeft, "repaired left");
+  assert.equal(repairedLeft.root.children[0].id, "g-project", "a stored left flag over a right tree moves the side bar group back");
 });
 
 // ---- 5. phone collapse -----------------------------------------------------------------------------------------
@@ -432,6 +459,19 @@ test("persistence: round trip through the saver (debounced 300 ms) and the loade
   const zen = clone(second);
   zen.shell.zen = true;
   assert.equal(JSON.parse(wb.serializeLayout(zen)).shell.zen, false, "zen is never stored");
+});
+
+test("persistence: a stored zen flag never starts the reload in zen; a stored side flag is repaired on load", () => {
+  const stored = clone(dflt());
+  stored.shell.zen = true;
+  stored.shell.sideBar = "right";
+  const storage = memoryStorage({ [wb.LAYOUT_STORAGE_KEY]: JSON.stringify(stored) });
+  const loaded = wb.loadLayout(storage);
+  assert.equal(loaded.source, "stored");
+  assert.equal(loaded.layout.shell.zen, false, "zen is transient even when a stored document says true");
+  assert.equal(loaded.layout.shell.sideBar, "right");
+  assert.equal(loaded.layout.root.children.at(-1).id, "g-project", "the stored right flag puts the side bar group at the right edge");
+  assertValid(loaded.layout, "loaded");
 });
 
 test("persistence: a newer version keeps a backup, uses the default and says so", () => {

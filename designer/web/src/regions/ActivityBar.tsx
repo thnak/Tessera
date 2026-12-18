@@ -4,9 +4,9 @@
 // The views are the panels of the side bar group (Project, Search, Assets, History, Theme); reserved ones
 // (`source-control`) are never in the layout, so they are never drawn. Like VS Code, clicking the shown view
 // hides the side bar and clicking another one shows it. It is a labelled group of toggle buttons (not role=toolbar, which the F6 region ring reserves for the page toolbar) with a roving tabindex:
-// one tab stop, arrow keys move between the icons.
+// one tab stop; arrow keys, Home and End move focus and the tab stop together (the WAI-ARIA roving pattern).
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { findGroup, type Layout, type PanelDef } from "../workbench/layout";
 import { sideBarGroup } from "../workbench/store";
 
@@ -45,11 +45,22 @@ export function activityViews(layout: Layout, defs: readonly PanelDef[]): PanelD
 
 export function ActivityBar({ layout, defs, open, onShow, onHide }: ActivityBarProps): ReactNode {
   const column = useRef<HTMLDivElement>(null);
+  const [roving, setRoving] = useState<string | null>(null);
   const views = activityViews(layout, defs);
   const groupId = sideBarGroup(layout);
   const active = groupId === null ? null : (findGroup(layout, groupId)?.active ?? null);
-  // The roving stop is the shown view; with the side bar hidden it is still that view's icon.
-  const stop = views.some((view) => view.id === active) ? active : (views[0]?.id ?? null);
+  // The tab stop follows keyboard focus; a view switch from a command, menu or tab click moves it to the shown
+  // view (still that icon with the side bar hidden), falling back to the first view when it is no longer in the group.
+  useEffect(() => {
+    if (active !== null) {
+      setRoving(active);
+    }
+  }, [active]);
+  const stop = views.some((view) => view.id === roving)
+    ? roving
+    : views.some((view) => view.id === active)
+      ? active
+      : (views[0]?.id ?? null);
 
   const move = (event: KeyboardEvent<HTMLDivElement>): void => {
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
@@ -57,11 +68,19 @@ export function ActivityBar({ layout, defs, open, onShow, onHide }: ActivityBarP
       return;
     }
     const buttons = [...(column.current?.querySelectorAll<HTMLButtonElement>("button[data-view]") ?? [])];
+    if (buttons.length === 0) {
+      return;
+    }
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const next =
       event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
     event.preventDefault();
-    buttons[next]?.focus();
+    const target = buttons[next];
+    if (target === undefined) {
+      return;
+    }
+    setRoving(target.dataset.view ?? null);
+    target.focus();
   };
 
   return (
@@ -85,6 +104,7 @@ export function ActivityBar({ layout, defs, open, onShow, onHide }: ActivityBarP
             aria-label={view.title}
             title={view.title}
             tabIndex={view.id === stop ? 0 : -1}
+            onFocus={() => setRoving(view.id)}
             onClick={() => (shown ? onHide() : onShow(view.id))}
           >
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

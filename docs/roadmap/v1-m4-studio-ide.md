@@ -15,8 +15,9 @@ command palette / quick open / context menus, notifications, and the flexlayout 
 `designer/web/src/workbench/` (panels.json), `designer/web/src/lib/` (commands, layout), the
 `workbench_*.mjs` gates.
 
-- [ ] #561: W5b: activity bar and side bar shell (Explorer live; Search and Source Control reserved),
-      Ctrl+B and Ctrl+J.
+- [x] #561: W5b: activity bar and side bar shell (Explorer live; Search live since #580, Source Control
+      reserved), Ctrl+B and Ctrl+J. Landed: `regions/ActivityBar.tsx`, `workbench/sidebar.ts`, the layout
+      `shell` flags and reconcile repair; gated by `workbench_commands_dock.mjs` and `workbench_layout.mjs`.
 - [ ] #562: W5c: editor groups, preview tabs and path breadcrumbs (may move after V1).
 - [ ] #563: W6: rewrite `scripts/ci/preview_browser_layout.mjs` for the dock.
 - [ ] #564: W7: keyboard model (F6 region cycle, move-panel commands, separator resize, zen mode,

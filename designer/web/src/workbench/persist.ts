@@ -88,7 +88,10 @@ export function loadLayout(storage: StorageLike | null, ctx: Context = defaultCo
     backUp(storage, raw);
     return fallback("The saved layout could not be read; using the default");
   }
-  return { layout: reconcile(checked.layout, ctx), source: "stored", notice: null };
+  const layout = reconcile(checked.layout, ctx);
+  // Zen is transient: a stored document never starts the next session in zen mode (section 3.3a).
+  layout.shell.zen = false;
+  return { layout, source: "stored", notice: null };
 }
 
 /** The form that is written: zen is transient and never stored. */

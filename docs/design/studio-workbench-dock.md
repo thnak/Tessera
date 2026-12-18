@@ -120,7 +120,10 @@ panels are never in the layout, so never drawn): clicking the shown view hides t
 labelled group of toggle buttons with a roving tabindex (arrow keys, Home, End). `view.moveSideBar {side}` (#1165; no
 argument flips) is the `sideBar` operation (`workbench/sidebar.ts`): the group holding Project goes to the left or right
 edge of the root row split with its id, tabs, width and collapsed state, `shell.sideBar` follows, and the activity bar
-column is drawn on the matching side; a stored `right` flag over a left tree is repaired by the same operation. On a phone, toggles reveal or
+column is drawn on the matching side; `reconcile` repairs a stored side flag over a root-row tree on the other edge at
+load. `view.toggleStatusBar` flips `shell.statusBar` and `view.toggleActivityBar` flips `shell.activityBar`; the activity
+bar's roving tabindex moves its single tab stop with keyboard focus (arrows, Home, End), and `Enter`/`Space` switches the
+view. A stored `shell.zen` is cleared by `loadLayout` (and by serialize/export). On a phone, toggles reveal or
 leave a panel instead of collapsing a group.
 
 Entering zen mode raises one notification, "Zen mode: press Esc twice or F1 and choose Exit Zen Mode to leave", with an
