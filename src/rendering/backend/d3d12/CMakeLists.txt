@@ -81,6 +81,7 @@ add_library(tessera_rhi_d3d12 STATIC
     src/d3d12_device.cpp
     src/d3d12_device_bindings.cpp
     src/d3d12_device_memory.cpp
+    src/d3d12_pipeline_cache.cpp
     src/d3d12_shader_registry.cpp
     src/d3d12_swapchain.cpp
     src/d3d12_target_pipeline.cpp
@@ -94,7 +95,7 @@ add_library(tessera_rhi_d3d12 STATIC
 target_include_directories(tessera_rhi_d3d12
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${TESSERA_D3D12_GEN_DIR})
-target_link_libraries(tessera_rhi_d3d12 PUBLIC tessera_rhi PRIVATE d3d12 dxgi dxguid)
+target_link_libraries(tessera_rhi_d3d12 PUBLIC tessera_rhi PRIVATE d3d12 dxgi dxguid tessera_rhi_shared)
 target_compile_features(tessera_rhi_d3d12 PUBLIC cxx_std_23)
 target_compile_definitions(tessera_rhi_d3d12 PRIVATE TESSERA_D3D12_HAS_DXIL=1)
 add_dependencies(tessera_rhi_d3d12

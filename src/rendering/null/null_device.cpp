@@ -2,6 +2,7 @@
 
 #include "null_resources.hpp"
 #include "null_targets.hpp"
+#include "pipeline_cache_blob.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/null/null_swapchain.hpp"
 
@@ -21,7 +22,10 @@ class NullDevice final : public rhi::Device, public NullDeviceControl {
 public:
     explicit NullDevice(bool compute = false, bool draw3d = false)
         : compute_(compute),
-          draw3d_(draw3d) {}
+          draw3d_(draw3d) {
+        identity_.backend = rhi::Backend::Null;
+        identity_.rhi_version = rhi::kRhiVersion;
+    }
 
     [[nodiscard]] rhi::Backend backend() const override {
         return rhi::Backend::Null;
@@ -29,6 +33,27 @@ public:
 
     [[nodiscard]] rhi::RhiCapabilities capabilities() const override {
         return rhi::RhiCapabilities{rhi::Backend::Null, rhi::kRhiVersion, timestamp_capability()};
+    }
+
+    // ADR-144: the null backend records the pipeline cache blob so its identity, corrupt-blob drop,
+    // mismatch drop and round trip are testable without a GPU.
+    [[nodiscard]] rhi::DeviceIdentity device_identity() const override {
+        return identity_;
+    }
+    bool load_pipeline_cache(std::span<const std::uint8_t> data) override {
+        rhi_detail::PipelineCacheBlobView view;
+        if (!rhi_detail::decode_pipeline_cache_blob(data, identity_, view)) {
+            return false;
+        }
+        pipeline_cache_payload_.assign(view.payload.begin(), view.payload.end());
+        ++pipeline_cache_loads_;
+        return true;
+    }
+    [[nodiscard]] std::vector<std::uint8_t> pipeline_cache_data() const override {
+        if (pipeline_cache_payload_.empty()) {
+            return {};
+        }
+        return rhi_detail::encode_pipeline_cache_blob(identity_, pipeline_cache_payload_);
     }
 
     // Issue #1790: memory reporting is a test-supplied snapshot (zero by default, the existing
@@ -43,6 +68,13 @@ public:
 
     void set_texture_creation_failures(std::uint32_t count) override {
         texture_failures_ = count;
+    }
+
+    void set_device_identity(const rhi::DeviceIdentity& identity) override {
+        identity_ = identity;
+    }
+    [[nodiscard]] std::size_t pipeline_cache_loads() const override {
+        return pipeline_cache_loads_;
     }
 
     // Null parity: declares 4x support for every format it accepts so MSAA code paths are testable
@@ -133,6 +165,9 @@ public:
             throw std::runtime_error("null create_pipeline: this backend has no depth attachment "
                                      "(draw3d_capabilities().depth_attachment is false)");
         }
+        if (pipeline_cache_payload_.empty()) {
+            pipeline_cache_payload_ = {'n', 'u', 'l', 'l'};
+        }
         return std::make_unique<NullPipeline>(desc);
     }
 
@@ -222,6 +257,9 @@ private:
     bool draw3d_ = false;
     rhi::DeviceMemoryStats stats_;
     std::uint32_t texture_failures_ = 0;
+    rhi::DeviceIdentity identity_;
+    std::vector<std::uint8_t> pipeline_cache_payload_;
+    std::size_t pipeline_cache_loads_ = 0;
 };
 
 } // namespace

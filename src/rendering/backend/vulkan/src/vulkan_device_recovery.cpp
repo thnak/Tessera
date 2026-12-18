@@ -65,6 +65,10 @@ void VulkanDevice::destroy_device_objects() {
     destroy_storage_buffer();
     // The second sampled-image layout likewise (RHI 1.27).
     destroy_second_sampled_layout();
+    if (pipeline_cache_ != VK_NULL_HANDLE && device_ != VK_NULL_HANDLE) {
+        vkDestroyPipelineCache(device_, pipeline_cache_, nullptr);
+    }
+    pipeline_cache_ = VK_NULL_HANDLE;
     if (descriptor_set_layout_ != VK_NULL_HANDLE && device_ != VK_NULL_HANDLE) {
         vkDestroyDescriptorSetLayout(device_, descriptor_set_layout_, nullptr);
     }
@@ -130,6 +134,7 @@ std::expected<void, rhi::DeviceRecoveryError> VulkanDevice::recover() {
         }
         physical_device_ = VK_NULL_HANDLE;
         queue_ = VK_NULL_HANDLE;
+        pipeline_cache_ = VK_NULL_HANDLE;
     }
 
 #if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE)

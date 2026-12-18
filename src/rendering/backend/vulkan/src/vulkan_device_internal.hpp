@@ -101,6 +101,10 @@ public:
     [[nodiscard]] bool supports_buffer_texture_copy() const override {
         return true;
     }
+    // RHI 1.30 (ADR-144): device/driver identity and the persistent pipeline cache blob.
+    [[nodiscard]] rhi::DeviceIdentity device_identity() const override;
+    bool load_pipeline_cache(std::span<const std::uint8_t> data) override;
+    [[nodiscard]] std::vector<std::uint8_t> pipeline_cache_data() const override;
     // RHI 1.18 (issue #684): the limits probed once at device creation (vulkan_instance.cpp).
     [[nodiscard]] rhi::ComputeCapabilities compute_capabilities() const override {
         return compute_caps_;
@@ -311,6 +315,8 @@ private:
     void probe_draw3d_capabilities();
     void create_allocator();
     void create_descriptor_layout();
+    // RHI 1.30 (ADR-144): creates the empty pipeline cache for this device generation.
+    void create_pipeline_cache();
     // The array layout (RHI 1.7, issue #480 part 2): one COMBINED_IMAGE_SAMPLER binding holding
     // kTextureArrayCapacity descriptors, created only when the device enabled descriptor indexing.
     void create_texture_array_layout();
@@ -377,6 +383,7 @@ private:
     VkPhysicalDevice physical_device_ = VK_NULL_HANDLE;
     VkDevice device_ = VK_NULL_HANDLE;
     VkQueue queue_ = VK_NULL_HANDLE;
+    VkPipelineCache pipeline_cache_ = VK_NULL_HANDLE;
     std::uint32_t queue_family_ = 0;
     VmaAllocator allocator_ = nullptr;
     // VK_EXT_memory_budget was enabled on this device generation (RHI 1.23 heap budgets).

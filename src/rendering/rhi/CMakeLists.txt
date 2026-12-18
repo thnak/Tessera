@@ -11,6 +11,7 @@ target_compile_features(tessera_rhi INTERFACE cxx_std_23)
 # live under src/ because they are implementation, not contract: the public headers in
 # include/tessera/rendering/rhi/** stay free of them.
 add_library(tessera_rhi_shared STATIC
+    pipeline_cache_blob.cpp
     retire_queue.cpp)
 
 target_include_directories(tessera_rhi_shared PUBLIC

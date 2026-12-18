@@ -273,7 +273,7 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
 
     VkPipeline pipeline = VK_NULL_HANDLE;
     check_vk(
-        vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &pipeline),
+        vkCreateGraphicsPipelines(device_, pipeline_cache_, 1, &pipeline_info, nullptr, &pipeline),
         "vkCreateGraphicsPipelines");
     ScopeGuard pipeline_guard([&] { vkDestroyPipeline(device_, pipeline, nullptr); });
 

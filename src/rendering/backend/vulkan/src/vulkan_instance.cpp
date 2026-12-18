@@ -444,6 +444,7 @@ void VulkanDevice::create_device() {
     // Draw 3D (RHI 1.28, slice 3): the depth format features and joint 4x support, probed once per
     // generation like the compute limits above (vulkan_draw3d.cpp).
     probe_draw3d_capabilities();
+    create_pipeline_cache();
 }
 
 } // namespace tessera::rendering::vulkan

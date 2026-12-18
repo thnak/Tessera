@@ -5,6 +5,7 @@
 #include "tessera/rendering/rhi/device_memory.hpp"
 #include "tessera/rendering/rhi/device_status.hpp"
 #include "tessera/rendering/rhi/draw3d.hpp"
+#include "tessera/rendering/rhi/pipeline_cache.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/rendering/rhi/texture_region.hpp"
 #include "tessera/rendering/rhi/timestamp.hpp"
@@ -140,16 +141,10 @@ public:
     // part 2). This is the seam that lets the batched renderer keep one draw when consecutive quads
     // sample different textures.
     //
-    // Contract:
-    //  - `textures.size()` must be at most `Device::texture_array_capacity()`; a longer array
-    //    throws std::invalid_argument. An empty array is a no-op.
-    //  - Every texture must be a 1-sample texture created by this device. The array is a snapshot:
-    //    the caller re-binds it when the set of textures changes, which the renderer does at a
-    //    batch boundary, never per quad.
-    //  - A pipeline must have been bound, and its layout must declare a sampled-image array at
-    //    `slot` with at least `textures.size()` descriptors.
-    //  - Backends without the capability (`Device::texture_array_capacity() == 0`) throw
-    //    std::runtime_error; callers ask the capability first, so this never reaches a frame.
+    // Contract: `textures.size() <= Device::texture_array_capacity()` (else throws); empty is a
+    // no-op; every texture is 1-sample from this device, the array is a snapshot (rebind when the
+    // set changes); a pipeline declaring a sampled-image array at `slot` is bound; a backend
+    // without the capability throws std::runtime_error.
     virtual void bind_texture_array(std::uint32_t /*slot*/,
                                     const std::vector<const Texture*>& /*textures*/) {
         throw std::runtime_error("bind_texture_array: this backend has no texture array "
@@ -388,6 +383,17 @@ public:
     // RHI 1.17 (ADR-072): true when `CommandList::copy_buffer_to_texture` works on this device.
     [[nodiscard]] virtual bool supports_buffer_texture_copy() const {
         return false;
+    }
+    // RHI 1.30 (ADR-144): persistent pipeline cache blob. `device_identity()` names the
+    // device/driver generation; a blob for another identity or a corrupt one is dropped.
+    [[nodiscard]] virtual DeviceIdentity device_identity() const {
+        return {};
+    }
+    virtual bool load_pipeline_cache(std::span<const std::uint8_t>) {
+        return false;
+    }
+    [[nodiscard]] virtual std::vector<std::uint8_t> pipeline_cache_data() const {
+        return {};
     }
 
     // Creates a presentation swapchain. Invalid descriptors (image_count < 2) and backends

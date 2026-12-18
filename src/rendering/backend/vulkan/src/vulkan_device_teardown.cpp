@@ -51,6 +51,7 @@ void VulkanDevice::destroy() {
             }
             physical_device_ = VK_NULL_HANDLE;
             queue_ = VK_NULL_HANDLE;
+            pipeline_cache_ = VK_NULL_HANDLE;
         }
     }
     if (debug_messenger_ != VK_NULL_HANDLE && instance_ != VK_NULL_HANDLE) {

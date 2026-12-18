@@ -177,6 +177,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/vulkan_buffer_texture_copy.cpp
     src/vulkan_mipmaps.cpp
     src/vulkan_pipeline.cpp
+    src/vulkan_pipeline_cache.cpp
     src/vulkan_draw3d.cpp
     src/vulkan_validation.cpp
     src/vma_impl.cpp
@@ -273,6 +274,7 @@ if (UNIX AND NOT APPLE AND NOT ANDROID)
 else()
     target_link_libraries(tessera_rhi_vulkan PUBLIC tessera_rhi Vulkan::Vulkan)
 endif()
+target_link_libraries(tessera_rhi_vulkan PRIVATE tessera_rhi_shared)
 target_compile_features(tessera_rhi_vulkan PUBLIC cxx_std_23)
 add_dependencies(tessera_rhi_vulkan tessera_batched2d_shaders)
 

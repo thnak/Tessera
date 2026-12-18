@@ -3661,6 +3661,12 @@ tessera_add_test_executable(swapchain_tests TEST swapchain
     SOURCES swapchain_tests.cpp
     LIBS tessera_rhi_null)
 
+# RHI 1.30 pipeline cache blob on the null backend (ADR-144, issue #1860): identity, round trip,
+# corrupt and mismatched blob drops.
+tessera_add_test_executable(pipeline_cache_tests TEST pipeline_cache
+    SOURCES pipeline_cache_tests.cpp
+    LIBS tessera_rhi_null tessera_testing)
+
 # The shared retire rule (ADR-053 decision 2): backend-independent, so it runs on every platform
 # with a fake completion source and needs no GPU.
 tessera_add_test_executable(retire_queue_tests TEST retire_queue

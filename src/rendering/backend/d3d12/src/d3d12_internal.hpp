@@ -99,8 +99,15 @@ public:
     [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat format) const override;
     [[nodiscard]] bool supports_storage_buffers() const override;
     [[nodiscard]] rhi::DeviceStatus status() const override;
+    [[nodiscard]] rhi::DeviceIdentity device_identity() const override;
+    bool load_pipeline_cache(std::span<const std::uint8_t> data) override;
+    [[nodiscard]] std::vector<std::uint8_t> pipeline_cache_data() const override;
 
     // --- Shared with the resource classes (not part of the RHI) ---------------------------------
+    [[nodiscard]] ID3D12PipelineLibrary* pipeline_library() const {
+        return pipeline_library_.Get();
+    }
+    void initialize_pipeline_library();
     [[nodiscard]] ID3D12Device* d3d() const {
         return device_.Get();
     }
@@ -198,6 +205,10 @@ private:
     std::deque<RingMark> ring_marks_;
 
     std::map<std::uint32_t, ComPtr<ID3D12RootSignature>> root_signatures_;
+    // RHI 1.30 (ADR-144): the driver pipeline library and the blob backing it. D3D12 keeps a
+    // pointer to the input blob for the library's lifetime, so the bytes stay alive here.
+    ComPtr<ID3D12PipelineLibrary> pipeline_library_;
+    std::vector<std::uint8_t> pipeline_library_blob_;
     std::array<CategoryCounter, rhi::kMemoryCategoryCount> categories_;
 };
 

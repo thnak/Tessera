@@ -799,6 +799,14 @@ header include/tessera/appfw/persist_fields.hpp
 class include/tessera/appfw/persist_fields.hpp tessera::appfw::PersistReader
 class include/tessera/appfw/persist_fields.hpp tessera::appfw::PersistWriter
 
+header include/tessera/appfw/pipeline_cache_store.hpp
+struct include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::PipelineCacheContext
+function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_key
+function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_kind_config
+function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_load
+function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_store
+constant include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::kPipelineCacheKind
+
 header include/tessera/appfw/plural_rules.hpp
 enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category
@@ -1147,7 +1155,10 @@ function include/tessera/appfw/storage.hpp tessera::appfw::temp_path_for
 header include/tessera/appfw/storage_cache.hpp
 class include/tessera/appfw/storage_cache.hpp tessera::appfw::CacheStore
 struct include/tessera/appfw/storage_cache.hpp tessera::appfw::CacheConfig
+struct include/tessera/appfw/storage_cache.hpp tessera::appfw::CacheKindConfig
+struct include/tessera/appfw/storage_cache.hpp tessera::appfw::CacheKindStats
 struct include/tessera/appfw/storage_cache.hpp tessera::appfw::CacheStats
+struct include/tessera/appfw/storage_cache.hpp tessera::appfw::CacheWritePolicy
 
 header include/tessera/appfw/storage_migration.hpp
 class include/tessera/appfw/storage_migration.hpp tessera::appfw::MigrationChain
@@ -2647,6 +2658,9 @@ header include/tessera/rendering/rhi/heap_budget.hpp
 struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudget
 struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudgets
 constant include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::kMaxHeapBudgets
+
+header include/tessera/rendering/rhi/pipeline_cache.hpp
+struct include/tessera/rendering/rhi/pipeline_cache.hpp tessera::rendering::rhi::DeviceIdentity
 
 header include/tessera/rendering/rhi/swapchain.hpp
 class include/tessera/rendering/rhi/swapchain.hpp tessera::rendering::rhi::RenderTarget

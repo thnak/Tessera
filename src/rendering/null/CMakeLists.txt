@@ -11,6 +11,6 @@ add_library(tessera_rhi_null STATIC
 target_include_directories(tessera_rhi_null PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(tessera_rhi_null PUBLIC tessera_rhi)
+target_link_libraries(tessera_rhi_null PUBLIC tessera_rhi tessera_rhi_shared)
 
 target_compile_features(tessera_rhi_null PUBLIC cxx_std_23)

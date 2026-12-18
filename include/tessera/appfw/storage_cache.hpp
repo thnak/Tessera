@@ -30,12 +30,36 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::appfw {
 
+// One kind's budget in a shared `CacheStore` (ADR-144, issue #1860). Kinds are named subdirectories
+// of `root` ("images", "decoded-images", "pipelines", ...) so restart `scan` can attribute entries
+// without a manifest. A kind is declared here; entries through the kind-aware overloads require a
+// registered kind (the default, empty kind is the flat `root` layout every pre-#1860 caller uses).
+struct CacheKindConfig {
+    std::string kind;
+    // Per-kind bounds. 0 means "no separate bound" (only the store-wide `CacheConfig` bound
+    // applies).
+    std::size_t max_bytes = 0;
+    std::size_t max_entries = 0;
+    // Largest single entry in this kind (envelope included). 0 inherits
+    // `CacheConfig::max_entry_bytes`.
+    std::size_t max_entry_bytes = 0;
+};
+
+// Privacy policy for one put (ADR-144). A cache is disposable and unencrypted, so entries the
+// caller must not persist (`Cache-Control: no-store`, app-marked sensitive) are refused at submit:
+// `put` returns false and nothing is written or replaced. A caller with an older entry removes it.
+struct CacheWritePolicy {
+    bool no_store = false;
+    bool app_sensitive = false;
+};
+
 struct CacheConfig {
-    // Directory holding the cache entries, one file per name.
+    // Directory holding the cache entries, one file per name (or `<kind>/<name>` for a kind).
     std::string root;
     // Bound on the total on-disk bytes of all entries (envelope included).
     std::size_t max_bytes = 8 * 1024 * 1024;
@@ -44,6 +68,9 @@ struct CacheConfig {
     // Largest single entry (envelope included). Must not exceed `max_bytes` to be admitted.
     std::size_t max_entry_bytes = 1024 * 1024;
     hal::Durability durability = hal::Durability::BestEffort;
+    // Named kinds with their own budgets (ADR-144). Appended so existing aggregate initialisation
+    // with the five fields above stays source-compatible.
+    std::vector<CacheKindConfig> kinds;
 };
 
 struct CacheStats {
@@ -58,6 +85,14 @@ struct CacheStats {
     std::uint64_t evict_failures = 0;
     // Corrupt entries `get` found and deleted.
     std::uint64_t corrupt_dropped = 0;
+    // Puts refused by `CacheWritePolicy` (`no-store` or app-sensitive).
+    std::uint64_t privacy_refused = 0;
+};
+
+// Accounting for one kind (bytes and entries include only entries attributed to that kind).
+struct CacheKindStats {
+    std::size_t bytes = 0;
+    std::size_t entries = 0;
 };
 
 class CacheStore {
@@ -72,25 +107,44 @@ public:
     CacheStore(const CacheStore&) = delete;
     CacheStore& operator=(const CacheStore&) = delete;
 
-    // Stores `data` under `name` (replacing any previous entry), then evicts least-recently-used
-    // entries until both bounds hold. False for an invalid name, a cancelled token, or an entry
-    // that can never fit.
+    // Stores `data` under `name` in the default (flat) kind (replacing any previous entry), then
+    // evicts least-recently-used entries until the bounds hold. False for an invalid name, a
+    // cancelled token, a refused privacy policy, or an entry that can never fit.
     bool put(std::string name, std::string data, runtime::CancellationToken token,
              StatusCallback completion);
+    // Kind-aware put; `kind` must be a registered `CacheKindConfig` or empty for the default kind.
+    // `policy` refuses the write when `no_store` or `app_sensitive` is set (returns false).
+    bool put(std::string kind, std::string name, std::string data, runtime::CancellationToken token,
+             StatusCallback completion, CacheWritePolicy policy = {});
 
     // Reads an entry and marks it most recently used. A miss is `NotFound`; a corrupt entry is
     // deleted and reported as `Corrupted`.
     bool get(std::string name, runtime::CancellationToken token, ValueCallback completion);
+    bool get(std::string kind, std::string name, runtime::CancellationToken token,
+             ValueCallback completion);
 
     // Removes an entry; absent is success.
     bool remove(std::string name, runtime::CancellationToken token, StatusCallback completion);
+    bool remove(std::string kind, std::string name, runtime::CancellationToken token,
+                StatusCallback completion);
 
-    // Rebuilds the index from the directory (restart path) and enforces the limits.
+    // Rebuilds the index from the directory (restart path) over the default kind and every
+    // registered kind, then enforces the total and per-kind limits. Missing kind directories are
+    // empty, not errors.
     bool scan(runtime::CancellationToken token, StatusCallback completion);
 
+    // Logout / privacy clear (ADR-144): removes every entry of every kind, or one kind (empty
+    // kind = the default flat kind). A missing cache directory is success.
+    bool clear(runtime::CancellationToken token, StatusCallback completion);
+    bool clear_kind(std::string_view kind, runtime::CancellationToken token,
+                    StatusCallback completion);
+
     [[nodiscard]] CacheStats stats() const;
-    // Indexed names, least recently used first. For tests and diagnostics.
+    [[nodiscard]] CacheKindStats kind_stats(std::string_view kind) const;
+    // Indexed names, least recently used first. For tests and diagnostics. The no-argument form
+    // returns `kind/name` for kinded entries and `name` for the default kind.
     [[nodiscard]] std::vector<std::string> names_by_recency() const;
+    [[nodiscard]] std::vector<std::string> names_by_recency(std::string_view kind) const;
     [[nodiscard]] const CacheConfig& config() const noexcept;
 
 private:

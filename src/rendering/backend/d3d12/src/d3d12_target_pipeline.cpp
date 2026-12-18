@@ -3,6 +3,7 @@
 #include "d3d12_resources.hpp"
 #include "d3d12_shader_registry.hpp"
 
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 
@@ -81,6 +82,47 @@ D3D12_BLEND_DESC blend_desc(rhi::BlendMode mode) {
         break;
     }
     return blend;
+}
+
+std::wstring pipeline_cache_name(const rhi::PipelineDesc& desc) {
+    std::uint64_t hash = 1469598103934665603ULL;
+    const auto mix = [&hash](std::uint64_t value) {
+        for (int index = 0; index < 8; ++index) {
+            hash ^= (value >> (index * 8)) & 0xFFU;
+            hash *= 1099511628211ULL;
+        }
+    };
+    for (const char character : desc.shader_id) {
+        hash ^= static_cast<std::uint8_t>(character);
+        hash *= 1099511628211ULL;
+    }
+    mix(static_cast<std::uint64_t>(desc.color_format));
+    mix(static_cast<std::uint64_t>(desc.blend));
+    mix(static_cast<std::uint64_t>(desc.sample_count));
+    mix(static_cast<std::uint64_t>(desc.push_constant_size));
+    mix(static_cast<std::uint64_t>(desc.vertex_layout.stride));
+    mix(static_cast<std::uint64_t>(desc.vertex_layout.attribute_count));
+    for (std::uint32_t index = 0; index < desc.vertex_layout.attribute_count; ++index) {
+        const rhi::VertexAttribute& attribute = desc.vertex_layout.attributes[index];
+        mix(static_cast<std::uint64_t>(attribute.location));
+        mix(static_cast<std::uint64_t>(attribute.offset));
+        mix(static_cast<std::uint64_t>(attribute.format));
+    }
+    mix(static_cast<std::uint64_t>(desc.texture_array));
+    mix(static_cast<std::uint64_t>(desc.storage_buffer));
+    mix(static_cast<std::uint64_t>(desc.second_sampled));
+    mix(static_cast<std::uint64_t>(desc.depth.test));
+    mix(static_cast<std::uint64_t>(desc.depth.write));
+    mix(static_cast<std::uint64_t>(desc.depth.compare));
+    mix(static_cast<std::uint64_t>(desc.cull));
+    mix(static_cast<std::uint64_t>(desc.front_face));
+    mix(static_cast<std::uint64_t>(desc.topology));
+    constexpr wchar_t kHex[] = L"0123456789abcdef";
+    std::wstring name = L"tessera-pipeline-";
+    for (int shift = 60; shift >= 0; shift -= 4) {
+        name.push_back(kHex[(hash >> shift) & 0xFU]);
+    }
+    return name;
 }
 
 } // namespace
@@ -265,8 +307,17 @@ D3d12Pipeline::D3d12Pipeline(D3d12Device& device, const rhi::PipelineDesc& desc)
     state.NumRenderTargets = 1;
     state.RTVFormats[0] = dxgi_format(desc.color_format);
     state.SampleDesc.Count = desc.sample_count;
+    const std::wstring cache_name = pipeline_cache_name(desc);
+    ID3D12PipelineLibrary* library = device.pipeline_library();
+    if (library != nullptr &&
+        library->LoadGraphicsPipeline(cache_name.c_str(), &state, IID_PPV_ARGS(&state_)) == S_OK) {
+        return;
+    }
     check_hr(device.d3d()->CreateGraphicsPipelineState(&state, IID_PPV_ARGS(&state_)),
              "CreateGraphicsPipelineState");
+    if (library != nullptr) {
+        (void)library->StorePipeline(cache_name.c_str(), state_.Get());
+    }
 }
 
 } // namespace tessera::rendering::d3d12

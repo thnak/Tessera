@@ -148,7 +148,13 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `Device` with no backend overrides, and the memory statistics type is unchanged, so existing
 // backends and callers compile and behave unchanged; the seam lets a rendering cache report a
 // terminal allocation failure after evict-and-retry-once without naming appfw.
-inline constexpr std::uint32_t kRhiVersionMinor = 29;
+// 1.30 (2026-12-18): additive persistent pipeline cache surface (ADR-144, issue #1860):
+// `DeviceIdentity`, `Device::device_identity()`, `Device::load_pipeline_cache()` and
+// `Device::pipeline_cache_data()`. All defaulted on `Device`, so existing backends and callers
+// compile and behave unchanged; a backend that implements them persists a driver pipeline cache
+// blob keyed by the device/driver identity. Null implements it for tests, Vulkan and D3D12
+// implement the driver blob.
+inline constexpr std::uint32_t kRhiVersionMinor = 30;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

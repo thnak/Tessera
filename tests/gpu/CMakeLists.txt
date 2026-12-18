@@ -1232,6 +1232,14 @@ if (TARGET tessera_rhi_vulkan)
     target_link_libraries(vulkan_descriptor_pool_growth_tests PRIVATE tessera_rhi_vulkan)
     add_test(NAME vulkan_descriptor_pool_growth COMMAND vulkan_descriptor_pool_growth_tests)
 
+    # RHI 1.30 pipeline cache blob (ADR-144, issue #1860).
+    add_executable(vulkan_pipeline_cache_tests
+        vulkan/vulkan_pipeline_cache_tests.cpp)
+    target_link_libraries(vulkan_pipeline_cache_tests PRIVATE tessera_rhi_vulkan tessera_testing)
+    add_test(NAME vulkan_pipeline_cache COMMAND vulkan_pipeline_cache_tests)
+    set_tests_properties(vulkan_pipeline_cache PROPERTIES
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
     add_executable(vulkan_device_selection_tests
         vulkan/vulkan_device_selection_tests.cpp)
     target_include_directories(vulkan_device_selection_tests PRIVATE

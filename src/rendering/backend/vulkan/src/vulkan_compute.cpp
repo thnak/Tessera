@@ -174,7 +174,7 @@ VulkanDevice::create_compute_pipeline(const rhi::ComputePipelineDesc& desc) {
     pipeline_info.layout = layout;
     VkPipeline pipeline = VK_NULL_HANDLE;
     check_vk(
-        vkCreateComputePipelines(device_, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &pipeline),
+        vkCreateComputePipelines(device_, pipeline_cache_, 1, &pipeline_info, nullptr, &pipeline),
         "vkCreateComputePipelines");
     ScopeGuard pipeline_guard([&] { vkDestroyPipeline(device_, pipeline, nullptr); });
 

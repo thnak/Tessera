@@ -201,6 +201,7 @@ D3d12Device::D3d12Device(ComPtr<IDXGIFactory6> factory, ComPtr<IDXGIAdapter1> ad
                                                 sizeof(tearing)))) {
         tearing_ = tearing != FALSE;
     }
+    initialize_pipeline_library();
 }
 
 D3d12Device::~D3d12Device() {

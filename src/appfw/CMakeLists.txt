@@ -96,9 +96,11 @@ target_link_libraries(tessera_appfw_core
 # not link a window backend, so a headless storage build (and its contract tests) stays free of X11,
 # Wayland and Win32 window libraries.
 add_library(tessera_appfw_storage STATIC
+    pipeline_cache_store.cpp
     storage.cpp
     storage_atomic.cpp
     storage_cache.cpp
+    storage_cache_maintenance.cpp
     storage_envelope.cpp
     storage_file.cpp
     storage_migration.cpp
@@ -121,7 +123,7 @@ target_compile_features(tessera_appfw_storage PUBLIC cxx_std_23)
 # HAL. It must not reach into the UI layer.
 target_link_libraries(tessera_appfw_storage
     PUBLIC tessera_appfw_core
-    PRIVATE tessera_hal_filesystem)
+    PRIVATE tessera_hal_filesystem tessera_rhi)
 
 # The ICU MessageFormat engine alone (parser, formatter, plural rules, CLDR subset tables). It is a
 # leaf library: standard C++ only, no service contract, no text stack, no clock. The designer's
@@ -703,6 +705,12 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(appfw_storage_tests PRIVATE
         TESSERA_STORAGE_SCRATCH_DIR="${PROJECT_BINARY_DIR}/storage-scratch")
     add_test(NAME appfw_storage COMMAND appfw_storage_tests)
+    # ADR-144 pipeline cache persistence behind the shared CacheStore (issue #1860).
+    add_executable(appfw_pipeline_cache_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_pipeline_cache_tests.cpp)
+    target_link_libraries(appfw_pipeline_cache_tests PRIVATE
+        tessera_appfw_storage tessera_rhi_null tessera_runtime)
+    add_test(NAME appfw_pipeline_cache COMMAND appfw_pipeline_cache_tests)
     # Issue #1227: the zustand persist adapter over Storage (fake disk, manual executor and flush).
     add_executable(appfw_persist_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_persist_tests.cpp)
