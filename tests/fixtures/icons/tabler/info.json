@@ -1,16 +1,31 @@
 {
-  "name": "Tabler Icons",
-  "total": 7,
-  "author": {
-    "name": "Pawel Kuna",
-    "url": "https://github.com/tabler/tabler-icons"
-  },
-  "license": {
-    "title": "MIT",
-    "spdx": "MIT",
-    "url": "https://github.com/tabler/tabler-icons/blob/master/LICENSE"
-  },
-  "height": 24,
-  "category": "General",
-  "palette": false
+	"prefix": "tabler",
+	"name": "Tabler Icons",
+	"total": 6991,
+	"version": "3.59.0",
+	"author": {
+		"name": "Paweł Kuna",
+		"url": "https://github.com/tabler/tabler-icons"
+	},
+	"license": {
+		"title": "MIT",
+		"spdx": "MIT",
+		"url": "https://github.com/tabler/tabler-icons/blob/master/LICENSE"
+	},
+	"samples": [
+		"alien",
+		"device-desktop",
+		"photo",
+		"chevron-right",
+		"check",
+		"square-root"
+	],
+	"height": 24,
+	"category": "UI 24px",
+	"tags": [
+		"Precise Shapes",
+		"Has Padding",
+		"Uses Stroke"
+	],
+	"palette": false
 }

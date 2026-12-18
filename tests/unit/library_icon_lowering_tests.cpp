@@ -112,14 +112,17 @@ int main(int argc, char** argv) {
           "Icon.tsx and the glyph table are readable");
 
     // The glyph table: one currentColor Path per path or basic shape of every representable icon
-    // (tabler:search is a circle plus a line, converted to path data by the importer).
-    check(count_of(glyph_source, "<Path") == 11, "the glyph table holds eleven Path nodes");
+    // (the real pinned tabler:home wraps two paths in a <g> that the importer inherits from, and
+    // tabler:search is one path).
+    check(count_of(glyph_source, "<Path") == 8, "the glyph table holds eight Path nodes");
     check(count_of(glyph_source, "fill=\"currentColor\"") +
                   count_of(glyph_source, "stroke=\"currentColor\"") ==
-              11,
+              8,
           "every glyph path paints with currentColor");
-    check(count_of(glyph_source, "name === \"tabler:search\"") == 2,
-          "a shape icon is in the table as two paths");
+    check(count_of(glyph_source, "name === \"tabler:home\"") == 2,
+          "the grouped home icon is in the table as two paths");
+    check(count_of(glyph_source, "name === \"tabler:search\"") == 1,
+          "the single-path search icon is in the table as one path");
     check(count_of(glyph_source, "strokeLinecap=\"round\"") > 0, "round caps reach the table");
 
     auto glyph_fixture = parse_file("ui/icons/IconGlyph.tsx", glyph_source);

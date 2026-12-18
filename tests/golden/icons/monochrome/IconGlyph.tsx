@@ -12,44 +12,36 @@ export type IconGlyphProps = {
 export function IconGlyph({ name }: IconGlyphProps) {
   return (
     <View className="ticon-glyph" aria-hidden={true}>
-      {name === "ccby:chart" && (
+      {name === "streamline-cyber-color:account" && (
         <Path
           className="ticon-path"
-          d="M4 20h16v2h-16z"
+          d="M15.068 23.249V20.18h4.09v-5.113h3.068l-3.068-6.136V5.864L10.978.751L1.773 5.864v9.715l4.09 3.58v4.09"
           viewBox="0 0 24 24"
           fill="currentColor"
           stroke="none"
           strokeWidth={1}
         />
       )}
-      {name === "ccby:chart" && (
+      {name === "streamline-cyber-color:account" && (
         <Path
           className="ticon-path"
-          d="M6 10h3v8h-3z"
+          d="M3.82 4.842v9.715l4.09 3.579v5.113H5.864v-4.09l-4.09-3.58V5.864l2.192-1.218"
           viewBox="0 0 24 24"
           fill="currentColor"
           stroke="none"
           strokeWidth={1}
         />
       )}
-      {name === "ccby:chart" && (
+      {name === "streamline-cyber-color:account" && (
         <Path
           className="ticon-path"
-          d="M11 6h3v12h-3z"
+          d="M15.068 23.249V20.18h4.09v-5.113h3.068l-3.068-6.136V5.864L10.978.751L1.773 5.864v9.715l4.09 3.58v4.09"
           viewBox="0 0 24 24"
-          fill="currentColor"
-          stroke="none"
+          fill="none"
+          stroke="currentColor"
           strokeWidth={1}
-        />
-      )}
-      {name === "ccby:chart" && (
-        <Path
-          className="ticon-path"
-          d="M16 13h3v5h-3z"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          stroke="none"
-          strokeWidth={1}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       )}
     </View>

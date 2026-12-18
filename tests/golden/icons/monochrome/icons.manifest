@@ -4,4 +4,4 @@
 #
 # Feed this file to tessera_embed_assets(<target> MANIFEST <this file> ...) so the
 # imported icons become embedded vector assets.
-icons/ccby/chart.svg = icons/ccby/chart.svg
+icons/streamline-cyber-color/account.svg = icons/streamline-cyber-color/account.svg

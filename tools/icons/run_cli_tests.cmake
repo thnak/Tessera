@@ -47,8 +47,8 @@ run_icons(references_result --iconify "${FIXTURES}" --out "${OUT}" --references
 if (NOT references_result EQUAL 0)
     message(FATAL_ERROR "icons add --references failed: ${ICONS_STDERR}")
 endif()
-foreach(expected icons/tabler/home.svg icons/tabler/house.svg icons/tabler/search.svg
-        icons/mdi/account.svg icons/ccby/chart.svg)
+foreach(expected icons/tabler/home.svg icons/tabler/search.svg icons/mdi/account.svg
+        icons/mdi/home.svg icons/mdi/house.svg icons/streamline-cyber-color/account.svg)
     if (NOT EXISTS "${OUT}/${expected}")
         message(FATAL_ERROR "the reference list did not import ${expected}")
     endif()

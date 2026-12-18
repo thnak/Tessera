@@ -92,10 +92,29 @@ bool glyph_shape_contract() {
                     contains(lines, "d=\"M0 0 L4 0 L4 4 z\""),
                 "line, polyline and polygon become path data") &&
          ok;
+    const std::string grouped =
+        make("g", root + "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" "
+                         "stroke-linecap=\"round\"><circle cx=\"10\" cy=\"10\" r=\"7\"/>"
+                         "<path d=\"M21 21l-6 -6\"/></g></svg>");
+    ok = expect(contains(grouped, "d=\"M3 10 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 z\"") &&
+                    contains(grouped, "stroke=\"currentColor\"") &&
+                    contains(grouped, "strokeLinecap=\"round\"") &&
+                    contains(grouped, "name === \"t:g\""),
+                "a group's presentation attributes are inherited by its shapes") &&
+         ok;
+    const std::string nested_group =
+        make("n", root + "<g stroke-width=\"3\"><g fill=\"none\" stroke-linecap=\"square\">"
+                         "<path d=\"M0 0h4v4h-4z\"/></g></g></svg>");
+    ok = expect(contains(nested_group, "fill=\"none\"") &&
+                    contains(nested_group, "strokeWidth={3}") &&
+                    contains(nested_group, "strokeLinecap=\"square\""),
+                "nested groups inherit their enclosing group") &&
+         ok;
     for (const char* bad :
-         {"<g><circle cx=\"1\" cy=\"1\" r=\"1\"/></g>", "<circle cx=\"1\" r=\"0\"/>",
-          "<circle cx=\"1%\" cy=\"1\" r=\"1\"/>", "<polyline points=\"1 2 3\"/>",
-          "<path d=\"M0 0\" stroke-linecap=\"flat\"/>"}) {
+         {"<circle cx=\"1\" r=\"0\"/>", "<circle cx=\"1%\" cy=\"1\" r=\"1\"/>",
+          "<polyline points=\"1 2 3\"/>", "<path d=\"M0 0\" stroke-linecap=\"flat\"/>",
+          "<g transform=\"translate(2 2)\"><path d=\"M0 0h20v20h-20z\"/></g>",
+          "<path transform=\"scale(2)\" d=\"M0 0h4v4h-4z\"/>", "<g><path d=\"M0 0h4v4h-4z\"/>"}) {
         const std::string text = make("b", root + bad + "</svg>");
         ok = expect(!contains(text, "name === \"t:b\"") && contains(text, "//   t:b"),
                     std::string("an unrepresentable icon stays absent: ") + bad) &&
@@ -117,9 +136,11 @@ int main() {
     fs::remove_all(out_b, error);
     fs::remove_all(out_mono, error);
 
-    // Five references across three sets; the tabler set also contains four unreferenced icons.
-    std::vector<std::string> references{"tabler:home", "tabler:house", "tabler:search",
-                                        "mdi:account", "ccby:chart"};
+    // Six references across the three pinned real sets (one is mdi's alias of home); each set also
+    // contains unreferenced icons.
+    std::vector<std::string> references{"tabler:home", "tabler:search",
+                                        "mdi:account", "mdi:home",
+                                        "mdi:house",   "streamline-cyber-color:account"};
     const auto basic = icons::import_icons(fixture_request(references));
     ok = expect(basic.has_value(), "the basic import failed") && ok;
     if (!basic) {
@@ -127,8 +148,8 @@ int main() {
         return 1;
     }
 
-    // Tree-shaking: only the referenced icons, plus an alias, are emitted.
-    ok = expect(basic->icons.size() == 5, "expected exactly 5 tree-shaken icons") && ok;
+    // Tree-shaking: only the referenced icons, plus the alias, are emitted.
+    ok = expect(basic->icons.size() == 6, "expected exactly 6 tree-shaken icons") && ok;
     ok = expect(find_file(*basic, "icons/tabler/settings.svg") == nullptr,
                 "an unreferenced icon was emitted") &&
          ok;
@@ -136,17 +157,22 @@ int main() {
                 "an unreferenced icon was emitted") &&
          ok;
     const auto tabler = icons::load_icon_set(TESSERA_ICONS_FIXTURE_DIR, "tabler");
-    ok = expect(tabler.has_value() && tabler->icons.size() == 8,
-                "the pinned tabler fixture should hold 7 icons plus 1 alias") &&
+    ok = expect(tabler.has_value() && tabler->find("home") != nullptr &&
+                    tabler->find("search") != nullptr && tabler->find("settings") != nullptr &&
+                    tabler->find("house") == nullptr,
+                "the pinned tabler set is the real package (home, search, settings; no house)") &&
+         ok;
+    const auto mdi = icons::load_icon_set(TESSERA_ICONS_FIXTURE_DIR, "mdi");
+    ok = expect(mdi.has_value() && mdi->find("account") != nullptr &&
+                    mdi->find("house") != nullptr && mdi->find("adb") == nullptr,
+                "the pinned mdi set skips aliases of hidden icons") &&
          ok;
     ok =
         expect(find_file(*basic, "icons/tabler/home.svg") != nullptr, "home was not emitted") && ok;
-    ok = expect(find_file(*basic, "icons/tabler/house.svg") != nullptr,
-                "the alias was not emitted") &&
+    ok = expect(find_file(*basic, "icons/mdi/house.svg") != nullptr, "the alias was not emitted") &&
          ok;
-    if (const icons::EmittedFile* home = find_file(*basic, "icons/tabler/home.svg");
-        home != nullptr) {
-        if (const icons::EmittedFile* house = find_file(*basic, "icons/tabler/house.svg");
+    if (const icons::EmittedFile* home = find_file(*basic, "icons/mdi/home.svg"); home != nullptr) {
+        if (const icons::EmittedFile* house = find_file(*basic, "icons/mdi/house.svg");
             house != nullptr) {
             ok =
                 expect(home->bytes == house->bytes, "the alias body differs from its parent") && ok;
@@ -187,20 +213,26 @@ int main() {
     const icons::EmittedFile* attribution = find_file(*basic, "ICON_LICENSES.txt");
     ok = expect(attribution != nullptr, "attribution was not generated") && ok;
     if (attribution != nullptr) {
-        ok = expect(contains(attribution->bytes, "tabler (Tabler Icons)"),
+        ok = expect(contains(attribution->bytes, "tabler (Tabler Icons)") &&
+                        contains(attribution->bytes, "mdi (Material Design Icons)") &&
+                        contains(attribution->bytes, "streamline-cyber-color (Cyber color icons)"),
                     "attribution is missing a set") &&
              ok;
-        ok = expect(contains(attribution->bytes, "License: MIT"),
+        ok = expect(contains(attribution->bytes, "License: MIT") &&
+                        contains(attribution->bytes, "License: Apache-2.0") &&
+                        contains(attribution->bytes, "License: CC-BY-4.0"),
                     "attribution is missing a license") &&
              ok;
-        ok = expect(contains(attribution->bytes, "Copyright: Pawel Kuna"),
+        ok = expect(contains(attribution->bytes, "Copyright: Paweł Kuna") &&
+                        contains(attribution->bytes, "Copyright: Pictogrammers"),
                     "attribution is missing the copyright holder") &&
              ok;
         ok = expect(contains(attribution->bytes,
-                             "Attribution required: icons by CC-BY Icons authors under CC-BY-4.0"),
+                             "Attribution required: icons by Streamline under CC-BY-4.0"),
                     "attribution is missing the CC-BY requirement") &&
              ok;
-        ok = expect(contains(attribution->bytes, "Icons: home, house, search"),
+        ok = expect(contains(attribution->bytes, "Icons: home, search") &&
+                        contains(attribution->bytes, "Icons: account, home, house"),
                     "attribution is missing the imported icon names") &&
              ok;
     }
@@ -234,13 +266,16 @@ int main() {
     ok = matches_golden(*basic, out_a, golden_root / "basic") && ok;
 
     // Monochrome replaces the palette with currentColor; without the flag the palette is preserved.
-    icons::ImportRequest monochrome = fixture_request({"ccby:chart"});
+    const std::string palette_icon = "streamline-cyber-color:account";
+    icons::ImportRequest monochrome = fixture_request({palette_icon});
     monochrome.monochrome = true;
     const auto monochrome_result = icons::import_icons(monochrome);
     ok = expect(monochrome_result.has_value(), "the monochrome import failed") && ok;
     if (monochrome_result) {
-        const icons::EmittedFile* chart = find_file(*monochrome_result, "icons/ccby/chart.svg");
-        ok = expect(chart != nullptr && !contains(chart->bytes, "#3366cc"),
+        const icons::EmittedFile* chart =
+            find_file(*monochrome_result, "icons/streamline-cyber-color/account.svg");
+        ok = expect(chart != nullptr && !contains(chart->bytes, "#bbd8ff") &&
+                        !contains(chart->bytes, "#092f63"),
                     "monochrome did not replace the palette") &&
              ok;
         ok = expect(chart != nullptr && contains(chart->bytes, "fill=\"currentColor\""),
@@ -250,11 +285,13 @@ int main() {
         ok = expect(wrote.has_value(), "writing the monochrome run failed") && ok;
         ok = matches_golden(*monochrome_result, out_mono, golden_root / "monochrome") && ok;
     }
-    const auto palette = icons::import_icons(fixture_request({"ccby:chart"}));
+    const auto palette = icons::import_icons(fixture_request({palette_icon}));
     ok = expect(palette.has_value(), "the palette import failed") && ok;
     if (palette) {
-        const icons::EmittedFile* chart = find_file(*palette, "icons/ccby/chart.svg");
-        ok = expect(chart != nullptr && contains(chart->bytes, "#3366cc"),
+        const icons::EmittedFile* chart =
+            find_file(*palette, "icons/streamline-cyber-color/account.svg");
+        ok = expect(chart != nullptr && contains(chart->bytes, "#bbd8ff") &&
+                        contains(chart->bytes, "#092f63"),
                     "the palette must be preserved without --monochrome") &&
              ok;
     }

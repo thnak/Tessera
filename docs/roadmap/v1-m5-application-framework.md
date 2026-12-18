@@ -226,8 +226,10 @@ there, application-framework issues stay here.
       `docs/design/component-library.md` §3.1 status.
 - [x] #239: Library stage 0 exit: a styled Button end to end and the gallery skeleton (native lane; the web lane is #290). Evidence: `packages/tessera-ui/Button.tsx`, `samples/gallery`, `tests/golden/gallery`, ctest `library_button_runtime` and `gallery_golden_*`.
 - [ ] #240: Library stage 1 tracking (ready; #223 `SafeArea` is its first item).
-  - [ ] #530: `Icon` over the emitted icon set (partial: component, tool glyph table, tint, gallery page and
-    goldens; Chrome parity page open) — `docs/specs/components/Icon.md`, `tests/golden/gallery/icons_*.png`.
+  - [x] #530: `Icon` over the emitted icon set — component, tool glyph table, tint, gallery page and
+    goldens, Chrome parity twin (`tools/parity/icons.html`, `parity_gate.py --page icons`) and the real
+    Iconify pin (`tests/fixtures/icons/PIN.txt`, leftovers closed by #986) —
+    `docs/specs/components/Icon.md`, `tests/golden/gallery/icons_*.png`.
   - [x] #1063: Stage-1 foundations and layout — `Heading`, `Divider`, `Spacer`, `Card`, `Stack`
     (`packages/tessera-ui/`, `layout.css`, `divider.css`, `card.css`; `Text` stays the intrinsic).
     Specs `docs/specs/components/{Heading,Divider,Spacer,Card,Stack}.md`; the Settings starter

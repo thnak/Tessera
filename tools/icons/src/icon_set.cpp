@@ -164,6 +164,29 @@ std::expected<IconSet, std::string> load_icon_set(const std::string& root,
         set.icons.push_back(std::move(icon));
     }
 
+    // `find` binary-searches `icons`, and the real Iconify files keep their icons in creation order
+    // rather than sorted order, so sort before resolving any alias parent. The resolved aliases are
+    // appended during the loop, so keep their count separate and search only the sorted base range
+    // (plus the already-resolved aliases linearly, for a parent that is itself an alias).
+    std::sort(set.icons.begin(), set.icons.end(),
+              [](const IconSource& lhs, const IconSource& rhs) { return lhs.name < rhs.name; });
+    const std::size_t base_count = set.icons.size();
+    const auto find_icon = [&](std::string_view name) -> const IconSource* {
+        const auto position = std::lower_bound(
+            set.icons.begin(), set.icons.begin() + static_cast<std::ptrdiff_t>(base_count), name,
+            [](const IconSource& icon, std::string_view wanted) { return icon.name < wanted; });
+        if (position != set.icons.begin() + static_cast<std::ptrdiff_t>(base_count) &&
+            position->name == name) {
+            return &*position;
+        }
+        for (std::size_t i = base_count; i < set.icons.size(); ++i) {
+            if (set.icons[i].name == name) {
+                return &set.icons[i];
+            }
+        }
+        return nullptr;
+    };
+
     // Aliases resolve to the parent icon's body. Iconify allows rotate/hFlip/vFlip on an alias; the
     // converter refuses those rather than silently drawing a different icon.
     if (const harness::JsonValue* const aliases = icons_json->find("aliases");
@@ -173,8 +196,18 @@ std::expected<IconSet, std::string> load_icon_set(const std::string& root,
                 continue;
             }
             const std::string parent = string_of(member.second, "parent");
-            const IconSource* const source = set.find(parent);
+            const IconSource* const source = find_icon(parent);
             if (source == nullptr) {
+                // The real Iconify sets keep hidden legacy icons in `icons` and aliases of them in
+                // `aliases` (mdi's `adb` -> hidden `android-debug-bridge`). A hidden parent is not
+                // imported, so its alias is skipped with it rather than failing the whole set.
+                const harness::JsonValue* const all_icons = icons_json->find("icons");
+                const harness::JsonValue* const parent_value =
+                    all_icons != nullptr && all_icons->is_object() ? all_icons->find(parent)
+                                                                   : nullptr;
+                if (parent_value != nullptr && bool_of(*parent_value, "hidden")) {
+                    continue;
+                }
                 return std::unexpected("alias " + std::string(prefix) + ":" + member.first +
                                        " names an unknown parent \"" + parent + "\"");
             }

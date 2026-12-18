@@ -36,8 +36,8 @@ from pathlib import Path
 # The threshold the issue sets: structure difference under 0.5 %, the form being at 0.12 %.
 DEFAULT_THRESHOLD = 0.5
 
-# The default capture size the guide uses for the form. A page that needs another passes --width and
-# --height; nothing here guesses a page's size from its name.
+# The default capture size the guide uses for the form. A page whose gate entry names a size (the
+# icon page, 480x280) uses it unless --width/--height override it.
 DEFAULT_WIDTH = 640
 DEFAULT_HEIGHT = 720
 
@@ -73,6 +73,8 @@ PAGES = {
     "display": {"module_css": False},
     # Plain CSS; the golden size is 640x760, so pass `--width 640 --height 760` (#240, #1077).
     "widgets": {"module_css": False},
+    # Plain CSS; the Icon gallery page's golden size is 480x280 (#530, #986), the default here.
+    "icons": {"module_css": False, "width": 480, "height": 280},
 }
 
 
@@ -136,8 +138,10 @@ def main() -> int:
         help=f"maximum structure_diff_pct (default {DEFAULT_THRESHOLD})",
     )
     parser.add_argument("--out", default="out/parity", help="artifact directory (default out/parity)")
-    parser.add_argument("--width", type=int, default=DEFAULT_WIDTH)
-    parser.add_argument("--height", type=int, default=DEFAULT_HEIGHT)
+    parser.add_argument("--width", type=int, default=None,
+                        help=f"capture width (default: the page's, else {DEFAULT_WIDTH})")
+    parser.add_argument("--height", type=int, default=None,
+                        help=f"capture height (default: the page's, else {DEFAULT_HEIGHT})")
     parser.add_argument("--gallery", default=None, help="the gallery binary, if not under build/")
     parser.add_argument("--repo", default=None, help="the repository root (default: derived)")
     args = parser.parse_args()
@@ -145,6 +149,8 @@ def main() -> int:
     repo = Path(args.repo).resolve() if args.repo else Path(__file__).resolve().parents[2]
     out = (repo / args.out).resolve()
     page = PAGES[args.page]
+    width = args.width if args.width is not None else page.get("width", DEFAULT_WIDTH)
+    height = args.height if args.height is not None else page.get("height", DEFAULT_HEIGHT)
 
     missing = check_playwright(repo)
     if missing is not None:
@@ -176,9 +182,9 @@ def main() -> int:
             str(out / "engine.png"),
             *[arg for face in PARITY_FONT_FACES for arg in ("--font", str(repo / face))],
             "--width",
-            str(args.width),
+            str(width),
             "--height",
-            str(args.height),
+            str(height),
         ],
         cwd=repo,
     )
@@ -199,9 +205,9 @@ def main() -> int:
         "--out",
         str(out),
         "--width",
-        str(args.width),
+        str(width),
         "--height",
-        str(args.height),
+        str(height),
     ]
     if page["module_css"]:
         browser_cmd += ["--module-css", str(out)]

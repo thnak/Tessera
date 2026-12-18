@@ -7,8 +7,8 @@ Each set below is a pinned Iconify package imported at build time and embedded a
 vector assets (ADR-047 item 8). CC-BY sets are listed with the attribution their
 license requires; every set is listed with its license and copyright holder.
 
-ccby (CC-BY Icons)
+streamline-cyber-color (Cyber color icons)
   License: CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)
-  Copyright: CC-BY Icons authors (https://example.invalid/ccby)
-  Attribution required: icons by CC-BY Icons authors under CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
-  Icons: chart
+  Copyright: Streamline (https://github.com/webalys-hq/streamline-vectors)
+  Attribution required: icons by Streamline under CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+  Icons: account

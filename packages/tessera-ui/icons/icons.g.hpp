@@ -24,10 +24,10 @@ struct IconRef {
 
 inline constexpr IconRef kIcons[] = {
     {"mdi:account", "icons/mdi/account.svg", 24, 24, false},
+    {"mdi:house", "icons/mdi/house.svg", 24, 24, false},
     {"tabler:check", "icons/tabler/check.svg", 24, 24, false},
     {"tabler:chevron-right", "icons/tabler/chevron-right.svg", 24, 24, false},
     {"tabler:home", "icons/tabler/home.svg", 24, 24, false},
-    {"tabler:house", "icons/tabler/house.svg", 24, 24, false},
     {"tabler:search", "icons/tabler/search.svg", 24, 24, false},
     {"tabler:trash", "icons/tabler/trash.svg", 24, 24, false},
 };

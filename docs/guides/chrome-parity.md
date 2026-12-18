@@ -14,8 +14,10 @@ The plain-CSS pages are `dash` (`DashPage.tsx`, `dash.css`, run with `--theme in
 both sides), `controls` (`ControlsPage.tsx`, the Switch, Checkbox and Radio sheets, `--width 640
 --height 360`, structure 0.10 %), `foundations` (`FoundationsPage.tsx`, `--width 520 --height 420`, including the Spacer row since
 #1083), `display` (`DisplayPage.tsx`, Badge, StatusDot, Divider, Card, Avatar, Skeleton and Spinner,
-`--width 640 --height 560`, #240, #1083) and `widgets` (`WidgetsPage.tsx`, the Tabs, IconButton,
-Link, Chip, Banner and EmptyState sheets, `--width 640 --height 760`, #240, #1077). `form` (`FormPage.tsx`, `form.module.css`, light theme)
+`--width 640 --height 560`, #240, #1083), `widgets` (`WidgetsPage.tsx`, the Tabs, IconButton,
+Link, Chip, Banner and EmptyState sheets, `--width 640 --height 760`, #240, #1077) and `icons`
+(`IconsPage.tsx`, the Icon sheet, `--width 480 --height 280`, the page's gate default since #986).
+`form` (`FormPage.tsx`, `form.module.css`, light theme)
 uses a CSS module and `--emit-module-css` first.
 
 Both read the same files: `packages/tessera-ui/button.css`, `samples/gallery/form.module.css`, the theme
@@ -34,6 +36,7 @@ One command answers pass or fail (issue #529):
 
 ```bash
 python -B scripts/ci/parity_gate.py --page form
+python -B scripts/ci/parity_gate.py --page icons
 ```
 
 It exits 0 when `structure_diff_pct` is within the threshold (0.5 % by default, the form being at

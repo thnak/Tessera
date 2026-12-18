@@ -223,6 +223,18 @@ class ParityGateTests(unittest.TestCase):
         for name in ("report.json", "side_by_side.png", "diff.png", "overlay.png"):
             self.assertIn(name, out, f"the gate reports {name}")
 
+    def test_the_icon_page_uses_its_golden_size(self) -> None:
+        # #986: the Icon gallery page's golden size is 480x280, so `--page icons` works without
+        # repeating --width/--height; an explicit flag still wins.
+        tools = FakeTools(structure=0.1)
+        code, _, _ = self.gate(tools, "--page", "icons", "--repo", str(self.repo))
+        self.assertEqual(code, 0)
+        captures = [call for call in tools.calls if "--capture" in call]
+        self.assertEqual(captures[0][captures[0].index("--width") + 1], "480")
+        self.assertEqual(captures[0][captures[0].index("--height") + 1], "280")
+        browser = [call for call in tools.calls if any("chrome_parity.mjs" in part for part in call)]
+        self.assertEqual(browser[0][browser[0].index("--width") + 1], "480")
+
     def test_an_unknown_page_is_refused_by_argparse(self) -> None:
         # The page set is the gate's own knowledge, so a page it does not know is refused before any
         # tool runs rather than silently gating nothing.

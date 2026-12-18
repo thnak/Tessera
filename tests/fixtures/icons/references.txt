@@ -2,9 +2,10 @@
 # `tessera icons add --references tests/fixtures/icons/references.txt ...` imports exactly these and
 # drops every other icon in the pinned sets (tree-shaking).
 tabler:home
-tabler:house
+mdi:house
 tabler:search
 mdi:account
-ccby:chart
+mdi:home
+streamline-cyber-color:account
 
 # Unused by design: tabler:settings, tabler:user, tabler:trash, tabler:check, mdi:account-plus.

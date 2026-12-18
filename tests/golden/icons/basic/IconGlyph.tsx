@@ -12,64 +12,64 @@ export type IconGlyphProps = {
 export function IconGlyph({ name }: IconGlyphProps) {
   return (
     <View className="ticon-glyph" aria-hidden={true}>
-      {name === "ccby:chart" && (
-        <Path
-          className="ticon-path"
-          d="M4 20h16v2h-16z"
-          viewBox="0 0 24 24"
-          fill="#3366cc"
-          stroke="none"
-          strokeWidth={1}
-        />
-      )}
-      {name === "ccby:chart" && (
-        <Path
-          className="ticon-path"
-          d="M6 10h3v8h-3z"
-          viewBox="0 0 24 24"
-          fill="#cc6633"
-          stroke="none"
-          strokeWidth={1}
-        />
-      )}
-      {name === "ccby:chart" && (
-        <Path
-          className="ticon-path"
-          d="M11 6h3v12h-3z"
-          viewBox="0 0 24 24"
-          fill="#2f9e44"
-          stroke="none"
-          strokeWidth={1}
-        />
-      )}
-      {name === "ccby:chart" && (
-        <Path
-          className="ticon-path"
-          d="M16 13h3v5h-3z"
-          viewBox="0 0 24 24"
-          fill="#f08c00"
-          stroke="none"
-          strokeWidth={1}
-        />
-      )}
       {name === "mdi:account" && (
         <Path
           className="ticon-path"
-          d="M12 4a4 4 0 0 1 4 4a4 4 0 0 1 -4 4a4 4 0 0 1 -4 -4a4 4 0 0 1 4 -4m0 10c4.42 0 8 1.79 8 4v2h-16v-2c0 -2.21 3.58 -4 8 -4z"
+          d="M12 4a4 4 0 0 1 4 4a4 4 0 0 1-4 4a4 4 0 0 1-4-4a4 4 0 0 1 4-4m0 10c4.42 0 8 1.79 8 4v2H4v-2c0-2.21 3.58-4 8-4"
           viewBox="0 0 24 24"
           fill="currentColor"
           stroke="none"
           strokeWidth={1}
         />
       )}
-      {name === "tabler:home" && (
+      {name === "mdi:home" && (
         <Path
           className="ticon-path"
-          d="M5 12l-2 0l9 -9l9 9l-2 0"
+          d="M10 20v-6h4v6h5v-8h3L12 3L2 12h3v8z"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="none"
+          strokeWidth={1}
+        />
+      )}
+      {name === "mdi:house" && (
+        <Path
+          className="ticon-path"
+          d="M10 20v-6h4v6h5v-8h3L12 3L2 12h3v8z"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="none"
+          strokeWidth={1}
+        />
+      )}
+      {name === "streamline-cyber-color:account" && (
+        <Path
+          className="ticon-path"
+          d="M15.068 23.249V20.18h4.09v-5.113h3.068l-3.068-6.136V5.864L10.978.751L1.773 5.864v9.715l4.09 3.58v4.09"
+          viewBox="0 0 24 24"
+          fill="#fff"
+          stroke="none"
+          strokeWidth={1}
+        />
+      )}
+      {name === "streamline-cyber-color:account" && (
+        <Path
+          className="ticon-path"
+          d="M3.82 4.842v9.715l4.09 3.579v5.113H5.864v-4.09l-4.09-3.58V5.864l2.192-1.218"
+          viewBox="0 0 24 24"
+          fill="#bbd8ff"
+          stroke="none"
+          strokeWidth={1}
+        />
+      )}
+      {name === "streamline-cyber-color:account" && (
+        <Path
+          className="ticon-path"
+          d="M15.068 23.249V20.18h4.09v-5.113h3.068l-3.068-6.136V5.864L10.978.751L1.773 5.864v9.715l4.09 3.58v4.09"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
+          stroke="#092f63"
+          strokeWidth={1}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -77,7 +77,7 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "tabler:home" && (
         <Path
           className="ticon-path"
-          d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"
+          d="M5 12H3l9-9l9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -86,22 +86,10 @@ export function IconGlyph({ name }: IconGlyphProps) {
           strokeLinejoin="round"
         />
       )}
-      {name === "tabler:house" && (
+      {name === "tabler:home" && (
         <Path
           className="ticon-path"
-          d="M5 12l-2 0l9 -9l9 9l-2 0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-      {name === "tabler:house" && (
-        <Path
-          className="ticon-path"
-          d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"
+          d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -113,22 +101,13 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "tabler:search" && (
         <Path
           className="ticon-path"
-          d="M3 10 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 z"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-        />
-      )}
-      {name === "tabler:search" && (
-        <Path
-          className="ticon-path"
-          d="M21 21l-6 -6"
+          d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m18 11l-6-6"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
       )}
     </View>

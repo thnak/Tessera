@@ -7,8 +7,9 @@
 // runtime `name` selects among literal `Path` nodes. This file is that selection, generated from
 // the same canonical SVG documents the tool embeds, so the two cannot disagree about an icon.
 //
-// Only icons made of `<path>` elements are representable: anything else (shapes, groups, unknown
-// attributes) is listed in the file header and left out instead of being redrawn differently.
+// `<path>` elements, basic shapes and attribute-carrying `<g>` groups are representable: anything
+// else (unknown tags or attributes, or a transform) is listed in the file header and left out
+// instead of being redrawn differently.
 
 #pragma once
 

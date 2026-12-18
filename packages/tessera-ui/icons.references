@@ -1,11 +1,11 @@
 # Icons the Instrument component library ships, one <set>:<name> per line (ADR-047 item 8).
 # Regenerate packages/tessera-ui/icons/ with:
-#   tessera icons add --iconify <pinned sets dir> --references packages/tessera-ui/icons.references \
+#   tessera icons add --iconify tests/fixtures/icons --references packages/tessera-ui/icons.references \
 #       --out packages/tessera-ui/icons
-# Until a real Iconify pin is vendored the pinned directory is tests/fixtures/icons (a synthetic,
-# license-gated subset); see docs/specs/components/Icon.md section 9.
+# The pinned sets (versions and hashes in tests/fixtures/icons/PIN.txt) are vendored in
+# tests/fixtures/icons; see docs/specs/components/Icon.md section 9.
 tabler:home
-tabler:house
+mdi:house
 tabler:check
 tabler:trash
 tabler:chevron-right

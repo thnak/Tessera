@@ -1,0 +1,29 @@
+Iconify pin
+===========
+
+The accepted sets in this directory are verbatim files from Iconify npm packages,
+pinned by version. Nothing in the tests fetches them from the network.
+
+  set                      package                                      version  license
+  tabler                   @iconify-json/tabler                         1.2.52   MIT
+  mdi                      @iconify-json/mdi                            1.2.3    Apache-2.0
+  streamline-cyber-color   @iconify-json/streamline-cyber-color         1.2.2    CC-BY-4.0
+
+Each set directory holds info.json and icons.json exactly as extracted from the
+package tarball. The tarball SHA-256 values are:
+
+  4b69cf6f0e7a579c65cf6cbc3860bbb7eb78404ebf9cb34d35bd11b51b9f7ba2  @iconify-json/tabler-1.2.52.tgz
+  ddd817a7213f91de51147943915c0cda8c8b818a53c92b5c068cfa9883c6d7ac  @iconify-json/mdi-1.2.3.tgz
+  bc71bb624b8a500841e2e47c0175bf13dfb99b38a6ddc2421d3ac21331e21eac  @iconify-json/streamline-cyber-color-1.2.2.tgz
+
+and the extracted files are:
+
+  94d46a6361d8437a047d2a35ed2bd4988b9316da2a561221367bd6faccb62816  tabler/info.json
+  8728bb5c274b1f39030deed4f2c3d0f8b59f28046e0d2e8297e57d1285a08d48  tabler/icons.json
+  6928a38cd94e7d65cf4170fc3edb893ed45c4e43a8f7c8f9e1ed92768708521d  mdi/info.json
+  f38bcea6e945f01004384c1dbb66ddb2a538d81b7f6af3cf6b95fc603603833a  mdi/icons.json
+  43acf5b83fd78bd093109f8340fc8f193a98891ed04d4b7a3788d493a36a4e56  streamline-cyber-color/info.json
+  b7c74bce159f899464bf99de0a96fc7157326cfddb40b5461acc5120b0cf7e69  streamline-cyber-color/icons.json
+
+The bsd3, gpl3, mpl, nc, sharealike and unknown sets are synthetic metadata-only
+fixtures for the license-gate rejection tests; they are not imported into the library.

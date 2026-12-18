@@ -294,6 +294,10 @@ struct Geometry {
     std::size_t index = 0;
     bool saw_root = false;
     GlyphPath root_style;
+    // Presentation attributes on an enclosing `<g>` are inherited by its shapes, as on the root
+    // `<svg>`. A group with a transform is refused by apply_style (transform is not carried), so
+    // the icon stays absent from the table rather than being drawn differently (FR3).
+    std::vector<GlyphPath> group_styles;
     while (true) {
         const std::size_t open = svg.find('<', index);
         if (open == std::string_view::npos) {
@@ -306,7 +310,14 @@ struct Geometry {
         const std::string_view tag = svg.substr(open + 1, close - open - 1);
         index = close + 1;
         if (tag.starts_with('/')) {
-            continue; // a closing tag; only `svg` closes (a `path` is self-closing)
+            const std::string_view name = tag.substr(1);
+            if (name == "g") {
+                if (group_styles.empty()) {
+                    return std::nullopt;
+                }
+                group_styles.pop_back();
+            }
+            continue; // a closing tag; shapes are self-closing
         }
         const std::size_t name_end = tag.find_first_of(" \n\t/");
         const std::string_view name = tag.substr(0, name_end);
@@ -316,13 +327,16 @@ struct Geometry {
         const bool is_shape = name == "path" || name == "circle" || name == "ellipse" ||
                               name == "rect" || name == "line" || name == "polyline" ||
                               name == "polygon";
-        if (name != "svg" && !is_shape) {
+        if (name != "svg" && name != "g" && !is_shape) {
             return std::nullopt;
         }
         if (!read_attributes(rest, attributes)) {
             return std::nullopt;
         }
         if (name == "svg") {
+            if (saw_root) {
+                return std::nullopt;
+            }
             saw_root = true;
             for (const Attribute& attribute : attributes) {
                 if (attribute.name == "viewBox") {
@@ -336,8 +350,21 @@ struct Geometry {
             }
             continue;
         }
-        // Presentation attributes on the root are inherited by every shape.
-        GlyphPath path = root_style;
+        if (name == "g") {
+            if (!saw_root) {
+                return std::nullopt;
+            }
+            GlyphPath inherited = group_styles.empty() ? root_style : group_styles.back();
+            for (const Attribute& attribute : attributes) {
+                if (!apply_style(inherited, attribute)) {
+                    return std::nullopt;
+                }
+            }
+            group_styles.push_back(std::move(inherited));
+            continue;
+        }
+        // Presentation attributes on the root and enclosing groups are inherited by every shape.
+        GlyphPath path = group_styles.empty() ? root_style : group_styles.back();
         path.d.clear();
         for (const Attribute& attribute : attributes) {
             if (attribute.name == "d" && name == "path") {
@@ -363,7 +390,7 @@ struct Geometry {
         }
         glyph.paths.push_back(std::move(path));
     }
-    if (!saw_root || glyph.view_box.empty() || glyph.paths.empty()) {
+    if (!saw_root || !group_styles.empty() || glyph.view_box.empty() || glyph.paths.empty()) {
         return std::nullopt;
     }
     return glyph;
@@ -421,9 +448,9 @@ std::string build_icon_glyphs_tsx(const ImportResult& result) {
     text.append("// wraps this; see docs/specs/components/Icon.md.\n");
     if (!skipped.empty()) {
         text.append("//\n");
-        text.append("// Not representable as `Path` nodes (groups, unknown tags or attributes), "
-                    "so absent\n");
-        text.append("// here; their embedded SVG assets are still emitted:\n");
+        text.append("// Not representable as `Path` nodes (unknown tags or attributes, or a\n");
+        text.append(
+            "// transform), so absent here; their embedded SVG assets are still emitted:\n");
         text.append(skipped);
     }
     text.append("\nexport type IconGlyphProps = {\n  name: string;\n};\n\n");

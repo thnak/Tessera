@@ -9,10 +9,10 @@ license requires; every set is listed with its license and copyright holder.
 
 mdi (Material Design Icons)
   License: Apache-2.0 (https://github.com/Templarian/MaterialDesign/blob/master/LICENSE)
-  Copyright: Material Design Icons contributors (https://github.com/Templarian/MaterialDesign)
-  Icons: account
+  Copyright: Pictogrammers (https://github.com/Templarian/MaterialDesign)
+  Icons: account, house
 
 tabler (Tabler Icons)
   License: MIT (https://github.com/tabler/tabler-icons/blob/master/LICENSE)
-  Copyright: Pawel Kuna (https://github.com/tabler/tabler-icons)
-  Icons: check, chevron-right, home, house, search, trash
+  Copyright: Paweł Kuna (https://github.com/tabler/tabler-icons)
+  Icons: check, chevron-right, home, search, trash

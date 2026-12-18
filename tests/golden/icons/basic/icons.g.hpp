@@ -23,10 +23,11 @@ struct IconRef {
 };
 
 inline constexpr IconRef kIcons[] = {
-    {"ccby:chart", "icons/ccby/chart.svg", 24, 24, false},
     {"mdi:account", "icons/mdi/account.svg", 24, 24, false},
+    {"mdi:home", "icons/mdi/home.svg", 24, 24, false},
+    {"mdi:house", "icons/mdi/house.svg", 24, 24, false},
+    {"streamline-cyber-color:account", "icons/streamline-cyber-color/account.svg", 24, 24, false},
     {"tabler:home", "icons/tabler/home.svg", 24, 24, false},
-    {"tabler:house", "icons/tabler/house.svg", 24, 24, false},
     {"tabler:search", "icons/tabler/search.svg", 24, 24, false},
 };
 

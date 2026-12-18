@@ -295,6 +295,21 @@ of a set, and only the icons an app references are converted and embedded. Asset
 from the Iconify API at run time, and the tool never opens a network connection
 (ADR-047 item 8, [`docs/design/component-library.md`](docs/design/component-library.md)).
 
+The checked-in pin (`tests/fixtures/icons/`, exact files, versions and SHA-256 values in
+`tests/fixtures/icons/PIN.txt`) is:
+
+| Set | Package | Version | License | Copyright | Tarball SHA-256 |
+|---|---|---|---|---|---|
+| `tabler` | `@iconify-json/tabler` | 1.2.52 | MIT | Paweł Kuna / Tabler Icons | `4b69cf6f0e7a579c65cf6cbc3860bbb7eb78404ebf9cb34d35bd11b51b9f7ba2` |
+| `mdi` | `@iconify-json/mdi` | 1.2.3 | Apache-2.0 | Pictogrammers | `ddd817a7213f91de51147943915c0cda8c8b818a53c92b5c068cfa9883c6d7ac` |
+| `streamline-cyber-color` | `@iconify-json/streamline-cyber-color` | 1.2.2 | CC-BY-4.0 | Streamline | `bc71bb624b8a500841e2e47c0175bf13dfb99b38a6ddc2421d3ac21331e21eac` |
+
+The CC-BY-4.0 set requires attribution, written by the importer into the generated
+`ICON_LICENSES.txt` (for the library set, `packages/tessera-ui/icons/ICON_LICENSES.txt`; for the
+end-to-end golden, `tests/golden/icons/basic/ICON_LICENSES.txt`). The synthetic `bsd3`, `gpl3`,
+`mpl`, `nc`, `sharealike` and `unknown` directories under `tests/fixtures/icons/` are metadata-only
+license-gate fixtures, not shipped content.
+
 - Accepted licenses: MIT, ISC, Apache-2.0, BSD-2-Clause/BSD-3-Clause/0BSD, CC0-1.0, OFL-1.1.
 - CC-BY sets are accepted and add an attribution block to the generated `ICON_LICENSES.txt`.
 - Share-alike sets (CC-BY-SA) are accepted only with an explicit `--allow-share-alike`.

@@ -9,8 +9,8 @@ component: Icon
 family: Content
 tier: 1
 status: draft
-implementation: partial (packages/tessera-ui/Icon.tsx, icon.css, icons/)
-verified_by: [library_icon_lowering, library_icon_runtime, library_icon_style, codegen_vector_payload, icons_import, gallery_golden_icons_*]
+implementation: complete (packages/tessera-ui/Icon.tsx, icon.css, icons/)
+verified_by: [library_icon_lowering, library_icon_runtime, library_icon_style, codegen_vector_payload, icons_import, icons_gate, icons_cli, gallery_golden_icons_*, parity_gate --page icons]
 ```
 
 ## 1. Contract at a glance
@@ -47,7 +47,7 @@ An Icon is a small vector glyph. It is not a button (IconButton), an image (Imag
 |---|---|---|
 | FR1 | The glyph MUST paint with the node's computed `color` (a `currentColor` `Path`, tinted by the paint pass). There is no per-icon color prop. | An icon follows its parent's text color in every theme. |
 | FR2 | `mirror` MUST flip the icon only where the computed `direction` is `rtl` (the engine's `--tessera-dir-sign` is `-1`); a non-directional icon MUST never flip. | The engine sets the signal itself, so no host sets a flip token. |
-| FR3 | An icon the tool could not express as paths (shapes, groups, unknown attributes) MUST be absent from the glyph table, never redrawn differently. | Matches the importer's rule. |
+| FR3 | An icon the tool could not express as paths (unknown tags or attributes, or a transform) MUST be absent from the glyph table, never redrawn differently. Groups without a transform are supportable: a `<g>`'s presentation attributes are inherited by its shapes, as on the root `<svg>`. | Matches the importer's rule and the real pinned sets, whose icons use attribute-carrying `<g>` wrappers. |
 | AV1 | A theme may not change which sizes exist. | Layout portability. |
 
 ## 5. Accessibility rules
@@ -71,10 +71,11 @@ An Icon is a small vector glyph. It is not a button (IconButton), an image (Imag
 
 - **Composed by:** IconButton, Link, Banner, EmptyState, Chip (planned), Button (`icon`).
 - **Pipeline:** `tessera icons add` emits the SVG assets, `icons.g.hpp` and `IconGlyph.tsx` (one
-  `currentColor` `Path` per path of each path-only icon). `Path` takes literal `d`, so the component
-  selects among them by `name`. `currentColor` is a tint: codegen paints the document white and sets
-  `PaintVectorStyle::tint_current_color`; mixing `currentColor` with a literal color on one `Path` is
-  refused.
+  `currentColor` `Path` per path or basic shape of each representable icon; shapes are converted to
+  path data and attributes are inherited from the root `<svg>` and attribute-carrying `<g>` groups).
+  `Path` takes literal `d`, so the component selects among them by `name`. `currentColor` is a tint:
+  codegen paints the document white and sets `PaintVectorStyle::tint_current_color`; mixing
+  `currentColor` with a literal color on one `Path` is refused.
 
 ## 8. Verification map
 
@@ -82,24 +83,36 @@ An Icon is a small vector glyph. It is not a button (IconButton), an image (Imag
 |---|---|---|---|
 | FR1 | `codegen_vector_payload`, `library_icon_runtime` (tint flag on every glyph path), `gallery_golden_icons_*` | rest | Wrong color |
 | FR2 | `library_icon_style` (flip token), `library_icon_runtime` (class on directional only), `gallery_golden_icons_rtl` | LTR, RTL | Flip on a plain icon |
-| FR3 | `icons_import` (golden `IconGlyph.tsx` header lists `tabler:search`) | n/a | Icon redrawn |
+| FR3 | `icons_import` (group inheritance, nested groups, transform and unknown tags/attributes absent from the table) | n/a | Icon redrawn |
 | AR1, AR2 | `library_icon_runtime` (snapshot: one image named Home, no decorative nodes), `library_icon_lowering` | named, decorative | Unnamed image in the tree |
 | Press in a Button | `library_icon_runtime` | rest | Click swallowed |
-| Parity | Evidence gap: no Chrome twin yet | n/a | n/a |
+| Parity | `python -B scripts/ci/parity_gate.py --page icons` (`tools/parity/icons.html`, `structure_diff_pct` 0.05 %, 480x280) | light, LTR | Structure over 0.5 % |
 
 ## 9. Current state
 
-Implemented: the component, the emitted set (`packages/tessera-ui/icons/`, from the license-gated
-fixture subset in `tests/fixtures/icons` until a real Iconify pin is vendored), the gallery page
-(`--page icons`) and goldens per theme plus RTL. Gaps:
+Implemented (issue #530, leftovers closed by #986): the component, the emitted set
+(`packages/tessera-ui/icons/`, generated from the real Iconify pin under `tests/fixtures/icons/`),
+the gallery page (`--page icons`), goldens per theme and RTL, and the Chrome parity twin
+(`tools/parity/icons.html`, `parity_gate.py --page icons`).
 
-- **Stroke caps and joins** are done: `Path` takes `strokeLinecap`, `strokeLinejoin` and `fillRule`, and
-  the importer passes the SVG attributes (own or inherited from the root `<svg>`) through.
-- **Chrome parity page** (`structure_diff_pct` under 0.5 %) is not done; the gate (#529) needs an HTML
-  twin of the icon page.
-- **Icons with shapes** are done for `circle`, `ellipse`, `rect` (with radii), `line`, `polyline` and
-  `polygon`: the importer converts them to path data. Groups and transforms stay absent (FR3).
-- **Direction** is done: the cascade sets `--tessera-dir-sign` from the computed `direction`, so the
+- **Real Iconify pin:** `tests/fixtures/icons/` vendors verbatim `info.json`/`icons.json` from
+  `@iconify-json/tabler@1.2.52` (MIT), `@iconify-json/mdi@1.2.3` (Apache-2.0) and
+  `@iconify-json/streamline-cyber-color@1.2.2` (CC-BY-4.0); versions, tarball hashes and file hashes
+  are in `tests/fixtures/icons/PIN.txt`. The remaining synthetic sets are metadata-only fixtures for
+  the rejected license classes. No test or tool touches the network; `tessera icons add` reads the
+  pinned directory. Real `mdi` aliases whose parent is hidden (`adb` -> `android-debug-bridge`) are
+  skipped with the hidden icon, and the loader sorts icons before resolving aliases (the upstream
+  files are not alphabetical).
+- **Glyph representability:** `Path` takes `strokeLinecap`, `strokeLinejoin` and `fillRule`; the
+  importer converts `circle`, `ellipse`, `rect` (with radii), `line`, `polyline` and `polygon` to
+  path data and inherits presentation attributes from the root `<svg>` and attribute-carrying
+  `<g>` groups (nested too). Groups or paths carrying `transform` stay absent from the glyph table
+  (FR3); the embedded SVG asset still renders through ThorVG.
+- **Chrome parity page:** `tools/parity/icons.html` mirrors `IconsPage.tsx` element for element
+  (both sizes, accent row, named/mirrored chevrons) at 480x280. `python -B
+  scripts/ci/parity_gate.py --page icons` gates `structure_diff_pct` under 0.5 %; see
+  [chrome-parity.md](../../guides/chrome-parity.md).
+- **Direction:** the cascade sets `--tessera-dir-sign` from the computed `direction`, so the
   direction root sets nothing (`--icon-flip` is gone).
 
 ## 10. Decisions and open questions

@@ -5,7 +5,9 @@
 // The imported icons as `Path` nodes, selected by `<set>:<name>`. The `Icon` component
 // wraps this; see docs/specs/components/Icon.md.
 
-export type IconGlyphProps = { name: string };
+export type IconGlyphProps = {
+  name: string;
+};
 
 export function IconGlyph({ name }: IconGlyphProps) {
   return (
@@ -13,7 +15,17 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "mdi:account" && (
         <Path
           className="ticon-path"
-          d="M12 4a4 4 0 0 1 4 4a4 4 0 0 1 -4 4a4 4 0 0 1 -4 -4a4 4 0 0 1 4 -4m0 10c4.42 0 8 1.79 8 4v2h-16v-2c0 -2.21 3.58 -4 8 -4z"
+          d="M12 4a4 4 0 0 1 4 4a4 4 0 0 1-4 4a4 4 0 0 1-4-4a4 4 0 0 1 4-4m0 10c4.42 0 8 1.79 8 4v2H4v-2c0-2.21 3.58-4 8-4"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="none"
+          strokeWidth={1}
+        />
+      )}
+      {name === "mdi:house" && (
+        <Path
+          className="ticon-path"
+          d="M10 20v-6h4v6h5v-8h3L12 3L2 12h3v8z"
           viewBox="0 0 24 24"
           fill="currentColor"
           stroke="none"
@@ -23,7 +35,7 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "tabler:check" && (
         <Path
           className="ticon-path"
-          d="M5 12l5 5l10 -10"
+          d="m5 12l5 5L20 7"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -35,7 +47,7 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "tabler:chevron-right" && (
         <Path
           className="ticon-path"
-          d="M9 6l6 6l-6 6"
+          d="m9 6l6 6l-6 6"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -47,7 +59,7 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "tabler:home" && (
         <Path
           className="ticon-path"
-          d="M5 12l-2 0l9 -9l9 9l-2 0"
+          d="M5 12H3l9-9l9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -59,31 +71,7 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "tabler:home" && (
         <Path
           className="ticon-path"
-          d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-      {name === "tabler:house" && (
-        <Path
-          className="ticon-path"
-          d="M5 12l-2 0l9 -9l9 9l-2 0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-      {name === "tabler:house" && (
-        <Path
-          className="ticon-path"
-          d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"
+          d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -95,39 +83,19 @@ export function IconGlyph({ name }: IconGlyphProps) {
       {name === "tabler:search" && (
         <Path
           className="ticon-path"
-          d="M3 10 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 z"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-        />
-      )}
-      {name === "tabler:search" && (
-        <Path
-          className="ticon-path"
-          d="M21 21l-6 -6"
+          d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m18 11l-6-6"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
       )}
       {name === "tabler:trash" && (
         <Path
           className="ticon-path"
-          d="M4 7h16m-6 4v6m-4 -6v6"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-        />
-      )}
-      {name === "tabler:trash" && (
-        <Path
-          className="ticon-path"
-          d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12m-10 0v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"
+          d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"

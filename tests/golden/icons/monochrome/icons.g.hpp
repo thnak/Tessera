@@ -23,7 +23,7 @@ struct IconRef {
 };
 
 inline constexpr IconRef kIcons[] = {
-    {"ccby:chart", "icons/ccby/chart.svg", 24, 24, true},
+    {"streamline-cyber-color:account", "icons/streamline-cyber-color/account.svg", 24, 24, true},
 };
 
 [[nodiscard]] constexpr std::span<const IconRef> icons() noexcept {

@@ -13,7 +13,7 @@ export function IconsPage() {
       <Text className="g-title">Icon</Text>
       <View className="g-row">
         <Icon name="tabler:home" size="md" />
-        <Icon name="tabler:house" size="md" />
+        <Icon name="mdi:house" size="md" />
         <Icon name="tabler:check" size="md" />
         <Icon name="tabler:trash" size="md" />
         <Icon name="tabler:chevron-right" size="md" />
@@ -21,7 +21,7 @@ export function IconsPage() {
       </View>
       <View className="g-row">
         <Icon name="tabler:home" size="sm" />
-        <Icon name="tabler:house" size="sm" />
+        <Icon name="mdi:house" size="sm" />
         <Icon name="tabler:check" size="sm" />
         <Icon name="tabler:trash" size="sm" />
         <Icon name="tabler:chevron-right" size="sm" />
@@ -29,7 +29,7 @@ export function IconsPage() {
       </View>
       <View className="g-row ip-accent">
         <Icon name="tabler:home" size="md" />
-        <Icon name="tabler:house" size="md" />
+        <Icon name="mdi:house" size="md" />
         <Icon name="tabler:check" size="md" />
         <Icon name="tabler:trash" size="md" />
         <Icon name="tabler:chevron-right" size="md" />

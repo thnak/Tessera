@@ -94,7 +94,7 @@ int main() {
                     "share-alike attribution is missing the license") &&
              ok;
     }
-    for (const std::string reference : {"bsd3:shield", "ccby:chart"}) {
+    for (const std::string reference : {"bsd3:shield", "streamline-cyber-color:account"}) {
         ok = expect(icons::import_icons(fixture_request({reference})).has_value(),
                     "an allowlisted license was rejected: " + reference) &&
              ok;

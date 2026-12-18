@@ -141,14 +141,19 @@ pass `onClick` through; a plain `View` has no `disabled` prop.
   tints, so `currentColor` follows the text color token), plus `icons.manifest` for
   `tessera_embed_assets`, `icons.g.hpp` accessors and `ICON_LICENSES.txt` attribution. Conversion
   rejects anything outside the static-icon subset (`<text>`, gradients, `use`, CSS classes, external
-  references) with a diagnostic instead of rendering a different icon. Fixtures are under
-  `tests/fixtures/icons/`; the deterministic end-to-end output is the checked-in golden
-  `tests/golden/icons/`.
-- **Implemented (issue #530):** the `Icon` component ([spec](../specs/components/Icon.md)). The tool also
-  emits `IconGlyph.tsx` (one `currentColor` `Path` per path of each path-only icon), which `Icon`
-  selects by name; `currentColor` is a tint (white document, `tint_current_color`, node `color`).
-- **Still to come:** the AnimatedIcon SMIL/keyframe converter below, stroke caps/joins on `Path`, and
-  shape-to-path conversion in the importer.
+  references) with a diagnostic instead of rendering a different icon. The fixtures under
+  `tests/fixtures/icons/` are a real Iconify pin (`@iconify-json/tabler@1.2.52`,
+  `@iconify-json/mdi@1.2.3`, `@iconify-json/streamline-cyber-color@1.2.2`; exact files and hashes in
+  `tests/fixtures/icons/PIN.txt`), plus synthetic metadata-only sets for the rejected license
+  classes; the deterministic end-to-end output is the checked-in golden `tests/golden/icons/`.
+- **Implemented (issue #530, leftovers #986):** the `Icon` component
+  ([spec](../specs/components/Icon.md)), its gallery page and goldens, and the Chrome parity twin
+  (`tools/parity/icons.html`, `scripts/ci/parity_gate.py --page icons`). The tool also emits
+  `IconGlyph.tsx` (one `currentColor` `Path` per path or basic shape of every representable icon,
+  with presentation attributes inherited from the root `<svg>` and attribute-carrying `<g>` groups;
+  unknown tags/attributes and transforms stay absent), which `Icon` selects by name; `currentColor`
+  is a tint (white document, `tint_current_color`, node `color`).
+- **Still to come:** the AnimatedIcon SMIL/keyframe converter below.
 - **AnimatedIcon** converts the SVG SMIL animations that animated Iconify sets use, plus CSS
   `@keyframes` inside the SVG, into Tessera keyframes at build time. Supported subset: `opacity`,
   `stroke-dasharray`, `stroke-dashoffset`, fill and stroke colors, path `d` when both shapes have
