@@ -249,6 +249,21 @@ void test_parse_or_emits_the_shared_helper() {
           "no internal function name leaks into the generated C++");
 }
 
+// The React-compatible `e.target.value` spelling of a text-change payload (react-compat.md
+// section 2, #1884) reads the same borrowed text as `e.value`.
+void test_text_event_target_value() {
+    ir::IrModule module = make_sample_module();
+    module.components[0].handlers[1].actions[0].value = ir::make_ref("e.target.value");
+    const auto result = generate_base(module);
+    check(result.has_value(), first_error(result));
+    if (!result) {
+        tessera::testing::err() << "  error: " << result.error().front() << "\n";
+        return;
+    }
+    check(contains((*result)[0].text, "state_name_ = std::string(e.target_value);"),
+          "an inline setter copies e.target.value through target_value");
+}
+
 void test_rejections() {
     {
         ir::IrModule module = make_sample_module();
@@ -455,6 +470,7 @@ int main() {
     test_generated_shape();
     test_determinism();
     test_parse_or_emits_the_shared_helper();
+    test_text_event_target_value();
     test_dynamic_focus_group();
     test_wheel_event_binding();
     test_rejections();

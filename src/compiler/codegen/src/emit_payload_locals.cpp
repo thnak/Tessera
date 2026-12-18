@@ -88,6 +88,10 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             // completed for submit by #1235).
             locals.push_back(
                 {param.name + ".value", "std::string(" + param.name + ".value)", "string"});
+            // The React-compatible spelling (react-compat.md section 2, #1884): target.value reads
+            // the same borrowed text; the C++ record carries it as `target_value`.
+            locals.push_back({param.name + ".target.value",
+                              "std::string(" + param.name + ".target_value)", "string"});
             continue;
         }
         if ((param.type == "AnimationEvent" || param.type == "TransitionEvent") &&
