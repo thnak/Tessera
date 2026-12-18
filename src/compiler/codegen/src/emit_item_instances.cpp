@@ -120,7 +120,7 @@ void emit_parked_id_used(CppWriter& writer, const ListTemplate& list) {
 
 void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
                              const std::vector<ComponentInstance>& instances,
-                             const std::string& at_base) {
+                             const std::string& at_base, bool has_custom_elements) {
     if (!list_parks_rows(list)) {
         return;
     }
@@ -130,6 +130,11 @@ void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
     writer.line(
         "// Revive: the row the filter removed returns with its subtree, its instance state "
         "and its content hashes; the content pass below applies any changed value.");
+    if (has_custom_elements) {
+        writer.line("// The revived row's elements stay hosted (parked until sync_elements "
+                    "unparks them).");
+        writer.line("tessera_revived.keep_elements();");
+    }
     writer.line("tessera_next_items[tessera_next] = std::move(tessera_revived.item);");
     writer.line("tessera_next_hashes[tessera_next] = tessera_revived.hash;");
     writer.line("tessera_next_set[tessera_next] = tessera_revived.set;");
@@ -140,7 +145,8 @@ void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
     writer.line("}");
 }
 
-void emit_item_park(CppWriter& writer, const ListTemplate& list) {
+void emit_item_park(CppWriter& writer, const ListTemplate& list,
+                    std::span<const CustomElementSite> custom_elements) {
     const std::string ordinal = std::to_string(list.ordinal);
     // The pass count and the live peak size the table's bound and age rule (ADR-095 amendment).
     writer.line("list_" + ordinal + "_parked_.begin_pass(tessera_old_count, tessera_next);");
@@ -155,6 +161,7 @@ void emit_item_park(CppWriter& writer, const ListTemplate& list) {
     writer.line("tessera_parked.item = std::move(tessera_old_items[tessera_slot]);");
     writer.line("tessera_parked.hash = tessera_old_hashes[tessera_slot];");
     writer.line("tessera_parked.set = tessera_old_set[tessera_slot];");
+    emit_custom_element_parked_nodes(writer, custom_elements, list);
     writer.line("list_" + ordinal +
                 "_parked_.park(std::move(tessera_old_keys[tessera_slot]), "
                 "std::move(tessera_parked));");

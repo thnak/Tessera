@@ -54,7 +54,11 @@ void emit_presence_item_unfreeze(CppWriter& writer, const ListTemplate& list,
 
 void emit_presence_item_cleanup(CppWriter& writer, const ListTemplate& list,
                                 const std::vector<ComponentInstance>& instances,
-                                const std::string& item) {
+                                const std::string& item,
+                                std::span<const CustomElementSite> custom_elements) {
+    if (list_has_custom_elements(custom_elements, list)) {
+        emit_custom_element_item_detach(writer, custom_elements, list, item);
+    }
     for (const unsigned instance_ordinal : list.instance_ordinals) {
         const std::string field = item + ".child_" + std::to_string(instance_ordinal);
         writer.open("if (" + field + " != nullptr)");
@@ -70,7 +74,9 @@ void emit_presence_item_cleanup(CppWriter& writer, const ListTemplate& list,
 bool emit_presence_list_apply(CppWriter& writer, const ir::Component& component,
                               std::span<const ir::RecordType> records, const DynamicPlan& plan,
                               const ListTemplate& list,
-                              const std::vector<ComponentInstance>& instances, std::string& error) {
+                              const std::vector<ComponentInstance>& instances,
+                              std::span<const CustomElementSite> custom_elements,
+                              std::string& error) {
     (void)plan;
     const std::string ordinal = std::to_string(list.ordinal);
     const std::string item_type = "Item_" + ordinal;
@@ -257,7 +263,8 @@ bool emit_presence_list_apply(CppWriter& writer, const ir::Component& component,
     writer.open("if (tessera_presence_skip || tessera_presence_timeout == 0u)");
     writer.open("if (tessera_old_nodes[tessera_slot] != nullptr)");
     writer.line("tessera::ui::presence_clear(*tessera_old_nodes[tessera_slot]);");
-    emit_presence_item_cleanup(writer, list, instances, "tessera_old_items[tessera_slot]");
+    emit_presence_item_cleanup(writer, list, instances, "tessera_old_items[tessera_slot]",
+                               custom_elements);
     writer.close("");
     writer.close("");
     writer.line("else {");
@@ -299,7 +306,7 @@ bool emit_presence_list_apply(CppWriter& writer, const ir::Component& component,
     writer.open("if (tessera_row.item.root != nullptr)");
     writer.line("tessera::ui::presence_clear(*tessera_row.item.root);");
     writer.close("");
-    emit_presence_item_cleanup(writer, list, instances, "tessera_row.item");
+    emit_presence_item_cleanup(writer, list, instances, "tessera_row.item", custom_elements);
     writer.line("tessera_row.item.root = nullptr;");
     writer.line("tessera_row.node.reset();");
     writer.line(exiting + ".erase(" + exiting +

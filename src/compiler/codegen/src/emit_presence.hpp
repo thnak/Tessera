@@ -31,7 +31,8 @@ void emit_presence_item_unfreeze(CppWriter& writer, const ListTemplate& list,
                                  const std::string& item);
 void emit_presence_item_cleanup(CppWriter& writer, const ListTemplate& list,
                                 const std::vector<ComponentInstance>& instances,
-                                const std::string& item);
+                                const std::string& item,
+                                std::span<const CustomElementSite> custom_elements = {});
 
 // Emits `apply_list_<n>` for a presence-controlled keyed list (exiting row table, reversal and
 // stable row content). `emit_list.cpp` calls this instead of the destroy-on-remove reconcile.
@@ -39,11 +40,13 @@ void emit_presence_item_cleanup(CppWriter& writer, const ListTemplate& list,
                                             std::span<const ir::RecordType> records,
                                             const DynamicPlan& plan, const ListTemplate& list,
                                             const std::vector<ComponentInstance>& instances,
+                                            std::span<const CustomElementSite> custom_elements,
                                             std::string& error);
 
 // Emits the `tick_presence` statements for one presence-controlled list (live row entering, item
 // presence groups and exiting row completion/timeout/cap).
 void emit_presence_list_tick(CppWriter& writer, const DynamicPlan& plan, const ListTemplate& list,
-                             const std::vector<ComponentInstance>& instances);
+                             const std::vector<ComponentInstance>& instances,
+                             std::span<const CustomElementSite> custom_elements = {});
 
 } // namespace tessera::compiler::codegen::internal

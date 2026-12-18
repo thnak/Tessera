@@ -76,6 +76,7 @@ void emit_update_virtual_geometry(CppWriter& writer, const ir::Component& compon
                                       const ListTemplate& collection,
                                       const std::vector<ComponentInstance>& instances,
                                       const std::vector<EventAdapter>& adapters,
+                                      std::span<const CustomElementSite> custom_elements,
                                       std::string& error);
 
 // Emits `<Name>::sync_virtual_lists()` for a component with virtual collections: the host's

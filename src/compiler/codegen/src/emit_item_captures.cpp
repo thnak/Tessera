@@ -91,7 +91,8 @@ bool emit_dynamic_item_structs_with_captures(CppWriter& writer, const ir::Compon
                                              const DynamicPlan& plan,
                                              const std::vector<ComponentInstance>& instances,
                                              HandlerCaptureTable& capture_table, std::string& error,
-                                             std::span<const ir::RecordType> records) {
+                                             std::span<const ir::RecordType> records,
+                                             std::span<const CustomElementSite> custom_elements) {
     std::vector<EventAdapter> adapters;
     unsigned ordinal = 0;
     if (!collect_event_adapters(component.root, component, bindings, controlled_inputs, ordinal,
@@ -102,7 +103,8 @@ bool emit_dynamic_item_structs_with_captures(CppWriter& writer, const ir::Compon
     for (const EventAdapter& adapter : adapters) {
         has_captures = has_captures || adapter.item_capture;
     }
-    emit_dynamic_item_structs(writer, plan, instances, has_captures ? &adapters : nullptr);
+    emit_dynamic_item_structs(writer, plan, instances, has_captures ? &adapters : nullptr,
+                              custom_elements);
     return collect_handler_captures(component, plan, capture_table, error, records);
 }
 

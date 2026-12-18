@@ -244,16 +244,23 @@ export function WaterfallPanel() {
   - payload `{ id: int, position: vec3 }` -> typed event object
 - No global event bus and no direct access to JSX state.
 - Keyboard/text requires `focusable` and focus; declare `input` categories.
-- Generated bindings: a static `<CustomElement>` gets `mount_elements(ElementSceneHost&,
-  const ElementRegistry&, span<const ElementManifest>, FrameInfo)`, `update_elements(FrameInfo)`,
-  `unmount_elements()` and `sync_elements()` on its generated base (the new-project template
-  calls them from `src/main.cpp`). Manifest events arrive in `onSelect` handlers as
-  `CustomElement_<id>_<event>` records; generic inputs (`onPointer`, `onKey`, `onWheel`,
-  `onText`, `onGamepad` as the manifest allows) receive the shared `ElementEvent` record with
-  `kind` (`pointerDown`, `keyDown`, `text`, ...), element-local `x`/`y`, `dx`/`dy`, `partId`,
-  `pointerId`, `button`, `key`, `text`, and `repeat`/`shift`/`ctrl`/`alt`/`meta`.
-- Conditional/list-template custom elements are rejected by generated mounting for now; keep
-  them in the static tree.
+- Generated bindings: a `<CustomElement>` (static, inside a conditional branch, or in a list
+  template) gets `mount_elements(ElementSceneHost&, const ElementRegistry&,
+  span<const ElementManifest>, FrameInfo)`, `update_elements(FrameInfo)`, `unmount_elements()` and
+  `sync_elements()` on its generated base (the new-project template calls them from
+  `src/main.cpp`). Manifest events arrive in `onSelect` handlers as `CustomElement_<id>_<event>`
+  records; generic inputs (`onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest
+  allows) receive the shared `ElementEvent` record with `kind` (`pointerDown`, `keyDown`, `text`,
+  ...), element-local `x`/`y`, `dx`/`dy`, `partId`, `pointerId`, `button`, `key`, `text`, and
+  `repeat`/`shift`/`ctrl`/`alt`/`meta`.
+- Dynamic sites follow the generated reconciliation: hiding a conditional branch parks its
+  element and showing it unparks the same instance; each list item gets its own props and handler
+  captures from the loop item/index; keyed reorder keeps instances, a removed key's row parks its
+  elements (and detaching before eviction kills them), a returning key revives and unparks the
+  same instance, and a dropped row detaches its elements. `unmount_elements()` detaches live,
+  exiting-presence and parked-row elements.
+- A `<CustomElement>` inside a retained inner list (`#1191`) is rejected by name; move it out of
+  the nested list. Inline composition and ADR-093 `native=` are out of scope (`#1393`).
 
 ## 7. Reuse
 
@@ -348,6 +355,9 @@ Rules:
   `EngineAutomationHost::Config::elements` (the app's `ElementSceneHost`), and test-command release
   gating is the `TESSERA_ENABLE_ELEMENT_TEST_HOOKS` CMake option (OFF by default; `release` leaves
   it OFF while dev/CI turn it ON).
-- Still open: generated JSX custom-event adapters and `ElementSceneHost`/registry mounting in
-  generated apps, inline composition, and the ADR-093 `native=` declaration (#1393).
+- Generated apps now mount static, conditional-branch and list-template `<CustomElement>` sites
+  through `ElementSceneHost`/the manifest registry, including per-item props/captures, keyed reuse,
+  park/unpark and unmount, with event/input sinks wired (`codegen_custom_element_tsx`,
+  `codegen_custom_element_dynamic`). Still open: inline composition and the ADR-093 `native=`
+  declaration (#1393); a retained inner-list site (`#1191`) stays a named codegen rejection.
 - Native elements are trusted compile-time code; no dynamic plugins/runtime shaders.

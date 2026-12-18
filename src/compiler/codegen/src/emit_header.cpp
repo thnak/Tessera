@@ -231,7 +231,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     HandlerCaptureTable capture_table;
     if (!emit_dynamic_item_structs_with_captures(writer, component, bindings, controlled_inputs,
                                                  plan, instances, capture_table, error,
-                                                 module.types)) {
+                                                 module.types, custom_elements)) {
         return false;
     }
     writer.open("struct " + component.name);

@@ -245,6 +245,13 @@ public:
         }
     }
 
+    // Calls `visit(Entry&)` for every parked row (teardown clearing per-row state, issue #1432).
+    template<class Visit> void for_each_mut(Visit&& visit) {
+        for (auto& row : rows_) {
+            visit(row.second.entry);
+        }
+    }
+
 private:
     struct Record {
         std::string key;

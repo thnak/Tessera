@@ -2,16 +2,27 @@
 
 // Helpers of the node emitter, split out of emit_node.cpp (docs/design/compiler.md section 11).
 
+#include "emit_node_groups.hpp"
 #include "emit_node_support.hpp"
+#include "emit_virtual.hpp"
 #include "interpolation.hpp"
 
 #include <charconv>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
 namespace tessera::compiler::codegen::internal {
+namespace {
+
+bool fail_node(std::string& error, std::string message) {
+    error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
+    return false;
+}
+
+} // namespace
 
 std::string node_comment(const ir::Node& node) {
     std::string out = "// " + node.id;
@@ -156,6 +167,46 @@ bool reads_prop(const ir::Expr& expr) {
 
 std::string state_seeded_name(std::string_view id) {
     return member_name(id) + "seeded_";
+}
+
+bool emit_element_kind(NodeEmitContext& context) {
+    // A Stage is an ordinary box in the 2D scene (ADR-126); a FlowFigure is too (ADR-135). Their
+    // data subtrees live in the generated base, not in scene nodes.
+    const std::string kind =
+        context.node.kind == ir::NodeKind::Stage || context.node.kind == ir::NodeKind::FlowFigure
+            ? std::string("View")
+            : std::string(ir::node_kind_name(context.node.kind));
+    context.writer.line(context.variable + "->set_element_kind(\"" + kind + "\");");
+    if (context.node.kind == ir::NodeKind::CustomElement) {
+        if (context.node.element.empty()) {
+            return fail_node(context.error, "a CustomElement (`" + context.node.id +
+                                                "`) needs its manifest `element` id");
+        }
+        context.writer.line(context.variable + "->set_custom_element_id(" +
+                            literal_text(ir::LiteralValue{context.node.element}) + ");");
+        const std::string field =
+            context.state.item_out.empty() ? std::string("this->") : context.state.item_out + ".";
+        context.writer.line(field + "element_node_" + std::to_string(context.ordinal) +
+                            "_ = " + context.variable + ".get();");
+    }
+    if (context.node.kind != ir::NodeKind::VirtualList &&
+        context.node.kind != ir::NodeKind::VirtualGrid) {
+        return true;
+    }
+    if (context.state.plan == nullptr) {
+        return fail_node(context.error,
+                         "the virtual collection `" + context.node.id +
+                             "` requires the dynamic plan; this is an internal codegen error");
+    }
+    context.virtual_collection = context.state.plan->virtual_collection(context.ordinal);
+    if (context.virtual_collection == nullptr) {
+        return fail_node(context.error, "the virtual collection `" + context.node.id +
+                                            "` is missing from the plan");
+    }
+    // The item window is attached to this fixed container node by apply_virtual_<n>().
+    context.writer.line("this->" + item_table_prefix(*context.virtual_collection) +
+                        "_ = " + context.variable + ".get();");
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::internal

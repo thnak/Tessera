@@ -71,7 +71,8 @@ std::string item_table_prefix(const ListTemplate& list) {
 bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
                         std::span<const ir::RecordType> records, const ListTemplate& collection,
                         const std::vector<ComponentInstance>& instances,
-                        const std::vector<EventAdapter>& adapters, std::string& error) {
+                        const std::vector<EventAdapter>& adapters,
+                        std::span<const CustomElementSite> custom_elements, std::string& error) {
     const std::string ordinal = std::to_string(collection.ordinal);
     const std::string container_ordinal = std::to_string(collection.container_ordinal);
     const std::string table = item_table_prefix(collection);
@@ -194,6 +195,14 @@ bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
     writer.line("++tessera_next;");
     writer.close("");
     emit_item_teardown(writer, collection, instances);
+    if (list_has_custom_elements(custom_elements, collection)) {
+        writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
+                    "++tessera_slot)");
+        writer.line("if (tessera_reused[tessera_slot]) { continue; }");
+        emit_custom_element_item_detach(writer, custom_elements, collection,
+                                        "tessera_old_items[tessera_slot]");
+        writer.close("");
+    }
     writer.line("// Publish the new window; vector sizes track the live count, so no stale slot "
                 "can match a removed key.");
     writer.line(table + "_items_ = std::move(tessera_next_items);");

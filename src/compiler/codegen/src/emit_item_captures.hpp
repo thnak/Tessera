@@ -58,7 +58,8 @@ void emit_item_capture_structs(CppWriter& writer, const std::vector<EventAdapter
     const std::vector<const ir::Binding*>& bindings,
     const std::vector<ControlledInput>& controlled_inputs, const DynamicPlan& plan,
     const std::vector<ComponentInstance>& instances, HandlerCaptureTable& capture_table,
-    std::string& error, std::span<const ir::RecordType> records = {});
+    std::string& error, std::span<const ir::RecordType> records = {},
+    std::span<const CustomElementSite> custom_elements = {});
 
 // Emits the item-record member of each capture slot of `list` (inside `struct Item_<n>`).
 void emit_item_capture_members(CppWriter& writer, const ListTemplate& list,

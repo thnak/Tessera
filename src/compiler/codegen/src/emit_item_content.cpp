@@ -24,7 +24,8 @@ namespace tessera::compiler::codegen::internal {
 bool emit_apply_item(CppWriter& writer, const ir::Component& component,
                      std::span<const ir::RecordType> records, const DynamicPlan& plan,
                      const ListTemplate& list, const std::vector<ComponentInstance>& instances,
-                     const std::vector<EventAdapter>& adapters, std::string& error) {
+                     const std::vector<EventAdapter>& adapters,
+                     std::span<const CustomElementSite> custom_elements, std::string& error) {
     const std::string ordinal = std::to_string(list.ordinal);
     const std::string table = item_table_prefix(list);
     writer.open("void " + component.name + "::apply_item_" + ordinal +
@@ -37,6 +38,12 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
     // loop values before anything else, so a click after a reorder sees the row's new item.
     if (!emit_item_capture_apply(writer, list, table + "_items_[tessera_slot]", adapters, locals,
                                  error)) {
+        return false;
+    }
+    // Issue #1432: refresh this row's custom-element prop bags and handler capture values from
+    // the item's current loop values; sync_elements() forwards them to the hosted instances.
+    if (!emit_custom_element_item_apply(writer, component, custom_elements, list,
+                                        table + "_items_[tessera_slot]", locals, records, error)) {
         return false;
     }
     // Per-item child sets next: a branch attaches/detaches inside the item, at its source position.

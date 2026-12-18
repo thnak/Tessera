@@ -155,7 +155,6 @@ public:
     // destroyed (see the contract above). Removes exactly the input bindings this entry
     // installed (context-checked) and drops any queued capture/focus requests.
     [[nodiscard]] std::expected<void, ui::boundary::Error> detach(ui::Node& node);
-
     // Parks/unparks the node's element (suppressed updates while parked, the host half of
     // ADR-087). No entry -> `TESSERA_ELEMENT_SCENE_NO_ELEMENT`. While parked the element
     // receives no input either (the `ElementHost` suppresses `on_event`), though its bindings

@@ -117,7 +117,8 @@ bool emit_build_item(CppWriter& writer, const ir::Component& component, const ir
 
 bool emit_apply_list(CppWriter& writer, const ir::Component& component,
                      std::span<const ir::RecordType> records, const ListTemplate& list,
-                     const std::vector<ComponentInstance>& instances, std::string& error) {
+                     const std::vector<ComponentInstance>& instances,
+                     std::span<const CustomElementSite> custom_elements, std::string& error) {
     const std::string ordinal = std::to_string(list.ordinal);
     const bool win = list_is_windowed(list);
     // A windowed list realizes rows [tessera_lo, tessera_hi) only (emit_window.cpp); every other
@@ -267,7 +268,8 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
                 " + tessera_next, "
                 "std::move(tessera_old_nodes[tessera_match]));");
     writer.close("");
-    emit_item_revive_branch(writer, list, instances, at_base);
+    emit_item_revive_branch(writer, list, instances, at_base,
+                            list_has_custom_elements(custom_elements, list));
     writer.line("else {");
     ++writer.indent;
     writer.line("std::size_t tessera_id_slot = tessera_id_cursor;");
@@ -290,8 +292,24 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("++tessera_next;");
     writer.close("");
     emit_item_teardown(writer, list, instances);
+    const bool has_elements = list_has_custom_elements(custom_elements, list);
     if (list_parks_rows(list)) {
-        emit_item_park(writer, list);
+        if (has_elements) {
+            writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
+                        "++tessera_slot)");
+            writer.line("if (tessera_reused[tessera_slot]) { continue; }");
+            emit_custom_element_item_park(writer, custom_elements, list,
+                                          "tessera_old_items[tessera_slot]");
+            writer.close("");
+        }
+        emit_item_park(writer, list, custom_elements);
+    } else if (has_elements) {
+        writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
+                    "++tessera_slot)");
+        writer.line("if (tessera_reused[tessera_slot]) { continue; }");
+        emit_custom_element_item_detach(writer, custom_elements, list,
+                                        "tessera_old_items[tessera_slot]");
+        writer.close("");
     }
     writer.line("// Publish the new table; vector sizes track the live count, so no stale slot "
                 "can match a removed key.");
@@ -370,7 +388,8 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
                        const std::vector<DynamicText>& dynamic_text,
                        const std::vector<DynamicMetadata>& dynamic_metadata,
                        const std::vector<ControlledInput>& controlled_inputs,
-                       const std::vector<ComponentInstance>& instances, std::string& error) {
+                       const std::vector<ComponentInstance>& instances,
+                       std::span<const CustomElementSite> custom_elements, std::string& error) {
     for (const ListTemplate& list : plan.lists) {
         // Issue #1191: a retained inner list has no member builder or table; its rows build
         // inside the retained walk (emit_slot_list.cpp) and its content pass runs there.
@@ -387,12 +406,12 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
             return false;
         }
         if (!emit_apply_item(writer, component, module.types, plan, list, instances, adapters,
-                             error)) {
+                             custom_elements, error)) {
             return false;
         }
         if (list.is_virtual) {
             if (!emit_apply_virtual(writer, component, module.types, list, instances, adapters,
-                                    error)) {
+                                    custom_elements, error)) {
                 return false;
             }
             emit_update_virtual_geometry(writer, component, list);
@@ -403,12 +422,13 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
         }
         if (list.presence) {
             if (!emit_presence_list_apply(writer, component, module.types, plan, list, instances,
-                                          error)) {
+                                          custom_elements, error)) {
                 return false;
             }
             continue;
         }
-        if (!emit_apply_list(writer, component, module.types, list, instances, error)) {
+        if (!emit_apply_list(writer, component, module.types, list, instances, custom_elements,
+                             error)) {
             return false;
         }
     }
@@ -422,7 +442,8 @@ bool emit_dynamic_sources(CppWriter& writer, const ir::Component& component,
                           const std::vector<DynamicText>& dynamic_text,
                           const std::vector<DynamicMetadata>& dynamic_metadata,
                           const std::vector<ControlledInput>& controlled_inputs,
-                          const std::vector<ComponentInstance>& instances, std::string& error) {
+                          const std::vector<ComponentInstance>& instances,
+                          std::span<const CustomElementSite> custom_elements, std::string& error) {
     for (const DynamicGroup& group : plan.groups) {
         if (group.in_template()) {
             if (!emit_item_apply_children(writer, component, module.types, plan, group, error)) {
@@ -450,7 +471,8 @@ bool emit_dynamic_sources(CppWriter& writer, const ir::Component& component,
         }
     }
     return emit_list_sources(writer, component, module, plan, adapters, dynamic_text,
-                             dynamic_metadata, controlled_inputs, instances, error);
+                             dynamic_metadata, controlled_inputs, instances, custom_elements,
+                             error);
 }
 
 bool plan_has_virtual_lists(const DynamicPlan& plan) {

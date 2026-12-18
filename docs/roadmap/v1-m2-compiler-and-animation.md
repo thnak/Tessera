@@ -263,6 +263,23 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `float` codemod hint), and the private-app measurement (the app is not in this repository;
       measured the available corpora instead).
 
+## Added 2026-12-18 (#1432 custom element runtime sites)
+
+- [x] `<CustomElement>` generated mounting for dynamic sites — [#1432](https://github.com/thnak/Tessera/issues/1432):
+      the ADR-028 runtime half is complete (slices 1-7: CPU core, scene bridge, input, semantics/test
+      hooks, offscreen rendering, registry/lowering/generated mounting). Static sites previously
+      landed; this landing adds conditional-branch and list-template sites: per-item node/prop/
+      handler-capture fields, loop item/index props and captures, lifecycle sync with conditional
+      park/unpark, keyed reorder/removal/revival parking with a parked-row teardown guard, list
+      teardown detach for non-parking/windowed/virtual/presence rows, event/input sink dispatch
+      through the live item record, and `unmount_elements` across live, exiting-presence and parked
+      elements (`emit_custom_elements_{declarations,dynamic,items}.cpp`, `emit_custom_elements.cpp`,
+      `emit_custom_elements_dispatch.cpp`, `emit_list.cpp`, `emit_virtual.cpp`, `emit_presence*.cpp`;
+      tests `codegen_custom_element_dynamic`, plus the existing static `codegen_custom_element_tsx`
+      and runtime custom element suites). Remaining: a `<CustomElement>` inside a retained inner
+      list (`#1191`) is rejected by name; inline composition and ADR-093 `native=` are explicitly
+      out of scope (`#1393`), so #1432 closes with #1393 tracked separately.
+
 ## Added 2026-12-18 (#1235 payload and effect follow-up)
 
 - [x] Inline effect bodies: cleanup and event payload expressions — [#1235](https://github.com/thnak/Tessera/issues/1235):

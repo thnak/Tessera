@@ -4,7 +4,9 @@
 // #1432). Split from emit_custom_elements_source.cpp at the 500-line hard limit.
 
 #include "emit_custom_elements.hpp"
+#include "emit_dynamic.hpp"
 #include "emit_events.hpp"
+#include "emit_virtual.hpp"
 
 #include <cstddef>
 #include <string>
@@ -164,29 +166,80 @@ std::string input_condition(std::string_view kind) {
     return "false"; // gamepad: the normalized input vocabulary has no gamepad event yet
 }
 
+std::string capture_prefix(const CustomElementSite& site, const CustomElementBinding& binding,
+                           const std::string& record) {
+    std::string prefix;
+    for (std::size_t i = 0; i < binding.captures.size(); ++i) {
+        prefix += record + "." + custom_element_capture_field(site.ordinal, binding.slot, i) + ", ";
+    }
+    return prefix;
+}
+
+const ir::RecordType* find_record_type(std::span<const ir::RecordType> records,
+                                       std::string_view name) {
+    for (const ir::RecordType& candidate : records) {
+        if (candidate.name == name) {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
 } // namespace
 
 bool emit_custom_element_custom_dispatch(CppWriter& writer, const ir::Component& component,
                                          const std::vector<CustomElementSite>& sites,
+                                         const DynamicPlan& plan,
                                          std::span<const ir::RecordType> records,
                                          std::string& error) {
     writer.open("void " + component.name +
                 "::dispatch_custom_element_event(tessera::ui::Node& node, "
                 "const tessera::element::EmittedEvent& event)");
     for (const CustomElementSite& site : sites) {
-        for (const CustomElementBinding& binding : site.custom_events) {
-            writer.open("if (" + site.node_field + " == &node && event.name == " +
-                        literal_text(ir::LiteralValue{binding.event_name}) + ")");
-            if (binding.param_type.empty()) {
-                writer.line(binding.method + "(tessera::ui::Event{});");
-            } else {
-                const ir::RecordType* record = nullptr;
-                for (const ir::RecordType& candidate : records) {
-                    if (candidate.name == binding.param_type) {
-                        record = &candidate;
-                        break;
+        if (site.custom_events.empty()) {
+            continue;
+        }
+        if (!site.in_template) {
+            for (const CustomElementBinding& binding : site.custom_events) {
+                writer.open("if (" + site.node_field + " == &node && event.name == " +
+                            literal_text(ir::LiteralValue{binding.event_name}) + ")");
+                if (binding.param_type.empty()) {
+                    writer.line(binding.method + "(" + capture_prefix(site, binding, "") +
+                                "tessera::ui::Event{});");
+                } else {
+                    const ir::RecordType* record = find_record_type(records, binding.param_type);
+                    if (record == nullptr) {
+                        return fail(error, "custom-element event payload record `" +
+                                               binding.param_type +
+                                               "` is missing from the module type table");
                     }
+                    if (!emit_event_record(writer, *record, error)) {
+                        return false;
+                    }
+                    writer.line(binding.method + "(" + capture_prefix(site, binding, "") +
+                                "tessera_event);");
                 }
+                writer.line("return;");
+                writer.close("");
+            }
+            continue;
+        }
+        const ListTemplate* list = plan.list(site.template_ordinal);
+        if (list == nullptr) {
+            return fail(error,
+                        "custom-element site `" + site.element_id + "` has no list template");
+        }
+        const std::string table = item_table_prefix(*list) + "_items_";
+        writer.open("for (auto& tessera_item : " + table + ")");
+        writer.open("if (tessera_item." + site.node_field + " == &node)");
+        for (const CustomElementBinding& binding : site.custom_events) {
+            writer.open("if (event.name == " + literal_text(ir::LiteralValue{binding.event_name}) +
+                        ")");
+            if (binding.param_type.empty()) {
+                writer.line(binding.method + "(" + capture_prefix(site, binding, "tessera_item") +
+                            "tessera::ui::Event{});");
+            } else {
+                const ir::RecordType* record = find_record_type(records, binding.param_type);
                 if (record == nullptr) {
                     return fail(error, "custom-element event payload record `" +
                                            binding.param_type +
@@ -195,11 +248,14 @@ bool emit_custom_element_custom_dispatch(CppWriter& writer, const ir::Component&
                 if (!emit_event_record(writer, *record, error)) {
                     return false;
                 }
-                writer.line(binding.method + "(tessera_event);");
+                writer.line(binding.method + "(" + capture_prefix(site, binding, "tessera_item") +
+                            "tessera_event);");
             }
             writer.line("return;");
             writer.close("");
         }
+        writer.close("");
+        writer.close("");
     }
     writer.line("(void)node;");
     writer.line("(void)event;");
@@ -210,25 +266,55 @@ bool emit_custom_element_custom_dispatch(CppWriter& writer, const ir::Component&
 
 bool emit_custom_element_input_dispatch(CppWriter& writer, const ir::Component& component,
                                         const std::vector<CustomElementSite>& sites,
+                                        const DynamicPlan& plan,
                                         std::span<const ir::RecordType> records,
                                         std::string& error) {
     writer.open("void " + component.name +
                 "::dispatch_input_event(tessera::ui::Node& node, "
                 "const tessera::element::ElementEvent& event)");
     for (const CustomElementSite& site : sites) {
-        for (const CustomElementBinding& binding : site.input_events) {
-            writer.open("if (" + site.node_field + " == &node && (" +
-                        input_condition(binding.input_kind) + "))");
-            if (binding.param_type.empty()) {
-                writer.line(binding.method + "(tessera::ui::Event{});");
-            } else {
-                const ir::RecordType* record = nullptr;
-                for (const ir::RecordType& candidate : records) {
-                    if (candidate.name == binding.param_type) {
-                        record = &candidate;
-                        break;
+        if (site.input_events.empty()) {
+            continue;
+        }
+        if (!site.in_template) {
+            for (const CustomElementBinding& binding : site.input_events) {
+                writer.open("if (" + site.node_field + " == &node && (" +
+                            input_condition(binding.input_kind) + "))");
+                if (binding.param_type.empty()) {
+                    writer.line(binding.method + "(" + capture_prefix(site, binding, "") +
+                                "tessera::ui::Event{});");
+                } else {
+                    const ir::RecordType* record = find_record_type(records, binding.param_type);
+                    if (record == nullptr) {
+                        return fail(error, "generic-input payload record `" + binding.param_type +
+                                               "` is missing from the module type table");
                     }
+                    if (!emit_input_record(writer, *record, error)) {
+                        return false;
+                    }
+                    writer.line(binding.method + "(" + capture_prefix(site, binding, "") +
+                                "tessera_input);");
                 }
+                writer.line("return;");
+                writer.close("");
+            }
+            continue;
+        }
+        const ListTemplate* list = plan.list(site.template_ordinal);
+        if (list == nullptr) {
+            return fail(error,
+                        "custom-element site `" + site.element_id + "` has no list template");
+        }
+        const std::string table = item_table_prefix(*list) + "_items_";
+        writer.open("for (auto& tessera_item : " + table + ")");
+        writer.open("if (tessera_item." + site.node_field + " == &node)");
+        for (const CustomElementBinding& binding : site.input_events) {
+            writer.open("if (" + input_condition(binding.input_kind) + ")");
+            if (binding.param_type.empty()) {
+                writer.line(binding.method + "(" + capture_prefix(site, binding, "tessera_item") +
+                            "tessera::ui::Event{});");
+            } else {
+                const ir::RecordType* record = find_record_type(records, binding.param_type);
                 if (record == nullptr) {
                     return fail(error, "generic-input payload record `" + binding.param_type +
                                            "` is missing from the module type table");
@@ -236,11 +322,14 @@ bool emit_custom_element_input_dispatch(CppWriter& writer, const ir::Component& 
                 if (!emit_input_record(writer, *record, error)) {
                     return false;
                 }
-                writer.line(binding.method + "(tessera_input);");
+                writer.line(binding.method + "(" + capture_prefix(site, binding, "tessera_item") +
+                            "tessera_input);");
             }
             writer.line("return;");
             writer.close("");
         }
+        writer.close("");
+        writer.close("");
     }
     writer.line("(void)node;");
     writer.line("(void)event;");

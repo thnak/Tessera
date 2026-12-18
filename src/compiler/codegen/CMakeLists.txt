@@ -36,7 +36,10 @@ add_library(tessera_codegen STATIC
     src/emit_event_payloads.cpp
     # Issue #1432: generated `<CustomElement>` mounting, prop bags, event/input sink dispatch.
     src/emit_custom_elements.cpp
+    src/emit_custom_elements_declarations.cpp
+    src/emit_custom_elements_dynamic.cpp
     src/emit_custom_elements_helpers.cpp
+    src/emit_custom_elements_items.cpp
     src/emit_custom_elements_source.cpp
     src/emit_custom_elements_dispatch.cpp
     src/emit_event_adapters.cpp
@@ -1414,6 +1417,33 @@ if (TESSERA_BUILD_TESTS)
                     LIBS tessera_element_scene tessera_element tessera_scene
                     INCLUDES ${_tessera_custom_element_tsx_dir}
                              ${_tessera_codegen_base_dev_dir}/custom_element_tsx
+                    FEATURES cxx_std_23)
+                # Issue #1432: dynamic CustomElement sites (conditional branch + keyed list) end to
+                # end: mount/update/park/unpark/revive/unmount through the generated base.
+                add_executable(codegen_custom_element_dynamic_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_element_dynamic_emit.cpp)
+                target_link_libraries(codegen_custom_element_dynamic_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_custom_element_dynamic_dir
+                    ${CMAKE_CURRENT_BINARY_DIR}/codegen_custom_element_dynamic)
+                add_custom_command(
+                    OUTPUT ${_tessera_custom_element_dynamic_dir}/DynamicPage.g.hpp
+                           ${_tessera_custom_element_dynamic_dir}/demo_types.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory
+                            ${_tessera_custom_element_dynamic_dir}
+                    COMMAND codegen_custom_element_dynamic_emit
+                            ${_tessera_custom_element_dynamic_dir}
+                    DEPENDS codegen_custom_element_dynamic_emit
+                    VERBATIM)
+                tessera_add_test_executable(codegen_custom_element_dynamic_runtime_tests
+                    TEST codegen_custom_element_dynamic
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_element_dynamic_runtime_tests.cpp
+                            ${_tessera_custom_element_dynamic_dir}/DynamicPage.g.hpp
+                            ${_tessera_custom_element_dynamic_dir}/demo_types.hpp
+                    LIBS tessera_element_scene tessera_element tessera_scene
+                    INCLUDES ${_tessera_custom_element_dynamic_dir}
+                             ${_tessera_codegen_base_dev_dir}/custom_element_dynamic
                     FEATURES cxx_std_23)
 
                 # Issue #1432 slice 6: the generated compile-time registry (`elements.g.cpp`)

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "codegen_internal.hpp"
+#include "emit_custom_elements.hpp"
 #include "emit_dirty.hpp"
 
 #include <cstddef>
@@ -299,7 +300,8 @@ struct DynamicPlan {
 struct EventAdapter;
 void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
                                const std::vector<ComponentInstance>& instances,
-                               const std::vector<EventAdapter>* adapters = nullptr);
+                               const std::vector<EventAdapter>* adapters = nullptr,
+                               std::span<const CustomElementSite> custom_elements = {});
 void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan);
 void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan);
 
@@ -332,7 +334,9 @@ struct EventAdapter;
                                    std::span<const ir::RecordType> records, const DynamicPlan& plan,
                                    const ListTemplate& list,
                                    const std::vector<ComponentInstance>& instances,
-                                   const std::vector<EventAdapter>& adapters, std::string& error);
+                                   const std::vector<EventAdapter>& adapters,
+                                   std::span<const CustomElementSite> custom_elements,
+                                   std::string& error);
 
 // The loop locals of one list template for emitted C++ statements (the item range-for variable and
 // the generated index), shared by the item builder and the content pass.
@@ -345,6 +349,7 @@ struct EventAdapter;
                                      const std::vector<DynamicMetadata>& dynamic_metadata,
                                      const std::vector<ControlledInput>& controlled_inputs,
                                      const std::vector<ComponentInstance>& instances,
+                                     std::span<const CustomElementSite> custom_elements,
                                      std::string& error);
 
 // Emits build_item_<n>(), apply_item_<n>(), apply_list_<n>() and apply_children_<p>() for the plan.
@@ -355,6 +360,7 @@ struct EventAdapter;
                                         const std::vector<DynamicMetadata>& dynamic_metadata,
                                         const std::vector<ControlledInput>& controlled_inputs,
                                         const std::vector<ComponentInstance>& instances,
+                                        std::span<const CustomElementSite> custom_elements,
                                         std::string& error);
 
 // Calls `method` on every live per-item component instance of the plan (for example `mount`,
@@ -407,10 +413,11 @@ void emit_parked_id_used(CppWriter& writer, const ListTemplate& list);
 // not park).
 void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
                              const std::vector<ComponentInstance>& instances,
-                             const std::string& at_base);
+                             const std::string& at_base, bool has_custom_elements = false);
 
 // Emits the loop that parks every item record a reconcile dropped (after emit_item_teardown).
-void emit_item_park(CppWriter& writer, const ListTemplate& list);
+void emit_item_park(CppWriter& writer, const ListTemplate& list,
+                    std::span<const CustomElementSite> custom_elements = {});
 
 // ADR-139: true when the component has an `<AnimatePresence>`-controlled dynamic child or list.
 [[nodiscard]] bool plan_has_presence(const DynamicPlan& plan);
@@ -422,6 +429,7 @@ void emit_item_park(CppWriter& writer, const ListTemplate& list);
 [[nodiscard]] bool emit_presence_sources(CppWriter& writer, const ir::Component& component,
                                          const DynamicPlan& plan,
                                          const std::vector<ComponentInstance>& instances,
+                                         std::span<const CustomElementSite> custom_elements,
                                          std::string& error);
 
 // True when the plan holds a VirtualList/VirtualGrid collection: the component then gets a

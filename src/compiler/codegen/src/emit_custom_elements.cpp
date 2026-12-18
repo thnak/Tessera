@@ -6,7 +6,9 @@
 
 #include "custom_element_scope.hpp"
 #include "emit_custom_elements.hpp"
+#include "emit_dynamic.hpp"
 #include "emit_events.hpp"
+#include "emit_handler_captures.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -137,9 +139,13 @@ std::string prop_type_for(const CustomElementSchema* schema, const ir::Expr& exp
 }
 
 // Resolves one `handler::`/`bind::` event target to its generated member name and payload record.
+// A handler inside a list template that reads the loop names resolves its leading capture
+// parameters against that template (issue #1196); the item record stores their current values.
 bool resolve_target(const ir::Component& component, const std::vector<const ir::Binding*>& bindings,
+                    const ListTemplate* template_list, std::span<const ir::RecordType> records,
                     std::string_view jsx_name, std::string_view target, std::string& method,
-                    std::vector<ir::Param>& params, std::string& error) {
+                    std::vector<ir::Param>& params, std::vector<HandlerCapture>& captures,
+                    std::string& error) {
     if (target.rfind("handler::", 0) == 0) {
         const ir::Handler* handler = find_handler(component, target);
         if (handler == nullptr) {
@@ -147,9 +153,14 @@ bool resolve_target(const ir::Component& component, const std::vector<const ir::
                                    std::string(target) + "`");
         }
         if (!handler->captures.empty()) {
-            return fail(error, "event `" + std::string(jsx_name) +
-                                   "` handler reads loop names, "
-                                   "but a custom element is not inside a loop template");
+            if (template_list == nullptr) {
+                return fail(error, "event `" + std::string(jsx_name) +
+                                       "` handler reads loop names, "
+                                       "but a custom element is not inside a loop template");
+            }
+            if (!resolve_handler_captures(*handler, *template_list, captures, error, records)) {
+                return false;
+            }
         }
         method = method_name(handler->id);
         params = handler->params;
@@ -218,12 +229,15 @@ bool collect_props(const ir::Node& node, const ir::Component& component,
 }
 
 bool collect_site(const ir::Node& node, unsigned ordinal, const ir::Component& component,
-                  const ir::IrModule& module, const std::vector<const ir::Binding*>& bindings,
-                  CustomElementSite& site, std::string& error) {
+                  const ir::IrModule& module, const ListTemplate* template_list,
+                  const std::vector<const ir::Binding*>& bindings, CustomElementSite& site,
+                  std::string& error) {
     site.ordinal = ordinal;
     site.element_id = node.element;
     site.node_field = "element_node_" + std::to_string(ordinal) + "_";
+    site.props_field = "element_props_" + std::to_string(ordinal) + "_";
     collect_props(node, component, site.props);
+    unsigned next_slot = 0;
     for (const auto& [jsx_name, target] : node.events) {
         if (jsx_name == "onSizeChange") {
             continue; // a layout observation, wired through the ordinary event-adapter path
@@ -231,7 +245,8 @@ bool collect_site(const ir::Node& node, unsigned ordinal, const ir::Component& c
         CustomElementBinding binding;
         binding.jsx_name = jsx_name;
         std::vector<ir::Param> params;
-        if (!resolve_target(component, bindings, jsx_name, target, binding.method, params, error)) {
+        if (!resolve_target(component, bindings, template_list, module.types, jsx_name, target,
+                            binding.method, params, binding.captures, error)) {
             return false;
         }
         // A manifest event may legally be named `pointer` (attribute `onPointer`); when the
@@ -263,6 +278,7 @@ bool collect_site(const ir::Node& node, unsigned ordinal, const ir::Component& c
                 }
                 binding.param_type = params.front().type;
             }
+            binding.slot = next_slot++;
             site.input_events.push_back(std::move(binding));
             continue;
         }
@@ -275,42 +291,115 @@ bool collect_site(const ir::Node& node, unsigned ordinal, const ir::Component& c
         if (!error.empty()) {
             return false;
         }
+        binding.slot = next_slot++;
         site.custom_events.push_back(std::move(binding));
     }
     return true;
 }
 
+const ListTemplate* enclosing_list(const DynamicPlan& plan, unsigned ordinal) {
+    const ListTemplate* best = nullptr;
+    for (const ListTemplate& list : plan.lists) {
+        if (ordinal >= list.ordinal && ordinal < list.subtree_end &&
+            (best == nullptr ||
+             list.subtree_end - list.ordinal < best->subtree_end - best->ordinal)) {
+            best = &list;
+        }
+    }
+    return best;
+}
+
+bool retained_inner_list(const DynamicPlan& plan, const ListTemplate& list) {
+    for (const ListTemplate& outer : plan.lists) {
+        if (std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+            outer.slot_lists.end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The template ordinal whose item group owns this conditional branch ordinal (0: component level).
+unsigned branch_owner_template(const DynamicPlan& plan, unsigned branch_ordinal) {
+    for (const DynamicGroup& group : plan.groups) {
+        for (const DynamicChild& child : group.children) {
+            if (child.kind == DynamicChildKind::Conditional && child.ordinal == branch_ordinal) {
+                return group.template_ordinal;
+            }
+        }
+    }
+    return 0;
+}
+
 bool walk_sites(const ir::Node& node, const ir::Component& component, const ir::IrModule& module,
-                const std::vector<const ir::Binding*>& bindings, bool dynamic_context,
-                bool in_template, unsigned& ordinal, std::vector<CustomElementSite>& sites,
-                std::string& error) {
+                const DynamicPlan& plan, const std::vector<const ir::Binding*>& bindings,
+                std::vector<unsigned>& branches, unsigned& ordinal,
+                std::vector<CustomElementSite>& sites, std::string& error) {
     ++ordinal;
     const unsigned here = ordinal;
-    const bool dynamic = dynamic_context || node.condition != nullptr || node.loop.has_value();
+    const bool pushed = node.condition != nullptr;
+    if (pushed) {
+        branches.push_back(here);
+    }
     if (node.kind == ir::NodeKind::CustomElement) {
-        if (dynamic || in_template) {
-            return fail(error, "a `<CustomElement>` inside a conditional or list template is not "
-                               "supported by generated mounting yet; keep it in the static tree");
+        const ListTemplate* list = enclosing_list(plan, here);
+        if (list != nullptr && retained_inner_list(plan, *list)) {
+            if (pushed) {
+                branches.pop_back();
+            }
+            return fail(error, "a `<CustomElement>` inside a retained inner list (`" +
+                                   list->node->id +
+                                   "`) is not supported by generated mounting; move it out of "
+                                   "the nested list");
         }
         CustomElementSite site;
-        if (!collect_site(node, here, component, module, bindings, site, error)) {
+        if (!collect_site(node, here, component, module, list, bindings, site, error)) {
+            if (pushed) {
+                branches.pop_back();
+            }
             return false;
+        }
+        if (list != nullptr) {
+            site.in_template = true;
+            site.template_ordinal = list->ordinal;
+        }
+        for (const unsigned branch_ordinal : branches) {
+            const unsigned owner = branch_owner_template(plan, branch_ordinal);
+            if (owner == 0) {
+                site.outer_branches.push_back(branch_ordinal);
+            } else if (list != nullptr && owner == list->ordinal) {
+                site.item_branches.push_back(branch_ordinal);
+            } else {
+                site.outer_branches.push_back(branch_ordinal);
+            }
         }
         sites.push_back(std::move(site));
     }
     for (const ir::Node& child : node.children) {
-        if (!walk_sites(child, component, module, bindings, dynamic, in_template, ordinal, sites,
+        if (!walk_sites(child, component, module, plan, bindings, branches, ordinal, sites,
                         error)) {
+            if (pushed) {
+                branches.pop_back();
+            }
             return false;
         }
     }
-    if (node.item_template && !walk_sites(*node.item_template, component, module, bindings, true,
-                                          true, ordinal, sites, error)) {
+    if (node.item_template && !walk_sites(*node.item_template, component, module, plan, bindings,
+                                          branches, ordinal, sites, error)) {
+        if (pushed) {
+            branches.pop_back();
+        }
         return false;
     }
-    if (node.fallback && !walk_sites(*node.fallback, component, module, bindings, true, in_template,
+    if (node.fallback && !walk_sites(*node.fallback, component, module, plan, bindings, branches,
                                      ordinal, sites, error)) {
+        if (pushed) {
+            branches.pop_back();
+        }
         return false;
+    }
+    if (pushed) {
+        branches.pop_back();
     }
     return true;
 }
@@ -333,69 +422,29 @@ bool tree_has_custom_element(const ir::Node& node) {
 }
 
 bool collect_custom_elements(const ir::Component& component, const ir::IrModule& module,
+                             const DynamicPlan& plan,
                              const std::vector<const ir::Binding*>& bindings,
                              std::vector<CustomElementSite>& sites, std::string& error) {
     unsigned ordinal = 0;
-    return walk_sites(component.root, component, module, bindings, false, false, ordinal, sites,
+    std::vector<unsigned> branches;
+    return walk_sites(component.root, component, module, plan, bindings, branches, ordinal, sites,
                       error);
 }
 
-void emit_custom_element_declarations(CppWriter& writer,
-                                      const std::vector<CustomElementSite>& sites) {
-    if (sites.empty()) {
-        return;
-    }
-    writer.line(
-        "// Custom native elements (docs/specs/custom-elements-v1.md): mounted through the");
-    writer.line("// app's ElementSceneHost; the node pointers are captured in build(), the sinks");
-    writer.line("// dispatch manifest events and generic input to the generated handlers.");
-    writer.line("tessera::element::ElementSceneHost* element_host_ = nullptr;");
-    writer.line("tessera::element::FrameInfo element_frame_ = {};");
-    for (const CustomElementSite& site : sites) {
-        writer.line("tessera::ui::Node* " + site.node_field + " = nullptr;");
-    }
-    writer.line(
-        "// Mount every CustomElement node of the static tree into `host` (manifest ids are");
-    writer.line(
-        "// resolved in `manifests`), install the custom-event and input sinks, and send the");
-    writer.line("// initial props, frame facts and resize. Returns false when any site failed.");
-    writer.line("[[nodiscard]] bool mount_elements("
-                "tessera::element::ElementSceneHost& host,");
-    writer.line("    const tessera::element::ElementRegistry& registry,");
-    writer.line("    std::span<const tessera::element::ElementManifest> manifests,");
-    writer.line("    const tessera::element::FrameInfo& frame = {});");
-    writer.line(
-        "// Refresh the mount frame facts, forward the current props and pixel scale to every");
-    writer.line("// hosted element, and return false never: element failures stay on the host.");
-    writer.line("void update_elements(const tessera::element::FrameInfo& frame = {});");
-    writer.line(
-        "// Detach every hosted element before its node is destroyed, clear the sinks and forget");
-    writer.line("// the host. Idempotent; safe when mount_elements never ran.");
-    writer.line("void unmount_elements();");
-    writer.line("[[nodiscard]] tessera::element::ElementSceneHost* elements_host() noexcept {");
-    ++writer.indent;
-    writer.line("return element_host_;");
-    --writer.indent;
-    writer.line("}");
-    writer.line("[[nodiscard]] const tessera::element::ElementSceneHost* elements_host() const "
-                "noexcept {");
-    ++writer.indent;
-    writer.line("return element_host_;");
-    --writer.indent;
-    writer.line("}");
-    writer.line(
-        "// Re-send every site's prop bag after apply_state(); no-op before mount_elements.");
-    writer.line("void sync_elements();");
-    writer.line("// The two ElementSceneHost sink dispatch methods (generated per node/site).");
-    writer.line("void dispatch_custom_element_event("
-                "tessera::ui::Node& node, const tessera::element::EmittedEvent& event);");
-    writer.line("void dispatch_input_event(tessera::ui::Node& node, "
-                "const tessera::element::ElementEvent& event);");
-    for (const CustomElementSite& site : sites) {
-        writer.line("[[nodiscard]] tessera::element::PropertyBag element_props_" +
-                    std::to_string(site.ordinal) + "_();");
-    }
-    writer.line("");
+bool custom_elements_have_dynamic(const std::vector<CustomElementSite>& sites) {
+    return std::any_of(sites.begin(), sites.end(),
+                       [](const CustomElementSite& site) { return site.dynamic(); });
+}
+
+bool list_has_custom_elements(std::span<const CustomElementSite> sites, const ListTemplate& list) {
+    return std::any_of(sites.begin(), sites.end(), [&](const CustomElementSite& site) {
+        return site.in_template && site.template_ordinal == list.ordinal;
+    });
+}
+
+std::string custom_element_capture_field(unsigned ordinal, unsigned slot, std::size_t index) {
+    return "element_capture_" + std::to_string(ordinal) + "_" + std::to_string(slot) + "_" +
+           std::to_string(index) + "_";
 }
 
 } // namespace tessera::compiler::codegen::internal

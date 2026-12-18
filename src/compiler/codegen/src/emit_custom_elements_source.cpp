@@ -35,8 +35,9 @@ std::string float_text(float value) {
 }
 
 std::string emit_expr_text(const ir::Expr& expr, const ir::Component& component,
-                           std::span<const ir::RecordType> records, std::string& error) {
-    const ExprEmission emitted = emit_expr(expr, component, {}, records);
+                           const LocalBindings& locals, std::span<const ir::RecordType> records,
+                           std::string& error) {
+    const ExprEmission emitted = emit_expr(expr, component, locals, records);
     if (!emitted.error.empty()) {
         if (error.empty()) {
             error = emitted.error;
@@ -46,9 +47,11 @@ std::string emit_expr_text(const ir::Expr& expr, const ir::Component& component,
     return emitted.text;
 }
 
-bool emit_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
-                      const ir::Component& component, std::span<const ir::RecordType> records,
-                      std::string& error) {
+} // namespace
+
+bool emit_custom_element_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
+                                     const ir::Component& component, const LocalBindings& locals,
+                                     std::span<const ir::RecordType> records, std::string& error) {
     if (prop.value == nullptr) {
         return true;
     }
@@ -56,7 +59,7 @@ bool emit_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
     const std::string name = literal_text(ir::LiteralValue{prop.name});
     if (prop.type == "bool" || prop.type == "int" || prop.type == "float" ||
         prop.type == "string") {
-        const std::string value = emit_expr_text(expr, component, records, error);
+        const std::string value = emit_expr_text(expr, component, locals, records, error);
         if (!error.empty()) {
             return false;
         }
@@ -82,7 +85,7 @@ bool emit_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
             writer.line("bag.set_color(" + name + ", " + text + ");");
             return true;
         }
-        const std::string value = emit_expr_text(expr, component, records, error);
+        const std::string value = emit_expr_text(expr, component, locals, records, error);
         if (!error.empty()) {
             return false;
         }
@@ -99,7 +102,7 @@ bool emit_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
             "tessera::element::Vec" + std::to_string(count == 16 ? 4 : count) + "Value";
         const std::string value = [&]() -> std::string {
             if (expr.kind != ir::ExprKind::Array) {
-                return emit_expr_text(expr, component, records, error);
+                return emit_expr_text(expr, component, locals, records, error);
             }
             if (expr.operands.size() != count) {
                 fail(error, "prop `" + prop.name + "` is a " + prop.type +
@@ -114,7 +117,7 @@ bool emit_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
                     return {};
                 }
                 const std::string element =
-                    emit_expr_text(*expr.operands[i], component, records, error);
+                    emit_expr_text(*expr.operands[i], component, locals, records, error);
                 if (!error.empty()) {
                     return {};
                 }
@@ -140,7 +143,7 @@ bool emit_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
         return true;
     }
     if (prop.type == "texture" || prop.type == "buffer" || prop.type == "node") {
-        const std::string value = emit_expr_text(expr, component, records, error);
+        const std::string value = emit_expr_text(expr, component, locals, records, error);
         if (!error.empty()) {
             return false;
         }
@@ -151,27 +154,40 @@ bool emit_prop_setter(CppWriter& writer, const CustomElementPropValue& prop,
                 "prop `" + prop.name + "` has unsupported manifest type `" + prop.type + "`");
 }
 
-} // namespace
-
 bool emit_custom_element_methods(CppWriter& writer, const ir::Component& component,
                                  const std::vector<CustomElementSite>& sites,
-                                 const ir::IrModule& module, std::string& error) {
+                                 const DynamicPlan& plan, const ir::IrModule& module,
+                                 std::string& error) {
     if (sites.empty()) {
         return true;
     }
-    // Prop bags: one builder per static site.
+    const bool dynamic = custom_elements_have_dynamic(sites);
+    // Prop bags: one builder per component-level site; list sites build theirs per item.
     for (const CustomElementSite& site : sites) {
+        if (site.in_template) {
+            continue;
+        }
         writer.open("tessera::element::PropertyBag " + component.name + "::element_props_" +
                     std::to_string(site.ordinal) + "_()");
         writer.line("tessera::element::PropertyBag bag;");
         for (const CustomElementPropValue& prop : site.props) {
-            if (!emit_prop_setter(writer, prop, component, module.types, error)) {
+            if (!emit_custom_element_prop_setter(writer, prop, component, {}, module.types,
+                                                 error)) {
                 return false;
             }
         }
         writer.line("return bag;");
         writer.close("");
         writer.line("");
+    }
+    if (dynamic) {
+        if (!emit_custom_element_dynamic_lifecycle(writer, component, sites, plan, module, error)) {
+            return false;
+        }
+        return emit_custom_element_custom_dispatch(writer, component, sites, plan, module.types,
+                                                   error) &&
+               emit_custom_element_input_dispatch(writer, component, sites, plan, module.types,
+                                                  error);
     }
     // Mounting: resolve each manifest id, register the node with its prop bag, install sinks first.
     writer.open("bool " + component.name +
@@ -299,8 +315,9 @@ bool emit_custom_element_methods(CppWriter& writer, const ir::Component& compone
     }
     writer.close("");
     writer.line("");
-    return emit_custom_element_custom_dispatch(writer, component, sites, module.types, error) &&
-           emit_custom_element_input_dispatch(writer, component, sites, module.types, error);
+    return emit_custom_element_custom_dispatch(writer, component, sites, plan, module.types,
+                                               error) &&
+           emit_custom_element_input_dispatch(writer, component, sites, plan, module.types, error);
 }
 
 } // namespace tessera::compiler::codegen::internal

@@ -1,7 +1,7 @@
 # Custom native elements v1
 
 Status: proposed (Big Steps B2, C, and D, defined in [`AGENTS.md`](../../AGENTS.md#big-steps-group-work-dont-micro-step): runtime slice, compiler vertical slice, design-time preview). Slices 1-5 of issue #1432 are built: CPU core (`tessera_element`), scene bridge (`tessera_element_scene`) with offscreen RHI rendering, input routing, semantics and test-command queries (sections 3, 5, 7.1, 8, 9, 10, 11.1, 12).
-Slice 6 reads the manifest, emits `elements.g.hpp`/`.g.cpp` and `elements.d.ts`, lowers `<CustomElement>`, and generates mounting, prop bags, custom-event/input sinks and the `ElementEvent` record (section 4 below); the appfw `custom`/`assertCustom` protocol and release gating are built too (section 11.5).
+Slice 6 reads the manifest, emits `elements.g.hpp`/`.g.cpp` and `elements.d.ts`, lowers `<CustomElement>`, and generates mounting, prop bags, custom-event/input sinks and the `ElementEvent` record for static, conditional-branch and list-template sites (section 4 below); the appfw `custom`/`assertCustom` protocol and release gating are built too (section 11.5).
 Slice 7's null-RHI structural and lavapipe golden tests pass. Still open: inline composition and ADR-093 `native=` (#1393).
 Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
@@ -188,13 +188,14 @@ Slice 6 as built: the driver reads the manifest schema, emits `elements.g.hpp`/`
 `CustomElement_<id>_<event>` payload records (`vec2/3/4` as `std::array<float, N>`) and the shared
 `ElementEvent` generic-input record (`kind`, `x`, `y`, `dx`, `dy`, `partId`, `pointerId`, `button`,
 `key`, `text`, `repeat`, `shift`, `ctrl`, `alt`, `meta`), and emits the kind/id metadata. For a
-static site codegen adds `mount_elements(ElementSceneHost&, const ElementRegistry&,
+site codegen adds `mount_elements(ElementSceneHost&, const ElementRegistry&,
 span<const ElementManifest>, FrameInfo)`, `update_elements`, `unmount_elements` and
 `sync_elements`: typed prop bags carry manifest props only (hex color, vectors/matrices, resource
 ids), mount resolves the manifest, registers, resizes and installs both sinks, and the sinks
-convert payloads to the generated records and call the resolved handler or binding. Conditional or
-list sites are rejected by generated mounting. The new-project CMake template compiles
-`elements.g.cpp` and depends on `ui/elements.json`.
+convert payloads to the generated records and call the resolved handler or binding. Dynamic sites use the same entry points: a conditional site parks while hidden and unparks/updates when shown;
+a list-template site keeps per-item node/prop/capture fields, follows keyed reuse, parking, revival and teardown (a parked-row guard detaches before eviction),
+and dispatches its sink through the live item record. Only a retained inner-list site (`#1191`) stays a named rejection; inline composition and ADR-093 `native=` are out of scope
+(`#1393`). The new-project CMake template compiles `elements.g.cpp` and depends on `ui/elements.json`.
 
 ## 5. Native API
 
@@ -571,7 +572,7 @@ is `ElementHost::render` (slice 5); no args map, so spans carry the frame index 
 - Manifest validation: unknown id/prop/event/shader, duplicate, traversal, bad formats.
 - JSX typing/lowering: literal element, props/events, no children, no dynamic element.
 - Generation: deterministic registry/typings; compile-time factory; no dynamic loading.
-- Lifecycle: attach/update/resize/render/event/detach order; keyed reuse; no leaks.
+- Lifecycle: attach/update/resize/render/event/detach order; keyed reuse; no leaks; generated dynamic sites (`codegen_custom_element_dynamic`).
 - Input: local coords, hit parts, capture, focus, custom events, stop propagation.
 - Low-level API: no raw backend headers; pipeline/shader validation; no per-frame creation.
 - 3D: offscreen/inline constraints; depth/cull/format; resize/retire; visibility/continuous.

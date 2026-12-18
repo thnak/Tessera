@@ -15,11 +15,12 @@ namespace {
 
 void emit_destroy_exiting_row(CppWriter& writer, const ListTemplate& list,
                               const std::vector<ComponentInstance>& instances,
-                              const std::string& row) {
+                              const std::string& row,
+                              std::span<const CustomElementSite> custom_elements) {
     writer.open("if (" + row + ".item.root != nullptr)");
     writer.line("tessera::ui::Node* tessera_row_root = " + row + ".item.root;");
     writer.line("tessera::ui::presence_clear(*tessera_row_root);");
-    emit_presence_item_cleanup(writer, list, instances, row + ".item");
+    emit_presence_item_cleanup(writer, list, instances, row + ".item", custom_elements);
     writer.open("if (tessera::ui::Node* tessera_row_parent = tessera_row_root->parent())");
     writer.line("std::unique_ptr<tessera::ui::Node> tessera_row_removed = "
                 "tessera_row_parent->remove_child(*tessera_row_root);");
@@ -40,7 +41,8 @@ std::string animating_expr(const std::string& node) {
 } // namespace
 
 void emit_presence_list_tick(CppWriter& writer, const DynamicPlan& plan, const ListTemplate& list,
-                             const std::vector<ComponentInstance>& instances) {
+                             const std::vector<ComponentInstance>& instances,
+                             std::span<const CustomElementSite> custom_elements) {
     const std::string ordinal = std::to_string(list.ordinal);
     const std::string items = "list_" + ordinal + "_items_";
     const std::string exiting = "list_" + ordinal + "_exiting_";
@@ -96,7 +98,7 @@ void emit_presence_list_tick(CppWriter& writer, const DynamicPlan& plan, const L
     writer.close("");
     writer.close("");
     writer.line("auto& tessera_row = " + exiting + "[tessera_oldest];");
-    emit_destroy_exiting_row(writer, list, instances, "tessera_row");
+    emit_destroy_exiting_row(writer, list, instances, "tessera_row", custom_elements);
     writer.line(exiting + ".erase(" + exiting +
                 ".begin() + "
                 "static_cast<std::ptrdiff_t>(tessera_oldest));");
@@ -119,7 +121,7 @@ void emit_presence_list_tick(CppWriter& writer, const DynamicPlan& plan, const L
     writer.line("const bool tessera_animating = !(" + skip + ") && " +
                 animating_expr("tessera_row.item.root") + ";");
     writer.open("if (!tessera_animating)");
-    emit_destroy_exiting_row(writer, list, instances, "tessera_row");
+    emit_destroy_exiting_row(writer, list, instances, "tessera_row", custom_elements);
     writer.line(exiting + ".erase(" + exiting +
                 ".begin() + "
                 "static_cast<std::ptrdiff_t>(tessera_exiting_i));");
@@ -131,7 +133,7 @@ void emit_presence_list_tick(CppWriter& writer, const DynamicPlan& plan, const L
     writer.open("if (tessera_timeout != 0u && this->scheduler_ != nullptr)");
     writer.line("this->scheduler_->report_diagnostic(\"TESSERA_PRESENCE_TIMEOUT\");");
     writer.close("");
-    emit_destroy_exiting_row(writer, list, instances, "tessera_row");
+    emit_destroy_exiting_row(writer, list, instances, "tessera_row", custom_elements);
     writer.line(exiting + ".erase(" + exiting +
                 ".begin() + "
                 "static_cast<std::ptrdiff_t>(tessera_exiting_i));");

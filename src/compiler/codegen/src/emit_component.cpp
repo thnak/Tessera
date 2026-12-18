@@ -323,10 +323,11 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.line("");
     }
     if (!emit_dynamic_sources(writer, component, module, plan, adapters, dynamic_text,
-                              dynamic_metadata, controlled_inputs, instances, error)) {
+                              dynamic_metadata, controlled_inputs, instances, custom_elements,
+                              error)) {
         return false;
     }
-    if (!emit_presence_sources(writer, component, plan, instances, error)) {
+    if (!emit_presence_sources(writer, component, plan, instances, custom_elements, error)) {
         return false;
     }
     if (!emit_stage_sources(writer, component, module, plan, error)) {
@@ -346,7 +347,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                         component_has_image_loads(adapters), writer, error)) {
         return false;
     }
-    if (!emit_custom_element_methods(writer, component, custom_elements, module, error)) {
+    if (!emit_custom_element_methods(writer, component, custom_elements, plan, module, error)) {
         return false;
     }
     emit_dirty_definitions(writer, component);
@@ -446,7 +447,7 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
     }
     // Issue #1432: the static CustomElement sites and their resolved event/input bindings.
     std::vector<CustomElementSite> custom_elements;
-    if (!collect_custom_elements(component, module, owned, custom_elements, error)) {
+    if (!collect_custom_elements(component, module, plan, owned, custom_elements, error)) {
         return false;
     }
     GeneratedFile header;

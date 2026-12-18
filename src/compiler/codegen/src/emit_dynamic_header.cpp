@@ -39,7 +39,8 @@ std::string derived_source_set_member(unsigned ordinal) {
 
 void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
                                const std::vector<ComponentInstance>& instances,
-                               const std::vector<EventAdapter>* adapters) {
+                               const std::vector<EventAdapter>* adapters,
+                               std::span<const CustomElementSite> custom_elements) {
     if (plan.lists.empty()) {
         return;
     }
@@ -89,6 +90,7 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
             writer.line("std::array<tessera::ui::Node*, " + count + "> meta_nodes{};");
             writer.line("std::array<std::string, " + count + "> meta_values{};");
         }
+        emit_custom_element_item_members(writer, custom_elements, list);
         // Issue #1199: the item-scoped scene-event adapters this item's nodes bind. A
         // `unique_ptr` keeps the adapter's address stable across a keyed reconcile's `move` of the
         // record, so the node's installed context never goes stale.
@@ -182,20 +184,7 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
             --writer.indent;
             writer.line("};");
         }
-        if (list_parks_rows(list)) {
-            const std::string item = "Item_" + ordinal_text(list.ordinal);
-            writer.line(
-                "// A row the list removed, kept for its key's return (issue #1450). The node is "
-                "declared first so the item (and its instance) is destroyed before it.");
-            writer.line("struct Parked_" + ordinal_text(list.ordinal) + " {");
-            ++writer.indent;
-            writer.line("std::unique_ptr<tessera::ui::Node> node;");
-            writer.line(item + " item{};");
-            writer.line("std::uint64_t hash = 0;");
-            writer.line("bool set = false;");
-            --writer.indent;
-            writer.line("};");
-        }
+        emit_custom_element_parked_struct(writer, list, custom_elements);
         writer.line("");
     }
 }

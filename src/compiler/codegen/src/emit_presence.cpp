@@ -210,7 +210,7 @@ void emit_presence_header_include(CppWriter& writer, const DynamicPlan& plan) {
 
 bool emit_presence_sources(CppWriter& writer, const ir::Component& component,
                            const DynamicPlan& plan, const std::vector<ComponentInstance>& instances,
-                           std::string& error) {
+                           std::span<const CustomElementSite> custom_elements, std::string& error) {
     (void)error;
     if (!plan_has_presence(plan)) {
         return true;
@@ -225,7 +225,7 @@ bool emit_presence_sources(CppWriter& writer, const ir::Component& component,
     }
     for (const ListTemplate& list : plan.lists) {
         if (list.presence) {
-            emit_presence_list_tick(writer, plan, list, instances);
+            emit_presence_list_tick(writer, plan, list, instances, custom_elements);
         }
     }
     writer.open("if (tessera_changed)");
