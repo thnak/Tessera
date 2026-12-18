@@ -210,7 +210,7 @@ bool lower_root_attributes(NodeState& state, const jsx::JsxNode& element, ir::No
         // exactly as the Stage root borrows them.
         const schema::ElementRow* view = schema::find_element("View");
         ElementInfo info{view, ir::NodeKind::FlowFigure, false, {}, {}, {}, {}, {}};
-        if (!lower_box_attribute(state, info, attribute, node, element.span)) {
+        if (!lower_box_attribute(state, info, attribute, node)) {
             return false;
         }
     }

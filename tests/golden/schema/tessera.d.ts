@@ -80,6 +80,14 @@ export interface CanvasElement {
   readonly kind: "Canvas";
 }
 
+export interface VideoElement {
+  readonly kind: "Video";
+}
+
+export interface AudioPlayerElement {
+  readonly kind: "AudioPlayer";
+}
+
 export interface PointerEvent {
   x: number;
   y: number;
@@ -638,6 +646,92 @@ export interface CanvasProps extends CommonProps {
   onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
+export interface VideoProps extends CommonProps {
+  ref?: ElementRef<VideoElement>;
+  sources?: MediaSource[];
+  src?: string;
+  playing?: boolean;
+  defaultPlaying?: boolean;
+  position?: number;
+  defaultPosition?: number;
+  volume?: number;
+  muted?: boolean;
+  loop?: boolean;
+  rate?: number;
+  preload?: "none" | "metadata" | "auto";
+  quality?: string;
+  audioTrack?: string;
+  fit?: "contain" | "cover" | "fill";
+  poster?: string;
+  controls?: boolean;
+  label?: string;
+  onReady?: (e: unknown) => void;
+  onPlayingChange?: (e: unknown) => void;
+  onTimeUpdate?: (e: unknown) => void;
+  onBuffering?: (e: unknown) => void;
+  onStalled?: (e: unknown) => void;
+  onProgress?: (e: unknown) => void;
+  onSeeking?: (e: unknown) => void;
+  onSeeked?: (e: unknown) => void;
+  onRateChange?: (e: unknown) => void;
+  onQualityChange?: (e: unknown) => void;
+  onAudioTrackChange?: (e: unknown) => void;
+  onEnded?: (e: unknown) => void;
+  onVolumeChange?: (e: unknown) => void;
+  onError?: (e: unknown) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
+}
+
+export interface AudioPlayerProps extends CommonProps {
+  ref?: ElementRef<AudioPlayerElement>;
+  sources?: MediaSource[];
+  src?: string;
+  playing?: boolean;
+  defaultPlaying?: boolean;
+  position?: number;
+  defaultPosition?: number;
+  volume?: number;
+  muted?: boolean;
+  loop?: boolean;
+  rate?: number;
+  preload?: "none" | "metadata" | "auto";
+  quality?: string;
+  audioTrack?: string;
+  fit?: "contain" | "cover" | "fill";
+  poster?: string;
+  controls?: boolean;
+  label?: string;
+  onReady?: (e: unknown) => void;
+  onPlayingChange?: (e: unknown) => void;
+  onTimeUpdate?: (e: unknown) => void;
+  onBuffering?: (e: unknown) => void;
+  onStalled?: (e: unknown) => void;
+  onProgress?: (e: unknown) => void;
+  onSeeking?: (e: unknown) => void;
+  onSeeked?: (e: unknown) => void;
+  onRateChange?: (e: unknown) => void;
+  onQualityChange?: (e: unknown) => void;
+  onAudioTrackChange?: (e: unknown) => void;
+  onEnded?: (e: unknown) => void;
+  onVolumeChange?: (e: unknown) => void;
+  onError?: (e: unknown) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
+}
+
 export interface divProps extends ViewProps {
 }
 
@@ -758,10 +852,18 @@ export interface imgProps extends ImageProps {
   height?: number | string;
 }
 
-export interface videoProps extends ImageProps {
-  poster?: string;
+export interface videoProps extends VideoProps {
   width?: number | string;
   height?: number | string;
+  defaultMuted?: boolean;
+  currentTime?: number;
+}
+
+export interface audioProps extends AudioPlayerProps {
+  width?: number | string;
+  height?: number | string;
+  defaultMuted?: boolean;
+  currentTime?: number;
 }
 
 export interface uProps extends TextProps {
@@ -1097,6 +1199,8 @@ declare global {
       Overlay: OverlayProps;
       CustomElement: CustomElementProps;
       Canvas: CanvasProps;
+      Video: VideoProps;
+      AudioPlayer: AudioPlayerProps;
       div: divProps;
       section: sectionProps;
       article: articleProps;
@@ -1131,6 +1235,7 @@ declare global {
       textarea: textareaProps;
       img: imgProps;
       video: videoProps;
+      audio: audioProps;
       u: uProps;
       s: sProps;
       small: smallProps;

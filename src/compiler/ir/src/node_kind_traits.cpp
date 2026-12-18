@@ -11,9 +11,9 @@
 namespace tessera::compiler::ir {
 namespace {
 
-// One row per kind, and `Canvas` last: the table cannot be short or long without failing
+// One row per kind, and `AudioPlayer` last: the table cannot be short or long without failing
 // here.
-static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Canvas) + 1,
+static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::AudioPlayer) + 1,
               "kNodeKindTraits needs exactly one row per NodeKind, in declaration order");
 
 // The names must match `node_kind_name`, which is what the validators print in diagnostics. A
@@ -53,7 +53,13 @@ static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::FlowFigureItem)
               "the FlowFigureItem row");
 static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Canvas)].name ==
                   std::string_view("Canvas"),
-              "the last row is Canvas");
+              "the Canvas row");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Video)].name ==
+                  std::string_view("Video"),
+              "the Video row");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::AudioPlayer)].name ==
+                  std::string_view("AudioPlayer"),
+              "the last row is AudioPlayer");
 static_assert(!node_kind_traits(NodeKind::Fragment).has_style,
               "a Fragment owns no node, so it carries no style (ADR-133)");
 

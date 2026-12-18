@@ -101,6 +101,7 @@ void NodeWalker::check_identity(const Node& node) {
 
 void NodeWalker::check_shape(const Node& node) {
     validate_image_sources(context, node);
+    validate_media_sources(context, node);
     // Every per-kind question is answered by the traits table (section 4.3), keyed by the enum, so
     // a kind added to the enum cannot leave a check behind and a missing row is a compile error.
     const NodeKindTraits& traits = node_kind_traits(node.kind);

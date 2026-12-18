@@ -735,15 +735,14 @@
     {
       "attrs": [
         {
-          "kind": "rename",
-          "name": "poster",
-          "note": "the poster image: a project-relative asset path like `Image src`",
-          "rename": "src"
+          "kind": "keep",
+          "name": "src",
+          "note": "the declared media source; shorthand for one `sources` entry (#1301)"
         },
         {
           "kind": "keep",
-          "name": "src",
-          "note": "the declared media source, kept for the future decoder; not fetched in V1"
+          "name": "poster",
+          "note": "the poster image shown before the first frame and after device loss"
         },
         {
           "kind": "toStyle",
@@ -758,40 +757,198 @@
           "rename": "height"
         },
         {
-          "kind": "dropWithPosterWarning",
-          "name": "autoplay",
-          "note": "no playback in V1: the poster paints, nothing plays"
-        },
-        {
-          "kind": "dropWithPosterWarning",
+          "kind": "keep",
           "name": "controls",
-          "note": "no playback in V1: the poster paints, nothing plays"
+          "note": "the library chrome part set; `false` for custom controls"
         },
         {
-          "kind": "dropWithPosterWarning",
+          "kind": "keep",
           "name": "loop",
-          "note": "no playback in V1: the poster paints, nothing plays"
+          "note": "restart at the start on end; `onEnded` does not fire"
         },
         {
-          "kind": "dropWithPosterWarning",
+          "kind": "keep",
           "name": "muted",
-          "note": "no playback in V1: the poster paints, nothing plays"
+          "note": "the muted prop"
         },
         {
-          "kind": "dropWithPosterWarning",
-          "name": "playsInline",
-          "note": "no playback in V1: the poster paints, nothing plays"
+          "kind": "rename",
+          "name": "defaultMuted",
+          "note": "uncontrolled `muted`; never together with `muted`",
+          "rename": "muted"
+        },
+        {
+          "kind": "rename",
+          "name": "currentTime",
+          "note": "seconds; the initial/seek position prop",
+          "rename": "position"
+        },
+        {
+          "kind": "keep",
+          "name": "preload",
+          "note": "`none`, `metadata` (default) or `auto`; a hint the governor may lower"
+        },
+        {
+          "kind": "keep",
+          "name": "autoplay",
+          "note": "`playing` only together with `muted` or `defaultMuted`; otherwise a diagnostic"
         },
         {
           "kind": "reject",
-          "name": "preload",
-          "suggestion": "no V1 meaning"
+          "name": "playsInline",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "crossorigin",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "crossOrigin",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "controlslist",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "controlsList",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "disablePictureInPicture",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "disableRemotePlayback",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
         }
       ],
-      "note": "poster-only: the poster paints as an `Image`; playback waits for the media ADR (#1158)",
+      "note": "lowers onto the `Video` media component; sources come from `src` or `<source>` children",
       "status": "mapped",
       "tag": "video",
-      "target": "Image"
+      "target": "Video"
+    },
+    {
+      "attrs": [
+        {
+          "kind": "keep",
+          "name": "src",
+          "note": "the declared media source; shorthand for one `sources` entry (#1301)"
+        },
+        {
+          "kind": "keep",
+          "name": "poster",
+          "note": "the poster image shown before the first frame and after device loss"
+        },
+        {
+          "kind": "toStyle",
+          "name": "width",
+          "note": "a number or numeric string is dp; with `style.width` it is TESSERA_JSX_PROP_CONFLICT",
+          "rename": "width"
+        },
+        {
+          "kind": "toStyle",
+          "name": "height",
+          "note": "a number or numeric string is dp; with `style.height` it is TESSERA_JSX_PROP_CONFLICT",
+          "rename": "height"
+        },
+        {
+          "kind": "keep",
+          "name": "controls",
+          "note": "the library chrome part set; `false` for custom controls"
+        },
+        {
+          "kind": "keep",
+          "name": "loop",
+          "note": "restart at the start on end; `onEnded` does not fire"
+        },
+        {
+          "kind": "keep",
+          "name": "muted",
+          "note": "the muted prop"
+        },
+        {
+          "kind": "rename",
+          "name": "defaultMuted",
+          "note": "uncontrolled `muted`; never together with `muted`",
+          "rename": "muted"
+        },
+        {
+          "kind": "rename",
+          "name": "currentTime",
+          "note": "seconds; the initial/seek position prop",
+          "rename": "position"
+        },
+        {
+          "kind": "keep",
+          "name": "preload",
+          "note": "`none`, `metadata` (default) or `auto`; a hint the governor may lower"
+        },
+        {
+          "kind": "keep",
+          "name": "autoplay",
+          "note": "`playing` only together with `muted` or `defaultMuted`; otherwise a diagnostic"
+        },
+        {
+          "kind": "reject",
+          "name": "playsInline",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "crossorigin",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "crossOrigin",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "controlslist",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "controlsList",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "disablePictureInPicture",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        },
+        {
+          "kind": "reject",
+          "name": "disableRemotePlayback",
+          "note": "no native meaning; ignored with one build-time diagnostic",
+          "suggestion": "ignored with one build-time diagnostic each"
+        }
+      ],
+      "note": "lowers onto the `AudioPlayer` media component; sources come from `src` or `<source>` children",
+      "status": "mapped",
+      "tag": "audio",
+      "target": "AudioPlayer"
     },
     {
       "note": "inline span; injects text-decoration-line: underline",
@@ -1966,12 +2123,6 @@
       "issue": 1158,
       "status": "planned",
       "tag": "canvas"
-    },
-    {
-      "alternative": "`CustomElement`",
-      "issue": 1158,
-      "status": "planned",
-      "tag": "audio"
     },
     {
       "alternative": "`CustomElement`",
@@ -4920,6 +5071,489 @@
       ],
       "refType": "Canvas",
       "tag": "Canvas"
+    },
+    {
+      "acceptsClassName": true,
+      "acceptsStyle": true,
+      "children": "none",
+      "constraints": [],
+      "events": [
+        {
+          "name": "onReady",
+          "note": "once per opened source: duration, size, live and renditions"
+        },
+        {
+          "name": "onPlayingChange",
+          "note": "playing state, including platform interruptions"
+        },
+        {
+          "name": "onTimeUpdate",
+          "note": "at most 4/s while playing: position, duration, buffered, seekable, latency"
+        },
+        {
+          "name": "onBuffering",
+          "note": "playback waits for data"
+        },
+        {
+          "name": "onStalled",
+          "note": "network made no progress past a threshold; distinct from onBuffering"
+        },
+        {
+          "name": "onProgress",
+          "note": "download progress, at most 4/s"
+        },
+        {
+          "name": "onSeeking",
+          "note": "start of one seek"
+        },
+        {
+          "name": "onSeeked",
+          "note": "end of one seek"
+        },
+        {
+          "name": "onRateChange",
+          "note": "the playback rate changed"
+        },
+        {
+          "name": "onQualityChange",
+          "note": "requested quality or ABR variant changed"
+        },
+        {
+          "name": "onAudioTrackChange",
+          "note": "the active audio rendition changed"
+        },
+        {
+          "name": "onEnded",
+          "note": "not fired when loop is true or for a live source"
+        },
+        {
+          "name": "onVolumeChange",
+          "note": "volume or mute changed"
+        },
+        {
+          "name": "onError",
+          "note": "every declared source failed"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
+        }
+      ],
+      "impliedRole": "img",
+      "irKind": "Video",
+      "note": "video surface, poster and optional chrome; sources lower to media_sources",
+      "props": [
+        {
+          "lowersTo": "props.sources",
+          "name": "sources",
+          "note": "the declared source list tried in order with fallback (#1301); `src` is shorthand for one",
+          "type": "MediaSource[]",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.src",
+          "name": "src",
+          "note": "shorthand for one media source (docs/specs/media-components-v1.md section 3)",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.playing",
+          "name": "playing",
+          "note": "controlled playing; `defaultPlaying` is the uncontrolled counterpart",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.defaultPlaying",
+          "name": "defaultPlaying",
+          "note": "uncontrolled initial playing",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.position",
+          "name": "position",
+          "note": "controlled position in seconds; setting it seeks",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.defaultPosition",
+          "name": "defaultPosition",
+          "note": "uncontrolled initial position in seconds",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.volume",
+          "name": "volume",
+          "note": "0..1",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.muted",
+          "name": "muted",
+          "note": "defaultMuted lowers onto the uncontrolled muted initial value",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.loop",
+          "name": "loop",
+          "note": "restart at the start on end; onEnded does not fire",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.rate",
+          "name": "rate",
+          "note": "0.5..2; audio pitch is kept",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "metadata",
+          "lowersTo": "props.preload",
+          "name": "preload",
+          "note": "a hint; metadata creates no decoder, auto may be lowered by the resource governor",
+          "type": "\"none\" | \"metadata\" | \"auto\"",
+          "value": "literal"
+        },
+        {
+          "default": "auto",
+          "lowersTo": "props.quality",
+          "name": "quality",
+          "note": "\"auto\" is ABR; a variant id pins ABR; ignored for progressive",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.audioTrack",
+          "name": "audioTrack",
+          "note": "audio-rendition id; empty is the manifest default",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "contain",
+          "lowersTo": "props.fit",
+          "name": "fit",
+          "note": "Video only",
+          "type": "\"contain\" | \"cover\" | \"fill\"",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.poster",
+          "name": "poster",
+          "note": "shown before the first frame and after device loss",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "true",
+          "lowersTo": "props.controls",
+          "name": "controls",
+          "note": "library chrome; false for custom controls",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.label",
+          "name": "label",
+          "note": "accessible name (an i18n key)",
+          "type": "string",
+          "value": "expr"
+        }
+      ],
+      "refType": "Video",
+      "tag": "Video"
+    },
+    {
+      "acceptsClassName": true,
+      "acceptsStyle": true,
+      "children": "none",
+      "constraints": [],
+      "events": [
+        {
+          "name": "onReady",
+          "note": "once per opened source: duration, size, live and renditions"
+        },
+        {
+          "name": "onPlayingChange",
+          "note": "playing state, including platform interruptions"
+        },
+        {
+          "name": "onTimeUpdate",
+          "note": "at most 4/s while playing: position, duration, buffered, seekable, latency"
+        },
+        {
+          "name": "onBuffering",
+          "note": "playback waits for data"
+        },
+        {
+          "name": "onStalled",
+          "note": "network made no progress past a threshold; distinct from onBuffering"
+        },
+        {
+          "name": "onProgress",
+          "note": "download progress, at most 4/s"
+        },
+        {
+          "name": "onSeeking",
+          "note": "start of one seek"
+        },
+        {
+          "name": "onSeeked",
+          "note": "end of one seek"
+        },
+        {
+          "name": "onRateChange",
+          "note": "the playback rate changed"
+        },
+        {
+          "name": "onQualityChange",
+          "note": "requested quality or ABR variant changed"
+        },
+        {
+          "name": "onAudioTrackChange",
+          "note": "the active audio rendition changed"
+        },
+        {
+          "name": "onEnded",
+          "note": "not fired when loop is true or for a live source"
+        },
+        {
+          "name": "onVolumeChange",
+          "note": "volume or mute changed"
+        },
+        {
+          "name": "onError",
+          "note": "every declared source failed"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
+        }
+      ],
+      "irKind": "AudioPlayer",
+      "note": "audio-only player with chrome; sources lower to media_sources",
+      "props": [
+        {
+          "lowersTo": "props.sources",
+          "name": "sources",
+          "note": "the declared source list tried in order with fallback (#1301); `src` is shorthand for one",
+          "type": "MediaSource[]",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.src",
+          "name": "src",
+          "note": "shorthand for one media source (docs/specs/media-components-v1.md section 3)",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.playing",
+          "name": "playing",
+          "note": "controlled playing; `defaultPlaying` is the uncontrolled counterpart",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.defaultPlaying",
+          "name": "defaultPlaying",
+          "note": "uncontrolled initial playing",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.position",
+          "name": "position",
+          "note": "controlled position in seconds; setting it seeks",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.defaultPosition",
+          "name": "defaultPosition",
+          "note": "uncontrolled initial position in seconds",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.volume",
+          "name": "volume",
+          "note": "0..1",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.muted",
+          "name": "muted",
+          "note": "defaultMuted lowers onto the uncontrolled muted initial value",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.loop",
+          "name": "loop",
+          "note": "restart at the start on end; onEnded does not fire",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.rate",
+          "name": "rate",
+          "note": "0.5..2; audio pitch is kept",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "metadata",
+          "lowersTo": "props.preload",
+          "name": "preload",
+          "note": "a hint; metadata creates no decoder, auto may be lowered by the resource governor",
+          "type": "\"none\" | \"metadata\" | \"auto\"",
+          "value": "literal"
+        },
+        {
+          "default": "auto",
+          "lowersTo": "props.quality",
+          "name": "quality",
+          "note": "\"auto\" is ABR; a variant id pins ABR; ignored for progressive",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.audioTrack",
+          "name": "audioTrack",
+          "note": "audio-rendition id; empty is the manifest default",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "contain",
+          "lowersTo": "props.fit",
+          "name": "fit",
+          "note": "Video only",
+          "type": "\"contain\" | \"cover\" | \"fill\"",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.poster",
+          "name": "poster",
+          "note": "shown before the first frame and after device loss",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "true",
+          "lowersTo": "props.controls",
+          "name": "controls",
+          "note": "library chrome; false for custom controls",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.label",
+          "name": "label",
+          "note": "accessible name (an i18n key)",
+          "type": "string",
+          "value": "expr"
+        }
+      ],
+      "refType": "AudioPlayer",
+      "tag": "AudioPlayer"
     }
   ],
   "roleTokens": [

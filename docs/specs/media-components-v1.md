@@ -1,17 +1,18 @@
 # Media components v1: Video and AudioPlayer
 
-Status: proposed (component library stage 5, [`component-library.md`](../design/component-library.md)
-section 8; planned after V1, but [ADR-138](../../decisions/ADR-138-media-engine.md), Accepted
-2026-12-15, moves these components into V1 and supersedes decision 2: HLS and DASH with ABR are in
-V1). Builds on the ownership table and `MediaService` contract of
+Status: proposed for V1 (component library stage 5, [`component-library.md`](../design/component-library.md)
+section 8; [ADR-138](../../decisions/ADR-138-media-engine.md), Accepted 2026-12-15, moves these
+components into V1 and supersedes decision 2: HLS and DASH with ABR are in V1). The component state
+machine and the HTML lowering are in-tree (`include/tessera/ui/media/`,
+`src/compiler/lowering/src/node_media.cpp`); platform providers and the streaming engine follow
+ADR-138 section 11. Builds on the ownership table and `MediaService` contract of
 [`media-and-export.md`](../design/media-and-export.md) section 6.1, on
 [`custom-elements-v1.md`](custom-elements-v1.md) (the video surface),
 [`resource-lifecycle-v1.md`](resource-lifecycle-v1.md) and
 [`accessibility-v1.md`](accessibility-v1.md). The engine design underneath this contract is
 [`../design/media-engine/`](../design/media-engine/README.md) (source selection,
 `SourceSelectionPolicy` vs `PlaybackExecutionPolicy` as independent policies, processing/ML
-via the appfw service registry, resources; until engine Phase 2 lands a `<video>` renders its
-poster only).
+via the appfw service registry, resources).
 
 Terms: **external texture** is a GPU texture whose pixels come from a platform decoder, not from
 Tessera's own draw calls. **Surface** is the element that shows the decoded frames. **Handle** is

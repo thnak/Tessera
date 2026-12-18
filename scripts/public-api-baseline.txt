@@ -5527,6 +5527,48 @@ enum include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetchStatus
 alias include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetchDone
 alias include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetcher
 
+header include/tessera/ui/media/media_fake.hpp
+class include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeMediaProvider
+struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeAbrChange
+struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeMediaCounters
+struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeSourceSpec
+
+header include/tessera/ui/media/media_governor.hpp
+class include/tessera/ui/media/media_governor.hpp tessera::ui::media::MediaResourceGovernor
+
+header include/tessera/ui/media/media_player.hpp
+class include/tessera/ui/media/media_player.hpp tessera::diagnostics::Logger
+class include/tessera/ui/media/media_player.hpp tessera::ui::media::MediaPlayer
+struct include/tessera/ui/media/media_player.hpp tessera::ui::media::MediaPlayerConfig
+
+header include/tessera/ui/media/media_provider.hpp
+class include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaProvider
+struct include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaOpenOutcome
+struct include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaSample
+alias include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaHandle
+
+header include/tessera/ui/media/media_types.hpp
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::AudioRendition
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaError
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaEvent
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaInfo
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaMenuItem
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaPlayerState
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaPreloadState
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaSource
+struct include/tessera/ui/media/media_types.hpp tessera::ui::media::QualityVariant
+enum include/tessera/ui/media/media_types.hpp tessera::ui::media::DecodeSupport
+enum include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaElementKind
+enum include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaErrorCode
+enum include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaEventKind
+enum include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaStreamKind
+enum include/tessera/ui/media/media_types.hpp tessera::ui::media::PreloadDowngradeReason
+enum include/tessera/ui/media/media_types.hpp tessera::ui::media::PreloadMode
+function include/tessera/ui/media/media_types.hpp tessera::ui::media::media_error_code_name
+function include/tessera/ui/media/media_types.hpp tessera::ui::media::preload_downgrade_reason_name
+function include/tessera/ui/media/media_types.hpp tessera::ui::media::preload_mode_name
+constant include/tessera/ui/media/media_types.hpp tessera::ui::media::kInfiniteDuration
+
 header include/tessera/ui/overlay/overlay.hpp
 class include/tessera/ui/overlay/overlay.hpp tessera::ui::FocusManager
 class include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayHost

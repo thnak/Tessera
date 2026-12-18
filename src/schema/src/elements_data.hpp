@@ -7,6 +7,7 @@
 #pragma once
 
 #include "elements_basic_data.hpp"
+#include "elements_media_data.hpp"
 #include "elements_other_data.hpp"
 #include "elements_virtual_data.hpp"
 
@@ -26,6 +27,7 @@ inline constexpr auto kScrollEventsAll = data::with_animation_events(data::kScro
 inline constexpr auto kVirtualEventsAll = data::with_animation_events(data::kVirtualEvents);
 inline constexpr auto kCustomElementEventsAll =
     data::with_animation_events(data::kCustomElementEvents);
+inline constexpr auto kMediaEventsAll = data::with_animation_events(data::kMediaEvents);
 
 inline constexpr ElementRow kElements[] = {
     {"View", "View", ChildrenKind::TextAndNodes, "View", "generic", true, true, data::kViewProps,
@@ -120,6 +122,29 @@ inline constexpr ElementRow kElements[] = {
     {"Canvas", "Canvas", ChildrenKind::None, "Canvas", "img", true, true, data::kCanvasProps,
      kViewEventsAll, data::kCanvasConstraints,
      "paints nothing by itself; a registered canvas::CanvasSurface draws into its box"},
+    // Issue #1793: the media components (docs/specs/media-components-v1.md).
+    {"Video",
+     "Video",
+     ChildrenKind::None,
+     "Video",
+     "img",
+     true,
+     true,
+     data::kMediaProps,
+     kMediaEventsAll,
+     {},
+     "video surface, poster and optional chrome; sources lower to media_sources"},
+    {"AudioPlayer",
+     "AudioPlayer",
+     ChildrenKind::None,
+     "AudioPlayer",
+     "",
+     true,
+     true,
+     data::kMediaProps,
+     kMediaEventsAll,
+     {},
+     "audio-only player with chrome; sources lower to media_sources"},
 };
 
 constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
@@ -151,7 +176,8 @@ constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
     return true;
 }
 
-static_assert(std::size(kElements) == 16, "the intrinsic list of README section 3 has 16 tags");
+static_assert(std::size(kElements) == 18,
+              "the intrinsic list has 18 tags (16 plus Video/AudioPlayer)");
 
 static_assert(element_rows_are_valid(kElements), "element rows have names and lowering targets");
 

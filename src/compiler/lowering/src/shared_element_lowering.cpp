@@ -206,7 +206,7 @@ std::optional<ir::Node> lower_shared_element(NodeState& state, const jsx::JsxNod
                       "keep one: `name={...}` or `style={{ viewTransitionName: ... }}`");
             return std::nullopt;
         }
-        if (!lower_box_attribute(state, *info, attribute, node, element.tag_span)) {
+        if (!lower_box_attribute(state, *info, attribute, node)) {
             return std::nullopt;
         }
     }

@@ -2808,8 +2808,8 @@ tessera_add_test_executable(lowering_nodes_tests TEST lowering_nodes
     SOURCES lowering_nodes_tests.cpp
     LIBS tessera_lowering)
 
-tessera_add_test_executable(lowering_video_poster_tests TEST lowering_video_poster
-    SOURCES lowering_video_poster_tests.cpp
+tessera_add_test_executable(lowering_media_html_tests TEST lowering_media_html
+    SOURCES lowering_media_html_tests.cpp
     LIBS tessera_lowering)
 
 tessera_add_test_executable(lowering_canvas_tests TEST lowering_canvas
@@ -5200,3 +5200,14 @@ target_link_libraries(library_dataviz_marks_tests PRIVATE tessera_lowering tesse
 target_compile_definitions(library_dataviz_marks_tests PRIVATE
     TESSERA_UI_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 add_test(NAME library_dataviz_marks COMMAND library_dataviz_marks_tests)
+
+# Media components (docs/specs/media-components-v1.md; issue #1793): preload semantics and the
+# governor downgrade diagnostic, quality pin/unpin, live-window controls, audio rendition switch,
+# the event set and rate limits, and source selection against the deterministic fake provider.
+tessera_add_test_executable(media_components_preload_tests TEST media_components_preload
+    SOURCES media_components_preload_tests.cpp
+    LIBS tessera_media tessera_diagnostics)
+
+tessera_add_test_executable(media_components_playback_tests TEST media_components_playback
+    SOURCES media_components_playback_tests.cpp
+    LIBS tessera_media tessera_diagnostics)

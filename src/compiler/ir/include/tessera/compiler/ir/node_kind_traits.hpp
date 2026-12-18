@@ -78,6 +78,8 @@ inline constexpr NodeKindTraits kNodeKindTraits[] = {
     {"FlowFigure", false, false, false, false, false, true, false, false, false, false, false},
     {"FlowFigureItem", true, false, false, false, false, false, false, false, false, false, false},
     {"Canvas", false, false, false, false, false, true, true, false, false, false, false},
+    {"Video", false, false, false, false, false, true, true, false, false, false, false},
+    {"AudioPlayer", false, false, false, false, false, true, true, false, false, false, false},
 };
 
 inline constexpr std::size_t kNodeKindCount = sizeof(kNodeKindTraits) / sizeof(kNodeKindTraits[0]);

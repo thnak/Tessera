@@ -419,6 +419,20 @@ JsonValue to_json(const Node& node) {
         }
         json.set("sources", std::move(groups));
     }
+    if (!node.media_sources.empty()) {
+        // Issue #1793: the declared media source list of a Video/AudioPlayer node; emitted only
+        // for those nodes, so a module without one writes the same bytes as before.
+        JsonValue sources = JsonValue::array();
+        for (const MediaSourceDecl& source : node.media_sources) {
+            JsonValue entry = JsonValue::object();
+            entry.set("src", JsonValue::string(source.src));
+            if (!source.type.empty()) {
+                entry.set("type", JsonValue::string(source.type));
+            }
+            sources.push(std::move(entry));
+        }
+        json.set("sources", std::move(sources));
+    }
     return json;
 }
 

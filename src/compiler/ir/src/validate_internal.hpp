@@ -170,6 +170,9 @@ void validate_node_tree(ValidationContext& context, ComponentScope& scope, const
 // ADR-092 (#1299): the shape of a node's structured `image_sources` -- only an `Image` has one, the
 // group and candidate counts are capped, and each file names a `src` and at most one descriptor.
 void validate_image_sources(ValidationContext& context, const Node& node);
+// Issue #1793: the shape of a node's `media_sources` -- only `Video`/`AudioPlayer` carry one,
+// the list is capped and each entry names a non-empty `src`.
+void validate_media_sources(ValidationContext& context, const Node& node);
 void validate_component(ValidationContext& context, const Component& component);
 // ADR-067 item 1 (pending-ui-v1.md sections 3.4 and 4.2): the `resources` entries (service, method,
 // key) and the Suspense coverage of the suspending ones. Runs after the node tree so every

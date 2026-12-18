@@ -64,12 +64,12 @@ const schema::AliasAttr* find_attr(const schema::AliasRow& alias, std::string_vi
 
 void test_schema_version_and_counts() {
     check_eq(std::to_string(schema::kSchemaVersion), "1", "the schema version");
-    check(schema::elements().size() == 16,
-          "16 intrinsic elements (README section 3; Canvas added by P18)");
+    check(schema::elements().size() == 18, "18 intrinsic elements (README section 3; Canvas added "
+                                           "by P18, Video/AudioPlayer by #1793)");
     check(schema::type_records().size() == 18,
           "18 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327 "
           "and LongPressEvent #1328)");
-    check(schema::aliases().size() == 101, "66 mapped/partial and 35 unmapped aliases");
+    check(schema::aliases().size() == 101, "67 mapped/partial and 34 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and
     // `list-style-position` (issue #541); 147 with the `-webkit-mask*` longhand aliases (#617).
@@ -98,7 +98,7 @@ void test_element_rows() {
     constexpr std::string_view kExpectedTags[] = {
         "View",     "Text",    "Button",        "TextInput",   "TextArea",    "Image",
         "Path",     "Scroll",  "Spacer",        "VirtualList", "VirtualGrid", "ErrorBoundary",
-        "Suspense", "Overlay", "CustomElement", "Canvas",
+        "Suspense", "Overlay", "CustomElement", "Canvas",      "Video",       "AudioPlayer",
     };
     check(schema::elements().size() == std::size(kExpectedTags), "one row per element");
     for (std::size_t i = 0; i < schema::elements().size() && i < std::size(kExpectedTags); ++i) {
@@ -430,8 +430,12 @@ void test_aliases() {
           "iframe is rejected, not planned");
     const schema::AliasRow* video = schema::find_alias("video");
     check(video != nullptr && video->status == schema::AliasStatus::Mapped &&
-              video->target == "Image",
-          "video is mapped poster-only onto Image (#1158)");
+              video->target == "Video",
+          "video is mapped onto Video (#1793)");
+    const schema::AliasRow* audio = schema::find_alias("audio");
+    check(audio != nullptr && audio->status == schema::AliasStatus::Mapped &&
+              audio->target == "AudioPlayer",
+          "audio is mapped onto AudioPlayer (#1793)");
     check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 13,
           "only the rewrite tags have rewrite typings");
 

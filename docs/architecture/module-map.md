@@ -21,6 +21,7 @@ implemented feature. In the Status columns, B1, B2, and B3 are the phases of [Bi
 | `src/ui/` | view, scene, layout, style, animation, responsive, text, editing, overlay, forms, accessibility | scene B1; style/layout/text/input/animation B2 core; view/responsive/accessibility planned |
 | `src/ui/input/` | normalized input event, bounded queue, move coalescing | B2 core |
 | `src/ui/style/` | CSS tokenizer, parser, selectors, cascade, media queries, `@supports`, keyframes, property registry | B2 core |
+| `src/ui/media/` | `MediaProvider` seam, deterministic `FakeMediaProvider`, `MediaResourceGovernor`, `MediaPlayer` (Video/AudioPlayer state machine, preload, streaming controls, events) | #1793 component logic; platform providers and streaming engine follow ADR-138 |
 | `src/app/` | app host (`tessera_app`) + window driver (`tessera_app_window`: window, Vulkan swapchain, renderer, text, capture) | implemented; input polish next |
 | `src/rendering/rhi/` | thin RHI (render hardware interface) interfaces | B1; swapchain seam B3 |
 | `src/rendering/gpu/` | batched 2D renderer | B1 |

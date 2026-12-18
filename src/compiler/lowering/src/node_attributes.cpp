@@ -371,7 +371,7 @@ bool lower_spread(NodeState& state, const ElementInfo& element, const jsx::JsxAt
 }
 
 bool lower_attribute(NodeState& state, const ElementInfo& element,
-                     const jsx::JsxAttribute& attribute, ir::Node& node, const jsx::Span tag_span) {
+                     const jsx::JsxAttribute& attribute, ir::Node& node) {
     // Issue #1140 item 1: a bare text input's form attributes reach here only unpaired (the pair
     // synthesis consumes them in node_native_field.cpp). They keep their named rejection, now
     // pointing at the pair, instead of the generic unknown-prop error.
@@ -390,7 +390,7 @@ bool lower_attribute(NodeState& state, const ElementInfo& element,
     }
     if (attribute.kind != jsx::JsxAttrKind::Spread) {
         if (const std::optional<bool> handled =
-                lower_alias_attribute(state, element, attribute, node, tag_span);
+                lower_alias_attribute(state, element, attribute, node);
             handled) {
             return *handled;
         }
@@ -421,9 +421,8 @@ bool lower_attribute(NodeState& state, const ElementInfo& element,
 } // namespace
 
 bool lower_box_attribute(NodeState& state, const ElementInfo& element,
-                         const jsx::JsxAttribute& attribute, ir::Node& node,
-                         const jsx::Span tag_span) {
-    return lower_attribute(state, element, attribute, node, tag_span);
+                         const jsx::JsxAttribute& attribute, ir::Node& node) {
+    return lower_attribute(state, element, attribute, node);
 }
 
 bool lower_attributes(NodeState& state, const jsx::JsxNode& element, const ElementInfo& info,
@@ -451,9 +450,12 @@ bool lower_attributes(NodeState& state, const jsx::JsxNode& element, const Eleme
         state.has_overlay = true;
     }
     for (const jsx::JsxAttribute& attribute : element.attributes) {
-        if (!lower_attribute(state, info, attribute, node, element.tag_span)) {
+        if (!lower_attribute(state, info, attribute, node)) {
             return false;
         }
+    }
+    if (!check_media_attributes(state, element, info)) {
+        return false;
     }
     return true;
 }

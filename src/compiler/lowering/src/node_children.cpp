@@ -428,10 +428,10 @@ bool lower_children(NodeState& state, const jsx::JsxNode& element, const Element
     }
     switch (kind) {
     case schema::ChildrenKind::None:
+        if (info.kind == ir::NodeKind::Video || info.kind == ir::NodeKind::AudioPlayer) {
+            return lower_media_children(state, element, info, items, node);
+        }
         if (!items.empty()) {
-            if (reject_video_children(state, info, items)) {
-                return false;
-            }
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
                       "`<" + std::string(element.tag) + ">` accepts no children",
                       items.front().node->span);

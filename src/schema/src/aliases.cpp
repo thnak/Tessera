@@ -249,18 +249,29 @@ constexpr AliasRow kAliases[] = {
      "`type` must be a string literal and is removed; [Q19] `autoComplete` tokens"},
     {"textarea", "TextArea", AliasStatus::Mapped, {}, rows(kTextAreaAttrs), {}, false, "", ""},
     {"img", "Image", AliasStatus::Mapped, {}, rows(kImgAttrs), {}, false, "", ""},
-    // `<video>` poster-only (no decoder yet, #1158): the poster path becomes the `Image src`,
-    // the declared `src` is kept for the future decoder, playback attributes warn once per
-    // element (TESSERA_JSX_VIDEO_POSTER_ONLY) and drop. See html-aliases.md section 3.9.
+    // `<video>` and `<audio>` (docs/specs/media-components-v1.md section 3.2; #1301, #1793):
+    // lower onto the `Video` / `AudioPlayer` media components; `src` and `<source>` children build
+    // `sources`, `width`/`height` become layout size, `currentTime` -> `position`, `defaultMuted`
+    // -> uncontrolled `muted`, ignored attributes get one diagnostic each.
     {"video",
-     "Image",
+     "Video",
      AliasStatus::Mapped,
      {},
-     rows(kVideoAttrs),
+     rows(kMediaAttrs),
      {},
      false,
      "",
-     "poster-only: the poster paints as an `Image`; playback waits for the media ADR (#1158)"},
+     "lowers onto the `Video` media component; sources come from `src` or `<source>` children"},
+    {"audio",
+     "AudioPlayer",
+     AliasStatus::Mapped,
+     {},
+     rows(kMediaAttrs),
+     {},
+     false,
+     "",
+     "lowers onto the `AudioPlayer` media component; sources come from `src` or `<source>` "
+     "children"},
     plain("u", "Text", AliasStatus::Mapped, "inline span; injects text-decoration-line: underline"),
     plain("s", "Text", AliasStatus::Mapped,
           "inline span; injects text-decoration-line: line-through"),
@@ -353,7 +364,6 @@ constexpr AliasRow kAliases[] = {
     {"datalist", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
     {"text", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
     {"canvas", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
-    {"audio", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
     {"iframe", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"embed", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"object", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
@@ -443,9 +453,10 @@ constexpr bool alias_rows_are_valid(std::span<const AliasRow> list) {
 }
 
 static_assert(alias_rows_are_valid(kAliases), "alias rows are unique and well-formed");
-// html-aliases.md section 2 (66 mapped or partial tags: 11 svg rewrite rows, `picture`/`source`,
-// `menu` joined at #1210, `video` poster-only at #1158) and section 5 (35 unmapped tags).
-static_assert(std::size(kAliases) == 101, "66 mapped or partial tags plus 35 unmapped tags");
+// html-aliases.md section 2 (67 mapped or partial tags: 11 svg rewrite rows, `picture`/`source`,
+// `menu` joined at #1210, `video`/`audio` media components at #1793) and section 5 (34 unmapped
+// tags).
+static_assert(std::size(kAliases) == 101, "67 mapped or partial tags plus 34 unmapped tags");
 
 constexpr bool alias_styles_are_grouped(std::span<const AliasStyle> list) {
     for (std::size_t i = 1; i < list.size(); ++i) {

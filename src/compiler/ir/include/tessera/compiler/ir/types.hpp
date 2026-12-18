@@ -64,6 +64,17 @@ struct ImageSourceGroup {
     std::vector<ImageSourceFile> candidates;
 };
 
+// One declared media source of a `Video`/`AudioPlayer` node (`sources` in
+// docs/specs/media-components-v1.md section 3; issue #1793). The list order is the fallback order:
+// `src` is the asset id, path or URL and `type` the optional MIME/codecs hint. Written by the
+// `<video>`/`<audio>` lowering from a `src` shorthand or `<source src type>` children.
+struct MediaSourceDecl {
+    std::string src;
+    std::string type;
+
+    [[nodiscard]] friend bool operator==(const MediaSourceDecl&, const MediaSourceDecl&) = default;
+};
+
 // A callback prop that carries one scalar (#1069, component-model-v1.md section 3) has the IR type
 // `callback<int>`, `callback<float>` or `callback<bool>`. Returns the payload type, or an empty
 // view for any other type.

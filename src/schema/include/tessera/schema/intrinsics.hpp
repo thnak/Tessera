@@ -73,8 +73,8 @@ enum class AliasAttrKind : std::uint8_t {
     Reject,               // no V1 meaning; `suggestion` is the alternative
     ToStyle,              // becomes `style.<rename>` (numeric or numeric-string value)
     ValueMap,             // `values` maps the HTML literal to a replacement or a rejection
-    DropWithPosterWarning // accepted and dropped with one TESSERA_JSX_VIDEO_POSTER_ONLY warning
-                          // per element (`<video>` playback attributes: no decoder yet, #1158)
+    DropWithPosterWarning // historical: accepted and dropped with one warning per element; the
+                          // media lowering (#1793) keeps or rejects these attributes instead
 };
 
 // Kind of a style property (machine-readable.md section 5): a number in an inline `style` object

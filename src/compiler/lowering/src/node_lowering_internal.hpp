@@ -261,8 +261,7 @@ struct AttributeInfo {
 // One attribute of a box element lowered by the generic rules (className, style, id, aria-*, ...);
 // the 2D half of a `Stage`.
 [[nodiscard]] bool lower_box_attribute(NodeState& state, const ElementInfo& element,
-                                       const jsx::JsxAttribute& attribute, ir::Node& node,
-                                       jsx::Span tag_span);
+                                       const jsx::JsxAttribute& attribute, ir::Node& node);
 
 // Builds one element (and its subtree) with the next `node::N` id. Null after reporting an error.
 [[nodiscard]] std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element);
@@ -330,20 +329,27 @@ struct ChildItem {
 // Attributes and children of an element already created by make_node.
 // The alias rewrites that carry a static value to the scene as an `aria-*` prop (`ol start`,
 // `li value`, `a href`, `label htmlFor`), the dropped `a target`/`rel` values (html-aliases.md
-// section 3.5) and the `<video>` poster-only rewrites (html-aliases.md section 3.9,
-// node_alias_attributes.cpp). `tag_span` locates the `<video>` element for the once-per-element
-// poster-only warning. nullopt when `attribute` is not such a rewrite; otherwise true on success
-// and false after reporting.
+// section 3.5) and the `<video>`/`<audio>` media rewrites (html-aliases.md section 3.9, #1793,
+// node_media.cpp). nullopt when `attribute` is not such a rewrite; otherwise true on success and
+// false after reporting.
 [[nodiscard]] std::optional<bool> lower_alias_attribute(NodeState& state,
                                                         const ElementInfo& element,
                                                         const jsx::JsxAttribute& attribute,
-                                                        ir::Node& node, jsx::Span tag_span);
-// `<video>` poster-only (html-aliases.md section 3.9, #1158): the `Image` target takes no
-// children, so any child of `<video>` is rejected with the poster-only code and a hint to put
-// the still on `poster`, not the generic no-children error. True after reporting (the caller
-// returns false), false when the element is not a `<video>` or has no children.
-[[nodiscard]] bool reject_video_children(NodeState& state, const ElementInfo& element,
-                                         const std::vector<ChildItem>& items);
+                                                        ir::Node& node);
+// #1793 (node_media.cpp): `<video>` / `<audio>` attributes. `lower_media_attribute` handles one
+// attribute (nullopt when not a media rewrite); `check_media_attributes` validates the whole
+// element (muted/defaultMuted conflict, autoplay needs muted); `lower_media_children` builds
+// `Node::media_sources` from `<source>` children and warns for deferred `<track>` children.
+// Returns true after handling, false after reporting or when the element is not a media tag.
+[[nodiscard]] std::optional<bool> lower_media_attribute(NodeState& state,
+                                                        const ElementInfo& element,
+                                                        const jsx::JsxAttribute& attribute,
+                                                        ir::Node& node);
+[[nodiscard]] bool check_media_attributes(NodeState& state, const jsx::JsxNode& element,
+                                          const ElementInfo& info);
+[[nodiscard]] bool lower_media_children(NodeState& state, const jsx::JsxNode& element,
+                                        const ElementInfo& info,
+                                        const std::vector<ChildItem>& items, ir::Node& node);
 
 // ADR-081 (node_overlay.cpp): the closed tokens and ranges of an `<Overlay>` literal prop (other
 // elements pass), and `anchor={ref}`, which stores the ref id as a literal string prop.

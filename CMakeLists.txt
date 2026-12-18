@@ -312,6 +312,7 @@ add_subdirectory(src/element)
 # tessera_element + tessera_scene, its own target so the element core stays scene-free.
 add_subdirectory(src/element/scene)
 add_subdirectory(src/ui/map)
+add_subdirectory(src/ui/media)
 add_subdirectory(src/stage)
 add_subdirectory(src/ui/data_grid)
 add_subdirectory(src/ui/assets)

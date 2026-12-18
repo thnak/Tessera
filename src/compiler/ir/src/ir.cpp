@@ -55,6 +55,10 @@ std::string_view node_kind_name(NodeKind kind) {
         return "FlowFigureItem";
     case NodeKind::Canvas:
         return "Canvas";
+    case NodeKind::Video:
+        return "Video";
+    case NodeKind::AudioPlayer:
+        return "AudioPlayer";
     }
     return "";
 }

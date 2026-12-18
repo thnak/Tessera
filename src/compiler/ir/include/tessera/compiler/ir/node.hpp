@@ -74,6 +74,12 @@ enum class NodeKind : std::uint8_t {
     // existing enumerators keep their numeric values (the traits table and any persisted
     // ordinal are unaffected); a module without a Canvas writes the bytes it wrote before.
     Canvas,
+    // Issue #1793 (docs/specs/media-components-v1.md): the media components. `media_sources`
+    // carries the ordered source list lowered from `src`/`<source>`; `Video` draws a surface and
+    // optional poster/chrome, `AudioPlayer` draws chrome only. Added last like Canvas so existing
+    // enumerators keep their numeric values.
+    Video,
+    AudioPlayer,
 };
 
 std::string_view node_kind_name(NodeKind kind);
@@ -153,6 +159,9 @@ struct Node {
     // `<img>` last); the whole list lowers to one `paint::ResponseSources`. Absent (empty) for a
     // plain `src`/`srcSet` node, so a module without `<picture>` writes the bytes it wrote before.
     std::vector<ImageSourceGroup> image_sources;
+    // Issue #1793: the declared media source list of a `Video`/`AudioPlayer` node (`sources` in
+    // docs/specs/media-components-v1.md section 3). Absent (empty) for every other node.
+    std::vector<MediaSourceDecl> media_sources;
 };
 
 } // namespace tessera::compiler::ir
