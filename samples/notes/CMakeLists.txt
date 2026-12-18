@@ -113,6 +113,7 @@ add_library(notes_core STATIC
     src/app_files.cpp src/model.cpp src/markdown.cpp src/transfer.cpp src/seed.cpp
     src/notes_service.cpp src/notes_view.cpp src/notes_editor.cpp src/notes_actions.cpp
     src/persistence.cpp src/app_root.cpp src/bench_script.cpp src/record_script.cpp
+    src/platform_support.cpp
     ${GENERATED_SOURCES})
 add_executable(notes src/main.cpp)
 target_link_libraries(notes PRIVATE notes_core)
@@ -127,12 +128,23 @@ endif ()
 # installed-SDK spelling of the same targets.
 if (TARGET tessera_app_window)
     target_link_libraries(notes_core PUBLIC tessera_app_window tessera_harness_image
-        tessera_appfw_core tessera_appfw_storage tessera_appfw_i18n tessera_appfw_navigation
-        tessera_virtual)
+        tessera_appfw_core tessera_appfw_shell tessera_appfw_storage tessera_appfw_i18n
+        tessera_appfw_navigation tessera_virtual)
+    # The platform file-dialog back end the composition root selects (issue #1247).
+    if (WIN32 AND TARGET tessera_appfw_shell_win32)
+        target_link_libraries(notes_core PRIVATE tessera_appfw_shell_win32)
+    elseif (UNIX AND NOT APPLE AND TARGET tessera_appfw_shell_linux)
+        target_link_libraries(notes_core PRIVATE tessera_appfw_shell_linux)
+    endif ()
 else ()
     target_link_libraries(notes_core PUBLIC Tessera::app_window Tessera::harness_image
-        Tessera::appfw_core Tessera::appfw_storage Tessera::appfw_i18n Tessera::appfw_navigation
-        Tessera::virtual)
+        Tessera::appfw_core Tessera::appfw_shell Tessera::appfw_storage Tessera::appfw_i18n
+        Tessera::appfw_navigation Tessera::virtual)
+    if (WIN32 AND TARGET Tessera::appfw_shell_win32)
+        target_link_libraries(notes_core PRIVATE Tessera::appfw_shell_win32)
+    elseif (UNIX AND NOT APPLE AND TARGET Tessera::appfw_shell_linux)
+        target_link_libraries(notes_core PRIVATE Tessera::appfw_shell_linux)
+    endif ()
 endif ()
 
 if (MSVC)

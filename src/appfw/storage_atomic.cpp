@@ -26,7 +26,15 @@ namespace tessera::appfw {
 namespace {
 
 [[nodiscard]] StorageError io_error(std::string_view step, const hal::FileError& error) {
-    return StorageError{StorageErrorCode::Io, step, error.native};
+    StorageErrorCode code = StorageErrorCode::Io;
+    if (error.code == hal::FileErrorCode::AccessDenied) {
+        code = StorageErrorCode::AccessDenied;
+    } else if (error.code == hal::FileErrorCode::TooLarge) {
+        code = StorageErrorCode::TooLarge;
+    } else if (error.code == hal::FileErrorCode::Unsupported) {
+        code = StorageErrorCode::Unsupported;
+    }
+    return StorageError{code, step, error.native};
 }
 
 } // namespace

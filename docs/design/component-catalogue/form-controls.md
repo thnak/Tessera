@@ -21,7 +21,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `EmojiPicker` | lab | Search; Groups; Emoji; Preview | Planned |
 | `Field` | core | Container; Label; Ordinary description; Horizontal-label description; Control slot; Status message; Input status icon; Input clear button; Input clear icon; Optional/Required indicator; Label tooltip trigger; Label tooltip surface | Built — Field |
 | `FieldStatus` | core | Message box; Detached icon; Message text | Built — FieldStatus (multi-root, ADR-133; no detached icon) |
-| `FileInput` | core | Label; Description; Drop zone; Upload icon; Placeholder; File name display; Clear button; Spinner; Status message | Built (partial) — FileInput (shell; picker blocked, #1247) |
+| `FileInput` | core | Label; Description; Drop zone; Upload icon; Placeholder; File name display; Clear button; Spinner; Status message | Built (partial) — FileInput (shell; picker service #1247 landed, component wiring open) |
 | `Indicator` | core | Chrome (checkbox, radio); State mark | Built — Indicator |
 | `InputGroup` | core | Label; Prefix addon; Input; Suffix addon; Status message | Built — InputGroup |
 | `ListInput` | lab | Label and description; First-record field labels; Record fields; Remove action; Reorder handle; Reorder-mode hint; Empty state; Add action; Validation messages | Built (partial) — ListInput (single-field records) |

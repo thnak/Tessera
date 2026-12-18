@@ -127,6 +127,14 @@ there, application-framework issues stay here.
       `ManualClock`/`FakeShell`), `docs/design/shell-module.md`. **Still open:** the Linux/X11,
       macOS and mobile back ends, clipboard files/URIs, OLE drag with a drag image, the menu bar and
       tray models, and the `useClipboard` hook - all recorded in section 7 of the design note.
+- [x] #1247: Plain user-chosen files: `ShellService` open/save/folder dialogs already existed
+      on Win32 + `FakeShell` (#450); this landing adds the Linux `org.freedesktop.portal.FileChooser`
+      back end (`src/platform/linux/portal_file_chooser*.{hpp,cpp}`), `Storage::read_file`/`write_file`
+      (raw bytes, no envelope, shared `shell_path_check`, `max_file_bytes`, `AccessDenied`, atomic
+      replace, cancellation; `src/appfw/storage_file.cpp`), and migrates Notes export/import from the
+      storage-root workaround to picker + plain file. Tests: `appfw_storage_file_tests`,
+      `appfw_shell_linux_dialogs_tests`, `notes_persist_tests`. **Remaining:** Linux clipboard/drop
+      still unsupported, Web/Android dialogs unsupported, and `FileInput` has no picker hook/binding.
 - [x] #451: Permissions: `permissions-v1` spec and `PermissionService` (spec first; #452 and #455 need it).
       **Done.** `docs/specs/permissions-v1.md` owns what five other documents mentioned but none
       defined: the five-state model (`NotDetermined`/`Granted`/`Denied`/`PermanentlyDenied`/

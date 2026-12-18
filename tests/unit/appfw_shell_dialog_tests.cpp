@@ -210,12 +210,37 @@ void test_a_handle_from_another_service_does_not_validate() {
 void test_cancel_dialog() {
     Harness harness;
     harness.fake.push_dialog_paths({valid_path("a.txt")}, 100);
-    auto submitted = harness.service.submit_open_dialog(open_spec(), {});
+    bool done = false;
+    std::size_t calls = 0;
+    auto submitted = harness.service.submit_open_dialog(
+        open_spec(), [&](std::expected<std::vector<FileHandle>, ShellError> result) {
+            done = true;
+            ++calls;
+            // A cancellation is the empty success result, not an error.
+            expect(result.has_value() && result->empty(), "a cancelled dialog resolves empty");
+        });
     expect(submitted.has_value(), "the dialog is accepted");
     expect(harness.service.cancel_dialog(), "the in-flight dialog can be cancelled");
     expect(!harness.service.cancel_dialog(), "a second cancel is a no-op");
+    expect(harness.service.in_flight() == 0, "the cancelled dialog leaves nothing in flight");
+    expect(harness.service.diagnostics().dialogs_cancelled == 1,
+           "the cancel is counted immediately");
+    pump(harness);
+    expect(done && calls == 1, "the cancel resolves the in-flight callback exactly once");
     advance(harness, 0.2);
     expect(harness.fake.cancelled_operations() == 1, "the back end observed the cancellation");
+    expect(calls == 1, "a late back end completion does not call the callback again");
+
+    // A new dialog after cancellation is accepted, not left `Busy`.
+    harness.fake.push_dialog_paths({valid_path("b.txt")});
+    bool second_done = false;
+    auto next = harness.service.submit_open_dialog(
+        open_spec(), [&](std::expected<std::vector<FileHandle>, ShellError> result) {
+            second_done = result.has_value() && result->size() == 1;
+        });
+    expect(next.has_value(), "a dialog can start after a cancellation");
+    pump(harness);
+    expect(second_done, "the follow-up dialog completes normally");
 }
 
 } // namespace

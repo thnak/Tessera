@@ -79,6 +79,8 @@ public:
     FailStep fail = FailStep::None;
     // Set by `write` before it fails, to model a partial temp file left on disk by a torn write.
     bool leave_partial_on_write_failure = true;
+    // When set, a failing call reports `AccessDenied` instead of `Io` (the permission rule).
+    bool deny_access = false;
     // Called from inside `flush`, i.e. after the temp file was written and before the replace. This
     // is how a test cancels a write *mid-sequence* deterministically instead of racing it.
     std::function<void()> on_flush;
@@ -121,6 +123,10 @@ public:
 
     // --- FileSystem -------------------------------------------------------------------------
 
+    [[nodiscard]] FileErrorCode failure_code() const {
+        return deny_access ? FileErrorCode::AccessDenied : FileErrorCode::Io;
+    }
+
     FileResult write_impl(std::string_view path, std::string_view data) {
         calls.push_back(Call{"write", std::string(path)});
         if (fail == FailStep::Write) {
@@ -128,7 +134,7 @@ public:
                 // Model a torn write: some bytes reached the file. The sequence must remove it.
                 files[std::string(path)] = std::string(data.substr(0, data.size() / 2));
             }
-            return std::unexpected(FileError{FileErrorCode::Io, "write", 0});
+            return std::unexpected(FileError{failure_code(), "write", 0});
         }
         files[std::string(path)] = std::string(data);
         return {};
@@ -137,7 +143,7 @@ public:
     FileReadResult read(std::string_view path, std::size_t max_bytes) override {
         calls.push_back(Call{"read", std::string(path)});
         if (fail == FailStep::Read) {
-            return std::unexpected(FileError{FileErrorCode::Io, "read", 0});
+            return std::unexpected(FileError{failure_code(), "read", 0});
         }
         const auto found = files.find(std::string(path));
         if (found == files.end()) {
@@ -165,7 +171,7 @@ public:
             on_flush();
         }
         if (fail == FailStep::Flush) {
-            return std::unexpected(FileError{FileErrorCode::Io, "flush", 0});
+            return std::unexpected(FileError{failure_code(), "flush", 0});
         }
         if (files.find(std::string(path)) == files.end()) {
             return std::unexpected(FileError{FileErrorCode::NotFound, "flush", 0});
@@ -184,7 +190,7 @@ public:
     FileResult replace(std::string_view from, std::string_view to) override {
         calls.push_back(Call{"replace", std::string(from) + " -> " + std::string(to)});
         if (fail == FailStep::Replace) {
-            return std::unexpected(FileError{FileErrorCode::Io, "replace", 0});
+            return std::unexpected(FileError{failure_code(), "replace", 0});
         }
         const auto source = files.find(std::string(from));
         if (source == files.end()) {

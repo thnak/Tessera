@@ -23,15 +23,16 @@
 #include "app_root.hpp"
 #include "bench_script.hpp"
 #include "persistence.hpp"
+#include "platform_support.hpp"
 #include "record_script.hpp"
 #include "seed.hpp"
 
 #include "tessera/app/caret_seam.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/appfw/shell.hpp"
 #include "tessera/appfw/storage.hpp"
 #include "tessera/diagnostics/trace.hpp"
 #include "tessera/hal/filesystem.hpp"
-#include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -56,18 +57,6 @@ namespace {
 
 constexpr tessera::ui::NodeId kRootId = 900;
 
-// Trace timestamps start near zero so the Perfetto timeline is the session, not uptime.
-class TraceClock final : public tessera::runtime::Clock {
-  public:
-    TraceClock() : origin_(tessera::hal::steady_now_seconds()) {}
-    [[nodiscard]] double now_seconds() const override {
-        const double seconds = tessera::hal::steady_now_seconds() - origin_;
-        return seconds > 0.0 ? seconds : 0.0;
-    }
-
-  private:
-    double origin_ = 0.0;
-};
 } // namespace
 
 int main(int argc, char** argv) {
@@ -202,7 +191,7 @@ int main(int argc, char** argv) {
 
     tessera::app::WindowOptions options;
     options.title = "Notes";
-    TraceClock trace_clock;
+    notes::TraceClock trace_clock;
     tessera::diagnostics::TraceRecorder trace(4096);
     const bool trace_enabled = !trace_file.empty();
     if (trace_enabled) {
@@ -354,7 +343,10 @@ int main(int argc, char** argv) {
     tessera::appfw::StorageConfig storage_config;
     storage_config.root = data_dir;
     tessera::appfw::Storage storage(storage_config, executor, *files);
-    notes::Persistence persistence(storage, app_root.notes(), app_root.ui());
+    const std::unique_ptr<tessera::appfw::ShellBackend> shell_backend =
+        notes::create_shell_backend(executor, completions);
+    tessera::appfw::ShellService shell(tessera::appfw::ShellConfig{}, *shell_backend, completions);
+    notes::Persistence persistence(storage, shell, app_root.notes(), app_root.ui());
     // The group owns the device and the font, so it takes the font path (a group built without one
     // crashes the first window that draws text).
     tessera::app::WindowDeviceOptions device_options;

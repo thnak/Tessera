@@ -49,7 +49,12 @@ add_library(tessera_appfw_core STATIC
     # Three-class memory declaration + cross-service admission (heavy-memory-v1 section 4.4):
     # essential/reclaimable/transient admission at service open, before any byte is allocated.
     # Core for the same reason; same PRIVATE diagnostics edge.
-    memory_admission.cpp)
+    memory_admission.cpp
+    # The user-chosen path rule (docs/specs/platform-shell-v1.md section 8; issue #1247). It lives
+    # in core rather than the shell module so Storage's plain-file entry points enforce the same
+    # rule without linking the shell module (ADR-050 section 1: sibling modules do not depend on
+    # each other).
+    shell_path.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -95,6 +100,7 @@ add_library(tessera_appfw_storage STATIC
     storage_atomic.cpp
     storage_cache.cpp
     storage_envelope.cpp
+    storage_file.cpp
     storage_migration.cpp
     storage_settings.cpp
     storage_stream.cpp
@@ -351,7 +357,6 @@ add_library(tessera_appfw_shell STATIC
     shell_fake.cpp
     shell_impl.cpp
     shell_impl_requests.cpp
-    shell_path.cpp
     shell_url.cpp)
 
 target_include_directories(tessera_appfw_shell PUBLIC
@@ -386,7 +391,7 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/src/platform/windows/shell_win32_dialogs.cpp)
 
     target_include_directories(tessera_appfw_shell_win32 PUBLIC
-        ${PROJECT_SOURCE_DIR}/include)
+        ${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src/platform/windows)
 
     target_compile_features(tessera_appfw_shell_win32 PUBLIC cxx_std_23)
 
@@ -401,7 +406,9 @@ endif()
 if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
     add_library(tessera_appfw_shell_linux STATIC
         ${PROJECT_SOURCE_DIR}/src/platform/linux/shell_linux.cpp
-        ${PROJECT_SOURCE_DIR}/src/platform/linux/portal_open_uri.cpp)
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/portal_open_uri.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/portal_file_chooser.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/portal_file_chooser_wire.cpp)
     target_include_directories(tessera_appfw_shell_linux PUBLIC
         ${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src/platform/linux)
     target_compile_features(tessera_appfw_shell_linux PUBLIC cxx_std_23)
@@ -679,7 +686,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_storage_executor_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_storage_migration_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_storage_cache_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_storage_stream_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_storage_stream_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_storage_file_tests.cpp)
     target_include_directories(appfw_storage_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_storage_tests PRIVATE tessera_appfw_storage tessera_runtime)
@@ -961,6 +969,15 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(appfw_shell_portal_tests PRIVATE
             tessera_appfw_shell_linux tessera_dbus tessera_runtime)
         add_test(NAME appfw_shell_portal COMMAND appfw_shell_portal_tests)
+
+        # The Linux file-dialog back end and FileChooser wire exchange (issue #1247).
+        add_executable(appfw_shell_linux_dialogs_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_shell_linux_dialogs_tests.cpp)
+        target_include_directories(appfw_shell_linux_dialogs_tests PRIVATE
+            ${PROJECT_SOURCE_DIR}/src/platform/linux)
+        target_link_libraries(appfw_shell_linux_dialogs_tests PRIVATE
+            tessera_appfw_shell_linux tessera_dbus tessera_runtime)
+        add_test(NAME appfw_shell_linux_dialogs COMMAND appfw_shell_linux_dialogs_tests)
 
         # The same launcher against a real session bus (issue #1160). Skips with no bus; see the
         # file for TESSERA_LIVE_PORTAL_EXPECT and how to run it under dbus-run-session.

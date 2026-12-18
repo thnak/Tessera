@@ -3,7 +3,8 @@
 // The Settings route, built from library components (Card, Stack, Heading, Divider, Switch,
 // RadioGroup, Radio, Button) driving real things: the theme (the store's `dark` flag; main.cpp applies it with `AppHost::set_theme`), the language, the font
 // scale (a class on the root that rescales the type tokens), the notebook new notes go to, and
-// Export/Import of the whole library as JSON through the Storage service. Each choice is persisted
+// Export/Import of the whole library as a plain JSON file chosen through the ShellService picker
+// (src/persistence.cpp). Each choice is persisted
 // (src/persistence.cpp). The card rides in a real `<Scroll>` (not `overflow-y: auto`, which only
 // clips in this engine): focusing or tabbing to a control scrolls it into view, so a window
 // shorter than the card still reaches every row.

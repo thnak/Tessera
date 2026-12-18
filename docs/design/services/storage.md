@@ -9,7 +9,9 @@ module that shipped (`tessera_appfw_storage`); the longer rationale is
 - Three classes: settings (small key/value), documents (app data), cache (evictable).
 - Atomic writes (temp + rename); fsync policy documented per platform.
 - Schema migrations are versioned and run once; failures do not corrupt data.
-- Paths are sandboxed per app; no absolute/traversal paths from untrusted input.
+- Paths are sandboxed per app; no absolute/traversal paths from untrusted input. A user-chosen
+  file from a shell dialog is the explicit exception (`Storage::read_file`/`write_file`, section 4.1
+  below): an absolute path still passes the shared traversal/executable rule and has no envelope.
 - Large data is streamed; reads/writes happen off the UI thread.
 - Encryption/secrets use the platform keystore; never plaintext logs. Keystore availability per
   platform is an open question (see [`status-and-open-questions.md`](status-and-open-questions.md)
@@ -91,6 +93,13 @@ cache class. Both are specified in [`storage-module.md`](../storage-module.md) s
 **Streaming (issue #1047).** `Storage::save_stream` / `load_stream` move large documents through
 chunk callbacks on the I/O worker with the same atomicity and envelope; see
 [`storage-module.md`](../storage-module.md) section 11.
+
+**Plain user files (issue #1247).** `Storage::read_file` / `Storage::write_file` read and atomically
+write raw bytes at an absolute user-chosen path, skipping the envelope and the storage root. The path
+must pass `shell_path_check` (shared from `appfw_core`), payloads are bounded by
+`StorageConfig::max_file_bytes`, cancellation and the I/O executor follow the entry points, and a
+platform refusal maps to `StorageErrorCode::AccessDenied`. See
+[`../storage-module.md`](../storage-module.md) section 13.
 
 **What is still not done.** No keystore/encryption (issue #841). The header names it so a caller does
 not assume it exists.

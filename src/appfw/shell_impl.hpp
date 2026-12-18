@@ -143,6 +143,14 @@ private:
     bool clipboard_cancelled_ = false;
     bool dialog_cancelled_ = false;
     bool drop_cancelled_ = false;
+    // The in-flight dialog's callback and settled flag, shared with the back end completion. A
+    // cancel resolves it here and marks it settled, so a completion that arrives afterwards cannot
+    // end a newer operation or call the callback twice.
+    struct DialogPending {
+        ShellService::DialogCallback on_done;
+        bool settled = false;
+    };
+    std::shared_ptr<DialogPending> dialog_pending_;
     std::size_t in_flight_ = 0;
 
     std::vector<HandleEntry> handles_;

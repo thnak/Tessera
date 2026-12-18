@@ -10,6 +10,8 @@
 #include "app_root.hpp"
 #include "seed.hpp"
 
+#include "tessera/appfw/shell.hpp"
+#include "tessera/appfw/shell_fake.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/key_code.hpp"
@@ -21,6 +23,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -231,6 +234,10 @@ class NotesApp final : public testing::TestApp {
             std::exit(1);
         }
         root_ = std::move(*composed);
+        shell_fake_ = std::make_unique<tessera::appfw::FakeShell>(completions(), clock());
+        attach(*shell_fake_);
+        shell_ = std::make_unique<tessera::appfw::ShellService>(tessera::appfw::ShellConfig{},
+                                                                *shell_fake_, completions());
     }
 
     void build_scene() override {
@@ -246,6 +253,8 @@ class NotesApp final : public testing::TestApp {
 
     [[nodiscard]] notes::AppRoot& app_root() { return *root_; }
     [[nodiscard]] notes::NotesService& service() { return root_->notes(); }
+    [[nodiscard]] tessera::appfw::FakeShell& shell_fake() { return *shell_fake_; }
+    [[nodiscard]] tessera::appfw::ShellService& shell() { return *shell_; }
 
     // The state main.cpp starts in: the route pushed, rows realized.
     void go(std::string_view path) {
@@ -392,6 +401,8 @@ class NotesApp final : public testing::TestApp {
 
     std::unique_ptr<notes::AppRoot> root_;
     notes::App app_;
+    std::unique_ptr<tessera::appfw::FakeShell> shell_fake_;
+    std::unique_ptr<tessera::appfw::ShellService> shell_;
 };
 
 inline void seed_into(NotesApp& app, int count) { app.service().load(notes::seed_library(count)); }

@@ -268,7 +268,7 @@ capability, never by a suppressed diagnostic.
 | DropdownMenu, MoreMenu | built | forward their `{children}` into `Menu` (ADR-131); no markup of their own |
 | ComplexSelector | built (#1610) | record options from a literal, a `useState<Row[]>` or a derived list (ADR-134); no start icon from data |
 | OverflowList | built | not evaluated by the in-process GenUI sandbox (`GENUI_BUILD`) |
-| FileInput, Typeahead, Tokenizer, ListInput | partial | OS file picker (#1247); non-focus-taking overlay; string payloads (#1091); ListInput's multi-field rows (a generic record row). Typeahead's result group headings landed with list indexing (ADR-134) |
+| FileInput, Typeahead, Tokenizer, ListInput | partial | OS file picker wiring (#1247 service landed); non-focus-taking overlay; string payloads (#1091); ListInput's multi-field rows (a generic record row). Typeahead's result group headings landed with list indexing (ADR-134) |
 | MultiSelector, PowerSearch, TransferList, TransferListSelector | partial | explicit `sheet` modal bottom sheet for touch (the caller picks the variant; no automatic input-form detection); TransferList reordering (an ordered selected column; the index read it needs landed, ADR-134); PowerSearch's typed filter model and end-content slot |
 | TopNav, Outline | built | automatic More menu is TopNav `items` mode (#1654, #1669); scroll-spy is the caller-composed `ScrollSpy` (#1653) |
 | Timer | built | ticks itself with `useNow` (#1611) from `startedAt` while `running` |

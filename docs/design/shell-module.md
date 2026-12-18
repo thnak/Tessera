@@ -50,7 +50,10 @@ the set as a constructor argument rather than exposing a setter.
 
 ## 3. Path validation is the security boundary
 
-Section 8 is the reason `shell_path.cpp` exists as its own file with its own test TU. A path is
+Section 8 is the reason `shell_path.cpp` exists as its own file with its own test TU. It builds into
+`tessera_appfw_core` (since issue #1247) so `Storage`'s plain-file entry points enforce the identical
+rule without linking the shell module; the shell module still calls it for every returned dialog path
+and drop. A path is
 accepted when it is non-empty, within `kMaxShellPathBytes`, free of NUL, free of a `..` component,
 absolute, and not an executable extension.
 
@@ -97,7 +100,9 @@ completion through the injected `CompletionQueue`. On top of that the service of
 The task's own token is deliberately empty, exactly as `NetClient::send` documents: cancelling it
 would make the runtime throw `TaskCancelled` at the `co_await`, and section 5 wants `cancelled` **as a
 value**. Cancellation therefore flows through the operation's own token, and a cancelled dialog is an
-empty result, not an exception.
+empty result, not an exception. `cancel_dialog()` marks the shared pending state settled, ends the
+operation and posts that empty success once, so the next dialog is not left `Busy`; a back end that
+reports `cancelled` or drops its completion afterwards is ignored and cannot resolve twice.
 
 The awaiter is the same shape `NetClient::send` uses, for the same reason: the completion can arrive
 before the coroutine reaches `await_suspend`, so "which came first" is carried in shared state rather
@@ -133,6 +138,18 @@ the host; `start_host` calls `WindowHost::attach_completions`, so the host's loo
 the render thread and a worker's post wakes a parked loop, and `stop_host` detaches before the host dies. An
 app-side caller (`LinkRouter`) is the next consumer; the first on-device run (APK lane, a link tapped on an
 emulator) is still open (#1205).
+
+The Linux back end also serves the file dialogs (#1247) through
+`org.freedesktop.portal.FileChooser` (`src/platform/linux/portal_file_chooser*.{hpp,cpp}`): `OpenFile`
+for open and folder picks (`directory=true` for the latter) and `SaveFile` for save, with the title,
+filters (`a(sa(us))`), multi-select, `current_folder`/`current_name` options. The same D-Bus
+discipline as OpenURI applies: SASL/`Hello`, `GetNameOwner` before the call, an `AddMatch` for
+`org.freedesktop.portal.Request.Response`, and every reply matched by serial **and** sender; the
+`Response` signal is matched by the request path the portal returned and decoded into
+percent-decoded `file://` paths. One deadline bounds the exchange and the cancellation token is
+polled between slices; a failed/session-less portal resolves as `cancelled = true`, matching section
+5's "no path, no error". `create_linux_shell_backend` takes an injectable `LinuxFileChooser` for
+deterministic tests.
 
 The Linux and Wasm back ends (#1123) share one floor, `check_open_url` (`shell_url.hpp`), run before anything
 launches: valid UTF-8, no C0/C1 control character, a scheme of two or more characters, and never
@@ -185,8 +202,10 @@ Named so the next slice does not have to rediscover it:
 - **OLE drag-and-drop with a drag image** - the `WM_DROPFILES` path is the V1 mechanism; an
   `IDropTarget` would add OLE registration to every window for a drag image the engine can draw
   itself.
-- **Most non-Windows back ends** - Linux, Android and Wasm serve `OpenUrl` only (section 5.1); the Linux
-  clipboard, dialogs and drop, macOS, Android and iOS are not written. The seam is ready for them.
+- **Most non-Windows back ends** - Linux serves `OpenUrl` and the file dialogs (section 5.1 and
+  above); its clipboard and drop, and Wasm/Android's dialogs, are not written; macOS and iOS are not
+  written. The seam is ready for them, and the module reports `Unsupported` where a back end returns
+  false.
 - **The `useClipboard` hook and the text-editing commands** - `use-clipboard-v1.md` and
   `text-editing-v1.md` section 12 own those; they consume this service.
 
@@ -203,6 +222,7 @@ rule:
 | `appfw_shell_dialog_tests.cpp` | section 5: open/save/folder, cancel as a value, handles, path refusal |
 | `appfw_shell_drop_tests.cpp` | section 3: payload kinds, budget, drop action as a value |
 | `appfw_shell_task_tests.cpp` | the coroutine forms and their awaiter |
+| `appfw_shell_linux_dialogs_tests.cpp` | Linux `FileChooser` wire call/response over the loopback bus, URI decoding, and the Linux back end over an injected chooser |
 
 Determinism is structural: `ManualClock`, `FakeShell` and a hand-drained `CompletionQueue`. No test
 opens a dialog, touches a real clipboard, reads a wall clock, sleeps, starts a thread or touches the

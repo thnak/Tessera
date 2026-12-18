@@ -39,6 +39,8 @@ namespace tessera::appfw::detail {
     StorageErrorCode code = StorageErrorCode::Io;
     if (error.code == hal::FileErrorCode::NotFound) {
         code = StorageErrorCode::NotFound;
+    } else if (error.code == hal::FileErrorCode::AccessDenied) {
+        code = StorageErrorCode::AccessDenied;
     } else if (error.code == hal::FileErrorCode::TooLarge) {
         code = StorageErrorCode::TooLarge;
     } else if (error.code == hal::FileErrorCode::Unsupported) {

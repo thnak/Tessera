@@ -200,18 +200,26 @@ ShellServiceImpl::submit_dialog(DialogRequest request, ShellService::DialogCallb
     }
     ++counters_.dialogs_opened;
     const runtime::CancellationToken token = dialog_cancel_.token();
+    auto pending = std::make_shared<DialogPending>();
+    pending->on_done = std::move(on_done);
+    dialog_pending_ = pending;
     std::weak_ptr<ShellServiceImpl> weak = weak_from_this();
-    const bool accepted = backend_->start_dialog(
-        std::move(request), token, [weak, on_done = std::move(on_done)](DialogResult result) {
+    const bool accepted =
+        backend_->start_dialog(std::move(request), token, [weak, pending](DialogResult result) {
             auto self = weak.lock();
-            if (self == nullptr) {
+            if (self == nullptr || pending->settled) {
                 return;
+            }
+            pending->settled = true;
+            if (self->dialog_pending_ == pending) {
+                self->dialog_pending_.reset();
             }
             self->end(OperationKind::Dialog);
             if (result.cancelled) {
                 ++self->counters_.dialogs_cancelled;
             }
-            if (!on_done) {
+            auto callback = std::move(pending->on_done);
+            if (!callback) {
                 return;
             }
             // Every returned path is validated before any handle is issued (section 8). One refused
@@ -224,8 +232,8 @@ ShellServiceImpl::submit_dialog(DialogRequest request, ShellService::DialogCallb
                     ShellError error{ShellErrorKind::InvalidPath,
                                      redacted_detail("path", path_rejection_name(rejection))};
                     self->record(error.kind, error.detail);
-                    self->post([on_done = std::move(on_done), error]() {
-                        on_done(std::unexpected(error));
+                    self->post([callback = std::move(callback), error]() {
+                        callback(std::unexpected(error));
                     });
                     return;
                 }
@@ -239,18 +247,20 @@ ShellServiceImpl::submit_dialog(DialogRequest request, ShellService::DialogCallb
                     // a future divergence between the two loops cannot silently drop a file.
                     ShellError error = handle.error();
                     self->record(error.kind, error.detail);
-                    self->post([on_done = std::move(on_done), error]() {
-                        on_done(std::unexpected(error));
+                    self->post([callback = std::move(callback), error]() {
+                        callback(std::unexpected(error));
                     });
                     return;
                 }
                 handles.push_back(std::move(*handle));
             }
-            self->post([on_done = std::move(on_done), handles = std::move(handles)]() mutable {
-                on_done(std::expected<std::vector<FileHandle>, ShellError>(std::move(handles)));
+            self->post([callback = std::move(callback), handles = std::move(handles)]() mutable {
+                callback(std::expected<std::vector<FileHandle>, ShellError>(std::move(handles)));
             });
         });
     if (!accepted) {
+        pending->settled = true;
+        dialog_pending_.reset();
         end(OperationKind::Dialog);
         ShellError error{ShellErrorKind::Unsupported, "dialog refused"};
         record(error.kind, error.detail);
@@ -260,11 +270,23 @@ ShellServiceImpl::submit_dialog(DialogRequest request, ShellService::DialogCallb
 }
 
 bool ShellServiceImpl::cancel_dialog() {
-    if (!dialog_in_flight_ || dialog_cancelled_) {
+    if (!dialog_in_flight_ || dialog_cancelled_ || !dialog_pending_) {
         return false;
     }
     dialog_cancelled_ = true;
+    auto pending = std::move(dialog_pending_);
+    pending->settled = true;
+    // Cancel before `end` resets the source, so the back end's copy of the token still observes
+    // the cancellation; marking settled first means a late completion cannot resolve it twice.
     dialog_cancel_.cancel();
+    end(OperationKind::Dialog);
+    ++counters_.dialogs_cancelled;
+    auto on_done = std::move(pending->on_done);
+    if (on_done) {
+        post([on_done = std::move(on_done)]() mutable {
+            on_done(std::expected<std::vector<FileHandle>, ShellError>(std::vector<FileHandle>{}));
+        });
+    }
     return true;
 }
 

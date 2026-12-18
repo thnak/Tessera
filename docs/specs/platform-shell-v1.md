@@ -94,6 +94,12 @@ Task<std::optional<Path>> pick_folder(FolderDialogSpec);
 - Recent documents/favorites are platform services, not framework globals.
 - Mobile document pickers map to the same API; security-scoped URLs handled by the HAL (hardware/OS abstraction layer,
   [`hal.md`](../design/hal.md)).
+- Back ends as implemented (issue #1247): Win32 uses `IFileOpenDialog`/`IFileSaveDialog`;
+  Linux uses `org.freedesktop.portal.FileChooser` (`OpenFile`/`SaveFile`, `directory=true` for a
+  folder pick) over D-Bus with the same sender+serial authentication and Response-signal parsing as
+  OpenURI. The in-tree `FakeShell` scripts paths, a cancel or a delay for TestApp/headless tests.
+  Web, Android and macOS return `Unsupported` for the dialog capabilities; the module still enforces
+  the one-at-a-time rule, capability handles and `shell_path_check` on every returned path.
 
 ## 6. Menu bar, tray, shortcuts
 

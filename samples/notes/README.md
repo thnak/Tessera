@@ -19,7 +19,7 @@ notes/
 |   |-- model.*         notebooks, entries, filters, search (pure C++)
 |   |-- markdown.*      markdown-lite runs; history.hpp undo/redo; transfer.* JSON; seed.* sample data
 |   |-- notes_*.cpp     NotesService: rows, editor, actions (manifest methods of ui/services.json)
-|   |-- persistence.*   Storage: library, prefs, export
+|   |-- persistence.*   Storage (library, prefs) + ShellService picker/plain-file export/import
 |   |-- app_root.*      composition root (router, locale, store, service)
 |   `-- *.hpp/.cpp      one developer class per component (ADR-040)
 |-- tests/              model, TestApp and persistence tests (registered from tests/notes/)

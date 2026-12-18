@@ -34,8 +34,9 @@
 // section 5 wants `cancelled` **as a value**.
 //
 // **Not in this slice**, named in docs/design/shell-module.md section 7: clipboard files/URIs,
-// cross-process drag promises, the menu bar and tray models, global shortcuts, and every
-// non-Windows back end.
+// cross-process drag promises, the menu bar and tray models, global shortcuts, and the non-Windows
+// clipboard/drag back ends (Linux serves the file dialogs since issue #1247; Win32 served them from
+// #450).
 
 #pragma once
 

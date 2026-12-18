@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
-// The Linux shell back end (docs/specs/platform-shell-v1.md section 1; issue #1123). This slice
-// claims one capability, `ShellCapability::OpenUrl`: it hands a URL to the desktop's handler.
-// Clipboard, dialogs and drops are not served yet, so those `start_*` calls return false and the
-// module reports `Unsupported`.
+// The Linux shell back end (docs/specs/platform-shell-v1.md section 1; issues #1123 and #1247). It
+// serves `ShellCapability::OpenUrl` (hand a URL to the desktop's handler) and the file dialogs
+// (`FileOpen`, `FileSave`, `FolderPick`) through the XDG desktop portal's FileChooser interface.
+// Clipboard and drops are not served yet, so those `start_*` calls return false and the module
+// reports `Unsupported`.
 //
 // Private to the platform directory, like `shell_win32.hpp`; the public seam is
 // `tessera/appfw/shell_backend.hpp`.
@@ -43,10 +44,16 @@ using LinuxUrlLauncher = std::function<bool(const std::string& url)>;
 [[nodiscard]] bool linux_default_open_url(const std::string& url, const char* path_list,
                                           int timeout_ms);
 
-// `launcher` empty selects `linux_default_open_url`. `executor` and `completions` must outlive the
-// returned object.
+// Runs on an executor thread: the portal FileChooser exchange. `DialogResult{cancelled = true}`
+// covers a cancel, a failed portal and a closed session (section 5's "no path, no error").
+// Injectable so the contract tests drive dialogs deterministically with no session bus.
+using LinuxFileChooser =
+    std::function<DialogResult(const DialogRequest& request, runtime::CancellationToken token)>;
+
+// `launcher` empty selects `linux_default_open_url`; `chooser` empty selects the portal session.
+// `executor` and `completions` must outlive the returned object.
 [[nodiscard]] std::unique_ptr<ShellBackend>
 create_linux_shell_backend(runtime::IoTaskExecutor& executor, runtime::CompletionQueue& completions,
-                           LinuxUrlLauncher launcher = {});
+                           LinuxUrlLauncher launcher = {}, LinuxFileChooser chooser = {});
 
 } // namespace tessera::appfw

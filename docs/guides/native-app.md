@@ -24,7 +24,7 @@ single-pane layout under 760px; an empty-state hint on first launch; `--seed N` 
 | Model | `src/model.*`, `markdown.*`, `history.hpp`, `transfer.*`, `seed.*` | pure C++: library, filters, search, markdown runs, undo history, JSON, seed data |
 | Service | `ui/services.json`, `src/notes_service.*`, `notes_editor.cpp`, `notes_actions.cpp` | observables (`rows`, `folders`, `tags`, `blocks`, `current`, `info`) and the manifest methods the TSX calls |
 | Store | `ui/store.tsx` | a zustand-shaped store for UI prefs (theme, language, text size) |
-| Persistence | `src/persistence.*` | appfw `Storage` (library, prefs, export) with a completion queue back to the UI thread and a save phase |
+| Persistence | `src/persistence.*` | appfw `Storage` (library, prefs) and `ShellService` pickers + plain-file Storage (export/import) with a completion queue back to the UI thread and a save phase |
 | Composition root | `src/app_root.*`, `src/main.cpp` | router, locale, store, service and the window `OverlayService` (`attach_overlays`) in one frozen `ServiceContext`; window or `--capture` |
 | Tests | `tests/notes/` and `samples/notes/tests/` | pure model tests, `TestApp` flows for every feature, persistence over the fake file system |
 | Goldens | `tests/golden/notes/` | lavapipe captures of ten screens, compared by `scripts/ci/notes_app_lane.py` |
@@ -59,7 +59,6 @@ cmake --build --preset dev
 | Clickable rows | a `ListRow` component; its click passes the row id and Ctrl to `pick_id` (a row handler may also read the loop record's fields directly, #1239) | — |
 | More than 4096 rows | the generated geometry now grows to 1048576; the notes service may lift its cap | #1244 |
 | Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
-| Import/export a file | one JSON entry in the storage root; merge on import | #1247 |
 | Narrow window | `@media (max-width: 760px)` plus classes on the body; the app hands the window/capture paths a `PreparedStyleSheet`, so the rule follows the window size and re-resolves on a drag-resize (#1251) | — |
 | Highlight spacing, markdown runs | `white-space-collapse: preserve` on the run's class | — (fixed, #1252) |
 | Multi-line note body | `TextArea` with `rows`/`wrap` (see [`text-editing-v1.md`](../specs/text-editing-v1.md) section 7) | — (fixed, #1252) |
@@ -81,7 +80,6 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | Automation ids repeat across list rows that hold components | [#1241](https://github.com/thnak/Tessera/issues/1241) |
 | `t()` arguments cannot read record fields | [#1245](https://github.com/thnak/Tessera/issues/1245) |
 | No `onSubmit` on a controlled text field | [#1246](https://github.com/thnak/Tessera/issues/1246) |
-| No file picker, Storage is app-private | [#1247](https://github.com/thnak/Tessera/issues/1247) |
 | String `+` and `.length` are not lowered | [#1250](https://github.com/thnak/Tessera/issues/1250) |
 
 Fixed directly while building the sample:
@@ -92,6 +90,10 @@ Fixed directly while building the sample:
   restore. `AppRoot` provides the window's `OverlayService` through `attach_overlays`; the window,
   capture and record paths mount the generated app once the host exists (and unmount it before the
   host dies).
+- Export/Import reaches the user's own JSON file through `ShellService`'s save/open picker and
+  `Storage::read_file`/`write_file` (plain bytes, no envelope), replacing the storage-root
+  `notes-export.json` workaround (#1247); tested with `FakeShell` and the fake file system in
+  `notes_persist_tests`.
 - ADR-040 bases rewrote `Self::member` but not `&Name::member`, so `useThemeState` environment
   consumers failed to compile (`emit_base.cpp`).
 - A window built on a group that already had a completion wake crashed in the constructor.
@@ -141,4 +143,4 @@ Fixed directly while building the sample:
 
 - Give a row a dynamic class (#1240). Closing over a loop record's fields in a row handler works (#1239): `onClick={() => open(n.id)}` and a component's `onOpen={() => open(n.id)}` both capture only the read fields.
 - Load a locale or persist a store without hand-written glue (#1226, #1227).
-- Submit a field with Enter or pick a file (#1246, #1247).
+- Submit a field with Enter (#1246).

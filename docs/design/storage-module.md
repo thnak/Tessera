@@ -10,7 +10,9 @@ the test map. Code: `include/tessera/appfw/storage.hpp`, `src/appfw/storage*.cpp
 ## 1. What the module owns, and what it deliberately does not
 
 It owns named project data: **documents** (opaque payloads) and **settings** (an ordered key/value
-list in one entry). Both go through the same atomic-replace sequence and the same envelope.
+list in one entry). Both go through the same atomic-replace sequence and the same envelope. It also
+provides **plain user-chosen files** (`read_file`/`write_file`, issue #1247, section 13): raw bytes
+at an absolute path outside the sandbox, still bounded, off the UI thread and atomic on write.
 
 It also owns **migrations** (section 9) and the bounded **cache** class (section 10). It also owns **streaming**
 (section 11). It does not yet own the keystore (section 8); the header and section 4.1 of
@@ -151,9 +153,8 @@ implementation, so destroying the store mid-flight cannot dangle.
 
 ## 7. Test map
 
-One executable, `appfw_storage`, four groups:
-`tests/unit/appfw_storage_{atomic,cancel,corruption,executor}_tests.cpp` over
-`appfw_storage_test_support.hpp`.
+One executable, `appfw_storage`, grouped by acceptance area (atomic, cancel, corruption, executor,
+migration, cache, stream and file) over `appfw_storage_test_support.hpp`.
 
 | Group | Proves |
 |---|---|
@@ -161,6 +162,7 @@ One executable, `appfw_storage`, four groups:
 | cancel | cancelled-before-start touches nothing, cancelled-mid-sequence removes the temp, the store's counters, a cancelled read, a cancelled first write |
 | corruption | round trip, then magic/length/checksum/short-header/version/kind, a miss vs a corruption, the bounded ring |
 | executor | the manual round trip (post does not run, body then completion), the capacity bound, a throwing body, settings round trip, the real file system's replace-over-existing, and one real-thread case proving the production seam |
+| file | plain user files: no envelope, the shared path rule, `max_file_bytes` in both directions, cancellation before and mid-write, `AccessDenied`/redaction, and a real-file round trip through `NativeFileSystem` |
 
 Determinism: `ManualIoExecutor` and a fake `FileSystem` for everything; no wall clock, no sleep, no
 thread except the single seam test. The one real-file test writes under the build tree
@@ -296,3 +298,40 @@ The generated store (`emit_store.cpp`) supplies `kPersistVersion`, `persist_enco
 | Destroyed mid-load | the late completion is dropped |
 
 Tests: `tests/unit/appfw_persist_tests.cpp` (adapter over a fake disk), `tests/unit/codegen_store_tsx_runtime_tests.cpp` (generated codec). The notes sample persists its `NotesUiStore` this way (`samples/notes/src/persistence.cpp`).
+
+## 13. Plain user-chosen files (issue #1247)
+
+A file the user picked through a shell dialog is not an app-private entry: it must be a real `.json`
+(or any other) file another program can open, with no `TSR1` header and no storage-root path. The
+storage module adds two bounded entry points that skip the envelope and the root:
+
+| Call | Behavior |
+| --- | --- |
+| `Storage::read_file(path, token, callback)` | reads the raw bytes (`std::expected<std::string, StorageError>`), bounded by `StorageConfig::max_file_bytes` |
+| `Storage::write_file(path, data, token, callback)` | atomically replaces `path` with `data` through `atomic_replace`: same-directory temp, flush, replace, `Durability` applies |
+
+The path is the security boundary, and it is the **same** rule as the shell's: `shell_path_check`
+(`include/tessera/appfw/shell_path.hpp`) requires an absolute path, no `..` component, no NUL, at most
+`kMaxShellPathBytes`, and a non-executable extension. That source file is built into
+`tessera_appfw_core` so storage enforces the rule without linking the shell module (sibling layer-1
+modules do not depend on each other). The rule is still string-only: the platform open is what
+touches the file system on the I/O worker.
+
+- **Bounds.** `StorageConfig::max_file_bytes` defaults to 16 MiB. A larger write is refused at submit
+  (the submit contract: return false, no completion); a larger read reports `TooLarge`, step
+  `read-file`.
+- **Permission.** A platform refusal maps to `StorageErrorCode::AccessDenied` (both the plain-file
+  read path and `atomic_replace`'s `io_error` now map `hal::FileErrorCode::AccessDenied`); it is
+  recorded in diagnostics under the redacted entry name `user-file`, never the full path (section 8
+  of `platform-shell-v1.md`).
+- **Cancellation and executor.** Pre-submit cancellation returns false untouched; a cancellation
+  during the write removes the temp file and keeps the target's old bytes; completions run on the
+  draining thread. No new thread or blocking call exists.
+- **Platforms.** `NativeFileSystem`'s `read`/`write`/`replace`/flush on Windows and Linux back the
+  calls; `FakeFileSystem` records the same steps. A `FileSystem` that does not implement a primitive
+  reports `Unsupported` through its existing default; there is no streaming plain-file form
+  (`load_stream`/`save_stream` stay envelope entries).
+
+Tests: `tests/unit/appfw_storage_file_tests.cpp` (raw round trip with no envelope, path refusals
+before any I/O, both size directions, pre-submit and mid-write cancellation, `AccessDenied` and
+redaction, and a real native-file round trip under the scratch directory).

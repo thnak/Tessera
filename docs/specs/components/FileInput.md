@@ -7,7 +7,7 @@ The file chooser field, written against the [template](_template.md), following 
 component: FileInput
 family: Form Controls
 tier: 3
-status: partial (blocked: no file picker, no drop events)
+status: partial (blocked: no drop events; picker not wired to component)
 implementation: partial (packages/tessera-ui/FileInput.tsx, file-input.css; presentational shell)
 verified_by: [library_forms_inputs]
 ---
@@ -25,7 +25,7 @@ verified_by: [library_forms_inputs]
 
 ## 2. Intent and ownership
 
-A form field for choosing a file. The visible shell is built; choosing a file is not, because the platform has no picker service ([native-app guide](../../guides/native-app.md), #1247) and no file-drop events.
+A form field for choosing a file. The visible shell is built; the platform picker service now exists (`ShellService` open/save dialogs, issue #1247), and the component still takes a caller-supplied `fileName`/`onBrowse` because there is no file-drop event and no `useFilePicker` binding yet.
 
 - **Owns:** The shell, the display of `fileName`, the zone press and the clear button.
 - **Does not own:** Obtaining the file (the caller, once a host capability exists), the file contents, validation of type and size (the caller sets `error`).
@@ -114,7 +114,7 @@ ORD1: disabled and loading both stop the press; disabled additionally dims.
 
 The shell is implemented.
 
-**Blocked capabilities.** (1) An OS file picker: "No file picker, Storage is app-private" ([native-app guide](../../guides/native-app.md), [#1247](https://github.com/thnak/Tessera/issues/1247)). (2) Drag-and-drop of files onto the zone: no file-drop event in the input layer. (3) The `tabler:upload` icon is not in the checked-in icon set; the app imports it with `tessera icons add`, and an unimported name draws an empty box.
+**Blocked capabilities.** (1) Wiring the component to the OS file picker (`ShellService` open/save dialogs exist, #1247, but no hook/browse action reads them here yet). (2) Drag-and-drop of files onto the zone: no file-drop event in the input layer. (3) The `tabler:upload` icon is not in the checked-in icon set; the app imports it with `tessera icons add`, and an unimported name draws an empty box.
 
 ## 10. Decisions and open questions
 

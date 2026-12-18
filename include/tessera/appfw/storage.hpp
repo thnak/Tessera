@@ -66,6 +66,7 @@ enum class StorageErrorCode : std::uint8_t {
     Unsupported,     // the durability/file-system guarantee is unavailable on this platform
     FutureVersion,   // stored by a newer build than this one; left untouched (migration)
     MigrationFailed, // the migration chain has a gap or a step rejected the data
+    AccessDenied,    // the platform refused access to the user-chosen path
 };
 
 [[nodiscard]] constexpr std::string_view storage_error_code_name(StorageErrorCode code) noexcept {
@@ -92,6 +93,8 @@ enum class StorageErrorCode : std::uint8_t {
         return "future version";
     case StorageErrorCode::MigrationFailed:
         return "migration failed";
+    case StorageErrorCode::AccessDenied:
+        return "access denied";
     }
     return "unknown";
 }
@@ -176,6 +179,10 @@ struct StorageConfig {
     // size of each `read_at` a `load_stream` makes. Memory use is one chunk, not the payload.
     std::uint64_t max_stream_bytes = std::uint64_t{1} << 30;
     std::size_t stream_chunk_bytes = 64 * 1024;
+    // Plain user-chosen files (`read_file`/`write_file`, issue #1247): the largest payload read or
+    // written in one call. Bigger reads report `TooLarge`; bigger writes are refused before
+    // posting.
+    std::size_t max_file_bytes = 16 * 1024 * 1024;
 };
 
 // What the atomic-replace sequence actually did. Returned through `atomic_replace` so a test can
@@ -193,6 +200,7 @@ struct AtomicWriteTrace {
 class Storage {
 public:
     using ValueCallback = std::function<void(std::expected<StoredValue, StorageError>)>;
+    using FileCallback = std::function<void(std::expected<std::string, StorageError>)>;
     using StatusCallback = std::function<void(std::expected<void, StorageError>)>;
     using ListCallback = std::function<void(std::expected<std::vector<std::string>, StorageError>)>;
     using SettingsCallback = std::function<void(std::expected<Settings, StorageError>)>;
@@ -245,6 +253,21 @@ public:
     // Removes an entry. Removing an absent entry succeeds: a delete is idempotent, and a caller
     // that races two deletes should not see a failure for the one that lost.
     bool remove(std::string name, runtime::CancellationToken token, StatusCallback completion);
+
+    // Plain files outside the store's sandbox (issue #1247): a path the user chose through a
+    // picker, not a named entry. There is no envelope and no root prefix: `read_file` returns the
+    // file's bytes exactly, bounded by `StorageConfig::max_file_bytes`, and `write_file` atomically
+    // replaces the target with `data` (same-directory temp, flush, replace; `Durability` applies)
+    // without writing a header. The path must pass the shared user-path rule (`shell_path_check`:
+    // absolute, no traversal, no NUL, within `kMaxShellPathBytes`, not an executable extension); an
+    // invalid path, an oversized write or an already-cancelled token returns false per the submit
+    // contract. A platform refusal of access completes as `AccessDenied`. Both run on the I/O
+    // executor, observe cancellation, and deliver their completion on the draining thread. No
+    // streaming form is provided for user files; `load_stream`/`save_stream` stay envelope-bound
+    // entries.
+    bool read_file(std::string path, runtime::CancellationToken token, FileCallback completion);
+    bool write_file(std::string path, std::string data, runtime::CancellationToken token,
+                    StatusCallback completion);
 
     // Names currently stored, sorted, with temp files filtered out.
     bool list(runtime::CancellationToken token, ListCallback completion);

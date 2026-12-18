@@ -28,7 +28,7 @@ void test_library_and_prefs_survive_a_restart() {
     app.build();
     (void)app.files().create_directory("data");
     tessera::appfw::Storage storage(storage_config(), app.executor(), app.files());
-    notes::Persistence persistence(storage, app.service(), app.app_root().ui());
+    notes::Persistence persistence(storage, app.shell(), app.service(), app.app_root().ui());
     persistence.load(nullptr, nullptr);
     app.settle(); // the first launch finds nothing
 
@@ -68,7 +68,7 @@ void test_library_and_prefs_survive_a_restart() {
         return;
     }
     tessera::appfw::Storage storage2(storage_config(), app.executor(), app.files());
-    notes::Persistence persistence2(storage2, (*second)->notes(), (*second)->ui());
+    notes::Persistence persistence2(storage2, app.shell(), (*second)->notes(), (*second)->ui());
     persistence2.load(nullptr, nullptr);
     app.settle();
     (void)scheduler2.flush();
@@ -89,7 +89,7 @@ void test_a_failing_write_is_reported() {
     app.build();
     (void)app.files().create_directory("data");
     tessera::appfw::Storage storage(storage_config(), app.executor(), app.files());
-    notes::Persistence persistence(storage, app.service(), app.app_root().ui());
+    notes::Persistence persistence(storage, app.shell(), app.service(), app.app_root().ui());
     persistence.load(nullptr, nullptr);
     app.settle();
     app.files().fail_at(tessera::appfw::FailStep::Replace);
@@ -114,26 +114,43 @@ void test_export_and_import_through_storage() {
     app.build();
     (void)app.files().create_directory("data");
     tessera::appfw::Storage storage(storage_config(), app.executor(), app.files());
-    notes::Persistence persistence(storage, app.service(), app.app_root().ui());
+    notes::Persistence persistence(storage, app.shell(), app.service(), app.app_root().ui());
     persistence.load(nullptr, nullptr);
     app.settle();
     app.service().load(notes::seed_library(14));
     app.go("/settings");
 
-    app.service().import_notes(); // nothing exported yet
+    const std::string chosen = "/home/user/notes.json";
+    // Importing before exporting: the picker chooses a path that does not exist yet.
+    app.shell_fake().push_dialog_paths({chosen});
+    app.service().import_notes();
     app.settle();
     app.settle_frame();
-    testing::expect(has_text(app.root(), "Nothing to import: export first"),
-                    "importing before exporting says so: " + joined(app.root()));
+    testing::expect(has_text(app.root(), "Import failed: could not read notes from the file"),
+                    "importing a missing file says so: " + joined(app.root()));
 
+    // Export opens a save picker and writes plain JSON to the chosen path.
+    app.shell_fake().push_dialog_paths({chosen});
     testing::expect(app.tap_text("Export notes"), "Export is tappable");
     app.settle();
     app.settle_frame();
     testing::expect(has_text(app.root(), "Exported 14 notes"),
                     "the export reports its count: " + joined(app.root()));
-    testing::expect(app.files().has_file("data/notes-export.json"),
-                    "the export is a Storage entry");
+    testing::expect(app.files().has_file(chosen), "the export is a user-chosen plain file");
+    const std::string exported = app.files().content_of(chosen);
+    testing::expect(exported.rfind("{\"format\":\"tessera-notes\"", 0) == 0 &&
+                        exported.find("TSR1") == std::string::npos,
+                    "the export is plain JSON, not an enveloped Storage entry");
+    testing::expect(!app.files().has_file("data/notes-export.json"),
+                    "the storage-root workaround file is gone");
+    const auto& save_calls = app.shell_fake().received();
+    testing::expect(!save_calls.empty() &&
+                        save_calls.back().kind == tessera::appfw::FakeShellCall::Kind::Dialog &&
+                        save_calls.back().dialog_kind == tessera::appfw::DialogKind::Save,
+                    "Export opened the save dialog");
 
+    // Import opens an open picker and reads the chosen file back into the library.
+    app.shell_fake().push_dialog_paths({chosen});
     testing::expect(app.tap_text("Import notes"), "Import is tappable");
     app.settle();
     app.settle_frame();
@@ -141,16 +158,28 @@ void test_export_and_import_through_storage() {
         has_text(app.root(), "Imported 14 notes") && app.service().library().entries.size() == 28 &&
             app.service().library().notebooks.size() == 6,
         "importing adds the notes again under new ids, notebooks stay: " + joined(app.root()));
+    testing::expect(app.shell_fake().received().back().dialog_kind ==
+                        tessera::appfw::DialogKind::Open,
+                    "Import opened the open dialog");
 
-    // A damaged export is refused, nothing changes.
-    app.files().put("data/notes-export.json", "garbage");
+    // A damaged file is refused, nothing changes.
+    app.files().put(chosen, "garbage");
     const std::size_t before = app.service().library().entries.size();
+    app.shell_fake().push_dialog_paths({chosen});
     app.service().import_notes();
     app.settle();
     app.settle_frame();
     testing::expect(app.service().library().entries.size() == before &&
-                        has_text(app.root(), "Nothing to import: export first"),
+                        has_text(app.root(), "Import failed: could not read notes from the file"),
                     "a damaged export imports nothing");
+
+    // Cancelling the picker writes nothing and reports the export as failed.
+    app.shell_fake().push_dialog_cancel();
+    app.service().export_notes();
+    app.settle();
+    app.settle_frame();
+    testing::expect(has_text(app.root(), "Export failed"),
+                    "a cancelled save dialog reports Export failed: " + joined(app.root()));
 }
 
 void test_seeded_runs_stay_off_disk() {
@@ -158,7 +187,7 @@ void test_seeded_runs_stay_off_disk() {
     app.build();
     (void)app.files().create_directory("data");
     tessera::appfw::Storage storage(storage_config(), app.executor(), app.files());
-    notes::Persistence persistence(storage, app.service(), app.app_root().ui());
+    notes::Persistence persistence(storage, app.shell(), app.service(), app.app_root().ui());
     app.service().load(notes::seed_library(14));
     app.service().set_on_change({}); // what main.cpp does for --seed
     app.service().bulk_pin();

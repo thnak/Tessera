@@ -12,7 +12,11 @@ namespace notes {
 namespace {
 
 constexpr std::string_view kSettingsHeader = "settings-v1";
-constexpr const char* kExportEntry = "notes-export.json";
+constexpr const char* kExportTitle = "Export notes";
+constexpr const char* kImportTitle = "Import notes";
+constexpr const char* kExportFileName = "notes.json";
+constexpr const char* kJsonFilter = "JSON";
+constexpr const char* kJsonExtension = ".json";
 
 void escape_into(std::string& out, std::string_view text) {
     for (const char c : text) {
@@ -100,10 +104,10 @@ std::expected<ServicePrefs, std::string> parse_settings(std::string_view text) {
     return settings;
 }
 
-Persistence::Persistence(tessera::appfw::Storage& storage, NotesService& notes,
-                         tessera::store::NotesUiStore& ui)
-    : storage_(&storage), notes_(&notes), ui_(&ui), prefs_(storage, ui, {.name = "prefs"}),
-      saved_settings_(notes.prefs()) {
+Persistence::Persistence(tessera::appfw::Storage& storage, tessera::appfw::ShellService& shell,
+                         NotesService& notes, tessera::store::NotesUiStore& ui)
+    : storage_(&storage), shell_(&shell), notes_(&notes), ui_(&ui),
+      prefs_(storage, ui, {.name = "prefs"}), saved_settings_(notes.prefs()) {
     notes.set_on_change([this] { save_notes(); });
     notes.set_on_prefs([this] { save_settings(); });
     notes.set_transfer([this](std::string json) { export_notes(std::move(json)); },
@@ -168,19 +172,58 @@ void Persistence::save_settings() {
 }
 
 void Persistence::export_notes(std::string json) {
-    const bool started = storage_->save(kExportEntry, std::move(json), {}, [this](auto result) {
-        notes_->report_export(result.has_value());
-    });
-    if (!started) {
+    tessera::appfw::SaveDialogSpec spec;
+    spec.title = kExportTitle;
+    spec.suggested_name = kExportFileName;
+    spec.filters.push_back(tessera::appfw::DialogFilter{kJsonFilter, {kJsonExtension}});
+    const auto submitted = shell_->submit_save_dialog(
+        std::move(spec),
+        [this, json = std::move(json)](
+            std::expected<std::vector<tessera::appfw::FileHandle>, tessera::appfw::ShellError>
+                result) mutable {
+            if (!result || result->empty()) {
+                notes_->report_export(false);
+                return;
+            }
+            const tessera::appfw::FileHandle handle = result->front();
+            (void)shell_->revoke(handle);
+            const bool started =
+                storage_->write_file(handle.path, std::move(json), {}, [this](auto status) {
+                    notes_->report_export(status.has_value());
+                });
+            if (!started) {
+                notes_->report_export(false);
+            }
+        });
+    if (!submitted) {
         notes_->report_export(false);
     }
 }
 
 void Persistence::import_notes() {
-    const bool started = storage_->load(kExportEntry, {}, [this](auto value) {
-        notes_->report_import(value ? value->data : std::string(), value.has_value());
-    });
-    if (!started) {
+    tessera::appfw::OpenDialogSpec spec;
+    spec.title = kImportTitle;
+    spec.filters.push_back(tessera::appfw::DialogFilter{kJsonFilter, {kJsonExtension}});
+    const auto submitted = shell_->submit_open_dialog(
+        std::move(spec),
+        [this](std::expected<std::vector<tessera::appfw::FileHandle>, tessera::appfw::ShellError>
+                   result) {
+            if (!result || result->empty()) {
+                notes_->report_import({}, false);
+                return;
+            }
+            const tessera::appfw::FileHandle handle = result->front();
+            const std::string path = handle.path;
+            (void)shell_->revoke(handle);
+            const bool started = storage_->read_file(
+                path, {}, [this](std::expected<std::string, tessera::appfw::StorageError> value) {
+                    notes_->report_import(value ? *value : std::string(), value.has_value());
+                });
+            if (!started) {
+                notes_->report_import({}, false);
+            }
+        });
+    if (!submitted) {
         notes_->report_import({}, false);
     }
 }

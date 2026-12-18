@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "portal_file_chooser.hpp"
 #include "portal_open_uri.hpp"
 #include "shell_linux.hpp"
 #include "tessera/appfw/shell_url.hpp"
@@ -22,10 +23,16 @@ namespace tessera::appfw {
 namespace {
 
 constexpr int kOpenUrlTimeoutMs = 10'000;
+// A dialog can stay open while the user browses; five minutes is a bound on a wedged portal, not a
+// prompt to hurry. A cancellation still returns within one poll slice.
+constexpr int kDialogTimeoutMs = 5 * 60'000;
 
 [[nodiscard]] ShellCapabilities linux_capabilities() noexcept {
     ShellCapabilities capabilities;
-    capabilities.supported = shell_capability_bit(ShellCapability::OpenUrl);
+    capabilities.supported = shell_capability_bit(ShellCapability::OpenUrl) |
+                             shell_capability_bit(ShellCapability::FileOpen) |
+                             shell_capability_bit(ShellCapability::FileSave) |
+                             shell_capability_bit(ShellCapability::FolderPick);
     capabilities.permissioned = capabilities.supported;
     return capabilities;
 }
@@ -33,13 +40,19 @@ constexpr int kOpenUrlTimeoutMs = 10'000;
 class LinuxShellBackend final : public ShellBackend {
 public:
     LinuxShellBackend(runtime::IoTaskExecutor& executor, runtime::CompletionQueue& completions,
-                      LinuxUrlLauncher launcher)
+                      LinuxUrlLauncher launcher, LinuxFileChooser chooser)
         : executor_(&executor),
           completions_(&completions),
-          launcher_(std::move(launcher)) {
+          launcher_(std::move(launcher)),
+          chooser_(std::move(chooser)) {
         if (!launcher_) {
             launcher_ = [](const std::string& url) {
                 return linux_default_open_url(url, std::getenv("PATH"), kOpenUrlTimeoutMs);
+            };
+        }
+        if (!chooser_) {
+            chooser_ = [](const DialogRequest& request, runtime::CancellationToken token) {
+                return portal_choose_file_session(request, token, kDialogTimeoutMs);
             };
         }
     }
@@ -59,8 +72,31 @@ public:
                                ClipboardWriteCompletion) override {
         return false;
     }
-    bool start_dialog(DialogRequest, runtime::CancellationToken, DialogCompletion) override {
-        return false;
+    bool start_dialog(DialogRequest request, runtime::CancellationToken token,
+                      DialogCompletion on_done) override {
+        if (token.cancelled()) {
+            return true; // accepted, then dropped: the contract allows reporting nothing
+        }
+        auto slot = std::make_shared<DialogResult>();
+        runtime::IoTask task;
+        task.work = [chooser = chooser_, request = std::move(request), token, slot]() {
+            if (token.cancelled()) {
+                return;
+            }
+            *slot = chooser(request, token);
+        };
+        task.completion = [slot, on_done = std::move(on_done), token,
+                           completions = completions_]() {
+            if (token.cancelled() || !on_done) {
+                return;
+            }
+            DialogResult result = std::move(*slot);
+            completions->post(runtime::CompletionPriority::Visible,
+                              [on_done = std::move(on_done), result = std::move(result)]() mutable {
+                                  on_done(std::move(result));
+                              });
+        };
+        return executor_->post(std::move(task));
     }
     bool start_drop(DropRequest, runtime::CancellationToken, DropCompletion) override {
         return false;
@@ -105,6 +141,7 @@ private:
     runtime::IoTaskExecutor* executor_ = nullptr;
     runtime::CompletionQueue* completions_ = nullptr;
     LinuxUrlLauncher launcher_;
+    LinuxFileChooser chooser_;
 };
 
 } // namespace
@@ -146,8 +183,10 @@ bool linux_default_open_url(const std::string& url, const char* path_list, int t
 
 std::unique_ptr<ShellBackend> create_linux_shell_backend(runtime::IoTaskExecutor& executor,
                                                          runtime::CompletionQueue& completions,
-                                                         LinuxUrlLauncher launcher) {
-    return std::make_unique<LinuxShellBackend>(executor, completions, std::move(launcher));
+                                                         LinuxUrlLauncher launcher,
+                                                         LinuxFileChooser chooser) {
+    return std::make_unique<LinuxShellBackend>(executor, completions, std::move(launcher),
+                                               std::move(chooser));
 }
 
 } // namespace tessera::appfw
