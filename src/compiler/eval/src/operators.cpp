@@ -80,10 +80,10 @@ std::expected<Value, EvalError> equality(std::string_view op, const Value& left,
         equal = true;
     } else if (left.as_json() != nullptr && right.as_json() != nullptr) {
         equal = identical(left, right);
-    } else if (const JsonValue* json = left.as_json()) {
-        equal = json_primitive_equals(*json, right);
-    } else if (const JsonValue* json = right.as_json()) {
-        equal = json_primitive_equals(*json, left);
+    } else if (const JsonValue* left_json = left.as_json()) {
+        equal = json_primitive_equals(*left_json, right);
+    } else if (const JsonValue* right_json = right.as_json()) {
+        equal = json_primitive_equals(*right_json, left);
     } else if ((left.as_tuple() != nullptr && right.as_tuple() != nullptr) ||
                (left.as_cast_failure() != nullptr && right.as_cast_failure() != nullptr)) {
         equal = identical(left, right);
