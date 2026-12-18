@@ -42,13 +42,6 @@ std::string aria(const ui::Node& node, std::string_view name) {
     return "<absent>";
 }
 
-void collect_all(ui::Node& node, std::vector<ui::Node*>& out) {
-    out.push_back(&node);
-    for (const auto& child : node.children()) {
-        collect_all(*child, out);
-    }
-}
-
 ui::Node* find_scroll(ui::Node& node) {
     if (node.element_kind() == "Scroll") {
         return &node;
