@@ -307,6 +307,68 @@ bool reduced_motion_and_chain() {
                   "only the last container of the chain stretches");
 }
 
+// Issue #1861: fling momentum follows `overscroll-behavior` when the inner container reaches its
+// edge: `auto` hands the remaining velocity (and this step's overshoot) to the scroll ancestor,
+// while `contain` and `none` stop it. Parent-first stepping matches the host/registry order.
+struct Nested {
+    Node outer{10};
+    Node* inner = nullptr;
+    Nested(OverscrollBehavior behavior) {
+        outer.set_bounds({0, 0, 200, 300});
+        outer.set_scrollable_y(true);
+        outer.set_content_size(200.0f, 900.0f); // max 600
+        auto inner_owner = std::make_unique<Node>(11);
+        inner = inner_owner.get();
+        outer.add_child(std::move(inner_owner));
+        inner->set_bounds({0, 0, 100, 100});
+        inner->set_scrollable_y(true);
+        inner->set_content_size(100.0f, 300.0f); // max 200
+        inner->set_overscroll_behavior(behavior);
+        (void)scroll_to(*inner, 0.0f, 190.0f);
+    }
+};
+
+bool nested_fling_momentum() {
+    // auto: the inner fling crosses its edge in one step; the outer takes the overshoot and keeps
+    // the momentum on the next tick.
+    Nested auto_chain(OverscrollBehavior::Auto);
+    if (!expect(start_fling(*auto_chain.inner, 0.0f, 3000.0f), "a nested auto fling starts")) {
+        return false;
+    }
+    const std::size_t moving = advance_scroll_motions(auto_chain.outer, kStep);
+    if (!expect(near(auto_chain.inner->scroll_y(), 200.0f),
+                "the inner container lands on its edge") ||
+        !expect(auto_chain.outer.scroll_y() > 30.0f && auto_chain.outer.scroll_y() < 50.0f,
+                "the outer takes this step's overshoot") ||
+        !expect(flinging(auto_chain.outer), "the outer receives the remaining momentum") ||
+        !expect(moving >= 1, "the hand-off still counts as active for the frame loop")) {
+        return false;
+    }
+    const float outer_before = auto_chain.outer.scroll_y();
+    (void)advance_scroll_motions(auto_chain.outer, kStep);
+    if (!expect(auto_chain.outer.scroll_y() > outer_before + 20.0f,
+                "the next frame continues the outer fling")) {
+        return false;
+    }
+
+    // contain and none stop at the inner edge: no outer offset, no outer fling, no stretch.
+    for (const OverscrollBehavior behavior :
+         {OverscrollBehavior::Contain, OverscrollBehavior::None}) {
+        Nested blocked(behavior);
+        (void)start_fling(*blocked.inner, 0.0f, 3000.0f);
+        (void)advance_scroll_motions(blocked.outer, kStep);
+        if (!expect(near(blocked.inner->scroll_y(), 200.0f),
+                    "the blocked fling lands on the edge") ||
+            !expect(blocked.outer.scroll_y() == 0.0f, "no outer offset for contain/none") ||
+            !expect(!flinging(blocked.outer), "no momentum reaches the outer container") ||
+            !expect(blocked.inner->scroll_motion().at_rest(),
+                    "contain/none do not stretch at the edge")) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 int main() {
@@ -325,6 +387,7 @@ int main() {
     check(fling_decay_and_stop());
     check(fling_edge_handoff());
     check(reduced_motion_and_chain());
+    check(nested_fling_momentum());
     if (failures != 0) {
         return 1;
     }

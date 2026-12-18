@@ -11,6 +11,7 @@
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/node_types.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 
 #include <cmath>
@@ -32,6 +33,7 @@ using tessera::ui::InputEvent;
 using tessera::ui::InputEventType;
 using tessera::ui::InputPump;
 using tessera::ui::Node;
+using tessera::ui::OverscrollBehavior;
 using tessera::ui::PointerKind;
 
 bool expect(bool condition, const char* message) {
@@ -330,6 +332,82 @@ bool deterministic_replay() {
     return true;
 }
 
+// Issue #1861: a drag past the inner container's edge chains the remaining delta to the outer
+// scroll container while `overscroll-behavior` is `auto`; contain and none stop it at the edge;
+// only the last eligible container of the chain stretches.
+struct NestedPanScene {
+    explicit NestedPanScene(OverscrollBehavior behavior) {
+        root.set_bounds({0, 0, 300, 300});
+        auto outer_owner = std::make_unique<Node>(2);
+        outer = outer_owner.get();
+        outer->set_bounds({0, 0, 200, 300});
+        outer->set_scrollable_y(true);
+        outer->set_content_size(200.0f, 900.0f); // max 600
+        root.add_child(std::move(outer_owner));
+        auto inner_owner = std::make_unique<Node>(3);
+        inner = inner_owner.get();
+        inner->set_bounds({0, 0, 100, 100});
+        inner->set_scrollable_y(true);
+        inner->set_content_size(100.0f, 300.0f); // max 200
+        inner->set_overscroll_behavior(behavior);
+        outer->add_child(std::move(inner_owner));
+        auto child_owner = std::make_unique<Recorder>(4);
+        child_owner->set_bounds({10, 10, 20, 20});
+        inner->add_child(std::move(child_owner));
+        tessera::ui::scroll_to(*inner, 0.0f, 200.0f);
+    }
+
+    Node root{1};
+    Node* outer = nullptr;
+    Node* inner = nullptr;
+};
+
+void nested_vertical_drag(Harness& harness, NestedPanScene& scene) {
+    harness.feed(scene.root, pointer_event(InputEventType::PointerDown, 20.0f, 20.0f, 0.0, 11,
+                                           PointerKind::Touch));
+    harness.feed(scene.root, pointer_event(InputEventType::PointerMove, 20.0f, 10.0f, 0.1, 11,
+                                           PointerKind::Touch));
+    harness.feed(scene.root, pointer_event(InputEventType::PointerMove, 20.0f, 0.0f, 0.2, 11,
+                                           PointerKind::Touch));
+    harness.feed(scene.root, pointer_event(InputEventType::PointerMove, 20.0f, -10.0f, 0.3, 11,
+                                           PointerKind::Touch));
+    harness.feed(scene.root, pointer_event(InputEventType::PointerUp, 20.0f, -10.0f, 0.4, 11,
+                                           PointerKind::Touch));
+}
+
+bool nested_pan_chains_per_overscroll_behavior() {
+    NestedPanScene auto_scene(OverscrollBehavior::Auto);
+    Harness auto_harness;
+    nested_vertical_drag(auto_harness, auto_scene);
+    if (!expect(near(auto_scene.inner->scroll_y(), 200.0f), "the inner stays at its end") ||
+        !expect(near(auto_scene.outer->scroll_y(), 20.0f),
+                "the remaining drag delta chains to the outer ancestor")) {
+        return false;
+    }
+    for (const OverscrollBehavior behavior :
+         {OverscrollBehavior::Contain, OverscrollBehavior::None}) {
+        NestedPanScene blocked(behavior);
+        Harness harness;
+        nested_vertical_drag(harness, blocked);
+        if (!expect(near(blocked.inner->scroll_y(), 200.0f), "the inner stays at its end") ||
+            !expect(blocked.outer->scroll_y() == 0.0f, "contain/none drop the remainder") ||
+            !expect(blocked.inner->scroll_motion().at_rest(),
+                    "contain/none do not stretch the inner edge")) {
+            return false;
+        }
+    }
+    // With the outer also at its end, only the outer (last eligible) container stretches.
+    NestedPanScene at_edges(OverscrollBehavior::Auto);
+    tessera::ui::scroll_to(*at_edges.outer, 0.0f, 600.0f);
+    Harness edge_harness;
+    nested_vertical_drag(edge_harness, at_edges);
+    return expect(near(at_edges.inner->scroll_y(), 200.0f) &&
+                      near(at_edges.outer->scroll_y(), 600.0f) &&
+                      at_edges.inner->scroll_motion().stretch[1] == 0.0f &&
+                      at_edges.outer->scroll_motion().stretch[1] > 0.0f,
+                  "only the last eligible container of the chain stretches");
+}
+
 } // namespace
 
 int main() {
@@ -350,6 +428,9 @@ int main() {
     }
     if (!deterministic_replay()) {
         return 6;
+    }
+    if (!nested_pan_chains_per_overscroll_behavior()) {
+        return 7;
     }
 
     tessera::testing::out() << "scroll_pan: ok\n";

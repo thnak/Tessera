@@ -304,6 +304,71 @@ bool glow_paints_an_edge_band() {
                   "the colour is on the edge and fades inward");
 }
 
+// Issue #1861: a nested pan at the inner edge chains its drag delta and its release fling momentum
+// to the outer scroll ancestor under `overscroll-behavior: auto`; `contain` stops both there.
+struct NestedScene {
+    explicit NestedScene(OverscrollBehavior behavior) {
+        root.set_bounds({0, 0, 200, 200});
+        auto outer_owner = std::make_unique<Node>(2);
+        outer = outer_owner.get();
+        outer->set_bounds({0, 0, 200, 200});
+        outer->set_scrollable_y(true);
+        outer->set_content_size(200.0f, 900.0f); // max 700
+        root.add_child(std::move(outer_owner));
+        auto inner_owner = std::make_unique<Node>(3);
+        inner = inner_owner.get();
+        inner->set_bounds({10, 10, 100, 100});
+        inner->set_scrollable_y(true);
+        inner->set_content_size(100.0f, 300.0f); // max 200
+        inner->set_overscroll_behavior(behavior);
+        outer->add_child(std::move(inner_owner));
+        (void)scroll_to(*inner, 0.0f, 200.0f); // the inner container starts at its end
+    }
+    Node root{1};
+    Node* outer = nullptr;
+    Node* inner = nullptr;
+};
+
+void nested_flick(NestedScene& scene, Harness& harness) {
+    harness.feed(scene.root, touch(InputEventType::PointerDown, 95.0f, 0.0));
+    float y = 95.0f;
+    double t = 0.0;
+    for (int i = 0; i < 6; ++i) {
+        t += 0.01;
+        y -= 12.0f;
+        harness.feed(scene.root, touch(InputEventType::PointerMove, y, t));
+    }
+    harness.feed(scene.root, touch(InputEventType::PointerUp, y, t + 0.02));
+}
+
+bool nested_flick_hands_momentum_to_outer() {
+    NestedScene auto_scene(OverscrollBehavior::Auto);
+    Harness harness;
+    nested_flick(auto_scene, harness);
+    const float outer_before = auto_scene.outer->scroll_y();
+    if (!expect(outer_before > 0.0f, "the drag delta chains to the outer ancestor at the edge") ||
+        !expect(near_zero(auto_scene.inner->scroll_y() - 200.0f), "the inner stays at its edge")) {
+        return false;
+    }
+    for (int i = 0; i < 6; ++i) {
+        (void)advance_scroll_motions(auto_scene.root, kStep);
+    }
+    if (!expect(auto_scene.outer->scroll_y() > outer_before + 40.0f,
+                "the release fling momentum hands off to the outer container")) {
+        return false;
+    }
+    NestedScene blocked_scene(OverscrollBehavior::Contain);
+    Harness blocked_harness;
+    nested_flick(blocked_scene, blocked_harness);
+    for (int i = 0; i < 6; ++i) {
+        (void)advance_scroll_motions(blocked_scene.root, kStep);
+    }
+    return expect(blocked_scene.outer->scroll_y() == 0.0f,
+                  "contain drops the drag delta and the fling momentum at the inner edge") &&
+           expect(blocked_scene.inner->scroll_motion().at_rest(),
+                  "contain leaves the inner edge at rest, without a stretch");
+}
+
 } // namespace
 
 int main() {
@@ -320,6 +385,7 @@ int main() {
     check(stretch_is_painted());
     check(stretch_scales_through_the_sink());
     check(glow_paints_an_edge_band());
+    check(nested_flick_hands_momentum_to_outer());
     if (failures != 0) {
         return 1;
     }

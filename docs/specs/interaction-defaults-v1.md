@@ -187,13 +187,18 @@ frame loop and the loop idles at rest.
   when the newest sample is older than 80 ms.
 - It is clamped to `fling_max_px_s` = 8000 and decays as `v *= 0.998 ^ dt_ms` (time constant about
   0.5 s), the same curve on every platform. The fling stops below `fling_min_px_s` = 20.
-- A fling that reaches an edge hands `min(20% of v, 1500 px/s)` to the overscroll spring (7.1) and
-  stops; with `none` or reduced motion it just stops.
+- A fling that reaches an edge of an inner container whose `overscroll-behavior` is `auto` hands
+  the remaining delta and momentum to the next scroll ancestor (scroll-and-gestures-v1 section 4);
+  `contain`/`none` stop it. The last eligible container of the chain hands
+  `min(20% of v, 1500 px/s)` to the overscroll spring (7.1) and stops; with `none` or reduced motion
+  it just stops.
 - A new pointer down cancels a fling without a jump. A drag below the slop of section 3 is a tap.
-- Implemented (#1403): `start_fling` / `advance_scroll_motion` / `pan_release_velocity`. Beyond an
-  edge there is no fling: the spring takes the part of the release velocity that points further out,
-  capped at the hand-off speed. A drag fast enough to be claimed as a swipe pans and flings like a slower
-  one. The fling and the spring tick the host's frame loop and nothing else.
+- Implemented (#1403; nested hand-off #1861): `start_fling` / `advance_scroll_motion` /
+  `pan_release_velocity`, plus pan delta chaining and fling momentum handoff across nested scroll
+  containers governed by `overscroll-behavior`. Beyond a final edge there is no fling: the spring
+  takes the part of the release velocity that points further out, capped at the hand-off speed. A
+  drag fast enough to be claimed as a swipe pans and flings like a slower one. The fling and the
+  spring tick the host's frame loop and nothing else.
 
 ### 7.4 Scrollbar
 

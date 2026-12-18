@@ -45,7 +45,9 @@ inline constexpr float kFlingEdgeMaxSpeed = 1500.0f; // ... but never more than 
 // first unwinds a stretch it opposes, then moves the offset, and what is left past an edge becomes
 // stretch through the resistance curve when `allow_pull` and the node allows it. `hold` is true
 // while a pointer keeps pulling (the spring waits for the release), false for a wheel (the spring
-// waits `kPadReleaseSeconds` after the last delta). Returns the part nothing consumed.
+// waits `kPadReleaseSeconds` after the last delta). Returns the part nothing consumed; callers
+// (wheel and pointer pan) pass that remainder to the next scroll ancestor while `allow_chain`
+// holds, with `allow_pull` only on the last eligible container (issue #1861).
 struct ScrollRemainder {
     float dx = 0.0f;
     float dy = 0.0f;
@@ -62,6 +64,9 @@ void release_overscroll(Node& node, float vx = 0.0f, float vy = 0.0f);
 
 // Starts a fling at `vx`/`vy` px/s of content velocity (clamped to kFlingMaxSpeed; an axis below
 // kFlingMinSpeed is dropped). Cancels a pending smooth scroll. Returns true when something started.
+// Stepping the fling follows the nested scroll chain (issue #1861): an edge whose
+// `overscroll-behavior` is `auto` hands the remaining delta and velocity to the next scroll
+// ancestor, `contain`/`none` stop it, and only the last eligible container springs the edge.
 bool start_fling(Node& node, float vx, float vy);
 // Ends a fling without moving the offset (a new pointer down). A stretch keeps springing back.
 void stop_fling(Node& node);
@@ -86,7 +91,8 @@ struct PanVelocity {
                                                double release_t);
 
 // Steps the fling and the spring of one node by `dt` seconds. Returns true while the node still
-// moves or waits to release; reduced motion drops both at once.
+// moves, waits to release or hands momentum to an outer scroll ancestor; reduced motion drops both
+// at once.
 bool advance_scroll_motion(Node& node, double dt, bool reduced_motion = false);
 // The same for every scroll container of the subtree; returns how many are still active.
 std::size_t advance_scroll_motions(Node& root, double dt, bool reduced_motion = false);

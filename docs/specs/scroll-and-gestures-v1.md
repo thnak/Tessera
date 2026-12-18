@@ -257,9 +257,11 @@ scroll-into-view) and `tests/unit/key_scroll_tests.cpp` (the keyboard steps that
 - A pointer/wheel event targets the deepest scrollable under the point.
 - Scroll chaining: the inner container consumes until its limit, then the remainder moves to the
   nearest outer scroll container if `overscroll-behavior` allows it (it sets the `allow_chain` field;
-  there is no CSS `scroll-chain` property). This is implemented for the wheel default action: the
-  loop is bounded by tree depth, one `Scroll` event per container that moved, and `contain`/`none`
-  drop the remainder at that edge. Pointer-pan chaining remains a later slice.
+  there is no CSS `scroll-chain` property). This is implemented for wheel deltas, pointer-pan deltas
+  and fling momentum: the loop is bounded by tree depth, one `Scroll` event per container that moved,
+  and `contain`/`none` stop the remainder at that edge. A fling reaching an edge hands its remaining
+  delta and velocity to the next scroll ancestor while `auto` chains; only the last eligible
+  container keeps the stretch/spring edge hand-off.
 - Capture/target/bubble still applies to input events; `prevent_default` stops default scroll.
 - A gesture arena decides between scroll, drag, selection, and custom element capture.
 - Nested scroll must not cause layout thrash or double-apply deltas.
@@ -565,10 +567,10 @@ Gap-closure decisions:
 ## 10. Deferred/open questions
 
 Gesture handler props and their capture forms are decided and implemented (section 5.3, issue
-#1861); the remaining items below stay open.
+#1861), and nested scroll momentum handoff (`overscroll-behavior` for pan deltas and flings) is
+implemented (section 4, issue #1861); the remaining items below stay open.
 
 - Platform scroll physics profiles and reduced-motion tuning (decided 2026-12-16, not yet built).
-- Momentum handoff / `overscroll-behavior` chaining between nested surfaces.
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
 - Scroll anchoring (`overflow-anchor`) heuristics for lists and virtualized lists.

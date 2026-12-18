@@ -45,6 +45,32 @@ AxisView axis_of(const Node& node, int axis) {
                                 node.scrollable_y()};
 }
 
+// The next scroll container outward from `node`, or nullptr at the root. Fling momentum follows
+// the same chain as wheel and pan deltas: a container that reaches its end hands the rest to its
+// nearest scrollable ancestor while its `overscroll-behavior` allows chaining.
+Node* next_scroll_container(Node& node) {
+    Node* const parent = node.parent();
+    return parent == nullptr ? nullptr : scroll_target(*parent);
+}
+
+// The first outer container that scrolls `axis`, starting at `next`. A scroll container whose
+// `overscroll-behavior` is `contain`/`none` stops the hand-off even when it does not scroll the
+// axis, matching the wheel chain.
+Node* handoff_target(Node* next, int axis) {
+    for (Node* container = next; container != nullptr;) {
+        const bool scrolls_axis = axis == 0 ? container->scrollable_x() : container->scrollable_y();
+        if (scrolls_axis) {
+            return container;
+        }
+        if (!allow_chain(*container)) {
+            return nullptr;
+        }
+        Node* const parent = container->parent();
+        container = parent == nullptr ? nullptr : scroll_target(*parent);
+    }
+    return nullptr;
+}
+
 } // namespace
 
 float overscroll_limit(float viewport) {
@@ -226,12 +252,26 @@ PanVelocity pan_release_velocity(std::span<const PanSample> samples, double rele
 
 namespace {
 
-// Integrates the fling of one node; returns whether any axis is still flying.
+// One pending momentum hand-off to an outer container: the overshoot of this step on an axis and
+// the velocity that continues it. Both axes reaching the same container are coalesced so it emits
+// one Scroll event and takes one motion update.
+struct PendingHandoff {
+    Node* target = nullptr;
+    float dx = 0.0f;
+    float dy = 0.0f;
+    float vx = 0.0f;
+    float vy = 0.0f;
+};
+
+// Integrates the fling of one node; returns whether any axis is still flying or momentum was
+// handed off (the frame loop must keep ticking for the receiving ancestor).
 bool step_fling(Node& node, ScrollMotion& motion, double dt) {
     const float decay =
         static_cast<float>(std::pow(static_cast<double>(kFlingDecayPerMs), dt * 1000.0));
     float offset[2] = {node.scroll_x(), node.scroll_y()};
     bool flying = false;
+    PendingHandoff pending[2];
+    std::size_t pending_count = 0;
     for (int axis = 0; axis < 2; ++axis) {
         float& v = motion.fling[axis];
         if (v == 0.0f) {
@@ -247,9 +287,29 @@ bool step_fling(Node& node, ScrollMotion& motion, double dt) {
         const float landed = std::clamp(desired, 0.0f, view.max_offset);
         offset[axis] = landed;
         if (landed != desired) {
-            // An edge: hand a share of the speed to the spring (when the edge may stretch) and
-            // stop.
-            if (overscroll_allowed(node) && view.max_offset > 0.0f) {
+            // An edge: hand over to the next scroll ancestor while this container's
+            // `overscroll-behavior` allows it; only the final container of the chain stretches.
+            Node* const next = next_scroll_container(node);
+            Node* const target =
+                allow_chain(node) && next != nullptr ? handoff_target(next, axis) : nullptr;
+            if (target != nullptr) {
+                std::size_t slot = 0;
+                while (slot < pending_count && pending[slot].target != target) {
+                    ++slot;
+                }
+                if (slot == pending_count) {
+                    pending[pending_count++] = PendingHandoff{target, 0.0f, 0.0f, 0.0f, 0.0f};
+                }
+                if (axis == 0) {
+                    pending[slot].dx = desired - landed;
+                    pending[slot].vx = v;
+                } else {
+                    pending[slot].dy = desired - landed;
+                    pending[slot].vy = v;
+                }
+            } else if (allow_chain(node) && next == nullptr && overscroll_allowed(node) &&
+                       view.max_offset > 0.0f) {
+                // The last eligible container of the chain keeps the spring hand-off.
                 motion.spring[axis] =
                     sign_of(v) * std::min(kFlingEdgeShare * std::abs(v), kFlingEdgeMaxSpeed);
                 motion.idle = 1.0f;
@@ -262,7 +322,28 @@ bool step_fling(Node& node, ScrollMotion& motion, double dt) {
     if (offset[0] != node.scroll_x() || offset[1] != node.scroll_y()) {
         (void)scroll_to(node, offset[0], offset[1]);
     }
-    return flying;
+    for (std::size_t i = 0; i < pending_count; ++i) {
+        const PendingHandoff& hand = pending[i];
+        if (hand.dx != 0.0f || hand.dy != 0.0f) {
+            (void)scroll_to(*hand.target, hand.target->scroll_x() + hand.dx,
+                            hand.target->scroll_y() + hand.dy);
+        }
+        ScrollMotion outer = hand.target->scroll_motion();
+        bool seeded = false;
+        if (hand.vx != 0.0f && hand.target->scrollable_x()) {
+            outer.fling[0] = std::clamp(outer.fling[0] + hand.vx, -kFlingMaxSpeed, kFlingMaxSpeed);
+            seeded = true;
+        }
+        if (hand.vy != 0.0f && hand.target->scrollable_y()) {
+            outer.fling[1] = std::clamp(outer.fling[1] + hand.vy, -kFlingMaxSpeed, kFlingMaxSpeed);
+            seeded = true;
+        }
+        if (seeded) {
+            hand.target->clear_scroll_animation();
+            hand.target->set_scroll_motion(outer);
+        }
+    }
+    return flying || pending_count > 0;
 }
 
 // The spring of one node, started once the pointer let go or the pad went quiet.

@@ -16,6 +16,57 @@
 #include <cstddef>
 
 namespace tessera::ui {
+namespace {
+
+Node* next_scroll_container(Node& node) {
+    Node* const parent = node.parent();
+    return parent == nullptr ? nullptr : scroll_target(*parent);
+}
+
+// Applies one drag delta to the innermost container and chains the unconsumed remainder outward
+// while `overscroll-behavior` is `auto` (scroll-and-gestures-v1 section 4). Only the last eligible
+// container of the chain may stretch; `contain`/`none` stop at the edge.
+void pan_delta_chain(Node& start, float dx, float dy) {
+    Node* container = &start;
+    while (container != nullptr) {
+        Node* const next = next_scroll_container(*container);
+        const bool last = !allow_chain(*container) || next == nullptr;
+        const ScrollRemainder left = scroll_continuous(*container, dx, dy, true, last);
+        if (last || (left.dx == 0.0f && left.dy == 0.0f)) {
+            break;
+        }
+        dx = left.dx;
+        dy = left.dy;
+        container = next;
+    }
+}
+
+// Finds a held stretch on the pan chain (the last eligible container), if any.
+Node* stretched_in_chain(Node& start) {
+    for (Node* container = &start; container != nullptr;) {
+        const ScrollMotion motion = container->scroll_motion();
+        if (motion.stretch[0] != 0.0f || motion.stretch[1] != 0.0f) {
+            return container;
+        }
+        if (!allow_chain(*container)) {
+            break;
+        }
+        container = next_scroll_container(*container);
+    }
+    return nullptr;
+}
+
+void release_stretch_chain(Node& start) {
+    for (Node* container = &start; container != nullptr;) {
+        (void)release_overscroll(*container);
+        if (!allow_chain(*container)) {
+            break;
+        }
+        container = next_scroll_container(*container);
+    }
+}
+
+} // namespace
 
 void InputPump::apply_gesture_pan(Node& root) {
     const std::span<const GestureEvent> events = gesture_arena_.events();
@@ -79,7 +130,7 @@ void InputPump::apply_gesture_pan(Node& root) {
                 slot->active = false;
             }
             if (slot->active) {
-                stop_fling(*pressed); // a new touch catches a fling where it is
+                stop_fling_chain(*pressed); // a new touch catches a fling on the chain
             }
             break;
         }
@@ -102,11 +153,11 @@ void InputPump::apply_gesture_pan(Node& root) {
             slot->last_dx = event.dx;
             slot->last_dy = event.dy;
             // Gesture dx/dy are cumulative from the press point, so scroll by the increment.
-            // Content follows the pointer, hence the opposite sign. The offset clamps every move;
-            // what the pointer pulls past an edge stretches it (when the container allows), and the
-            // claim is kept (no chaining in this slice).
+            // Content follows the pointer, hence the opposite sign. The inner container consumes
+            // first; the remainder chains to its scroll ancestor while `overscroll-behavior` is
+            // `auto`, and only the last eligible container stretches.
             record_pan_sample(*slot, event);
-            (void)scroll_continuous(*container, -step_x, -step_y, true);
+            pan_delta_chain(*container, -step_x, -step_y);
             break;
         }
         case GesturePhase::Ended: {
@@ -118,8 +169,8 @@ void InputPump::apply_gesture_pan(Node& root) {
                 // event), then let go: a stretched edge springs back, anything else flings with
                 // the velocity of the last 100 ms (interaction-defaults-v1 section 7.3).
                 if (Node* const container = scroll_target_for_id(root, slot->target_id)) {
-                    (void)scroll_continuous(*container, -(event.dx - slot->last_dx),
-                                            -(event.dy - slot->last_dy), true);
+                    pan_delta_chain(*container, -(event.dx - slot->last_dx),
+                                    -(event.dy - slot->last_dy));
                     release_pan(*container, *slot, event.timestamp_s);
                 }
             }
@@ -132,7 +183,7 @@ void InputPump::apply_gesture_pan(Node& root) {
             if (slot != nullptr) {
                 // Cancellation stops the scroll; a stretched edge still springs back.
                 if (Node* const container = scroll_target_for_id(root, slot->target_id)) {
-                    release_overscroll(*container);
+                    release_stretch_chain(*container);
                 }
                 slot->active = false;
                 slot->pointer_id = 0;
@@ -150,20 +201,43 @@ void InputPump::release_pan(Node& container, const PanSlot& slot, double release
         pan_release_velocity({slot.samples.data(), slot.sample_count}, release_t);
     const float vx = -pointer.x;
     const float vy = -pointer.y;
-    const ScrollMotion motion = container.scroll_motion();
-    if (motion.stretch[0] != 0.0f || motion.stretch[1] != 0.0f) {
+    if (Node* const stretched = stretched_in_chain(container)) {
         // Beyond an edge there is no fling: the spring takes the part of the release velocity that
         // points further out, within the edge hand-off cap.
+        const ScrollMotion motion = stretched->scroll_motion();
         const auto outward = [](float stretch, float v) {
             return stretch != 0.0f && (v < 0.0f) == (stretch < 0.0f)
                        ? std::clamp(v, -kFlingEdgeMaxSpeed, kFlingEdgeMaxSpeed)
                        : 0.0f;
         };
-        release_overscroll(container, outward(motion.stretch[0], vx),
+        release_overscroll(*stretched, outward(motion.stretch[0], vx),
                            outward(motion.stretch[1], vy));
         return;
     }
-    if (!start_fling(container, vx, vy)) {
+    // Seed the fling on the first container of the chain that can scroll each velocity axis. An
+    // axis the inner container cannot take continues outward while `overscroll-behavior` chains;
+    // the container that takes it hands the momentum on if its fling reaches an edge.
+    float pending_x = vx;
+    float pending_y = vy;
+    bool started = false;
+    for (Node* current = &container; current != nullptr;) {
+        const float take_x = current->scrollable_x() ? pending_x : 0.0f;
+        const float take_y = current->scrollable_y() ? pending_y : 0.0f;
+        if (take_x != 0.0f || take_y != 0.0f) {
+            started = start_fling(*current, take_x, take_y) || started;
+            if (take_x != 0.0f) {
+                pending_x = 0.0f;
+            }
+            if (take_y != 0.0f) {
+                pending_y = 0.0f;
+            }
+        }
+        if ((pending_x == 0.0f && pending_y == 0.0f) || !allow_chain(*current)) {
+            break;
+        }
+        current = next_scroll_container(*current);
+    }
+    if (!started) {
         (void)scroll_snap::settle(container); // a slow release rests on the nearest snap position
     }
 }
