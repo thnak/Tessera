@@ -13,6 +13,7 @@ add_library(tessera_runtime STATIC
     manual_executor.cpp
     clock.cpp
     config.cpp
+    config_keys.cpp
     config_json.cpp
     data_store.cpp
     data_store_core.cpp

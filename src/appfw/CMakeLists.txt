@@ -763,7 +763,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_route_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_back_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_deep_link_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_restore_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_restore_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_transition_tests.cpp)
     target_include_directories(appfw_navigation_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_navigation_tests PRIVATE

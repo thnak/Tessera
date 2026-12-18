@@ -31,6 +31,11 @@
 #include <vector>
 
 namespace tessera::ui::frame {
+
+void FramePipeline::set_suppress_presence(bool suppress) const noexcept {
+    suppress_presence_ = suppress;
+}
+
 namespace {
 
 namespace rhi = tessera::rendering::rhi;
@@ -104,14 +109,16 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
     if (scoped_walks) {
         sync_interaction_style_scoped(roots, &interaction_style_thunk, &styles,
                                       &interaction_sync_memo_);
-        style_bridge_snapshot_ = style_bridge_state_.sync_scoped(
-            *animations_, roots, &interaction_style_thunk, &styles, keyframes, {},
-            timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this));
+        style_bridge_snapshot_ =
+            style_bridge_state_.sync_scoped(*animations_, roots, &interaction_style_thunk, &styles,
+                                            keyframes, {}, timeline_binding(), &view_timeline_thunk,
+                                            const_cast<FramePipeline*>(this), suppress_presence_);
     } else {
         sync_interaction_style(root, &interaction_style_thunk, &styles, &interaction_sync_memo_);
-        style_bridge_snapshot_ = style_bridge_state_.sync(
-            *animations_, root, &interaction_style_thunk, &styles, keyframes, {},
-            timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this));
+        style_bridge_snapshot_ =
+            style_bridge_state_.sync(*animations_, root, &interaction_style_thunk, &styles,
+                                     keyframes, {}, timeline_binding(), &view_timeline_thunk,
+                                     const_cast<FramePipeline*>(this), suppress_presence_);
         note_whole_walk();
     }
     if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {
@@ -163,7 +170,7 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
     style_bridge_snapshot_ = style_bridge_state_.sync(
         *animations_, root, &interaction_style_thunk, &styles,
         style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes, {}, timeline_binding(),
-        &view_timeline_thunk, const_cast<FramePipeline*>(this));
+        &view_timeline_thunk, const_cast<FramePipeline*>(this), suppress_presence_);
     ui::perf::bump(ui::perf::Counter::WholeWalkSync);
     note_whole_walk();
     if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {

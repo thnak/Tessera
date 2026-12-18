@@ -120,6 +120,12 @@ constexpr StyleProperty kStyleProperties[] = {
     {"backdrop-filter", StyleKind::Keyword, ""},
     {"-webkit-backdrop-filter", StyleKind::Keyword, "alias of backdrop-filter"},
     {"window-backdrop", StyleKind::Keyword, ""},
+    // SVG paint on a Path (issue #1883 slice 6): inherited longhands with an empty initial. The
+    // schema rows restore the registry/schema parity after the slice added them to the registry.
+    {"fill", StyleKind::Color, "colour, none or currentColor on a Path"},
+    {"stroke", StyleKind::Color, "colour, none or currentColor on a Path"},
+    {"stroke-width", StyleKind::Length, "non-negative px length or bare number"},
+    {"stroke-linecap", StyleKind::Keyword, "butt, round or square"},
     {"z-index", StyleKind::Number, ""},
 
     // Typography: the font longhands and the text properties.
@@ -182,6 +188,9 @@ constexpr StyleProperty kStyleProperties[] = {
 
     // Interaction and layout direction.
     {"visibility", StyleKind::Keyword, ""},
+    {"view-transition-name", StyleKind::Keyword, "none or a single CSS identifier (not root)"},
+    {"view-transition-fit", StyleKind::Keyword, "auto, fill, cover or contain"},
+    {"view-transition-clip", StyleKind::Keyword, "none or common-ancestor"},
     {"cursor", StyleKind::Keyword, ""},
     {"pointer-events", StyleKind::Keyword, ""},
     {"user-select", StyleKind::Keyword, ""},
@@ -318,7 +327,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 141 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 221, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 228, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

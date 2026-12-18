@@ -49,6 +49,31 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     return stats;
 }
 
+ui::paint::PaintStats AppHost::paint_subtree(const ui::Node& node, ui::paint::PaintSink& sink,
+                                             ui::paint::PaintContext context) {
+    const ui::frame::FrameStageTimer paint_timer(impl_->loop.stage_clock());
+    const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
+    if (!animated.empty()) {
+        context.view = &animated;
+    }
+    if (!context.canvas.has_value()) {
+        context.canvas = impl_->canvas_color;
+    }
+    if (context.background_layers == nullptr) {
+        context.background_layers = impl_->pipeline->background_layer_cache();
+    }
+    if (context.node_hook == nullptr) {
+        context.node_hook = impl_->pipeline->effective_node_paint_hook();
+    }
+    context.image_media = impl_->pipeline->image_media_cache();
+    context.media = impl_->media_context;
+    impl_->pipeline->set_media_context(impl_->media_context);
+    const ui::paint::PaintStats stats =
+        ui::paint::paint_scene(node, *impl_->provider, sink, context);
+    impl_->last_paint_ms = paint_timer.elapsed_ms();
+    return stats;
+}
+
 ui::frame::FramePaint AppHost::paint(ui::paint::PaintSink& sink, bool force) {
     Impl& state = *impl_;
     const rendering::RedrawPlan& plan = state.last_render.redraw_plan;

@@ -1050,6 +1050,31 @@ if (TARGET tessera_rhi_vulkan)
         endif()
     endif()
 
+    # Shared-element view-transition lavapipe golden and headless assertions (ADR-139,
+    # element-transitions-v1, issue #1811): paired, only-old, only-new, fit-contain, common-ancestor
+    # clip, developer ::view-transition-group overrides and dark/2x/RTL variants at progress
+    # 0/0.25/0.5/0.75/1.0.
+    add_executable(shared_element_golden_tests
+        batched2d/shared_element_golden_tests.cpp
+        batched2d/shared_element_golden_support.hpp)
+    target_compile_definitions(shared_element_golden_tests PRIVATE
+        TESSERA_SHARED_ELEMENT_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/shared_element_view_transition.png")
+    target_link_libraries(shared_element_golden_tests PRIVATE
+        tessera_app tessera_gpu tessera_animation tessera_paint tessera_harness_image
+        tessera_rhi_vulkan)
+    if (UNIX)
+        find_file(TESSERA_SHARED_ELEMENT_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_SHARED_ELEMENT_LAVAPIPE_ICD)
+            add_test(NAME shared_element_golden COMMAND shared_element_golden_tests)
+            set_tests_properties(shared_element_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_SHARED_ELEMENT_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
+    endif()
+
     # The rounded CPU twin against the renderer, hard and anti-aliased edges (issue #617). Skips
     # without a software Vulkan device.
     add_executable(rounded_twin_gpu_tests

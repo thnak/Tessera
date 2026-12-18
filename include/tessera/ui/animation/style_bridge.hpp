@@ -64,7 +64,8 @@ public:
     StyleBridgeResult sync(AnimationRuntime& runtime, const Node& root, StyleBridgeFn compute,
                            void* context, const std::vector<style::KeyframeBlock>& keyframes,
                            AnimationCallback on_complete = {}, TimelineBinding timelines = {},
-                           ViewTimelineFn resolve_view = nullptr, void* view_context = nullptr);
+                           ViewTimelineFn resolve_view = nullptr, void* view_context = nullptr,
+                           bool suppress_presence = false);
 
     // The same walk over `roots` and their subtrees only, for a caller that can prove every other
     // node kept its computed style, its structure and its `visible()`. It never erases a snapshot
@@ -76,7 +77,7 @@ public:
                                   AnimationCallback on_complete = {},
                                   TimelineBinding timelines = {},
                                   ViewTimelineFn resolve_view = nullptr,
-                                  void* view_context = nullptr);
+                                  void* view_context = nullptr, bool suppress_presence = false);
 
     // Drops every snapshot: the next sync re-establishes the baseline and starts nothing.
     void clear() {
@@ -100,7 +101,7 @@ private:
                    void* context, const std::vector<style::KeyframeBlock>& keyframes,
                    const AnimationCallback& on_complete, std::uint64_t generation,
                    StyleBridgeResult& result, TimelineBinding timelines,
-                   ViewTimelineFn resolve_view, void* view_context);
+                   ViewTimelineFn resolve_view, void* view_context, bool suppress_presence);
 
     std::unordered_map<NodeId, TrackedStyle> previous_;
     // Nodes whose style declared no transition and no animation the last time they were seen. The

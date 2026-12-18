@@ -79,6 +79,12 @@ public:
         return *device_;
     }
 
+    // The pipelines this compositor was built with. The view-transition driver (#1811) builds a
+    // second compositor over its own budgeted pool for isolated transition layers.
+    [[nodiscard]] const GlassPipelines& pipelines() const {
+        return glass_;
+    }
+
     // Plans and records one node's backdrop. Returns false without recording anything when the
     // effect cannot run this frame - a pass-through sigma, a frame target that cannot be read (a
     // swapchain image is not a copy source), or the bounded pool having no free target - so the

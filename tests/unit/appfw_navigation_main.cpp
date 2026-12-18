@@ -23,6 +23,7 @@ int run_route_tests();
 int run_back_tests();
 int run_deep_link_tests();
 int run_restore_tests();
+int run_transition_tests();
 
 } // namespace nav_test
 
@@ -31,10 +32,12 @@ int main() {
     const int back = nav_test::run_back_tests();
     const int deep_link = nav_test::run_deep_link_tests();
     const int restore = nav_test::run_restore_tests();
+    const int transition = nav_test::run_transition_tests();
     (void)route;
     (void)back;
     (void)deep_link;
     (void)restore;
+    (void)transition;
 
     if (nav_test::g_failures != 0) {
         tessera::testing::err() << "appfw_navigation: " << nav_test::g_failures << " failure(s)\n";

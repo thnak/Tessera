@@ -279,6 +279,10 @@ longhand user-select interaction
 # Responsive: the container query inputs.
 longhand container-type responsive
 longhand container-name responsive
+# View transitions (element-transitions-v1 section 4): shared-element names and group fit/clip.
+longhand view-transition-clip view-transitions
+longhand view-transition-fit view-transitions
+longhand view-transition-name view-transitions
 # `content-visibility` parks the children of a node outside its scrollport (ADR-087);
 # `contain-intrinsic-size` is the size a parked node keeps when nothing was measured.
 longhand content-visibility responsive

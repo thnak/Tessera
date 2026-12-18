@@ -28,12 +28,16 @@ bool is_supported_pseudo_class(std::string_view name) {
            name == "host";
 }
 
-// `::part()`, `::selection` and `::marker` are the pseudo-elements whose matching is implemented;
-// the parse-only ones (`::before`, `::after`, `::placeholder`) never match a scene node, so
+// `::part()`, `::selection`, `::marker` and `::slotted()` match scene nodes; the
+// `::view-transition*` pseudo-elements are matched by the view-transition pseudo-style resolver
+// (ADR-139). The parse-only ones (`::before`, `::after`, `::placeholder`) never match, so
 // `@supports selector(::before)` answers false. `::marker` styles the outside list marker
 // (docs/design/counters.md).
 bool is_supported_pseudo_element(std::string_view name) {
-    return name == "part" || name == "selection" || name == "marker" || name == "slotted";
+    return name == "part" || name == "selection" || name == "marker" || name == "slotted" ||
+           name == "view-transition" || name == "view-transition-group" ||
+           name == "view-transition-image-pair" || name == "view-transition-old" ||
+           name == "view-transition-new";
 }
 
 bool list_supported(const SelectorList& list);

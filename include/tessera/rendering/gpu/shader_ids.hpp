@@ -36,5 +36,9 @@ inline constexpr std::string_view kBlendCompositeShaderId = "blend_composite";
 // blend_composite: no other backend declares a second sampled set yet, so those backends degrade
 // circle-reveal to a cross-fade (counted). The value is the manifest name.
 inline constexpr std::string_view kViewTransitionShaderId = "view_transition";
+// Shared-element group composite (element-transitions-v1 section 4.4, issue #1811): cross-fades
+// one group's old and new snapshots through fit/clip and developer pseudo overrides. Vulkan-only
+// by contract for now, like blend_composite (no WebGPU source in the manifest).
+inline constexpr std::string_view kSharedElementGroupShaderId = "shared_element_group";
 
 } // namespace tessera::rendering::gpu

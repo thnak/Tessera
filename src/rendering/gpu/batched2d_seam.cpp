@@ -82,6 +82,18 @@ void Batched2DRenderer::trim_offscreen_targets(bool all_complete) {
     }
 }
 
+const GlassPipelines& Batched2DRenderer::glass_pipelines() const {
+    return glass_.pipelines();
+}
+
+bool Batched2DRenderer::pass_broken() const {
+    return pass_broken_;
+}
+
+std::uint32_t Batched2DRenderer::layers_isolated() const {
+    return layers_isolated_;
+}
+
 bool Batched2DRenderer::glass_supported() const {
     // Deliberately not frame-scoped: the paint pass asks this while planning, before begin().
     // draw_backdrop() applies the frame checks itself.

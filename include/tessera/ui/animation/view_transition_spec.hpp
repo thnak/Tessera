@@ -61,6 +61,9 @@ struct ViewTransitionSpec {
     // ease-in-out, the spec default.
     Easing easing{EasingKind::CubicBezier, 0.42f, 0.0f, 0.58f, 1.0f};
     ViewTransitionReducedMotion reduced_motion = ViewTransitionReducedMotion::Skip;
+    // False when the Navigator route (or the caller) opted out of shared-element pairing
+    // (element-transitions-v1 section 4.2); the root effect still runs.
+    bool shared_elements = true;
 };
 
 // Why a transition ended without (or before the end of) its animation (spec section 11).
@@ -87,8 +90,17 @@ struct ViewTransitionEnvironment {
     float height = 0.0f;
     float dpi_scale = 1.0f;
     bool visible = true;
+    // Occluded by another window, or minimized: hidden from the user, skipped as `hidden`.
+    bool occluded = false;
+    bool minimized = false;
     bool reduced_motion = false;
     bool battery_saver = false;
+    // Low power (element-transitions-v1 section 6): shared names are ignored and the root effect
+    // runs as a crossfade; the transition itself still runs.
+    bool low_power = false;
+    // Opaque fold-posture token (for example 0 flat, 1 half-open, 2 open). A change while
+    // composing skips as `resize`, because the hinge changes the effective window shape.
+    std::uint32_t fold_posture = 0;
     // The most recent pointer-down or pointer-up position, for `Origin::Pointer`.
     bool has_pointer = false;
     float pointer_x = 0.0f;
@@ -96,6 +108,8 @@ struct ViewTransitionEnvironment {
     // `viewTransitionMaxMb` in bytes: the limit for textures A plus B (default 64 MiB).
     std::uint64_t max_texture_bytes = 64ull * 1024ull * 1024ull;
     std::uint32_t bytes_per_pixel = 4;
+    // `viewTransitionMaxSharedElements`: named groups admitted per transition; 0 disables sharing.
+    std::uint32_t max_shared_elements = 8;
 };
 
 // Bytes for textures A plus B at the window's pixel size.

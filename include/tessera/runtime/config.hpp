@@ -109,6 +109,10 @@ struct RuntimeConfig {
     // Section 3.7 and 10: the laid-out node budget per tick of `layout-animation: size`; 0 turns
     // size animation off.
     std::uint32_t layout_animation_max_nodes = 64;
+    // Element-transitions-v1 section 9 and 10 (ADR-139): shared elements (named groups) per view
+    // transition; 0 disables sharing. Last in the struct so positional aggregate initialization of
+    // the older fields keeps its meaning.
+    std::uint32_t view_transition_max_shared_elements = 8;
 
     [[nodiscard]] bool operator==(const RuntimeConfig&) const = default;
 };

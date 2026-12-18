@@ -141,6 +141,9 @@ bool apply_expression_attribute(NodeState& state, const ElementInfo& element, st
     if (element.row->tag == "Overlay" && name == "anchorPoint") {
         return lower_overlay_anchor_point(state, value, span, node);
     }
+    if (name == "viewTransitionName") {
+        return lower_view_transition_name_expr(state, element, name, value, span, node);
+    }
     const AttributeInfo info = resolve_attribute(element, name);
     switch (info.kind) {
     case AttributeInfo::Kind::Event:
@@ -385,36 +388,6 @@ bool lower_spread(NodeState& state, const ElementInfo& element, const jsx::JsxAt
     return true;
 }
 
-// `type="submit"|"reset"` owns the click (#1134): an `onClick` beside it would give one click two
-// meanings, whichever attribute is written first.
-bool check_button_click_owner(NodeState& state, const jsx::JsxNode& element,
-                              const ElementInfo& info) {
-    if (info.alias_tag != "button") {
-        return true;
-    }
-    bool owns_click = false;
-    for (const jsx::JsxAttribute& attribute : element.attributes) {
-        const std::string_view value = attribute.kind == jsx::JsxAttrKind::String
-                                           ? std::string_view(attribute.string_value)
-                                           : std::string_view();
-        owns_click =
-            owns_click || (attribute.name == "type" && (value == "submit" || value == "reset"));
-    }
-    if (!owns_click) {
-        return true;
-    }
-    for (const jsx::JsxAttribute& attribute : element.attributes) {
-        if (attribute.name == "onClick") {
-            fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                      "a `<button type=\"submit\"|\"reset\">` clicks its form; it cannot also take "
-                      "`onClick`",
-                      attribute.span, "move the work into the form's `onSubmit`");
-            return false;
-        }
-    }
-    return true;
-}
-
 bool lower_attribute(NodeState& state, const ElementInfo& element,
                      const jsx::JsxAttribute& attribute, ir::Node& node, const jsx::Span tag_span) {
     // Issue #1140 item 1: a bare text input's form attributes reach here only unpaired (the pair
@@ -429,6 +402,9 @@ bool lower_attribute(NodeState& state, const ElementInfo& element,
     }
     if (attribute.name == "windowing") {
         return true; // read after the children are lowered (apply_windowing_attribute)
+    }
+    if (attribute.name == "viewTransitionName") {
+        return lower_view_transition_name(state, element, attribute, node);
     }
     if (attribute.kind != jsx::JsxAttrKind::Spread) {
         if (const std::optional<bool> handled =
@@ -470,6 +446,12 @@ bool lower_box_attribute(NodeState& state, const ElementInfo& element,
 
 bool lower_attributes(NodeState& state, const jsx::JsxNode& element, const ElementInfo& info,
                       ir::Node& node) {
+    if (has_view_transition_name_conflict(element)) {
+        fail_node(state, "TESSERA_JSX_PROP_CONFLICT",
+                  "`viewTransitionName` conflicts with `style.viewTransitionName`", element.span,
+                  "keep one: the attribute or `style={{ viewTransitionName: ... }}`");
+        return false;
+    }
     if (!check_button_click_owner(state, element, info)) {
         return false;
     }

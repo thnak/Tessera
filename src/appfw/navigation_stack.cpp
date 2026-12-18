@@ -103,6 +103,7 @@ std::expected<PushOutcome, NavigationError> NavController::record(NavEntry entry
         hold(std::move(request));
         return std::unexpected(NavigationError{NavigationErrorCode::Blocked, {}, 0});
     }
+    pending_transition_kind_ = replace_top ? NavTransitionKind::Replace : NavTransitionKind::Push;
     if (duplicate) {
         entries_.back() = std::move(entry);
         touch();
@@ -191,6 +192,7 @@ BackResult NavController::back() {
     }
     const bool modal = presentation_is_dismissible(entries_.back().presentation);
     entries_.pop_back();
+    pending_transition_kind_ = NavTransitionKind::Pop;
     touch();
     result.outcome = modal ? BackOutcome::DismissedModal : BackOutcome::Popped;
     result.active_entry = entries_.back().entry_id;
@@ -213,6 +215,7 @@ std::expected<void, NavigationError> NavController::pop_to(std::uint64_t entry_i
             return std::unexpected(NavigationError{NavigationErrorCode::Blocked, {}, 0});
         }
         entries_.resize(index + 1);
+        pending_transition_kind_ = NavTransitionKind::Pop;
         touch();
         return {};
     }
@@ -264,6 +267,7 @@ std::expected<void, NavigationError> NavController::replace_all(std::vector<NavE
     // in an order back would pop wrongly.
     entries.resize(active_index + 1);
     entries_ = std::move(entries);
+    pending_transition_kind_ = NavTransitionKind::Other;
     touch();
     return {};
 }
@@ -275,6 +279,7 @@ std::expected<void, NavigationError> NavController::reset_to(std::string_view pa
     }
     entries_.clear();
     entries_.push_back(std::move(*entry));
+    pending_transition_kind_ = NavTransitionKind::Other;
     touch();
     return {};
 }
@@ -305,9 +310,34 @@ bool NavController::commit() {
     }
     dirty_ = false;
     ++epoch_;
+    const RouteSnapshot published = snapshot_of(entries_, epoch_, held_.has_value());
     // Two requests that ended on the same route (a push then a pop within one tick) publish one
     // value and wake nobody: AF4 compares, so the frame sees the route it already had.
-    return route_.set(snapshot_of(entries_, epoch_, held_.has_value()));
+    const bool changed = route_.set(published);
+    last_transition_kind_ = pending_transition_kind_;
+    if (changed && pending_transition_kind_ != NavTransitionKind::Other &&
+        transition_hook_ != nullptr && published_entry_.has_value() && !entries_.empty()) {
+        const NavEntry& to = published.entry;
+        const NavEntry& from = *published_entry_;
+        const bool different_screen = from.route_id != to.route_id || from.params != to.params;
+        if (different_screen) {
+            bool shared = config_.shared_elements;
+            if (shared) {
+                const RouteDef* from_route = table_->find(from.route_id);
+                const RouteDef* to_route = table_->find(to.route_id);
+                shared = from_route != nullptr && from_route->shared_elements &&
+                         to_route != nullptr && to_route->shared_elements;
+            }
+            transition_hook_(transition_context_, &from, to, pending_transition_kind_, shared);
+        }
+    }
+    pending_transition_kind_ = NavTransitionKind::Other;
+    if (!entries_.empty()) {
+        published_entry_ = entries_.back();
+    } else {
+        published_entry_.reset();
+    }
+    return changed;
 }
 
 bool nav_back_handler(void* controller) {

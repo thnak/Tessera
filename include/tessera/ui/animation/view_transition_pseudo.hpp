@@ -52,6 +52,9 @@ struct ViewTransitionVars {
     float h = 0.0f;
     float duration_ms = 0.0f;
     float progress = 0.0f;
+    // Unclamped time since the transition started, in ms, for sampling developer `animation*`
+    // rules on pseudo-elements (view-transitions-v1 section 5).
+    double elapsed_ms = 0.0;
 };
 
 struct ViewTransitionPseudoTree {

@@ -5,10 +5,10 @@
 // the window, loop or frame pipeline yet.
 
 #include "config_json.hpp"
+#include "config_keys.hpp"
 #include "tessera/runtime/config.hpp"
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -29,61 +29,6 @@ namespace json = runtime::internal;
 // small object/array. Anything deeper is rejected as malformed rather than consuming arbitrary
 // stack for a config file.
 constexpr std::size_t kMaxDocumentDepth = 16;
-
-constexpr std::array<std::string_view, 52> kKnownKeys = {
-    "fixedTimestepHz",
-    "maxFps",
-    "vsync",
-    "dynamicRefreshRate",
-    "preferredRefreshRate",
-    "framePacing",
-    "latencyFrames",
-    "allowTearing",
-    "maxFrameDeltaMs",
-    "maxUpdatesPerFrame",
-    "renderScale",
-    "renderOnDemand",
-    "powerPolicy",
-    "adaptiveQuality",
-    "minRenderScale",
-    "frameBudgetMs",
-    "pauseWhenOccluded",
-    "pauseWhenUnfocused",
-    "backgroundMaxFps",
-    "resizeMode",
-    "resizeDebounceMs",
-    "swapchainRecreateDelayMs",
-    "maxPendingResizes",
-    "layoutObservationMaxRounds",
-    "asyncWorkerThreads",
-    "asyncIoThreads",
-    "asyncQueueCapacity",
-    "asyncMainThreadBudgetMs",
-    "asyncTraceTasks",
-    "dirtyRendering",
-    "damageRects",
-    "cullDraws",
-    "maxDamageRects",
-    "fullRedrawThreshold",
-    "layerCacheBudgetMb",
-    "drawListCacheBudgetMb",
-    "viewTransitionMaxMb",
-    "gpuFramesInFlight",
-    "glassMaxBlurRadius",
-    "glassMaxBlurTargets",
-    "glassMaxBackdropArea",
-    "offscreenMaxMb",
-    "offscreenIdleSeconds",
-    "layerPromotion",
-    "diagnosticsOverlay",
-    "frameTarget",
-    "animationInterpolation",
-    "interpolationEpsilonPx",
-    "deterministic",
-    "presenceExitTimeoutMs",
-    "presenceMaxExiting",
-    "layoutAnimationMaxNodes",
-};
 
 // `format_number`/`quote` keep diagnostics locale-independent: `std::to_chars` never consults the
 // global locale, unlike `snprintf`/`strtod`.
@@ -346,8 +291,7 @@ private:
 // error, in document order.
 std::optional<RuntimeConfigError> find_unknown_key(const json::JsonValue& runtime) {
     for (const auto& member : runtime.object) {
-        if (std::find(kKnownKeys.begin(), kKnownKeys.end(), std::string_view(member.key)) !=
-            kKnownKeys.end()) {
+        if (runtime::internal::is_known_runtime_config_key(member.key)) {
             continue;
         }
         return RuntimeConfigError{RuntimeConfigErrorCode::UnknownField, member.key,
@@ -426,6 +370,8 @@ validate_runtime_object(const json::JsonValue& runtime) {
     reader.integer("presenceExitTimeoutMs", config.presence_exit_timeout_ms, 0, 10000);
     reader.integer("presenceMaxExiting", config.presence_max_exiting, 1, 1024);
     reader.integer("layoutAnimationMaxNodes", config.layout_animation_max_nodes, 0, 4096);
+    reader.integer("viewTransitionMaxSharedElements", config.view_transition_max_shared_elements, 0,
+                   64);
     if (reader.failed()) {
         return std::unexpected(reader.take_error());
     }

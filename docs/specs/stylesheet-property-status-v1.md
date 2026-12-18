@@ -303,6 +303,9 @@ and the baseline/retention trade-offs.
 | `transition-delay` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
 | `transition` | applied | `parse_style_transitions` falls back to `parse_transition_list` when `transition-property` is absent; `transition_wiring` |
 | `layout-animation` | applied (subset) | `none \| position \| size \| all`, not inherited, initial `none` (element-transitions-v1.md section 3.7). `position` and `all` start a paint-only FLIP slide when the node's layout origin moves (`LayoutMotion::observe`, called by `FramePipeline::observe_layout_motion` after the frame's final layout round); `size` and the size half of `all` tween the used width and height with a bounded relayout each tick (`LayoutMotion::shape_style`, `layoutAnimationMaxNodes`); `layout_animation_position`, `layout_animation_size` |
+| `view-transition-name` | applied | validated in `ui_misc_values.cpp`; read by shared-element capture (`shared_element_capture.cpp`) and lowered from the `viewTransitionName` attribute / `SharedElement`; `shared_element`, `lowering_shared_element` |
+| `view-transition-fit` | applied | validated in `ui_misc_values.cpp`; read by shared-element capture and sampled by `shared_element_fit_rect`; `shared_element` |
+| `view-transition-clip` | applied | validated in `ui_misc_values.cpp`; read by shared-element capture and resolved to a common-ancestor rectangle in `pair_shared_elements`; `shared_element` |
 
 ## 9. Animatable
 
@@ -536,6 +539,9 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `transition-behavior` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-delay` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `view-transition-name` | no | - | Not animatable: it names the shared element before a transition starts | - |
+| `view-transition-fit` | no | - | Not animatable: it selects how a snapshot fills its group | - |
+| `view-transition-clip` | no | - | Not animatable: it selects the group clip rule | - |
 | `outline-width` | interpolated | `length` | CSS `<length>`: same-unit values interpolate linearly; the paint outsets follow the value each frame | `animation_tests` |
 | `outline-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `outline-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; `currentcolor` or `var()` flips | `animation_tests` |

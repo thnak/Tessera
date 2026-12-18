@@ -169,6 +169,9 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
             // No form attributes: an ordinary label holding an input keeps the span rejection.
         }
     }
+    if (is_shared_element_tag(state, element)) {
+        return lower_shared_element(state, element);
+    }
     // ADR-126: `<Stage>` owns its whole subtree of catalog elements.
     if (is_stage_element(state, element)) {
         return lower_stage_node(state, element);

@@ -342,6 +342,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     // Smoothed scroll moves and the scrollbar timeline step before the tick, so the offset change
     // is collected as this frame's Paint|Render dirt.
     state.step_scroll(dt);
+    state.begin_view_transition_phase(dt);
     frame.tick = state.pipeline->tick(state.root, dt, alpha);
 
     // The repaint latches (a full repaint, the carried damage of an unpainted frame) are applied
@@ -400,6 +401,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     if ((geometry_work || state.motion_round_ran) && state.post_layout_hook.first != nullptr) {
         state.post_layout_hook.first(state.post_layout_hook.second);
     }
+    state.commit_view_transition_phase();
 
     frame.render = state.pipeline->finish_frame(state.root);
     frame.frame_due = state.pipeline->frame_due();

@@ -50,7 +50,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                             void* context, const std::vector<style::KeyframeBlock>& keyframes,
                             const AnimationCallback& on_complete, std::uint64_t generation,
                             StyleBridgeResult& result, TimelineBinding timelines,
-                            ViewTimelineFn resolve_view, void* view_context) {
+                            ViewTimelineFn resolve_view, void* view_context,
+                            bool suppress_presence) {
     if (!node.rendered()) {
         // A node outside the rendered tree is not animated: leaving or entering it re-establishes
         // the baseline rather than animating the change, which is what CSS does for `display: none`
@@ -60,19 +61,27 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
 
     const style::ComputedStyle& current = compute(context, node);
     ++result.nodes;
+    // A presence change made inside a view transition's update function must not also start its
+    // :entering/:exiting style transitions or keyframe animations (element-transitions-v1
+    // section 7): the view transition draws the change. The node keeps its presentation state.
+    const bool presence_suppressed =
+        suppress_presence && (has_state(node.pseudo_state(), style::PseudoState::Entering) ||
+                              has_state(node.pseudo_state(), style::PseudoState::Exiting));
 
     const bool idle = !previous_.contains(node.id()) && idle_memo_.hit(node.id(), current);
     if (!idle) {
         const TransitionParseResult parsed = parse_style_transitions(current);
-        const bool transitions = parsed.ok && has_duration(parsed.transitions);
+        const bool declares_transition = parsed.ok && has_duration(parsed.transitions);
+        const bool transitions = !presence_suppressed && declares_transition;
 
         const auto found = previous_.find(node.id());
         if (found == previous_.end()) {
             // First observed style for this node. It is the baseline, not a change, so nothing
             // starts: the initial style never transitions. A snapshot is retained only for a node
             // that declares a transition, so a large static tree does not pay a full
-            // `ComputedStyle` per node.
-            if (transitions) {
+            // `ComputedStyle` per node. A suppressed presence change still establishes the
+            // baseline so a later change outside the view transition diffs against this value.
+            if (declares_transition) {
                 previous_.emplace(node.id(), TrackedStyle{current, generation});
             }
         } else {
@@ -106,7 +115,9 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                 result.transitions_started += ids.size();
                 result.ids.insert(result.ids.end(), ids.begin(), ids.end());
             }
-            if (transitions) {
+            if (declares_transition) {
+                // A suppressed presence change has no transition run, but the snapshot must move
+                // to the new computed value: the baseline is not dropped by a suppression.
                 found->second.style = current;
                 found->second.generation = generation;
             } else {
@@ -120,7 +131,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         // every rendered node on every style stage and stops the names the current style no longer
         // declares. `animation-name` has an empty registry initial value, so a node without a
         // declaration parses to an empty desired list and this is a no-op in the common case.
-        if (!keyframes.empty()) {
+        if (!keyframes.empty() && !presence_suppressed) {
             TimelineBinding binding = timelines;
             if (binding.view.x == nullptr && binding.view.y == nullptr && resolve_view != nullptr) {
                 // The per-node owner answers this node's axis pair (creating it on first ask, so
@@ -145,7 +156,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
 
     for (const auto& child : node.live_children()) {
         sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result,
-                  timelines, resolve_view, view_context);
+                  timelines, resolve_view, view_context, suppress_presence);
     }
 }
 
@@ -154,7 +165,8 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
                                            StyleBridgeFn compute, void* context,
                                            const std::vector<style::KeyframeBlock>& keyframes,
                                            AnimationCallback on_complete, TimelineBinding timelines,
-                                           ViewTimelineFn resolve_view, void* view_context) {
+                                           ViewTimelineFn resolve_view, void* view_context,
+                                           bool suppress_presence) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -171,7 +183,7 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
         }
         if (reachable) {
             sync_node(runtime, *root, compute, context, keyframes, on_complete, generation, result,
-                      timelines, resolve_view, view_context);
+                      timelines, resolve_view, view_context, suppress_presence);
         }
     }
     return result;
@@ -181,7 +193,8 @@ StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
                                     StyleBridgeFn compute, void* context,
                                     const std::vector<style::KeyframeBlock>& keyframes,
                                     AnimationCallback on_complete, TimelineBinding timelines,
-                                    ViewTimelineFn resolve_view, void* view_context) {
+                                    ViewTimelineFn resolve_view, void* view_context,
+                                    bool suppress_presence) {
     StyleBridgeResult result;
     if (compute == nullptr) {
         return result;
@@ -192,7 +205,7 @@ StyleBridgeResult StyleBridge::sync(AnimationRuntime& runtime, const Node& root,
     const std::uint64_t generation = ++generation_;
     idle_memo_.begin();
     sync_node(runtime, root, compute, context, keyframes, on_complete, generation, result,
-              timelines, resolve_view, view_context);
+              timelines, resolve_view, view_context, suppress_presence);
     idle_memo_.sweep();
     for (auto it = previous_.begin(); it != previous_.end();) {
         if (it->second.generation != generation) {

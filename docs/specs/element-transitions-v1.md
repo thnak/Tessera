@@ -317,6 +317,53 @@ The new UI owns input at its final rectangle from the first composed frame, even
 snapshot is still moving: a tap on the final position hits the real node. Focus and the
 accessibility tree describe the new UI immediately, so a focused shared element keeps focus.
 
+### 4.6 As built (#1811)
+
+- `view-transition-name`, `view-transition-fit` and `view-transition-clip` are registered
+  longhands with schema rows and value validation (`property_list.def`,
+  `src/schema/src/style.cpp`, `ui_misc_values.cpp`). `viewTransitionName` lowers to the inline
+  `view-transition-name` declaration on intrinsic elements, and `<SharedElement>` lowers to a
+  `View` with that declaration and the `shared` part (`shared_element_lowering.cpp`,
+  `tests/unit/lowering_shared_element_tests.cpp`); using both `viewTransitionName` and
+  `style.viewTransitionName` is `TESSERA_JSX_PROP_CONFLICT`.
+- Capture, duplicate-name exclusion, budget admission and progress sampling live in
+  `src/ui/animation/shared_element.cpp` and `shared_element_capture.cpp`
+  (`tests/unit/shared_element_tests.cpp`). `ViewTransitionController` owns the split
+  `begin_update`/`commit_update` lifecycle, captures old metadata before the update and new
+  metadata after it, pairs groups, clears them on skip/finish, and emits skip and metadata
+  diagnostics (`view_transition.cpp`, `tests/unit/view_transition_shared_tests.cpp`,
+  `tests/unit/view_transition_environment_tests.cpp`).
+- `AppHost` runs that split update across its frame boundary around style and layout
+  (`host_view_transition.cpp`), forces a full redraw while composing and keeps the live scene
+  (input, focus, automation, accessibility) on the new UI; the style bridge suppresses
+  `:entering`/`:exiting` animations for the update's style pass
+  (`tests/unit/app_host_view_transition_tests.cpp`).
+- The GPU half is `ViewTransitionGpu` (`src/app/view_transition_gpu*.cpp`) over
+  `gpu::SharedElementCompositor` (`src/rendering/gpu/shared_element_compose.cpp`) and the Vulkan
+  `shared_element_group` shader pipeline: root captures omit the admitted named subtrees, each
+  group snapshot is rendered at its rect extent, and composition draws the root pair and then
+  each group through its fit destinations, common-ancestor clip and developer
+  `::view-transition-*` overrides. Group snapshots share `viewTransitionMaxMb` with the root pair.
+  Proof: `tests/gpu/batched2d/shared_element_golden_tests.cpp` and the lavapipe contact sheet
+  `tests/golden/gpu/shared_element_view_transition.png` (paired, only-old, only-new, fit
+  `contain`, common-ancestor clip, group `opacity` and `@keyframes` overrides, dark theme, 2x DPI
+  and RTL at five progress points).
+- `NavController` calls its route-transition hook on a committed push, pop or replace with the
+  effective `shared_elements` opt-out from `NavControllerConfig` and both `RouteDef` rows (default
+  `true`; either `false` disables pairing while the route change still commits), and
+  `NavViewTransitionBridge` starts a host transition from that hook
+  (`tests/unit/appfw_navigation_transition_tests.cpp`).
+
+Conservative gaps recorded with this slice: the repository has no `<Navigator>` TSX component or
+`startViewTransition` compiler entry yet, so the triggers are `NavController` with
+`NavViewTransitionBridge` and `AppHost::start_view_transition`; `ViewTransitionGpu::attach` is the
+shared-element driver seam, and `WindowHost`'s view-transition driver (#1810, root transitions and
+circle-reveal) does not yet route shared-element capture/compose; a per-group GPU allocation or
+`viewTransitionMaxMb` refusal skips that group snapshot and lets the root image draw the node
+instead of emitting `TESSERA_VT_NAME_BUDGET`; and `::view-transition-group(<name>)` overrides cover
+opacity, transform, width/height and clip-path at compose time, with `z-index` applied to the root
+pair only.
+
 ## 5. Accessibility
 
 - Neither feature changes the semantics tree beyond the rules above: new nodes appear at the

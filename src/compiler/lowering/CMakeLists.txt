@@ -45,6 +45,7 @@ set(_tessera_lowering_core_sources
     src/library_inclusion.cpp
     src/library_resolution.cpp
     src/node_alias_attributes.cpp
+    src/node_attribute_checks.cpp
     src/node_attributes.cpp
     src/node_overlay.cpp
     src/node_stage.cpp
@@ -58,6 +59,7 @@ set(_tessera_lowering_core_sources
     src/node_lowering.cpp
     src/node_provider_handler.cpp
     src/presence_lowering.cpp
+    src/shared_element_lowering.cpp
     src/observable_lowering.cpp
     src/project_path.cpp
     src/prop_records.cpp

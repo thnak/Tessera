@@ -49,6 +49,9 @@ struct PassState {
     std::uint64_t glass_max_backdrop_area = 0;
     // PaintContext::cull, world space; null paints everything (paint-pass culling, issue #487).
     const rhi::Rect* cull = nullptr;
+    // Shared-element root capture: node ids whose subtrees are omitted (issue #1811).
+    const NodeId* omit_nodes = nullptr;
+    std::size_t omit_count = 0;
     // Retained draw list per clean subtree (issue #476); null when the store is off. `in_subtree`
     // is set while a subtree is being recorded, so the recursion under it records nothing nested.
     SubtreePaintCache* subtree = nullptr;
@@ -91,6 +94,17 @@ inline PassState make_pass_state(const PaintContext& context) {
     pass.glass_max_blur_radius = context.glass.max_blur_radius;
     pass.glass_max_backdrop_area = context.glass.max_backdrop_area;
     pass.cull = context.cull.has_value() ? &*context.cull : nullptr;
+    pass.omit_nodes = context.omit_nodes;
+    pass.omit_count = context.omit_count;
+    if (pass.omit_count != 0) {
+        // A filtered capture never replays or records finite caches: their keys do not name the
+        // omitted subtrees, so a record made under one omission set could answer another.
+        pass.cache = nullptr;
+        pass.cacheable = false;
+        pass.retain_layers = false;
+        pass.subtree = nullptr;
+        pass.promotion = nullptr;
+    }
     pass.image_media = context.image_media;
     pass.media = &context.media;
     pass.subtree_replay = context.retain_draw_list;

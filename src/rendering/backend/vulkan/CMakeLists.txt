@@ -103,6 +103,9 @@ tessera_add_spv_c(glass_blur.frag TESSERA_GLASS_BLUR_FRAG_SPV)
 # contract: the manifest entry has no WebGPU source because no other backend declares a second
 # sampled set yet, so those backends composite blended layers as `normal` (counted).
 tessera_add_spv_c(blend_composite.frag TESSERA_BLEND_COMPOSITE_FRAG_SPV)
+# Shared-element group composite (element-transitions-v1 section 4.4, issue #1811): the fullscreen
+# cross-fade/fit/clip pass over one group's old and new snapshots, source-over blended.
+tessera_add_spv_c(shared_element_group.frag TESSERA_SHARED_ELEMENT_GROUP_FRAG_SPV)
 
 # Window-wide view-transition composite (docs/specs/view-transitions-v1.md sections 5-6, issue
 # #1810): the fullscreen clip-path SDF pass reading the old and new root images through the second
@@ -146,6 +149,7 @@ add_custom_target(tessera_batched2d_shaders
             ${TESSERA_GLASS_BLUR_FRAG_SPV}
             ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
             ${TESSERA_VIEW_TRANSITION_FRAG_SPV}
+            ${TESSERA_SHARED_ELEMENT_GROUP_FRAG_SPV}
             ${TESSERA_STORAGE_PROBE_FRAG_SPV}
             ${TESSERA_DRAW3D_PROBE_VERT_SPV} ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
             ${TESSERA_PATH_RASTER_SPV})
@@ -180,6 +184,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/glass_blur_pipeline.cpp
     src/blend_composite_pipeline.cpp
     src/view_transition_pipeline.cpp
+    src/shared_element_pipeline.cpp
     src/storage_probe_pipeline.cpp
     src/draw3d_probe_pipeline.cpp
     src/path_raster_pipeline.cpp
@@ -195,6 +200,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
     ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
     ${TESSERA_VIEW_TRANSITION_FRAG_SPV}
+    ${TESSERA_SHARED_ELEMENT_GROUP_FRAG_SPV}
     ${TESSERA_STORAGE_PROBE_FRAG_SPV}
     ${PROJECT_SOURCE_DIR}/third_party/volk/volk.c)
 

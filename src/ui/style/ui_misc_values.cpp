@@ -119,13 +119,18 @@ constexpr std::array<std::string_view, 4> kMore = {"appearance", "object-fit", "
 // Anchor positioning names (issue #1311): parsed and computed only until the positioning pass
 // resolves a named anchor.
 constexpr std::array<std::string_view, 2> kAnchor = {"anchor-name", "position-anchor"};
+// Element transitions (element-transitions-v1 section 4): shared-element properties.
+constexpr std::array<std::string_view, 3> kViewTransition = {
+    "view-transition-name", "view-transition-fit", "view-transition-clip"};
 
 } // namespace
 
 bool is_ui_misc_property(std::string_view property) noexcept {
     return std::find(kProperties.begin(), kProperties.end(), property) != kProperties.end() ||
            std::find(kMore.begin(), kMore.end(), property) != kMore.end() ||
-           std::find(kAnchor.begin(), kAnchor.end(), property) != kAnchor.end();
+           std::find(kAnchor.begin(), kAnchor.end(), property) != kAnchor.end() ||
+           std::find(kViewTransition.begin(), kViewTransition.end(), property) !=
+               kViewTransition.end();
 }
 
 bool ui_misc_value_valid(std::string_view property, std::string_view value) {
@@ -232,6 +237,15 @@ bool ui_misc_value_valid(std::string_view property, std::string_view value) {
         const std::string anchor = trimmed.substr(first, last - first + 1);
         return anchor == "auto" || is_dashed_ident(anchor);
     }
+    if (property == "view-transition-name") {
+        return lowered == "none" || (is_ident(lowered) && lowered != "none" && lowered != "root");
+    }
+    if (property == "view-transition-fit") {
+        return one_of(lowered, {"auto", "fill", "cover", "contain"});
+    }
+    if (property == "view-transition-clip") {
+        return one_of(lowered, {"none", "common-ancestor"});
+    }
     return object_position_valid(words(lowered));
 }
 
@@ -274,6 +288,15 @@ const char* ui_misc_message(std::string_view property) noexcept {
     }
     if (property == "position-anchor") {
         return "position-anchor takes auto or a --dashed ident";
+    }
+    if (property == "view-transition-name") {
+        return "view-transition-name takes none or a single CSS identifier other than root";
+    }
+    if (property == "view-transition-fit") {
+        return "view-transition-fit takes one of auto, fill, cover or contain";
+    }
+    if (property == "view-transition-clip") {
+        return "view-transition-clip takes none or common-ancestor";
     }
     return "object-position takes one to four of left, right, top, bottom, center or a "
            "length/percentage";

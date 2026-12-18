@@ -193,6 +193,35 @@ void test_dynamic_invalid_property_location() {
     }
 }
 
+void test_shared_element_style_literals() {
+    // ADR-139 / element-transitions-v1 section 4.1: the view-transition longhands lower from
+    // `viewTransitionName` / `<SharedElement>` into inline style declarations; the typed resolver
+    // emits their registered PropertyIds rather than a text-name setter.
+    ir::IrModule module = tessera::test::codegen_sample::make_sample_module();
+    auto& root = module.components[0].root;
+    root.style.clear();
+    root.style.emplace("view-transition-name", ir::make_literal(std::string("card")));
+    root.style.emplace("view-transition-fit", ir::make_literal(std::string("contain")));
+    root.style.emplace("view-transition-clip", ir::make_literal(std::string("common-ancestor")));
+    const codegen::cli::DefaultInlineStyleResolver resolver;
+    const auto result =
+        codegen::generate(module, {}, std::nullopt, typed_options(resolver.resolver()));
+    check(result.has_value(), "view-transition style literals generate");
+    if (!result) {
+        return;
+    }
+    const std::string text = generated_text(result);
+    check(contains(text, "->set_inline_style(tessera::ui::style::PropertyId::ViewTransitionName, "
+                         "\"card\");"),
+          "view-transition-name emits the typed property setter");
+    check(contains(text, "->set_inline_style(tessera::ui::style::PropertyId::ViewTransitionFit, "
+                         "\"contain\");"),
+          "view-transition-fit emits the typed property setter");
+    check(contains(text, "->set_inline_style(tessera::ui::style::PropertyId::ViewTransitionClip, "
+                         "\"common-ancestor\");"),
+          "view-transition-clip emits the typed property setter");
+}
+
 void test_concurrent_calls_restore_resolver() {
     const ir::IrModule module = tessera::test::codegen_sample::make_sample_module();
     const codegen::cli::DefaultInlineStyleResolver resolver;
@@ -229,6 +258,7 @@ int main() {
     test_invalid_property_location();
     test_invalid_literal_location();
     test_dynamic_invalid_property_location();
+    test_shared_element_style_literals();
     test_concurrent_calls_restore_resolver();
     return failures == 0 ? 0 : 1;
 }

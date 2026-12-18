@@ -46,6 +46,14 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         ++stats.hidden_subtrees;
         return;
     }
+    if (pass.omit_count != 0) {
+        for (std::size_t index = 0; index < pass.omit_count; ++index) {
+            if (pass.omit_nodes[index] == node.id()) {
+                ++stats.hidden_subtrees;
+                return;
+            }
+        }
+    }
 
     // The view may replace the node's own transform; inside an overridden subtree descendants must
     // compose from the painted ancestor matrix instead of their authoritative world_transform().

@@ -93,7 +93,34 @@ struct NavControllerConfig {
     // needs a scroll, and it makes the bound explicit instead of unbounded growth from an untrusted
     // link.
     std::size_t capacity = 64;
+    // `<Navigator sharedElements={...}>` (element-transitions-v1 section 4.2): turn shared-element
+    // pairing on for route transitions by default; false opts the whole stack out.
+    bool shared_elements = true;
 };
+
+// What a committed route change was (section 7's push/pop/replace transitions).
+enum class NavTransitionKind : std::uint8_t { Push, Pop, Replace, Other };
+
+[[nodiscard]] constexpr std::string_view nav_transition_kind_name(NavTransitionKind kind) noexcept {
+    switch (kind) {
+    case NavTransitionKind::Push:
+        return "push";
+    case NavTransitionKind::Pop:
+        return "pop";
+    case NavTransitionKind::Replace:
+        return "replace";
+    case NavTransitionKind::Other:
+        return "other";
+    }
+    return "other";
+}
+
+// The frame-boundary route-change hook the view transition layer installs (the Navigator default
+// trigger). `from` is the previously published active entry (never null when called: the first
+// commit establishes the baseline), `to` the newly published one. `shared_elements` is true when
+// the stack-level and both routes' opt-outs all allow shared-element pairing.
+using NavTransitionFn = void (*)(void* context, const NavEntry* from, const NavEntry& to,
+                                 NavTransitionKind kind, bool shared_elements);
 
 // What `back()` did, so the host composes section 10.1's four-step priority without re-deriving it.
 enum class BackOutcome : std::uint8_t {
@@ -230,6 +257,19 @@ public:
     [[nodiscard]] std::expected<void, NavigationError> proceed();
     void reset_block();
 
+    // --- route transitions (section 7 / element-transitions-v1 section 4.2) ---------------------
+
+    // Installs the hook called at commit() when a push, pop or replace changed the active route.
+    // Passing null removes it. The hook sees the effective `shared_elements` opt-out computed from
+    // NavControllerConfig and both RouteDef rows.
+    void set_transition_hook(NavTransitionFn hook, void* context) {
+        transition_hook_ = hook;
+        transition_context_ = context;
+    }
+    [[nodiscard]] NavTransitionKind last_transition_kind() const noexcept {
+        return last_transition_kind_;
+    }
+
     // --- the query (ADR-105) -------------------------------------------------------------------
 
     // Sets (or, for an empty value, removes) `key` in the active entry's query, in place: history
@@ -330,6 +370,11 @@ private:
     std::uint64_t epoch_ = 0;
     std::uint64_t last_entry_id_ = 0;
     bool dirty_ = false;
+    NavTransitionFn transition_hook_ = nullptr;
+    void* transition_context_ = nullptr;
+    NavTransitionKind pending_transition_kind_ = NavTransitionKind::Other;
+    NavTransitionKind last_transition_kind_ = NavTransitionKind::Other;
+    std::optional<NavEntry> published_entry_;
 };
 
 // An `app::BackHandler` for a window's controller (`AppHost::set_back_handler(&nav_back_handler,

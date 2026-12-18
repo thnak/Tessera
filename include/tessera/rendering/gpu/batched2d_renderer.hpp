@@ -79,9 +79,7 @@ public:
     // records exactly the same commands as before this seam existed. No-op when the pass is not
     // broken.
     void resume_pass();
-    [[nodiscard]] bool pass_broken() const {
-        return pass_broken_;
-    }
+    [[nodiscard]] bool pass_broken() const;
 
     // A pooled offscreen render target of at least `extent` and the frame target's format, for use
     // between break_pass() and resume_pass(). The pool is bounded by
@@ -153,15 +151,17 @@ public:
     }
     [[nodiscard]] RetainedLayerStats retained_layer_stats() const;
     // Layers of this frame isolated / painted flat.
-    [[nodiscard]] std::uint32_t layers_isolated() const {
-        return layers_isolated_;
-    }
+    [[nodiscard]] std::uint32_t layers_isolated() const;
     [[nodiscard]] std::uint32_t layers_flat() const {
         return layers_flat_;
     }
 
     // True when draw_backdrop() can execute (glass pipelines, pool, inside a frame).
     [[nodiscard]] bool glass_supported() const;
+
+    // The GlassCompositor pipelines; the view-transition driver builds a layer compositor from
+    // them.
+    [[nodiscard]] const GlassPipelines& glass_pipelines() const;
 
     // Blur + composite draws recorded so far.
     [[nodiscard]] std::uint32_t glass_draws() const;

@@ -139,6 +139,9 @@ public:
     void set_style_keyframes(const std::vector<style::KeyframeBlock>* keyframes) {
         style_keyframes_ = keyframes;
     }
+    // A view-transition update restyles the scene inside its update callback: no `:entering` or
+    // `:exiting` presence animation may start for that pass (element-transitions-v1 section 7).
+    void set_suppress_presence(bool suppress) const noexcept;
 
     // Counters from the most recent `sync_style` (transitions and animations started or stopped);
     // refreshed by every call, so read it after `sync_style`.
@@ -460,6 +463,7 @@ private:
     mutable std::uint64_t whole_walk_structure_epoch_ = 0;
     mutable std::uint64_t whole_walk_visibility_epoch_ = 0;
     const std::vector<style::KeyframeBlock>* style_keyframes_ = nullptr;
+    mutable bool suppress_presence_ = false;
     // Painted corners (x0,y0..x3,y3, device px) of each transform-sampled node at the last frame
     // that added its box to damage; the reference the suppression distance is measured from.
     std::unordered_map<NodeId, std::array<float, 8>> last_damaged_corners_;

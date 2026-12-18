@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/ui/animation/shared_element.hpp"
 #include "tessera/ui/animation/view_transition_pseudo.hpp"
 #include "tessera/ui/animation/view_transition_spec.hpp"
 
@@ -75,6 +76,38 @@ enum class ViewTransitionOutcome : std::uint8_t {
     Skipped,
 };
 
+// Optional observer for skip diagnostics (spec section 11). The runtime wires it to the structured
+// logger; a skip reports its reason and the two-texture byte request against `viewTransitionMaxMb`,
+// so a budget refusal (and every other skip) is observable without polling. Called once at the tick
+// boundary that ends the transition; a function pointer plus context keeps the frame path free of
+// allocation.
+struct ViewTransitionDiagnostics {
+    void* context = nullptr;
+    void (*on_skip)(void* context, ViewTransitionSkipReason reason, std::uint64_t requested_bytes,
+                    std::uint64_t limit_bytes) = nullptr;
+};
+
+// Named-subtree capture hooks (element-transitions-v1 section 4.3, issue #1811). The host
+// installs a pair of snapshots-of-the-scene callbacks: `capture_old` runs during Capturing before
+// the update function, `capture_new` during Updating after it. Pairing, duplicate/budget
+// diagnostics and group sampling then happen inside the controller; a null callback leaves the
+// transition root-only.
+struct ViewTransitionSharedCapture {
+    void* context = nullptr;
+    void (*capture)(void* context, SharedElementSnapshot& out) = nullptr;
+    SharedElementDiagnosticSink diagnostics;
+};
+
+// Host render hooks for the split lifecycle (ADR-139, issue #1811). A GPU host renders the old
+// root/group snapshots during `capture_old` (after the old shared metadata and root targets are
+// acquired, before the update runs) and the new snapshots during `capture_new` (after the new UI
+// has been styled/laid out and the new shared metadata paired).
+struct ViewTransitionHooks {
+    void* context = nullptr;
+    void (*capture_old)(void* context) = nullptr;
+    void (*capture_new)(void* context) = nullptr;
+};
+
 // The view-transition state machine (spec section 4). It owns lifecycle, policy (reduced motion,
 // power, budget, interruption) and progress on the simulation clock; the compositor reads
 // `pseudo_tree()` each frame. Single-threaded: call from the UI thread at tick boundaries.
@@ -86,6 +119,25 @@ public:
     ViewTransitionController& operator=(const ViewTransitionController&) = delete;
 
     void set_environment(const ViewTransitionEnvironment& env);
+    void set_textures(ViewTransitionTextures* textures) {
+        if (textures == textures_) {
+            return;
+        }
+        if (textures_held_ && textures_ != nullptr) {
+            textures_->release();
+        }
+        textures_ = textures;
+        textures_held_ = false;
+    }
+    void set_diagnostics(ViewTransitionDiagnostics diagnostics) {
+        diagnostics_ = diagnostics;
+    }
+    void set_shared_element_capture(ViewTransitionSharedCapture capture) {
+        shared_capture_ = capture;
+    }
+    void set_hooks(ViewTransitionHooks hooks) {
+        hooks_ = hooks;
+    }
 
     // Queues the update; it runs at the next `tick`. Several starts in one tick run every update
     // in call order and produce one transition that uses the last call's spec.
@@ -94,6 +146,13 @@ public:
     // Tick boundary at simulation time `now_seconds`. Rethrows the first exception an update
     // threw (after the transition is skipped) so the nearest error boundary sees it.
     void tick(double now_seconds);
+    // Two-phase host entry used by the frame pipeline so the update runs before the new UI's
+    // style/layout pass and the new snapshot is taken after it. `begin_update` performs Capturing
+    // and runs the update callback; `commit_update` captures the new shared metadata, pairs,
+    // renders new snapshots through the hooks and enters Composing. `tick` runs both back to back
+    // for the standalone controller. Returns false from begin_update when nothing was pending.
+    bool begin_update(double now_seconds);
+    void commit_update(double now_seconds);
 
     // Skips the running transition, or the queued one. Resolution happens at the next tick.
     void skip();
@@ -149,11 +208,34 @@ public:
     [[nodiscard]] std::uint64_t transition_counter() const {
         return counter_;
     }
+    [[nodiscard]] ViewTransitionEffect active_effect() const {
+        return resolved_.effect;
+    }
     [[nodiscard]] std::uint32_t composed_frames() const {
         return composed_frames_;
     }
     // Deterministic seed for V1.1 shader effects: hash(transition counter, effect id).
     [[nodiscard]] std::uint32_t seed() const;
+
+    // The paired/unpaired groups captured for the running transition (empty when root-only or
+    // idle), and the sample at the last composed progress.
+    [[nodiscard]] const SharedElementPlan& shared_plan() const {
+        return shared_plan_;
+    }
+    [[nodiscard]] const SharedElementSnapshot& shared_old_snapshot() const {
+        return shared_old_snapshot_;
+    }
+    [[nodiscard]] const SharedElementSample& shared_elements() const {
+        return shared_sample_;
+    }
+    // True once after a tick ran an update function: the host's style recalculation caused by
+    // that update must not start `:entering`/`:exiting` animations (element-transitions-v1
+    // section 7). Consumed by the style bridge.
+    [[nodiscard]] bool consume_suppress_presence() {
+        const bool value = suppress_presence_;
+        suppress_presence_ = false;
+        return value;
+    }
 
 private:
     struct Pending;
@@ -170,6 +252,13 @@ private:
 
     ViewTransitionTextures* textures_ = nullptr;
     ViewTransitionEnvironment env_;
+    ViewTransitionDiagnostics diagnostics_;
+    ViewTransitionSharedCapture shared_capture_;
+    ViewTransitionHooks hooks_;
+    SharedElementSnapshot shared_old_snapshot_;
+    SharedElementPlan shared_plan_;
+    ViewTransitionSpec active_spec_;
+    SharedElementSample shared_sample_;
     ViewTransitionState state_ = ViewTransitionState::Idle;
     ViewTransitionOutcome outcome_ = ViewTransitionOutcome::None;
     ViewTransitionSkipReason last_skip_reason_ = ViewTransitionSkipReason::None;
@@ -180,6 +269,9 @@ private:
     double start_seconds_ = 0.0;
     bool finishing_ = false;
     bool suppress_style_ = false;
+    bool suppress_presence_ = false;
+    bool awaiting_commit_ = false;
+    bool captures_shared_ = false;
     bool full_damage_ = false;
     bool skip_redraw_ = false;
     bool old_is_composed_ = false;

@@ -23,6 +23,10 @@ struct include/tessera/app/activity_guard.hpp tessera::app::ActivityReasonCount
 struct include/tessera/app/activity_guard.hpp tessera::app::ActivitySnapshot
 struct include/tessera/app/activity_guard.hpp tessera::app::detail::ActivityCore
 
+header include/tessera/app/back_dispatch.hpp
+enum include/tessera/app/back_dispatch.hpp tessera::app::BackDispatch
+alias include/tessera/app/back_dispatch.hpp tessera::app::BackHandler
+
 header include/tessera/app/behavior_binding.hpp
 class include/tessera/app/behavior_binding.hpp tessera::app::HostBehaviorBinding
 class include/tessera/app/behavior_binding.hpp tessera::app::HostTitleSink
@@ -58,17 +62,17 @@ class include/tessera/app/host.hpp tessera::app::WindowChrome
 class include/tessera/app/host.hpp tessera::hal::Clipboard
 class include/tessera/app/host.hpp tessera::ui::InputRouter
 class include/tessera/app/host.hpp tessera::ui::text::TextMeasurer
-struct include/tessera/app/host.hpp tessera::app::HostFrame
 struct include/tessera/app/host.hpp tessera::app::WindowChromeOptions
 struct include/tessera/app/host.hpp tessera::ui::InputDispatchResult
-enum include/tessera/app/host.hpp tessera::app::BackDispatch
-alias include/tessera/app/host.hpp tessera::app::BackHandler
 
 header include/tessera/app/host_config.hpp
 class include/tessera/app/host_config.hpp tessera::diagnostics::Logger
 class include/tessera/app/host_config.hpp tessera::diagnostics::TraceRecorder
 struct include/tessera/app/host_config.hpp tessera::app::AdaptiveQualityPolicy
 struct include/tessera/app/host_config.hpp tessera::app::HostConfig
+
+header include/tessera/app/host_frame.hpp
+struct include/tessera/app/host_frame.hpp tessera::app::HostFrame
 
 header include/tessera/app/idle_policy.hpp
 class include/tessera/app/idle_policy.hpp tessera::app::LiveRecreateBudget
@@ -94,6 +98,10 @@ function include/tessera/app/lifecycle_events.hpp tessera::app::snapshot_lifecyc
 header include/tessera/app/lifecycle_sink.hpp
 class include/tessera/app/lifecycle_sink.hpp tessera::app::LifecycleSink
 
+header include/tessera/app/navigation_transition.hpp
+class include/tessera/app/navigation_transition.hpp tessera::app::AppHost
+class include/tessera/app/navigation_transition.hpp tessera::app::NavViewTransitionBridge
+
 header include/tessera/app/recovery_policy.hpp
 class include/tessera/app/recovery_policy.hpp tessera::app::RecoveryPolicy
 enum include/tessera/app/recovery_policy.hpp tessera::app::RecoveryAction
@@ -102,6 +110,17 @@ constant include/tessera/app/recovery_policy.hpp tessera::app::kMaxDeviceRecover
 header include/tessera/app/system_motion.hpp
 class include/tessera/app/system_motion.hpp tessera::app::MotionPreference
 function include/tessera/app/system_motion.hpp tessera::app::system_prefers_reduced_motion
+
+header include/tessera/app/view_transition_gpu.hpp
+class include/tessera/app/view_transition_gpu.hpp tessera::app::AppHost
+class include/tessera/app/view_transition_gpu.hpp tessera::app::ViewTransitionGpu
+class include/tessera/app/view_transition_gpu.hpp tessera::ui::paint::Batched2DSink
+class include/tessera/app/view_transition_gpu.hpp tessera::ui::paint::PaintTextMetricsSource
+class include/tessera/app/view_transition_gpu.hpp tessera::ui::style::CompiledStyleSheet
+struct include/tessera/app/view_transition_gpu.hpp tessera::app::ViewTransitionGpuConfig
+struct include/tessera/app/view_transition_gpu.hpp tessera::ui::animation::ViewTransitionGroupVars
+struct include/tessera/app/view_transition_gpu.hpp tessera::ui::animation::ViewTransitionVars
+alias include/tessera/app/view_transition_gpu.hpp tessera::app::rhi
 
 header include/tessera/app/window.hpp
 class include/tessera/app/window.hpp tessera::app::WindowHost
@@ -544,10 +563,13 @@ struct include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavControllerC
 struct include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavEntry
 struct include/tessera/appfw/navigation_stack.hpp tessera::appfw::RouteSnapshot
 enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::BackOutcome
+enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavTransitionKind
 enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::PushOutcome
+alias include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavTransitionFn
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_consumed
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_outcome_name
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::nav_back_handler
+function include/tessera/appfw/navigation_stack.hpp tessera::appfw::nav_transition_kind_name
 
 header include/tessera/appfw/navigation_unload_guard.hpp
 class include/tessera/appfw/navigation_unload_guard.hpp tessera::appfw::NavUnloadGuard
@@ -2264,6 +2286,38 @@ function include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::p
 
 header include/tessera/rendering/gpu/glass_compositor.hpp
 class include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::GlassCompositor
+struct include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::FilterPass
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::acquire
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::blend_supported
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::blur_layer
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::can_read_target
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::color_layer
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::combine_mask_part
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::compose
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::composite_blend_layer
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::composite_layer
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::composite_with
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::draws
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::filters_supported
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::layers_configured
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::layers_supported
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::mask_layer
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::mask_part_pipeline
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::mask_part_supported
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::masks_supported
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::pool
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::pool_stats
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::release
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::reset_draws
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::target_count
+function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::trim
+variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::device_
+variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::draws_
+variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::frame_index_
+variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::glass_
+variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::limits_
+variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::max_targets_
+variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::pool_
 
 header include/tessera/rendering/gpu/gradient_math.hpp
 struct include/tessera/rendering/gpu/gradient_math.hpp tessera::rendering::gpu::gradient::Fill
@@ -2321,7 +2375,15 @@ constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::k
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBlendCompositeShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kGlassBlurShaderId
+constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kSharedElementGroupShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kViewTransitionShaderId
+
+header include/tessera/rendering/gpu/shared_element_compose.hpp
+class include/tessera/rendering/gpu/shared_element_compose.hpp tessera::rendering::gpu::SharedElementCompositor
+struct include/tessera/rendering/gpu/shared_element_compose.hpp tessera::rendering::gpu::SharedElementCompositorStats
+struct include/tessera/rendering/gpu/shared_element_compose.hpp tessera::rendering::gpu::SharedElementGroupPushConstants
+struct include/tessera/rendering/gpu/shared_element_compose.hpp tessera::rendering::gpu::SharedElementGroupStyle
+enum include/tessera/rendering/gpu/shared_element_compose.hpp tessera::rendering::gpu::SharedElementAcquireResult
 
 header include/tessera/rendering/gpu/surface_renderer.hpp
 class include/tessera/rendering/gpu/surface_renderer.hpp tessera::rendering::SurfaceRenderer
@@ -2706,6 +2768,9 @@ function include/tessera/rendering/vulkan/path_raster_pipeline.hpp tessera::rend
 function include/tessera/rendering/vulkan/path_raster_pipeline.hpp tessera::rendering::vulkan::path_raster_pipeline_descs
 constant include/tessera/rendering/vulkan/path_raster_pipeline.hpp tessera::rendering::vulkan::kPathRasterPushBytes
 constant include/tessera/rendering/vulkan/path_raster_pipeline.hpp tessera::rendering::vulkan::kPathRasterStorageBuffers
+
+header include/tessera/rendering/vulkan/shared_element_pipeline.hpp
+function include/tessera/rendering/vulkan/shared_element_pipeline.hpp tessera::rendering::vulkan::shared_element_group_pipeline_desc
 
 header include/tessera/rendering/vulkan/storage_probe_pipeline.hpp
 function include/tessera/rendering/vulkan/storage_probe_pipeline.hpp tessera::rendering::vulkan::storage_probe_pipeline_desc
@@ -3550,6 +3615,36 @@ struct include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::
 enum include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::ScrollAxis
 function include/tessera/ui/animation/scroll_timeline.hpp tessera::ui::animation::timeline_for_axis
 
+header include/tessera/ui/animation/shared_element.hpp
+class include/tessera/ui/animation/shared_element.hpp tessera::ui::Node
+class include/tessera/ui/animation/shared_element.hpp tessera::ui::style::ComputedStyle
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementAncestor
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementCapture
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementCaptureOptions
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementDiagnosticSink
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementGroup
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementGroupSample
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementPairOptions
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementPlan
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementRect
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementSample
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementSampleOptions
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementSnapshot
+struct include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementStyleSource
+enum include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementClip
+enum include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::SharedElementFit
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::capture_shared_elements
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::pair_shared_elements
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::parse_shared_element_clip
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::parse_shared_element_fit
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::sample_shared_elements
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::sample_shared_elements_into
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::shared_element_clip_name
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::shared_element_fit_name
+function include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::shared_element_fit_rect
+constant include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::kSharedElementBudgetCode
+constant include/tessera/ui/animation/shared_element.hpp tessera::ui::animation::kSharedElementDuplicateCode
+
 header include/tessera/ui/animation/spring.hpp
 class include/tessera/ui/animation/spring.hpp tessera::ui::animation::Spring
 struct include/tessera/ui/animation/spring.hpp tessera::ui::animation::SpringConfig
@@ -3612,7 +3707,10 @@ header include/tessera/ui/animation/view_transition.hpp
 class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionCompletion
 class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionController
 class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionTextures
+struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionDiagnostics
 struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionHandle
+struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionHooks
+struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionSharedCapture
 struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::detail::ViewTransitionCompletionState
 enum include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionOutcome
 enum include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionState
@@ -3626,6 +3724,20 @@ enum include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animat
 function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::sample_view_transition_tree
 function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::view_transition_radius
 constant include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::kViewTransitionPseudoNames
+
+header include/tessera/ui/animation/view_transition_pseudo_style.hpp
+class include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::style::CompiledStyleSheet
+struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionGroupVars
+struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoSelector
+struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoStyle
+struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::style::ComplexSelector
+struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::style::CompoundSelector
+enum include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoKind
+function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::compute_view_transition_pseudo_style
+function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::parse_view_transition_pseudo_selector
+function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_allows_property
+function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_kind_name
+function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_text
 
 header include/tessera/ui/animation/view_transition_spec.hpp
 struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionEnvironment

@@ -296,6 +296,11 @@ TESSERA_STYLE_PROPERTY(TransitionTimingFunction, "transition-timing-function", "
 TESSERA_STYLE_PROPERTY(Translate, "translate", "none", false)
 TESSERA_STYLE_PROPERTY(UserSelect, "user-select", "auto", true)
 TESSERA_STYLE_PROPERTY(VerticalAlign, "vertical-align", "baseline", false)
+// Element transitions (ADR-139 section 4, element-transitions-v1 section 4.1/4.4): the shared
+// element name, its fit inside a moving group and its clip rule. Not inherited; initial none/auto.
+TESSERA_STYLE_PROPERTY(ViewTransitionClip, "view-transition-clip", "none", false)
+TESSERA_STYLE_PROPERTY(ViewTransitionFit, "view-transition-fit", "auto", false)
+TESSERA_STYLE_PROPERTY(ViewTransitionName, "view-transition-name", "none", false)
 TESSERA_STYLE_PROPERTY(Visibility, "visibility", "visible", true)
 TESSERA_STYLE_PROPERTY(WhiteSpace, "white-space", "normal", true)
 // CSS Text 4: `preserve` keeps a collapsing mode's edge blanks (issue #1252).

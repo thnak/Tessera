@@ -68,16 +68,19 @@ ViewTransitionController::~ViewTransitionController() {
 }
 
 void ViewTransitionController::set_environment(const ViewTransitionEnvironment& env) {
-    const bool resized =
-        env.width != env_.width || env.height != env_.height || env.dpi_scale != env_.dpi_scale;
+    const bool geometry_changed = env.width != env_.width || env.height != env_.height ||
+                                  env.dpi_scale != env_.dpi_scale ||
+                                  env.fold_posture != env_.fold_posture;
     env_ = env;
     if (state_ != ViewTransitionState::Composing) {
         return;
     }
-    // Hidden or resized: skip, never pause, so a stale-size image is never kept (section 8).
-    if (!env_.visible) {
+    // Hidden, occluded, minimized, resized, DPI-changed or fold-posture-changed: skip, never pause,
+    // so a stale-size image is never kept (section 8). Fold posture maps to `resize` because the
+    // hinge changes the effective window shape.
+    if (!env_.visible || env_.occluded || env_.minimized) {
         end_active(ViewTransitionSkipReason::Hidden, false);
-    } else if (resized) {
+    } else if (geometry_changed) {
         end_active(ViewTransitionSkipReason::Resize, false);
     }
 }
@@ -141,12 +144,16 @@ void ViewTransitionController::shutdown() {
     active_.clear();
     resolutions_.clear();
     tree_ = {};
+    shared_plan_ = {};
+    shared_sample_ = {};
+    shared_old_snapshot_ = {};
     state_ = ViewTransitionState::Idle;
+    awaiting_commit_ = false;
 }
 
 ViewTransitionSkipReason
 ViewTransitionController::policy_skip(const ViewTransitionSpec& spec) const {
-    if (!env_.visible) {
+    if (!env_.visible || env_.occluded || env_.minimized) {
         return ViewTransitionSkipReason::Hidden;
     }
     if (env_.battery_saver) {
@@ -202,31 +209,50 @@ void ViewTransitionController::end_active(ViewTransitionSkipReason reason, bool 
     state_ = ViewTransitionState::Idle;
     finishing_ = false;
     tree_ = {};
+    shared_plan_ = {};
+    shared_sample_ = {};
+    shared_old_snapshot_ = {};
+    awaiting_commit_ = false;
     outcome_ = normal ? ViewTransitionOutcome::Finished : ViewTransitionOutcome::Skipped;
     ++outcome_count_;
     last_skip_reason_ = reason;
     // A skip ends a composed window image: the new UI must be drawn directly.
     skip_redraw_ = skip_redraw_ || (was_composing && !normal);
+    if (!normal && reason != ViewTransitionSkipReason::None && diagnostics_.on_skip != nullptr) {
+        diagnostics_.on_skip(diagnostics_.context, reason, view_transition_texture_bytes(env_),
+                             env_.max_texture_bytes);
+    }
 }
 
-void ViewTransitionController::begin(double now) {
+bool ViewTransitionController::begin_update(double now) {
+    (void)now;
+    if (pending_.empty()) {
+        return false;
+    }
     old_is_composed_ = false;
     if (state_ == ViewTransitionState::Composing) {
         // Interruption: the composed output becomes the old image; the running one ends now.
         end_active(ViewTransitionSkipReason::Interrupted, false);
         old_is_composed_ = true;
     }
-    std::vector<Pending> batch = std::move(pending_);
+    active_ = std::move(pending_);
     pending_.clear();
-    const ViewTransitionSpec spec = batch.back().spec;
+    const ViewTransitionSpec spec = active_.back().spec;
+    active_spec_ = spec;
     bool user_skip = false;
-    for (const auto& p : batch) {
+    for (const auto& p : active_) {
         user_skip = user_skip || p.user_skip;
     }
 
     ViewTransitionSkipReason skip_reason =
         user_skip ? ViewTransitionSkipReason::UserSkip : policy_skip(spec);
     state_ = ViewTransitionState::Capturing;
+    shared_old_snapshot_ = {};
+    captures_shared_ = skip_reason == ViewTransitionSkipReason::None && spec.shared_elements &&
+                       !env_.low_power && shared_capture_.capture != nullptr;
+    if (captures_shared_) {
+        shared_capture_.capture(shared_capture_.context, shared_old_snapshot_);
+    }
     if (skip_reason == ViewTransitionSkipReason::None && textures_ != nullptr) {
         const auto px_w = static_cast<std::uint32_t>(std::llround(env_.width * env_.dpi_scale));
         const auto px_h = static_cast<std::uint32_t>(std::llround(env_.height * env_.dpi_scale));
@@ -236,13 +262,20 @@ void ViewTransitionController::begin(double now) {
             skip_reason = ViewTransitionSkipReason::Budget;
         }
     }
+    if (skip_reason == ViewTransitionSkipReason::None && hooks_.capture_old != nullptr) {
+        // The host renders the old root image (named subtrees omitted) and every admitted group's
+        // old snapshot before the update changes the scene.
+        hooks_.capture_old(hooks_.context);
+    }
 
     state_ = ViewTransitionState::Updating;
     suppress_style_ = true;
     std::exception_ptr failure;
-    for (auto& p : batch) {
+    bool ran_update = false;
+    for (auto& p : active_) {
         try {
             if (p.update) {
+                ran_update = true;
                 p.update();
             }
         } catch (...) {
@@ -252,31 +285,61 @@ void ViewTransitionController::begin(double now) {
         }
     }
     suppress_style_ = false;
+    if (ran_update) {
+        suppress_presence_ = true;
+    }
     if (failure) {
         skip_reason = ViewTransitionSkipReason::Error;
     }
-
-    active_ = std::move(batch);
     if (skip_reason != ViewTransitionSkipReason::None) {
+        shared_plan_ = {};
         end_active(skip_reason, false);
+        drain();
         if (failure) {
-            drain();
             std::rethrow_exception(failure);
         }
+        return true;
+    }
+    awaiting_commit_ = true;
+    return true;
+}
+
+void ViewTransitionController::commit_update(double now) {
+    if (!awaiting_commit_) {
         return;
     }
-
-    ViewTransitionOrigin origin = spec.origin;
+    awaiting_commit_ = false;
+    shared_plan_ = {};
+    if (captures_shared_ && shared_capture_.capture != nullptr) {
+        SharedElementSnapshot new_snapshot;
+        shared_capture_.capture(shared_capture_.context, new_snapshot);
+        SharedElementPairOptions pair_options;
+        pair_options.max_shared_elements = env_.max_shared_elements;
+        pair_options.window_width = env_.width;
+        pair_options.window_height = env_.height;
+        pair_options.diagnostics = shared_capture_.diagnostics;
+        shared_plan_ = pair_shared_elements(shared_old_snapshot_, new_snapshot, pair_options);
+    }
+    if (hooks_.capture_new != nullptr) {
+        // The host has styled/laid out the new UI; it renders the new root image (group nodes
+        // omitted) and each group's new snapshot now that the plan is known.
+        hooks_.capture_new(hooks_.context);
+    }
+    ViewTransitionOrigin origin = active_spec_.origin;
     resolved_ = {};
-    resolved_.effect = spec.effect;
-    resolved_.wipe_direction = spec.wipe_direction;
+    resolved_.effect = active_spec_.effect;
+    resolved_.wipe_direction = active_spec_.wipe_direction;
     resolved_.width = env_.width;
     resolved_.height = env_.height;
-    resolved_.duration_ms = spec.duration_ms;
-    easing_ = spec.easing;
+    resolved_.duration_ms = active_spec_.duration_ms;
+    easing_ = active_spec_.easing;
     if (env_.reduced_motion) {
         resolved_.effect = ViewTransitionEffect::Crossfade;
         resolved_.duration_ms = std::min(resolved_.duration_ms, kReducedCrossfadeMs);
+    }
+    if (env_.low_power) {
+        // Low power drops shared names and runs the root effect as a crossfade.
+        resolved_.effect = ViewTransitionEffect::Crossfade;
     }
     if (origin.kind == ViewTransitionOriginKind::Point) {
         resolved_.origin_x = origin.x;
@@ -299,16 +362,29 @@ void ViewTransitionController::begin(double now) {
     for (const auto& a : active_) {
         queue_resolve(a.ready, ViewTransitionSkipReason::None);
     }
+    drain();
+}
+
+void ViewTransitionController::begin(double now) {
+    if (begin_update(now)) {
+        commit_update(now);
+    }
 }
 
 void ViewTransitionController::compose(double now) {
     float t = 1.0f;
+    const double elapsed_ms = std::max(0.0, (now - start_seconds_) * 1000.0);
     if (resolved_.duration_ms > 0.0f) {
-        const double elapsed_ms = (now - start_seconds_) * 1000.0;
         t = static_cast<float>(std::clamp(elapsed_ms / resolved_.duration_ms, 0.0, 1.0));
     }
     const float progress = std::clamp(ease(easing_, t), 0.0f, 1.0f);
     tree_ = sample_view_transition_tree(resolved_, t >= 1.0f ? 1.0f : progress);
+    tree_.vars.elapsed_ms = resolved_.duration_ms > 0.0f ? elapsed_ms : 0.0;
+    SharedElementSampleOptions shared_options;
+    shared_options.progress = t >= 1.0f ? 1.0f : progress;
+    shared_options.reduced_motion = env_.reduced_motion;
+    shared_options.low_power = env_.low_power;
+    sample_shared_elements_into(shared_plan_, shared_options, shared_sample_);
     ++composed_frames_;
     full_damage_ = true;
     // The tick that composes progress 1 is the last frame; the next tick finishes.
@@ -323,7 +399,10 @@ void ViewTransitionController::tick(double now_seconds) {
     skip_redraw_ = false;
     try {
         if (!pending_.empty()) {
-            begin(now_seconds);
+            begin_update(now_seconds);
+            if (awaiting_commit_) {
+                commit_update(now_seconds);
+            }
         } else if (state_ == ViewTransitionState::Composing) {
             if (finishing_) {
                 end_active(ViewTransitionSkipReason::None, true);

@@ -304,6 +304,20 @@ struct AppHost::Impl {
     ui::layout::DamageTracker tracker;
     std::unique_ptr<rendering::DamageAccumulator> damage;
     ui::animation::AnimationRuntime animations;
+    // View transitions (element-transitions-v1, issue #1811): the host owns the controller and
+    // splits its update across the frame boundary so the style/layout pass lands in between the
+    // old and new shared captures (host_view_transition.cpp).
+    ui::animation::ViewTransitionController view_transition;
+    double view_transition_time = 0.0;
+    bool view_transition_began_ = false;
+    bool view_transition_draw_ = false;
+    void update_view_transition_environment();
+    bool begin_view_transition_phase(double dt);
+    void commit_view_transition_phase();
+    static void capture_shared_thunk(void* context, ui::animation::SharedElementSnapshot& out);
+    static void shared_diag_thunk(void* context, std::string_view code, std::string_view name);
+    static void skip_diag_thunk(void* context, ui::animation::ViewTransitionSkipReason reason,
+                                std::uint64_t bytes, std::uint64_t limit);
     std::unique_ptr<ui::frame::FramePipeline> pipeline;
     ui::UpdateScheduler* scheduler = nullptr;
     bool reduced_motion = false;

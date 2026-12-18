@@ -66,6 +66,12 @@ add_library(tessera_app STATIC
     host_settle.cpp
     # ADR-139 presence host glue (caps/query/diagnostic callbacks, settle rounds, focus recovery).
     host_presence.cpp
+    # View transitions (ADR-139): split update/capture lifecycle and shared-element capture.
+    host_view_transition.cpp
+    view_transition_gpu.cpp
+    view_transition_gpu_capture.cpp
+    view_transition_gpu_style.cpp
+    navigation_transition.cpp
     # The `useBreakpoint()` half of issue #692: the size class from the media context, pushed to the
     # registered consumers after a size change.
     host_environment.cpp
@@ -141,6 +147,7 @@ target_include_directories(tessera_app PRIVATE
 target_link_libraries(tessera_app PUBLIC
     tessera_accessibility
     tessera_frame
+    tessera_view_transition_host
     tessera_hal_window
     tessera_layout
     tessera_animation

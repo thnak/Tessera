@@ -291,6 +291,21 @@ struct ChildItem {
 // ADR-139: `<AnimatePresence>` is a compiler-recognized wrapper with no node
 // (presence_lowering.cpp).
 [[nodiscard]] bool is_presence_wrapper(const jsx::JsxNode& element);
+// ADR-139: `<SharedElement>` is a `View` with `view-transition-name` and part `shared`
+// (shared_element_lowering.cpp).
+[[nodiscard]] bool has_view_transition_name_conflict(const jsx::JsxNode& element);
+// `type="submit"|"reset"` on `<button>` owns the click (issue #1134).
+[[nodiscard]] bool check_button_click_owner(NodeState& state, const jsx::JsxNode& element,
+                                            const ElementInfo& info);
+[[nodiscard]] bool is_shared_element_tag(const NodeState& state, const jsx::JsxNode& element);
+[[nodiscard]] std::optional<ir::Node> lower_shared_element(NodeState& state,
+                                                           const jsx::JsxNode& element);
+// `viewTransitionName` intrinsic attribute -> inline `view-transition-name` declaration.
+[[nodiscard]] bool lower_view_transition_name(NodeState& state, const ElementInfo& element,
+                                              const jsx::JsxAttribute& attribute, ir::Node& node);
+[[nodiscard]] bool lower_view_transition_name_expr(NodeState& state, const ElementInfo& element,
+                                                   std::string_view name, const jsx::Expr& value,
+                                                   jsx::Span span, ir::Node& node);
 [[nodiscard]] bool flatten_presence_children(NodeState& state, const jsx::JsxNode& element,
                                              std::vector<ChildItem>& items, bool reject_fragments);
 // A returned `<AnimatePresence>` root lowers to the multi-root Fragment it wraps.

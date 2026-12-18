@@ -80,6 +80,10 @@ struct HostConfig {
     // forced removal and the exiting nodes kept per presence. The defaults match RuntimeConfig{}.
     std::uint32_t presence_exit_timeout_ms = 1000;
     std::uint32_t presence_max_exiting = 32;
+    // Shared elements (named groups) per view transition (element-transitions-v1 section 9).
+    std::uint32_t view_transition_max_shared_elements = 8;
+    // viewTransitionMaxMb: the root pair and group snapshot budget together.
+    std::uint32_t view_transition_max_mb = 64;
     // `layout-animation: size` relayout budget per tick (element-transitions-v1 section 3.7); 0
     // turns size animation off. The default matches RuntimeConfig{}.
     std::uint32_t layout_animation_max_nodes = 64;

@@ -5136,6 +5136,26 @@
       "name": "window-backdrop"
     },
     {
+      "kind": "color",
+      "name": "fill",
+      "note": "colour, none or currentColor on a Path"
+    },
+    {
+      "kind": "color",
+      "name": "stroke",
+      "note": "colour, none or currentColor on a Path"
+    },
+    {
+      "kind": "length",
+      "name": "stroke-width",
+      "note": "non-negative px length or bare number"
+    },
+    {
+      "kind": "keyword",
+      "name": "stroke-linecap",
+      "note": "butt, round or square"
+    },
+    {
       "kind": "number",
       "name": "z-index"
     },
@@ -5371,6 +5391,21 @@
     {
       "kind": "keyword",
       "name": "visibility"
+    },
+    {
+      "kind": "keyword",
+      "name": "view-transition-name",
+      "note": "none or a single CSS identifier (not root)"
+    },
+    {
+      "kind": "keyword",
+      "name": "view-transition-fit",
+      "note": "auto, fill, cover or contain"
+    },
+    {
+      "kind": "keyword",
+      "name": "view-transition-clip",
+      "note": "none or common-ancestor"
     },
     {
       "kind": "keyword",

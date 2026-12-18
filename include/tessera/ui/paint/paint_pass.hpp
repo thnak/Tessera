@@ -276,6 +276,12 @@ struct PaintContext {
     const PaintView* view = nullptr;
     // Content hook for hosted nodes (NodePaintHook); null paints nothing extra.
     const NodePaintHook* node_hook = nullptr;
+    // Shared-element snapshot capture (ADR-139, element-transitions-v1 section 4.3): node ids
+    // whose whole subtrees are omitted from this paint. Null/0 paints everything. The root capture
+    // of a view transition passes the ids of the named nodes whose snapshot stands in for them, so
+    // a shared element is not drawn twice; a subtree snapshot passes none.
+    const NodeId* omit_nodes = nullptr;
+    std::size_t omit_count = 0;
     // Paint-pass culling (issue #487). A world-space rect - the coordinates of Node::world_bounds()
     // - that bounds everything the paint can show; the frame pipeline sets it to the redraw plan's
     // scissor bounding box. A node whose painted reach (border box grown by the synced box-shadow

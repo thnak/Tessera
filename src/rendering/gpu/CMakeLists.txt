@@ -35,6 +35,7 @@ add_library(tessera_gpu STATIC
     # View-transition capture and compose (issue #1810): A/B images and the effect composite.
     view_transition_images.cpp
     view_transition_compose.cpp
+    shared_element_compose.cpp
     vertex_arena.cpp)
 
 target_include_directories(tessera_gpu PUBLIC

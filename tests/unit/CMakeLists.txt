@@ -2840,6 +2840,10 @@ tessera_add_test_executable(lowering_presence_tests TEST lowering_presence
     DEFS
         TESSERA_LOWERING_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/lowering")
 
+tessera_add_test_executable(lowering_shared_element_tests TEST lowering_shared_element
+    SOURCES lowering_shared_element_tests.cpp
+    LIBS tessera_lowering)
+
 # ADR-111 item 2: block-body `useMemo` folded before lowering.
 tessera_add_test_executable(lowering_block_memo_tests TEST lowering_block_memo
     SOURCES lowering_block_memo_tests.cpp
@@ -4827,6 +4831,21 @@ tessera_add_test_executable(lowering_windowing_tests TEST lowering_windowing
 tessera_add_test_executable(view_transition_tests TEST view_transition
     SOURCES view_transition_tests.cpp
     LIBS tessera_animation tessera_runtime)
+tessera_add_test_executable(view_transition_shared_tests TEST view_transition_shared
+    SOURCES view_transition_shared_tests.cpp
+    LIBS tessera_animation tessera_scene tessera_style)
+
+tessera_add_test_executable(view_transition_environment_tests TEST view_transition_environment
+    SOURCES view_transition_environment_tests.cpp
+    LIBS tessera_animation)
+tessera_add_test_executable(shared_element_tests TEST shared_element
+    SOURCES shared_element_tests.cpp
+    LIBS tessera_animation tessera_scene tessera_style)
+
+tessera_add_test_executable(view_transition_pseudo_style_tests TEST view_transition_pseudo_style
+    SOURCES view_transition_pseudo_style_tests.cpp
+    LIBS tessera_animation tessera_style)
+
 
 # View-transition capture and compose (issue #1810) on the null backend: the two images, the old
 # capture and the layer composites, then the host driving them from the controller.
@@ -4838,6 +4857,12 @@ tessera_add_test_executable(view_transition_host_tests TEST view_transition_host
     SOURCES view_transition_host_tests.cpp
     LIBS tessera_view_transition_host tessera_gpu tessera_animation tessera_diagnostics
          tessera_rhi_null)
+
+# Host view-transition pipeline (ADR-139 / element-transitions-v1, issue #1811): split update and
+# capture around style/layout, the live scene staying on the new UI, and the NavController bridge.
+tessera_add_test_executable(app_host_view_transition_tests TEST app_host_view_transition
+    SOURCES app_host_view_transition_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_appfw_navigation tessera_automation tessera_automation_scene)
 
 tessera_add_test_executable(outline_paint_tests TEST outline_paint
     SOURCES outline_paint_tests.cpp

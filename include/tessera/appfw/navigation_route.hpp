@@ -245,6 +245,10 @@ struct RouteDef {
     Presentation presentation = Presentation::Page;
     bool auth = false; // section 4: a guard reads it; this slice only carries it
     DuplicatePolicy duplicates = DuplicatePolicy::Ignore;
+    // Per-route loss of shared elements (navigation-v1 section 7, element-transitions-v1 section
+    // 4.2): the Navigator default runs a push/pop/replace as a view transition; this field
+    // disables shared-element pairing for transitions into or out of the route.
+    bool shared_elements = true;
 
     [[nodiscard]] bool operator==(const RouteDef&) const = default;
 };

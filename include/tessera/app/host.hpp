@@ -2,13 +2,16 @@
 
 #pragma once
 
+#include "tessera/app/back_dispatch.hpp"
 #include "tessera/app/host_config.hpp"
+#include "tessera/app/host_frame.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/runtime/config.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/animation/runtime.hpp"
+#include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/layout/apply_layout.hpp"
@@ -34,6 +37,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -59,17 +63,6 @@ namespace tessera::app {
 class WindowChrome;
 struct WindowChromeOptions;
 
-// What one begin_frame() decided and did. `frame_due` mirrors FramePipeline: paint only when it is
-// true (or when the caller forces a paint).
-struct HostFrame {
-    ui::frame::FrameTick tick;
-    ui::frame::FrameRender render;
-    ui::layout::LayoutApplyResult layout;
-    ui::paint::SceneStyleSyncResult sync;
-    bool style_rebuilt = false;
-    bool frame_due = false;
-};
-
 // The production frame loop of docs/design/app-host.md section 3, steps 3-8: style, layout, scene
 // sync, damage and paint for one scene root. The host owns the compiled stylesheet, the selector
 // tree, the layout engine, the animation runtime, the dirty/damage state and the frame pipeline; it
@@ -83,21 +76,6 @@ struct HostFrame {
 // unless the frame is due (or `force`). The selector tree is rebuilt whenever style or layout work
 // is needed, because attaching a child changes the tree's shape (documented cost: one tree build
 // per style/layout frame; it is skipped on idle and paint-only frames).
-// What the host did with the last BackRequested input (docs/specs/studio-device-profiles-v1.md
-// section 4): the topmost dismissible overlay, else the app's back handler (a route pop), else
-// nothing took it. `Unhandled` is the result the embedding host acts on: a desktop host ignores
-// it, a mobile host closes the app.
-enum class BackDispatch : std::uint8_t {
-    None, // no BackRequested has reached the host yet
-    OverlayDismissed,
-    HandlerConsumed,
-    Unhandled,
-};
-
-// The app's route-level Back: returns true when it consumed the request (a route or modal was
-// popped). Plain function pointer plus context, so the input path allocates nothing.
-using BackHandler = bool (*)(void* user);
-
 class AppHost final {
 public:
     // `root` is borrowed and must outlive the host; it is the scene root (the window's content
@@ -489,6 +467,18 @@ public:
     [[nodiscard]] float dpi_scale() const;
     // Physical pixels of the damage/present target.
     [[nodiscard]] rendering::rhi::Extent2D target_extent() const;
+    // View transitions (element-transitions-v1 sections 4-8, issue #1811): queues an update that
+    // runs inside a transition at the next begin_frame(); the controller drives capture/compose.
+    ui::animation::ViewTransitionHandle
+    start_view_transition(std::function<void()> update,
+                          ui::animation::ViewTransitionSpec spec = {});
+    [[nodiscard]] ui::animation::ViewTransitionController& view_transitions();
+    [[nodiscard]] const ui::animation::ViewTransitionController& view_transitions() const;
+    [[nodiscard]] ui::Node& root_node();
+    [[nodiscard]] const ui::style::CompiledStyleSheet& stylesheet() const;
+    // Paints one subtree (a shared element snapshot) through the host's paint context.
+    ui::paint::PaintStats paint_subtree(const ui::Node& node, ui::paint::PaintSink& sink,
+                                        ui::paint::PaintContext context = {});
 
 private:
     struct Impl;

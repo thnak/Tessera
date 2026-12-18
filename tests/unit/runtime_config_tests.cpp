@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "runtime_config_test_defaults.hpp"
 #include "tessera/runtime/config.hpp"
 #include "tessera/testing/err_stream.hpp"
 
@@ -13,6 +14,7 @@
 
 namespace {
 
+using runtime_config_test::kDocumentedDefaults;
 using tessera::DirtyMode;
 using tessera::FramePacing;
 using tessera::parse_runtime_config;
@@ -40,53 +42,6 @@ std::expected<RuntimeConfig, RuntimeConfigError> parse_one(std::string_view fiel
     return parse_runtime_config("{\"runtime\":{\"" + std::string(field) +
                                 "\":" + std::string(literal) + "}}");
 }
-
-// The documented section 3 defaults, written out positionally in struct order: the drift guard
-// between the header and the spec. The glass limits and the culling switch share the tail.
-constexpr RuntimeConfig kDocumentedDefaults{60.0,
-                                            0,
-                                            VsyncMode::On,
-                                            RefreshMode::Auto,
-                                            0,
-                                            FramePacing::Auto,
-                                            2,
-                                            false,
-                                            250.0,
-                                            5,
-                                            1.0f,
-                                            true,
-                                            PowerPolicy::Adaptive,
-                                            true,
-                                            0.6f,
-                                            0.0,
-                                            true,
-                                            false,
-                                            0,
-                                            ResizeMode::Adaptive,
-                                            16.0,
-                                            16.0,
-                                            1,
-                                            4,
-                                            0,
-                                            1,
-                                            4096,
-                                            2.0,
-                                            false,
-                                            DirtyMode::Auto,
-                                            true,
-                                            16,
-                                            0.6f,
-                                            64,
-                                            32,
-                                            64,
-                                            2,
-                                            true,
-                                            0.0625f,
-                                            false,
-                                            64.0f,
-                                            4,
-                                            4'000'000,
-                                            true};
 
 bool expect_defaults(const RuntimeConfig& config) {
     return expect(config == kDocumentedDefaults, "documented defaults");
@@ -122,6 +77,9 @@ constexpr double (*kNumericReaders[])(const RuntimeConfig&) = {
     [](const RuntimeConfig& c) { return static_cast<double>(c.presence_exit_timeout_ms); },
     [](const RuntimeConfig& c) { return static_cast<double>(c.presence_max_exiting); },
     [](const RuntimeConfig& c) { return static_cast<double>(c.layout_animation_max_nodes); },
+    [](const RuntimeConfig& c) {
+        return static_cast<double>(c.view_transition_max_shared_elements);
+    },
 };
 
 double numeric_field(const RuntimeConfig& config, std::size_t index) {
@@ -174,6 +132,7 @@ constexpr NumericBoundary kNumericBoundaries[] = {
     {"presenceExitTimeoutMs", "0", "10000", "-1", "10001", 0.0, 10000.0, false},
     {"presenceMaxExiting", "1", "1024", "0", "1025", 1.0, 1024.0, false},
     {"layoutAnimationMaxNodes", "0", "4096", "-1", "4097", 0.0, 4096.0, false},
+    {"viewTransitionMaxSharedElements", "0", "64", "-1", "65", 0.0, 64.0, false},
 };
 
 std::expected<RuntimeConfig, RuntimeConfigError> parse_boundary(const NumericBoundary& boundary,

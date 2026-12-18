@@ -98,6 +98,9 @@ RouteMatch match(std::string_view path);
 - Screen enter/exit and shared elements between screens use the machinery of
   [`element-transitions-v1.md`](element-transitions-v1.md); the `Navigator` prop `sharedElements`
   and the route field `sharedElements` (both default `true`) turn shared elements off.
+- As built (#1811): `NavControllerConfig::shared_elements`, `RouteDef::shared_elements` and
+  `NavController::set_transition_hook` carry the push/pop/replace trigger; `NavViewTransitionBridge`
+  starts a host view transition from the hook. The `<Navigator>` TSX surface is not present yet.
 
 ## 8. State and restoration
 
