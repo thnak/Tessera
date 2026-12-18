@@ -20,21 +20,6 @@ namespace {
 using namespace lowering_module_test;
 namespace ids = tessera::compiler::ids;
 
-const ir::Expr* find_kind(const ir::Expr* expr, ir::ExprKind kind) {
-    if (expr == nullptr) {
-        return nullptr;
-    }
-    if (expr->kind == kind) {
-        return expr;
-    }
-    for (const ir::ExprPtr& operand : expr->operands) {
-        if (const ir::Expr* found = find_kind(operand.get(), kind)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 bool validate_and_generate(lowering::LoweredModule& lowered, std::string& error) {
     ir::IrModule module;
     module.name = lowered.name;
