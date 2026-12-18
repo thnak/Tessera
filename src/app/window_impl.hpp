@@ -474,11 +474,10 @@ struct WindowHost::Impl {
     // swapchain, frame target and logger it borrows.
     std::unique_ptr<ViewTransition> view_transition;
 
-    // The lifecycle seam (ADR-050 section 1 rule 1). Layer 0 forwards the transitions it already
-    // folds into the pause state above; the layer above owns what an app state is. Borrowed, may be
-    // null (a hand-written main with no app framework, ADR-050 section 1 rule 5), and never
-    // constructed here: this driver does not know the type.
+    // The lifecycle seam (ADR-050 section 1 rule 1): forwards transitions and the process
+    // system-event batch; borrowed, null in a hand-written main without a framework.
     LifecycleSink* lifecycle_sink = nullptr;
+    void drain_system_events(); // poll_system_events at the tick boundary, forwarded as one batch
     void forward_lifecycle(const hal::WindowEvent& event) const;       // poll order, must not throw
     void forward_memory_pressure(const hal::WindowEvent& event) const; // state hint, no frame
     void poll_gpu_allocation_failure(); // drains the RHI 1.29 failure value to the sink

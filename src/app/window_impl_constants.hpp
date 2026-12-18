@@ -15,6 +15,8 @@ namespace tessera::app::detail {
 // and retries on the next tick (docs/design/window-resize.md section 0).
 inline constexpr std::size_t kFramesInFlight = 2;
 inline constexpr std::size_t kMaxWindowEvents = 16;
+// One tick's drained process-level SystemEvents (matches hal::kMaxSystemEvents, the platform ring).
+inline constexpr std::size_t kMaxSystemEventsPerTick = 64;
 
 // Teardown drain of the lists this loop submitted: a hard budget, so a wedged or lost device cannot
 // stall shutdown, and the RHI owns the command resources until their fence signals.

@@ -15,8 +15,11 @@
 
 #pragma once
 
+#include "tessera/hal/system_event.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/rhi/device_status.hpp"
+
+#include <span>
 
 namespace tessera::app {
 
@@ -58,6 +61,12 @@ public:
     // to `Critical` through `PressureDetector::note_allocation_failure()`. Defaulted no-op.
     virtual void on_gpu_allocation_failure(tessera::rendering::rhi::AllocationFailure /*failure*/) {
     }
+
+    // Process-level system events (ADR-142 landing 4), drained once per tick boundary from
+    // `hal::Platform::poll_system_events` beside the window events, already coalesced and in the
+    // os-events-v1 section 3 order. The view is valid for the call; an implementation must not keep
+    // it. Defaulted no-op so a sink that models only app state keeps working.
+    virtual void on_system_events(std::span<const hal::SystemEvent> /*events*/) {}
 };
 
 } // namespace tessera::app

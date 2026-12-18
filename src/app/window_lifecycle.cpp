@@ -385,6 +385,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     for (std::size_t index = 0; index < event_count; ++index) {
         closed = handle_window_event(events[index]) || closed;
     }
+    drain_system_events();
     if (closed) {
         // The window asked to close: this seam does not own shutdown, so it produces nothing.
         return false;

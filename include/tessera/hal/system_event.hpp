@@ -29,6 +29,8 @@ struct SystemEvent {
     EventReason reason = EventReason::Unspecified;
     // The memory-pressure hint level (`MemoryPressure`; Advisory when the source cannot tell).
     MemoryPressureLevel level = MemoryPressureLevel::Advisory;
+
+    friend constexpr bool operator==(const SystemEvent&, const SystemEvent&) = default;
 };
 
 // True for the types that belong to the process and not to a window: display topology and

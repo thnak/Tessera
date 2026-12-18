@@ -20,7 +20,8 @@ target_link_libraries(tessera_hal_platform PUBLIC
 
 if (WIN32)
     target_sources(tessera_hal_platform PRIVATE
-        ${PROJECT_SOURCE_DIR}/src/platform/windows/platform_win32.cpp)
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/platform_win32.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_system_window.cpp)
     target_include_directories(tessera_hal_platform PRIVATE
         ${PROJECT_SOURCE_DIR}/src/platform/windows
         ${CMAKE_CURRENT_SOURCE_DIR})
@@ -60,4 +61,9 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(platform_loop_tests TEST platform_loop
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/platform_loop_tests.cpp
         LIBS tessera_hal_platform tessera_runtime)
+    tessera_add_test_executable(system_event_platform_tests TEST system_event_platform
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/system_event_platform_tests.cpp
+        LIBS tessera_hal_platform tessera_runtime)
+    target_include_directories(system_event_platform_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR})
 endif ()

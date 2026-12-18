@@ -114,6 +114,12 @@ std::size_t query_x11_displays(Display* display, ::Window root,
 // else is `DisplayChanged`.
 [[nodiscard]] WindowEventType x11_display_event_for(const XEvent& event) noexcept;
 
+// The stable display id a RandR notification names (the output name hash `query_x11_displays`
+// reports), or `kNoDisplayId` when the event does not carry a named output. Used to stamp the
+// process-level `SystemEvent` so per-display coalescing works.
+[[nodiscard]] DisplayId x11_event_display_id(Display* display, ::Window root,
+                                             const XEvent& event) noexcept;
+
 // `_NET_WORKAREA` for the window's desktop, in logical pixels: the EWMH property a window manager
 // publishes when a strut/dock changes. Returns false and leaves `out` untouched when no window
 // manager published it (a bare Xvfb has none), which leaves the documented fallback in place.

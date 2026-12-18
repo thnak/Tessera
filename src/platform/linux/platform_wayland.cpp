@@ -8,6 +8,7 @@
 #include "appearance_state.hpp"
 #include "platform_common.hpp"
 #include "platform_linux.hpp"
+#include "system_event_mapping.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
@@ -41,6 +42,8 @@ public:
         if (connected()) {
             (void)outputs_.connect(connection_.display());
             appearance_.start();
+            appearance_seen_ = appearance_.snapshot();
+            appearance_generation_ = appearance_.generation();
         }
     }
 
@@ -112,6 +115,38 @@ public:
     }
 
 private:
+    // Drains the shared output table's display-configuration changes into SystemEvents: the first
+    // sync is the startup topology baseline (state, not events, like the windows' generation
+    // baseline), later adds/removes/property batches publish. Also maps the one appearance source's
+    // changed snapshot to ThemeChanged/ReducedMotionChanged.
+    void sync_system_events() {
+        std::array<detail::WaylandDisplayChange, detail::WaylandOutputs::kMaxDisplayChanges>
+            changes{};
+        const std::size_t count = outputs_.take_display_changes(changes);
+        if (!display_baseline_) {
+            display_baseline_ = true;
+        } else {
+            for (std::size_t index = 0; index < count; ++index) {
+                SystemEvent event;
+                event.type = changes[index].type;
+                event.display = changes[index].display;
+                event.reason = (event.type == OsEventType::DisplayAdded ||
+                                event.type == OsEventType::DisplayRemoved)
+                                   ? EventReason::Hotplug
+                                   : EventReason::Display;
+                event.timestamp_ns = detail::system_event_timestamp_ns();
+                (void)events_.inject(event);
+            }
+        }
+        const std::uint64_t generation = appearance_.generation();
+        if (generation != appearance_generation_) {
+            appearance_generation_ = generation;
+            const AppearancePreference next = appearance_.snapshot();
+            (void)detail::queue_appearance_change(events_, appearance_seen_, next,
+                                                  detail::system_event_timestamp_ns());
+            appearance_seen_ = next;
+        }
+    }
     PlatformDesc desc_;
     detail::WaylandConnection connection_;
     detail::WaylandOutputs outputs_;
@@ -120,6 +155,9 @@ private:
     detail::SourceTable sources_{};
     detail::SystemEventQueue events_{};
     detail::AppearanceState appearance_;
+    std::uint64_t appearance_generation_ = 0;
+    AppearancePreference appearance_seen_{};
+    bool display_baseline_ = false;
     LoopClient* client_ = nullptr;
     std::atomic<bool> stop_{false};
 };
@@ -241,6 +279,7 @@ PumpResult WaylandPlatform::pump(double timeout_seconds) {
             break;
         }
     }
+    sync_system_events();
     return detail::run_client_ticks(client_, dispatched);
 }
 

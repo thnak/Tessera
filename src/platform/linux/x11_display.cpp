@@ -247,6 +247,49 @@ bool x11_event_is_display_change(const XEvent& event) noexcept {
 #endif
 }
 
+DisplayId x11_event_display_id(Display* display, ::Window root, const XEvent& event) noexcept {
+#if defined(TESSERA_X11_RANDR)
+    int event_base = 0;
+    if (display == nullptr || root == 0 || !randr_query_available(display, &event_base) ||
+        event.type != event_base + RRNotify) {
+        return kNoDisplayId;
+    }
+    const auto* notify = reinterpret_cast<const XRRNotifyEvent*>(&event);
+    if (static_cast<unsigned long>(notify->subtype) !=
+        static_cast<unsigned long>(RRNotify_OutputChange)) {
+        return kNoDisplayId;
+    }
+    const auto& output_change = reinterpret_cast<const XRROutputChangeNotifyEvent&>(event);
+    if (output_change.output == None) {
+        return kNoDisplayId;
+    }
+    XRRScreenResources* resources = XRRGetScreenResourcesCurrent(display, root);
+    if (resources == nullptr) {
+        return kNoDisplayId;
+    }
+    XRROutputInfo* info = XRRGetOutputInfo(display, resources, output_change.output);
+    DisplayId id = kNoDisplayId;
+    if (info != nullptr) {
+        if (info->name != nullptr && info->nameLen > 0) {
+            std::uint64_t hash = 1469598103934665603ULL;
+            for (int index = 0; index < info->nameLen; ++index) {
+                hash ^= static_cast<std::uint64_t>(static_cast<unsigned char>(info->name[index]));
+                hash *= 1099511628211ULL;
+            }
+            id = hash == kNoDisplayId ? 1 : hash;
+        }
+        XRRFreeOutputInfo(info);
+    }
+    XRRFreeScreenResources(resources);
+    return id;
+#else
+    (void)display;
+    (void)root;
+    (void)event;
+    return kNoDisplayId;
+#endif
+}
+
 WindowEventType x11_display_event_for(const XEvent& event) noexcept {
 #if defined(TESSERA_X11_RANDR)
     int event_base = 0;

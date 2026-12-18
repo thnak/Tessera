@@ -673,6 +673,15 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_LIFECYCLE_SCRIPT_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lifecycle")
     add_test(NAME appfw_lifecycle COMMAND appfw_lifecycle_tests)
 
+    # ADR-142 landing 4: the observable bridge delivering drained process `SystemEvent`s to
+    # app/services at the tick boundary. Deterministic: ManualPlatform + scripted LoopClient + an
+    # UpdateScheduler flush, no OS window or clock sleep.
+    add_executable(system_event_bridge_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/system_event_bridge_tests.cpp)
+    target_link_libraries(system_event_bridge_tests PRIVATE
+        tessera_appfw_core tessera_scene tessera_hal_platform tessera_runtime)
+    add_test(NAME system_event_bridge COMMAND system_event_bridge_tests)
+
     # AF7 (issue #179, ADR-050 section 8 row `storage`): the storage contract suite. It is
     # deterministic end to end - `ManualIoExecutor` for the executor seam, a fake `FileSystem` that
     # records the step order and can be made to fail at any single step, and a scratch directory

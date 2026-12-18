@@ -76,6 +76,9 @@ void X11Connection::pump_events() {
     while (XPending(display_) > 0) {
         XEvent event{};
         XNextEvent(display_, &event);
+        if (process_observer_ != nullptr) {
+            process_observer_->x11_process_event(event);
+        }
         // A GenericEvent (XI2) has no XAnyEvent window field in Xlib's union, so it is
         // broadcast and the XI2 pump filters it by the device event's target window.
         X11Peer* target = event.type == GenericEvent ? nullptr : peer_for(event.xany.window);

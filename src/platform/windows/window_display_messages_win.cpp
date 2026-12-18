@@ -57,6 +57,15 @@ DisplayMessage classify_win32_display_message(UINT message, WPARAM wparam, LPARA
         result.event = WindowEventType::DpiChange;
         result.reason = EventReason::Dpi;
         return result;
+    case WM_THEMECHANGED:
+        // The theme family (classic vs visual styles) changed: the process-level system window and
+        // the per-window settings path both record it as a theme change; the owner re-reads the
+        // appearance snapshot at the tick boundary.
+        result.handled = true;
+        result.forward = true;
+        result.event = WindowEventType::ThemeChanged;
+        result.reason = EventReason::System;
+        return result;
     case WM_SETTINGCHANGE:
         if (wparam == SPI_SETCLIENTAREAANIMATION) {
             // The system animations toggle: the app re-queries its reduced-motion preference.

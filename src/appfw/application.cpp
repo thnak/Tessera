@@ -5,6 +5,8 @@
 // services and the termination gate.
 
 #include "tessera/appfw/application.hpp"
+#include "tessera/appfw/pressure_detector.hpp"
+#include "tessera/appfw/system_event_bridge.hpp"
 
 #include <utility>
 
@@ -174,6 +176,35 @@ LifecycleDispatchResult Application::dispatch(WindowId id, const LifecycleEvent&
         return enter(derived_state());
     }
     return LifecycleDispatchResult{state_, false, 0};
+}
+
+void Application::dispatch_system_events(std::span<const hal::SystemEvent> events) {
+    if (events.empty()) {
+        return;
+    }
+    for (const hal::SystemEvent& event : events) {
+        switch (event.type) {
+        case hal::OsEventType::Suspend:
+            (void)dispatch(LifecycleEvent{LifecycleSignal::Suspend});
+            break;
+        case hal::OsEventType::Resume:
+            (void)dispatch(LifecycleEvent{LifecycleSignal::Resume});
+            break;
+        case hal::OsEventType::ShutdownRequested:
+            (void)dispatch(LifecycleEvent{LifecycleSignal::ShutdownRequest});
+            break;
+        case hal::OsEventType::MemoryPressure:
+            if (pressure_detector_ != nullptr) {
+                pressure_detector_->on_os_hint(event.level);
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    if (system_event_bridge_ != nullptr) {
+        (void)system_event_bridge_->publish(events);
+    }
 }
 
 LifecycleDispatchResult Application::apply_window_snapshot(bool focused, bool occluded,

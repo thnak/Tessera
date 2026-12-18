@@ -10,6 +10,7 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "win32_connection.hpp"
+#include "win32_system_window.hpp"
 #include "win32_window.hpp"
 #include "window_display_win.hpp"
 
@@ -30,7 +31,12 @@ public:
     explicit Win32Platform(PlatformDesc desc)
         : desc_(desc),
           wake_(create_wake_source()),
-          clipboard_(create_native_clipboard()) {}
+          clipboard_(create_native_clipboard()),
+          system_window_(&events_) {
+        if (connection_.valid()) {
+            (void)system_window_.create();
+        }
+    }
 
     [[nodiscard]] std::unique_ptr<Window> create_window(const WindowDesc& desc) override {
         if (!connection_.valid()) {
@@ -59,7 +65,7 @@ public:
         // Messages and already-pumped events are state on the thread: drain them before waiting so
         // a pending event never sleeps through a wait.
         connection_.pump_events();
-        bool pending = connection_.has_pending_events();
+        bool pending = connection_.has_pending_events() || system_window_.take_pending();
         std::size_t dispatched = 0;
         if (!pending && wait > 0.0) {
             std::array<HANDLE, detail::SourceTable::capacity() + 1> handles{};
@@ -94,12 +100,12 @@ public:
                     QS_ALLINPUT, MWMO_INPUTAVAILABLE);
                 if (result == WAIT_TIMEOUT) {
                     connection_.pump_events();
-                    pending = connection_.has_pending_events();
+                    pending = connection_.has_pending_events() || system_window_.take_pending();
                     break;
                 }
                 if (result == WAIT_OBJECT_0 + handle_count) { // QS_ALLINPUT
                     connection_.pump_events();
-                    pending = connection_.has_pending_events();
+                    pending = connection_.has_pending_events() || system_window_.take_pending();
                     if (pending || dispatched > 0) {
                         break;
                     }
@@ -130,7 +136,7 @@ public:
             }
         } else if (!pending) {
             connection_.pump_events();
-            pending = connection_.has_pending_events();
+            pending = connection_.has_pending_events() || system_window_.take_pending();
             (void)pending;
         }
         return detail::run_client_ticks(client_, dispatched);
@@ -184,6 +190,7 @@ private:
     std::unique_ptr<Clipboard> clipboard_;
     detail::SourceTable sources_{};
     detail::SystemEventQueue events_{};
+    detail::Win32SystemWindow system_window_;
     LoopClient* client_ = nullptr;
     std::atomic<bool> stop_{false};
 };

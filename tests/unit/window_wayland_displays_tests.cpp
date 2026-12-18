@@ -9,6 +9,7 @@
 
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/display.hpp"
+#include "tessera/hal/event_reason.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -27,7 +28,9 @@ namespace {
 using fake_wayland::FakeCompositor;
 using fake_wayland::OutputSpec;
 using tessera::hal::DisplayInfo;
+using tessera::hal::OsEventType;
 using tessera::hal::PixelGeometry;
+using tessera::hal::SystemEvent;
 using tessera::hal::WindowEvent;
 using tessera::hal::WindowEventType;
 
@@ -171,6 +174,15 @@ void check_two_outputs_and_changes() {
     std::array<DisplayInfo, 1> short_list{};
     expect(platform->displays(short_list) == 1, "pair: the list is bounded by the caller's span");
 
+    // ADR-142 landing 4: the platform publishes display configuration through SystemEvent. The
+    // first pump after bring-up is the startup topology baseline (state, not events).
+    const tessera::hal::DisplayId right_id = displays[1].id;
+    const tessera::hal::DisplayId left_id = displays[0].id;
+    std::array<SystemEvent, 8> system_events{};
+    (void)platform->pump(0.0);
+    expect(platform->poll_system_events(system_events) == 0,
+           "the startup topology publishes no SystemEvent");
+
     // A mode change on output 1 re-sends its batch ending in `done`.
     OutputSpec changed = right;
     changed.width = 2560;
@@ -180,6 +192,11 @@ void check_two_outputs_and_changes() {
     expect(list_displays(*platform, displays) == 2 && displays[1].physical_width == 2560 &&
                displays[1].physical_height == 1440,
            "the list reflects the new mode");
+    const std::size_t changed_count = platform->poll_system_events(system_events);
+    expect(changed_count == 1 && system_events[0].type == OsEventType::DisplayChanged &&
+               system_events[0].display == right_id &&
+               system_events[0].reason == tessera::hal::EventReason::Display,
+           "a mode change publishes a DisplayChanged SystemEvent for that output");
 
     // Unplugging output 0 shrinks the list.
     compositor.remove_output(0);
@@ -187,6 +204,11 @@ void check_two_outputs_and_changes() {
            "removing an output raises DisplayChanged");
     expect(list_displays(*platform, displays) == 1 && displays[0].bounds.x == 1920.0f,
            "the removed output leaves the list");
+    const std::size_t removed_count = platform->poll_system_events(system_events);
+    expect(removed_count == 1 && system_events[0].type == OsEventType::DisplayRemoved &&
+               system_events[0].display == left_id &&
+               system_events[0].reason == tessera::hal::EventReason::Hotplug,
+           "unplugging an output publishes a DisplayRemoved SystemEvent for it");
 }
 
 } // namespace

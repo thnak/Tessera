@@ -153,6 +153,7 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     for (std::size_t index = 0; index < event_count; ++index) {
         closed = handle_window_event(events[index]) || closed;
     }
+    drain_system_events();
     if (closed) {
         run_state.finished = true;
         run_state.wait_seconds = 0.0;
@@ -334,6 +335,7 @@ void WindowHost::Impl::live_resize_frame_body() {
         }
         (void)handle_window_event(events[index]);
     }
+    drain_system_events();
     if (paused()) {
         return;
     }

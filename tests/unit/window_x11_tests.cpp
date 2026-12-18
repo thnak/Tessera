@@ -131,6 +131,30 @@ int main() {
         return 1;
     }
 
+    // ADR-142 landing 4: the X11 platform owns the shared system-event ring.
+    {
+        using tessera::hal::OsEventType;
+        using tessera::hal::SystemEvent;
+        std::array<SystemEvent, 4> drained{};
+        SystemEvent input[3];
+        input[0].type = OsEventType::Suspend;
+        input[1].type = OsEventType::ThemeChanged;
+        input[2].type = OsEventType::DisplayChanged;
+        input[2].display = 5;
+        if (!expect(platform->inject_system_event(input[0]) &&
+                        platform->inject_system_event(input[1]) &&
+                        platform->inject_system_event(input[2]),
+                    "the X11 platform accepts injected system events") ||
+            !expect(platform->poll_system_events(drained) == 3 &&
+                        drained[0].type == OsEventType::DisplayChanged &&
+                        drained[1].type == OsEventType::ThemeChanged &&
+                        drained[2].type == OsEventType::Suspend,
+                    "X11 poll delivers system events in section 3 order")) {
+            XCloseDisplay(display);
+            return 13;
+        }
+    }
+
     tessera::hal::WindowDesc desc;
     desc.title = "Tessera X11 window test " + suffix;
     desc.width = 320;

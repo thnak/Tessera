@@ -137,8 +137,7 @@ int main() {
                    drained[0].type == tessera::hal::OsEventType::DisplayChanged &&
                    drained[1].type == tessera::hal::OsEventType::Suspend,
                "web poll delivers the section-3 order");
-        expect(drained[0].sequence != 0 && drained[0].sequence == 2 &&
-                   drained[1].sequence == 1,
+        expect(drained[0].sequence != 0 && drained[0].sequence == 2 && drained[1].sequence == 1,
                "web poll stamps sequences at injection and orders by category");
         (void)platform.pump(0.0);
         expect(!platform.callback_outstanding(),

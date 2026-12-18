@@ -16,6 +16,7 @@
 #pragma once
 
 #include "tessera/hal/display.hpp"
+#include "tessera/hal/system_event.hpp"
 
 #include <array>
 #include <cstddef>
@@ -28,6 +29,14 @@ struct wl_registry;
 struct wl_surface;
 
 namespace tessera::hal::detail {
+
+// One display-configuration change observed by the process's wl_output registry (ADR-142 landing
+// 4): the platform drains these and turns them into SystemEvents. `display` is the wl_output global
+// name, the same id `displays()` reports.
+struct WaylandDisplayChange {
+    OsEventType type = OsEventType::DisplayChanged;
+    DisplayId display = kNoDisplayId;
+};
 
 class WaylandOutputs final {
 public:
@@ -67,11 +76,18 @@ public:
         return generation_;
     }
 
+    // Drains the process-level display-configuration changes since the last call (bounded ring,
+    // oldest kept on overflow): DisplayAdded when an output first becomes described, DisplayChanged
+    // for a later property batch on it, DisplayRemoved when it leaves. Surface enter/leave is a
+    // per-window concern and does not appear here. Returns the count written.
+    std::size_t take_display_changes(std::span<WaylandDisplayChange> out) noexcept;
+
     // Destroys the registry and every bound wl_output. Safe twice.
     void destroy() noexcept;
 
     static constexpr std::size_t kMaxOutputs = 8;
     static constexpr std::size_t kMaxSurfaces = 8;
+    static constexpr std::size_t kMaxDisplayChanges = 16;
 
 private:
     friend struct WaylandOutputCallbacks;
@@ -85,6 +101,8 @@ private:
         // True once the first `geometry` event arrived; an output that has said nothing is not
         // listed.
         bool ready = false;
+        // True once the first batch settled and the output was published as added.
+        bool published = false;
         // A property changed since the last `done`; `done` (version 2) publishes the batch.
         bool pending = false;
         std::int32_t x = 0;
@@ -118,6 +136,7 @@ private:
     void on_scale(wl_output* output, std::int32_t factor);
     void on_done(wl_output* output);
     void settle(Slot& slot);
+    void push_display_change(OsEventType type, DisplayId display) noexcept;
     void on_surface_enter(wl_surface* surface, wl_output* output);
     void on_surface_leave(wl_surface* surface, wl_output* output);
     [[nodiscard]] Slot* find(const wl_output* output) noexcept;
@@ -127,6 +146,9 @@ private:
 
     std::array<Slot, kMaxOutputs> slots_{};
     std::array<SurfaceSlot, kMaxSurfaces> surfaces_{};
+    std::array<WaylandDisplayChange, kMaxDisplayChanges> changes_{};
+    std::size_t change_head_ = 0;
+    std::size_t change_count_ = 0;
     wl_registry* registry_ = nullptr;
     std::uint64_t generation_ = 0;
 };

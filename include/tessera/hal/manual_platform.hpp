@@ -22,13 +22,8 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <mutex>
 
 namespace tessera::hal {
-
-namespace detail {
-class SystemEventQueue;
-}
 
 // The system-event ring and the source table are fixed-size: a full ring drops its oldest event
 // and counts it, a full table refuses the registration.
@@ -115,7 +110,8 @@ private:
     AppearancePreference appearance_;
     std::size_t tick_count_ = 0;
 
-    std::unique_ptr<detail::SystemEventQueue> events_;
+    class Events;
+    std::unique_ptr<Events> events_;
 };
 
 } // namespace tessera::hal

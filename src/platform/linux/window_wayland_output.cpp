@@ -201,10 +201,15 @@ void WaylandOutputs::remove(std::uint32_t name) {
             }
         }
         // Bound below version 3 there is no `release` request, so only the proxy is freed.
+        const bool published = slot.published;
+        const DisplayId display = slot.name;
         wl_output_destroy(slot.output);
         slot = Slot{};
         if (affected) {
             ++generation_;
+        }
+        if (published) {
+            push_display_change(OsEventType::DisplayRemoved, display);
         }
         return;
     }
@@ -259,6 +264,40 @@ PixelGeometry WaylandOutputs::pixel_geometry(const wl_surface* surface) const no
 void WaylandOutputs::settle(Slot& slot) {
     slot.pending = false;
     ++generation_;
+    if (slot.output == nullptr) {
+        return;
+    }
+    if (!slot.published) {
+        slot.published = true;
+        push_display_change(OsEventType::DisplayAdded, slot.name);
+    } else {
+        push_display_change(OsEventType::DisplayChanged, slot.name);
+    }
+}
+
+void WaylandOutputs::push_display_change(OsEventType type, DisplayId display) noexcept {
+    if (change_count_ == changes_.size()) {
+        change_head_ = (change_head_ + 1) % changes_.size();
+        --change_count_;
+    }
+    changes_[(change_head_ + change_count_) % changes_.size()] =
+        WaylandDisplayChange{type, display};
+    ++change_count_;
+}
+
+std::size_t WaylandOutputs::take_display_changes(std::span<WaylandDisplayChange> out) noexcept {
+    const std::size_t start = change_head_;
+    const std::size_t delivered = std::min(out.size(), change_count_);
+    for (std::size_t index = 0; index < delivered; ++index) {
+        out[index] = changes_[(start + index) % changes_.size()];
+    }
+    const std::size_t remaining = change_count_ - delivered;
+    for (std::size_t index = 0; index < remaining; ++index) {
+        changes_[index] = changes_[(start + delivered + index) % changes_.size()];
+    }
+    change_head_ = 0;
+    change_count_ = remaining;
+    return delivered;
 }
 
 // Version 2 batches property events and ends them with `done`; a version 1 output has no `done`, so
@@ -394,6 +433,9 @@ void WaylandOutputs::destroy() noexcept {
     for (SurfaceSlot& surface : surfaces_) {
         surface = SurfaceSlot{};
     }
+    changes_ = {};
+    change_head_ = 0;
+    change_count_ = 0;
     generation_ = 0;
 }
 

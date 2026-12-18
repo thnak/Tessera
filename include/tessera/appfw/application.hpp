@@ -51,6 +51,7 @@
 namespace tessera::appfw {
 
 class PressureDetector;
+class SystemEventBridge;
 
 // ADR-050 section 4's two lifecycle callbacks. They are a separate interface rather than two more
 // pure virtuals on `Service`, so AF1's landed contract (start/stop) is unchanged and a service opts
@@ -221,6 +222,22 @@ public:
         return pressure_detector_;
     }
 
+    // Process-level system events (ADR-142 landing 4), in the platform's section 3 order. Suspend
+    // and Resume drive the app state machine, ShutdownRequested requests termination,
+    // MemoryPressure reaches the attached detector, and every event is published on the optional
+    // observable bridge for services. Called by the lifecycle sink adapter from the window driver's
+    // tick boundary; a direct caller can replay an ordered script.
+    void dispatch_system_events(std::span<const hal::SystemEvent> events);
+
+    // The observable bridge services subscribe to (appfw/system_event_bridge.hpp). Borrowed and
+    // default null: without one, system events still drive the lifecycle and pressure seams above.
+    void set_system_event_bridge(SystemEventBridge* bridge) noexcept {
+        system_event_bridge_ = bridge;
+    }
+    [[nodiscard]] SystemEventBridge* system_event_bridge() const noexcept {
+        return system_event_bridge_;
+    }
+
     // Applies the window state a platform reports through the metrics snapshot instead of an event
     // (`WindowHost::apply_metrics` and the deterministic test seams). The flags become that
     // window's aggregate and the derived state is dispatched when it moved. The no-`WindowId`
@@ -286,6 +303,8 @@ private:
     ServiceRunner* runner_ = nullptr;
     // Borrowed; see `set_pressure_detector`.
     PressureDetector* pressure_detector_ = nullptr;
+    // Borrowed; see `set_system_event_bridge`.
+    SystemEventBridge* system_event_bridge_ = nullptr;
     const ServiceContext* required_context_ = nullptr;
     std::span<const RequiredService> required_services_;
     ApplicationConfig config_;

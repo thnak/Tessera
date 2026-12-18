@@ -84,7 +84,76 @@ int main() {
     desc.visible = false;
 
     auto platform = tessera::hal::create_platform(tessera::hal::PlatformDesc{});
-    auto window = platform != nullptr ? platform->create_window(desc) : nullptr;
+    if (!expect(platform != nullptr, "create_platform returns a Win32 platform")) {
+        return 1;
+    }
+
+    // ADR-142 landing 4: the process-level message-only window receives display configuration and
+    // appearance notifications into the platform's SystemEvent queue, and injection shares the
+    // same ordered/coalesced ring.
+    {
+        const HWND system_hwnd = FindWindowExW(HWND_MESSAGE, nullptr, L"Tessera.Hal.Window",
+                                               L"Tessera.Hal.SystemEvents");
+        if (!expect(system_hwnd != nullptr, "the message-only system window exists")) {
+            return 44;
+        }
+        std::array<tessera::hal::SystemEvent, 8> system_events{};
+        if (!expect(platform->poll_system_events(system_events) == 0,
+                    "a fresh platform has no system events")) {
+            return 45;
+        }
+        PostMessageW(system_hwnd, WM_DISPLAYCHANGE, 0, 0);
+        pump_messages(*platform);
+        std::size_t count = platform->poll_system_events(system_events);
+        if (!expect(count == 1 &&
+                        system_events[0].type == tessera::hal::OsEventType::DisplayChanged &&
+                        system_events[0].reason == tessera::hal::EventReason::Display,
+                    "WM_DISPLAYCHANGE through the message-only window is a DisplayChanged system "
+                    "event")) {
+            return 46;
+        }
+        static constexpr wchar_t kImmersiveColorSet[] = L"ImmersiveColorSet";
+        PostMessageW(system_hwnd, WM_SETTINGCHANGE, 0,
+                     reinterpret_cast<LPARAM>(kImmersiveColorSet));
+        pump_messages(*platform);
+        count = platform->poll_system_events(system_events);
+        if (!expect(count == 1 &&
+                        system_events[0].type == tessera::hal::OsEventType::ThemeChanged &&
+                        system_events[0].reason == tessera::hal::EventReason::System,
+                    "the immersive color set becomes ThemeChanged")) {
+            return 47;
+        }
+        PostMessageW(system_hwnd, WM_SETTINGCHANGE, SPI_SETCLIENTAREAANIMATION, 0);
+        pump_messages(*platform);
+        count = platform->poll_system_events(system_events);
+        if (!expect(count == 1 &&
+                        system_events[0].type == tessera::hal::OsEventType::ReducedMotionChanged,
+                    "the animation setting becomes ReducedMotionChanged")) {
+            return 48;
+        }
+        PostMessageW(system_hwnd, WM_DEVICECHANGE, DBT_DEVICEARRIVAL, 0);
+        pump_messages(*platform);
+        count = platform->poll_system_events(system_events);
+        if (!expect(count == 1 &&
+                        system_events[0].type == tessera::hal::OsEventType::DisplayAdded &&
+                        system_events[0].reason == tessera::hal::EventReason::Hotplug,
+                    "a monitor arrival becomes DisplayAdded")) {
+            return 49;
+        }
+        tessera::hal::SystemEvent injected;
+        injected.type = tessera::hal::OsEventType::Suspend;
+        if (!expect(platform->inject_system_event(injected), "inject accepts a system event")) {
+            return 50;
+        }
+        pump_messages(*platform);
+        count = platform->poll_system_events(system_events);
+        if (!expect(count == 1 && system_events[0].type == tessera::hal::OsEventType::Suspend,
+                    "an injected system event arrives at the tick boundary")) {
+            return 51;
+        }
+    }
+
+    auto window = platform->create_window(desc);
     if (!expect(window != nullptr, "create_window returns a window")) {
         return 1;
     }

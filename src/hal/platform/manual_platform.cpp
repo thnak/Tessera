@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/hal/manual_platform.hpp"
 #include "system_event_queue.hpp"
+#include "tessera/hal/manual_platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 
 #include <algorithm>
@@ -26,18 +26,22 @@ constexpr double kBlockSliceSeconds = 3600.0;
 static_assert(kMaxSystemEvents == detail::kSystemEventCapacity,
               "the manual platform ring and the shared system-event ring must agree");
 
+// The public platform header keeps the shared ring an opaque nested type so no internal detail
+// class leaks into the public API baseline.
+class ManualPlatform::Events final : public detail::SystemEventQueue {};
+
 ManualPlatform::ManualPlatform(runtime::ManualClock& clock, PlatformDesc desc)
     : clock_(&clock),
       desc_(desc),
       wake_(create_manual_wake_source()),
-      events_(std::make_unique<detail::SystemEventQueue>()) {}
+      events_(std::make_unique<Events>()) {}
 
 ManualPlatform::ManualPlatform(PlatformDesc desc)
     : owned_clock_(std::make_unique<runtime::ManualClock>()),
       clock_(owned_clock_.get()),
       desc_(desc),
       wake_(create_manual_wake_source()),
-      events_(std::make_unique<detail::SystemEventQueue>()) {}
+      events_(std::make_unique<Events>()) {}
 
 ManualPlatform::~ManualPlatform() = default;
 

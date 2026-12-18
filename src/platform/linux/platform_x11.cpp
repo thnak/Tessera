@@ -7,6 +7,7 @@
 #include "appearance_state.hpp"
 #include "platform_common.hpp"
 #include "platform_linux.hpp"
+#include "system_event_mapping.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
@@ -29,7 +30,7 @@
 namespace tessera::hal {
 namespace {
 
-class X11Platform final : public Platform {
+class X11Platform final : public Platform, public detail::X11ProcessObserver {
 public:
     explicit X11Platform(PlatformDesc desc)
         : desc_(desc),
@@ -39,7 +40,10 @@ public:
             // One RandR notification mask on the process's one Display connection; the connection
             // broadcasts root events to every window (ADR-142 landing 3).
             detail::subscribe_x11_display_events(connection_.display(), connection_.root());
+            connection_.set_process_observer(this);
             appearance_.start();
+            appearance_seen_ = appearance_.snapshot();
+            appearance_generation_ = appearance_.generation();
         }
     }
 
@@ -70,6 +74,7 @@ public:
             deadline = std::min(deadline, steady_now_seconds() + next);
         }
         connection_.pump_events();
+        sync_appearance_events();
         bool pending = connection_.has_pending_events();
         if (pending) {
             deadline = steady_now_seconds();
@@ -215,6 +220,44 @@ public:
         return *clipboard_;
     }
 
+    // X11ProcessObserver (ADR-142 landing 4): the process's one connection offers every drained
+    // event before the windows; RandR topology/mode notifications become SystemEvents.
+    void x11_process_event(XEvent& event) override {
+        if (!detail::x11_event_is_display_change(event)) {
+            return;
+        }
+        const WindowEventType window_type = detail::x11_display_event_for(event);
+        const OsEventType type = os_event_type_for(window_type);
+        if (!system_event_type_is_valid(type)) {
+            return;
+        }
+        SystemEvent system_event;
+        system_event.type = type;
+        system_event.display =
+            detail::x11_event_display_id(connection_.display(), connection_.root(), event);
+        system_event.reason =
+            (type == OsEventType::DisplayAdded || type == OsEventType::DisplayRemoved)
+                ? EventReason::Hotplug
+                : EventReason::Display;
+        system_event.timestamp_ns = detail::system_event_timestamp_ns();
+        (void)events_.inject(system_event);
+    }
+
+    // The process's one appearance source reports changes on its own thread; at the pump boundary
+    // they become observed SystemEvents (one per preference that moved), matching the per-window
+    // ThemeChanged events that read the same snapshot.
+    void sync_appearance_events() {
+        const std::uint64_t generation = appearance_.generation();
+        if (generation == appearance_generation_) {
+            return;
+        }
+        appearance_generation_ = generation;
+        const AppearancePreference next = appearance_.snapshot();
+        (void)detail::queue_appearance_change(events_, appearance_seen_, next,
+                                              detail::system_event_timestamp_ns());
+        appearance_seen_ = next;
+    }
+
 private:
     PlatformDesc desc_;
     detail::X11Connection connection_;
@@ -223,6 +266,8 @@ private:
     detail::SourceTable sources_{};
     detail::SystemEventQueue events_{};
     detail::AppearanceState appearance_;
+    std::uint64_t appearance_generation_ = 0;
+    AppearancePreference appearance_seen_{};
     LoopClient* client_ = nullptr;
     std::atomic<bool> stop_{false};
 };

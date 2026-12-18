@@ -53,6 +53,13 @@ public:
         }
     }
 
+    // Process-level system events (ADR-142 landing 4): one ordered, coalesced batch per tick,
+    // handed to the application's lifecycle/pressure/observable dispatch. The span is valid only
+    // for this call and is never retained.
+    void on_system_events(std::span<const hal::SystemEvent> events) override {
+        application_->dispatch_system_events(events);
+    }
+
     // The RHI allocation-failure seam (issue #1790): rendering recorded a terminal allocation
     // failure after evict-and-retry-once; layer 0 forwarded the value and the detector maps it to
     // Critical. `None` is not a failure.

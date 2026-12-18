@@ -26,6 +26,15 @@ public:
     [[nodiscard]] virtual bool x11_has_pending_events() const = 0;
 };
 
+// Implemented by the process platform. Every event drained from the connection is offered to it
+// before the window peers see it, so process-level notifications (RandR topology/mode changes)
+// become SystemEvents; the observer must not mutate or consume the event.
+class X11ProcessObserver {
+public:
+    virtual ~X11ProcessObserver() = default;
+    virtual void x11_process_event(XEvent& event) = 0;
+};
+
 class X11Connection final {
 public:
     X11Connection();
@@ -53,6 +62,9 @@ public:
 
     void add_peer(X11Peer* peer) noexcept;
     void remove_peer(X11Peer* peer) noexcept;
+    void set_process_observer(X11ProcessObserver* observer) noexcept {
+        process_observer_ = observer;
+    }
     // Drains already-queued server events into every peer, routing by X window id and broadcasting
     // root/display notifications. Never blocks.
     void pump_events();
@@ -71,6 +83,7 @@ private:
     int dpi_ = 96;
     X11Peer* peers_[16] = {};
     std::size_t peer_count_ = 0;
+    X11ProcessObserver* process_observer_ = nullptr;
 };
 
 } // namespace tessera::hal::detail

@@ -16,7 +16,10 @@
 // single-iteration seam) stays inside its size budget.
 
 #include "tessera/app/idle_policy.hpp"
+#include "tessera/hal/platform.hpp"
 #include "window_impl.hpp"
+
+#include <array>
 
 namespace tessera::app {
 
@@ -46,6 +49,26 @@ void WindowHost::Impl::forward_memory_pressure(const hal::WindowEvent& event) co
         return;
     }
     lifecycle_sink->on_memory_pressure(event);
+}
+
+// Drains the process-level system-event ring (ADR-142 landing 4) once at the tick boundary, beside
+// the window events, and hands the already ordered/coalesced batch to the installed sink. No sink
+// means no drain: a hand-written main that asked for no app state must not lose another host's
+// process events into a discarded batch.
+void WindowHost::Impl::drain_system_events() {
+    if (lifecycle_sink == nullptr || group == nullptr) {
+        return;
+    }
+    hal::Platform* platform = group->platform();
+    if (platform == nullptr) {
+        return;
+    }
+    std::array<hal::SystemEvent, detail::kMaxSystemEventsPerTick> events{};
+    const std::size_t count = platform->poll_system_events(events);
+    if (count == 0) {
+        return;
+    }
+    lifecycle_sink->on_system_events(std::span<const hal::SystemEvent>(events.data(), count));
 }
 
 // Drains the RHI 1.29 allocation-failure seam (issue #1790): a framework cache reports a terminal
