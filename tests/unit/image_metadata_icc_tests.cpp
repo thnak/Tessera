@@ -4,7 +4,6 @@
 // through the open decoder registry (issue #1791 slice 3).
 
 #include "image_metadata_test_support.hpp"
-
 #include "tessera/rendering/image/image_decoder_registry.hpp"
 #include "tessera/rendering/image/image_metadata.hpp"
 
@@ -39,8 +38,7 @@ bool icc_conversion_stage() {
     if (!brightened.has_value()) {
         return false;
     }
-    ok = expect(pixel_at(*brightened, 0U, 0U)[0] == 0U &&
-                    pixel_at(*brightened, 0U, 2U)[0] == 255U,
+    ok = expect(pixel_at(*brightened, 0U, 0U)[0] == 0U && pixel_at(*brightened, 0U, 2U)[0] == 255U,
                 "black and white are preserved by the colour stage") &&
          ok;
     const auto mid = pixel_at(*brightened, 0U, 1U);
@@ -59,8 +57,8 @@ bool icc_conversion_stage() {
     ramp.height = 1U;
     ramp.source_width = 5U;
     ramp.source_height = 1U;
-    ramp.rgba = {0, 0, 0, 255, 64, 64, 64, 255, 128, 128, 128, 255,
-                 192, 192, 192, 255, 255, 255, 255, 255};
+    ramp.rgba = {0,   0,   0,   255, 64,  64,  64,  255, 128, 128,
+                 128, 255, 192, 192, 192, 255, 255, 255, 255, 255};
     const std::vector<std::uint8_t> srgb_profile =
         make_icc(kSrgbD50Columns, TrcMode::srgb_parametric);
     const auto roundtrip = image::apply_icc_to_srgb(ramp, srgb_profile);
@@ -77,8 +75,7 @@ bool icc_conversion_stage() {
     }
 
     const std::vector<std::uint8_t> truncated = {1, 2, 3};
-    ok = expect(image::apply_icc_to_srgb(gray, truncated).error() ==
-                    image::ImageError::malformed,
+    ok = expect(image::apply_icc_to_srgb(gray, truncated).error() == image::ImageError::malformed,
                 "a truncated ICC profile is malformed") &&
          ok;
     std::vector<std::uint8_t> cmyk = make_icc(kSrgbD50Columns);
@@ -99,7 +96,9 @@ bool icc_conversion_stage() {
 class PixelDecoder final : public image::IImageDecoder {
 public:
     PixelDecoder(std::uint32_t width, std::uint32_t height, std::vector<std::uint8_t> rgba)
-        : width_(width), height_(height), rgba_(std::move(rgba)) {}
+        : width_(width),
+          height_(height),
+          rgba_(std::move(rgba)) {}
 
     [[nodiscard]] image::ImageDecoderCapabilities capabilities() const override {
         image::ImageDecoderCapabilities caps;
@@ -184,15 +183,15 @@ bool framework_metadata_stages() {
     (void)bad_registry.register_decoder(
         std::make_unique<PixelDecoder>(1U, 1U, std::vector<std::uint8_t>{7, 8, 9, 10}));
     const auto bad = bad_registry.decode(bad_icc);
-    ok = expect(bad.has_value() && pixel_at(*bad, 0U, 0U) ==
-                                     std::array<std::uint8_t, 4>{7, 8, 9, 10},
+    ok = expect(bad.has_value() &&
+                    pixel_at(*bad, 0U, 0U) == std::array<std::uint8_t, 4>{7, 8, 9, 10},
                 "a malformed embedded ICC profile keeps the authored pixels") &&
          ok;
 
     const std::vector<std::uint8_t> limit_jpeg = make_jpeg(6U);
     image::ImageDecoderRegistry limit_registry(false);
-    (void)limit_registry.register_decoder(std::make_unique<PixelDecoder>(
-        2U, 4U, std::vector<std::uint8_t>(2U * 4U * 4U, 0U)));
+    (void)limit_registry.register_decoder(
+        std::make_unique<PixelDecoder>(2U, 4U, std::vector<std::uint8_t>(2U * 4U * 4U, 0U)));
     image::ImageLimits limits;
     limits.max_width = 3U;
     limits.max_height = 4U;

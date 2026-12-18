@@ -12,9 +12,9 @@
 
 namespace tessera::rendering::image::detail {
 
-// Parsed matrix/TRC RGB ICC profile reduced to a single RGB -> linear sRGB matrix and one tone curve
-// per channel. Parsing is bounded (tag count, curve table length) and allocation happens only for
-// LUT curves; applying the transform to pixels does not allocate.
+// Parsed matrix/TRC RGB ICC profile reduced to a single RGB -> linear sRGB matrix and one tone
+// curve per channel. Parsing is bounded (tag count, curve table length) and allocation happens only
+// for LUT curves; applying the transform to pixels does not allocate.
 class IccProfile {
 public:
     [[nodiscard]] static std::expected<IccProfile, ImageError>

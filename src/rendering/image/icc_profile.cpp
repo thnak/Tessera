@@ -43,8 +43,7 @@ constexpr std::size_t kMaxCurveEntries = 4096U;
 
 [[nodiscard]] bool tag_is(std::span<const std::uint8_t> bytes, std::size_t offset,
                           std::string_view name) noexcept {
-    return offset + 4U <= bytes.size() &&
-           std::memcmp(bytes.data() + offset, name.data(), 4U) == 0;
+    return offset + 4U <= bytes.size() && std::memcmp(bytes.data() + offset, name.data(), 4U) == 0;
 }
 
 struct Tag {
@@ -54,7 +53,7 @@ struct Tag {
 };
 
 [[nodiscard]] std::array<double, 9> multiply(const std::array<double, 9>& a,
-                                              const std::array<double, 9>& b) noexcept {
+                                             const std::array<double, 9>& b) noexcept {
     std::array<double, 9> out{};
     for (std::size_t row = 0; row < 3U; ++row) {
         for (std::size_t col = 0; col < 3U; ++col) {
@@ -69,12 +68,11 @@ struct Tag {
 }
 
 [[nodiscard]] std::array<double, 9> bradford_d50_to_d65() noexcept {
-    constexpr std::array<double, 9> kBradford = {0.8951, 0.2664, -0.1614,
-                                                 -0.7502, 1.7135, 0.0367,
-                                                 0.0389, -0.0685, 1.0296};
-    constexpr std::array<double, 9> kBradfordInverse = {0.9869929, -0.1470543, 0.1599627,
-                                                        0.4323053, 0.5183603, 0.0492912,
-                                                        -0.0085287, 0.0400428, 0.9684867};
+    constexpr std::array<double, 9> kBradford = {0.8951, 0.2664, -0.1614, -0.7502, 1.7135,
+                                                 0.0367, 0.0389, -0.0685, 1.0296};
+    constexpr std::array<double, 9> kBradfordInverse = {0.9869929,  -0.1470543, 0.1599627,
+                                                        0.4323053,  0.5183603,  0.0492912,
+                                                        -0.0085287, 0.0400428,  0.9684867};
     constexpr double kD50[3] = {0.9642, 1.0, 0.8249};
     constexpr double kD65[3] = {0.95047, 1.0, 1.08883};
     std::array<double, 3> cone_d50{};
@@ -93,9 +91,9 @@ struct Tag {
 }
 
 // sRGB (linear D65 RGB) -> XYZ D65 inverse, i.e. XYZ D65 -> linear sRGB.
-constexpr std::array<double, 9> kXyzD65ToSrgb = {3.2404542, -1.5371385, -0.4985314,
-                                                 -0.9692660, 1.8760108, 0.0415560,
-                                                 0.0556434, -0.2040259, 1.0572252};
+constexpr std::array<double, 9> kXyzD65ToSrgb = {3.2404542,  -1.5371385, -0.4985314,
+                                                 -0.9692660, 1.8760108,  0.0415560,
+                                                 0.0556434,  -0.2040259, 1.0572252};
 
 [[nodiscard]] std::expected<IccProfile::Curve, ImageError>
 parse_curve(std::span<const std::uint8_t> tag) {
@@ -165,7 +163,7 @@ parse_xyz(std::span<const std::uint8_t> tag) {
         return std::unexpected(ImageError::malformed);
     }
     std::array<double, 3> xyz = {s15_fixed16(tag, 8U), s15_fixed16(tag, 12U),
-                                  s15_fixed16(tag, 16U)};
+                                 s15_fixed16(tag, 16U)};
     for (const double value : xyz) {
         if (!std::isfinite(value) || std::abs(value) > 100.0) {
             return std::unexpected(ImageError::malformed);
@@ -227,9 +225,7 @@ double IccProfile::Curve::evaluate(double value) const noexcept {
         const double e = params[5];
         const double f = params[6];
         const double base = a * value + b;
-        const auto gamma_of = [g](double x) {
-            return x <= 0.0 ? 0.0 : std::pow(x, g);
-        };
+        const auto gamma_of = [g](double x) { return x <= 0.0 ? 0.0 : std::pow(x, g); };
         switch (function) {
         case 0:
             return gamma_of(value);
@@ -249,8 +245,7 @@ double IccProfile::Curve::evaluate(double value) const noexcept {
     return result;
 }
 
-std::expected<IccProfile, ImageError>
-IccProfile::parse(std::span<const std::uint8_t> profile) {
+std::expected<IccProfile, ImageError> IccProfile::parse(std::span<const std::uint8_t> profile) {
     if (profile.size() < 132U) {
         return std::unexpected(ImageError::malformed);
     }
@@ -289,17 +284,16 @@ IccProfile::parse(std::span<const std::uint8_t> profile) {
     auto green_curve = parse_curve(profile.subspan(g_trc.offset, g_trc.size));
     auto blue_curve = parse_curve(profile.subspan(b_trc.offset, b_trc.size));
     if (!red_curve.has_value() || !green_curve.has_value() || !blue_curve.has_value()) {
-        const ImageError error = !red_curve ? red_curve.error()
-                                            : (!green_curve ? green_curve.error()
-                                                            : blue_curve.error());
+        const ImageError error = !red_curve
+                                     ? red_curve.error()
+                                     : (!green_curve ? green_curve.error() : blue_curve.error());
         return std::unexpected(error);
     }
-    const std::array<double, 9> primaries = {
-        red->at(0), green->at(0), blue->at(0), red->at(1), green->at(1), blue->at(1),
-        red->at(2), green->at(2), blue->at(2)};
+    const std::array<double, 9> primaries = {red->at(0), green->at(0), blue->at(0),
+                                             red->at(1), green->at(1), blue->at(1),
+                                             red->at(2), green->at(2), blue->at(2)};
     IccProfile parsed;
-    parsed.to_linear_srgb_ =
-        multiply(kXyzD65ToSrgb, multiply(bradford_d50_to_d65(), primaries));
+    parsed.to_linear_srgb_ = multiply(kXyzD65ToSrgb, multiply(bradford_d50_to_d65(), primaries));
     for (double& value : parsed.to_linear_srgb_) {
         if (!std::isfinite(value)) {
             return std::unexpected(ImageError::malformed);
@@ -312,8 +306,8 @@ IccProfile::parse(std::span<const std::uint8_t> profile) {
 }
 
 std::expected<void, ImageError> IccProfile::apply(DecodedImage& image) const {
-    const std::uint64_t expected = static_cast<std::uint64_t>(image.width) *
-                                   static_cast<std::uint64_t>(image.height) * 4U;
+    const std::uint64_t expected =
+        static_cast<std::uint64_t>(image.width) * static_cast<std::uint64_t>(image.height) * 4U;
     if (image.width == 0U || image.height == 0U || image.rgba.size() != expected) {
         return std::unexpected(ImageError::malformed);
     }
@@ -321,11 +315,11 @@ std::expected<void, ImageError> IccProfile::apply(DecodedImage& image) const {
     std::array<std::uint8_t, kLutSize> encode{};
     for (std::size_t index = 0; index < kLutSize; ++index) {
         const double linear = static_cast<double>(index) / static_cast<double>(kLutSize - 1U);
-        double encoded = linear <= 0.0031308 ? 12.92 * linear
-                                             : 1.055 * std::pow(linear, 1.0 / 2.4) - 0.055;
+        double encoded =
+            linear <= 0.0031308 ? 12.92 * linear : 1.055 * std::pow(linear, 1.0 / 2.4) - 0.055;
         encoded = std::clamp(encoded, 0.0, 1.0);
-        encode[index] = static_cast<std::uint8_t>(
-            std::clamp<long>(std::lround(encoded * 255.0), 0L, 255L));
+        encode[index] =
+            static_cast<std::uint8_t>(std::clamp<long>(std::lround(encoded * 255.0), 0L, 255L));
     }
     const auto encode_linear = [&encode](double linear) {
         const double clamped = std::clamp(linear, 0.0, 1.0);
@@ -342,10 +336,9 @@ std::expected<void, ImageError> IccProfile::apply(DecodedImage& image) const {
             std::clamp(curves_[1].evaluate(image.rgba[offset + 1U] / 255.0), 0.0, 1.0),
             std::clamp(curves_[2].evaluate(image.rgba[offset + 2U] / 255.0), 0.0, 1.0)};
         for (std::size_t channel = 0; channel < 3U; ++channel) {
-            const double linear =
-                to_linear_srgb_[channel * 3U] * linear_in[0] +
-                to_linear_srgb_[channel * 3U + 1U] * linear_in[1] +
-                to_linear_srgb_[channel * 3U + 2U] * linear_in[2];
+            const double linear = to_linear_srgb_[channel * 3U] * linear_in[0] +
+                                  to_linear_srgb_[channel * 3U + 1U] * linear_in[1] +
+                                  to_linear_srgb_[channel * 3U + 2U] * linear_in[2];
             image.rgba[offset + channel] = encode_linear(linear);
         }
     }

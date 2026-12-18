@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "image_metadata_internal.hpp"
-
 #include "webp_decode.hpp"
 
 #include <algorithm>
@@ -137,7 +136,8 @@ constexpr std::size_t kTiffTagLimit = 256U;
 
 class IccCollector {
 public:
-    explicit IccCollector(bool extract_profile) noexcept : extract(extract_profile) {}
+    explicit IccCollector(bool extract_profile) noexcept
+        : extract(extract_profile) {}
 
     void note_chunk(std::uint32_t total, std::uint32_t sequence,
                     std::span<const std::uint8_t> payload) noexcept {
@@ -267,7 +267,8 @@ void parse_jpeg(std::span<const std::uint8_t> bytes, detail::ContainerMetadata& 
         if (marker == 0xE1U) {
             if (starts_with(payload, std::string_view("Exif\0\0", 6U))) {
                 meta.metadata.orientation = parse_exif_orientation(payload);
-            } else if (starts_with(payload, std::string_view("http://ns.adobe.com/xap/1.0/\0", 29U)) &&
+            } else if (starts_with(payload,
+                                   std::string_view("http://ns.adobe.com/xap/1.0/\0", 29U)) &&
                        (contains_ascii(payload, "hdrgm:Version") ||
                         contains_ascii(payload, "hdrgm:GainMap"))) {
                 meta.metadata.has_hdr_gain_map = true;
@@ -318,8 +319,7 @@ void parse_png(std::span<const std::uint8_t> bytes, detail::ContainerMetadata& m
                 }
                 return payload.size();
             }();
-            if (nul >= payload.size() || nul + 2U > payload.size() ||
-                payload[nul + 1U] != 0U) {
+            if (nul >= payload.size() || nul + 2U > payload.size() || payload[nul + 1U] != 0U) {
                 icc.fail(ImageError::malformed);
             } else if (payload.size() - nul - 2U > kMaxIccBytes) {
                 icc.fail(ImageError::limit_exceeded);
@@ -330,8 +330,7 @@ void parse_png(std::span<const std::uint8_t> bytes, detail::ContainerMetadata& m
                 const std::span<const std::uint8_t> compressed = payload.subspan(nul + 2U);
                 std::vector<std::uint8_t> expanded(kMaxIccBytes);
                 const int out = stbi_zlib_decode_buffer(
-                    reinterpret_cast<char*>(expanded.data()),
-                    static_cast<int>(expanded.size()),
+                    reinterpret_cast<char*>(expanded.data()), static_cast<int>(expanded.size()),
                     reinterpret_cast<const char*>(compressed.data()),
                     static_cast<int>(compressed.size()));
                 if (out < 0) {
@@ -385,8 +384,7 @@ void parse_webp(std::span<const std::uint8_t> bytes, detail::ContainerMetadata& 
 namespace detail {
 
 ContainerMetadata parse_image_container(std::span<const std::uint8_t> bytes,
-                                        bool* container_malformed,
-                                        bool extract_profile) noexcept {
+                                        bool* container_malformed, bool extract_profile) noexcept {
     try {
         ContainerMetadata meta;
         bool malformed = false;

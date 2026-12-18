@@ -27,9 +27,9 @@ enum class ImageOrientation : std::uint8_t {
     rotate_180 = 3,
     flip_vertical = 4,
     transpose = 5,
-    rotate_90 = 6,       // rotate 90 degrees clockwise
+    rotate_90 = 6, // rotate 90 degrees clockwise
     transverse = 7,
-    rotate_270 = 8,      // rotate 90 degrees counter-clockwise
+    rotate_270 = 8, // rotate 90 degrees counter-clockwise
 };
 
 [[nodiscard]] constexpr bool orientation_swaps_axes(ImageOrientation orientation) noexcept {
@@ -60,7 +60,7 @@ extract_icc_profile(std::span<const std::uint8_t> bytes);
 // and source_width/source_height for orientations 5..8; preserves format, content hash and alpha.
 // An invalid buffer (not width*height*4) is returned unchanged, so callers validate first.
 [[nodiscard]] DecodedImage apply_orientation(const DecodedImage& image,
-                                            ImageOrientation orientation);
+                                             ImageOrientation orientation);
 
 // Explicit colour stage: converts RGB pixels described by a matrix/TRC RGB ICC profile to sRGB
 // (D65). Alpha is preserved, as are source dimensions, format and content hash. LUT/CMYK/Lab

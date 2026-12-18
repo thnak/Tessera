@@ -20,7 +20,7 @@ class Clock;
 
 enum class FrameScheduleError : std::uint8_t {
     invalid_argument = 0,
-    empty_timeline,   // no frames to schedule
+    empty_timeline,    // no frames to schedule
     timeline_too_long, // more than FrameScheduler::kMaxFrames entries
 };
 

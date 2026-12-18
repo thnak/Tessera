@@ -43,8 +43,8 @@ inline void push_le32(std::vector<std::uint8_t>& out, std::uint32_t value) {
 }
 
 inline void push_s15(std::vector<std::uint8_t>& out, double value) {
-    push_be32(out, static_cast<std::uint32_t>(
-                       static_cast<std::int32_t>(std::llround(value * 65536.0))));
+    push_be32(out,
+              static_cast<std::uint32_t>(static_cast<std::int32_t>(std::llround(value * 65536.0))));
 }
 
 inline void push_bytes(std::vector<std::uint8_t>& out, std::string_view text) {
@@ -168,9 +168,8 @@ inline std::vector<std::uint8_t> zlib_store(const std::vector<std::uint8_t>& dat
 }
 
 inline std::vector<std::uint8_t> make_png(std::uint16_t orientation,
-                                         const std::vector<std::uint8_t>* icc = nullptr) {
-    std::vector<std::uint8_t> out = {0x89U, 0x50U, 0x4EU, 0x47U,
-                                     0x0DU, 0x0AU, 0x1AU, 0x0AU};
+                                          const std::vector<std::uint8_t>* icc = nullptr) {
+    std::vector<std::uint8_t> out = {0x89U, 0x50U, 0x4EU, 0x47U, 0x0DU, 0x0AU, 0x1AU, 0x0AU};
     if (orientation != 0U) {
         const std::vector<std::uint8_t> tiff = make_tiff(orientation);
         const std::vector<std::uint8_t> chunk = make_png_chunk("eXIf", tiff);
@@ -192,7 +191,7 @@ inline std::vector<std::uint8_t> make_png(std::uint16_t orientation,
 }
 
 inline std::vector<std::uint8_t> make_webp(std::uint16_t orientation,
-                                          const std::vector<std::uint8_t>* icc = nullptr) {
+                                           const std::vector<std::uint8_t>* icc = nullptr) {
     std::vector<std::uint8_t> body;
     if (orientation != 0U) {
         const std::vector<std::uint8_t> tiff = make_tiff(orientation);
@@ -224,10 +223,9 @@ inline constexpr std::array<std::array<double, 3>, 3> kSrgbD50Columns = {{
     {0.1430804, 0.0606169, 0.7141733},
 }};
 
-inline std::vector<std::uint8_t> make_icc(
-    const std::array<std::array<double, 3>, 3>& columns, TrcMode mode = TrcMode::gamma_one) {
-    const std::array<std::string_view, 6> names = {"rXYZ", "gXYZ", "bXYZ",
-                                                   "rTRC", "gTRC", "bTRC"};
+inline std::vector<std::uint8_t> make_icc(const std::array<std::array<double, 3>, 3>& columns,
+                                          TrcMode mode = TrcMode::gamma_one) {
+    const std::array<std::string_view, 6> names = {"rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"};
     std::array<std::vector<std::uint8_t>, 6> tags;
     for (std::size_t channel = 0; channel < 3U; ++channel) {
         push_bytes(tags[channel], "XYZ ");

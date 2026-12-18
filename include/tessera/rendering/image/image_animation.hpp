@@ -38,7 +38,8 @@ public:
     [[nodiscard]] const FrameSequence& sequence() const noexcept;
 
     // Calls the scheduler's advance at clock.now_seconds(); true when the displayed frame index
-    // changed (a finite finish holds the last frame and reports false; check state()/next_deadline).
+    // changed (a finite finish holds the last frame and reports false; check
+    // state()/next_deadline).
     [[nodiscard]] bool advance();
 
     [[nodiscard]] std::optional<double> next_deadline_seconds() const noexcept;

@@ -177,8 +177,7 @@ public:
         caps.name = "stb_image";
         caps.license = "Public Domain / MIT";
         caps.signature_count = 3U;
-        caps.signatures[0] = image_signature_prefix(
-            std::string_view("\x89PNG\r\n\x1a\n", 8U));
+        caps.signatures[0] = image_signature_prefix(std::string_view("\x89PNG\r\n\x1a\n", 8U));
         caps.signatures[1] = image_signature_prefix(std::string_view("\xFF\xD8\xFF", 3U));
         caps.signatures[2] = image_signature_riff("WEBP");
         caps.max_width = kProviderMaxDimension;

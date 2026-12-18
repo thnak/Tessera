@@ -3,7 +3,6 @@
 // EXIF orientation permutation and container metadata extraction (issue #1791 slice 3).
 
 #include "image_metadata_test_support.hpp"
-
 #include "tessera/rendering/image/image_metadata.hpp"
 
 #include <array>
@@ -39,10 +38,9 @@ bool orientation_stage() {
     for (std::uint8_t value = 1U; value <= 8U; ++value) {
         const auto orientation = static_cast<image::ImageOrientation>(value);
         const image::DecodedImage out = image::apply_orientation(input, orientation);
-        const std::array<std::uint8_t, 4> linear = {
-            out.rgba[0], out.rgba[4], out.rgba[8], out.rgba[12]};
-        ok = expect(out.width == 2U && out.height == 2U &&
-                        out.content_hash == input.content_hash &&
+        const std::array<std::uint8_t, 4> linear = {out.rgba[0], out.rgba[4], out.rgba[8],
+                                                    out.rgba[12]};
+        ok = expect(out.width == 2U && out.height == 2U && out.content_hash == input.content_hash &&
                         out.format == input.format,
                     "orientation preserves size (non-swapping), format and hash") &&
              ok;
@@ -80,9 +78,7 @@ bool container_metadata() {
                 "JPEG APP1 orientation and APP2 ICC are detected") &&
          ok;
     const auto extracted = image::extract_icc_profile(jpeg);
-    ok = expect(extracted.has_value() && *extracted == icc,
-                "JPEG APP2 profile is extracted") &&
-         ok;
+    ok = expect(extracted.has_value() && *extracted == icc, "JPEG APP2 profile is extracted") && ok;
 
     std::vector<std::uint8_t> xmp = {0xFFU, 0xD8U};
     std::vector<std::uint8_t> payload;

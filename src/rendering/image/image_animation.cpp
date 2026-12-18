@@ -9,7 +9,8 @@
 namespace tessera::rendering::image {
 
 ImageAnimationPlayer::ImageAnimationPlayer(FrameSequence sequence, const runtime::Clock& clock)
-    : sequence_(std::move(sequence)), scheduler_(clock) {
+    : sequence_(std::move(sequence)),
+      scheduler_(clock) {
     std::vector<std::uint32_t> durations;
     durations.reserve(sequence_.frames.size());
     for (const ImageFrame& frame : sequence_.frames) {
@@ -49,8 +50,7 @@ const DecodedImage* ImageAnimationPlayer::current_frame() const noexcept {
     if (sequence_.frames.empty()) {
         return nullptr;
     }
-    const std::size_t clamped =
-        std::min<std::size_t>(index_, sequence_.frames.size() - 1U);
+    const std::size_t clamped = std::min<std::size_t>(index_, sequence_.frames.size() - 1U);
     return &sequence_.frames[clamped].image;
 }
 

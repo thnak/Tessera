@@ -17,8 +17,7 @@ namespace {
 
 [[nodiscard]] bool valid_limits(const ImageLimits& limits) noexcept {
     return limits.max_input_bytes != 0U && limits.max_width != 0U && limits.max_height != 0U &&
-           limits.max_pixels != 0U && limits.max_frames != 0U &&
-           limits.max_sequence_bytes != 0U;
+           limits.max_pixels != 0U && limits.max_frames != 0U && limits.max_sequence_bytes != 0U;
 }
 
 // Two claims overlap when some encoded input can satisfy both prefixes (every byte both constrain
@@ -87,8 +86,8 @@ validate_decoded(DecodedImage& image, const ImageInfo& declared, const ImageLimi
     if (image.width > image.source_width || image.height > image.source_height) {
         return std::unexpected(ImageError::malformed);
     }
-    const std::uint64_t expected = static_cast<std::uint64_t>(image.width) *
-                                   static_cast<std::uint64_t>(image.height) * 4U;
+    const std::uint64_t expected =
+        static_cast<std::uint64_t>(image.width) * static_cast<std::uint64_t>(image.height) * 4U;
     if (image.rgba.size() != expected) {
         return std::unexpected(ImageError::malformed);
     }
@@ -98,8 +97,8 @@ validate_decoded(DecodedImage& image, const ImageInfo& declared, const ImageLimi
     return {};
 }
 
-[[nodiscard]] std::expected<ImageInfo, ImageError>
-safe_probe(const IImageDecoder& decoder, std::span<const std::uint8_t> bytes) {
+[[nodiscard]] std::expected<ImageInfo, ImageError> safe_probe(const IImageDecoder& decoder,
+                                                              std::span<const std::uint8_t> bytes) {
     try {
         return decoder.probe(bytes);
     } catch (...) {
@@ -135,8 +134,8 @@ struct Probed {
 };
 
 [[nodiscard]] std::expected<Probed, ImageError> probe_selected(const IImageDecoder* decoder,
-                                                              std::span<const std::uint8_t> bytes,
-                                                              const ImageLimits& limits) {
+                                                               std::span<const std::uint8_t> bytes,
+                                                               const ImageLimits& limits) {
     if (decoder == nullptr) {
         return std::unexpected(ImageError::unsupported_format);
     }
@@ -158,7 +157,6 @@ struct Probed {
     return Probed{decoder, *probe};
 }
 
-
 [[nodiscard]] std::optional<detail::IccProfile>
 prepare_icc(const detail::ContainerMetadata& container) {
     if (!container.icc_present || container.icc_failed || container.icc.empty()) {
@@ -173,8 +171,8 @@ prepare_icc(const detail::ContainerMetadata& container) {
     return std::move(*parsed);
 }
 
-[[nodiscard]] std::expected<void, ImageError>
-check_staged_limits(const DecodedImage& image, const ImageLimits& limits) {
+[[nodiscard]] std::expected<void, ImageError> check_staged_limits(const DecodedImage& image,
+                                                                  const ImageLimits& limits) {
     if (image.width == 0U || image.height == 0U || image.source_width == 0U ||
         image.source_height == 0U) {
         return std::unexpected(ImageError::malformed);
@@ -218,14 +216,15 @@ apply_metadata_stages(DecodedImage& image, const ImageMetadata& metadata,
     return {};
 }
 
-[[nodiscard]] DecodeTarget provider_target(DecodeTarget target, const ImageMetadata& metadata) noexcept {
+[[nodiscard]] DecodeTarget provider_target(DecodeTarget target,
+                                           const ImageMetadata& metadata) noexcept {
     if (!target.original() && orientation_swaps_axes(metadata.orientation)) {
         std::swap(target.width, target.height);
     }
     return target;
 }
 
-}
+} // namespace
 
 bool ImageSignature::matches(std::span<const std::uint8_t> bytes) const noexcept {
     if (!valid() || bytes.size() < length) {
@@ -291,11 +290,12 @@ std::size_t ImageDecoderRegistry::decoder_count() const noexcept {
     return decoders_.size();
 }
 
-const IImageDecoder* ImageDecoderRegistry::select(std::span<const std::uint8_t> bytes) const noexcept {
+const IImageDecoder*
+ImageDecoderRegistry::select(std::span<const std::uint8_t> bytes) const noexcept {
     for (const std::unique_ptr<IImageDecoder>& decoder : decoders_) {
         const ImageDecoderCapabilities caps = decoder->capabilities();
-        const std::size_t count = std::min<std::size_t>(
-            caps.signature_count, ImageDecoderCapabilities::kMaxSignatures);
+        const std::size_t count =
+            std::min<std::size_t>(caps.signature_count, ImageDecoderCapabilities::kMaxSignatures);
         for (std::size_t index = 0; index < count; ++index) {
             if (caps.signatures[index].matches(bytes)) {
                 return decoder.get();
@@ -305,16 +305,15 @@ const IImageDecoder* ImageDecoderRegistry::select(std::span<const std::uint8_t> 
     return nullptr;
 }
 
-const IImageDecoder* ImageDecoderRegistry::find_decoder(
-    std::span<const std::uint8_t> bytes) const noexcept {
+const IImageDecoder*
+ImageDecoderRegistry::find_decoder(std::span<const std::uint8_t> bytes) const noexcept {
     return select(bytes);
 }
 
 ImageRegistryCapabilities ImageDecoderRegistry::capabilities() const noexcept {
     ImageRegistryCapabilities report;
     report.decoders = decoders_.size();
-    const std::array<std::uint8_t, 16> png_sample{0x89, 0x50, 0x4E, 0x47,
-                                                  0x0D, 0x0A, 0x1A, 0x0A};
+    const std::array<std::uint8_t, 16> png_sample{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
     const std::array<std::uint8_t, 16> jpeg_sample{0xFF, 0xD8, 0xFF};
     std::array<std::uint8_t, 16> webp_sample{};
     webp_sample[0] = 'R';
@@ -375,8 +374,8 @@ ImageDecoderRegistry::decode(std::span<const std::uint8_t> bytes, ImageLimits li
     const detail::ContainerMetadata container = detail::parse_image_container(bytes);
     const std::optional<detail::IccProfile> icc = prepare_icc(container);
     ImageInput input{bytes, limits};
-    auto decoded = safe_decode(*probed->decoder, input,
-                               provider_target(target, container.metadata), cancel);
+    auto decoded =
+        safe_decode(*probed->decoder, input, provider_target(target, container.metadata), cancel);
     if (!decoded.has_value()) {
         return std::unexpected(decoded.error());
     }
@@ -396,7 +395,8 @@ ImageDecoderRegistry::decode(std::span<const std::uint8_t> bytes, ImageLimits li
 
 std::expected<FrameSequence, ImageError>
 ImageDecoderRegistry::decode_sequence(std::span<const std::uint8_t> bytes, ImageLimits limits,
-                                      DecodeTarget target, runtime::CancellationToken cancel) const {
+                                      DecodeTarget target,
+                                      runtime::CancellationToken cancel) const {
     if (bytes.empty() || !valid_limits(limits)) {
         return std::unexpected(ImageError::invalid_argument);
     }

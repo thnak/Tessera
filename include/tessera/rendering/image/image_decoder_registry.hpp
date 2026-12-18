@@ -64,16 +64,17 @@ public:
     [[nodiscard]] ImageRegistryCapabilities capabilities() const noexcept;
 
     // First provider whose signature matches, or null.
-    [[nodiscard]] const IImageDecoder* find_decoder(std::span<const std::uint8_t> bytes) const noexcept;
+    [[nodiscard]] const IImageDecoder*
+    find_decoder(std::span<const std::uint8_t> bytes) const noexcept;
 
     // Probe with the standard limits (defaulted). `probe_image_size()` uses unbounded limits to
     // keep its "header read only" behaviour; callers that need limits pass them here.
-    [[nodiscard]] std::expected<ImageInfo, ImageError>
-    probe(std::span<const std::uint8_t> bytes, ImageLimits limits = {}) const;
+    [[nodiscard]] std::expected<ImageInfo, ImageError> probe(std::span<const std::uint8_t> bytes,
+                                                             ImageLimits limits = {}) const;
 
     [[nodiscard]] std::expected<DecodedImage, ImageError>
-    decode(std::span<const std::uint8_t> bytes, ImageLimits limits = {},
-           DecodeTarget target = {}, runtime::CancellationToken cancel = {}) const;
+    decode(std::span<const std::uint8_t> bytes, ImageLimits limits = {}, DecodeTarget target = {},
+           runtime::CancellationToken cancel = {}) const;
 
     [[nodiscard]] std::expected<FrameSequence, ImageError>
     decode_sequence(std::span<const std::uint8_t> bytes, ImageLimits limits = {},

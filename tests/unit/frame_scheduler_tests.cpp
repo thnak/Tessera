@@ -46,9 +46,9 @@ bool looping_timeline() {
                     scheduler.state() == runtime::FramePlayState::playing,
                 "play starts the scheduler") &&
          ok;
-    ok = expect(near_value(scheduler.next_deadline_seconds(), 0.1),
-                "first deadline is at 100 ms") &&
-         ok;
+    ok =
+        expect(near_value(scheduler.next_deadline_seconds(), 0.1), "first deadline is at 100 ms") &&
+        ok;
     ok = expect(!scheduler.advance() && scheduler.frame_index() == 0U,
                 "advance at t=0 stays on frame 0") &&
          ok;
@@ -92,9 +92,11 @@ bool finite_loops_and_restart() {
     runtime::ManualClock clock;
     runtime::FrameScheduler scheduler(clock);
     const std::array<std::uint32_t, 2> durations = {100U, 100U};
-    bool ok = expect(scheduler.set_timeline(durations, 2U).has_value(), "two-loop timeline") && true;
+    bool ok =
+        expect(scheduler.set_timeline(durations, 2U).has_value(), "two-loop timeline") && true;
     ok = expect(scheduler.play().has_value(), "play finite timeline") && ok;
-    ok = expect(scheduler.advance() == false && scheduler.frame_index() == 0U, "starts on frame 0") &&
+    ok = expect(scheduler.advance() == false && scheduler.frame_index() == 0U,
+                "starts on frame 0") &&
          ok;
     clock.advance(0.15);
     ok = expect(scheduler.advance() && scheduler.frame_index() == 1U &&
@@ -116,8 +118,7 @@ bool finite_loops_and_restart() {
     ok = expect(!scheduler.advance() && scheduler.frame_index() == 1U,
                 "advancing after finish changes nothing") &&
          ok;
-    ok = expect(scheduler.play().has_value() &&
-                    scheduler.frame_index() == 0U &&
+    ok = expect(scheduler.play().has_value() && scheduler.frame_index() == 0U &&
                     scheduler.completed_loops() == 0U &&
                     scheduler.state() == runtime::FramePlayState::playing,
                 "play restarts a finished timeline from frame 0") &&
@@ -132,10 +133,10 @@ bool pause_resume_stop() {
     runtime::ManualClock clock;
     runtime::FrameScheduler scheduler(clock);
     const std::array<std::uint32_t, 2> durations = {100U, 100U};
-    bool ok = expect(scheduler.set_timeline(durations, 0U).has_value() &&
-                        scheduler.play().has_value(),
-                    "looping timeline plays") &&
-              true;
+    bool ok =
+        expect(scheduler.set_timeline(durations, 0U).has_value() && scheduler.play().has_value(),
+               "looping timeline plays") &&
+        true;
     clock.advance(0.05);
     ok = expect(!scheduler.advance() && scheduler.frame_index() == 0U, "advance mid-frame") && ok;
     scheduler.pause();
@@ -170,10 +171,10 @@ bool pause_resume_stop() {
 bool validation_and_normalisation() {
     runtime::ManualClock clock;
     runtime::FrameScheduler scheduler(clock);
-    bool ok = expect(scheduler.set_timeline({}).error() ==
-                         runtime::FrameScheduleError::empty_timeline,
-                    "an empty timeline is rejected") &&
-              true;
+    bool ok =
+        expect(scheduler.set_timeline({}).error() == runtime::FrameScheduleError::empty_timeline,
+               "an empty timeline is rejected") &&
+        true;
     std::vector<std::uint32_t> too_many(runtime::FrameScheduler::kMaxFrames + 1U, 1U);
     ok = expect(scheduler.set_timeline(too_many).error() ==
                     runtime::FrameScheduleError::timeline_too_long,

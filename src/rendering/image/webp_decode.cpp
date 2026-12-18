@@ -151,9 +151,10 @@ struct FrameIteratorGuard {
 
 } // namespace
 
-std::expected<FrameSequence, ImageError>
-decode_webp_sequence(std::span<const std::uint8_t> bytes, const ImageLimits& limits,
-                     DecodeTarget target, runtime::CancellationToken cancel) {
+std::expected<FrameSequence, ImageError> decode_webp_sequence(std::span<const std::uint8_t> bytes,
+                                                              const ImageLimits& limits,
+                                                              DecodeTarget target,
+                                                              runtime::CancellationToken cancel) {
     WebPBitstreamFeatures features;
     if (WebPGetFeatures(bytes.data(), bytes.size(), &features) != VP8_STATUS_OK ||
         features.width <= 0 || features.height <= 0) {
@@ -233,8 +234,7 @@ decode_webp_sequence(std::span<const std::uint8_t> bytes, const ImageLimits& lim
         }
         std::uint8_t* canvas = nullptr;
         int timestamp = 0;
-        if (WebPAnimDecoderGetNext(decoder.get(), &canvas, &timestamp) == 0 ||
-            canvas == nullptr) {
+        if (WebPAnimDecoderGetNext(decoder.get(), &canvas, &timestamp) == 0 || canvas == nullptr) {
             return std::unexpected(ImageError::malformed);
         }
         DecodedImage full;
@@ -243,8 +243,8 @@ decode_webp_sequence(std::span<const std::uint8_t> bytes, const ImageLimits& lim
         full.source_width = canvas_width;
         full.source_height = canvas_height;
         full.format = ImageFormat::webp;
-        full.rgba.assign(canvas, canvas + static_cast<std::size_t>(canvas_width) * canvas_height *
-                                    4U);
+        full.rgba.assign(canvas,
+                         canvas + static_cast<std::size_t>(canvas_width) * canvas_height * 4U);
         DecodedImage frame_image;
         if (wanted.width == canvas_width && wanted.height == canvas_height) {
             frame_image = std::move(full);
@@ -258,7 +258,8 @@ decode_webp_sequence(std::span<const std::uint8_t> bytes, const ImageLimits& lim
         if (total_bytes > limits.max_sequence_bytes) {
             return std::unexpected(ImageError::limit_exceeded);
         }
-        sequence.frames.push_back(ImageFrame{std::move(frame_image), iterator_duration_ms(iterator)});
+        sequence.frames.push_back(
+            ImageFrame{std::move(frame_image), iterator_duration_ms(iterator)});
         if (iterator.active && WebPDemuxNextFrame(&iterator.iterator) == 0) {
             WebPDemuxReleaseIterator(&iterator.iterator);
             iterator.active = false;

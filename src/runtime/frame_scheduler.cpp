@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/runtime/frame_scheduler.hpp"
-
 #include "tessera/runtime/clock.hpp"
+#include "tessera/runtime/frame_scheduler.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -19,10 +18,12 @@ constexpr std::uint64_t kMaxTimelineMs =
 
 } // namespace
 
-FrameScheduler::FrameScheduler(const Clock& clock) noexcept : clock_(clock) {}
+FrameScheduler::FrameScheduler(const Clock& clock) noexcept
+    : clock_(clock) {}
 
 std::expected<void, FrameScheduleError>
-FrameScheduler::set_timeline(std::span<const std::uint32_t> durations_ms, std::uint32_t loop_count) {
+FrameScheduler::set_timeline(std::span<const std::uint32_t> durations_ms,
+                             std::uint32_t loop_count) {
     if (durations_ms.empty()) {
         return std::unexpected(FrameScheduleError::empty_timeline);
     }
@@ -33,7 +34,8 @@ FrameScheduler::set_timeline(std::span<const std::uint32_t> durations_ms, std::u
     ends.reserve(durations_ms.size());
     std::uint64_t total = 0;
     for (const std::uint32_t duration : durations_ms) {
-        const std::uint64_t normalised = duration == 0U ? 1ULL : static_cast<std::uint64_t>(duration);
+        const std::uint64_t normalised =
+            duration == 0U ? 1ULL : static_cast<std::uint64_t>(duration);
         if (total > kMaxTimelineMs - normalised) {
             return std::unexpected(FrameScheduleError::timeline_too_long);
         }
@@ -138,8 +140,7 @@ std::uint32_t FrameScheduler::index_for(double elapsed_ms) const noexcept {
     if (loop_count_ > 0U && loops >= loop_count_) {
         return static_cast<std::uint32_t>(ends_ms_.size() - 1U);
     }
-    const double local =
-        elapsed_ms - static_cast<double>(loops) * static_cast<double>(total_ms_);
+    const double local = elapsed_ms - static_cast<double>(loops) * static_cast<double>(total_ms_);
     for (std::size_t item = 0; item < ends_ms_.size(); ++item) {
         if (static_cast<double>(ends_ms_[item]) > local + kBoundaryEpsilonMs) {
             return static_cast<std::uint32_t>(item);
@@ -192,8 +193,7 @@ std::optional<double> FrameScheduler::next_deadline_seconds() const noexcept {
         return anchor_clock_seconds_ +
                (static_cast<double>(boundary + total_ms_) - anchor_elapsed_ms_) / 1000.0;
     }
-    return anchor_clock_seconds_ +
-           (static_cast<double>(boundary) - anchor_elapsed_ms_) / 1000.0;
+    return anchor_clock_seconds_ + (static_cast<double>(boundary) - anchor_elapsed_ms_) / 1000.0;
 }
 
 } // namespace tessera::runtime

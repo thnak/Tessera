@@ -46,11 +46,10 @@ struct ImageSignature {
 
 // Builds a signature from a byte pattern and a same-length mask; pattern bytes with mask 0 are
 // don't-care (for example the RIFF size field in a WebP header).
-[[nodiscard]] constexpr ImageSignature
-make_image_signature(std::string_view pattern, std::string_view mask) noexcept {
+[[nodiscard]] constexpr ImageSignature make_image_signature(std::string_view pattern,
+                                                            std::string_view mask) noexcept {
     ImageSignature signature;
-    const std::size_t length =
-        pattern.size() < mask.size() ? pattern.size() : mask.size();
+    const std::size_t length = pattern.size() < mask.size() ? pattern.size() : mask.size();
     const std::size_t count =
         length < ImageSignature::kMaxBytes ? length : ImageSignature::kMaxBytes;
     for (std::size_t index = 0; index < count; ++index) {

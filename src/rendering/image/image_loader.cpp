@@ -2,8 +2,8 @@
 
 // Compatibility entry points of the original closed-enum image loader. They delegate to the open
 // decoder registry's built-in provider (`image_decoder_registry.hpp`), so existing callers keep
-// byte-identical behaviour while `ImageFormat` stays the baseline classification for diagnostics and
-// build-time tooling.
+// byte-identical behaviour while `ImageFormat` stays the baseline classification for diagnostics
+// and build-time tooling.
 
 #include "tessera/rendering/image/image_decoder_registry.hpp"
 #include "tessera/rendering/image/image_loader.hpp"

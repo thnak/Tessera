@@ -16,8 +16,8 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -63,9 +63,9 @@ bool animated_webp_sequence() {
                 "probe reports an animated WebP with unknown header frame count") &&
          ok;
     const auto sequence = registry.decode_sequence(bytes);
-    ok = expect(sequence.has_value() && sequence->frames.size() == 2U &&
-                    sequence->width == 64U && sequence->height == 48U &&
-                    sequence->format == image::ImageFormat::webp && sequence->loop_count == 0U,
+    ok = expect(sequence.has_value() && sequence->frames.size() == 2U && sequence->width == 64U &&
+                    sequence->height == 48U && sequence->format == image::ImageFormat::webp &&
+                    sequence->loop_count == 0U,
                 "decode_sequence yields the two-frame infinite loop") &&
          ok;
     if (!sequence.has_value()) {
@@ -126,14 +126,15 @@ class SequenceDecoder final : public image::IImageDecoder {
 public:
     enum class Mode : std::uint8_t { ok, empty, too_many, short_raster, wrong_source, throws };
 
-    explicit SequenceDecoder(Mode mode) : mode_(mode) {}
+    explicit SequenceDecoder(Mode mode)
+        : mode_(mode) {}
 
     [[nodiscard]] image::ImageDecoderCapabilities capabilities() const override {
         image::ImageDecoderCapabilities caps;
         caps.name = "sequence_fake";
         caps.signature_count = 1U;
-        caps.signatures[0] = image::image_signature_prefix(
-            std::string_view("\x89PNG\r\n\x1a\n", 8U));
+        caps.signatures[0] =
+            image::image_signature_prefix(std::string_view("\x89PNG\r\n\x1a\n", 8U));
         caps.supports_animation = true;
         return caps;
     }
@@ -217,7 +218,8 @@ bool framework_sequence_validation() {
     }
     {
         image::ImageDecoderRegistry registry(false);
-        (void)registry.register_decoder(std::make_unique<SequenceDecoder>(SequenceDecoder::Mode::empty));
+        (void)registry.register_decoder(
+            std::make_unique<SequenceDecoder>(SequenceDecoder::Mode::empty));
         ok = expect(registry.decode_sequence(bytes).error() == image::ImageError::malformed,
                     "an empty sequence is malformed") &&
              ok;
@@ -251,7 +253,8 @@ bool framework_sequence_validation() {
     }
     {
         image::ImageDecoderRegistry registry(false);
-        (void)registry.register_decoder(std::make_unique<SequenceDecoder>(SequenceDecoder::Mode::throws));
+        (void)registry.register_decoder(
+            std::make_unique<SequenceDecoder>(SequenceDecoder::Mode::throws));
         ok = expect(registry.decode_sequence(bytes).error() == image::ImageError::malformed,
                     "a sequence provider exception becomes malformed") &&
              ok;
@@ -268,10 +271,10 @@ bool animation_player() {
     }
     runtime::ManualClock clock;
     image::ImageAnimationPlayer player(std::move(*sequence), clock);
-    bool ok = expect(player.play().has_value() &&
-                         player.state() == runtime::FramePlayState::playing,
-                     "player starts playing") &&
-             true;
+    bool ok =
+        expect(player.play().has_value() && player.state() == runtime::FramePlayState::playing,
+               "player starts playing") &&
+        true;
     ok = expect(player.current_index() == 0U && player.current_frame() != nullptr &&
                     pixel_at(*player.current_frame(), 0U, 0U)[0] > 180U,
                 "player starts on the red frame") &&
@@ -296,17 +299,14 @@ bool animation_player() {
     player.pause();
     clock.advance(0.5);
     ok = expect(player.state() == runtime::FramePlayState::paused && !player.advance() &&
-                    player.current_index() == 0U &&
-                    player.next_deadline_seconds() == std::nullopt,
+                    player.current_index() == 0U && player.next_deadline_seconds() == std::nullopt,
                 "paused player holds the frame despite the clock") &&
          ok;
-    ok = expect(player.play().has_value() &&
-                    near_value(player.next_deadline_seconds(), 0.8),
+    ok = expect(player.play().has_value() && near_value(player.next_deadline_seconds(), 0.8),
                 "resumed player keeps the paused position (deadline 0.8)") &&
          ok;
     player.stop();
-    ok = expect(player.state() == runtime::FramePlayState::stopped &&
-                    player.current_index() == 0U,
+    ok = expect(player.state() == runtime::FramePlayState::stopped && player.current_index() == 0U,
                 "stop resets the player") &&
          ok;
 
@@ -340,8 +340,7 @@ bool animation_player() {
                     finite_player.next_deadline_seconds() == std::nullopt,
                 "finite player holds the last frame and finishes") &&
          ok;
-    ok = expect(finite_player.play().has_value() &&
-                    finite_player.current_index() == 0U &&
+    ok = expect(finite_player.play().has_value() && finite_player.current_index() == 0U &&
                     finite_player.state() == runtime::FramePlayState::playing &&
                     near_value(finite_player.next_deadline_seconds(), 0.35),
                 "play restarts a finished finite player") &&

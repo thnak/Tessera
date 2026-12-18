@@ -24,7 +24,7 @@ struct ContainerMetadata {
 // Never throws; bounds-checks every offset and length. `container_malformed` reports a truncated
 // chunk/segment structure, while metadata fields still hold whatever was parsed before the break.
 [[nodiscard]] ContainerMetadata parse_image_container(std::span<const std::uint8_t> bytes,
-                                                     bool* container_malformed = nullptr,
-                                                     bool extract_profile = true) noexcept;
+                                                      bool* container_malformed = nullptr,
+                                                      bool extract_profile = true) noexcept;
 
 } // namespace tessera::rendering::image::detail
