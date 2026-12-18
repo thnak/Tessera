@@ -241,7 +241,7 @@ This page is the map and reading order for the framework.
 - [`design/gpu/testing.md`](design/gpu/testing.md) — GPU test pyramid/tree, goldens, CI
 - [`design/antialiasing.md`](design/antialiasing.md) — current SDF (signed distance field) AA, text/path/MSAA gaps; display-dependent AA proposal in [`design/display-aware-rendering.md`](design/display-aware-rendering.md); CPU glyph rasterization cost and the GPU-route question in [`design/text-gpu-raster.md`](design/text-gpu-raster.md) (#686)
 - [`design/startup-and-loading.md`](design/startup-and-loading.md) — startup, loading screen,
-  auth gate, route load, failure/offline
+  auth gate, route load, failure/offline; startup caches across launches in [ADR-145](../decisions/ADR-145-startup-caches-across-launches.md)
 - [`design/scene-graph.md`](design/scene-graph.md) — node tree, hit-testing, events, dirty bits
 - [`design/click-synthesis.md`](design/click-synthesis.md) — `onClick` as a synthesized `Click` (pointer, keyboard, accessibility)
 - [`design/ui-model.md`](design/ui-model.md) — components, retained scene, reconciliation, frame
@@ -301,7 +301,7 @@ This page is the map and reading order for the framework.
 - [`design/designer.md`](design/designer.md) — Wasm/WebGPU preview, IPC (inter-process communication), hot reload
 - [`design/threading-and-memory.md`](design/threading-and-memory.md) — threads, ownership,
   allocators, GPU memory, shutdown; [`design/std-function-audit.md`](design/std-function-audit.md) — `std::function` hot/cold (#707); [`design/memory-pressure.md`](design/memory-pressure.md) — eviction order, OOM retry (#705)
-- [`design/resources.md`](design/resources.md) — assets, caches, uploads, lifetime, hot reload; [`design/network-images.md`](design/network-images.md) — `https://` Image sources: fetch, memory/disk cache, revalidation, cancellation (#1300); [`design/image-decoders.md`](design/image-decoders.md) — open image decoder registry, framework limits, EXIF/ICC stages, animated sequences and the shared frame scheduler (#1791); [`design/cache-decisions.md`](design/cache-decisions.md) — shaped-run/pipeline caches measured, not built (#706)
+- [`design/resources.md`](design/resources.md) — assets, caches, uploads, lifetime, hot reload; [`design/network-images.md`](design/network-images.md) — `https://` Image sources: fetch, memory/disk cache, revalidation, cancellation (#1300); [`design/image-decoders.md`](design/image-decoders.md) — open image decoder registry, framework limits, EXIF/ICC stages, animated sequences and the shared frame scheduler (#1791); [`design/cache-decisions.md`](design/cache-decisions.md) — shaped-run/pipeline caches measured, not built (#706); startup pipeline cache blob and pre-warm ([ADR-145](../decisions/ADR-145-startup-caches-across-launches.md))
 - [`design/services/README.md`](design/services/README.md) — services docs index: the common service
   contract, i18n (internationalization), navigation, storage, and the platform modules
 - [`design/services/common-contract.md`](design/services/common-contract.md) — section 1: the

@@ -35,7 +35,7 @@ RHI versioning and capabilities (ADR-049):
 
 - `include/tessera/rendering/rhi/version.hpp` defines the published RHI contract version as
   `kRhiVersionMajor`, `kRhiVersionMinor`, and `kRhiVersion = (major << 16) | minor`
-  (`1.0` / `0x00010000` for the first published version). The current contract is **1.20**
+  (`1.0` / `0x00010000` for the first published version). The current contract is **1.30**
   (`0x00010013`): 1.0 is the B1 surface; 1.1 adds `CommandList::copy_target_region` for the
   isolated-layer seam (issue #242, [`offscreen-layers.md`](offscreen-layers.md)); 1.2 adds the
   swapchain composite-alpha request and the resolved-mode query (glass-v1.md section 6, issue #243);
@@ -123,6 +123,7 @@ RHI versioning and capabilities (ADR-049):
   1.28 adds the draw-3D seam ([ADR-099](../../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md),
   [`viewer3d.md`](../viewer3d.md) section 4): `TextureFormat::Depth32Float`, `DepthState`/`CullMode`/`FrontFace`/`PrimitiveTopology`/`IndexType`, the appended `PipelineDesc` fields (`depth`, `cull`, `front_face`, `topology`), `RenderTargetDesc::depth_attachment`/`depth_clear`, `RenderTarget::has_depth()`, `MemoryCategory::Model3D` (appended after `Other`), the defaulted `bind_index_buffer`/`draw_indexed` commands and `Device::draw3d_capabilities()` (all-false default). Every field defaults to the pre-1.28 behaviour; the null backend records and validates it through the opt-in `create_null_3d_device`, Vulkan implements it, and WebGPU/Metal/D3D12 refuse depth requests until their 3D slices land.
   1.29 adds the allocation-failure seam (issue #1790): `rhi::AllocationFailure` (device_status.hpp), `Device::report_allocation_failure()`/`Device::take_allocation_failure()` (concrete on `Device`, no backend override) and the `device_memory.hpp` split of `DeviceMemoryStats` (fields unchanged). A framework cache records the value after its evict-and-retry-once fails; the host drains and forwards it to the app pressure detector, so rendering never names appfw.
+  1.30 adds the persistent pipeline cache surface ([ADR-145](../../../decisions/ADR-145-startup-caches-across-launches.md), issue #1860): `DeviceIdentity` ([`pipeline_cache.hpp`](../../../include/tessera/rendering/rhi/pipeline_cache.hpp)), `Device::device_identity()`, `Device::load_pipeline_cache()` and `Device::pipeline_cache_data()`. All defaulted on `Device` (unsupported backends answer empty/false), so existing backends compile unchanged. A blob is wrapped with the device/driver identity and checksum; a mismatched or corrupt blob is dropped, and the driver payload stays opaque. App and framework versions are part of the cache-store key, not the device identity.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU
@@ -569,6 +570,9 @@ The null backend implements the same object/command API with no GPU. It records:
 - every recorded operation in command order (`NullCommandStats::command_order`), so a structural
   test can assert a sequence - the composite seam's attachment -> copy -> sample -> composite - and
   not only counts
+- the pipeline cache blob (RHI 1.30): a null device accepts only a well-formed blob for its current
+  `DeviceIdentity`, records accepted loads, and serializes the blob back so corrupt/mismatch drops
+  and round trips are testable without a GPU (`NullDeviceControl::set_device_identity`)
 
 Null is the default unit/structural test path. It must reject invalid command order the same way
 a validating backend would, so tests catch contract errors without a GPU.

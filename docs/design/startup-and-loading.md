@@ -219,4 +219,10 @@ Never unload pinned/in-use resources; retire GPU resources after frames in fligh
 - Preload triggers and budgets on mobile/power-save.
 - Cache-first vs network-first defaults per app profile.
 - How to measure perceived load time reliably.
-- Disk cache encryption/eviction policy.
+- Disk cache encryption/eviction policy — **resolved** (owner, 2026-12-16, ADR-145): framework
+  runtime caches (pipeline cache blobs, decoded-image entries, encoded URL image bytes) are
+  disposable and unencrypted in the OS cache directory, evicted deterministically by LRU under a
+  total budget and per-kind budgets, cleared with user-scoped resources on logout, and never store
+  `Cache-Control: no-store` or app-sensitive entries. App data caches remain governed by
+  [`async-data-v1.md`](../specs/async-data-v1.md). See
+  [ADR-145](../../decisions/ADR-145-startup-caches-across-launches.md).

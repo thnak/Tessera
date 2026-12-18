@@ -71,6 +71,25 @@ have nothing to cache. The count is not small; it is zero.
 never hits. The real pipeline cost is startup latency, which is a different problem with a different
 fix (pre-warm, or a `VkPipelineCache` blob), and neither is what section 5's table asks for.
 
+## Startup caches: pipeline cache blob and pre-warm (ADR-145)
+
+The owner decision of 2026-12-16 ([ADR-145](../../decisions/ADR-145-startup-caches-across-launches.md))
+closes the startup half of the gap above without building the refcount/LRU pipeline cache:
+
+- **Not built, still:** the steady-state pipeline cache (refcount + LRU) stays out because its hit
+  count is zero.
+- **Built on the startup path:** an opaque driver pipeline cache blob (`VkPipelineCache`,
+  `ID3D12PipelineLibrary`) persisted between launches, keyed by device and driver UUID/version plus
+  the app and framework versions. A mismatched or corrupt blob is dropped and a fresh cache is used.
+  The RHI exposes device identity and load/serialize of the blob; the null backend records it for
+  tests.
+- **Pre-warm:** the pipelines the first frame needs are created synchronously; the rest compile on
+  a worker after the first frame and are written to the blob. The scheduler lands with the frame
+  graph (#1854).
+
+The related runtime disk caches (decoded images, encoded URL images) use one shared `CacheStore`
+with per-kind budgets, deterministic LRU and no encryption; see ADR-145.
+
 ## What this leaves
 
 The spec's section 5 table lists the shaped-run and pipeline caches as if they exist. They do not,

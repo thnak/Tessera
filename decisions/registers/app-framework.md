@@ -27,6 +27,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-115](../ADR-115-use-mutation.md) — `useMutation` from TSX: a keyed-invalidating write through a service method, state cells for pending and error, a provider seam over `Mutation` — **Implemented**.
 - [ADR-116](../ADR-116-router-i18n-completions.md) — Router and i18n completions: keyed blockers, typed query, unload guard, context/ordinal keys and the catalog commands — **Implemented**.
 - [ADR-118](../ADR-118-persisted-state-use-storage.md) — Persisted state (`useStorage`, `useStorageJson`) and the remaining DOM substitutes — **Implemented**.
+- [ADR-145](../ADR-145-startup-caches-across-launches.md) — Caches for the next launch: build-time GPU textures and glyphs, pipeline cache blobs, a decoded-image disk tier and one shared `CacheStore` policy — **Accepted**.
 
 ### Proposed
 
@@ -75,7 +76,7 @@ the same change, or record an ADR and link both places.
 - **design/startup-and-loading.md#4** — Preload only on explicit intent (hover/focus/press/back-stack), one in-flight preload per window, disabled under power-save, background, or low battery. _resolved; navigation-v1 G-13 makes prefetch intent-based; ADR-019 requires adaptive power-aware defaults instead of eager loading._
 - **design/startup-and-loading.md#5** — Default cache-first for shell/skeleton and app-marked cacheable keys (with a stale marker), network-first for user-initiated refresh; policy is declared per key. _resolved; async-data-v1 section 8.1 defines the per-key policies; startup-and-loading section 8 requires an app-marked cacheable set with stale marking._
 - **design/startup-and-loading.md#6** — Measure deterministic stage timestamps (cold/warm first frame, TTFP, TTI, resource wait) through diagnostics counters; no perceived-load sampling or user metric in V1. _resolved; ADR-022 structured metrics plus the scripted startup metrics in startup-and-loading section 10; deterministic mode pins them for tests._
-- **design/startup-and-loading.md#7** — Cache is opt-in, AES-GCM encrypted for sensitive data with a keystore-held key, and evicted by deterministic LRU within a declared byte budget. _resolved; async-data-v1 G-20/Q-19 fixes optional encrypted disk cache and deterministic eviction; state-restoration keeps secrets out of snapshots._
+- **design/startup-and-loading.md#7** — Framework runtime caches are disposable and unencrypted in the OS cache directory, evicted deterministically by LRU within a total and per-kind budget, cleared on logout, and never store `Cache-Control: no-store` or app-sensitive entries. _resolved; owner decision 2026-12-16, [ADR-145](../ADR-145-startup-caches-across-launches.md); startup-and-loading section 11; build-time GPU textures/glyphs, pipeline cache blobs and the decoded-image tier are the three cache families. App data caches remain governed by async-data-v1 G-20/Q-19 (optional encrypted disk cache)._
 
 **[`docs/specs/state-restoration-v1.md`](../../docs/specs/state-restoration-v1.md#8-deferredopen-questions)**
 

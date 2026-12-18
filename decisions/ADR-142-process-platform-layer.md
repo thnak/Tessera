@@ -1,18 +1,6 @@
 # ADR-142: A process-level platform layer owns the event loop, displays, system events and OS services; `hal::Window` keeps only surface and input
 
-- Status: Accepted (owner, 2026-12-16, issue [#1853](https://github.com/thnak/Tessera/issues/1853)).
-  Landing 1 (seam and stub: `platform.hpp`, `loop_client.hpp`, `system_event.hpp`, `platform_desc.hpp`,
-  `event_source.hpp`, the headless `hal::ManualPlatform`), Landing 2 (the loop switch: Win32,
-  X11, Wayland, Android and Web platforms, `WindowDevice` as `LoopClient`, `WindowHost::run` as a
-  one-window group, removed per-window wait/wake and free `create_window`) and Landing 3 (displays
-  and appearance: `Platform::displays`/`appearance`, the one portal/registry source and display
-  topology subscriptions per process, removed `Window::displays`/`display_refresh_hz`/`appearance`,
-  `window_impl` reading the platform) and Landing 4 (system events: the shared bounded
-  `SystemEventQueue` and `Platform::inject_system_event` on every platform, the Win32 message-only
-  window for display/appearance broadcasts, X11 RandR and Wayland `wl_output`/appearance watchers
-  publishing `SystemEvent`, `LifecycleSink::on_system_events` drained at the tick boundary and the
-  `appfw::SystemEventBridge` observable for services) have landed on main. Landings 5 and 6 remain;
-  section 6 orders them.
+- Status: Accepted
 - Date: 2026-12-16
 - Area: platform
 - Issues: #228, #1840, #1853

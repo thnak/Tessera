@@ -38,6 +38,8 @@ correct consumer of the previous shape would have to change code or data for.
 | Crash report | `reportVersion` | 1 | grouping/symbol metadata compatible |
 | Design tokens | `tokenVersion` | 1 | SemVer; visual changes need goldens |
 | Compiler diagnostics document | `diagnosticsVersion` | 1 | strict; a consumer rejects an unknown version |
+| CacheStore entry envelope | `version` in the 24-byte header | 1 | disposable; a corrupt or future entry is dropped |
+| Pipeline cache blob envelope | format version in the 80-byte header | 1 | disposable; a mismatched, corrupt or wrong-device blob is dropped ([ADR-145](../../decisions/ADR-145-startup-caches-across-launches.md)) |
 
 Defining specs: `tessera.json` in [`project-config-v1.md`](project-config-v1.md); IR in
 [`ir-v1.md`](ir-v1.md); golden case/report in [`golden-tests-v1.md`](golden-tests-v1.md); shader
@@ -48,7 +50,9 @@ manifest in [`shader-manifest-v1.md`](shader-manifest-v1.md); restore snapshot i
 [`devtools-protocol-v1.md`](devtools-protocol-v1.md); crash report in
 [`crash-reporting-v1.md`](crash-reporting-v1.md); asset manifest in
 [`resources.md`](../design/resources.md); compiler diagnostics document in
-[`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md). The bindings manifest and design tokens
+[`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md); cache entries in
+[`storage-module.md`](../design/storage-module.md) section 10 and pipeline cache blobs in
+[`rhi.md`](../design/gpu/rhi.md) section 3 (RHI 1.30). The bindings manifest and design tokens
 have no dedicated spec in this folder.
 
 Rules:

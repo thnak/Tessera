@@ -208,18 +208,31 @@ and `atomic_replace` with `Storage`, and keeps an in-memory index (name, on-disk
 - **Bounds.** `max_bytes` (envelope-inclusive, so it bounds disk use) and `max_entries`; a put that
   breaks either evicts least-recently-used entries until both hold. The just-written entry is never
   its own victim; an entry that cannot fit alone is refused at submit.
+- **Kinds and per-kind budgets (ADR-145, issue #1860).** `CacheConfig::kinds` declares named
+  subdirectories (`images`, `decoded-images`, `pipelines`, ...) with per-kind byte and entry bounds
+  and an optional per-kind `max_entry_bytes`. The total bounds still apply beside every kind bound;
+  a violated kind's LRU entry is evicted first (so one eviction can relieve both bounds). The
+  kind-aware `put`/`get`/`remove` overloads require a registered kind; the existing flat `root`
+  layout is the default empty kind and stays compatible.
+- **Privacy (ADR-145).** Framework runtime caches are unencrypted and disposable. A put with
+  `CacheWritePolicy::no_store` or `app_sensitive` is refused at submit (counted in
+  `privacy_refused`), never written or replaced; `clear` removes every kind and `clear_kind` one
+  kind for logout or user-scoped clears. A cache write/read never blocks the UI thread.
 - **Recency is a logical tick**, bumped on every put and hit, not a wall clock, so eviction order is
   reproducible. Victim choice is a linear scan: caches are bounded and eviction is off the UI thread.
 - **Corrupt entries are deleted** by `get` (a cache entry is never the only copy) and stop counting
   against the quota. A failed victim removal is counted (`evict_failures`), not fatal.
-- **Restart.** Ticks do not persist; `scan` rebuilds the index from the directory in name order,
-  skips `.tmp` files and enforces the bounds.
+- **Restart.** Ticks do not persist; `scan` rebuilds the index from the directory and every
+  registered kind's directory in name order, skips `.tmp` files and enforces the total and per-kind
+  bounds; missing kind directories are empty.
 - **Concurrency.** The index has one mutex; no file operation runs under it.
 
 Tests: `appfw_storage_migration_tests.cpp` (chain outcomes, upgrade-and-rewrite-once, future version,
 gap/rejecting step, failed rewrite) and `appfw_storage_cache_tests.cpp` (exact byte accounting, entry
-bound, multi-eviction, replacement, corrupt, remove, failed eviction, scan), all on `ManualIoExecutor`
-and the fake file system.
+bound, multi-eviction, replacement, corrupt, remove, failed eviction, scan, per-kind and total
+eviction, kind entry bounds, privacy refusal, clear and clear_kind), all on `ManualIoExecutor` and
+the fake file system. The pipeline cache key/persistence path behind `CacheStore` is covered by
+`appfw_pipeline_cache_tests.cpp` ([ADR-145](../../decisions/ADR-145-startup-caches-across-launches.md)).
 
 ## 11. Streaming reads and writes (issue #1047)
 
