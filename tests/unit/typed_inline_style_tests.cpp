@@ -72,10 +72,12 @@ int main() {
         reset_parse_counts();
         const bool accepted = node.set_inline_style(PropertyId::Opacity, std::string_view(" 0.5 "));
         check(accepted, "dynamic setter accepts text");
-        check(parse_count(ParseKind::Number) == 1, "dynamic setter parses once at call");
-        check(parse_count(ParseKind::Color) == 0 && parse_count(ParseKind::Length) == 0 &&
-                  parse_count(ParseKind::Time) == 0,
-              "dynamic setter parses only the number");
+        if (kParseCountersEnabled) {
+            check(parse_count(ParseKind::Number) == 1, "dynamic setter parses once at call");
+            check(parse_count(ParseKind::Color) == 0 && parse_count(ParseKind::Length) == 0 &&
+                      parse_count(ParseKind::Time) == 0,
+                  "dynamic setter parses only the number");
+        }
         const auto declarations = node.inline_style();
         check(declarations.size() == 1, "one dynamic declaration stored");
         if (declarations.size() == 1) {
@@ -136,7 +138,9 @@ int main() {
         reset_parse_counts();
         check(node.set_inline_style(PropertyId::Color, std::string_view("#ff0000")),
               "colour setter accepts text");
-        check(parse_count(ParseKind::Color) == 1, "colour parses once at the call");
+        if (kParseCountersEnabled) {
+            check(parse_count(ParseKind::Color) == 1, "colour parses once at the call");
+        }
         const auto declarations = node.inline_style();
         check(declarations.size() == 1 && declarations[0].typed().tag == ValueTag::InlineColor,
               "colour stored as an inline colour");

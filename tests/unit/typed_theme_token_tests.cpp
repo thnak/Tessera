@@ -81,10 +81,12 @@ void test_light_typed_and_no_steady_parses() {
 
     reset_parse_counts();
     const PreparedStyleSheet light = prepare_theme_stylesheet(*asset, "light");
-    check(parse_count(ParseKind::Color) == 3, "three colour tokens parse once");
-    check(parse_count(ParseKind::Length) == 1, "one length token parses once");
-    check(parse_count(ParseKind::Number) == 1, "one number token parses once");
-    check(parse_count(ParseKind::Time) == 1, "one time token parses once");
+    if (kParseCountersEnabled) {
+        check(parse_count(ParseKind::Color) == 3, "three colour tokens parse once");
+        check(parse_count(ParseKind::Length) == 1, "one length token parses once");
+        check(parse_count(ParseKind::Number) == 1, "one number token parses once");
+        check(parse_count(ParseKind::Time) == 1, "one time token parses once");
+    }
 
     CompiledStyleSheet sheet(base);
     reset_parse_counts();
@@ -98,9 +100,11 @@ void test_light_typed_and_no_steady_parses() {
     const ComputedStyle styled = sheet.compute(node, nullptr);
     // Every scalar token resolves from its prepared typed value without parsing; only the
     // deferred `light-dark()` token is typed when computed-value resolution substitutes it.
-    check(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
-              parse_count(ParseKind::Time) == 0 && parse_count(ParseKind::Color) == 1,
-          "computing the themed style parses only the deferred colour");
+    if (kParseCountersEnabled) {
+        check(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
+                  parse_count(ParseKind::Time) == 0 && parse_count(ParseKind::Color) == 1,
+              "computing the themed style parses only the deferred colour");
+    }
 
     const auto width = styled.effective_typed(PropertyId::Width);
     check(width && width->tag == ValueTag::Length && width->as_float() == 12.0f,
@@ -152,10 +156,12 @@ void test_theme_switch_retypes_tokens() {
 
     reset_parse_counts();
     const PreparedStyleSheet dark = prepare_theme_stylesheet(*asset, "dark");
-    check(parse_count(ParseKind::Color) == 3, "switch parses colour tokens once");
-    check(parse_count(ParseKind::Length) == 1, "switch parses length token once");
-    check(parse_count(ParseKind::Number) == 1, "switch parses number token once");
-    check(parse_count(ParseKind::Time) == 1, "switch parses time token once");
+    if (kParseCountersEnabled) {
+        check(parse_count(ParseKind::Color) == 3, "switch parses colour tokens once");
+        check(parse_count(ParseKind::Length) == 1, "switch parses length token once");
+        check(parse_count(ParseKind::Number) == 1, "switch parses number token once");
+        check(parse_count(ParseKind::Time) == 1, "switch parses time token once");
+    }
 
     CompiledStyleSheet sheet(base);
     reset_parse_counts();
@@ -167,9 +173,11 @@ void test_theme_switch_retypes_tokens() {
     node.add_class("p");
     reset_parse_counts();
     const ComputedStyle styled = sheet.compute(node, nullptr);
-    check(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
-              parse_count(ParseKind::Time) == 0 && parse_count(ParseKind::Color) == 1,
-          "computing after the switch parses only the deferred colour");
+    if (kParseCountersEnabled) {
+        check(parse_count(ParseKind::Length) == 0 && parse_count(ParseKind::Number) == 0 &&
+                  parse_count(ParseKind::Time) == 0 && parse_count(ParseKind::Color) == 1,
+              "computing after the switch parses only the deferred colour");
+    }
 
     const auto width = styled.effective_typed(PropertyId::Width);
     check(width && width->tag == ValueTag::Length && width->as_float() == 20.0f,
