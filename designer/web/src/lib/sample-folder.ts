@@ -142,7 +142,7 @@ function sampleConfig(files: readonly TreeFile[], entry: string, component: stri
     config = {};
   }
   const app = { name: slug, namespace: slug, ...(config.app ?? {}), entry };
-  return `${JSON.stringify({ schemaVersion: 2, ...config, app }, null, 2)}\n`;
+  return `${JSON.stringify({ schemaVersion: 3, ...config, app }, null, 2)}\n`;
 }
 
 /**

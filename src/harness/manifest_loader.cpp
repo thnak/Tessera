@@ -262,15 +262,23 @@ std::expected<AppManifest, AppConfigError> load_app_manifest(std::string_view co
     const JsonValue* schema = config->find("schemaVersion");
     if (schema != nullptr && schema->as_integer() == std::optional<std::int64_t>(1)) {
         // Version 1 had `runtime.frameTarget` default to `off`; version 2 defaults it to `hybrid`.
-        // The one change a project makes is this number (versioning-v1.md section 2), so the
-        // error says so instead of reinterpreting the file.
+        // Version 3 changed only the `ui.hooks` documentation and enforcement (a version-2 file
+        // migrates by changing the number). The error says what to change instead of reinterpreting
+        // the file (versioning-v1.md section 2).
         return fail(AppConfigErrorCode::ConfigInvalid,
-                    "schemaVersion 1 is no longer accepted: set \"schemaVersion\": 2 (the only "
-                    "change: runtime.frameTarget now defaults to hybrid; add \"frameTarget\": "
-                    "\"off\" under \"runtime\" to keep the old default)");
+                    "schemaVersion 1 is no longer accepted: set \"schemaVersion\": 3 (version 1 "
+                    "had runtime.frameTarget default to off; add \"frameTarget\": \"off\" under "
+                    "\"runtime\" to keep the old default; the version 2 and 3 changes need no "
+                    "other edit)");
     }
-    if (schema == nullptr || schema->as_integer() != std::optional<std::int64_t>(2)) {
-        return fail(AppConfigErrorCode::ConfigInvalid, "schemaVersion must be 2");
+    if (schema != nullptr && schema->as_integer() == std::optional<std::int64_t>(2)) {
+        return fail(AppConfigErrorCode::ConfigInvalid,
+                    "schemaVersion 2 is no longer accepted: set \"schemaVersion\": 3 (the only "
+                    "change: ui.hooks.allowed is required only when ui.hooks is present, and an "
+                    "absent ui.hooks is unrestricted; no other field changed)");
+    }
+    if (schema == nullptr || schema->as_integer() != std::optional<std::int64_t>(3)) {
+        return fail(AppConfigErrorCode::ConfigInvalid, "schemaVersion must be 3");
     }
     const JsonValue* app = config->find("app");
     if (app == nullptr || !app->is_object()) {

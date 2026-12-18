@@ -150,7 +150,7 @@ export function App() {
 fs::path make_project(const fs::path& work, const fs::path& fixture_dir,
                       const std::string& assets_json) {
     write_text(work / "tessera.json", std::string(R"({
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "app": { "name": "imgapp", "namespace": "imgapp", "entry": "ui/App.tsx" },
   "assets": )") + assets_json + "\n}\n");
     write_text(work / "ui" / "App.tsx", std::string(kAppTsx));
@@ -214,7 +214,7 @@ int main(int argc, char** argv) {
     {
         const fs::path project = work / "no_images";
         write_text(project / "tessera.json", R"({
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "app": { "name": "imgapp", "namespace": "imgapp", "entry": "ui/App.tsx" }
 }
 )");
@@ -239,7 +239,7 @@ export function App() {
     {
         const fs::path project = work / "export_names";
         write_text(project / "tessera.json", R"({
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "app": { "name": "imgapp", "namespace": "imgapp", "entry": "ui/App.tsx" },
   "assets": { "images": ["assets/scenes"] }
 }

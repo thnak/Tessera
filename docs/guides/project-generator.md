@@ -138,7 +138,7 @@ Minimal example:
 ```json
 {
   "$schema": "https://tessera.dev/schema/project-v1.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "app": {
     "name": "my-app",
     "displayName": "My App",

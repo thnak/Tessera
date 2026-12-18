@@ -51,7 +51,7 @@ std::string tessera_json(const Options& options, std::vector<std::string> hooks,
     std::string text;
     text += "{\n";
     text += "  \"$schema\": \"https://tessera.dev/schema/project-v1.json\",\n";
-    text += "  \"schemaVersion\": 2,\n";
+    text += "  \"schemaVersion\": 3,\n";
     text += "  \"app\": {\n";
     // The app identity (docs/specs/app-identity-v1.md): a display name and an icon of the user's
     // own to replace, and a placeholder id that is a valid reverse-DNS name to change before

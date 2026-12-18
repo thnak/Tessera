@@ -92,7 +92,7 @@ const SEED: readonly { path: string; text: string }[] = Object.freeze([
   {
     path: "tessera.json",
     text: `{
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "app": { "name": "studio-demo", "entry": "ui/App.tsx", "namespace": "studio_demo" }
 }
 `,

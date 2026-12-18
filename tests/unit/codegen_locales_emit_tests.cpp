@@ -106,7 +106,7 @@ int main() {
     fs::create_directories(work);
 
     const std::string header =
-        R"({"schemaVersion":1,"app":{"namespace":"factory"},"codegen":{"namespace":"factory::gen"})";
+        R"({"schemaVersion":3,"app":{"namespace":"factory"},"codegen":{"namespace":"factory::gen"})";
 
     // 1. One entry per locale, in order; an RTL tag is right-to-left; the default and fallback
     //    constants are emitted.
@@ -161,7 +161,7 @@ int main() {
     // 3. No `i18n` object at all: no locales file, and no empty file either.
     {
         Fixture fixture{work / "no-i18n", work / "no-i18n", 0, {}};
-        fixture.configure(R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+        fixture.configure(R"({"schemaVersion":3,"app":{"namespace":"factory"}})");
         const cli::Outcome outcome = fixture.run();
         check(outcome.exit_code == 0, "a project without i18n exits 0");
         check(generated(outcome, "App_locales.hpp") == nullptr,

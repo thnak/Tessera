@@ -133,7 +133,7 @@ int main() {
     {
         std::ofstream config(project / "tessera.json");
         config
-            << R"({"schemaVersion":2,"app":{"namespace":"factory"},"ui":{"styles":["app.css"]}})";
+            << R"({"schemaVersion":3,"app":{"namespace":"factory"},"ui":{"styles":["app.css"]}})";
         std::ofstream css(project / "app.css");
         css << "Button { width: 222px; }\n";
     }

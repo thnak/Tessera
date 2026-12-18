@@ -23,7 +23,8 @@ and generates every platform file from them, deterministically.
 ## 2. Fields
 
 All six are members of `app`. All are optional: a project written before this spec stays valid and
-gets the defaults of section 4. `schemaVersion` stays `2` (section 9).
+gets the defaults of section 4. The current project `schemaVersion` is `3` (section 9; the
+app-identity fields themselves were additive in version 2).
 
 | Field | Type | Default | Rules |
 |---|---|---|---|
@@ -194,8 +195,8 @@ path.
 
 ## 9. Versioning
 
-Adding optional `app` fields is additive: `schemaVersion` stays `2`
-([project-config-v1.md](project-config-v1.md), Versioning). The version-policy gate does not see a
+Adding optional `app` fields is additive: `schemaVersion` stays `3` (it was bumped from `2` to
+`3` for the `ui.hooks` change of [project-config-v1.md](project-config-v1.md), Versioning). The version-policy gate does not see a
 change in the `window.title` row, which still says "app name": the value an absent `window.title`
 resolves to is now the display name (the title-cased app name unless set), where the generator
 before this spec put the app name in a C++ literal. A project that wants the old lowercase text sets

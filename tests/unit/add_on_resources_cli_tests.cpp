@@ -100,7 +100,7 @@ int main(int argc, char** argv) {
 
     write_file(project / "ui" / "App.tsx", kApp);
     write_file(project / "tessera.json",
-               R"({"schemaVersion":2,"app":{"namespace":"factory"},"packages":[)"
+               R"({"schemaVersion":3,"app":{"namespace":"factory"},"packages":[)"
                R"({"name":"acme.glow","root":"packages/glow"},)"
                R"({"name":"acme.other","root":"packages/other"}]})");
     const fs::path glow = project / "packages" / "glow";
@@ -173,7 +173,7 @@ int main(int argc, char** argv) {
     {
         const fs::path plain = work / "plain";
         write_file(plain / "ui" / "App.tsx", kApp);
-        write_file(plain / "tessera.json", R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
+        write_file(plain / "tessera.json", R"({"schemaVersion":3,"app":{"namespace":"factory"}})");
         const fs::path out = work / "plain-out";
         check(run_cli(cli,
                       "--write --out " + quote(out.generic_string()) + " --root " +

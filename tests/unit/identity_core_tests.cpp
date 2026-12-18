@@ -43,7 +43,7 @@ bool has_code(const id::ParseResult& result, std::string_view code, std::string_
 }
 
 std::string app_with(std::string_view extra) {
-    return R"({"schemaVersion":2,"app":{"name":"hello-world","version":"1.2.3","entry":"ui/App.tsx",)"
+    return R"({"schemaVersion":3,"app":{"name":"hello-world","version":"1.2.3","entry":"ui/App.tsx",)"
            R"("namespace":"hello_world",)" +
            std::string(extra) + R"("targets":["windows"],"renderer":"vulkan"}})";
 }

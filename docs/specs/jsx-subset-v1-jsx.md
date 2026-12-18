@@ -249,7 +249,7 @@ and no silent skipping.
 | `requestAnimationFrame`, `cancelAnimationFrame`, `requestIdleCallback` (bare or on `window`), `useAnimationFrame`/`useFrame`/`useTick` | `TESSERA_REACT_TIMING_API` | ADR-090: CSS `transition`/`@keyframes`, `useAnimatedValue`, `startViewTransition`, or a custom native element (ADR-028). `setTimeout`/`setInterval` get no dedicated code; they are accepted in an effect body (section 12.1) |
 | `el.animate(...)`, `el.getAnimations()` | `TESSERA_REACT_WEB_ANIMATIONS_API` | ADR-090: CSS `transition`/`@keyframes`, or `useAnimatedValue` |
 | Unknown `use...` hook name | `TESSERA_REACT_UNKNOWN_HOOK` | Use a core hook or a manifest hook (sections 7 and 7.1) |
-| Known hook not in `ui.hooks.allowed` | `TESSERA_REACT_HOOK_NOT_ALLOWED` | Add it to `ui.hooks.allowed`, or remove the call (warning when `ui.hooks.strict` is `false`) |
+| Known hook not in `ui.hooks.allowed` | `TESSERA_REACT_HOOK_NOT_ALLOWED` | Add it to `ui.hooks.allowed` (project sources only; package sources are exempt), or remove the call (warning when `ui.hooks.strict` is `false`) |
 | Import cycle between files | `TESSERA_JSX_SUBSET_IMPORT_CYCLE` | Move shared code to a third file |
 | Malformed or duplicate `bind::` id | `TESSERA_REACT_BIND_ID` | Use `[a-z][a-z0-9_]*`, unique in the project |
 | `bind::` annotation in a position other than before a handler or `useEffect` | `TESSERA_REACT_BIND_POSITION` | Move the comment (section 9.3) |

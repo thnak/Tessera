@@ -121,7 +121,7 @@ fs::path project(const fs::path& work, std::string_view name, std::string_view a
     const fs::path root = identity_test::fresh_dir(work / std::string(name));
     identity_test::write_file(
         root / "tessera.json",
-        R"({"schemaVersion":2,"app":{"name":"demo-app","version":"2.0.1","entry":"ui/App.tsx","namespace":"demo_app",)" +
+        R"({"schemaVersion":3,"app":{"name":"demo-app","version":"2.0.1","entry":"ui/App.tsx","namespace":"demo_app",)" +
             std::string(app_extra) + R"("targets":["linux"],"renderer":"vulkan"})" +
             std::string(window) + "}");
     return root;

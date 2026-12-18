@@ -104,7 +104,7 @@ int main(int argc, char** argv) {
     int counter = 0;
     const auto run = [&](std::string_view dependencies) {
         write_file(project / "tessera.json",
-                   std::string(R"({"schemaVersion":2,"app":{"namespace":"factory"})") +
+                   std::string(R"({"schemaVersion":3,"app":{"namespace":"factory"})") +
                        std::string(dependencies) + "}");
         std::string arguments = "--write --out ";
         arguments += shell_quote((work / ("out-" + std::to_string(counter++))).generic_string());

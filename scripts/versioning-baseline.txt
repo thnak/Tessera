@@ -13,7 +13,7 @@
 version	ir	1
 version	rhi	1.29
 digest	rhi	32d98cee5e01b21103715f01cbadba97ed197676a4c1a7f649be78f5621fa83f
-version	tessera.json	2
+version	tessera.json	3
 field	ir	ir-v1-expr::6. Binding#2::params	{ name, type }[]	-	-
 field	ir	ir-v1-expr::6. Binding#2::preview	{ actions, return }	-	-
 field	ir	ir-v1-expr::6. Binding#2::returnType	string	-	-
@@ -209,7 +209,7 @@ field	tessera.json	project-config-v1::`restore`::persistSecure	boolean	-	false
 field	tessera.json	project-config-v1::`ui`::bindings.annotation	string	no	// Note: bind::
 field	tessera.json	project-config-v1::`ui`::bindings.manifest	string	no	generated/bindings.json
 field	tessera.json	project-config-v1::`ui`::exclude	string[]	no	["**/*.test.*", "**/node_modules/**"]
-field	tessera.json	project-config-v1::`ui`::hooks.allowed	string[]	yes	—
+field	tessera.json	project-config-v1::`ui`::hooks.allowed	string[]	no	no restriction
 field	tessera.json	project-config-v1::`ui`::hooks.strict	boolean	no	true
 field	tessera.json	project-config-v1::`ui`::include	string[]	no	["**/*.tsx", "**/*.jsx"]
 field	tessera.json	project-config-v1::`ui`::limits.maxComponents	integer	no	64

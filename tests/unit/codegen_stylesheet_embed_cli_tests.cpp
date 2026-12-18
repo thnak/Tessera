@@ -164,7 +164,7 @@ struct TempProject {
             fs::create_directories(out);
         }
         write_file(project / "tessera.json",
-                   R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
+                   R"({"schemaVersion":3,"app":{"namespace":"factory"}})");
         write_file(project / "ui" / "App.tsx",
                    "import \"./app.css\";\nfunction App() { return <View />; }\n");
     }

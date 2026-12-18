@@ -90,7 +90,7 @@ int main(int argc, char** argv) {
     int run = 0;
     const auto run_with = [&](const std::string& compiler, const std::string& flags = {}) {
         write_file(work / "tessera.json",
-                   R"({"schemaVersion":2,"app":{"namespace":"opt"})" +
+                   R"({"schemaVersion":3,"app":{"namespace":"opt"})" +
                        (compiler.empty() ? std::string() : ",\"compiler\":" + compiler) + "}");
         return run_cli(cli,
                        "--write --out \"" + (work / ("out" + std::to_string(++run))).string() +

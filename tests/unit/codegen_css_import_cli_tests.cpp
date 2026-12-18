@@ -126,7 +126,7 @@ struct TempProject {
         fs::create_directories(out);
         fs::create_directories(log_dir);
         write_file(project / "tessera.json",
-                   R"({"schemaVersion":2,"app":{"namespace":"factory"},)"
+                   R"({"schemaVersion":3,"app":{"namespace":"factory"},)"
                    R"("packages":[{"name":"kit","root":"packages/kit"}]})");
         write_file(project / "packages" / "kit" / "index.tsx",
                    "export function Kit() { return <View />; }\n");
