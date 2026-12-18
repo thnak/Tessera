@@ -22,11 +22,14 @@
 
 #include "tessera/hal/filesystem.hpp"
 
+#include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -35,6 +38,7 @@
 namespace tessera::appfw {
 
 using hal::DirEntry;
+using hal::FileCancellation;
 using hal::FileError;
 using hal::FileErrorCode;
 using hal::FileReadResult;
@@ -87,6 +91,13 @@ public:
     // is how a test cancels a write *mid-sequence* deterministically instead of racing it.
     void on_flush(std::function<void()> callback);
 
+    // Fault injection for in-flight cancellation (issue #1859): the named operation blocks until
+    // the `FileCancellation` passed to the cancellable overload fires, then reports `Cancelled`
+    // without changing the file. Only cancellable calls (the 3-argument overloads) block;
+    // `wait_until_blocked` lets a test wait for the worker to enter the block before cancelling.
+    void set_block_until_cancelled(FailStep step) noexcept;
+    [[nodiscard]] bool wait_until_blocked(std::chrono::milliseconds timeout) const;
+
     // --- recorded state ----------------------------------------------------------------------
 
     [[nodiscard]] const std::map<std::string, std::string>& files() const noexcept;
@@ -119,6 +130,23 @@ public:
                                          std::size_t max_bytes) override;
     [[nodiscard]] FileResult flush(std::string_view path) override;
     [[nodiscard]] FileResult flush_directory(std::string_view path) override;
+    [[nodiscard]] FileReadResult read(std::string_view path, std::size_t max_bytes,
+                                      FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult write(std::string_view path, std::string_view data,
+                                   FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult write_no_follow(std::string_view path, std::string_view data,
+                                             FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult append(std::string_view path, std::string_view data,
+                                    FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult write_at(std::string_view path, std::uint64_t offset,
+                                      std::string_view data,
+                                      FileCancellation* cancellation) override;
+    [[nodiscard]] FileReadResult read_at(std::string_view path, std::uint64_t offset,
+                                         std::size_t max_bytes,
+                                         FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult flush(std::string_view path, FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult flush_directory(std::string_view path,
+                                             FileCancellation* cancellation) override;
     [[nodiscard]] FileResult replace(std::string_view from, std::string_view to) override;
     [[nodiscard]] FileResult remove(std::string_view path) override;
     [[nodiscard]] FileResult create_directory(std::string_view path) override;
@@ -128,6 +156,7 @@ public:
     list(std::string_view directory) override;
 
 private:
+    [[nodiscard]] bool wait_if_blocked(FailStep step, FileCancellation* cancellation);
     [[nodiscard]] FileResult fail(FileErrorCode code, std::string_view step) const {
         return std::unexpected(FileError{code, step, std::int64_t{0}});
     }
@@ -138,6 +167,10 @@ private:
     std::function<void()> on_flush_;
     FailStep fail_ = FailStep::None;
     bool leave_partial_on_write_failure_ = true;
+    mutable std::mutex block_mutex_;
+    mutable std::condition_variable block_cv_;
+    mutable bool blocked_ = false;
+    FailStep block_step_ = FailStep::None;
 };
 
 } // namespace tessera::appfw

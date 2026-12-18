@@ -35,6 +35,14 @@ namespace {
 } // namespace
 
 FileReadResult NativeFileSystem::read(std::string_view path, std::size_t max_bytes) {
+    return read(path, max_bytes, nullptr);
+}
+
+FileReadResult NativeFileSystem::read(std::string_view path, std::size_t max_bytes,
+                                      FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("read"));
+    }
     std::error_code code;
     const std::filesystem::path target{std::string(path)};
     const auto size = std::filesystem::file_size(target, code);
@@ -44,23 +52,19 @@ FileReadResult NativeFileSystem::read(std::string_view path, std::size_t max_byt
     if (size > max_bytes) {
         return std::unexpected(FileError{FileErrorCode::TooLarge, "read", 0});
     }
-
-    std::ifstream stream(target, std::ios::binary);
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "read", 0});
-    }
-    std::string bytes;
-    bytes.resize(static_cast<std::size_t>(size));
-    if (size != 0) {
-        stream.read(bytes.data(), static_cast<std::streamsize>(size));
-        if (!stream) {
-            return std::unexpected(FileError{FileErrorCode::Io, "read", 0});
-        }
-    }
-    return bytes;
+    return detail::platform_read_file(path, 0, static_cast<std::size_t>(size), "read",
+                                      cancellation);
 }
 
 FileResult NativeFileSystem::write(std::string_view path, std::string_view data) {
+    return write(path, data, nullptr);
+}
+
+FileResult NativeFileSystem::write(std::string_view path, std::string_view data,
+                                   FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("write"));
+    }
     std::error_code code;
     const std::filesystem::path target{std::string(path)};
     if (target.has_parent_path()) {
@@ -69,24 +73,40 @@ FileResult NativeFileSystem::write(std::string_view path, std::string_view data)
             return std::unexpected(error_from("write", code));
         }
     }
-
-    std::ofstream stream(target, std::ios::binary | std::ios::trunc);
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "write", 0});
-    }
-    stream.write(data.data(), static_cast<std::streamsize>(data.size()));
-    stream.flush();
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "write", 0});
-    }
-    return {};
+    return detail::platform_write_file(path, data, detail::WriteMode::Truncate, 0, "write",
+                                       cancellation);
 }
 
 FileResult NativeFileSystem::write_no_follow(std::string_view path, std::string_view data) {
-    return detail::platform_write_no_follow(path, data);
+    return write_no_follow(path, data, nullptr);
+}
+
+FileResult NativeFileSystem::write_no_follow(std::string_view path, std::string_view data,
+                                             FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("write-no-follow"));
+    }
+    std::error_code code;
+    const std::filesystem::path target{std::string(path)};
+    if (target.has_parent_path()) {
+        std::filesystem::create_directories(target.parent_path(), code);
+        if (code && code != std::errc::file_exists) {
+            return std::unexpected(error_from("write-no-follow", code));
+        }
+    }
+    return detail::platform_write_file(path, data, detail::WriteMode::NoFollow, 0,
+                                       "write-no-follow", cancellation);
 }
 
 FileResult NativeFileSystem::append(std::string_view path, std::string_view data) {
+    return append(path, data, nullptr);
+}
+
+FileResult NativeFileSystem::append(std::string_view path, std::string_view data,
+                                    FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("append"));
+    }
     std::error_code code;
     const std::filesystem::path target{std::string(path)};
     if (target.has_parent_path()) {
@@ -95,20 +115,20 @@ FileResult NativeFileSystem::append(std::string_view path, std::string_view data
             return std::unexpected(error_from("append", code));
         }
     }
-    std::ofstream stream(target, std::ios::binary | std::ios::app);
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "append", 0});
-    }
-    stream.write(data.data(), static_cast<std::streamsize>(data.size()));
-    stream.flush();
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "append", 0});
-    }
-    return {};
+    return detail::platform_write_file(path, data, detail::WriteMode::Append, 0, "append",
+                                       cancellation);
 }
 
 FileResult NativeFileSystem::write_at(std::string_view path, std::uint64_t offset,
                                       std::string_view data) {
+    return write_at(path, offset, data, nullptr);
+}
+
+FileResult NativeFileSystem::write_at(std::string_view path, std::uint64_t offset,
+                                      std::string_view data, FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("write-at"));
+    }
     std::error_code code;
     const std::filesystem::path target{std::string(path)};
     const std::uint64_t current = std::filesystem::file_size(target, code);
@@ -118,22 +138,20 @@ FileResult NativeFileSystem::write_at(std::string_view path, std::uint64_t offse
     if (offset > current || data.size() > current - offset) {
         return std::unexpected(FileError{FileErrorCode::Io, "write-at", 0});
     }
-    // `in | out` opens an existing file without truncating it.
-    std::fstream stream(target, std::ios::binary | std::ios::in | std::ios::out);
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "write-at", 0});
-    }
-    stream.seekp(static_cast<std::streamoff>(offset));
-    stream.write(data.data(), static_cast<std::streamsize>(data.size()));
-    stream.flush();
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "write-at", 0});
-    }
-    return {};
+    return detail::platform_write_file(path, data, detail::WriteMode::Patch, offset, "write-at",
+                                       cancellation);
 }
 
 FileReadResult NativeFileSystem::read_at(std::string_view path, std::uint64_t offset,
                                          std::size_t max_bytes) {
+    return read_at(path, offset, max_bytes, nullptr);
+}
+
+FileReadResult NativeFileSystem::read_at(std::string_view path, std::uint64_t offset,
+                                         std::size_t max_bytes, FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("read-at"));
+    }
     std::error_code code;
     const std::filesystem::path target{std::string(path)};
     const std::uint64_t current = std::filesystem::file_size(target, code);
@@ -143,26 +161,40 @@ FileReadResult NativeFileSystem::read_at(std::string_view path, std::uint64_t of
     if (offset >= current || max_bytes == 0) {
         return std::string();
     }
-    std::ifstream stream(target, std::ios::binary);
-    if (!stream) {
-        return std::unexpected(FileError{FileErrorCode::Io, "read-at", 0});
-    }
-    std::string bytes;
-    bytes.resize(static_cast<std::size_t>(std::min<std::uint64_t>(max_bytes, current - offset)));
-    stream.seekg(static_cast<std::streamoff>(offset));
-    stream.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    if (static_cast<std::size_t>(stream.gcount()) != bytes.size()) {
-        return std::unexpected(FileError{FileErrorCode::Io, "read-at", 0});
-    }
-    return bytes;
+    const auto length =
+        static_cast<std::size_t>(std::min<std::uint64_t>(max_bytes, current - offset));
+    return detail::platform_read_file(path, offset, length, "read-at", cancellation);
 }
 
 FileResult NativeFileSystem::flush(std::string_view path) {
-    return detail::platform_flush(path);
+    return flush(path, nullptr);
+}
+
+FileResult NativeFileSystem::flush(std::string_view path, FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("flush"));
+    }
+    auto result = detail::platform_flush(path);
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("flush"));
+    }
+    return result;
 }
 
 FileResult NativeFileSystem::flush_directory(std::string_view path) {
-    return detail::platform_flush_directory(path);
+    return flush_directory(path, nullptr);
+}
+
+FileResult NativeFileSystem::flush_directory(std::string_view path,
+                                             FileCancellation* cancellation) {
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("flush-dir"));
+    }
+    auto result = detail::platform_flush_directory(path);
+    if (cancellation_requested(cancellation)) {
+        return std::unexpected(cancelled_error("flush-dir"));
+    }
+    return result;
 }
 
 FileResult NativeFileSystem::replace(std::string_view from, std::string_view to) {

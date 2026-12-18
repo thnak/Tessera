@@ -75,6 +75,14 @@ struct Call {
 
 class FakeFileSystem final : public FileSystem {
 public:
+    using FileSystem::append;
+    using FileSystem::flush;
+    using FileSystem::flush_directory;
+    using FileSystem::read;
+    using FileSystem::read_at;
+    using FileSystem::write;
+    using FileSystem::write_at;
+    using FileSystem::write_no_follow;
     // --- configuration ---------------------------------------------------------------------
     FailStep fail = FailStep::None;
     // Set by `write` before it fails, to model a partial temp file left on disk by a torn write.

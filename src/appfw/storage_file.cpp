@@ -5,6 +5,7 @@
 // validated by the same shared rule the shell uses (`shell_path_check`), while size, cancellation,
 // the I/O executor and the completion queue follow the rest of the module.
 
+#include "storage_cancel.hpp"
 #include "storage_impl.hpp"
 #include "storage_paths.hpp"
 #include "tessera/appfw/shell_path.hpp"
@@ -44,7 +45,8 @@ bool Storage::read_file(std::string path, runtime::CancellationToken token,
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
             return;
         }
-        auto bytes = impl->files.read(path, impl->config.max_file_bytes);
+        detail::TokenFileCancellation cancellation(token);
+        auto bytes = impl->files.read(path, impl->config.max_file_bytes, &cancellation);
         if (!bytes) {
             StorageError error = detail::from_file_error("read-file", bytes.error());
             if (records_io_failure(error.code)) {

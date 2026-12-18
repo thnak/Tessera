@@ -333,6 +333,7 @@ class include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FakeFileSystem
 struct include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FakeFileCall
 enum include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FailStep
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::DirEntry
+alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileCancellation
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileError
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileErrorCode
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileReadResult
@@ -1724,6 +1725,7 @@ alias include/tessera/hal/event_source.hpp tessera::hal::SourceId
 constant include/tessera/hal/event_source.hpp tessera::hal::kInvalidSourceId
 
 header include/tessera/hal/filesystem.hpp
+class include/tessera/hal/filesystem.hpp tessera::hal::FileCancellation
 class include/tessera/hal/filesystem.hpp tessera::hal::FileSystem
 class include/tessera/hal/filesystem.hpp tessera::hal::NativeFileSystem
 struct include/tessera/hal/filesystem.hpp tessera::hal::DirEntry

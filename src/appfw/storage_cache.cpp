@@ -7,6 +7,7 @@
 // flat legacy layout at `<root>/<name>`.
 
 #include "storage_cache_internal.hpp"
+#include "storage_cancel.hpp"
 #include "storage_envelope.hpp"
 
 #include <algorithm>
@@ -317,9 +318,11 @@ bool CacheStore::get(std::string kind, std::string name, runtime::CancellationTo
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
             return;
         }
-        auto bytes = impl->files.read(path, max_entry_bytes + detail::kEnvelopeHeaderBytes);
+        detail::TokenFileCancellation cancellation(token);
+        auto bytes =
+            impl->files.read(path, max_entry_bytes + detail::kEnvelopeHeaderBytes, &cancellation);
         if (!bytes) {
-            {
+            if (bytes.error().code != hal::FileErrorCode::Cancelled) {
                 std::lock_guard<std::mutex> lock(impl->mutex);
                 ++impl->misses;
                 if (bytes.error().code == hal::FileErrorCode::NotFound) {

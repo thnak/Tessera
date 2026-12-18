@@ -69,9 +69,10 @@ interactive storage work. `WorkerIoExecutor` has independent in-flight bounds an
 lane, reports `Stats::interactive` / `Stats::background` (in-flight, peak, rejected, completed,
 dropped completions) and `abandoned_workers` / `abandoned_tasks`, and shares one
 `shutdown_deadline_seconds` budget across both lanes. On expiry a stuck worker is detached (the
-single ADR-021 exit exception) so the process can exit; the storage module's whole-step cancellation
-still stops between operations until the cancellable HAL contract lands. See
-[`disk-saturation.md`](disk-saturation.md).
+single ADR-021 exit exception) so the process can exit. Cancellation also reaches a running file
+call through the cancellable `hal::FileSystem` overloads (ADR-147 decision 2): `storage_cancel.hpp`
+adapts the token to `hal::FileCancellation`, POSIX checks between bounded chunks and Windows
+interrupts an overlapped call with `CancelIoEx`. See [`disk-saturation.md`](disk-saturation.md).
 
 ## 3. The atomic-write sequence
 
@@ -159,12 +160,16 @@ Two cases, both covered:
 
 - **Already cancelled at submit.** The operation returns false and nothing is posted, matching
   `runtime::IoExecutor::submit`. No slot is burned to report what the caller already knew.
-- **Cancelled while the body runs.** Observed between whole steps. The body removes its temp file and
-  returns `Cancelled`; the target keeps its old bytes. `StorageDiagnostics` counts `aborted_writes`
-  and `temp_files_removed` separately, because "the write was abandoned" and "no temp file survived"
-  are two claims and the suite asserts both. Cancellation of an in-flight blocking syscall (through a
-  cancellable `hal::FileSystem`) is the ADR-147 follow-up; today a call already inside the kernel
-  returns before the next step check.
+- **Cancelled while the body runs.** Observed between whole steps and inside a running file call:
+  the atomic sequence passes `TokenFileCancellation` into `write_no_follow`, `flush`,
+  `flush_directory` and the streaming reads/writes, so a token (or a `cancel_after` deadline) makes
+  the HAL return `FileErrorCode::Cancelled` (mapped to `StorageErrorCode::Cancelled`, step
+  `cancelled`). The body removes its temp file and returns `Cancelled`; the target keeps its old
+  bytes. `StorageDiagnostics` counts `aborted_writes` and `temp_files_removed` separately, because
+  "the write was abandoned" and "no temp file survived" are two claims and both are asserted.
+  Metadata calls (`replace`, `remove`, `list`, ...) remain short whole steps. The blocking fake
+  (`FakeFileSystem::set_block_until_cancelled` + `wait_until_blocked`) proves the in-flight path in
+  `appfw_storage_inflight_cancel_tests`.
 
 The store's lifetime is not a cancellation hazard: a work body captures a `shared_ptr` to the
 implementation, so destroying the store mid-flight cannot dangle.
@@ -183,8 +188,11 @@ migration, cache, stream and file) over `appfw_storage_test_support.hpp`.
 | file | plain user files: no envelope, the shared path rule, `max_file_bytes` in both directions, cancellation before and mid-write, `AccessDenied`/redaction, and a real-file round trip through `NativeFileSystem` |
 
 Determinism: `ManualIoExecutor` and a fake `FileSystem` for everything; no wall clock, no sleep, no
-thread except the single seam test. The one real-file test writes under the build tree
-(`TESSERA_STORAGE_SCRATCH_DIR`, passed by `src/appfw/CMakeLists.txt`), never `%TEMP%`.
+thread except the single seam test and the gated in-flight cancellation tests, whose real worker is
+waited on through a condition-variable "blocked" handshake. The one real-file test writes under the
+build tree (`TESSERA_STORAGE_SCRATCH_DIR`, passed by `src/appfw/CMakeLists.txt`), never `%TEMP%`.
+`appfw_storage_inflight_cancel_tests` drives the native chunk-cancellation fallback against that same
+scratch directory and the blocking fake through `WorkerIoExecutor` with ManualClock deadlines.
 
 **Sensitivity is measured, not assumed.** Replacing step 4 with a truncate-in-place write makes six
 assertions fail (the step-order vector, three old-content-intact checks, the no-target-after-failure
@@ -263,7 +271,7 @@ A document larger than `max_entry_bytes` (or one the caller does not want in mem
 |---|---|---|
 | Chunk callbacks vs a stream handle | **callbacks** (`ChunkSource`, `ChunkSink`) | A handle (open/write/commit) spans several UI-thread calls, so a forgotten `commit` or a destroyed owner leaves a temp file and a held executor slot. A callback runs inside one `IoTask`, so the module owns the whole lifetime and the existing submit/completion/cancel contract applies unchanged. |
 | Where callbacks run | the I/O worker | A source can read a file or socket and a sink can write elsewhere without touching the UI thread (ADR-021). |
-| Cancellation | token checked before every chunk and before the replace | Same rule as `save`: a cancel removes the temp file and the target keeps its old bytes. A sink returning false is `Cancelled` with step `sink`. |
+| Cancellation | token checked before every chunk and before the replace, and passed into the running `append`/`write_at`/`flush`/`read_at` call through `TokenFileCancellation` | Same rule as `save`: a cancel removes the temp file and the target keeps its old bytes. A sink returning false is `Cancelled` with step `sink`; an in-flight file call maps its `Cancelled` to the same code and step `cancelled`. |
 | Result on disk | an ordinary document entry | `load` reads a streamed document that fits the cap, and `save` output is readable by `load_stream`. One format, one version. |
 
 ### 11.2 The checksum envelope when the header comes first

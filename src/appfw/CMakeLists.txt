@@ -100,6 +100,7 @@ add_library(tessera_appfw_storage STATIC
     storage.cpp
     storage_atomic.cpp
     storage_cache.cpp
+    storage_cancel.cpp
     storage_cache_maintenance.cpp
     storage_envelope.cpp
     storage_file.cpp
@@ -705,6 +706,17 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(appfw_storage_tests PRIVATE
         TESSERA_STORAGE_SCRATCH_DIR="${PROJECT_BINARY_DIR}/storage-scratch")
     add_test(NAME appfw_storage COMMAND appfw_storage_tests)
+    # Issue #1859 / ADR-147 decision 2: in-flight cancellation through the HAL file system. The
+    # fake blocks until a cancellation callback fires (or a ManualClock deadline expires); the
+    # native chunk-fallback cases run against the scratch directory.
+    add_executable(appfw_storage_inflight_cancel_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_storage_inflight_cancel_tests.cpp)
+    target_link_libraries(appfw_storage_inflight_cancel_tests PRIVATE
+        tessera_appfw_storage tessera_runtime)
+    target_compile_definitions(appfw_storage_inflight_cancel_tests PRIVATE
+        TESSERA_STORAGE_SCRATCH_DIR="${PROJECT_BINARY_DIR}/storage-scratch")
+    add_test(NAME appfw_storage_inflight_cancel
+        COMMAND appfw_storage_inflight_cancel_tests)
     # ADR-144 pipeline cache persistence behind the shared CacheStore (issue #1860).
     add_executable(appfw_pipeline_cache_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_pipeline_cache_tests.cpp)

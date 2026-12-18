@@ -1,6 +1,6 @@
 # Responsiveness under disk saturation
 
-Status: the I/O-lane, bounded-shutdown and UI-thread-watchdog slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
+Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O and UI-thread-watchdog slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
 
 ## 1. Problem
 
@@ -36,6 +36,16 @@ Deterministic tests (`ManualIoExecutor`, [`manual_io_executor.hpp`](../../includ
 
 Callers: `CacheStore` (including the pipeline cache store that shares it) posts its reads/writes/scans/clears on `IoLane::Background`. `Storage` settings and documents remain interactive by default. Net image loading keeps its network work interactive and its disk cache writes background.
 
+## 2.1 Cancellable file I/O and in-flight cancellation (implemented)
+
+`hal::FileCancellation` ([`filesystem.hpp`](../../include/tessera/hal/filesystem.hpp)) is the HAL-local cancellation view: `cancelled()` plus an optional single `set_cancel_callback(context, callback)` / `clear_cancel_callback()` pair, so the leaf file-system library needs no `runtime` dependency. `FileSystem` adds cancellable overloads for `read`, `write`, `write_no_follow`, `append`, `write_at`, `read_at`, `flush` and `flush_directory`; the base implementations check `cancelled()` before and after the non-cancellable call (existing fakes keep working), and `FileErrorCode::Cancelled` reports an interrupted operation.
+
+- **POSIX** ([`filesystem_posix.cpp`](../../src/platform/linux/filesystem_posix.cpp)): `platform_read_file` / `platform_write_file` use `pread`/`pwrite`/`write` in 1 MiB bounded chunks and check `cancelled()` before the open, before each chunk and after the last chunk. Append uses `O_APPEND`; `NoFollow` keeps `O_NOFOLLOW` and reports `AccessDenied`; `Patch` requires existing bytes. This is the bounded-chunk token fallback of ADR-147 decision 2; the io_uring arm is not implemented yet.
+- **Windows** ([`filesystem_win32.cpp`](../../src/platform/windows/filesystem_win32.cpp)): the same operations open with `FILE_FLAG_OVERLAPPED`; each chunk is an overlapped `ReadFile`/`WriteFile`. A pending chunk arms the cancellation callback, whose `CancelIoEx(handle, &overlapped)` wakes it; `ERROR_OPERATION_ABORTED` or a requested cancel returns `Cancelled`, and the callback is cleared (waiting for any running callback) before the chunk's event and `OVERLAPPED` leave scope. `NoFollow` keeps `FILE_FLAG_OPEN_REPARSE_POINT` plus the reparse-tag check. `flush` / `FlushFileBuffers` are not overlapped and still return `Cancelled` if cancellation fires around them.
+- **Storage wiring**: [`storage_cancel.hpp`](../../src/appfw/storage_cancel.hpp) bridges `runtime::CancellationToken` to `hal::FileCancellation` (`on_cancel` registration with RAII unregister). `Storage`, `CacheStore`, streaming `append`/`write_at`/`read_at` and plain-file `read_file` pass the adapter into each running FS call; `FileErrorCode::Cancelled` maps to `StorageErrorCode::Cancelled` with step `cancelled`, a failed/cancelled atomic write removes its temp file, and a deadline is an ordinary `CancellationSource::cancel_after(clock, timers, seconds)` on the same token. `read`/`write` cancellation is observable while the call is inside the file system, not only at the next step boundary.
+- **FakeFileSystem fault injection** ([`filesystem_fake.hpp`](../../include/tessera/appfw/filesystem_fake.hpp)): `set_block_until_cancelled(FailStep)` makes the named cancellable operation block on a condition variable until its cancellation callback fires, then return `Cancelled` without changing files; `wait_until_blocked(timeout)` is the test's deterministic handshake before cancelling.
+- **Scope notes**: metadata operations (`replace`, `remove`, `create_directory`, `exists`, `size`, `list`) are short and remain checked between storage steps rather than interrupted in flight; Windows-overlapped and chunk-fallback paths share the same chunk size and error mapping.
+
 ## 3. Bounded shutdown (implemented)
 
 `WorkerExecutor` ([`worker_executor.hpp`](../../include/tessera/runtime/worker_executor.hpp)) owns its thread state through a shared `Core`, captured by every worker loop. That is what makes abandonment safe: a detached worker that eventually returns from a blocking call still holds the state it needs to decrement counters and exit, and never touches a destroyed executor.
@@ -64,6 +74,7 @@ The watchdog is `diagnostics::UiThreadWatchdog` ([`ui_thread_watchdog.hpp`](../.
 | `worker_executor_tests` | drained shutdown joins and reports `Drained`; a latch-blocked worker is abandoned at the deadline, its queued task is dropped and never runs, the outcome is idempotent, the stuck task still returns safely after release |
 | `worker_io_executor_tests` | manual per-lane bounds/stats and interactive-first drain; production background saturation rejects only background and an interactive job runs on its own worker while background is blocked; stuck background worker abandoned at the shared deadline drops its queued task and late completion, releases its slot, and rejects new work |
 | `appfw_storage_tests` | storage/cache round trips and cancellation still work through `ManualIoExecutor` with `CacheStore` on the background lane; the suite also covers the manual executor capacity bound and a throwing body |
+| `appfw_storage_inflight_cancel_tests` | native chunk fallback: pre-cancelled read is refused before open, a write cancelled between chunks reports `Cancelled` and leaves a bounded partial temp, a read cancelled between chunks reports `Cancelled`, a live token reads the full payload; production workers: the blocking fake holds a `Storage::load` read and a `Storage::save` temp write until cancelled, the completion is `Cancelled` with the target unchanged and no temp file, and a `ManualClock` `cancel_after` deadline fires `Timeout` cancellation into the blocked read |
 | `cache_line_tests` | each worker I/O lane keeps UI, worker and shared counters on separate sharing lines |
 | `ui_thread_watchdog_tests` | `ManualClock` ticks: one stalled tick emits exactly one report with the page-fault delta (770), major delta, stack frames and beat; healthy ticks and a continued slow tick stay silent; a healthy tick closes the episode; `TickScope` closes the heartbeat; invalid counters still report without claiming a delta; `capture_stack=false` skips capture; an invalid threshold falls back; the warning, `app.ui_thread.*` metrics and `ui_thread_stall` trace marker are emitted |
 
@@ -73,8 +84,7 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 
 | Item | Status | Where it lands |
 |---|---|---|
-| Cancellable `hal::FileSystem` (Win32 overlapped + `CancelIoEx`; Linux io_uring with bounded-chunk token fallback; Android/Web documented) and a fake file system that blocks until cancelled | open | HAL seam and platform TUs; storage passes tokens into reads/writes so cancellation interrupts the running call, not only the next step |
-| Deadline-as-cancellation in storage/cache operations with fault-injection tests | open | after the HAL contract |
+| Linux io_uring arm for cancellable file I/O; Android/Web notes; manual Windows throttled-disk check | open (POSIX bounded-chunk fallback and Win32 overlapped + `CancelIoEx` landed) | HAL platform TUs |
 | OS priority hints for background I/O (Windows `THREAD_MODE_BACKGROUND_BEGIN` / `IoPriorityHintLow`, Linux `ioprio_set` idle class) | open | background worker creation / handles |
 | Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | open | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | open | platform/runtime |

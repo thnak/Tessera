@@ -28,6 +28,35 @@ enum class FileErrorCode : std::uint8_t {
     Io,          // read/write/flush/rename failed at the OS boundary
     TooLarge,    // a read exceeded the caller's cap
     Unsupported, // the platform cannot provide the requested guarantee
+    Cancelled,   // the operation stopped because cancellation was requested
+};
+
+// How a blocking file operation observes cancellation without depending on the runtime's
+// `CancellationToken` type (the HAL file-system library is a leaf, ADR-020). A caller implements
+// `cancelled()` over its token; an implementation that can interrupt a syscall in flight also
+// arms the optional callback. The callback runs on the cancelling thread; `clear_cancel_callback`
+// waits for a running callback before returning, so the caller's callback context stays valid
+// until then. Only one callback is armed at a time.
+class FileCancellation {
+public:
+    virtual ~FileCancellation() = default;
+    FileCancellation(const FileCancellation&) = delete;
+    FileCancellation& operator=(const FileCancellation&) = delete;
+
+    [[nodiscard]] virtual bool cancelled() const noexcept = 0;
+
+    // Arms `callback(context)`; false means cancellation could not be subscribed (already
+    // cancelled, unsupported, or another callback armed). The caller checks `cancelled()` after a
+    // refusal; no clear is needed for an unarmed callback.
+    virtual bool set_cancel_callback(void* context, void (*callback)(void*)) noexcept {
+        (void)context;
+        (void)callback;
+        return false;
+    }
+    virtual void clear_cancel_callback() noexcept {}
+
+protected:
+    FileCancellation() = default;
 };
 
 struct FileError {
@@ -77,6 +106,12 @@ enum class Durability : std::uint8_t {
 //     swallowing it (`fsync` / `FlushFileBuffers`).
 //   * `flush_directory(path)` makes the directory entry durable (`fsync` on the directory on POSIX;
 //     a successful no-op on Windows, where the exclusive replace already covers it).
+//
+// Cancellable variants (issue #1859, ADR-147 decision 2): the read/write/flush overloads taking a
+// `FileCancellation*` let a worker interrupt an operation in flight. Implementations that can only
+// observe cancellation between bounded chunks still honour the contract at chunk boundaries; the
+// base implementations check before and after delegating to the non-cancellable overload so an
+// in-memory fake keeps working unchanged.
 class FileSystem {
 public:
     virtual ~FileSystem() = default;
@@ -135,6 +170,98 @@ public:
     [[nodiscard]] virtual FileResult flush(std::string_view path) = 0;
     [[nodiscard]] virtual FileResult flush_directory(std::string_view path) = 0;
 
+    // Cancellable variants (issue #1859): see the class comment. The default implementations check
+    // before and after the non-cancellable call, so fakes that only override those keep working.
+    [[nodiscard]] virtual FileReadResult read(std::string_view path, std::size_t max_bytes,
+                                              FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("read"));
+        }
+        auto result = read(path, max_bytes);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("read"));
+        }
+        return result;
+    }
+    [[nodiscard]] virtual FileResult write(std::string_view path, std::string_view data,
+                                           FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("write"));
+        }
+        auto result = write(path, data);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("write"));
+        }
+        return result;
+    }
+    [[nodiscard]] virtual FileResult write_no_follow(std::string_view path, std::string_view data,
+                                                     FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("write-no-follow"));
+        }
+        auto result = write_no_follow(path, data);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("write-no-follow"));
+        }
+        return result;
+    }
+    [[nodiscard]] virtual FileResult append(std::string_view path, std::string_view data,
+                                            FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("append"));
+        }
+        auto result = append(path, data);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("append"));
+        }
+        return result;
+    }
+    [[nodiscard]] virtual FileResult write_at(std::string_view path, std::uint64_t offset,
+                                              std::string_view data,
+                                              FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("write-at"));
+        }
+        auto result = write_at(path, offset, data);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("write-at"));
+        }
+        return result;
+    }
+    [[nodiscard]] virtual FileReadResult read_at(std::string_view path, std::uint64_t offset,
+                                                 std::size_t max_bytes,
+                                                 FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("read-at"));
+        }
+        auto result = read_at(path, offset, max_bytes);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("read-at"));
+        }
+        return result;
+    }
+    [[nodiscard]] virtual FileResult flush(std::string_view path, FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("flush"));
+        }
+        auto result = flush(path);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("flush"));
+        }
+        return result;
+    }
+    [[nodiscard]] virtual FileResult flush_directory(std::string_view path,
+                                                     FileCancellation* cancellation) {
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("flush-dir"));
+        }
+        auto result = flush_directory(path);
+        if (cancellation_requested(cancellation)) {
+            return std::unexpected(cancelled_error("flush-dir"));
+        }
+        return result;
+    }
+
     // Atomic replace: `to` ends up with `from`'s content and `from` no longer exists.
     [[nodiscard]] virtual FileResult replace(std::string_view from, std::string_view to) = 0;
 
@@ -149,6 +276,14 @@ public:
 
 protected:
     FileSystem() = default;
+
+    [[nodiscard]] static bool
+    cancellation_requested(const FileCancellation* cancellation) noexcept {
+        return cancellation != nullptr && cancellation->cancelled();
+    }
+    [[nodiscard]] static FileError cancelled_error(std::string_view step) noexcept {
+        return FileError{FileErrorCode::Cancelled, step, 0};
+    }
 };
 
 // The in-tree implementation for the platform this library was built for. Callers own the returned
@@ -167,6 +302,23 @@ public:
                                          std::size_t max_bytes) override;
     [[nodiscard]] FileResult flush(std::string_view path) override;
     [[nodiscard]] FileResult flush_directory(std::string_view path) override;
+    [[nodiscard]] FileReadResult read(std::string_view path, std::size_t max_bytes,
+                                      FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult write(std::string_view path, std::string_view data,
+                                   FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult write_no_follow(std::string_view path, std::string_view data,
+                                             FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult append(std::string_view path, std::string_view data,
+                                    FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult write_at(std::string_view path, std::uint64_t offset,
+                                      std::string_view data,
+                                      FileCancellation* cancellation) override;
+    [[nodiscard]] FileReadResult read_at(std::string_view path, std::uint64_t offset,
+                                         std::size_t max_bytes,
+                                         FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult flush(std::string_view path, FileCancellation* cancellation) override;
+    [[nodiscard]] FileResult flush_directory(std::string_view path,
+                                             FileCancellation* cancellation) override;
     [[nodiscard]] FileResult replace(std::string_view from, std::string_view to) override;
     [[nodiscard]] FileResult remove(std::string_view path) override;
     [[nodiscard]] FileResult create_directory(std::string_view path) override;

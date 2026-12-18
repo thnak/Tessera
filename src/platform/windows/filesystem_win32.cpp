@@ -29,6 +29,8 @@
 #include "tessera/hal/filesystem.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <windows.h>
@@ -55,6 +57,102 @@ namespace {
     return FileError{FileErrorCode::Io, step, static_cast<std::int64_t>(GetLastError())};
 }
 
+[[nodiscard]] FileError mapped_error(std::string_view step, DWORD code) {
+    if (code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND) {
+        return FileError{FileErrorCode::NotFound, step, static_cast<std::int64_t>(code)};
+    }
+    if (code == ERROR_ACCESS_DENIED) {
+        return FileError{FileErrorCode::AccessDenied, step, static_cast<std::int64_t>(code)};
+    }
+    if (code == ERROR_DIRECTORY) {
+        return FileError{FileErrorCode::NotADirectory, step, static_cast<std::int64_t>(code)};
+    }
+    return FileError{FileErrorCode::Io, step, static_cast<std::int64_t>(code)};
+}
+
+[[nodiscard]] FileError cancelled_error(std::string_view step) {
+    return FileError{FileErrorCode::Cancelled, step, 0};
+}
+
+constexpr std::size_t kIoChunkBytes = 1u << 20;
+
+struct OverlappedCancel {
+    HANDLE handle = INVALID_HANDLE_VALUE;
+    OVERLAPPED* overlapped = nullptr;
+};
+
+void cancel_overlapped(void* context) {
+    auto* state = static_cast<OverlappedCancel*>(context);
+    (void)::CancelIoEx(state->handle, state->overlapped);
+}
+
+// Performs one overlapped chunk on a handle opened with FILE_FLAG_OVERLAPPED. Returns true when
+// `moved` bytes transferred. On failure `cancelled` distinguishes cancellation from an OS error.
+[[nodiscard]] bool overlapped_chunk(HANDLE handle, void* buffer, DWORD bytes, std::uint64_t offset,
+                                    bool write, FileCancellation* cancellation, std::size_t& moved,
+                                    bool& cancelled, DWORD& error) {
+    moved = 0;
+    cancelled = false;
+    error = 0;
+    if (cancellation != nullptr && cancellation->cancelled()) {
+        cancelled = true;
+        return false;
+    }
+    HANDLE event = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (event == nullptr) {
+        error = ::GetLastError();
+        return false;
+    }
+    OVERLAPPED overlapped{};
+    overlapped.Offset = static_cast<DWORD>(offset & 0xFFFFFFFFu);
+    overlapped.OffsetHigh = static_cast<DWORD>((offset >> 32) & 0xFFFFFFFFu);
+    overlapped.hEvent = event;
+    DWORD sync_bytes = 0;
+    const BOOL started = write ? ::WriteFile(handle, buffer, bytes, &sync_bytes, &overlapped)
+                               : ::ReadFile(handle, buffer, bytes, &sync_bytes, &overlapped);
+    if (started != 0) {
+        moved = sync_bytes;
+        ::CloseHandle(event);
+        return true;
+    }
+    const DWORD start_error = ::GetLastError();
+    if (start_error != ERROR_IO_PENDING) {
+        error = start_error;
+        ::CloseHandle(event);
+        return false;
+    }
+    OverlappedCancel cancel_state{handle, &overlapped};
+    bool armed = false;
+    if (cancellation != nullptr) {
+        if (!cancellation->cancelled() &&
+            cancellation->set_cancel_callback(&cancel_state, &cancel_overlapped)) {
+            armed = true;
+        }
+        if (cancellation->cancelled()) {
+            (void)::CancelIoEx(handle, &overlapped);
+        }
+    }
+    const DWORD wait = ::WaitForSingleObject(event, INFINITE);
+    if (armed) {
+        cancellation->clear_cancel_callback();
+    }
+    DWORD done = 0;
+    const BOOL result = ::GetOverlappedResult(handle, &overlapped, &done, FALSE);
+    const DWORD result_error = result != 0 ? 0 : ::GetLastError();
+    ::CloseHandle(event);
+    if ((cancellation != nullptr && cancellation->cancelled()) ||
+        result_error == ERROR_OPERATION_ABORTED) {
+        cancelled = true;
+        return false;
+    }
+    if (wait != WAIT_OBJECT_0 || result == 0) {
+        error = result_error != 0 ? result_error : ERROR_IO_DEVICE;
+        return false;
+    }
+    moved = done;
+    return true;
+}
+
 // Opens `path` for reading and writing without truncating, which is what a flush needs: the file's
 // bytes are already written, and only the buffers need pushing to the volume.
 [[nodiscard]] bool open_for_flush(const std::wstring& path, HANDLE& handle) {
@@ -65,6 +163,151 @@ namespace {
 }
 
 } // namespace
+
+FileReadResult platform_read_file(std::string_view path, std::uint64_t offset,
+                                  std::size_t max_bytes, std::string_view step,
+                                  FileCancellation* cancellation) {
+    if (path.empty()) {
+        return std::unexpected(FileError{FileErrorCode::Io, step, 0});
+    }
+    if (cancellation != nullptr && cancellation->cancelled()) {
+        return std::unexpected(cancelled_error(step));
+    }
+    const std::wstring target = widen(path);
+    if (target.empty()) {
+        return std::unexpected(FileError{FileErrorCode::Io, step, 0});
+    }
+    HANDLE handle = ::CreateFileW(
+        target.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return std::unexpected(mapped_error(step, ::GetLastError()));
+    }
+    std::string bytes;
+    bytes.resize(max_bytes);
+    std::size_t received = 0;
+    while (received < max_bytes) {
+        if (cancellation != nullptr && cancellation->cancelled()) {
+            ::CloseHandle(handle);
+            return std::unexpected(cancelled_error(step));
+        }
+        const std::size_t chunk = std::min(kIoChunkBytes, max_bytes - received);
+        std::size_t moved = 0;
+        bool cancelled = false;
+        DWORD error = 0;
+        if (!overlapped_chunk(handle, bytes.data() + received, static_cast<DWORD>(chunk),
+                              offset + received, false, cancellation, moved, cancelled, error)) {
+            ::CloseHandle(handle);
+            if (cancelled) {
+                return std::unexpected(cancelled_error(step));
+            }
+            return std::unexpected(mapped_error(step, error));
+        }
+        if (moved == 0) {
+            ::CloseHandle(handle);
+            return std::unexpected(FileError{FileErrorCode::Io, step, 0});
+        }
+        received += moved;
+    }
+    ::CloseHandle(handle);
+    if (cancellation != nullptr && cancellation->cancelled()) {
+        return std::unexpected(cancelled_error(step));
+    }
+    return bytes;
+}
+
+FileResult platform_write_file(std::string_view path, std::string_view data, WriteMode mode,
+                               std::uint64_t offset, std::string_view step,
+                               FileCancellation* cancellation) {
+    if (path.empty()) {
+        return std::unexpected(FileError{FileErrorCode::Io, step, 0});
+    }
+    if (cancellation != nullptr && cancellation->cancelled()) {
+        return std::unexpected(cancelled_error(step));
+    }
+    const std::wstring target = widen(path);
+    if (target.empty()) {
+        return std::unexpected(FileError{FileErrorCode::Io, step, 0});
+    }
+    DWORD access = GENERIC_WRITE;
+    DWORD disposition = CREATE_ALWAYS;
+    DWORD flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED;
+    switch (mode) {
+    case WriteMode::Truncate:
+        break;
+    case WriteMode::NoFollow:
+        disposition = OPEN_ALWAYS;
+        flags |= FILE_FLAG_OPEN_REPARSE_POINT;
+        break;
+    case WriteMode::Append:
+        disposition = OPEN_ALWAYS;
+        break;
+    case WriteMode::Patch:
+        access = GENERIC_READ | GENERIC_WRITE;
+        disposition = OPEN_EXISTING;
+        break;
+    }
+    HANDLE handle = ::CreateFileW(target.c_str(), access,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                  disposition, flags, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return std::unexpected(mapped_error(step, ::GetLastError()));
+    }
+    if (mode == WriteMode::NoFollow) {
+        FILE_ATTRIBUTE_TAG_INFO tag{};
+        if (::GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &tag, sizeof(tag)) != 0 &&
+            (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+            ::CloseHandle(handle);
+            return std::unexpected(
+                FileError{FileErrorCode::AccessDenied, step, ERROR_REPARSE_POINT_ENCOUNTERED});
+        }
+        LARGE_INTEGER start{};
+        if (::SetFilePointerEx(handle, start, nullptr, FILE_BEGIN) == 0 ||
+            ::SetEndOfFile(handle) == 0) {
+            const DWORD truncate_error = ::GetLastError();
+            ::CloseHandle(handle);
+            return std::unexpected(mapped_error(step, truncate_error));
+        }
+    } else if (mode == WriteMode::Append) {
+        LARGE_INTEGER size{};
+        if (::GetFileSizeEx(handle, &size) == 0) {
+            const DWORD size_error = ::GetLastError();
+            ::CloseHandle(handle);
+            return std::unexpected(mapped_error(step, size_error));
+        }
+        offset = static_cast<std::uint64_t>(size.QuadPart);
+    }
+    std::size_t written = 0;
+    while (written < data.size()) {
+        if (cancellation != nullptr && cancellation->cancelled()) {
+            ::CloseHandle(handle);
+            return std::unexpected(cancelled_error(step));
+        }
+        const std::size_t chunk = std::min(kIoChunkBytes, data.size() - written);
+        std::size_t moved = 0;
+        bool cancelled = false;
+        DWORD error = 0;
+        if (!overlapped_chunk(handle, const_cast<char*>(data.data() + written),
+                              static_cast<DWORD>(chunk), offset + written, true, cancellation,
+                              moved, cancelled, error)) {
+            ::CloseHandle(handle);
+            if (cancelled) {
+                return std::unexpected(cancelled_error(step));
+            }
+            return std::unexpected(mapped_error(step, error));
+        }
+        if (moved == 0) {
+            ::CloseHandle(handle);
+            return std::unexpected(FileError{FileErrorCode::Io, step, 0});
+        }
+        written += moved;
+    }
+    ::CloseHandle(handle);
+    if (cancellation != nullptr && cancellation->cancelled()) {
+        return std::unexpected(cancelled_error(step));
+    }
+    return {};
+}
 
 FileResult platform_replace(std::string_view from, std::string_view to) {
     const std::wstring source = widen(from);
@@ -78,55 +321,6 @@ FileResult platform_replace(std::string_view from, std::string_view to) {
     if (MoveFileExW(source.c_str(), target.c_str(), flags) == 0) {
         return std::unexpected(last_error("replace"));
     }
-    return {};
-}
-
-FileResult platform_write_no_follow(std::string_view path, std::string_view data) {
-    if (path.empty()) {
-        return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow", 0});
-    }
-    const std::wstring target = widen(path);
-    if (target.empty()) {
-        return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow", 0});
-    }
-    // `OPEN_ALWAYS`, not `CREATE_ALWAYS`: CREATE_ALWAYS would replace an existing link with a plain
-    // file before the check below could refuse it. `FILE_FLAG_OPEN_REPARSE_POINT` makes the open
-    // target the link itself rather than what it points at; the reparse-point check then refuses
-    // it and leaves it in place, so a planted link can never redirect the bytes (TOCTOU, issue
-    // #1484). A regular file is truncated after the check, matching `write`.
-    HANDLE handle = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
-                                FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) {
-        return std::unexpected(last_error("write-no-follow"));
-    }
-    FILE_ATTRIBUTE_TAG_INFO tag{};
-    if (GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &tag, sizeof(tag)) != 0 &&
-        (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
-        CloseHandle(handle);
-        return std::unexpected(FileError{FileErrorCode::AccessDenied, "write-no-follow",
-                                         ERROR_REPARSE_POINT_ENCOUNTERED});
-    }
-    if (SetFilePointer(handle, 0, nullptr, FILE_BEGIN) == INVALID_SET_FILE_POINTER ||
-        SetEndOfFile(handle) == 0) {
-        const DWORD truncate_error = GetLastError();
-        CloseHandle(handle);
-        return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow",
-                                         static_cast<std::int64_t>(truncate_error)});
-    }
-    std::size_t written = 0;
-    while (written < data.size()) {
-        const DWORD chunk =
-            static_cast<DWORD>(std::min<std::size_t>(data.size() - written, 1u << 20));
-        DWORD count = 0;
-        if (WriteFile(handle, data.data() + written, chunk, &count, nullptr) == 0 || count == 0) {
-            const DWORD write_error = GetLastError();
-            CloseHandle(handle);
-            return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow",
-                                             static_cast<std::int64_t>(write_error)});
-        }
-        written += count;
-    }
-    CloseHandle(handle);
     return {};
 }
 

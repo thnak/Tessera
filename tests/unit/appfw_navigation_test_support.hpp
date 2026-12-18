@@ -167,6 +167,14 @@ inline RouteTable make_table(RouteTableConfig config = spec_config()) {
 // deliberately, so a reader who knows one knows the other.
 class MemoryFileSystem final : public FileSystem {
 public:
+    using FileSystem::append;
+    using FileSystem::flush;
+    using FileSystem::flush_directory;
+    using FileSystem::read;
+    using FileSystem::read_at;
+    using FileSystem::write;
+    using FileSystem::write_at;
+    using FileSystem::write_no_follow;
     enum class Fail { None, Read, Write, Replace };
 
     Fail fail = Fail::None;

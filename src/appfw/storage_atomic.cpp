@@ -17,6 +17,7 @@
 // file and leaves the target alone, which is why there is no "partially written target" state to
 // recover from.
 
+#include "storage_cancel.hpp"
 #include "storage_paths.hpp"
 #include "tessera/appfw/storage.hpp"
 
@@ -27,6 +28,9 @@ namespace {
 
 [[nodiscard]] StorageError io_error(std::string_view step, const hal::FileError& error) {
     StorageErrorCode code = StorageErrorCode::Io;
+    if (error.code == hal::FileErrorCode::Cancelled) {
+        return StorageError{StorageErrorCode::Cancelled, "cancelled", 0};
+    }
     if (error.code == hal::FileErrorCode::AccessDenied) {
         code = StorageErrorCode::AccessDenied;
     } else if (error.code == hal::FileErrorCode::TooLarge) {
@@ -138,6 +142,7 @@ std::expected<void, StorageError> atomic_replace(hal::FileSystem& files, std::st
     if (token.cancelled()) {
         return std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
     }
+    detail::TokenFileCancellation cancellation(token);
 
     const std::string parent = detail::parent_path(target);
     if (!parent.empty()) {
@@ -151,7 +156,7 @@ std::expected<void, StorageError> atomic_replace(hal::FileSystem& files, std::st
     // could redirect the payload. `write_no_follow` opens without following a link (issue #1484);
     // a link where the temp should be is a refusal, never a write through it. The generation
     // counter makes a collision with a *previous* run's temp rare, and the replace consumes it.
-    if (auto written = files.write_no_follow(temp, data); !written) {
+    if (auto written = files.write_no_follow(temp, data, &cancellation); !written) {
         // A failed write can still have created a partial temp file, so cleanup runs on this path
         // too: "no temp file behind" covers failures, not only cancellation.
         if (files.exists(temp) && files.remove(temp)) {
@@ -165,7 +170,7 @@ std::expected<void, StorageError> atomic_replace(hal::FileSystem& files, std::st
         trace->temp_written = true;
     }
 
-    if (auto flushed = files.flush(temp); !flushed) {
+    if (auto flushed = files.flush(temp, &cancellation); !flushed) {
         if (files.exists(temp) && files.remove(temp)) {
             if (trace != nullptr) {
                 trace->temp_removed = true;
@@ -203,7 +208,7 @@ std::expected<void, StorageError> atomic_replace(hal::FileSystem& files, std::st
     if (durability == hal::Durability::Durable) {
         const std::string_view directory =
             parent.empty() ? std::string_view(".") : std::string_view(parent);
-        if (auto flushed = files.flush_directory(directory); !flushed) {
+        if (auto flushed = files.flush_directory(directory, &cancellation); !flushed) {
             // The rename already happened, so the new content is visible; only its durability is
             // unconfirmed. Reporting the failure is correct: the caller asked for `Durable`.
             return std::unexpected(io_error("flush-dir", flushed.error()));

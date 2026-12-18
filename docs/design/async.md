@@ -243,8 +243,13 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
   available and a beat number, and publishes the `app.ui_thread.*` metrics, an App warning and the
   `ui_thread_stall` trace marker. Tests drive it under `ManualClock` with injected fault and stack
   sources.
-- **Remaining.** Cancellable `hal::FileSystem` (overlapped I/O/`CancelIoEx` on Windows, io_uring
-  or bounded-chunk token checks on Linux), OS priority hints, async image decode/font loading,
+- **Cancellable file I/O.** `hal::FileSystem`'s cancellable overloads take a `hal::FileCancellation`
+  (`cancelled()` plus an optional cancel callback); `storage` supplies the adapter over
+  `runtime::CancellationToken`, so cancelling (or a `cancel_after` deadline) interrupts a running
+  read/write: POSIX checks between 1 MiB bounded chunks, Windows uses overlapped I/O and
+  `CancelIoEx`. The blocking `FakeFileSystem` proves in-flight cancellation and the storage error
+  mapping; see [`disk-saturation.md`](disk-saturation.md) section 2.1.
+- **Remaining.** The Linux io_uring arm, OS priority hints, async image decode/font loading,
   prefetch on resume and I/O-health back-pressure follow in later slices; see
   [`disk-saturation.md`](disk-saturation.md) section 5.
 

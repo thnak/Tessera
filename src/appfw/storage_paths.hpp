@@ -37,6 +37,9 @@ namespace tessera::appfw::detail {
 [[nodiscard]] inline StorageError from_file_error(std::string_view step,
                                                   const hal::FileError& error) {
     StorageErrorCode code = StorageErrorCode::Io;
+    if (error.code == hal::FileErrorCode::Cancelled) {
+        return StorageError{StorageErrorCode::Cancelled, "cancelled", 0};
+    }
     if (error.code == hal::FileErrorCode::NotFound) {
         code = StorageErrorCode::NotFound;
     } else if (error.code == hal::FileErrorCode::AccessDenied) {

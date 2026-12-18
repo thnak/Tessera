@@ -81,10 +81,13 @@ is therefore its own default, which is what the acceptance criterion asks for.
 
 **Cancellation.** Every operation takes a `CancellationToken`. An already-cancelled token is refused
 at submit (the same rule `runtime::IoExecutor::submit` uses), so nothing is posted. A cancel that
-arrives while the body runs is observed between whole steps; the body then removes its temp file and
-the target keeps its old content. `StorageDiagnostics` counts `aborted_writes` and
+arrives while the body runs is observed between whole steps and inside a running read/write through
+the cancellable `hal::FileSystem` overloads (`storage_cancel.hpp` adapts the token; POSIX checks
+between bounded chunks, Windows uses overlapped I/O + `CancelIoEx`). The body then removes its temp
+file and the target keeps its old content. `StorageDiagnostics` counts `aborted_writes` and
 `temp_files_removed` separately, because "the write was abandoned" and "the temp file is gone" are
-two claims and the test asserts both.
+two claims and the test asserts both. A deadline is the same token: `CancellationSource::cancel_after`
+fires `Timeout` cancellation into the running call.
 
 **Migrations and the cache (issue #411).** `Storage::load_migrated` upgrades older documents with a
 pure `MigrationChain` and names a newer version (`FutureVersion`); `CacheStore` is the bounded LRU

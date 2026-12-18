@@ -14,6 +14,7 @@
 // until step 4 the temp file is invisible under the target's name, so a torn or placeholder-only
 // temp file can never be read as an entry.
 
+#include "storage_cancel.hpp"
 #include "storage_envelope.hpp"
 #include "storage_impl.hpp"
 #include "storage_paths.hpp"
@@ -46,6 +47,7 @@ stream_write(Storage::Impl& impl, const std::string& path, const ChunkSource& so
     if (token.cancelled()) {
         return std::unexpected(cancelled_error());
     }
+    detail::TokenFileCancellation cancellation(token);
     const std::string parent = detail::parent_path(path);
     if (!parent.empty()) {
         if (auto created = impl.files.create_directory(parent); !created) {
@@ -63,7 +65,7 @@ stream_write(Storage::Impl& impl, const std::string& path, const ChunkSource& so
     const std::string placeholder(detail::kEnvelopeHeaderBytes, '\0');
     // No-follow: a symlink planted at the deterministic temp path is refused, not written through
     // (issue #1484). The append and header patch that follow act on the regular file this creates.
-    if (auto written = impl.files.write_no_follow(temp, placeholder); !written) {
+    if (auto written = impl.files.write_no_follow(temp, placeholder, &cancellation); !written) {
         return fail(from_file_error("write-temp", written.error()));
     }
 
@@ -82,7 +84,7 @@ stream_write(Storage::Impl& impl, const std::string& path, const ChunkSource& so
             return fail(StorageError{StorageErrorCode::TooLarge, "append-temp"});
         }
         if (!chunk->data.empty()) {
-            if (auto appended = impl.files.append(temp, chunk->data); !appended) {
+            if (auto appended = impl.files.append(temp, chunk->data, &cancellation); !appended) {
                 return fail(from_file_error("append-temp", appended.error()));
             }
             length += chunk->data.size();
@@ -93,10 +95,10 @@ stream_write(Storage::Impl& impl, const std::string& path, const ChunkSource& so
 
     const std::string header = detail::encode_envelope_header(detail::EnvelopeHeader{
         detail::EnvelopeKind::Document, impl.config.format_version, length, checksum});
-    if (auto patched = impl.files.write_at(temp, 0, header); !patched) {
+    if (auto patched = impl.files.write_at(temp, 0, header, &cancellation); !patched) {
         return fail(from_file_error("write-header", patched.error()));
     }
-    if (auto flushed = impl.files.flush(temp); !flushed) {
+    if (auto flushed = impl.files.flush(temp, &cancellation); !flushed) {
         return fail(from_file_error("flush-temp", flushed.error()));
     }
     if (token.cancelled()) {
@@ -107,7 +109,7 @@ stream_write(Storage::Impl& impl, const std::string& path, const ChunkSource& so
     }
     if (impl.config.durability == hal::Durability::Durable) {
         const std::string directory = parent.empty() ? std::string(".") : parent;
-        if (auto flushed = impl.files.flush_directory(directory); !flushed) {
+        if (auto flushed = impl.files.flush_directory(directory, &cancellation); !flushed) {
             return std::unexpected(from_file_error("flush-dir", flushed.error()));
         }
     }
@@ -120,11 +122,12 @@ stream_read(Storage::Impl& impl, const std::string& path, const ChunkSink& sink,
     if (token.cancelled()) {
         return std::unexpected(cancelled_error());
     }
+    detail::TokenFileCancellation cancellation(token);
     auto total = impl.files.size(path);
     if (!total) {
         return std::unexpected(from_file_error("size", total.error()));
     }
-    auto head = impl.files.read_at(path, 0, detail::kEnvelopeHeaderBytes);
+    auto head = impl.files.read_at(path, 0, detail::kEnvelopeHeaderBytes, &cancellation);
     if (!head) {
         return std::unexpected(from_file_error("read", head.error()));
     }
@@ -147,7 +150,7 @@ stream_read(Storage::Impl& impl, const std::string& path, const ChunkSink& sink,
         if (token.cancelled()) {
             return std::unexpected(cancelled_error());
         }
-        auto chunk = impl.files.read_at(path, offset, chunk_bytes);
+        auto chunk = impl.files.read_at(path, offset, chunk_bytes, &cancellation);
         if (!chunk) {
             return std::unexpected(from_file_error("read", chunk.error()));
         }

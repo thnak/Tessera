@@ -13,6 +13,7 @@
 // which also covers the case where the completion queue drops the completion (a full queue): the
 // body still ran, the slot is still released, and no store state stays reserved.
 
+#include "storage_cancel.hpp"
 #include "storage_envelope.hpp"
 #include "storage_impl.hpp"
 #include "storage_paths.hpp"
@@ -68,8 +69,9 @@ bool Storage::load(std::string name, runtime::CancellationToken token, ValueCall
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
             return;
         }
-        auto bytes =
-            impl->files.read(path, impl->config.max_entry_bytes + detail::kEnvelopeHeaderBytes);
+        detail::TokenFileCancellation cancellation(token);
+        auto bytes = impl->files.read(
+            path, impl->config.max_entry_bytes + detail::kEnvelopeHeaderBytes, &cancellation);
         if (!bytes) {
             *outcome = std::unexpected(from_file_error("read", bytes.error()));
             return;
@@ -107,8 +109,9 @@ bool Storage::load_migrated(std::string name, std::shared_ptr<const MigrationCha
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
             return;
         }
-        auto bytes =
-            impl->files.read(path, impl->config.max_entry_bytes + detail::kEnvelopeHeaderBytes);
+        detail::TokenFileCancellation cancellation(token);
+        auto bytes = impl->files.read(
+            path, impl->config.max_entry_bytes + detail::kEnvelopeHeaderBytes, &cancellation);
         if (!bytes) {
             *outcome = std::unexpected(from_file_error("read", bytes.error()));
             return;
@@ -312,8 +315,9 @@ bool Storage::load_settings(std::string name, runtime::CancellationToken token,
             *outcome = std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
             return;
         }
-        auto bytes =
-            impl->files.read(path, impl->config.max_entry_bytes + detail::kEnvelopeHeaderBytes);
+        detail::TokenFileCancellation cancellation(token);
+        auto bytes = impl->files.read(
+            path, impl->config.max_entry_bytes + detail::kEnvelopeHeaderBytes, &cancellation);
         if (!bytes) {
             *outcome = std::unexpected(from_file_error("read", bytes.error()));
             return;
