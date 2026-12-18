@@ -24,12 +24,14 @@
 #include "heavy_memory_test_support.hpp"
 #include "tessera/appfw/capture_pressure_host.hpp"
 #include "tessera/appfw/heavy_budget.hpp"
+#include "tessera/appfw/pressure_recovery.hpp"
 #include "tessera/appfw/pressure_registry.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
 
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <new>
 
 namespace appfw = tessera::appfw;
@@ -151,6 +153,32 @@ void registry_relieve_allocates_nothing() {
     const HeapWindow after = heap_window();
     expect(after.allocations == before.allocations && after.bytes == before.bytes,
            "relieve allocates nothing after construction");
+}
+
+void registry_resume_allocates_nothing() {
+    note_case("allocation: registry automatic resume allocates nothing on success");
+    appfw::PressureRegistry registry(4);
+    appfw::PressureSink sink;
+    sink.name = "steady-p3";
+    sink.priority = appfw::ReclaimPriority::P3;
+    sink.live_bytes = [] { return std::uint64_t{100}; };
+    sink.live_reclaimable_bytes = [] { return std::uint64_t{100}; };
+    sink.relieve = [](appfw::ReclaimRung) { return std::uint64_t{0}; };
+    sink.resume = [](appfw::ReclaimRung) { return true; };
+    auto reg = registry.register_sink(std::move(sink));
+    expect(reg.has_value(), "sink registers before the window");
+    (void)registry.relieve(PressureLevel::High, std::numeric_limits<std::uint64_t>::max(), 0.0);
+    (void)registry.resume_one(PressureLevel::Advisory, 1.0, 10.0, 80.0, 10.0); // warm
+    const HeapWindow before = heap_window();
+    for (int index = 0; index < 16; ++index) {
+        (void)registry.relieve(PressureLevel::High, std::numeric_limits<std::uint64_t>::max(),
+                               static_cast<double>(index));
+        (void)registry.resume_one(PressureLevel::Advisory, static_cast<double>(index) + 1.0, 10.0,
+                                  80.0, 10.0);
+    }
+    const HeapWindow after = heap_window();
+    expect(after.allocations == before.allocations && after.bytes == before.bytes,
+           "resume_one allocates nothing on the successful steady path");
 }
 
 void budgeted_step_allocates_nothing() {
@@ -277,6 +305,7 @@ void retention_hook_paths_allocate_nothing() {
 void run_heavy_memory_allocation_cases() {
     tracker_paths_allocate_nothing();
     registry_relieve_allocates_nothing();
+    registry_resume_allocates_nothing();
     budgeted_step_allocates_nothing();
     retention_hook_paths_allocate_nothing();
 }

@@ -34,8 +34,8 @@
 //     pool's own capacity bound is reported in the diagnostic.
 //   * `Critical` - degrade: the host stops stepping the pipeline (the stage-degrade rung, spec
 //     rule 3 rung 3, in its CPU-reference form: a stopped pipeline produces no frames and holds
-//     no new leases). Recovery is the app's explicit act (`resume()`), never a silent regrow
-//     (spec section 7 rule 5).
+//     no new leases). The registry's automatic recovery calls the sink's `resume` callback once
+//     the detector leaves the pause zone; the app's explicit `resume()` remains the override.
 //
 // The host is UI-thread state, like the registry it registers with. Producer threads report
 // through the tracker's atomics; `step_once` and `relieve` run on the owning thread.
@@ -103,8 +103,9 @@ public:
     // outstanding lease, spec section 7 rule 4), so subsequent reservations refuse at the lower
     // cap and the pool drains toward it as leases return. Returns the cap now in force.
     [[nodiscard]] std::uint64_t shrink_arena_to(std::uint64_t target) noexcept;
-    // Degrades: stops stepping the pipeline. Idempotent. `resume()` is the app's explicit
-    // recovery act (spec rule 5: no silent regrow).
+    // Degrades: stops stepping the pipeline. Idempotent. Automatic recovery uses the registry's
+    // sink `resume` callback; `resume()` is the app's explicit override (it also marks the
+    // registration Active so no automatic offer follows).
     void degrade() noexcept;
     void resume() noexcept;
     [[nodiscard]] bool degraded() const noexcept;
@@ -156,6 +157,7 @@ private:
     // The sink callbacks, declared here so the `.cpp` keeps the impl pimpl's layout private.
     [[nodiscard]] std::uint64_t sink_live_bytes() const noexcept;
     [[nodiscard]] std::uint64_t sink_relieve(ReclaimRung rung) noexcept;
+    [[nodiscard]] bool sink_resume(ReclaimRung previous) noexcept;
 
     HeavyBudget budget_;
     std::unique_ptr<detail::CapturePressureHostImpl> impl_;

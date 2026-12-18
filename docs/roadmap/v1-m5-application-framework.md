@@ -214,7 +214,7 @@ there, application-framework issues stay here.
 
 ## Added 2026-12-15 (ADR-138, media engine and resources)
 
-- [ ] Pressure recovery, `PressureSink::resume` — [#1787](https://github.com/thnak/Tessera/issues/1787).
+- [x] Pressure recovery, `PressureSink::resume` — [#1787](https://github.com/thnak/Tessera/issues/1787); `include/tessera/appfw/pressure_recovery.hpp`, `src/appfw/pressure_recovery.cpp`, `pressure_recovery_tests.cpp` (`appfw_heavy_memory`), `docs/guides/vendor-runtime-release.md`, heavy-memory-v1 section 7.
 - [x] `ServiceRunner` stop/restart for P4 services — [#1788](https://github.com/thnak/Tessera/issues/1788); `include/tessera/appfw/service_runner.hpp`, `service_availability.hpp`, `service_pressure_bridge.hpp`, `src/appfw/service_runner_restart.cpp`, `tests/unit/appfw_service_restart_tests.cpp`, `tests/unit/service_unload_tests.cpp`.
 - [ ] Leveled OS memory hint — [#1789](https://github.com/thnak/Tessera/issues/1789).
 - [ ] GPU memory pressure signal — [#1790](https://github.com/thnak/Tessera/issues/1790).

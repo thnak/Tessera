@@ -54,6 +54,9 @@ bool detail::CapturePressureHostImpl::attach(PressureRegistry& registry) {
     sink.relieve = [this](ReclaimRung rung) {
         return owner != nullptr ? owner->sink_relieve(rung) : std::uint64_t{0};
     };
+    sink.resume = [this](ReclaimRung previous) {
+        return owner != nullptr ? owner->sink_resume(previous) : false;
+    };
     auto registration = reg.register_sink(std::move(sink));
     if (!registration.has_value()) {
         return false;
@@ -129,6 +132,8 @@ void CapturePressureHost::degrade() noexcept {
 
 void CapturePressureHost::resume() noexcept {
     impl_->degraded = false;
+    // App override: clear the registry's Paused state too, so no later automatic offer fires.
+    impl_->pressure_registration.mark_active();
 }
 
 bool CapturePressureHost::degraded() const noexcept {
@@ -194,6 +199,12 @@ MemoryDeclaration CapturePressureHost::memory_declaration() const noexcept {
 
 std::uint64_t CapturePressureHost::sink_live_bytes() const noexcept {
     return impl_->tracker_ptr->live(HeavyBudgetField::CpuArenaBytes);
+}
+
+bool CapturePressureHost::sink_resume(ReclaimRung previous) noexcept {
+    (void)previous;
+    resume();
+    return true;
 }
 
 std::uint64_t CapturePressureHost::sink_relieve(ReclaimRung rung) noexcept {

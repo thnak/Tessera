@@ -167,6 +167,12 @@ struct PressureDetectorConfig {
     // this field's slice-1 name; `normal_ceiling_*` is the hysteresis reading of the same gate.)
     std::uint64_t normal_ceiling_live_bytes = 0;
     std::uint64_t soft_ceiling_live_bytes = 0;
+    // Automatic resume backoff (ADR-138 section 9.1). 0 selects the quiet interval
+    // (`deescalation_quiet_seconds`) for the retry delay and flap window, and 8x that delay for
+    // the cap; positive values override. The delay doubles on every failed resume or flap.
+    double resume_backoff_seconds = 0.0;
+    double resume_backoff_max_seconds = 0.0;
+    double resume_flap_window_seconds = 0.0;
     // Where the coalesced escalation completion is posted. Visible, matching the service-stop
     // cadence the publisher pattern uses.
     runtime::CompletionPriority priority = runtime::CompletionPriority::Visible;
@@ -269,6 +275,17 @@ public:
     [[nodiscard]] std::uint64_t escalations() const noexcept {
         return escalations_.load(std::memory_order_relaxed);
     }
+    // Automatic recovery outcomes: sinks resumed, resumes refused by re-admission/reload, and
+    // offers deferred by backoff.
+    [[nodiscard]] std::uint64_t resumes() const noexcept {
+        return resumes_.load(std::memory_order_relaxed);
+    }
+    [[nodiscard]] std::uint64_t resume_refusals() const noexcept {
+        return resume_refusals_.load(std::memory_order_relaxed);
+    }
+    [[nodiscard]] std::uint64_t resume_deferred() const noexcept {
+        return resume_deferred_.load(std::memory_order_relaxed);
+    }
     [[nodiscard]] std::uint64_t refusals_observed() const noexcept {
         return refusals_observed_.load(std::memory_order_relaxed);
     }
@@ -328,9 +345,11 @@ private:
     // UI thread: step down one rung when the hysteresis rule (quiet + headroom) is met;
     // publishes the cells. `any_signal` is this tick's staged-signal presence.
     void evaluate_deescalation(double now_seconds, bool any_signal);
+    void offer_resume(double now_seconds);
     void publish_cells(std::uint64_t total_live_bytes);
     void emit_diagnostic(PressureSignal signal, PressureLevel level, std::uint64_t released,
                          std::uint64_t total_live, double now_seconds);
+    void emit_resume_diagnostic(const PressureResumeResult& result, double now_seconds);
 
     PressureRegistry* registry_ = nullptr;
     runtime::Clock* clock_ = nullptr;
@@ -341,6 +360,7 @@ private:
     // diagnostics type here: the header forward-declares it so core consumers do not pull the
     // diagnostics headers in. Set in the ctor when a registry is attached.
     std::size_t escalations_metric_ = static_cast<std::size_t>(-1);
+    std::size_t resume_refusals_metric_ = static_cast<std::size_t>(-1);
     PressureDetectorConfig config_;
 
     // Staged signals, producer-written / UI-read. A packed count per signal kind, not a queue:
@@ -362,6 +382,9 @@ private:
     std::atomic<std::uint64_t> diagnostics_emitted_{0};
     std::atomic<std::uint64_t> transitions_{0};
     std::atomic<std::uint64_t> deescalations_{0};
+    std::atomic<std::uint64_t> resumes_{0};
+    std::atomic<std::uint64_t> resume_refusals_{0};
+    std::atomic<std::uint64_t> resume_deferred_{0};
 
     // Observed trackers, bounded like every other appfw table. UI-thread state (observe /
     // unobserve run on the composition root); the hook itself carries no list access.

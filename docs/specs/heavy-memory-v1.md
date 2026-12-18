@@ -286,8 +286,9 @@ host under real pressure drives both. `ServiceUnloadBridge` is the composition-r
 turns the `Unload` rung into `ServiceRunner::stop_service` (the registry still stops nothing
 itself). The capture reference consumer (`CapturePressureHost`)
 implements rungs 1–3 in accounting form: Advisory trims queued frames, High halves the arena cap
-(shrink-on-return), Critical degrades by stopping the step; `resume()` is the explicit recovery
-(rule 5).
+(shrink-on-return), Critical degrades by stopping the step; the optional sink `resume`
+callback drives automatic recovery below, and `CapturePressureHost::resume()` stays the app
+override (rule 5).
 
 **Detection is automatic** (`appfw::PressureDetector`, section 4.3 above): the OS hint
 (`hal::WindowEventType::MemoryPressure` on the window path, forwarded by `WindowHost` through
@@ -406,6 +407,27 @@ burst. A relieved-and-allocating flap therefore stays elevated until the interva
 headroom-short resident set stays elevated however long the quiet runs. Every transition is
 counted (`transitions()`/`deescalations()`) with one diagnostic.
 
+**Automatic recovery** (ADR-138 section 9.1, #1787): a `PressureSink` may set an optional
+`resume(ReclaimRung previous)` callback (empty = no automatic resume, the app-explicit path
+only). The detector calls `PressureRegistry::resume_one` on signal-free ticks; the registry
+offers at most one paused sink per tick, in exact reverse relieve order, once the committed
+level leaves the pause zone (for P3, and P4's paused first pass, that is Advisory or Normal:
+Critical -> High stays paused because High still grants `PauseAndRelease`). Sink state is
+Active -> Paused (warm; the sink sets its `ProgressRegistration::set_expecting_progress(false)`
+so the watchdog stays IdlePaused) -> Resuming (visible inside the callback) -> Active. Unload is
+not resumable (the app restarts a P4 service through the runner). Resume requires
+re-admission: before reloading, the sink asks `ResourceAdmission::admit` again for its
+declaration. A callback returning false (admission refused or reload failed) leaves the sink
+Paused, counts the refusal on the registry and detector, emits one
+`TESSERA_HEAVY_PRESSURE_RESUME_REFUSED` diagnostic (names/sizes only), and defers the next
+offer by a backoff: the detector's `resume_backoff_seconds` (default one quiet interval),
+doubling per failure up to `resume_backoff_max_seconds` (default 8x base), and a re-pause
+within `resume_flap_window_seconds` (default the quiet interval) of a successful resume starts
+at twice the base so a reload that is itself the pressure cannot flap. `CapturePressureHost`
+uses the same callback; its explicit `resume()` remains the app override and clears Paused.
+The vendor-runtime release obligations behind `PauseAndRelease` are in
+[`docs/guides/vendor-runtime-release.md`](../guides/vendor-runtime-release.md).
+
 ## 8. Cross-thread and bridge rules for large buffers
 
 Restated from memory-model section 6 and [ADR-024](../../decisions/ADR-024-native-first-boundaries.md)
@@ -467,6 +489,13 @@ them rather than inventing new ones:
   raising the level walks the ladder (trim → shrink-on-return → stage degrade) and asserts each
   rung's counter; in-flight leases survive every rung untouched.
   **Landed** (`pressure_registry_tests.cpp` fake pool + `capture_pressure_host_tests.cpp` ladder).
+- **Pressure recovery:** a P3 sink resumes after de-escalation, never while the committed
+  level is still in the pause zone, is retried only after a quiet interval when re-admission
+  refuses (counted, one diagnostic), resumes in reverse relieve order one sink per tick, backs
+  off after failure/flap up to the cap, and keeps the watchdog IdlePaused while Paused.
+  **Landed** (`pressure_recovery_tests.cpp`, automatic callback and explicit override in
+  `capture_pressure_host_tests.cpp`, allocation-free steady resume in
+  `heavy_memory_allocation.cpp`; `appfw_heavy_memory`).
 - **ASan/TSan:** the ring/pool code runs under the sanitizer lanes (memory-model section 10);
   the SPSC steady state is lock-free by construction and TSan is how that stays true.
   The tracker is atomic-only (no locks, no shared mutable state beyond the refusal diagnostic);
@@ -485,6 +514,7 @@ of its companions.
 | Release by completion, never wait | review; retirement machinery exists for RHI resources (memory-model section 11) |
 | Budget refusal as value + metric + diagnostic | `appfw_heavy_memory` (value + counter + `last_refusal()` + one detector diagnostic per escalation) |
 | Automatic pressure detection (hint/refusal/alloc-failure -> level) | `appfw_heavy_memory` (escalation table, cooldown, queue marshalling, de-escalation); the OS hint path end to end in `os_event` + `appfw_lifecycle` |
+| Pressure recovery (`PressureSink::resume`, re-admission gate, backoff) | `appfw_heavy_memory` (`pressure_recovery_tests.cpp`, `capture_pressure_host_tests.cpp`, `heavy_memory_allocation.cpp`) |
 | Stall watchdog (suspect -> cooperative cancel -> quarantine) | `appfw_heavy_memory` (`progress_watchdog_tests` ladder, idle honesty, stuck-`ServiceThread` quarantine + scope-slot accounting); capture consumer in `appfw_capture` |
 | Pressure ladder never touches in-flight | `appfw_heavy_memory` (fake-pool + capture-host ladder); the `evict_idle` rule it mirrors is test-held for caches |
 | Payload redaction | diagnostics core redaction (`src/diagnostics/`); payloads are never passed to it by construction; the refusal record carries sizes and names only |

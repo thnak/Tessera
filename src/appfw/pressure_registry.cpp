@@ -21,6 +21,7 @@ namespace tessera::appfw {
 PressureRegistry::PressureRegistry(std::size_t capacity)
     : slots_(std::make_unique<Slot[]>(std::max<std::size_t>(capacity, 1))),
       pending_(std::make_unique<Pending[]>(std::max<std::size_t>(capacity, 1))),
+      resume_pending_(std::make_unique<Pending[]>(std::max<std::size_t>(capacity, 1))),
       capacity_(std::max<std::size_t>(capacity, 1)) {}
 
 PressureRegistry::~PressureRegistry() {
@@ -28,9 +29,7 @@ PressureRegistry::~PressureRegistry() {
     // no-op) because the slots they point at are about to free. Nulling the id on every live
     // slot is what makes that safe without a back-pointer list.
     for (std::size_t index = 0; index < capacity_; ++index) {
-        slots_[index].id = 0;
-        slots_[index].used = false;
-        slots_[index].sink = {};
+        slots_[index] = Slot{};
     }
 }
 
@@ -48,9 +47,11 @@ PressureRegistry::register_sink(PressureSink sink) {
     for (std::size_t index = 0; index < capacity_; ++index) {
         Slot& slot = slots_[index];
         if (!slot.used) {
+            slot = Slot{};
             slot.used = true;
             slot.id = next_id_++;
             slot.sink = std::move(sink);
+            slot.owned_name.assign(slot.sink.name);
             ++count_;
             return PressureRegistration{this, slot.id};
         }
@@ -72,9 +73,7 @@ bool PressureRegistry::unregister_id(std::uint64_t id) noexcept {
                 slot.id = 0;
                 slot.used = true;
             } else {
-                slot.used = false;
-                slot.id = 0;
-                slot.sink = {};
+                slot = Slot{};
             }
             --count_;
             return true;
@@ -101,16 +100,13 @@ void PressureRegistry::compact() noexcept {
     for (std::size_t index = 0; index < capacity_; ++index) {
         Slot& slot = slots_[index];
         if (slot.used && slot.id == 0) {
-            slot.used = false;
-            slot.sink.live_bytes = nullptr;
-            slot.sink.live_reclaimable_bytes = nullptr;
-            slot.sink.relieve = nullptr;
-            slot.sink.name = {};
+            slot = Slot{};
         }
     }
 }
 
-PressureRelief PressureRegistry::relieve(PressureLevel level, std::uint64_t needed_bytes) {
+PressureRelief PressureRegistry::relieve(PressureLevel level, std::uint64_t needed_bytes,
+                                         double now_seconds) {
     PressureRelief relief;
     relief.level = level;
     relief.sinks_total = static_cast<std::uint32_t>(count_);
@@ -206,6 +202,7 @@ PressureRelief PressureRegistry::relieve(PressureLevel level, std::uint64_t need
             continue;
         }
         relief.released_bytes += ask_one(pending.id, rung);
+        mark_relieve_rung(pending.id, rung, now_seconds);
         ++relief.sinks_asked;
         ++asked_this_pass;
     }
@@ -229,6 +226,7 @@ PressureRelief PressureRegistry::relieve(PressureLevel level, std::uint64_t need
                 continue;
             }
             relief.released_bytes += ask_one(pending.id, ReclaimRung::Unload);
+            mark_relieve_rung(pending.id, ReclaimRung::Unload, now_seconds);
             ++relief.sinks_asked;
             ++asked_this_pass;
         }

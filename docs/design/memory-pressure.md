@@ -118,6 +118,14 @@ detector covers the service side. The OS hint now reaches an application end to 
 request) -> `WindowHost` forwards it through the defaulted `LifecycleSink::on_memory_pressure`
 (not a lifecycle transition) -> `Application`'s borrowed detector.
 
+Automatic recovery is wired on the service side too (#1787): an optional
+`PressureSink::resume(ReclaimRung previous)` callback is offered one sink per tick in reverse
+relieve order once the detector leaves the pause zone, gated by `ResourceAdmission` re-admission
+with counted refusals, one diagnostic, and capped backoff after a failed resume or a flap
+([heavy-memory-v1](../specs/heavy-memory-v1.md) section 7; vendor-runtime obligations in
+[`guides/vendor-runtime-release.md`](../guides/vendor-runtime-release.md)). `CapturePressureHost`
+uses that callback; its explicit `resume()` remains the app override.
+
 ## What is not done
 
 - **The caches have no owner in `src` yet.** `ImageTextureCache` and `PathTextureCache` are

@@ -14,12 +14,14 @@
 // allocation on this path, and the section 4.3 emission itself. Names and sizes only.
 
 #include "tessera/appfw/pressure_detector.hpp"
+#include "tessera/appfw/pressure_recovery.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace tessera::appfw {
@@ -62,8 +64,18 @@ PressureDetector::PressureDetector(PressureRegistry& registry, runtime::Clock& c
     if (config_.refusals_to_critical == 0) {
         config_.refusals_to_critical = 1;
     }
+    if (!finite_non_negative(config_.resume_backoff_seconds)) {
+        config_.resume_backoff_seconds = 0.0;
+    }
+    if (!finite_non_negative(config_.resume_backoff_max_seconds)) {
+        config_.resume_backoff_max_seconds = 0.0;
+    }
+    if (!finite_non_negative(config_.resume_flap_window_seconds)) {
+        config_.resume_flap_window_seconds = 0.0;
+    }
     if (metrics_ != nullptr) {
         escalations_metric_ = metrics_->add_counter("heavy.pressure.escalations");
+        resume_refusals_metric_ = metrics_->add_counter("heavy.pressure.resume_refusals");
     }
 }
 
@@ -229,6 +241,11 @@ void PressureDetector::tick() {
     // breaks the quiet interval; the de-escalation rule re-arms from the next quiet tick.
     const bool any_signal = hints > 0 || refusals > 0 || failures > 0;
     evaluate_deescalation(now, any_signal);
+    if (!any_signal && !applied) {
+        // Resume is offered on quiet ticks only: at most one sink per tick, and never while a
+        // signal (or an escalation it produced) is still arriving.
+        offer_resume(now);
+    }
 }
 
 bool PressureDetector::escalate_to(PressureLevel target, PressureSignal signal,
@@ -240,7 +257,8 @@ bool PressureDetector::escalate_to(PressureLevel target, PressureSignal signal,
         return false;
     }
     const std::uint64_t total_live = registry_->total_live_bytes();
-    const PressureRelief relief = registry_->relieve(target);
+    const PressureRelief relief =
+        registry_->relieve(target, std::numeric_limits<std::uint64_t>::max(), now_seconds);
     has_committed_ = true;
     committed_value_ = target;
     committed_level_.store(static_cast<std::uint32_t>(level_rank(target)) + 1,
@@ -300,6 +318,59 @@ void PressureDetector::evaluate_deescalation(double now_seconds, bool any_signal
     publish_cells(total_live);
 }
 
+void PressureDetector::offer_resume(double now_seconds) {
+    const double quiet = config_.deescalation_quiet_seconds;
+    const double base =
+        config_.resume_backoff_seconds > 0.0 ? config_.resume_backoff_seconds : quiet;
+    const double cap =
+        config_.resume_backoff_max_seconds > 0.0 ? config_.resume_backoff_max_seconds : base * 8.0;
+    const double flap =
+        config_.resume_flap_window_seconds > 0.0 ? config_.resume_flap_window_seconds : quiet;
+    std::optional<PressureLevel> level;
+    if (has_committed_) {
+        level = committed_value_;
+    }
+    const PressureResumeResult result =
+        registry_->resume_one(level, now_seconds, base, cap > base ? cap : base, flap);
+    if (result.resumed()) {
+        resumes_.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    if (result.refused()) {
+        resume_refusals_.fetch_add(1, std::memory_order_relaxed);
+        if (metrics_ != nullptr) {
+            metrics_->increment(resume_refusals_metric_, 1);
+        }
+        emit_resume_diagnostic(result, now_seconds);
+        return;
+    }
+    if (result.outcome == PressureResumeOutcome::Deferred) {
+        resume_deferred_.fetch_add(1, std::memory_order_relaxed);
+    }
+}
+
+void PressureDetector::emit_resume_diagnostic(const PressureResumeResult& result,
+                                              double now_seconds) {
+    if (logger_ == nullptr) {
+        return;
+    }
+    std::string message = "TESSERA_HEAVY_PRESSURE_RESUME_REFUSED: sink=";
+    message += result.sink_name;
+    message += " previous=";
+    message += reclaim_rung_name(result.previous);
+    message += " backoff_seconds=";
+    message += std::to_string(result.backoff_seconds);
+    message += " at_seconds=";
+    message += std::to_string(now_seconds);
+    diagnostics::LogRecord record;
+    record.level = diagnostics::LogLevel::Warn;
+    record.category = diagnostics::LogCategory::Memory;
+    record.message = std::move(message);
+    if (logger_->log(std::move(record))) {
+        diagnostics_emitted_.fetch_add(1, std::memory_order_relaxed);
+    }
+}
+
 void PressureDetector::publish_cells(std::uint64_t total_live_bytes) {
     const std::string level_word =
         has_committed_ ? std::string(pressure_level_name(committed_value_)) : std::string{"none"};
@@ -351,8 +422,9 @@ bool PressureDetector::relieve_at(std::string_view level_name) {
     if (!recognized) {
         return false;
     }
+    const double now_seconds = clock_->now_seconds();
     const std::uint64_t total_live = registry_->total_live_bytes();
-    (void)registry_->relieve(level);
+    (void)registry_->relieve(level, std::numeric_limits<std::uint64_t>::max(), now_seconds);
     has_committed_ = true;
     committed_value_ = level;
     committed_level_.store(static_cast<std::uint32_t>(level_rank(level)) + 1,

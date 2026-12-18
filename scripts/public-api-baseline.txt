@@ -749,17 +749,25 @@ struct include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureDetec
 enum include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureSignal
 function include/tessera/appfw/pressure_detector.hpp tessera::appfw::pressure_signal_name
 
+header include/tessera/appfw/pressure_recovery.hpp
+struct include/tessera/appfw/pressure_recovery.hpp tessera::appfw::PressureResumeResult
+enum include/tessera/appfw/pressure_recovery.hpp tessera::appfw::PressureResumeOutcome
+function include/tessera/appfw/pressure_recovery.hpp tessera::appfw::pressure_resume_outcome_name
+
 header include/tessera/appfw/pressure_registry.hpp
 class include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistration
 class include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistry
 struct include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRelief
+struct include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureResumeResult
 struct include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureSink
 enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureLevel
 enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureRegistrationError
+enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::PressureSinkState
 enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::ReclaimPriority
 enum include/tessera/appfw/pressure_registry.hpp tessera::appfw::ReclaimRung
 function include/tessera/appfw/pressure_registry.hpp tessera::appfw::pressure_level_name
 function include/tessera/appfw/pressure_registry.hpp tessera::appfw::pressure_registration_error_name
+function include/tessera/appfw/pressure_registry.hpp tessera::appfw::pressure_sink_state_name
 function include/tessera/appfw/pressure_registry.hpp tessera::appfw::reclaim_priority_name
 function include/tessera/appfw/pressure_registry.hpp tessera::appfw::reclaim_rung_for
 function include/tessera/appfw/pressure_registry.hpp tessera::appfw::reclaim_rung_name

@@ -12,7 +12,8 @@
 //   pipeline's error observable, a counted rejection, and the pipeline keeps running (section
 //   4.3, section 9 "budget refusal").
 // * The ladder: Advisory trims queued frames (in-flight untouched), High shrinks the cap,
-//   Critical degrades (stops stepping); `resume()` is the only way back (section 7 rules 3-5).
+//   Critical degrades (stops stepping); automatic recovery uses the sink `resume` callback and
+//   `resume()` stays the app override (section 7 rules 3-5, ADR-138 section 9.1).
 // * Compat: a pipeline with no tracker behaves exactly as before (pool bound only, no error
 //   code) - the capture suite pins the rest.
 
@@ -20,9 +21,11 @@
 #include "heavy_memory_test_support.hpp"
 #include "tessera/appfw/capture_pressure_host.hpp"
 #include "tessera/appfw/heavy_budget.hpp"
+#include "tessera/appfw/pressure_recovery.hpp"
 #include "tessera/appfw/pressure_registry.hpp"
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 
@@ -204,6 +207,35 @@ void pressure_ladder_trim_shrink_degrade() {
     expect(end.outstanding_leases == 0, "leases balanced after the full ladder");
 }
 
+void automatic_resume_callback_and_explicit_override() {
+    note_case("host: automatic sink resume callback; explicit resume() remains the override");
+    HostFixture fixture(generous_budget());
+    fixture.open_ready();
+    PressureRegistry registry(4);
+    expect(fixture.host->attach(registry), "host attaches");
+    (void)registry.relieve(PressureLevel::High, std::numeric_limits<std::uint64_t>::max(), 1.0);
+    expect(fixture.host->degraded(), "High degrades the host");
+    expect(registry.paused_count() == 1, "the host sink is Paused in the registry");
+
+    // The registry's automatic recovery calls the same sink callback the detector offers after
+    // de-escalation; CapturePressureHost resumes through it.
+    const auto automatic = registry.resume_one(PressureLevel::Advisory, 2.0, 10.0, 80.0, 10.0);
+    expect(automatic.resumed(), "the host's automatic resume callback returns active");
+    expect(!fixture.host->degraded(), "the host resumes stepping");
+    expect(registry.paused_count() == 0, "the registration is Active again");
+
+    // Explicit app override still works while the registry thinks the sink is Paused, and
+    // clears that state so no later automatic offer fires.
+    (void)registry.relieve(PressureLevel::Critical, std::numeric_limits<std::uint64_t>::max(), 3.0);
+    expect(fixture.host->degraded(), "Critical degrades again");
+    expect(registry.paused_count() == 1, "Paused again before the override");
+    fixture.host->resume();
+    expect(!fixture.host->degraded(), "explicit resume is the app override");
+    expect(registry.paused_count() == 0, "the override clears the registry Pause state");
+    fixture.close_and_drain();
+    fixture.host->detach();
+}
+
 void explicit_trim_and_shrink_helpers() {
     note_case("host: trim_queued frees bytes; shrink_arena_to floors at live");
     HostFixture fixture(generous_budget());
@@ -294,6 +326,7 @@ void run_capture_pressure_host_cases() {
     budgeted_pipeline_charges_and_balances();
     budget_refusal_is_value_and_pipeline_continues();
     pressure_ladder_trim_shrink_degrade();
+    automatic_resume_callback_and_explicit_override();
     explicit_trim_and_shrink_helpers();
     host_ctor_refuses_undeclared_budget();
     mid_relieve_back_pointer_unregister();

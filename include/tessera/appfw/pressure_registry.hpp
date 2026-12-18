@@ -44,6 +44,8 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 
 namespace tessera::appfw {
@@ -151,6 +153,27 @@ enum class ReclaimRung : std::uint8_t {
     return "unknown";
 }
 
+// Sink state for automatic recovery (ADR-138 section 9.1): Active -> Paused (warm, watchdog
+// IdlePaused) -> Resuming (inside the resume callback) -> Active. `Unload` is not resumable.
+enum class PressureSinkState : std::uint8_t {
+    Active,
+    Paused,
+    Resuming,
+};
+
+[[nodiscard]] constexpr std::string_view
+pressure_sink_state_name(PressureSinkState state) noexcept {
+    switch (state) {
+    case PressureSinkState::Active:
+        return "active";
+    case PressureSinkState::Paused:
+        return "paused";
+    case PressureSinkState::Resuming:
+        return "resuming";
+    }
+    return "unknown";
+}
+
 // The level x priority matrix (total: every pair has an answer - spec section 7):
 //
 //   priority | Advisory      | High                       | Critical
@@ -224,6 +247,12 @@ struct PressureSink {
     // stop path (runner semantics, required=false services) — the registry never stops anything
     // itself.
     std::function<std::uint64_t(ReclaimRung)> relieve;
+    // Optional automatic recovery: called in reverse relieve order, at most one sink per tick,
+    // when the detector's committed level leaves the pause zone. `previous` is the pausing rung.
+    // The sink re-admits its `ResourceAdmission` declaration before reloading and returns true
+    // when Active again, false when admission refused or reload failed (stays Paused, counted,
+    // one diagnostic, retried after a quiet interval with backoff). Empty = app-explicit only.
+    std::function<bool(ReclaimRung)> resume;
     // The declared reclaim priority (above). Default P1: the least surprising pre-priority
     // behaviour (caches only, asked at every level) for sinks that have not declared yet.
     ReclaimPriority priority = ReclaimPriority::P1;
@@ -318,6 +347,10 @@ public:
     [[nodiscard]] bool active() const noexcept {
         return registry_ != nullptr && id_ != 0;
     }
+    [[nodiscard]] PressureSinkState state() const noexcept;
+    // App override: clears a pressure pause so no automatic resume is offered (called by
+    // `CapturePressureHost::resume()`). No-op unless currently Paused.
+    void mark_active() noexcept;
 
 private:
     friend class PressureRegistry;
@@ -329,6 +362,8 @@ private:
     PressureRegistry* registry_ = nullptr;
     std::uint64_t id_ = 0;
 };
+
+struct PressureResumeResult;
 
 // The bounded registry of developer-service pressure sinks. Capacity is fixed at construction
 // (one allocation); registration past it refuses with `CapacityExceeded` rather than growing -
@@ -364,11 +399,21 @@ public:
     // path. `relieve` is not reentrant: a callback that calls `relieve` again gets the inner
     // pass, and the outer pass stops (its snapshot is stale); unregistration and registration
     // from a callback are both safe.
-    [[nodiscard]] PressureRelief relieve(PressureLevel level, std::uint64_t needed_bytes);
+    [[nodiscard]] PressureRelief relieve(PressureLevel level, std::uint64_t needed_bytes,
+                                         double now_seconds = -1.0);
     // The ask-everyone wrapper: `needed_bytes == UINT64_MAX`.
     [[nodiscard]] PressureRelief relieve(PressureLevel level) {
         return relieve(level, std::numeric_limits<std::uint64_t>::max());
     }
+    // Offers automatic resume to at most one paused sink whose pause level has been left
+    // (`current_level` nullopt = Normal), in reverse relieve order. `retry_backoff_seconds` is
+    // the first refusal delay, doubled per retry/flap up to `max_backoff_seconds`; a re-pause
+    // within `flap_window_seconds` of a successful resume starts at twice the base delay.
+    [[nodiscard]] PressureResumeResult resume_one(std::optional<PressureLevel> current_level,
+                                                  double now_seconds,
+                                                  double retry_backoff_seconds = 15.0,
+                                                  double max_backoff_seconds = 120.0,
+                                                  double flap_window_seconds = 30.0);
 
     [[nodiscard]] std::uint64_t total_live_bytes();
     [[nodiscard]] std::size_t sink_count() const noexcept {
@@ -382,17 +427,31 @@ public:
     [[nodiscard]] std::size_t refused() const noexcept {
         return refused_;
     }
+    [[nodiscard]] std::uint64_t resumed() const noexcept {
+        return resumed_;
+    }
+    [[nodiscard]] std::uint64_t resume_refused() const noexcept {
+        return resume_refused_;
+    }
+    [[nodiscard]] std::size_t paused_count() const noexcept;
 
 private:
     friend class PressureRegistration;
 
+    enum class SlotState : std::uint8_t { Active, Paused, Resuming };
+
     struct Slot {
         std::uint64_t id = 0;
         bool used = false;
-        // Set while a `relieve` pass is running and this slot was unregistered: the slot is
-        // nulled so the pass skips it, and compacted when the pass ends (the
-        // `Observable::remove` shape).
         PressureSink sink;
+        std::string owned_name; // copy for the refusal diagnostic, safe if the sink unregisters
+        SlotState state = SlotState::Active;
+        ReclaimRung paused_rung = ReclaimRung::None;
+        double paused_at_seconds = -1.0;
+        double last_resumed_seconds = -1.0;
+        double resume_backoff_seconds = 0.0;
+        double next_resume_seconds = -1.0;
+        bool flap_penalty_applied = false;
     };
     struct Pending {
         std::uint64_t id = 0;
@@ -405,15 +464,19 @@ private:
     // Lock-free by threading contract (see the header): caller-owned, UI-thread only.
     bool unregister_id(std::uint64_t id) noexcept;
     [[nodiscard]] bool is_registered(std::uint64_t id) const noexcept;
+    void mark_relieve_rung(std::uint64_t id, ReclaimRung rung, double now_seconds) noexcept;
     void compact() noexcept;
 
     std::unique_ptr<Slot[]> slots_;
     // Scratch for the largest-first order, sized at construction so `relieve` allocates nothing.
     std::unique_ptr<Pending[]> pending_;
+    std::unique_ptr<Pending[]> resume_pending_;
     std::size_t capacity_ = 1;
     std::size_t count_ = 0;
     std::uint64_t next_id_ = 1;
     std::size_t refused_ = 0;
+    std::uint64_t resumed_ = 0;
+    std::uint64_t resume_refused_ = 0;
     // Depth of nested `relieve` passes currently running (0 when idle). A pass that finds a
     // deeper pass has run stops: its snapshot is stale, and the deeper pass already asked every
     // live sink. Unregistration defers reclamation while the depth is non-zero.

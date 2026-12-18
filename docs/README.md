@@ -371,8 +371,8 @@ This page is the map and reading order for the framework.
 - [`guides/runtime-config-examples.md`](guides/runtime-config-examples.md) — worked `runtime` blocks per target with the resulting frame-cap behaviour
 - [`guides/loading-matrix.md`](guides/loading-matrix.md) — choose startup/loading/auth/resource
   strategy by app profile
-- [`guides/deep-linking.md`](guides/deep-linking.md) — declare schemes/hosts/routes and test
-  browser/file activation
+- [`guides/vendor-runtime-release.md`](guides/vendor-runtime-release.md) — vendor inference runtime release contract: `PauseAndRelease` (graph bypass, completion-based GPU release, session/context destruction, zero reported bytes), re-admission on `resume`, and ONNX Runtime / TensorRT / DirectML notes
+- [`guides/deep-linking.md`](guides/deep-linking.md) — declare schemes/hosts/routes and test browser/file activation
 - [`guides/agent-automation.md`](guides/agent-automation.md) — use IDs/snapshots/actions/traces
   and audits from a coding agent and [`guides/preview-cli.md`](guides/preview-cli.md) (`tessera_preview`)
 - [`guides/running-tsx.md`](guides/running-tsx.md) — run TSX in process without a C++ build (`tessera_tsx`): scripted steps, deterministic `--json`, `--profile`, `--budget`/`--sandbox`

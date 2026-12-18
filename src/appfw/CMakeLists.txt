@@ -30,6 +30,7 @@ add_library(tessera_appfw_core STATIC
     # the composition root hands a `PressureRegistry` to services the way it hands a
     # `CompletionQueue`. No layer-0 dependency beyond `tessera_runtime`.
     heavy_budget.cpp
+    pressure_recovery.cpp
     pressure_registry.cpp
     # Automatic OOM/pressure detection (heavy-memory-v1 sections 4.3, 7): the detector that
     # escalates levels from OS hints, budget refusals and allocation failures and asks the
@@ -1057,6 +1058,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/progress_watchdog_stuck_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/memory_admission_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_priority_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/pressure_recovery_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/service_unload_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_retention_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_leak_tests.cpp
