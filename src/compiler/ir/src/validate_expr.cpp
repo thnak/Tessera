@@ -28,8 +28,9 @@ constexpr std::string_view kFunctions[] = {
     "toFixed", "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique",
     // ADR-111 item 4: the `map<string,V>` operations (ir-v1-expr.md section 4.2).
     "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys",
-    // Issue #1884: list extrema from `Math.max(...list)` / `Math.min(...list)`.
-    "maxOf", "minOf"};
+    // Issue #1884: list extrema from `Math.max(...list)` / `Math.min(...list)`, and
+    // `/pattern/.test(text)`.
+    "maxOf", "minOf", "regexTest"};
 // `element` is a named slot and `list<element>` an indexed one (ADR-131).
 constexpr std::string_view kPrimitiveTypes[] = {"bool",   "int",      "float",    "string", "color",
                                                 "length", "node_ref", "children", "element"};
@@ -212,6 +213,9 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         if ((expr->id == "maxOf" || expr->id == "minOf") && expr->operands.size() != 1) {
             context.report("TESSERA_IR_MALFORMED", "`" + expr->id + "` needs exactly 1 operand(s)",
                            where);
+        }
+        if (expr->id == "regexTest" && expr->operands.size() != 2) {
+            context.report("TESSERA_IR_MALFORMED", "`regexTest` needs exactly 2 operand(s)", where);
         }
         for (const auto& arg : expr->operands) {
             require_expr(context, scope, locals, arg.get(), where, "an argument");

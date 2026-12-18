@@ -6255,6 +6255,34 @@ struct include/tessera/ui/scene/paint_gradient.hpp tessera::ui::RadialGradientGe
 enum include/tessera/ui/scene/paint_gradient.hpp tessera::ui::GradientShape
 alias include/tessera/ui/scene/paint_gradient.hpp tessera::ui::RadialGradient
 
+header include/tessera/ui/scene/regex_nodes.hpp
+struct include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::CharSet
+struct include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::Inst
+struct include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::Node
+struct include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::Program
+enum include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::NodeKind
+enum include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::Op
+function include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::shorthand
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::kRegexMaxClasses
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::kRegexMaxDepth
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::kRegexMaxInstructions
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::kRegexMaxNodes
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::kRegexMaxPattern
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::kRegexMaxRepeat
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::kRegexMaxSteps
+constant include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::kUnbounded
+
+header include/tessera/ui/scene/regex_ops.hpp
+class include/tessera/ui/scene/regex_ops.hpp tessera::ui::regex_detail::Emitter
+struct include/tessera/ui/scene/regex_ops.hpp tessera::ui::regex_detail::StateSet
+function include/tessera/ui/scene/regex_ops.hpp tessera::ui::regex_detail::close_states
+function include/tessera/ui/scene/regex_ops.hpp tessera::ui::regex_detail::compile_regex
+function include/tessera/ui/scene/regex_ops.hpp tessera::ui::regex_test
+function include/tessera/ui/scene/regex_ops.hpp tessera::ui::regex_valid
+
+header include/tessera/ui/scene/regex_parser.hpp
+class include/tessera/ui/scene/regex_parser.hpp tessera::ui::regex_detail::Parser
+
 header include/tessera/ui/scene/scroll.hpp
 function include/tessera/ui/scene/scroll.hpp tessera::ui::advance_scroll_animation
 function include/tessera/ui/scene/scroll.hpp tessera::ui::advance_scroll_animations

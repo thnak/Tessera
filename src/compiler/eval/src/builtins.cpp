@@ -5,6 +5,7 @@
 
 #include "operators.hpp"
 #include "tessera/compiler/eval/number_text.hpp"
+#include "tessera/ui/scene/regex_ops.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -286,6 +287,19 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
             return needs(name, "a number");
         }
         return Value::of_float(args[0].number());
+    }
+    // Issue #1884: `/pattern/.test(text)` -> `regexTest(pattern, text)`, sharing the bounded
+    // Thompson NFA with generated C++.
+    if (name == "regexTest") {
+        if (args.size() != 2) {
+            return arity(name, 2);
+        }
+        const std::string* pattern = args[0].as_string();
+        const std::string* text = args[1].as_string();
+        if (pattern == nullptr || text == nullptr) {
+            return needs(name, "two strings");
+        }
+        return Value::of_bool(tessera::ui::regex_test(*pattern, *text));
     }
     if (name == "length") {
         if (args.size() != 1) {

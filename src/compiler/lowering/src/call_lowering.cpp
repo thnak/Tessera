@@ -266,6 +266,29 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
             return nullptr;
         }
         const jsx::Expr& receiver = *callee.operands[0];
+        // Issue #1884: `/pattern/.test(text)` -> `regexTest(pattern, text)`. A regex literal is
+        // not an IR value, so the receiver must be one and the call must be `.test` with one arg.
+        if (callee.text == "test") {
+            if (receiver.kind != jsx::ExprKind::Regex) {
+                fail(state, kUnsupported,
+                     "`.test(...)` is only supported on a regular expression literal", callee.span,
+                     "write `/pattern/.test(value)`");
+                return nullptr;
+            }
+            if (expr.operands.size() != 2 || !expr.operands[1]) {
+                fail(state, kMalformed, "`/pattern/.test(...)` takes exactly one string argument",
+                     expr.span, "write `/pattern/.test(value)`");
+                return nullptr;
+            }
+            ir::ExprPtr text = lower_expr(state, *expr.operands[1]);
+            if (!text) {
+                return nullptr;
+            }
+            std::vector<ir::ExprPtr> args;
+            args.push_back(ir::make_literal(receiver.text));
+            args.push_back(std::move(text));
+            return ir::make_call("regexTest", std::move(args));
+        }
         // Issue #1884: `Math.max`/`Math.min` map to the pure `max`/`min` functions, or to
         // `maxOf`/`minOf` for one spread argument.
         if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Math" &&

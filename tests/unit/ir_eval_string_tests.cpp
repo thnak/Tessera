@@ -61,6 +61,38 @@ void is_string(const ir::ExprPtr& expr, const std::string& want, const std::stri
 
 } // namespace
 
+void test_regex_test_semantics() {
+    is_bool(call("regexTest", text("^[\\w.-]+:\\d{1,5}$"), text("host-1:8080")), true,
+            "the host:port pattern matches");
+    is_bool(call("regexTest", text("^[\\w.-]+:\\d{1,5}$"), text("host:123456")), false,
+            "too many digits fails the bound");
+    is_bool(call("regexTest", text("^[a-z]+$"), text("hello")), true, "anchored pattern matches");
+    is_bool(call("regexTest", text("^[a-z]+$"), text("Hello")), false, "case is significant");
+    is_bool(call("regexTest", text("^[a-z]+$"), text("abc1")), false, "whole anchor rejects tail");
+    is_bool(call("regexTest", text("b|c"), text("xxcxx")), true, "alternation searches anywhere");
+    is_bool(call("regexTest", text("a{2,3}"), text("aaaa")), true, "bounded repeat matches a run");
+    is_bool(call("regexTest", text("\\d+"), text("id 42")), true, "digit shorthand");
+    is_bool(call("regexTest", text("a.b"), text("a\nb")), false, "dot excludes newline");
+    is_bool(call("regexTest", text("[^a]"), text("aa")), false, "negated class");
+    is_bool(call("regexTest", text("(?:" + std::string("ab") + ")+"), text("ababx")), true,
+            "non-capturing group repeats");
+    fails(call("regexTest", text("a"), ir::make_literal(std::int64_t{1})), "TESSERA_IR_EVAL_TYPE",
+          "a non-string text is a type error");
+    {
+        std::vector<ir::ExprPtr> one;
+        one.push_back(text("a"));
+        fails(ir::make_call("regexTest", std::move(one)), "TESSERA_IR_EVAL_ARITY",
+              "regexTest needs two arguments");
+    }
+    expect(tessera::ui::regex_valid("^[\\w.-]+:\\d{1,5}$"), "the subset pattern is valid");
+    expect(!tessera::ui::regex_valid("(?=a)"), "lookahead is rejected");
+    expect(!tessera::ui::regex_valid("a{2,1}"), "an inverted repetition bound is rejected");
+    expect(!tessera::ui::regex_valid(std::string(257, 'a')), "the pattern cap rejects a long one");
+    // A pathological nested repetition still terminates under the named step cap.
+    (void)tessera::ui::regex_test("(a*)*b", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac");
+    expect(true, "a nested quantifier completes under the step cap");
+}
+
 int main() {
     is_bool(call("startsWith", text("Banana"), text("Ban")), true, "startsWith matches");
     is_bool(call("includes", text("Banana"), text("nan")), true, "includes finds a part");
@@ -145,5 +177,6 @@ int main() {
         expect(tessera::ui::string_slice("4821", 0, -1).empty(),
                "the generated helper clamps a negative end to the start");
     }
+    test_regex_test_semantics();
     return failures == 0 ? 0 : 1;
 }

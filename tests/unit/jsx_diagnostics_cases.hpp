@@ -138,6 +138,7 @@ inline const std::vector<Case> kCases = {
     fixture("TESSERA_JSX_LEX_INVALID_CHARACTER", "lex-invalid-character", Entry::kLex, "@", 0, 1),
     fixture("TESSERA_JSX_LEX_INVALID_ESCAPE", "lex-invalid-escape", Entry::kLex, "\"\\q\"", 1, 2),
     fixture("TESSERA_JSX_LEX_INVALID_NUMBER", "lex-invalid-number", Entry::kLex, "0x1F", 0, 4),
+    fixture("TESSERA_JSX_LEX_INVALID_REGEX", "lex-invalid-regex", Entry::kExpression, "/a(/", 0, 4),
     fixture("TESSERA_JSX_LEX_INVALID_TEXT_CHARACTER", "lex-invalid-text-character", Entry::kJsx,
             "<A>}</A>", 3, 1),
     // A valid multi-byte code point before the bad byte keeps the column a code-point count.

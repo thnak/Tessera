@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/compiler/jsx/lexer.hpp"
+#include "tessera/ui/scene/regex_ops.hpp"
 #include "utf8.hpp"
 
 #include <charconv>
@@ -168,6 +169,65 @@ Token Lexer::next(LexMode mode) {
         stopped_ = true;
         return eof_token();
     }
+    return token;
+}
+
+Token Lexer::rescan_regex(const Token& slash) {
+    if (stopped_) {
+        return eof_token();
+    }
+    const std::size_t begin = slash.span.offset;
+    pos_ = begin + 1;
+    const std::size_t pattern_begin = pos_;
+    std::size_t pattern_end = pos_;
+    bool in_class = false;
+    bool closed = false;
+    while (pos_ < source_.size()) {
+        const char c = source_[pos_];
+        if (c == '\\') {
+            pos_ += pos_ + 1 < source_.size() ? 2 : 1;
+            continue;
+        }
+        if (c == '\n' || c == '\r') {
+            break;
+        }
+        if (c == '[') {
+            in_class = true;
+        } else if (c == ']') {
+            in_class = false;
+        } else if (c == '/' && !in_class) {
+            pattern_end = pos_;
+            ++pos_;
+            closed = true;
+            break;
+        }
+        ++pos_;
+    }
+    if (!closed) {
+        if (pattern_end == pattern_begin && pos_ > pattern_begin) {
+            pattern_end = pos_;
+        }
+        report("TESSERA_JSX_LEX_INVALID_REGEX", "unterminated regular expression literal", begin,
+               pos_, "close the literal with `/`");
+    }
+    std::string pattern(source_.substr(pattern_begin, pattern_end - pattern_begin));
+    const std::size_t flags_begin = pos_;
+    if (closed) {
+        while (pos_ < source_.size() && is_ident_part(source_[pos_])) {
+            ++pos_;
+        }
+    }
+    if (closed && pos_ > flags_begin) {
+        report("TESSERA_JSX_LEX_INVALID_REGEX", "regular expression flags are not supported",
+               flags_begin, pos_, "remove the flags; use the pattern options directly");
+    } else if (closed && !tessera::ui::regex_valid(pattern)) {
+        report("TESSERA_JSX_LEX_INVALID_REGEX",
+               "unsupported regular expression `" + excerpt(pattern) + "`", begin, pos_,
+               "use literals, classes, groups, alternation and repetition; no flags or "
+               "backreferences");
+    }
+    Token token = make_token(TokenKind::Regex, begin);
+    token.value = std::move(pattern);
     return token;
 }
 

@@ -234,6 +234,30 @@ void test_diagnostic_text_golden() {
              "loose equality text");
 }
 
+// Issue #1884: a `/pattern/` literal is a primary expression, distinguished from division by
+// position; `.test` is the only accepted use and the lexer validates the pattern syntax.
+void test_regex_literal() {
+    const auto result = parse_expression("/^[\\w.-]+:\\d{1,5}$/.test(value)");
+    check(result.ok(), "a regex test expression parses");
+    if (result.root) {
+        check(result.root->kind == ExprKind::Call, "the literal is the receiver of a call");
+        const Expr& callee = *result.root->operands[0];
+        check(callee.kind == ExprKind::Member && callee.text == "test", "the method is `.test`");
+        check(callee.operands[0]->kind == ExprKind::Regex, "the receiver is a regex literal");
+        check_eq(callee.operands[0]->text, "^[\\w.-]+:\\d{1,5}$", "the pattern text is kept raw");
+        check(result.root->span.offset == 0, "the expression starts at the literal");
+    }
+    check_eq(dump_expr("/a\\/b/.test(s)"), "(call (member test (regex \"a\\\\/b\")) (id s))",
+             "an escaped slash stays in the pattern");
+    check_eq(dump_expr("a / b"), "(binary / (id a) (id b))", "division is still a binary operator");
+    check_eq(codes(parse_expression("/a/gg")), "TESSERA_JSX_LEX_INVALID_REGEX;",
+             "flags are rejected");
+    check_eq(codes(parse_expression("/(a/")), "TESSERA_JSX_LEX_INVALID_REGEX;",
+             "an unsupported pattern is rejected");
+    check_eq(codes(parse_expression("/a")), "TESSERA_JSX_LEX_INVALID_REGEX;",
+             "an unterminated literal is rejected");
+}
+
 void test_node_spans_slice_the_source() {
     const std::string source = "(a + b) * c(d, \"s\")";
     const auto result = parse_expression(source);
@@ -271,6 +295,7 @@ int main() {
     test_rejected_keywords_are_fatal_and_specific();
     test_syntax_errors();
     test_diagnostic_text_golden();
+    test_regex_literal();
     test_node_spans_slice_the_source();
     test_comments_are_returned();
     return finish("jsx expression tests");

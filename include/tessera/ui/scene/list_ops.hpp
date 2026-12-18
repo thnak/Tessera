@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/scene/list_search_ops.hpp"
+#include "tessera/ui/scene/regex_ops.hpp"
 #include "tessera/ui/scene/string_map.hpp"
 
 #include <algorithm>

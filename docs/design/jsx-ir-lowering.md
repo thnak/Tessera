@@ -48,7 +48,7 @@ parse_module -> analysis (Tier 1, new) -> lowering (Tier 2, new) -> IR -> IR val
 | `{c ? <X/> : <Y/>}` | two nodes, `c` and `!c` | `c` is duplicated; it is pure so this is safe |
 | Fragment child | children spliced into the parent | |
 | `{list.map((r, i) => <R key=.../>)}` | node with `loop` | node/loop shape: decision 12 |
-| Expression operators | `binary`, `unary`, `conditional`, `template`, `call` | `===`/`!==` become `==`/`!=` (subset spec 8.2) |
+| Expression operators | `binary`, `unary`, `conditional`, `template`, `call` | `===`/`!==` become `==`/`!=` (subset spec 8.2); `/pattern/.test(text)` becomes `regexTest(pattern, text)` |
 
 Rejected at lowering (`TESSERA_IR_*`) because they parse but have no V1 IR form: a library hook
 with no manifest entry, a `call` off the allowlist ([`ir-v1.md`](../specs/ir-v1.md) section 4.2),
@@ -150,7 +150,7 @@ What the slice lowers:
 | `Binary` | `Binary` | `===`→`==`, `!==`→`!=`; the rest of the IR set is copied |
 | `Conditional` | `Conditional` | operands are test, then, else |
 | `Template` | `Template` | text and substitution parts alternate; empty text parts are kept |
-| `Call` | `Call` | callee must be a bare name from IR section 4.2 |
+| `Call` | `Call` | callee must be a bare name from IR section 4.2; `.test` on a regex literal becomes `regexTest` |
 
 The reference seam is `NameResolver`
 (`include/tessera/compiler/lowering/name_resolver.hpp`): `resolve("props.title")` returns

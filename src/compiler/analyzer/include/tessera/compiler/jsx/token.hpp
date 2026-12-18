@@ -20,6 +20,7 @@ enum class TokenKind : std::uint8_t {
     TemplateHead,   // `...${   value = cooked text before the substitution
     TemplateMiddle, // }...${
     TemplateTail,   // }...`
+    Regex,          // `/pattern/` without flags; value = pattern text (issue #1884)
     Punct,          // `text` is the punctuator, including operators the subset rejects
     JsxText,        // raw text between tags; `text` is the unprocessed source slice
     Unknown,        // a character the language does not use; a diagnostic was reported

@@ -28,8 +28,9 @@ constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "
                                          // `string_map.hpp`, which `list_ops.hpp` includes.
                                          "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete",
                                          "mapKeys",
-                                         // Issue #1884: list extrema (`Math.max(...list)`).
-                                         "maxOf", "minOf"};
+                                         // Issue #1884: list extrema (`Math.max(...list)`) and
+                                         // `/pattern/.test(text)`.
+                                         "maxOf", "minOf", "regexTest"};
 
 bool uses_list_ops(const ir::Expr& expr);
 bool uses_list_ops_in(const ir::Expr* expr);

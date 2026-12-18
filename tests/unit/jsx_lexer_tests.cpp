@@ -49,6 +49,8 @@ const char* kind_name(TokenKind kind) {
         return "tpl-mid";
     case TokenKind::TemplateTail:
         return "tpl-tail";
+    case TokenKind::Regex:
+        return "regex";
     case TokenKind::Punct:
         return "p";
     case TokenKind::JsxText:

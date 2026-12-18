@@ -38,6 +38,10 @@ public:
     // passes the `}` token; the result is TemplateMiddle or TemplateTail.
     Token continue_template(const Token& close_brace);
 
+    // Issue #1884: rescans the `/` token as a regular-expression literal `/pattern/` in place. The
+    // parser calls this only at a primary-expression position, where `/` cannot be division.
+    Token rescan_regex(const Token& slash);
+
     [[nodiscard]] Mark mark() const {
         return Mark{pos_, comments_.size(), tokens_, stopped_};
     }

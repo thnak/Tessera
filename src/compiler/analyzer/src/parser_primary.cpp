@@ -12,7 +12,17 @@ namespace tessera::compiler::jsx {
 ExprPtr Parser::parse_primary() {
     const std::uint32_t begin = cur_.span.offset;
     const bool async_ok = std::exchange(async_arrow_allowed_, false);
+    if (at_punct("/")) {
+        cur_ = lexer_.rescan_regex(cur_);
+    }
     switch (cur_.kind) {
+    case TokenKind::Regex: {
+        std::string pattern = std::move(cur_.value);
+        advance(LexMode::Code);
+        ExprPtr expr = make_expr(ExprKind::Regex, begin);
+        expr->text = std::move(pattern);
+        return expr;
+    }
     case TokenKind::Number: {
         const std::string text(cur_.text);
         const double number = cur_.number;

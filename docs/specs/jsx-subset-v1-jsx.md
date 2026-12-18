@@ -229,7 +229,7 @@ and no silent skipping.
 | Dynamic component type, member tags outside the built-in startup namespaces, namespace tags | `TESSERA_JSX_SUBSET_DYNAMIC_TAG` | Use a fixed tag; the startup exception is [`startup-api-v1.md`](startup-api-v1.md) section 4 |
 | `==`, `!=` | `TESSERA_JSX_SUBSET_LOOSE_EQUALITY` | Use `===`, `!==` |
 | `??`, `?.`, `**`, bitwise operators, comma, `typeof`, `instanceof`, `delete`, `void` (except `??`/`?.` over optionals and `key in map` membership) | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in V1 |
-| Arbitrary calls, method calls other than `.set`/`.map` | `TESSERA_JSX_SUBSET_CALL` | Use an allowlisted function or a native handler |
+| Arbitrary calls, method calls other than `.set`/`.map` (`.test` only on a regex literal) | `TESSERA_JSX_SUBSET_CALL` | Use an allowlisted function or a native handler |
 | Arrow or function values outside section 9 | `TESSERA_JSX_SUBSET_FUNCTION_VALUE` | Declare a handler |
 | Object/array literals outside sections 8.4 and 8.5 | `TESSERA_JSX_SUBSET_LITERAL` | Use state or a constant |
 | Dynamic `style` keys or spread in `style` | `TESSERA_JSX_SUBSET_STYLE_DYNAMIC` | Use literal keys |

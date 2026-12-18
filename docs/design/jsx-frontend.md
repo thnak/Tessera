@@ -99,6 +99,12 @@ return `ParseResult<Node>`: the tree, every comment with its span, and the diagn
   (spec 13.3); the tree is returned but `ok()` is false and it must not be lowered.
 - **Operators.** Binary operators use precedence climbing with the section 8.1 levels.
   Operators the subset rejects occupy a precedence slot so their expression still parses.
+- **Regular expressions** (issue #1884). In a primary-expression position a `/` token is rescanned by
+  the lexer as a `/pattern/` literal (division elsewhere stays binary). The lexer captures the raw
+  pattern bytes (escaped `/` and slashes inside classes do not close it), rejects flags and
+  unterminated or unsupported patterns with `TESSERA_JSX_LEX_INVALID_REGEX`, and validates through
+  the same bounded NFA parser the lowering/evaluator/codegen use (`regex_valid`). `ExprKind::Regex`
+  keeps only the pattern text and is accepted solely as the receiver of `.test(text)`.
 - **Arrows.** `x => e`, `(a, b) => e` and block bodies of `;`-separated expressions
   (section 9.2). `(` is ambiguous, so the parser tries an arrow parameter list and, if it is not
   one, rewinds tokens, comments and diagnostics and parses a parenthesized expression.

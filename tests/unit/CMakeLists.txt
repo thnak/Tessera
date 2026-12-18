@@ -2914,6 +2914,11 @@ add_test(NAME lowering_list_index COMMAND lowering_list_index_tests)
 tessera_add_test_executable(lowering_list_ops_tests TEST lowering_list_ops
     SOURCES lowering_list_ops_tests.cpp
     LIBS tessera_lowering)
+
+# Issue #1884: `/pattern/.test(text)` lowers to the pure `regexTest` call.
+tessera_add_test_executable(lowering_regex_tests TEST lowering_regex
+    SOURCES lowering_regex_tests.cpp
+    LIBS tessera_lowering)
 # Issue #803: the strict whole-string parse behind parseIntOr/parseFloatOr. These are the C++
 # pins; `ir_eval` pins the same rule for the evaluator, so the two cannot drift.
 tessera_add_test_executable(parse_number_or_tests TEST parse_number_or

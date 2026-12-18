@@ -12,6 +12,7 @@ TESSERA_JSX_ASYNC_UNHANDLED	async-unhandled	a step that can fail has no error ro
 TESSERA_JSX_LEX_INVALID_CHARACTER	lex-invalid-character	unexpected character `@`
 TESSERA_JSX_LEX_INVALID_ESCAPE	lex-invalid-escape	invalid escape sequence `\q`
 TESSERA_JSX_LEX_INVALID_NUMBER	lex-invalid-number	unsupported number literal `0x1F`
+TESSERA_JSX_LEX_INVALID_REGEX	lex-invalid-regex	unsupported regular expression `a(`
 TESSERA_JSX_LEX_INVALID_TEXT_CHARACTER	lex-invalid-text-character	`}` is not allowed in JSX text
 TESSERA_JSX_LEX_INVALID_UTF8	lex-invalid-utf8	invalid UTF-8 byte sequence
 TESSERA_JSX_LEX_LONE_CR	lex-lone-cr	a lone CR is not a line break

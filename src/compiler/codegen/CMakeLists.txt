@@ -2413,6 +2413,13 @@ if (TESSERA_BUILD_TESTS)
         LIBS tessera_lowering tessera_codegen tessera_ir_ids
         INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit)
 
+    # Issue #1884: `/pattern/.test(text)` emitted over `tessera::ui::regex_test`.
+    tessera_add_test_executable(codegen_regex_tests
+        TEST codegen_regex
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_regex_tests.cpp
+        LIBS tessera_lowering tessera_codegen tessera_ir_ids
+        INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit)
+
     # ADR-133: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).
     # `codegen_multi_root_tests --write` owns tests/golden/codegen/multi_root.
     set(_tessera_codegen_multi_root_golden_dir ${_tessera_codegen_golden_dir}/multi_root)

@@ -85,9 +85,8 @@ Non-goals:
 | Boolean | `true`, `false` | |
 | Null | `null` | Only as a ref initial value and in comparisons allowed by section 8 |
 
-Not accepted: regular-expression literals, `undefined` as a literal (the identifier `undefined` is
-rejected), array literals except as defined in section 8.3, object literals except as defined in
-section 8.3.
+Not accepted: `undefined` as a literal (the identifier `undefined` is rejected), array literals
+except as defined in section 8.3, object literals except as defined in section 8.3.
 
 ### 3.3 Punctuators and automatic semicolon insertion
 
@@ -408,7 +407,7 @@ Additive   = Mul { ( "+" | "-" ) Mul } ;
 Mul        = Unary { ( "*" | "/" | "%" ) Unary } ;
 Unary      = [ "!" | "-" | "+" ] Postfix ;
 Postfix    = Primary { "." IDENT | "?." IDENT | "[" PureExpr "]" | "(" [ PureExpr { "," PureExpr } ] ")" } ;
-Primary    = NUMBER | STRING | TEMPLATE | "true" | "false" | "null"
+Primary    = NUMBER | STRING | TEMPLATE | REGEX | "true" | "false" | "null"
            | IDENT | "(" PureExpr ")" | ArrayLit | ObjectLit ;
 ```
 
@@ -439,6 +438,7 @@ Operator precedence and left associativity follow JavaScript for the operators l
 - The pure-function allowlist is defined in [`ir-v1.md`](ir-v1.md) section 4.2. A function is used by
   importing its name from `"tessera"` and calling it; `Math.max`/`Math.min` map to `max`/`min` (and to
   `maxOf`/`minOf` for one spread list argument `Math.max(...list)`, issue #1884); other calls are `TESSERA_JSX_SUBSET_CALL`.
+  `/pattern/.test(text)` lowers to `regexTest(pattern, text)` and is the only accepted use of a regex literal (elsewhere `TESSERA_IR_UNSUPPORTED`); the byte-wise subset is literals, `.` (not CR/LF), `^`/`$` anchors, classes with `\d \w \s`, groups, `|`, `* + ? {m,n}` (no flags, backreferences or lookaround; `TESSERA_JSX_LEX_INVALID_REGEX`). Named caps: pattern 256 bytes, 512 nodes, 1024 instructions, 64 classes, depth 32, repeat 64 and `2^20` steps; an over-cap or over-long match is false.
 - Member access `a.b` is accepted only when the front end knows the record type of `a` (props type,
   type alias, loop item type); elsewhere `TESSERA_JSX_SUBSET_MEMBER`. `a[i]` reads a `list<T>` (a literal index
   is a whole number) and `record[key]` a map state (ADR-111 item 4); the declared type decides (ADR-134). `key in map` is map membership, lowering to `mapHas` (issue #1884).

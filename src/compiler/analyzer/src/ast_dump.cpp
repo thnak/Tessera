@@ -185,6 +185,11 @@ void dump_expr(std::string& out, const Expr& expr) {
     case ExprKind::Spread:
         out += "(spread-element";
         break;
+    case ExprKind::Regex:
+        out += "(regex ";
+        append_quoted(out, expr.text);
+        out.push_back(')');
+        return;
     case ExprKind::BreakContinue:
         out += "(" + expr.text;
         break;

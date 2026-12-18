@@ -66,6 +66,21 @@ ExprEmission emit_call_expr(const ir::Expr& expr, const ir::Component& component
                 list.text + ")",
             {}};
     }
+    // Issue #1884: `regexTest(pattern, text)` emits the bounded matcher shared with the evaluator.
+    if (expr.id == "regexTest") {
+        if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
+            return fail("`regexTest` takes a pattern and a text");
+        }
+        ExprEmission pattern = emit_expr(*expr.operands[0], component, locals, records);
+        if (!pattern.error.empty()) {
+            return pattern;
+        }
+        ExprEmission text = emit_expr(*expr.operands[1], component, locals, records);
+        if (!text.error.empty()) {
+            return text;
+        }
+        return ExprEmission{"tessera::ui::regex_test(" + pattern.text + ", " + text.text + ")", {}};
+    }
     // Issue #1625: `compare(a, b)` is the total order of `list.sort`, shared with the
     // evaluator's rule through `compare_values`.
     if (expr.id == "compare") {

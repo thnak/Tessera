@@ -24,6 +24,7 @@ should be replaced when ADR-128 ships.
 |---|---|---|
 | A call to an allowlisted pure function (`min`, `max`, `clamp`, `abs`, `floor`, `ceil`, `round`, `toInt`, `toFloat`, `length`, `formatNumber`, `parseIntOr`, `parseFloatOr`, `unique`) | Compiles in the front end and the designer evaluator | Import the name from `"tessera"` and call it, example (a). `formatNumber` codegen is deferred today, see section 4 |
 | A string/number method on the allowlist (`s.trim()`, `s.toUpperCase()`, `s.endsWith()`, `s.includes()`, `s.slice()`, `n.toFixed()`) | Compiles and emits `tessera::ui::string_*` | Call it as a method, not a free function, example (a) |
+| A regular-expression check `/pattern/.test(text)` (issue #1884) | Compiles and emits `tessera::ui::regex_test` for the supported byte-wise subset | Write the pattern inline; flags, backreferences and lookaround are rejected at compile time |
 | A literal (or a pure combination of literals) shared across files | Compiles; evaluated at compile time; importable | Hoist it to a top-level `export const`, example (b) |
 | A small pure function in the same file as the component | Use a `function useX(...)` custom hook called at component top level | Example (c), first snippet |
 | A small pure function reused **across files** | No working form yet: cross-file hook imports are not implemented, and helper modules are ADR-128/#552 | Duplicate the `use*` hook in each file until ADR-128 lands, example (c) |

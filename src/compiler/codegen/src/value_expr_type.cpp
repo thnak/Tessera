@@ -96,6 +96,9 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
         return {};
     }
     // Issue #1884: `Math.max(...list)` / `Math.min(...list)` have the list's element type.
+    if (expr.kind == ir::ExprKind::Call && expr.id == "regexTest") {
+        return "bool";
+    }
     if (expr.kind == ir::ExprKind::Call && (expr.id == "maxOf" || expr.id == "minOf") &&
         expr.operands.size() == 1 && expr.operands[0]) {
         const std::string_view list = expr_ir_type(*expr.operands[0], component, records, locals);
@@ -289,6 +292,9 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         }
         if (expr.id == "formatNumber") {
             return TextValueType::String;
+        }
+        if (expr.id == "regexTest") {
+            return TextValueType::Bool;
         }
         if (expr.id == "maxOf" || expr.id == "minOf") {
             // Issue #1884: the extremum of a list is its element type (for text interpolation).

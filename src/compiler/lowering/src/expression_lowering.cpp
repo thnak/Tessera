@@ -216,6 +216,11 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
         return lower_template(state, expr);
     case jsx::ExprKind::Call:
         return lower_call(state, expr);
+    case jsx::ExprKind::Regex:
+        fail(state, kUnsupported,
+             "a regular expression literal is only supported as `/pattern/.test(text)`", expr.span,
+             "write `/pattern/.test(value)`");
+        return nullptr;
     case jsx::ExprKind::Array: {
         // `[...]` is an IR `array` expression (docs/specs/ir-v1.md section 4). The subset spec
         // (8.4) only allows it as a `useState` initial of a declared `T[]` type, a list-loop source

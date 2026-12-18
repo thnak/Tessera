@@ -60,6 +60,9 @@ enum class ExprKind : std::uint8_t {
     // spread list]. Lowering consumes it in arrays as `listConcat`, and in calls for `Math.max` /
     // `Math.min` (`maxOf` / `minOf`).
     Spread,
+    // Issue #1884: `/pattern/`; `text` is the raw pattern, accepted only as the receiver of
+    // `.test(text)`.
+    Regex,
     // Issue #1533: a `break;`/`continue;` in a handler loop body. `text` is the keyword, so one
     // kind carries both jumps; lowering maps it to the `break`/`continue` IR actions. Only the
     // unlabeled form parses, and only inside a `for...of` body (the parser's loop depth).

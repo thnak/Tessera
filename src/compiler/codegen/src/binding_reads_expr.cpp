@@ -27,7 +27,7 @@ bool pure_callee(std::string_view callee) {
         "min",      "max",         "clamp",       "abs",        "floor",        "ceil",
         "round",    "toInt",       "toFloat",     "length",     "formatNumber", "compare",
         "trim",     "toUpperCase", "toLowerCase", "startsWith", "slice",        "toFixed",
-        "endsWith", "includes",    "maxOf",       "minOf",
+        "endsWith", "includes",    "maxOf",       "minOf",      "regexTest",
     };
     // Issue #1887 slice 5a: the numeric conversions (`int32_t(x)`) are pure over their argument.
     return std::find(std::begin(kPure), std::end(kPure), callee) != std::end(kPure) ||
