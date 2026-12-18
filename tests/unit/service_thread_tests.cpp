@@ -23,6 +23,7 @@
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include <thread>
 
 namespace compute_test {
 
@@ -339,7 +340,12 @@ bool destructor_with_live_thread_is_safe_and_releases_scope() {
         ok = expect(scope.drained(), "scope drains after the abandoned thread exits") && ok;
     }
     // Regression (issue #1891): the accounting driver frame used to hold a strong reference to
-    // the thread core that owns the driver, a cycle that leaked both after every start.
+    // the thread core that owns the driver, a cycle that leaked both after every start. The
+    // slot retires inside the driver, while the detached finish-helper and reaper may still
+    // hold the core for a moment; yield until they release it, bounded so a cycle still fails.
+    for (int spin = 0; spin < kFinishSpins && !scope_state.expired(); ++spin) {
+        std::this_thread::yield();
+    }
     ok = expect(scope_state.expired(), "the finished thread and scope release all shared state") &&
          ok;
     return ok;
