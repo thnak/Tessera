@@ -3,9 +3,9 @@
 - Status: Accepted
 - Date: 2026-12-15
 - Area: compiler
-- Issues: #1796, #1797, #1802
+- Issues: #1796, #1797, #1798, #1802
 - Amends: ADR-024, ADR-122
-- Evidence: Accepted (owner, 2026-12-15); sections 1, 2 and 5 are implemented (#1796, #1802) in [evaluator.cpp](../src/compiler/eval/src/evaluator.cpp) and [eval_bench.cpp](../tools/poc/genui_spike/eval_bench.cpp); sections 3.1 and 3.2 are implemented (#1797); the rest of sections 3-8 is pending.
+- Evidence: Accepted (owner, 2026-12-15); sections 1, 2 and 5 are implemented (#1796, #1802) in [evaluator.cpp](../src/compiler/eval/src/evaluator.cpp) and [eval_bench.cpp](../tools/poc/genui_spike/eval_bench.cpp); sections 3.1 and 3.2 are implemented (#1797); section 3.3 is implemented (#1798) in [interpreter-stdlib-v1.md](../docs/specs/interpreter-stdlib-v1.md) and `src/compiler/eval/src/stdlib_*.cpp` / `evaluator_stdlib*.cpp` (destructuring covers component `const` patterns; handler/arrow param patterns and multiple object spreads remain open); the rest of sections 3-8 is pending.
 - Related: [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI; amended by section 9),
   [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries; items 1 and 2 amended by
   section 9), [ADR-082](ADR-082-add-on-packages-and-extension-api.md) (add-ons; tier 3 UI slots),
@@ -264,7 +264,7 @@ project walk), the cost is reported by the size check, and the owner's acceptanc
 - Issues: #1796 tier mechanism and value model (sections 1, 2 — implemented); #1797 function values and dynamic
   components (sections 3.1, 3.2 — implemented; function values, JSX values and dynamic components reuse
   `TESSERA_JSX_SUBSET_FUNCTION_VALUE` as the compiled-tier diagnostic, while recursive components keep
-  the compiled `TESSERA_IR_CYCLE` error and gain `recursive-component` in `dynamicFeatures`); #1798 standard library (section 3.3); #1799 run-time CSS and
+  the compiled `TESSERA_IR_CYCLE` error and gain `recursive-component` in `dynamicFeatures`); #1798 standard library (section 3.3 — implemented; spec in `docs/specs/interpreter-stdlib-v1.md`, canonical Call names allowlisted, `stdlib` dynamic feature, tests `interpreter_stdlib_eval`/`interpreter_stdlib_host`/`interpreter_stdlib_tsx`); #1799 run-time CSS and
   modules (section 3.4); #1800 compiled-component registry (section 4); #1801 trust profiles and
   the four hosts (sections 6, 7); #1802 evaluator benchmark and the bytecode threshold (section 5 —
   implemented, evidence in section 5.1).

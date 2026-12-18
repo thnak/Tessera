@@ -133,6 +133,13 @@ A `call` expression may name only the functions in this table. They are pure, to
 | `mapValues(m)` | `map<string,V> -> list<V>` | Issue #1533 follow-up: the values in insertion order. Source `Object.values(m)`; its count is `length(mapValues(m))`, and a loop can walk the values directly (`for (const v of Object.values(m))`, `Object.values(m).map(...)`) |
 | `slice(s, start[, end])`, `toFixed(x, decimals)` | string / number forms | ADR-066 item 3; the list form of `slice` is the `listSlice` kind. The string form counts **bytes**, not JavaScript's UTF-16 code units: `s` is the UTF-8 text a generated `std::string` holds, the bounds index into its bytes, and a bound inside a multi-byte character returns the raw bytes (see the clamp note below). In source, `s.slice(a, b)` lowers to this form when the receiver is a string literal, a template, a `+` with a string side, or a name with a declared `string`/`optional<string>` type (a `useState<string>` cell, a prop, an annotated `const`); a declared `list<...>` receiver and every other receiver keep the `listSlice` form, so a slice that lowered as a list slice still does, byte for byte |
 
+**Interpreted-tier standard-library calls.** ADR-140 section 3.3 (#1798) adds the canonical
+`Call` names of [`interpreter-stdlib-v1.md`](interpreter-stdlib-v1.md) (Array, String, Math,
+Number, JSON, Object, Date and Intl): the validator allowlists them, the evaluator answers them
+with the host clock/locale/random seams, and generated C++ never sees them because compiled
+lowering keeps its subset rejections. Each call charges one budget step plus the element/token
+steps it reports, and its result is checked against `max_value_bytes`.
+
 **String `slice` bounds clamp, in bytes.** Both bounds clamp into `[0, size]`, and the end clamps
 to at least the start, so an out-of-range bound is never an error: a negative bound reads as
 `0` (not JavaScript's count-from-the-end), an oversized bound reads as the size, and `[start, end)`
@@ -240,7 +247,8 @@ the id from its scope, like any cell. The writer omits `observables` when empty
 ### 4.6 Evaluator budget (ADR-140 section 5, issue #1802)
 
 The evaluator runs interpreted units under an `Evaluator::Budget` contract with three caps:
-`max_steps` charges loop iterations, list-operation element evaluations and stored values since
+`max_steps` charges loop iterations, list-operation element evaluations, standard-library calls
+(one step each plus reported element/token steps) and stored values since
 `reset_steps()`; `max_value_bytes` counts a stored value recursively (16 bytes per value plus
 string, field and entry bytes); `max_depth` caps expression nesting. A zero field disables that
 cap; the fixed `kMaxDepth` (256) safety cap always remains for depth. The defaults are the

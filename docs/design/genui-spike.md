@@ -347,12 +347,15 @@ Each is a minimal source in `genui_gaps.hpp` and pinned by `genui_spike_gaps_tes
 | nested list template | a `.map` inside a `.map` | lowers, then `TESSERA_SCENE_UNSUPPORTED` ("deferred") |
 | list of records in state | `useState<Row[]>([{ id: 1, name: "a" }])` | works (#1610, ADR-134: an array of record values) |
 | array indexing | `names[0]` | works (#1610, ADR-134: `listIndex`, the zero value outside the list) |
-| `join`, `Math.max` | `xs.join(", ")`, `Math.max(1, 2)` | `TESSERA_JSX_SUBSET_ARRAY_METHOD`, `TESSERA_IR_UNSUPPORTED` |
+| `join`, `Math.max` | `xs.join(", ")`, `Math.max(1, 2)` | `Math.max` works; `.join` is accepted by the interpreted tier (#1798, [`interpreter-stdlib-v1.md`](../specs/interpreter-stdlib-v1.md)); this spike still compiles with the compiled tier, where `.join` is `TESSERA_JSX_SUBSET_ARRAY_METHOD` |
 | loop item in a handler | `{names.map((n) => <View onClick={() => setSel(n)} />)}` | works (#1196, #1199) |
 
 Priority for a model-facing sandbox: (1) object literals (list-of-record state and indexing landed with
 #1610), (2) dynamic inline style, (3) `join` and `Math`, (4) nested list templates, (5) text input
 events, (6) virtual collections. `CustomElement` is a host capability, not an evaluator gap.
+Object literals, `join`, `Math.*`, `JSON`, `Object` and the rest of the broad standard library are
+implemented in the interpreted tier by #1798; closing these rows in this spike is switching its
+compile path from compiled to interpreted, which is still pending.
 
 ## 11. Decisions the spike made (for the owner)
 

@@ -43,7 +43,7 @@ both parts, so every `section N` reference stays valid.
 | `stylesheets` | StylesheetRef[] | no | One per imported `.css` (`id`, `path`, `hash` = `fnv1a64:` of the file bytes), sorted by path. A `*.module.css` also carries `classes` (section 1.1) |
 | `types` | RecordType[] | no | Declared record types, sorted by `name` (section 2.2). Omitted when a module declares no record |
 | `stores` | Store[] | no | The zustand-shim stores, sorted by `name` (section 2.3). Omitted when a module declares none |
-| `dynamicFeatures` | string[] | no | ADR-140 section 1 (#1796): the dynamic features the units use, sorted and unique (`array-is-array`, `cast`, `dynamic-component`, `dynamic-element`, `function-value`, `recursive-component`, `tuple`, `type-guard`, `typeof`, `unknown`; [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 19). Omitted when empty, so a compiled-only module is byte-identical to the IR before it |
+| `dynamicFeatures` | string[] | no | ADR-140 section 1 (#1796): the dynamic features the units use, sorted and unique (`array-is-array`, `cast`, `dynamic-component`, `dynamic-element`, `function-value`, `recursive-component`, `stdlib`, `tuple`, `type-guard`, `typeof`, `unknown`; [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 19). Omitted when empty, so a compiled-only module is byte-identical to the IR before it |
 
 ### 1.1 Scoped classes of a CSS module (additive, issue #463)
 
