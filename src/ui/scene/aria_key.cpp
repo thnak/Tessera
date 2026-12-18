@@ -70,7 +70,17 @@ constexpr std::string_view kAssertive = "assertive";
 constexpr std::string_view kOff = "off";
 
 constexpr bool is_space(char c) noexcept {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+    switch (c) {
+    case ' ':
+    case '\t':
+    case '\n':
+    case '\r':
+    case '\f':
+    case '\v':
+        return true;
+    default:
+        return false;
+    }
 }
 
 constexpr std::string_view trim_ascii(std::string_view text) noexcept {
@@ -134,7 +144,7 @@ inline constexpr std::array<RoleAlias, 13> kRoleAliases = {{
     {"gridcell", AriaRole::Cell},
 }};
 
-constexpr AriaLive parse_live(std::string_view value) noexcept {
+constexpr AriaLive live_from_text(std::string_view value) noexcept {
     if (value == kPolite) {
         return AriaLive::Polite;
     }
@@ -215,7 +225,7 @@ void AriaState::update(AriaKey key, std::string_view value) noexcept {
                equal_ci(text, kTrue) || equal_ci(text, kGrammar) || equal_ci(text, kSpelling));
         break;
     case AriaKey::Live:
-        live_ = static_cast<std::uint8_t>(parse_live(text));
+        live_ = static_cast<std::uint8_t>(live_from_text(text));
         break;
     default:
         break;
