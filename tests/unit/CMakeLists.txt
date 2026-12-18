@@ -75,6 +75,13 @@ target_link_libraries(jsx_svg_tests PRIVATE tessera_jsx_frontend tessera_lowerin
 
 add_test(NAME jsx_svg COMMAND jsx_svg_tests)
 
+# Issue #1159: `<defs>`/`<use>` expansion (bounds, paint/transform inheritance) and the
+# `<picture>`/`<source>` attribute surface; split from jsx_svg_tests at its file-size limit.
+add_executable(jsx_svg_use_tests
+    jsx_svg_use_tests.cpp)
+target_link_libraries(jsx_svg_use_tests PRIVATE tessera_jsx_frontend tessera_lowering)
+add_test(NAME jsx_svg_use COMMAND jsx_svg_use_tests)
+
 tessera_add_test_executable(jsx_type_forms_lowering_tests TEST jsx_type_forms_lowering
     SOURCES jsx_type_forms_lowering_tests.cpp
     LIBS tessera_lowering)

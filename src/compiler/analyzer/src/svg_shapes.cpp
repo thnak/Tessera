@@ -32,7 +32,9 @@ void fail(DiagnosticSink& sink, const std::string& message, Span span, const std
 
 } // namespace
 
-bool is_geometry_attribute(std::string_view tag, std::string_view name) {
+namespace {
+
+const std::map<std::string_view, std::vector<std::string_view>>& geometry_table() {
     static const std::map<std::string_view, std::vector<std::string_view>> kGeometry = {
         {"path", {"d"}},
         {"rect", {"x", "y", "width", "height", "rx", "ry"}},
@@ -41,10 +43,22 @@ bool is_geometry_attribute(std::string_view tag, std::string_view name) {
         {"line", {"x1", "y1", "x2", "y2"}},
         {"polyline", {"points"}},
         {"polygon", {"points"}},
+        // A `<use>` carries its reference and optional translation as attributes too (#1159).
+        {"use", {"href", "xlinkHref", "x", "y"}},
     };
-    const auto found = kGeometry.find(tag);
-    return found != kGeometry.end() &&
-           std::ranges::find(found->second, name) != found->second.end();
+    return kGeometry;
+}
+
+} // namespace
+
+bool is_svg_shape_tag(std::string_view tag) {
+    return geometry_table().contains(tag) && tag != "use";
+}
+
+bool is_geometry_attribute(std::string_view tag, std::string_view name) {
+    const auto& geometry = geometry_table();
+    const auto found = geometry.find(tag);
+    return found != geometry.end() && std::ranges::find(found->second, name) != found->second.end();
 }
 
 namespace {

@@ -1811,6 +1811,35 @@ if (TARGET tessera_app_window)
         TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
     target_link_libraries(app_window_frame_target_measure PRIVATE tessera_app_window)
 
+    # Lavapipe golden for the SVG element contact sheet (#1159): the TSX sheet compiled through the
+    # svg rewrite/codegen emit tool, painted through the vector stack into an offscreen capture and
+    # compared with tests/golden/gpu/svg_elements.png at tolerance 0. Registered on the lavapipe
+    # lane only; the test skips on a hardware device or without ThorVG.
+    if (TARGET codegen_svg_tsx_headers)
+        add_executable(svg_elements_golden_tests
+            svg_elements_golden_tests.cpp)
+        target_compile_definitions(svg_elements_golden_tests PRIVATE
+            TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+            TESSERA_SVG_ELEMENTS_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/svg_elements.png")
+        target_include_directories(svg_elements_golden_tests PRIVATE
+            ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_svg_tsx
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        add_dependencies(svg_elements_golden_tests codegen_svg_tsx_headers)
+        target_link_libraries(svg_elements_golden_tests PRIVATE
+            tessera_app_window tessera_golden tessera_stb tessera_rhi_vulkan)
+        if (UNIX)
+            find_file(TESSERA_SVG_ELEMENTS_LAVAPIPE_ICD
+                NAMES lvp_icd.x86_64.json lvp_icd.json
+                PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+            if (TESSERA_SVG_ELEMENTS_LAVAPIPE_ICD)
+                add_test(NAME svg_elements_golden COMMAND svg_elements_golden_tests)
+                set_tests_properties(svg_elements_golden PROPERTIES
+                    ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_SVG_ELEMENTS_LAVAPIPE_ICD}"
+                    SKIP_REGULAR_EXPRESSION "skipped")
+            endif()
+        endif()
+    endif()
+
     # The SVG stack on the real window path (ADR-071): an asset bundle given through WindowOptions is
     # painted by a scene node, every frame a new raster that routes to the GPU rasterizer, flushed
     # ahead of the draw list - validation-clean with two frames in flight.

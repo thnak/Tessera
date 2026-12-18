@@ -17,6 +17,9 @@ namespace tessera::compiler::jsx::shim {
 // value.
 std::optional<std::string> literal(const JsxAttribute& attribute);
 
+// True when `tag` is one of the seven basic shape elements.
+[[nodiscard]] bool is_svg_shape_tag(std::string_view tag);
+
 // True when `name` is a geometry attribute of the shape `tag`.
 bool is_geometry_attribute(std::string_view tag, std::string_view name);
 

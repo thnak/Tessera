@@ -69,7 +69,7 @@ void test_schema_version_and_counts() {
     check(schema::type_records().size() == 18,
           "18 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327 "
           "and LongPressEvent #1328)");
-    check(schema::aliases().size() == 101, "62 mapped/partial and 39 unmapped aliases");
+    check(schema::aliases().size() == 101, "66 mapped/partial and 35 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and
     // `list-style-position` (issue #541); 147 with the `-webkit-mask*` longhand aliases (#617).
@@ -403,25 +403,27 @@ void test_aliases() {
               schema::find_alias("summary")->status == schema::AliasStatus::Mapped,
           "summary is mapped (as a child of details)");
 
-    // Issue #1159: the svg tags are rewrite rows with their own typed attributes.
-    for (const char* tag :
-         {"svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}) {
+    // Issues #1159/#1299: the svg family and defs/use are rewrite rows with typed attributes,
+    // and picture/source are approximated rows onto Image.
+    for (const char* tag : {"svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline",
+                            "polygon", "defs", "use", "picture", "source"}) {
+        const std::string_view view(tag);
         const schema::AliasRow* row = schema::find_alias(tag);
         const schema::AliasRewrite* rewrite = schema::find_alias_rewrite(tag);
-        check(row != nullptr && row->status == schema::AliasStatus::Partial && rewrite != nullptr &&
-                  rewrite->kind == (std::string_view(tag) == "svg" ? schema::AliasKind::RewriteRoot
-                                                                   : schema::AliasKind::Rewrite) &&
-                  !rewrite->props.empty(),
-              "an svg tag is a partial rewrite row with typed attributes");
+        const bool picture = view == "picture" || view == "source";
+        const schema::AliasKind kind =
+            view == "svg" ? schema::AliasKind::RewriteRoot : schema::AliasKind::Rewrite;
+        check(row != nullptr && row->status == schema::AliasStatus::Partial &&
+                  row->target == (picture ? "Image" : "Path") && rewrite != nullptr &&
+                  rewrite->kind == kind && !rewrite->props.empty(),
+              "a rewrite tag is a partial row with typed attributes");
     }
     const schema::AliasRewrite* circle = schema::find_alias_rewrite("circle");
-    bool radius_required = false;
-    if (circle != nullptr) {
-        for (const schema::AliasRewriteProp& prop : circle->props) {
-            radius_required = radius_required || (prop.name == "r" && prop.required);
-        }
-    }
-    check(radius_required, "a circle requires its radius");
+    const auto is_radius = [](const schema::AliasRewriteProp& prop) {
+        return prop.name == "r" && prop.required;
+    };
+    check(circle != nullptr && std::any_of(circle->props.begin(), circle->props.end(), is_radius),
+          "a circle requires its radius");
     check(schema::find_alias("text")->status == schema::AliasStatus::Planned,
           "svg text stays planned");
     check(schema::find_alias("iframe")->status == schema::AliasStatus::Rejected,
@@ -430,8 +432,8 @@ void test_aliases() {
     check(video != nullptr && video->status == schema::AliasStatus::Mapped &&
               video->target == "Image",
           "video is mapped poster-only onto Image (#1158)");
-    check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 9,
-          "only the nine svg tags have rewrite typings");
+    check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 13,
+          "only the rewrite tags have rewrite typings");
 
     for (const schema::AliasRow& alias : schema::aliases()) {
         if (alias.status == schema::AliasStatus::Ignored) {

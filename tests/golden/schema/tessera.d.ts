@@ -1027,6 +1027,42 @@ export interface pathProps {
   transform?: string;
 }
 
+export interface defsProps {
+  key?: string | number;
+  id?: string;
+}
+
+export interface useProps {
+  href?: string;
+  xlinkHref?: string;
+  x?: number | string;
+  y?: number | string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
+}
+
+export interface pictureProps {
+  key?: string | number;
+}
+
+export interface sourceProps {
+  srcSet?: string;
+  media?: string;
+  sizes?: string;
+  type?: string;
+  key?: string | number;
+}
+
 export type HTMLDivElement = ViewElement;
 export type HTMLElement = ViewElement;
 export type HTMLUListElement = ViewElement;
@@ -1133,6 +1169,10 @@ declare global {
       polygon: polygonProps;
       ellipse: ellipseProps;
       path: pathProps;
+      defs: defsProps;
+      use: useProps;
+      picture: pictureProps;
+      source: sourceProps;
     }
   }
 }

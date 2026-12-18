@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MIT
+
+// The attribute reading of the `<svg>` rewrite (svg_rewrite.cpp, issue #1159): paint, opacity and
+// transform attributes, and the allowed-attribute check shared by the root, groups and shapes.
+// Split from svg_rewrite.cpp so the defs/use expansion keeps the rewrite file under the source-size
+// limit. A feature `Path` cannot carry is a TESSERA_JSX_SUBSET_SVG diagnostic naming it.
+#pragma once
+
+#include "svg_geometry.hpp"
+#include "svg_path_attrs.hpp"
+#include "tessera/compiler/jsx/ast.hpp"
+#include "tessera/compiler/jsx/diagnostic.hpp"
+
+#include <array>
+#include <string_view>
+
+namespace tessera::compiler::jsx::shim {
+
+// The paint attributes a `Path` carries into its synthesized document. The three opacities are
+// not in this list: they ride the same map but are emitted as number attributes (issue #1159),
+// and `transform` is baked into the path data instead of carried.
+inline constexpr std::array<std::string_view, 6> kSvgPaintNames = {
+    "fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", "fillRule"};
+
+// The opacity attributes, inherited like paint (issue #1159).
+inline constexpr std::array<std::string_view, 3> kSvgOpacityNames = {"opacity", "fillOpacity",
+                                                                     "strokeOpacity"};
+
+// True when `name` is one of the paint or opacity attributes above.
+[[nodiscard]] bool is_svg_paint_attribute(std::string_view name);
+[[nodiscard]] bool is_svg_opacity_attribute(std::string_view name);
+
+// Reads the paint and opacity attributes of one element into `paint` (overriding the inherited
+// values). False after a diagnostic for a non-literal, a paint server (`url(...)`) or a
+// non-numeric stroke width/opacity.
+[[nodiscard]] bool read_svg_paint(const JsxNode& node, SvgPaint& paint, DiagnosticSink& sink);
+
+// Reads the element's own `transform` list into `out` (identity when absent). False after a
+// diagnostic for a malformed list.
+[[nodiscard]] bool read_svg_transform(const JsxNode& node, svg::Affine& out, DiagnosticSink& sink);
+
+// Checks the attributes of an `<svg>` descendant. `allow_all` is the root rule: unknown attributes
+// stay on the `Path`; descendants accept only paint, opacity, transform, id/key and their own
+// geometry. Spreads and the attributes `Path` cannot carry are always rejected.
+[[nodiscard]] bool check_svg_attributes(const JsxNode& node, bool allow_all, DiagnosticSink& sink);
+
+} // namespace tessera::compiler::jsx::shim

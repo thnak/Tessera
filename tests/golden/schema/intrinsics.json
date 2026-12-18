@@ -1800,6 +1800,138 @@
       "target": "Path"
     },
     {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`; `<use>` expands a `<defs>` definition into the path layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "status": "partial",
+      "tag": "defs",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`; `<use>` expands a `<defs>` definition into the path layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "href",
+          "type": "string"
+        },
+        {
+          "name": "xlinkHref",
+          "type": "string"
+        },
+        {
+          "name": "x",
+          "type": "number | string"
+        },
+        {
+          "name": "y",
+          "type": "number | string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
+        }
+      ],
+      "status": "partial",
+      "tag": "use",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "rewritten to its `<img>` with the structured `sources` groups (html-aliases.md section 5.1); `<picture>` takes only `key` as its own attribute",
+      "rewriteProps": [
+        {
+          "name": "key",
+          "type": "string | number"
+        }
+      ],
+      "status": "partial",
+      "tag": "picture",
+      "target": "Image"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside a `<picture>`, lowered into the `<img>`'s `sources` groups; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "srcSet",
+          "type": "string"
+        },
+        {
+          "name": "media",
+          "type": "string"
+        },
+        {
+          "name": "sizes",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        }
+      ],
+      "status": "partial",
+      "tag": "source",
+      "target": "Image"
+    },
+    {
       "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
       "issue": 1132,
       "status": "planned",
@@ -1830,18 +1962,6 @@
       "tag": "text"
     },
     {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "issue": 1159,
-      "status": "planned",
-      "tag": "defs"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "issue": 1159,
-      "status": "planned",
-      "tag": "use"
-    },
-    {
       "alternative": "`CustomElement`",
       "issue": 1158,
       "status": "planned",
@@ -1870,18 +1990,6 @@
       "note": "it needs a web engine or a JavaScript runtime (ADR-024, ADR-059)",
       "status": "rejected",
       "tag": "object"
-    },
-    {
-      "alternative": "`CustomElement`",
-      "issue": 1159,
-      "status": "planned",
-      "tag": "picture"
-    },
-    {
-      "alternative": "`CustomElement`",
-      "issue": 1159,
-      "status": "planned",
-      "tag": "source"
     },
     {
       "alternative": "`CustomElement`",

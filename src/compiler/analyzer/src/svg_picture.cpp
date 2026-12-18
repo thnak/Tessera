@@ -310,6 +310,44 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
                    "add `<img src alt />` inside the picture");
         return;
     }
+    // `<picture>` itself is replaced by its `<img>`: its only supported attribute is the list
+    // `key`, which moves to the <img>; anything else has no wrapper to live on (ADR-059 group F).
+    for (JsxAttribute& attribute : picture.attributes) {
+        if (attribute.kind == JsxAttrKind::Spread) {
+            sink.error(kCode, "an attribute spread on `<picture>` is not supported", attribute.span,
+                       "write the attributes on its `<img>`");
+            return;
+        }
+        if (attribute.name != "key") {
+            sink.error(kCode,
+                       "the attribute `" + std::string(attribute.name) +
+                           "` of `<picture>` is not supported",
+                       attribute.span, "put it on the `<img>` inside the picture");
+            return;
+        }
+        if (has_attribute(*image, "key")) {
+            sink.error(kCode, "`key` on both `<picture>` and its `<img>` is ambiguous",
+                       attribute.span, "keep `key` on the `<picture>` only");
+            return;
+        }
+        image->attributes.push_back(std::move(attribute));
+    }
+    for (const JsxNode* source : sources) {
+        for (const JsxAttribute& attribute : source->attributes) {
+            if (attribute.kind == JsxAttrKind::Spread) {
+                sink.error(kCode, "an attribute spread on `<source>` is not supported",
+                           attribute.span, "write the attributes out");
+                return;
+            }
+            const std::string name = std::string(attribute.name);
+            if (name != "srcSet" && name != "sizes" && name != "media" && name != "type" &&
+                name != "key") {
+                sink.error(kCode, "the attribute `" + name + "` of `<source>` is not supported",
+                           attribute.span, "put it on the `<img>` or remove it");
+                return;
+            }
+        }
+    }
     // Decision 2 of #1299: a source whose `type` the active target cannot decode is dropped here,
     // with a warning naming the source and the target, before it can become a group the runtime
     // would only fail to decode. The drop is a filter, not an error: a `<picture>` whose remaining

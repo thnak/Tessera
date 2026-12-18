@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "svg_attributes.hpp"
 #include "svg_geometry.hpp"
 #include "svg_path_attrs.hpp"
 
@@ -9,11 +10,6 @@
 
 namespace tessera::compiler::jsx::shim {
 namespace {
-
-constexpr std::array<std::string_view, 6> kPaintNames = {
-    "fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", "fillRule"};
-constexpr std::array<std::string_view, 3> kOpacityNames = {"opacity", "fillOpacity",
-                                                           "strokeOpacity"};
 
 JsxAttribute string_attribute(std::string name, std::string value, Span span) {
     JsxAttribute attribute;
@@ -51,7 +47,7 @@ std::vector<JsxAttribute> svg_path_attributes(const SvgPaint& paint, const std::
     std::vector<JsxAttribute> out;
     out.push_back(string_attribute("d", d, span));
     out.push_back(string_attribute("viewBox", box, span));
-    for (const std::string_view name : kPaintNames) {
+    for (const std::string_view name : kSvgPaintNames) {
         const auto found = paint.find(std::string(name));
         if (found == paint.end()) {
             continue;
@@ -66,7 +62,7 @@ std::vector<JsxAttribute> svg_path_attributes(const SvgPaint& paint, const std::
     }
     // The opacities ride the same paint map but emit as number attributes (issue #1159);
     // `read_paint` already formatted them as plain numbers.
-    for (const std::string_view name : kOpacityNames) {
+    for (const std::string_view name : kSvgOpacityNames) {
         const auto found = paint.find(std::string(name));
         if (found == paint.end()) {
             continue;

@@ -348,6 +348,19 @@ inline constexpr AliasRewriteProp kSvgLineProps[] = {{"x1", "number | string", f
                                                      {"x2", "number | string", false},
                                                      {"y2", "number | string", false}};
 inline constexpr AliasRewriteProp kSvgPointsProps[] = {{"points", "string", true}};
+// `<use>` carries its reference and optional translation (html-aliases.md section 5.1, #1159).
+inline constexpr AliasRewriteProp kSvgUseProps[] = {{"href", "string", false},
+                                                    {"xlinkHref", "string", false},
+                                                    {"x", "number | string", false},
+                                                    {"y", "number | string", false}};
+// `<picture>`/`<source>` are rewritten onto the `<img>` and its structured `sources` (#1299,
+// #1159). `picture` carries only `key`; `source` carries the grouping attributes.
+inline constexpr AliasRewriteProp kPictureProps[] = {{"key", "string | number", false}};
+inline constexpr AliasRewriteProp kSourceProps[] = {{"srcSet", "string", false},
+                                                    {"media", "string", false},
+                                                    {"sizes", "string", false},
+                                                    {"type", "string", false},
+                                                    {"key", "string | number", false}};
 
 template<std::size_t A, std::size_t B>
 constexpr std::array<AliasRewriteProp, A + B> join(const AliasRewriteProp (&a)[A],
@@ -387,5 +400,6 @@ inline constexpr auto kSvgCircle = shape_props(kSvgCircleProps);
 inline constexpr auto kSvgEllipse = shape_props(kSvgEllipseProps);
 inline constexpr auto kSvgLine = shape_props(kSvgLineProps);
 inline constexpr auto kSvgPoints = shape_props(kSvgPointsProps);
+inline constexpr auto kSvgUse = shape_props(kSvgUseProps);
 
 } // namespace tessera::schema::internal::alias_data

@@ -304,12 +304,26 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
                       element.tag_span, alias->alternative);
             return std::nullopt;
         }
-        // An svg rewrite tag is folded onto `Path` by the front end; one that reaches lowering was
-        // written outside an `<svg viewBox>` (html-aliases.md section 5.1).
+        // A rewrite tag is folded by the front end into the node it stands for; one that reaches
+        // lowering was written outside its container (html-aliases.md section 5.1, #1159).
         if (schema::find_alias_rewrite(alias->tag) != nullptr) {
-            fail_node(state, "TESSERA_JSX_SUBSET_HTML_TAG",
-                      "`<" + std::string(element.tag) + ">` is only supported inside an `<svg>`",
-                      element.tag_span, "wrap it in `<svg viewBox=\"0 0 24 24\">` or use `Path`");
+            if (element.tag == "source") {
+                fail_node(state, "TESSERA_JSX_SUBSET_HTML_TAG",
+                          "`<source>` is only supported inside a `<picture>`", element.tag_span,
+                          "wrap it in `<picture>` with an `<img>` fallback, or use `<Image>`");
+            } else if (element.tag == "picture") {
+                fail_node(state, "TESSERA_JSX_SUBSET_HTML_TAG",
+                          "`<picture>` is rewritten by the front end; write `<img>` with "
+                          "`srcSet`/`sources` or use `Image`",
+                          element.tag_span, "write `<img>` with `srcSet` or use `<Image>`");
+            } else {
+                fail_node(state, "TESSERA_JSX_SUBSET_HTML_TAG",
+                          "`<" + std::string(element.tag) +
+                              ">` is only supported inside an "
+                              "`<svg>`",
+                          element.tag_span,
+                          "wrap it in `<svg viewBox=\"0 0 24 24\">` or use `Path`");
+            }
             return std::nullopt;
         }
         // Issue #592 / ADR-039: an alias resolves wherever it is written, inside a `Text` span or

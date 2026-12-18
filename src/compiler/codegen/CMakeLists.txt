@@ -2891,6 +2891,27 @@ if (TESSERA_BUILD_TESTS)
         LIBS tessera_scene tessera_paint tessera_appfw_core
         INCLUDES ${_tessera_image_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
         FEATURES cxx_std_23)
+    # Issue #1159: the SVG element contact sheet from TSX. The build-time emitter runs the real
+    # front end (svg rewrite -> Path -> codegen) and writes `SvgSheet.g.hpp` plus its synthesized
+    # asset bundle; `svg_elements_golden_tests` in tests/gpu compiles and paints it on lavapipe.
+    add_executable(codegen_svg_tsx_emit
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_svg_tsx_emit.cpp)
+    target_link_libraries(codegen_svg_tsx_emit PRIVATE
+        tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+    set(_tessera_svg_tsx_dir ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_svg_tsx)
+    add_custom_command(
+        OUTPUT
+            ${_tessera_svg_tsx_dir}/SvgSheet.g.hpp
+            ${_tessera_svg_tsx_dir}/svg_sheet_vector_assets.hpp
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_svg_tsx_dir}
+        COMMAND codegen_svg_tsx_emit ${_tessera_svg_tsx_dir}
+        DEPENDS codegen_svg_tsx_emit
+        VERBATIM)
+    add_custom_target(codegen_svg_tsx_headers
+        DEPENDS
+            ${_tessera_svg_tsx_dir}/SvgSheet.g.hpp
+            ${_tessera_svg_tsx_dir}/svg_sheet_vector_assets.hpp)
+
     # Network images from TSX (#1300): the same generated directory, a literal https Image and a
     # dynamic src driven through the generated apply_state against a scripted source.
     tessera_add_test_executable(codegen_image_remote_runtime_tests

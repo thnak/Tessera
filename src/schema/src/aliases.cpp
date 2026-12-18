@@ -95,6 +95,15 @@ constexpr std::string_view kRejectedWebEngine =
 constexpr std::string_view kSvgNote =
     "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is "
     "TESSERA_JSX_SUBSET_HTML_TAG";
+constexpr std::string_view kSvgDefsNote =
+    "written inside an `<svg viewBox>`; `<use>` expands a `<defs>` definition into the path "
+    "layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG";
+constexpr std::string_view kPictureNote =
+    "rewritten to its `<img>` with the structured `sources` groups (html-aliases.md section 5.1); "
+    "`<picture>` takes only `key` as its own attribute";
+constexpr std::string_view kSourceNote =
+    "written inside a `<picture>`, lowered into the `<img>`'s `sources` groups; elsewhere it is "
+    "TESSERA_JSX_SUBSET_HTML_TAG";
 constexpr std::string_view kAltSvg = "`Path` with `d` and `viewBox`";
 constexpr std::string_view kAltMedia = "`CustomElement`";
 constexpr std::string_view kAltOverlay = "Overlay service and library components";
@@ -331,6 +340,10 @@ constexpr AliasRow kAliases[] = {
     {"polygon", "Path", AliasStatus::Partial, {}, {}, {}, false, "", kSvgNote},
     {"ellipse", "Path", AliasStatus::Partial, {}, {}, {}, false, "", kSvgNote},
     {"path", "Path", AliasStatus::Partial, {}, {}, {}, false, "", kSvgNote},
+    {"defs", "Path", AliasStatus::Partial, {}, {}, {}, false, "", kSvgDefsNote},
+    {"use", "Path", AliasStatus::Partial, {}, {}, {}, false, "", kSvgDefsNote},
+    {"picture", "Image", AliasStatus::Partial, {}, {}, {}, false, "", kPictureNote},
+    {"source", "Image", AliasStatus::Partial, {}, {}, {}, false, "", kSourceNote},
     // clang-format on
 
     // Section 5: no mapping.
@@ -339,15 +352,11 @@ constexpr AliasRow kAliases[] = {
     {"optgroup", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
     {"datalist", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
     {"text", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
-    {"defs", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
-    {"use", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
     {"canvas", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
     {"audio", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
     {"iframe", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"embed", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"object", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
-    {"picture", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1159},
-    {"source", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1159},
     {"track", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
     {"dialog", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1052},
     {"popover",
@@ -374,7 +383,7 @@ constexpr AliasRow kAliases[] = {
     {"slot", "", AliasStatus::Rejected, {}, {}, {}, false, kAltDocument, kRejectedSlot, 0},
 };
 
-// The typed attributes of the svg rewrite tags, one row per Partial row above (#1159).
+// The typed attributes of the rewrite tags, one row per Partial row above (#1159/#1299).
 constexpr AliasRewrite kAliasRewrites[] = {
     {"svg", AliasKind::RewriteRoot, std::span<const AliasRewriteProp>(kSvgRoot)},
     {"g", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSvgGroup)},
@@ -385,6 +394,10 @@ constexpr AliasRewrite kAliasRewrites[] = {
     {"polygon", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSvgPoints)},
     {"ellipse", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSvgEllipse)},
     {"path", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSvgPath)},
+    {"defs", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSvgGroupProps)},
+    {"use", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSvgUse)},
+    {"picture", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kPictureProps)},
+    {"source", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSourceProps)},
 };
 
 constexpr bool alias_rewrites_are_valid(std::span<const AliasRewrite> list) {
@@ -430,10 +443,9 @@ constexpr bool alias_rows_are_valid(std::span<const AliasRow> list) {
 }
 
 static_assert(alias_rows_are_valid(kAliases), "alias rows are unique and well-formed");
-// html-aliases.md section 2 (62 mapped or partial tags, 9 of them the svg rewrite; `menu` joined
-// at #1210; `video` poster-only at #1158) and section 5 (39 unmapped tags, 30 after the svg
-// rewrite rows above).
-static_assert(std::size(kAliases) == 101, "62 mapped or partial tags plus 39 unmapped tags");
+// html-aliases.md section 2 (66 mapped or partial tags: 11 svg rewrite rows, `picture`/`source`,
+// `menu` joined at #1210, `video` poster-only at #1158) and section 5 (35 unmapped tags).
+static_assert(std::size(kAliases) == 101, "66 mapped or partial tags plus 35 unmapped tags");
 
 constexpr bool alias_styles_are_grouped(std::span<const AliasStyle> list) {
     for (std::size_t i = 1; i < list.size(); ++i) {

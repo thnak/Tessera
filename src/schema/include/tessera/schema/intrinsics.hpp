@@ -59,10 +59,10 @@ enum class ConstraintKind : std::uint8_t {
 enum class AliasStatus : std::uint8_t { Mapped, Partial, Planned, Rejected, Ignored };
 
 // How a lowercase tag reaches its `target`. `Element` rows resolve in lowering as the target
-// intrinsic. `Rewrite` rows (the svg shapes and `g`) are folded onto `Path` by a front-end pass
-// before lowering, so the target's props do not describe them: the row lists its own typed
-// attributes in `rewrite_props`. `RewriteRoot` is the `svg` element, which also takes the common
-// props. A rewrite tag that reaches lowering (outside an `<svg>`) is still
+// intrinsic. `Rewrite` rows (the svg shapes, `g`, `defs`/`use`, `picture`/`source`) are folded by
+// a front-end pass before lowering, so the target's props do not describe them: the row lists its
+// own typed attributes in `rewrite_props`. `RewriteRoot` is the `svg` element, which also takes
+// the common props. A rewrite tag that reaches lowering (outside its container) is still
 // TESSERA_JSX_SUBSET_HTML_TAG.
 enum class AliasKind : std::uint8_t { Element, Rewrite, RewriteRoot };
 
@@ -206,7 +206,8 @@ struct AliasRow {
 };
 
 // The typings of a tag the front end rewrites (a row of kind Rewrite or RewriteRoot), kept apart
-// from AliasRow because only nine tags have one. `find_alias_rewrite` is null for every other tag.
+// from AliasRow because only the rewrite tags have one. `find_alias_rewrite` is null for every
+// other tag.
 struct AliasRewrite {
     std::string_view tag;
     AliasKind kind = AliasKind::Rewrite;
@@ -263,7 +264,8 @@ struct DomType {
 [[nodiscard]] std::span<const DomType> dom_types();
 // Tags that lower onto a library component (html-aliases.md section 3.8), in table order.
 [[nodiscard]] std::span<const LibraryLowering> library_lowerings();
-// The svg rewrite typings of html-aliases.md section 5.1 (issue #1159), one row per tag.
+// The rewrite typings of html-aliases.md section 5.1 (svg family, `defs`/`use`, `picture`/`source`,
+// issues #1159/#1299), one row per tag.
 [[nodiscard]] std::span<const AliasRewrite> alias_rewrites();
 [[nodiscard]] const AliasRewrite* find_alias_rewrite(std::string_view tag);
 

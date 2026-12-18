@@ -63,6 +63,8 @@ add_library(tessera_jsx_frontend STATIC
     src/dom_queries.cpp
     src/async_effects.cpp
     src/shim_table.cpp
+    src/svg_attributes.cpp
+    src/svg_defs.cpp
     src/svg_geometry.cpp
     src/svg_transform.cpp
     src/svg_path_attrs.cpp

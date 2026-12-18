@@ -162,14 +162,16 @@ void test_multi_paint() {
                                std::string(kFillBox) + " />";
     same("<svg viewBox=\"0 0 24 24\" width={24} height={24}><path d=\"M0 0h1\" fill=\"red\" />"
          "<path d=\"M2 2h1\" /></svg>",
-         "<View style={{ width: 24, height: 24 }}>" + layers + "</View>",
+         "<View style={{ position: \"relative\", width: 24, height: 24 }}>" + layers + "</View>",
          "two paints become a View of two Path layers");
     same("<svg viewBox=\"0 0 24 24\" className=\"icon\"><path d=\"M0 0h1\" fill=\"red\" />"
          "<path d=\"M2 2h1\" /></svg>",
-         "<View className=\"icon\">" + layers + "</View>", "a className sizes the view");
+         "<View className=\"icon\" style={{ position: \"relative\" }}>" + layers + "</View>",
+         "a className sizes the view");
     same("<svg viewBox=\"0 0 24 24\" width={8} height={8}><path d=\"M0 0h1\" fill=\"red\" />"
          "<path d=\"M1 0h1\" fill=\"red\" /><path d=\"M2 2h1\" /></svg>",
-         "<View style={{ width: 8, height: 8 }}><Path d=\"M0 0h1 M1 0h1\" viewBox=\"0 0 24 24\" "
+         "<View style={{ position: \"relative\", width: 8, height: 8 }}><Path d=\"M0 0h1 M1 0h1\" "
+         "viewBox=\"0 0 24 24\" "
          "fill=\"red\" " +
              std::string(kFillBox) +
              " /><Path d=\"M2 2h1\" viewBox=\"0 0 24 24\" "
@@ -178,7 +180,7 @@ void test_multi_paint() {
          "a run of one paint shares a layer");
     same("<svg viewBox=\"0 0 24 24\" width={8} height={8}><path d=\"M0 0h1\" fill=\"red\" />"
          "<path d=\"M2 2h1\" /><path d=\"M4 4h1\" fill=\"red\" /></svg>",
-         "<View style={{ width: 8, height: 8 }}>"
+         "<View style={{ position: \"relative\", width: 8, height: 8 }}>"
          "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"red\" " +
              std::string(kFillBox) +
              " />"
@@ -196,9 +198,10 @@ void test_rejections() {
     rejects("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\" opacity=\"half\" /></svg>", kSvg,
             "a non-numeric opacity is named");
     rejects("<svg viewBox=\"0 0 24 24\"><text>hi</text></svg>", kSvg, "text is not a shape");
-    rejects("<svg viewBox=\"0 0 24 24\"><defs /><path d=\"M0 0\" /></svg>", kSvg,
-            "defs is not a shape");
-    rejects("<svg viewBox=\"0 0 24 24\"><use href=\"#a\" /></svg>", kSvg, "use is not a shape");
+    rejects("<svg viewBox=\"0 0 24 24\"><use href=\"#missing\" /></svg>", kSvg,
+            "use names a missing definition");
+    rejects("<svg viewBox=\"0 0 24 24\"><pattern id=\"p\" /></svg>", kSvg,
+            "an unsupported element is not a shape");
     rejects("<svg><path d=\"M0 0\" /></svg>", kSvg, "viewBox is required");
     rejects("<svg viewBox=\"0 0 24\"><path d=\"M0 0\" /></svg>", kSvg,
             "viewBox needs four numbers");
@@ -214,6 +217,9 @@ void test_rejections() {
             kSvg, "width with a style object is ambiguous");
     rejects("<svg viewBox=\"0 0 24 24\" {...rest}><path d=\"M0 0\" /></svg>", kSvg,
             "a spread is rejected");
+    rejects("<svg viewBox=\"0 0 24 24\" width={8} height={8} style={{ ...base }}>"
+            "<path d=\"M0 0h1\" fill=\"red\" /><path d=\"M2 2h1\" /></svg>",
+            kSvg, "a multi-paint style spread is rejected");
 }
 
 // The lowering half of `<picture>` (html-aliases.md section 5.1): today the rewrite keeps the
