@@ -186,17 +186,21 @@ bool convert_svg_text(const JsxNode& node, const SvgPaint& inherited,
             const std::optional<std::string> value = literal(attribute);
             if (!value || value->empty()) {
                 return fail(sink, "`fontWeight` of `<text>` must be a literal", attribute.span,
-                            "write a numeric weight or normal/bold/bolder/lighter");
+                            "write a numeric weight or normal/bold");
             }
             double weight = 0.0;
             if (svg::parse_number(*value, weight) && weight > 0.0 && weight <= 1000.0) {
                 font_weight = number_expr(weight, attribute.span);
-            } else if (*value == "normal" || *value == "bold" || *value == "bolder" ||
-                       *value == "lighter") {
-                font_weight = string_expr(*value, attribute.span);
+            } else if (*value == "normal") {
+                font_weight = number_expr(400.0, attribute.span);
+            } else if (*value == "bold") {
+                font_weight = number_expr(700.0, attribute.span);
             } else {
-                return fail(sink, "`fontWeight` of `<text>` is `" + *value + "`", attribute.span,
-                            "use a number or normal/bold/bolder/lighter");
+                return fail(sink,
+                            "`fontWeight` of `<text>` is `" + *value +
+                                "`; relative bolder/lighter "
+                                "is unsupported",
+                            attribute.span, "use a number or normal/bold");
             }
             continue;
         }
@@ -277,7 +281,12 @@ bool convert_svg_text(const JsxNode& node, const SvgPaint& inherited,
     if (fill != paint.end() && fill->second == "none") {
         return fail(sink, "`fill=\"none\"` on `<text>` paints nothing", span, "use a solid colour");
     }
-    const std::string color = fill != paint.end() ? fill->second : std::string("#000000");
+    std::optional<std::string> color;
+    if (fill == paint.end()) {
+        color = "#000000";
+    } else if (fill->second != "currentColor") {
+        color = fill->second;
+    }
     const double opacity =
         paint_multiplier(paint, "opacity") * paint_multiplier(paint, "fillOpacity");
     std::string content;
@@ -303,7 +312,9 @@ bool convert_svg_text(const JsxNode& node, const SvgPaint& inherited,
     property("position", string_expr("absolute", span));
     property("left", number_expr(viewport.offset_x + (x - viewport.min_x) * viewport.scale, span));
     property("top", number_expr(viewport.offset_y + (y - viewport.min_y) * viewport.scale, span));
-    property("color", string_expr(color, span));
+    if (color) {
+        property("color", string_expr(*color, span));
+    }
     property("fontSize", number_expr(font_size * viewport.scale, span));
     property("whiteSpace", string_expr("nowrap", span));
     if (font_family) {

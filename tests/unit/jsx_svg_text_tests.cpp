@@ -37,16 +37,24 @@ void test_position_style() {
          "fontWeight=\"bold\" fontSize=\"3\">Hi</text></svg>",
          "<View style={{ position: \"relative\", width: 40, height: 20 }}>"
          "<Text style={{ position: \"absolute\", left: 12, top: 4, color: \"#ff0000\", "
-         "fontSize: 6, whiteSpace: \"nowrap\", fontFamily: \"monospace\", fontWeight: \"bold\", "
+         "fontSize: 6, whiteSpace: \"nowrap\", fontFamily: \"monospace\", fontWeight: 700, "
          "opacity: 0.4 }} baselineOffset={0}>Hi</Text></View>",
          "meet scaling, letterboxing, inherited fill/opacity and font attributes map to style");
     same("<svg viewBox=\"2 4 12 12\" width={24} height={24}><text x=\"4\" y=\"7\" "
          "fontWeight={700} fill=\"currentColor\">A</text></svg>",
          "<View style={{ position: \"relative\", width: 24, height: 24 }}>"
-         "<Text style={{ position: \"absolute\", left: 4, top: 6, color: \"currentColor\", "
+         "<Text style={{ position: \"absolute\", left: 4, top: 6, "
          "fontSize: 32, whiteSpace: \"nowrap\", fontWeight: 700 }} baselineOffset={0}>A</Text>"
          "</View>",
-         "a non-zero viewBox origin subtracts and a numeric weight stays numeric");
+         "a non-zero viewBox origin subtracts, a numeric weight stays numeric and currentColor "
+         "keeps the inherited host colour");
+    same("<svg viewBox=\"0 0 10 10\" width={10} height={10}><text y=\"7\" fontWeight=\"normal\">"
+         "N</text></svg>",
+         "<View style={{ position: \"relative\", width: 10, height: 10 }}>"
+         "<Text style={{ position: \"absolute\", left: 0, top: 7, color: \"#000000\", "
+         "fontSize: 16, whiteSpace: \"nowrap\", fontWeight: 400 }} baselineOffset={0}>N</Text>"
+         "</View>",
+         "the normal keyword maps to 400");
 }
 
 void test_layers() {
@@ -135,6 +143,12 @@ void test_rejections() {
     rejects("<svg viewBox=\"0 0 24 24\" width={24} height={24}>"
             "<text fontWeight=\"heavy\">hi</text></svg>",
             "an unknown font weight is rejected");
+    rejects("<svg viewBox=\"0 0 24 24\" width={24} height={24}>"
+            "<text fontWeight=\"bolder\">hi</text></svg>",
+            "a relative bolder weight is rejected");
+    rejects("<svg viewBox=\"0 0 24 24\" width={24} height={24}>"
+            "<text fontWeight=\"lighter\">hi</text></svg>",
+            "a relative lighter weight is rejected");
     rejects("<svg viewBox=\"0 0 24 24\" width={24} height={24}>"
             "<text {...rest}>hi</text></svg>",
             "an attribute spread on text is rejected");
