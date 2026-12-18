@@ -31,6 +31,9 @@ Value Value::of_list(List value) {
 Value Value::of_record(Record value) {
     return Value{std::make_shared<Record>(std::move(value))};
 }
+Value Value::of_map(MapValue value) {
+    return Value{std::make_shared<MapValue>(std::move(value))};
+}
 
 double Value::number() const noexcept {
     if (const std::int32_t* integer = as_int()) {
@@ -89,6 +92,19 @@ bool identical(const Value& a, const Value& b) {
     if (const std::string* left = a.as_string()) {
         return *left == *b.as_string();
     }
+    if (const MapValue* left = a.as_map()) {
+        const MapValue& right = *b.as_map();
+        if (left->entries.size() != right.entries.size()) {
+            return false;
+        }
+        for (std::size_t i = 0; i < left->entries.size(); ++i) {
+            if (left->entries[i].first != right.entries[i].first ||
+                !identical(left->entries[i].second, right.entries[i].second)) {
+                return false;
+            }
+        }
+        return true;
+    }
     return true; // both null
 }
 
@@ -110,6 +126,9 @@ std::string_view type_name(const Value& value) {
     }
     if (value.as_record() != nullptr) {
         return "record";
+    }
+    if (value.as_map() != nullptr) {
+        return "map";
     }
     return "null";
 }
@@ -142,6 +161,14 @@ std::string describe(const Value& value) {
         for (std::size_t i = 0; i < record->fields.size(); ++i) {
             out += i == 0 ? "" : ", ";
             out += record->fields[i].name + " = " + describe(record->fields[i].value);
+        }
+        return out + "}";
+    }
+    if (const MapValue* map = value.as_map()) {
+        std::string out = "{";
+        for (std::size_t i = 0; i < map->entries.size(); ++i) {
+            out += i == 0 ? "" : ", ";
+            out += "\"" + map->entries[i].first + "\": " + describe(map->entries[i].second);
         }
         return out + "}";
     }

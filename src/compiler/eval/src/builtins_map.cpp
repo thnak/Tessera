@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: MIT
+
+// `map<string,V>` operations in the evaluator (ADR-111 item 4, docs/specs/ir-v1-expr.md section
+// 4.2): `mapOf`, `mapGet`, `mapHas`, `mapSet`, `mapDelete` and `mapKeys`, matching the generated
+// `tessera::ui::StringMap<V>` semantics (insertion order, first position of a repeated key, last
+// value). A map is a value: every write returns a copy. Reads are total, so an absent key reads
+// the zero value of the map's element type when known (`MapValue::zero`), else the zero of the
+// first entry's type, else null for an empty map whose element type was never known.
+
+#include "operators.hpp"
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace tessera::compiler::eval::detail {
+namespace {
+
+// The zero value of the type `value` holds. Record zeroes keep their declared type and member
+// order; a map zero is an empty map.
+Value zero_of(const Value& value) {
+    if (value.as_bool() != nullptr) {
+        return Value::of_bool(false);
+    }
+    if (value.as_int() != nullptr) {
+        return Value::of_int(0);
+    }
+    if (value.as_float() != nullptr) {
+        return Value::of_float(0.0);
+    }
+    if (value.as_string() != nullptr) {
+        return Value::of_string(std::string());
+    }
+    if (value.as_list() != nullptr) {
+        return Value::of_list({});
+    }
+    if (value.as_map() != nullptr) {
+        return Value::of_map(MapValue{});
+    }
+    if (const Record* record = value.as_record()) {
+        Record zero;
+        zero.type = record->type;
+        for (const RecordField& field : record->fields) {
+            zero.fields.push_back({field.name, zero_of(field.value)});
+        }
+        return Value::of_record(std::move(zero));
+    }
+    return Value::null();
+}
+
+void assign_entry(MapValue& map, std::string key, Value value) {
+    if (!map.zero) {
+        map.zero = zero_of(value);
+    }
+    for (auto& entry : map.entries) {
+        if (entry.first == key) {
+            entry.second = std::move(value);
+            return;
+        }
+    }
+    map.entries.emplace_back(std::move(key), std::move(value));
+}
+
+} // namespace
+
+std::optional<std::expected<Value, EvalError>> call_map_function(std::string_view name,
+                                                                 std::span<const Value> args) {
+    if (name == "mapOf") {
+        if (args.size() % 2 != 0) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_ARITY",
+                          "`mapOf` takes string key and value pairs, one value for every key"});
+        }
+        MapValue map;
+        for (std::size_t i = 0; i < args.size(); i += 2) {
+            const std::string* key = args[i].as_string();
+            if (key == nullptr) {
+                return std::unexpected(
+                    EvalError{"TESSERA_IR_EVAL_TYPE", "a `mapOf` key must be a string"});
+            }
+            assign_entry(map, *key, args[i + 1]);
+        }
+        return Value::of_map(std::move(map));
+    }
+    if (name == "mapGet" || name == "mapHas") {
+        if (args.size() != 2) {
+            return std::unexpected(EvalError{"TESSERA_IR_EVAL_ARITY",
+                                             "`" + std::string(name) + "` takes a map and a key"});
+        }
+        const MapValue* map = args[0].as_map();
+        if (map == nullptr) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_TYPE", "`" + std::string(name) + "` needs a map, got " +
+                                                      std::string(type_name(args[0]))});
+        }
+        const std::string* key = args[1].as_string();
+        if (key == nullptr) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_TYPE", "a `" + std::string(name) + "` key is a string"});
+        }
+        if (name == "mapHas") {
+            return Value::of_bool(map->find(*key) != nullptr);
+        }
+        if (const Value* found = map->find(*key)) {
+            return *found;
+        }
+        if (map->zero) {
+            return *map->zero;
+        }
+        if (!map->entries.empty()) {
+            return zero_of(map->entries.front().second);
+        }
+        return Value::null();
+    }
+    if (name == "mapSet") {
+        if (args.size() != 3) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_ARITY", "`mapSet` takes a map, a key and a value"});
+        }
+        const MapValue* map = args[0].as_map();
+        const std::string* key = args[1].as_string();
+        if (map == nullptr || key == nullptr) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_TYPE", "`mapSet` needs a map and a string key"});
+        }
+        MapValue copy = *map;
+        assign_entry(copy, *key, args[2]);
+        return Value::of_map(std::move(copy));
+    }
+    if (name == "mapDelete") {
+        if (args.size() != 2) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_ARITY", "`mapDelete` takes a map and a key"});
+        }
+        const MapValue* map = args[0].as_map();
+        const std::string* key = args[1].as_string();
+        if (map == nullptr || key == nullptr) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_TYPE", "`mapDelete` needs a map and a string key"});
+        }
+        MapValue copy;
+        copy.zero = map->zero;
+        for (const auto& entry : map->entries) {
+            if (entry.first != *key) {
+                copy.entries.push_back(entry);
+            }
+        }
+        return Value::of_map(std::move(copy));
+    }
+    if (name == "mapKeys") {
+        if (args.size() != 1) {
+            return std::unexpected(EvalError{"TESSERA_IR_EVAL_ARITY", "`mapKeys` takes one map"});
+        }
+        const MapValue* map = args[0].as_map();
+        if (map == nullptr) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_TYPE",
+                          "`mapKeys` needs a map, got " + std::string(type_name(args[0]))});
+        }
+        List keys;
+        keys.reserve(map->entries.size());
+        for (const auto& entry : map->entries) {
+            keys.push_back(Value::of_string(entry.first));
+        }
+        return Value::of_list(std::move(keys));
+    }
+    return std::nullopt;
+}
+
+} // namespace tessera::compiler::eval::detail

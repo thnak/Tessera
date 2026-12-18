@@ -178,24 +178,21 @@ bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop
     if (loop.index == loop.item && !loop.index.empty()) {
         return fail(error, "a list callback index must differ from its item name");
     }
-    // Section 5: a source is a list ref or a `filter`/`slice` of one; a derived list keeps its
-    // innermost list's element type, so the declared `list<T>` comes from that ref (issue #830).
-    const ir::Expr* source_ref =
-        loop.source == nullptr ? nullptr : ir::list_source_ref(*loop.source);
-    if (source_ref == nullptr) {
-        return fail(error, "the loop source of `" + node.id +
-                               "` must be a list reference or a `filter`/`slice` of one");
-    }
+    // Section 5: a source is a list ref or a derivation of one; a derived list keeps its
+    // innermost list's element type, so the declared `list<T>` comes from that ref or from the
+    // expression's own type (`Object.keys(map)` -> `list<string>`, issue #1533).
     if (node.key == nullptr) {
         return fail(error, "the list template `" + node.id + "` needs a `key` expression");
     }
-    // The declared `list<T>` of the innermost list. `loop_source_type` and `declared_field_type`
-    // differ only for a derived source (issue #830): the former recurses to the ref that declares
-    // the element type, the latter cannot resolve a `listFilter`'s synthesized id. Both agree for
-    // a plain ref, so the recursive form covers every source the validator accepts.
+    const ir::Expr* source_ref =
+        loop.source == nullptr ? nullptr : ir::list_source_ref(*loop.source);
     const std::optional<std::string> source_type =
         loop_source_type(component, *loop.source, records);
     if (!source_type) {
+        if (source_ref == nullptr) {
+            return fail(error,
+                        "the list source of `" + node.id + "` has no declared `list<T>` type");
+        }
         const bool observable = source_ref->id.rfind("obs::", 0) == 0;
         return fail(error, "the list source `" + source_ref->id +
                                (observable ? "` is a service observable, which a list template "
@@ -204,9 +201,11 @@ bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop
                                            : "` has no declared type; ") +
                                "v1 lists are backed by a state or prop `list<T>`");
     }
+    const std::string label =
+        source_ref != nullptr ? source_ref->id : std::string("the loop source");
     const std::optional<std::string> element = list_element_type(*source_type);
     if (!element) {
-        return fail(error, "the list source `" + source_ref->id + "` has type `" + *source_type +
+        return fail(error, "the list source `" + label + "` has type `" + *source_type +
                                "`, not `list<T>`");
     }
     // A printable primitive element (`bool`, `int`, `float`, `length`, `string`, `color`), or a
@@ -223,7 +222,7 @@ bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop
         if (!is_record_element) {
             // The innermost list names the element type: a derived source's own id is not a
             // declaration, so `source_ref` is what a diagnostic can point at (issue #830).
-            return fail(error, "the element type `" + *element + "` of `" + source_ref->id +
+            return fail(error, "the element type `" + *element + "` of `" + label +
                                    "` has no printable C++ form in this slice; only bool/int/float/"
                                    "string/length/color element lists and declared records are "
                                    "generated");

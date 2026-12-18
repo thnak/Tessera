@@ -147,8 +147,8 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             if (!action.value || !is_list_source(*action.value)) {
                 context.report("TESSERA_IR_MALFORMED",
-                               "a `forEach` source must be a list reference or a `filter`/`slice` "
-                               "of one",
+                               "a `forEach` source must be a list reference or a `filter`/`slice`/"
+                               "`sort`/`map` chain, a spread, a Set or `Object.keys` of one",
                                where);
             } else {
                 require_expr(context, scope, locals, action.value.get(), where, "a loop source");

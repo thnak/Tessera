@@ -92,6 +92,25 @@ void test_loop_jumps_lower_to_jump_actions() {
     check(text.find("then [continue; ]") != std::string::npos, "the guarded continue: " + text);
 }
 
+void test_loop_sources_include_spreads_and_sets() {
+    // Issue #1533: `[...items, x]` and `new Set(items)` are derived list sources, so a handler
+    // loop can walk them without a native fallback.
+    const auto fixture =
+        parse(component_with("    for (const it of [...items, \"z\"]) { setN(n + 1); }\n"
+                             "    for (const it of new Set(items)) { setN(n + 10); }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(),
+          "spread and Set loop sources lower: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("forEach it of {\"kind\":\"listConcat\"") != std::string::npos,
+          "the spread source is the listConcat: " + text);
+    check(text.find("forEach it of {\"kind\":\"call\",\"callee\":\"unique\"") != std::string::npos,
+          "the Set source is the unique call: " + text);
+}
+
 void test_array_spread_lowers_to_list_concat() {
     const auto fixture =
         parse(component_with("    setItems([\"z\", ...items, \"y\", ...items]);\n"));
@@ -202,6 +221,7 @@ int main() {
     test_loop_item_is_scoped_to_the_body();
     test_loop_forms_that_stay_rejected_name_the_supported_form();
     test_loop_jumps_lower_to_jump_actions();
+    test_loop_sources_include_spreads_and_sets();
     test_array_spread_lowers_to_list_concat();
     test_set_state_is_a_unique_list();
     test_set_state_built_at_run_time();

@@ -221,3 +221,17 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 
 - [x] ISO C++ numeric types and a type table for `%` and arithmetic — [#1887](https://github.com/thnak/Tessera/issues/1887); land before other IR-changing front-end work. Landed in #1889: `src/compiler/ir/src/numeric_types.cpp`, `numeric_expr_type.cpp`, `src/compiler/eval/src/builtins_numeric.cpp`, `tests/unit/ir_numeric_types_tests.cpp`, `ir_numeric_expr_type_tests.cpp`, `lowering_numeric_warnings_tests.cpp`, `lowering_numeric_types_tests.cpp`, `codegen_modulo_tests.cpp`, `codegen_numeric_cast_tests.cpp`, `ir_eval_binary32_tests.cpp`, `ir_eval_message_tests.cpp`.
 - [x] TSX subset gaps from the Instrument mock — [#1884](https://github.com/thnak/Tessera/issues/1884); tracker [#1885](https://github.com/thnak/Tessera/issues/1885). Engine gaps landed (2026-12-18): inline `type` imports, contextual `type`, `as T` assertions, homogeneous tuples, string-literal `Record` keys, `(typeof X)[number]` / `keyof typeof X`, `.findIndex`, `Math.max(...list)` / `Math.min(...list)` spread, `key in map`, generic type aliases and generic components, JSX object spread over declared record types, and bounded `/pattern/.test(text)` regex literals. Mock-side rewrites landed (2026-12-18) over all 26 `.tsx` files: `let`→`const`, inline `.map` arrows, token names instead of JSON imports, DOM/browser code replaced or dropped, and conservative substitutions documented in `tools/reference/instrument-mock/README.md`. `tessera_corpus_measure` front end accepts 26/26 (0 warnings); full-project `tessera_codegen --salt instrument_mock --root .` `--write`/`--check` on `src/main.tsx` exits 0; codegen now lowers `e.target.value` to `TextChangeEvent::target_value` (fixed here, `target_value` had been missing).
+
+## Added 2026-12-18 (ADR-111 handler language follow-up)
+
+- [ ] Handler and state language gaps — [#1533](https://github.com/thnak/Tessera/issues/1533): the
+      ADR-111 slices are in (handler `if`/`else`, early `return`, `break`/`continue` and `for...of`;
+      block-body `useMemo` folding; array/object spread; `Set` and `Record`/`Map` state with the
+      generated `StringMap<T>` runtime; the bare `number` codemod hint). The follow-up adds the
+      evaluator `MapValue` (`mapOf`/`mapGet`/`mapHas`/`mapSet`/`mapDelete`/`mapKeys`, map
+      `includes`, seeded empty-map zero), the preview zero seed, and derived list loop sources for
+      handler loops and render `.map` (array spread `listConcat`, `new Set(list)` `unique`, and
+      `Object.keys(map)` `mapKeys`), plus memo object-spread folding through a local setter; corpus
+      58→60 files, front end 46→48, pipeline 40→42. Remaining: `Object.entries`/`values` and direct
+      map iteration, accumulating loops (a reduction expression for `let`), sharing the `Set` key
+      index, and measuring the private app.

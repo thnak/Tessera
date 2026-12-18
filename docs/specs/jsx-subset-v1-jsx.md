@@ -110,8 +110,8 @@ Only this form is accepted:
 ```
 
 - The receiver is a list-typed name (prop, state, local, or loop item field), a top-level array
-  constant, or a `filter`/`slice`/`sort` of one (`rows.filter(r => r.on)`, `rows.slice(0, 5)`,
-  `rows.slice(0, 5).filter(r => r.on)`). A `useMemo`
+  constant, or a `filter`/`slice`/`sort`/`map` chain of one, a spread `[...rows, extra]` whose first part is one,
+  `new Set(list)` or `Object.keys(map)` (`rows.filter(r => r.on)`, `rows.slice(0, 5)`). A `useMemo`
   that returns one of those is inlined into a local, so the loop's receiver is the derived
   expression itself. The callback has one or two parameters (item, optional index) and its body is
   a single JSX element expression (no block body).

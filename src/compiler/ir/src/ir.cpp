@@ -282,6 +282,23 @@ bool is_list_source(const Expr& expr) {
         // list reads the map expression's type (codegen), not the innermost ref's.
         return expr.operands.size() == 2 && expr.operands[0] != nullptr &&
                is_list_source(*expr.operands[0]);
+    case ExprKind::ListConcat:
+        // Issue #1533: `[...rows, extra]` as a loop source keeps the element type of its first
+        // part, which must itself be an allowed source; a leading literal part has no declared
+        // element type to derive one from.
+        return !expr.operands.empty() && expr.operands[0] != nullptr &&
+               is_list_source(*expr.operands[0]);
+    case ExprKind::Call:
+        // Issue #1533: `Object.keys(map)` and `new Set(list)` produce lists a loop can walk. The
+        // keys of a map are strings; a Set is the unique list of its source.
+        if (expr.id == "mapKeys") {
+            return expr.operands.size() == 1 && expr.operands[0] != nullptr;
+        }
+        if (expr.id == "unique") {
+            return expr.operands.size() == 1 && expr.operands[0] != nullptr &&
+                   is_list_source(*expr.operands[0]);
+        }
+        return false;
     default:
         return false;
     }
@@ -290,6 +307,14 @@ bool is_list_source(const Expr& expr) {
 const Expr* list_source_ref(const Expr& expr) {
     const Expr* current = &expr;
     while (current != nullptr && current->kind != ExprKind::Ref) {
+        if (current->kind == ExprKind::Call) {
+            if (current->id != "unique" || current->operands.size() != 1 ||
+                current->operands[0] == nullptr) {
+                return nullptr; // `mapKeys` has no innermost list ref
+            }
+            current = current->operands[0].get();
+            continue;
+        }
         if (!is_list_source(*current) || current->operands.empty()) {
             return nullptr;
         }

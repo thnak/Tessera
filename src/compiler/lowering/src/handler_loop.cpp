@@ -82,7 +82,8 @@ std::optional<ir::Action> lower_for_each_action(HookState& state, const jsx::Exp
     }
     if (!ir::is_list_source(*source)) {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                  "a handler loop walks a list reference or a `filter`/`slice`/`sort` of one",
+                  "a handler loop walks a list reference or a derived list (a `filter`/`slice`/"
+                  "`sort`/`map` chain, a spread, a Set or `Object.keys`) of one",
                   statement.operands[0]->span,
                   "write `for (const row of rows)` or `for (const row of rows.filter(r => r.on))`");
         return std::nullopt;

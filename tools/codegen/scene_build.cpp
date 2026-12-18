@@ -62,6 +62,13 @@ eval::Value zero_value(const std::string& type, const ir::IrModule* module, int 
     if (type.rfind("list<", 0) == 0) {
         return eval::Value::of_list({});
     }
+    constexpr std::string_view kMapPrefix = "map<string,";
+    if (type.rfind(kMapPrefix, 0) == 0 && type.back() == '>' && depth < 8) {
+        eval::MapValue map;
+        map.zero = zero_value(type.substr(kMapPrefix.size(), type.size() - kMapPrefix.size() - 1),
+                              module, depth + 1);
+        return eval::Value::of_map(std::move(map));
+    }
     if (module != nullptr && depth < 8) {
         for (const ir::RecordType& record : module->types) {
             if (record.name != type) {
@@ -140,6 +147,18 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
                 *value = eval::Value::of_float(eval::Evaluator::round_to_binary32(*number));
             }
             evaluator.mark_binary32(id);
+        }
+        // ADR-111 item 4: a `map<string,V>` cell's absent-key zero comes from V, which the map
+        // value cannot infer from an empty literal, so the declared type seeds it.
+        constexpr std::string_view kMapPrefix = "map<string,";
+        if (type.rfind(kMapPrefix, 0) == 0 && type.back() == '>' && value->as_map() != nullptr) {
+            const eval::MapValue* current = value->as_map();
+            if (!current->zero) {
+                eval::MapValue map = *current;
+                map.zero = zero_value(
+                    type.substr(kMapPrefix.size(), type.size() - kMapPrefix.size() - 1), module, 0);
+                *value = eval::Value::of_map(std::move(map));
+            }
         }
         scope[id] = std::move(*value);
         return true;

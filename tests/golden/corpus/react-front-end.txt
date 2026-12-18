@@ -1,7 +1,7 @@
-corpus: 58 file(s)
-front end accepted: 46 (79.3%), 12 rejected
-front end accepted with a component declaration: 46 (79.3%)
-pipeline accepted: 40 (69.0%)
+corpus: 60 file(s)
+front end accepted: 48 (80.0%), 12 rejected
+front end accepted with a component declaration: 48 (80.0%)
+pipeline accepted: 42 (70.0%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -71,6 +71,7 @@ files:
   accepted react/forms/label-html-for.tsx components=1 pipeline=ok
   accepted react/handlers/handler-control-flow.tsx components=1 pipeline=ok
   accepted react/handlers/handler-for-of.tsx components=1 pipeline=ok
+  accepted react/handlers/handler-loop-derived.tsx components=1 pipeline=ok
   rejected react/handlers/handler-loop.tsx components=1: TESSERA_JSX_SUBSET_MUTATION pipeline=TESSERA_JSX_SUBSET_MUTATION
   rejected react/hooks/hook-order.tsx components=1: TESSERA_REACT_HOOK_ORDER pipeline=TESSERA_REACT_HOOK_ORDER
   accepted react/hooks/map-state.tsx components=1 pipeline=ok
@@ -84,6 +85,7 @@ files:
   accepted react/hooks/use-memo-block.tsx components=1 pipeline=ok
   accepted react/hooks/use-memo-extra-dep.tsx components=1 pipeline=ok
   accepted react/hooks/use-memo-missing-dep.tsx components=1 pipeline=ok
+  accepted react/hooks/use-memo-record-spread.tsx components=1 pipeline=ok
   accepted react/hooks/use-memo.tsx components=1 pipeline=ok
   accepted react/hooks/use-reducer.tsx components=1 pipeline=ok
   accepted react/hooks/use-ref-focus.tsx components=1 pipeline=ok

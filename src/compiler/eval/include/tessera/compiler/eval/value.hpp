@@ -4,8 +4,10 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -27,12 +29,21 @@ struct Null {
 // enforced and the order the generated aggregate uses.
 struct Record;
 
+// A map value (ADR-111 item 4): the keyed collection `map<string,V>`, insertion-ordered like the
+// generated `StringMap<V>`. `entries` is the order the keys iterate in; a repeated key keeps its
+// first position and its last value. `zero` is the value an absent key reads: the IR rule makes a
+// map read total with the zero value of `V`, which the evaluator derives from the map's entries
+// or from the declared state type the preview seeds.
+struct MapValue;
+
 // A runtime value of the IR expression language (docs/specs/ir-v1.md section 4): null, bool, a
-// signed 32-bit `int`, an IEEE-754 binary64 `float`, a string (UTF-8 bytes), a list, or a record
-// (ADR-051). The numeric types stay distinct, as in generated C++ (`int` and `double`), because the
-// language's rules depend on them (section 4.1).
+// signed 32-bit `int`, an IEEE-754 binary64 `float`, a string (UTF-8 bytes), a list, a record
+// (ADR-051), or a map (ADR-111 item 4). The numeric types stay distinct, as in generated C++
+// (`int` and `double`), because the language's rules depend on them (section 4.1).
 struct Value {
-    std::variant<Null, bool, std::int32_t, double, std::string, List, std::shared_ptr<Record>> data;
+    std::variant<Null, bool, std::int32_t, double, std::string, List, std::shared_ptr<Record>,
+                 std::shared_ptr<MapValue>>
+        data;
 
     [[nodiscard]] static Value null();
     [[nodiscard]] static Value of_bool(bool value);
@@ -41,6 +52,7 @@ struct Value {
     [[nodiscard]] static Value of_string(std::string value);
     [[nodiscard]] static Value of_list(List value);
     [[nodiscard]] static Value of_record(Record value);
+    [[nodiscard]] static Value of_map(MapValue value);
 
     [[nodiscard]] const bool* as_bool() const noexcept {
         return std::get_if<bool>(&data);
@@ -58,6 +70,7 @@ struct Value {
         return std::get_if<List>(&data);
     }
     [[nodiscard]] const Record* as_record() const noexcept;
+    [[nodiscard]] const MapValue* as_map() const noexcept;
     [[nodiscard]] bool is_number() const noexcept {
         return as_int() != nullptr || as_float() != nullptr;
     }
@@ -92,6 +105,27 @@ struct Record {
 
 inline const Record* Value::as_record() const noexcept {
     const auto* held = std::get_if<std::shared_ptr<Record>>(&data);
+    return held == nullptr ? nullptr : held->get();
+}
+
+struct MapValue {
+    std::vector<std::pair<std::string, Value>> entries;
+    // The zero value of the map's element type, when known (seeded from a declared `map<string,V>`
+    // state or inferred from a literal's values); nullopt means an absent read has no value yet.
+    std::optional<Value> zero;
+
+    [[nodiscard]] const Value* find(std::string_view key) const noexcept {
+        for (const auto& entry : entries) {
+            if (entry.first == key) {
+                return &entry.second;
+            }
+        }
+        return nullptr;
+    }
+};
+
+inline const MapValue* Value::as_map() const noexcept {
+    const auto* held = std::get_if<std::shared_ptr<MapValue>>(&data);
     return held == nullptr ? nullptr : held->get();
 }
 

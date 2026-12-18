@@ -40,6 +40,14 @@ std::size_t bytes_of(const Value& value, std::size_t limit) {
             }
         }
     }
+    if (const MapValue* map = value.as_map()) {
+        for (const auto& entry : map->entries) {
+            total += entry.first.size() + bytes_of(entry.second, limit);
+            if (total > limit) {
+                return total;
+            }
+        }
+    }
     return total;
 }
 
@@ -73,6 +81,15 @@ std::expected<void, EvalError> Evaluator::store(const ir::Action& action, Value&
     if (!binary32_.empty() && binary32_.contains(action.target)) {
         if (const double* number = value.as_float()) {
             value = Value::of_float(round_to_binary32(*number));
+        }
+    }
+    // ADR-111 item 4: an empty map literal assigned to a map cell keeps the cell's element zero
+    // (the declared type the preview seeded), so a later absent read still matches generated C++.
+    if (const MapValue* previous = slot.as_map(); previous != nullptr && previous->zero) {
+        if (const MapValue* next = value.as_map(); next != nullptr && !next->zero) {
+            MapValue copy = *next;
+            copy.zero = previous->zero;
+            value = Value::of_map(std::move(copy));
         }
     }
     slot = std::move(value);

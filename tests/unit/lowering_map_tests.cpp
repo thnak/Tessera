@@ -94,6 +94,26 @@ void test_literal_base_folds_into_one_map_literal() {
           "the chain over an empty map is one mapOf: " + text);
 }
 
+// Issue #1533: `for (const k of Object.keys(m))` walks the map's keys and reads `m[k]` in the
+// body. The loop source is the `mapKeys` call, which has no innermost list ref but a known
+// `list<string>` type.
+void test_map_keys_loop_source() {
+    const auto fixture = parse(component_with("    for (const k of Object.keys(m)) {\n"
+                                              "      setN(n + m[k]);\n"
+                                              "    }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(),
+          "a loop over Object.keys lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("forEach k of {\"kind\":\"call\",\"callee\":\"mapKeys\"") != std::string::npos,
+          "the loop source is the mapKeys call: " + text);
+    check(text.find("\"callee\":\"mapGet\"") != std::string::npos,
+          "the body reads the map entry: " + text);
+}
+
 void test_string_literal_union_key() {
     const auto fixture = parse("type Trend = \"up\" | \"down\";\n"
                                "function A() {\n"
@@ -132,6 +152,7 @@ int main() {
     test_copy_write_and_reads();
     test_literal_base_folds_into_one_map_literal();
     test_in_operator_lowers_to_map_has();
+    test_map_keys_loop_source();
     test_string_literal_union_key();
     test_unsupported_forms_stay_rejected();
     return finish("lowering map tests");

@@ -1,6 +1,6 @@
 # ADR-111: Handler and state language gaps for real-app ports
 
-- Status: **Accepted** (items 1, 2, 3, 5 and the `Set<T>` half of item 4 are built; `Record`/`Map` state stays specified, not built)
+- Status: **Accepted** (items 1, 2, 3, 5 and item 4, including the keyed `map<string,V>` collection and its evaluator support, are built)
 - Date: 2026-12-08
 - Related: [#1533](https://github.com/thnak/Tessera/issues/1533), [ADR-066](ADR-066-react-core-additions-for-v1.md) (the cheap acceptances, handler control flow, record spread), [ADR-050](ADR-050/README.md) (service calls), [ADR-051](ADR-051-ir-record-types-and-record-values.md) (additive IR precedent), [ADR-100](ADR-100-compiler-gaps-from-wave-c.md) (string methods), [subset spec](../docs/specs/jsx-subset-v1.md) sections 7 to 9, [IR spec](../docs/specs/ir-v1.md) section 2.1, [react-compat](../docs/specs/jsx-intrinsics-v1/react-compat.md) section 4.2, [corpus measurement](../docs/design/react-port-corpus-measurement.md)
 
@@ -87,8 +87,10 @@ per gap. Reading the code first changed the picture: three of the five items wer
   a memo that guarded real cost now costs what an inlined filter costs (listFilter streams into the loop it feeds).
 - The measurement on the in-repo corpus: 52 files before (42 accepted by the front end, 33 by the pipeline); 57 after,
   with five fixtures added by this ADR (one new acceptance, four documented rejections): 43 accepted, 34 by the pipeline.
-  The ten probes went from 3 to 4 accepted. These are small numbers; the issue's 10 percent target can only be measured
-  on the private app, and items 1 (loop), 3 (array spread) and 4 are what it still needs.
+  The loop-source and evaluator follow-up adds two fixtures (derived loop sources, memo object spread): 60 files,
+  48 accepted by the front end and 42 by the pipeline. The ten probes went from 3 to 4 accepted. These are small
+  numbers; the issue's 10 percent target can only be measured on the private app, and accumulation and the remaining
+  map iteration are what it still needs.
 - The first slice (items 2, 5) was a front-end rewrite. The second adds IR additively: action `forEach`, expression `listConcat` and the pure function `unique`; a module that writes none is byte-identical to before, so `irVersion` stays 1.
 - A folded memo moves the expression into each use, so a local used three times is evaluated three times. That matches the
   expression-body form and the component-level `const`.
@@ -128,8 +130,15 @@ type is a new spelling later and not a change to this one), `V` any IR type exce
 - **Versioning.** Additive: a module without a `map<...>` type or a `map*` call is byte-identical, `irVersion` stays
   `1`. The evaluator (`tessera_ir_eval`) has no map value yet, so a map call there is an unsupported function; the
   generated C++ is the supported consumer.
-- **Not built:** `.size` (same ambiguity as `Set`; use `Object.keys(m).length`), `Object.entries`/`values`, `for...of`
-  over a map, numeric or enum key types, maps of maps, a map as a list-template source, and sharing the key index with
+- **Evaluator and loop sources (issue #1533 follow-up, built).** `tessera_ir_eval` holds a `MapValue`
+  (insertion-ordered entries plus the absent-key zero when known): `mapOf`/`mapGet`/`mapHas`/`mapSet`/`mapDelete`/
+  `mapKeys` and a map-receiver `includes` evaluate like the generated `StringMap<V>`, an empty map literal assigned to
+  a map cell keeps the cell's seeded element zero, and the preview seeds it from the declared `map<string,V>` type.
+  `Object.keys(m)` (`mapKeys`), a spread (`listConcat` whose first part is an allowed source) and `new Set(list)`
+  (`unique`) are list loop sources for both handler `for...of` and render `.map` (issue #1533: `loop_source_type`
+  derives `list<string>` for `mapKeys` and recurses the first part for `listConcat`/`unique`).
+- **Not built:** `.size` (same ambiguity as `Set`; use `Object.keys(m).length`), `Object.entries`/`values`, a
+  direct `for...of` over a map value, numeric or enum key types, maps of maps, and sharing the key index with
   `Set`.
 
 ## Follow-up note (2026-12-14, issue #1533 slice D)
@@ -145,9 +154,11 @@ section 7 Memo row and react-compat section 4.2; the suites are `lowering_block_
 
 ## Follow-up (not built)
 
-1. Map iteration (`Object.entries`, `for...of` over a map), evaluator support, and `Set` sharing the key index.
-2. A reduction expression for accumulating loops (`let` stays `TESSERA_JSX_SUBSET_MUTATION`), and `listConcat` as a
-   loop source.
+1. Map iteration beyond `Object.keys`/`mapKeys` as a loop source (`Object.entries`, `Object.values`, a direct
+   `for...of` over a map value), and `Set` sharing the key index. The evaluator map value and `Object.keys(m)` loop
+   source are built (above).
+2. A reduction expression for accumulating loops (`let` stays `TESSERA_JSX_SUBSET_MUTATION`). `listConcat` as a
+   loop source is built (above).
 3. `number`: the diagnostic stays an explicit choice (decision 5); a project-level default (`int`/`float`) was
    considered and left out because it would make one spelling mean two things across modules.
 4. Measure the private app with `tessera_corpus_measure` once its sources can be run through it locally.
@@ -157,5 +168,6 @@ section 7 Memo row and react-compat section 4.2; the suites are `lowering_block_
 `lowering_handler_lang` (loop, spread, Set lowering and the rejections), `ir_handler_lang` (validation, JSON, evaluator),
 `jsx_language_gap` (parser forms), `lowering_block_memo` (guard-clause memo) and `codegen_handler_lang_runtime`, which
 compiles a TSX component through the real front end, builds the generated C++ and clicks it. The keyed collections add
-`lowering_map` (types, calls, literal folding, rejections) and `codegen_map_state_runtime` (the same real-front-end
+`ir_eval_map` (the evaluator's map value, copy writes, loop sources), `lowering_map` (types, calls, literal folding,
+loop roots, rejections) and `codegen_map_state_runtime` (the same real-front-end
 round trip over `Record<string, int>` and `Map<string, string>` state).

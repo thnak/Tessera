@@ -83,6 +83,11 @@ std::size_t value_bytes(const eval::Value& value) {
         for (const eval::RecordField& field : record->fields) {
             total += field.name.size() + value_bytes(field.value);
         }
+    } else if (const eval::MapValue* map = value.as_map()) {
+        total += sizeof(eval::MapValue);
+        for (const auto& entry : map->entries) {
+            total += entry.first.size() + value_bytes(entry.second);
+        }
     }
     return total;
 }

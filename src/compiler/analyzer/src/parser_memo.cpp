@@ -23,12 +23,10 @@ constexpr std::size_t kMaxFoldedNodes = 2048;
 
 // Counts nodes and records the arrow parameters of `expr`. Returns false on a node kind the fold
 // does not copy faithfully: JSX carries its own heights and bindings (so a memo that builds markup
-// stays an error rather than being half-inlined), and the shared clone drops an object spread base
-// and computed keys, so a value carrying either would be rewritten silently. Computed keys are
-// surveyed so their inner arrow parameters are recorded even though the refusal keeps them out.
+// stays an error rather than being half-inlined). A record spread base and computed keys are
+// children like any other, cloned and substituted below, so a memo may carry them.
 bool survey(const Expr& expr, std::size_t& nodes, std::set<std::string>& arrow_params) {
-    if (expr.kind == ExprKind::Jsx || ++nodes > kMaxFoldedNodes || !expr.computed_keys.empty() ||
-        (expr.kind == ExprKind::Object && expr.spread_base != nullptr)) {
+    if (expr.kind == ExprKind::Jsx || ++nodes > kMaxFoldedNodes) {
         return false;
     }
     for (const std::string& param : expr.params) {
@@ -78,6 +76,9 @@ void inline_local(ExprPtr& slot, const std::string& name, const Expr& initialize
         inline_local(property.value, name, initializer);
     }
     inline_local(slot->spread_base, name, initializer);
+    for (ExprPtr& key : slot->computed_keys) {
+        inline_local(key, name, initializer);
+    }
 }
 
 // Restores `Expr::height` after substitution, which moves subtrees without updating it.
@@ -95,6 +96,11 @@ std::uint32_t refresh_height(Expr& expr) {
     }
     if (expr.spread_base) {
         tallest = std::max(tallest, refresh_height(*expr.spread_base));
+    }
+    for (ExprPtr& key : expr.computed_keys) {
+        if (key) {
+            tallest = std::max(tallest, refresh_height(*key));
+        }
     }
     expr.height = tallest + 1;
     return expr.height;

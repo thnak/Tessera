@@ -40,6 +40,8 @@ constexpr const char* kSource =
     "      <View onClick={() => { if (names.has(\"k\")) { setKey(names.get(\"k\")); } }} />\n"
     "      <View onClick={() => setNames(new Map(names).delete(\"k\"))} />\n"
     "      <View onClick={() => setKey(Object.keys(scores).length > 1 ? \"many\" : \"one\")} />\n"
+    "      <View onClick={() => { for (const k of Object.keys(scores)) { if (k === \"a\") { "
+    "setKey(\"loop-hit\"); } } }} />\n"
     "    </View>\n"
     "  );\n"
     "}\n";

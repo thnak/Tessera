@@ -77,9 +77,16 @@ std::optional<std::string> loop_source_type(const ir::Component& component,
         return declared_field_type(component, source.id);
     }
     if ((source.kind == ir::ExprKind::ListFilter || source.kind == ir::ExprKind::ListSlice ||
-         source.kind == ir::ExprKind::ListSort) &&
+         source.kind == ir::ExprKind::ListSort || source.kind == ir::ExprKind::ListConcat) &&
         !source.operands.empty() && source.operands[0]) {
         return loop_source_type(component, *source.operands[0]);
+    }
+    if (source.kind == ir::ExprKind::Call && source.id == "unique" && source.operands.size() == 1 &&
+        source.operands[0]) {
+        return loop_source_type(component, *source.operands[0]);
+    }
+    if (source.kind == ir::ExprKind::Call && source.id == "mapKeys") {
+        return std::string("list<string>");
     }
     return std::nullopt;
 }
@@ -94,6 +101,24 @@ std::optional<std::string> loop_source_type(const ir::Component& component, cons
         if (!mapped.empty()) {
             return mapped;
         }
+    }
+    // Issue #1533: a derivation over a mapped list (spread or Set of a map) is typed through the
+    // owning walk; every other source recurses to its declared ref.
+    if (source.kind == ir::ExprKind::ListConcat ||
+        (source.kind == ir::ExprKind::Call && source.id == "unique") ||
+        source.kind == ir::ExprKind::ListFilter || source.kind == ir::ExprKind::ListSlice ||
+        source.kind == ir::ExprKind::ListSort) {
+        if (!source.operands.empty() && source.operands[0]) {
+            if (const std::optional<std::string> inner =
+                    loop_source_type(component, *source.operands[0], records)) {
+                return inner;
+            }
+            const std::string inferred = expr_ir_type_string(source, component, records, {});
+            if (!inferred.empty()) {
+                return inferred;
+            }
+        }
+        return std::nullopt;
     }
     return loop_source_type(component, source);
 }

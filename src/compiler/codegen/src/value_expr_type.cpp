@@ -67,7 +67,8 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
     // Issue #1533: a map/reduce is handled by the owning walk below; this view walk keeps the
     // filter/slice/sort/index cases, whose types are substrings of a declared type.
     if ((expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
-         expr.kind == ir::ExprKind::ListSort || expr.kind == ir::ExprKind::ListIndex) &&
+         expr.kind == ir::ExprKind::ListSort || expr.kind == ir::ExprKind::ListConcat ||
+         expr.kind == ir::ExprKind::ListIndex) &&
         !expr.operands.empty() && expr.operands[0]) {
         const std::string_view list = expr_ir_type(*expr.operands[0], component, records, locals);
         if (expr.kind != ir::ExprKind::ListIndex) {
@@ -98,6 +99,14 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
     // Issue #1884: `Math.max(...list)` / `Math.min(...list)` have the list's element type.
     if (expr.kind == ir::ExprKind::Call && expr.id == "regexTest") {
         return "bool";
+    }
+    // Issue #1533: a map's keys are strings, and `new Set(list)` has its list's type.
+    if (expr.kind == ir::ExprKind::Call && expr.id == "mapKeys") {
+        return "list<string>";
+    }
+    if (expr.kind == ir::ExprKind::Call && expr.id == "unique" && expr.operands.size() == 1 &&
+        expr.operands[0]) {
+        return expr_ir_type(*expr.operands[0], component, records, locals);
     }
     if (expr.kind == ir::ExprKind::Call && (expr.id == "maxOf" || expr.id == "minOf") &&
         expr.operands.size() == 1 && expr.operands[0]) {
@@ -153,6 +162,20 @@ std::string inferred_text_type_name(const ir::Expr& expr, const ir::Component& c
 std::string expr_ir_type_owned(const ir::Expr& expr, const ir::Component& component,
                                std::span<const ir::RecordType> records,
                                const LocalBindings& locals) {
+    // Issue #1533: a list-preserving source (a derivation, a spread, a Set) and `Object.keys`
+    // keep or name a list type an owning result can carry.
+    if (expr.kind == ir::ExprKind::Call && (expr.id == "mapKeys" || expr.id == "unique") &&
+        !expr.operands.empty() && expr.operands[0]) {
+        if (expr.id == "mapKeys") {
+            return "list<string>";
+        }
+        return expr_ir_type_owned(*expr.operands[0], component, records, locals);
+    }
+    if ((expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
+         expr.kind == ir::ExprKind::ListSort || expr.kind == ir::ExprKind::ListConcat) &&
+        !expr.operands.empty() && expr.operands[0]) {
+        return expr_ir_type_owned(*expr.operands[0], component, records, locals);
+    }
     if (expr.kind != ir::ExprKind::ListMap && expr.kind != ir::ExprKind::ListReduce) {
         std::string declared = std::string(expr_ir_type(expr, component, records, locals));
         if (declared.empty()) {

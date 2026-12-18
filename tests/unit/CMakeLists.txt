@@ -3735,6 +3735,11 @@ add_executable(ir_eval_handler_control_tests ir_eval_handler_control_tests.cpp)
 target_link_libraries(ir_eval_handler_control_tests PRIVATE tessera_ir_eval)
 add_test(NAME ir_eval_handler_control COMMAND ir_eval_handler_control_tests)
 
+# ADR-111 item 4 / issue #1533: `map<string,V>` values and map-key loop sources in the evaluator.
+add_executable(ir_eval_map_tests ir_eval_map_tests.cpp)
+target_link_libraries(ir_eval_map_tests PRIVATE tessera_ir_eval)
+add_test(NAME ir_eval_map COMMAND ir_eval_map_tests)
+
 # Issue #1533 slice D: the folded block-memo conditional in the evaluator (branch selection,
 # guard chains, budget steps of a folded memo read).
 add_executable(ir_eval_block_memo_tests ir_eval_block_memo_tests.cpp)

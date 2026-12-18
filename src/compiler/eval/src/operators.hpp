@@ -31,6 +31,11 @@ namespace tessera::compiler::eval::detail {
 [[nodiscard]] std::expected<Value, EvalError> call_function(std::string_view name,
                                                             std::span<const Value> args);
 
+// ADR-111 item 4: `map<string,V>` operations (builtins_map.cpp). Nullopt when `name` is not a map
+// function, so `call_function` keeps its one dispatch.
+[[nodiscard]] std::optional<std::expected<Value, EvalError>>
+call_map_function(std::string_view name, std::span<const Value> args);
+
 // Issue #1887 slice 5a: `int8_t(x)`, `double(x)` ... the explicit numeric conversions, named after
 // the target type (builtins_numeric.cpp). `call_function` forwards a numeric type name to it.
 [[nodiscard]] bool is_numeric_conversion(std::string_view name);

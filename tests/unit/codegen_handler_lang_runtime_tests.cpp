@@ -79,6 +79,13 @@ void test_set_state_built_at_run_time() {
           "new Set([...items, a, z]) spreads and keeps the first of each member");
 }
 
+void test_loop_over_a_spread_source() {
+    // Issue #1533: a handler loop walks a `listConcat` (`[...items, "d"]`) of four elements.
+    Rig rig;
+    check(rig.click(5), "the spread loop view has a click binding");
+    check(rig.picker.count() == 400, "the loop ran for each spread item and the appended one");
+}
+
 void test_loop_over_a_filtered_source() {
     Rig rig;
     rig.click(1); // chosen = {b, a}
@@ -93,6 +100,7 @@ int main() {
     test_set_unique_and_has();
     test_array_spread();
     test_set_state_built_at_run_time();
+    test_loop_over_a_spread_source();
     test_loop_over_a_filtered_source();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

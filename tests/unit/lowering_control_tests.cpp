@@ -245,6 +245,44 @@ void test_derived_list_source() {
     }
 }
 
+// Issue #1533: a render loop may walk a spread or `Object.keys(map)`.
+void test_render_loop_derived_sources() {
+    const auto spread_fixture = parse(component(
+        "",
+        "<View>{[...props.rows, ...props.rows].map((row) => <View key={row.id}>{row.label}"
+        "</View>)}</View>",
+        "props: P"));
+    const auto spread_result = lower(*spread_fixture);
+    check(spread_result.has_value(),
+          "a spread source lowers: " + describe_errors(*spread_fixture, spread_result));
+    if (spread_result) {
+        const ir::Node* node = only_child(spread_result->component.root);
+        if (node != nullptr && node->loop.has_value() && node->loop->source != nullptr) {
+            check(node->loop->source->kind == ir::ExprKind::ListConcat,
+                  "the loop source is the `listConcat` expression");
+        } else {
+            check(false, "a spread source produces a loop node");
+        }
+    }
+
+    const auto keys_fixture =
+        parse(component("  const [m, setM] = useState<Record<string, string>>({ \"a\": \"b\" });\n",
+                        "<View>{Object.keys(m).map((k) => <Text key={k}>{k}</Text>)}</View>"));
+    const auto keys_result = lower(*keys_fixture);
+    check(keys_result.has_value(),
+          "an Object.keys source lowers: " + describe_errors(*keys_fixture, keys_result));
+    if (keys_result) {
+        const ir::Node* node = only_child(keys_result->component.root);
+        if (node != nullptr && node->loop.has_value() && node->loop->source != nullptr) {
+            check(node->loop->source->kind == ir::ExprKind::Call &&
+                      node->loop->source->id == "mapKeys",
+                  "the loop source is the `mapKeys` call");
+        } else {
+            check(false, "an Object.keys source produces a loop node");
+        }
+    }
+}
+
 void test_nested_loops_depth_two() {
     const auto fixture = parse(
         component("",
@@ -408,6 +446,7 @@ int main() {
     test_render_map_stays_a_loop();
     test_loop_index();
     test_derived_list_source();
+    test_render_loop_derived_sources();
     test_nested_loops_depth_two();
     test_ids_across_branches();
     test_handlers_in_branches_are_not_reused();

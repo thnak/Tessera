@@ -68,6 +68,22 @@ void test_block_memo_folds() {
     const auto none = parse_module(memo_component("{ return query; }"));
     check(folded(none), "a block of only a return is folded");
 
+    // Issue #1533: a record spread or computed key in a memo local folds like any other value.
+    const auto spread =
+        parse_module(memo_component("{ const copy = { ...rows, first: query }; return copy; }"));
+    check(folded(spread), "a block memo object spread is folded");
+    const Expr* spread_init = memo_init(spread);
+    check(spread_init != nullptr && spread_init->kind == ExprKind::Object &&
+              spread_init->spread_base != nullptr,
+          "the folded object keeps its spread base");
+    const auto computed =
+        parse_module(memo_component("{ const copy = { ...rows, [query]: \"x\" }; return copy; }"));
+    check(folded(computed), "a block memo computed key is folded");
+    const Expr* computed_init = memo_init(computed);
+    check(computed_init != nullptr && computed_init->kind == ExprKind::Object &&
+              !computed_init->computed_keys.empty(),
+          "the folded object keeps its computed key");
+
     const auto typed = parse_module(
         memo_component("{ const found: string[] = rows.filter((r) => r.startsWith(query)); "
                        "return found; }"));

@@ -68,6 +68,40 @@ void test_validation() {
         "a loop over something that is not a list source",
         [](auto& m) { add_loop(m, for_each("it", ints({1, 2}))); }, kMalformed);
     expect(
+        "a loop over a spread source",
+        [](auto& m) {
+            std::vector<ir::ExprPtr> parts;
+            parts.push_back(ref("state::rows"));
+            parts.push_back(ints({9}));
+            add_loop(m, for_each("it", ir::make_list_concat(std::move(parts))));
+        },
+        "");
+    expect(
+        "a loop over a unique source",
+        [](auto& m) {
+            std::vector<ir::ExprPtr> args;
+            args.push_back(ref("state::rows"));
+            add_loop(m, for_each("it", ir::make_call("unique", std::move(args))));
+        },
+        "");
+    expect(
+        "a loop over mapKeys",
+        [](auto& m) {
+            std::vector<ir::ExprPtr> args;
+            args.push_back(ref("state::rows"));
+            add_loop(m, for_each("it", ir::make_call("mapKeys", std::move(args))));
+        },
+        "");
+    expect(
+        "a concat with a leading literal part is not a loop source",
+        [](auto& m) {
+            std::vector<ir::ExprPtr> parts;
+            parts.push_back(ints({0}));
+            parts.push_back(ref("state::rows"));
+            add_loop(m, for_each("it", ir::make_list_concat(std::move(parts))));
+        },
+        kMalformed);
+    expect(
         "a loop with no item name", [](auto& m) { add_loop(m, for_each("", ref("state::rows"))); },
         kMalformed);
     expect(

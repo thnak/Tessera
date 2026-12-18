@@ -199,6 +199,9 @@ std::string cased(const std::string& text, bool upper) {
 } // namespace
 
 std::expected<Value, EvalError> call_function(std::string_view name, std::span<const Value> args) {
+    if (auto map_result = call_map_function(name, args)) {
+        return std::move(*map_result);
+    }
     if (name == "min" || name == "max") {
         if (args.size() != 2) {
             return arity(name, 2);
@@ -367,6 +370,15 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
     if (name == "startsWith" || name == "endsWith" || name == "includes") {
         if (args.size() != 2) {
             return arity(name, 2);
+        }
+        // ADR-111 item 4: a map's membership test (`m.has(k)`, lowered to `includes(m, k)` by the
+        // type-agnostic front end) is a string key lookup.
+        if (name == "includes" && args[0].as_map() != nullptr) {
+            const std::string* key = args[1].as_string();
+            if (key == nullptr) {
+                return needs(name, "a string key for a map");
+            }
+            return Value::of_bool(args[0].as_map()->find(*key) != nullptr);
         }
         // The list form of `includes` (ADR-111 item 3): element membership, numbers compared by
         // value (so 0.0 and -0.0 match, as in generated C++), everything else by `identical`.

@@ -61,6 +61,13 @@ void test_record_update_and_read() {
     check(rig.board.scores().size() == 0, "setScores({}) empties the map");
 }
 
+void test_map_keys_loop() {
+    // Issue #1533: `for (const k of Object.keys(scores))` walks the map's keys at run time.
+    Rig rig;
+    check(rig.click(7), "the map keys loop view has a click binding");
+    check(rig.board.key() == "loop-hit", "the loop found the initial `a` entry");
+}
+
 void test_map_set_has_get_delete() {
     Rig rig;
     check(!rig.board.names().has("k"), "new Map() starts empty");
@@ -76,6 +83,7 @@ void test_map_set_has_get_delete() {
 
 int main() {
     test_record_update_and_read();
+    test_map_keys_loop();
     test_map_set_has_get_delete();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

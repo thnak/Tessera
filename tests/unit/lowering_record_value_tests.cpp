@@ -305,6 +305,46 @@ void test_record_update() {
     }
 }
 
+// Issue #1533: a block-body `useMemo` whose local builds a record copy with a spread folds to the
+// spread expression, and a setter that takes the memo local sees the same recordUpdate as the
+// inline literal.
+void test_memo_local_record_spread_update() {
+    Project project;
+    project.add(parse_file(
+        "ui/Form.tsx", "type Form = { first: string; last: string };\n"
+                       "function FormView() {\n"
+                       "  const [form, setForm] = useState<Form>({ first: \"\", last: \"\" });\n"
+                       "  const next = useMemo(() => {\n"
+                       "    const copy = { ...form, first: \"x\" };\n"
+                       "    return copy;\n"
+                       "  }, [form]);\n"
+                       "  const apply = () => setForm(next);\n"
+                       "  return <View className=\"form\" onClick={apply}/>;\n"
+                       "}\n"));
+    const auto lowered = project.lower("FormView");
+    expect(lowered.has_value(), "a memo record spread setter lowers: " + first_code(lowered));
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* view = find_component(*lowered, "FormView");
+    if (view == nullptr || view->handlers.empty()) {
+        expect(false, "the handler is lowered");
+        return;
+    }
+    const ir::Expr* value = view->handlers.front().actions.empty()
+                                ? nullptr
+                                : view->handlers.front().actions.front().value.get();
+    expect(value != nullptr && value->kind == ir::ExprKind::RecordUpdate,
+           "the setter value is the folded record update");
+    if (value == nullptr) {
+        return;
+    }
+    expect(value->type == "Form", "the update names its declared type");
+    expect(value->id == "state::form", "the update base is the state cell");
+    expect(value->fields.size() == 1 && value->fields[0].name == "first",
+           "the written member is `first`");
+}
+
 // A nested spread update `{ ...panel, size: { ...panel.size, w: 9 } }` lowers to a `recordUpdate`
 // whose written member is itself a `recordUpdate` on the dotted base.
 void test_nested_spread_update() {
@@ -431,6 +471,7 @@ int main() {
     test_out_of_order_fields_are_normalized();
     test_nested_record_and_array_field();
     test_list_of_records_field();
+    test_memo_local_record_spread_update();
     test_record_update();
     test_nested_spread_update();
     test_non_record_spread_refused();
