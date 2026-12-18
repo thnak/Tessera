@@ -9,6 +9,8 @@
 //   * appfw_i18n_relayout_tests.cpp - the dirty mask a locale change produces, per case
 //   * appfw_i18n_layout_tests.cpp   - the measured box through the real Yoga layout engine
 //   * appfw_i18n_format_tests.cpp   - ICU MessageFormat subset, plural rules, catalog wiring
+//   * appfw_i18n_scope_tests.cpp    - per-subtree locale scope, direction, dirty invalidation
+//   * appfw_i18n_scope_format_tests.cpp - scoped number/date/message formatting
 //
 // Every group is deterministic: explicit locale and message tables, `StubTextMeasurer` with
 // `StubFontMetricsProvider`, no wall clock, no OS locale, no font file and no file system.
@@ -26,6 +28,8 @@ int run_layout_tests();
 int run_format_tests();
 int run_data_tests();
 int run_json_tests();
+int run_scope_tests();
+int run_scope_format_tests();
 
 } // namespace i18n_test
 
@@ -38,8 +42,12 @@ int main() {
     const int format = i18n_test::run_format_tests();
     const int data = i18n_test::run_data_tests();
     const int json = i18n_test::run_json_tests();
+    const int scope = i18n_test::run_scope_tests();
+    const int scope_format = i18n_test::run_scope_format_tests();
     (void)json;
     (void)data;
+    (void)scope;
+    (void)scope_format;
     (void)locale;
     (void)catalog;
     (void)service;

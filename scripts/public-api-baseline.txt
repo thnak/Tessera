@@ -342,6 +342,17 @@ header include/tessera/appfw/i18n_catalog_json.hpp
 class include/tessera/appfw/i18n_catalog_json.hpp tessera::appfw::LoadedMessages
 struct include/tessera/appfw/i18n_catalog_json.hpp tessera::appfw::CatalogJsonError
 
+header include/tessera/appfw/i18n_format.hpp
+struct include/tessera/appfw/i18n_format.hpp tessera::appfw::DateTimeFormat
+struct include/tessera/appfw/i18n_format.hpp tessera::appfw::FormatError
+struct include/tessera/appfw/i18n_format.hpp tessera::appfw::NumberFormat
+enum include/tessera/appfw/i18n_format.hpp tessera::appfw::DateFormatStyle
+enum include/tessera/appfw/i18n_format.hpp tessera::appfw::FormatErrorCode
+enum include/tessera/appfw/i18n_format.hpp tessera::appfw::NumberFormatKind
+function include/tessera/appfw/i18n_format.hpp tessera::appfw::format_date_time
+function include/tessera/appfw/i18n_format.hpp tessera::appfw::format_error_code_name
+function include/tessera/appfw/i18n_format.hpp tessera::appfw::format_number
+
 header include/tessera/appfw/i18n_locale.hpp
 class include/tessera/appfw/i18n_locale.hpp tessera::appfw::LocaleTable
 struct include/tessera/appfw/i18n_locale.hpp tessera::appfw::I18nError
@@ -355,6 +366,22 @@ function include/tessera/appfw/i18n_locale.hpp tessera::appfw::i18n_error_code_n
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::locale_match_name
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::normalize_locale_tag
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::text_direction_name
+
+header include/tessera/appfw/i18n_scope.hpp
+class include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleScopeRuntime
+struct include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleChange
+struct include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleScopeDiagnostic
+struct include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleScopeDiagnostics
+struct include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleScopeRequest
+struct include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleScopeSettleResult
+struct include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleScopeView
+enum include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleDirection
+alias include/tessera/appfw/i18n_scope.hpp tessera::appfw::LocaleDependentFn
+function include/tessera/appfw/i18n_scope.hpp tessera::appfw::classify_locale_change
+function include/tessera/appfw/i18n_scope.hpp tessera::appfw::locale_direction_name
+function include/tessera/appfw/i18n_scope.hpp tessera::appfw::parse_locale_direction
+constant include/tessera/appfw/i18n_scope.hpp tessera::appfw::kLocaleDirectionDirty
+constant include/tessera/appfw/i18n_scope.hpp tessera::appfw::kLocaleTextDirty
 
 header include/tessera/appfw/i18n_service.hpp
 class include/tessera/appfw/i18n_service.hpp tessera::appfw::LocaleService

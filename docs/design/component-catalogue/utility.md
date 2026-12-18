@@ -8,7 +8,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 
 | Component | Package | Anatomy (named parts) | Tessera |
 |---|---|---|---|
-| `InternationalizationProvider` | core | Provider boundary | Spec — InternationalizationProvider (blocked: i18n runtime) |
+| `InternationalizationProvider` | core | Provider boundary | Partial — InternationalizationProvider (runtime locale scope landed #1613; TSX provider pending) |
 | `Layer` | core | — | Built — Layer host |
 | `LinkProvider` | core | — | Spec — LinkProvider (blocked: callback prop value and Link reading the context; compiler handler contexts landed #1612) |
 | `MediaTheme` | core | — | Built — MediaTheme |

@@ -1,6 +1,6 @@
 # InternationalizationProvider
 
-**Blocked: i18n runtime.** The provider boundary that scopes a locale, text direction and message catalog to a subtree. The runtime it would configure is specified in [i18n-v1.md](../i18n-v1.md) (proposed, ADR-030, Big Step F) and is not implemented.
+**Partial: runtime scope landed.** The provider boundary that scopes a locale, text direction and message catalog to a subtree. The engine runtime ([i18n-v1.md](../i18n-v1.md) section 8.1, `LocaleScopeRuntime`) scopes one scene subtree and resolves it through the locale table; the TSX provider component that configures it from its props is not lowered yet.
 
 ```text
 ---
@@ -8,8 +8,8 @@ component: InternationalizationProvider
 family: Utility
 tier: 0
 status: draft
-implementation: none (blocked on the i18n runtime of i18n-v1.md: locale negotiation, catalogs, formatting, bidi; no issue number found)
-verified_by: [none]
+implementation: partial (runtime scope: include/tessera/appfw/i18n_scope.hpp, src/appfw/i18n_scope*.cpp, i18n_format.cpp; provider TSX component not built)
+verified_by: [appfw_i18n]
 ---
 ```
 
@@ -76,12 +76,16 @@ Mixed-locale UI (a preview in another language, a per-window override) needs a s
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR4, AR1 | Evidence gap: not implemented (blocked) | n/a | n/a |
+| FR1, FR3, FR4 | `appfw_i18n` (`appfw_i18n_scope_tests.cpp`, `appfw_i18n_scope_format_tests.cpp`) | de over en, nested ar, app locale switch | Wrong subtree locale, stale format or dirty set |
+| FR2 | `appfw_i18n` (`appfw_i18n_scope_tests.cpp`: direction inline + computed style) | ltr, rtl, explicit override, clear | Subtree keeps the old direction |
+| Provider TSX binding | Evidence gap: `InternationalizationProvider.tsx` not lowered (issue #1613) | n/a | n/a |
+| AR1 | Evidence gap: a11y tree has no lang/dir fields yet | n/a | n/a |
 
 ## 9. Current state
 
-Not built. **Missing capability:** the i18n runtime (i18n-v1.md is "proposed"; `docs/specs/store-i18n-shims-v1.md` covers only shims) and a per-subtree locale scope in the engine.
+Runtime scope implemented (`LocaleScopeRuntime`, issue #1613): a scope set on a scene node root shadows enclosing scopes for descendants, resolves through `LocaleTable` with bounded fallback diagnostics, applies the resolved `direction` inline on the scope root, and marks dependent nodes dirty with a classifier or the conservative mask. Formatting paths (`text`, `format`, `format_number`, `format_date_time`) read the resolved subtree locale. Missing: the TSX provider/lowering that sets the scope from `locale`/`direction` props, and the accessibility `lang`/`dir` exposure (AR1).
 
 ## 10. Decisions and open questions
 
 - **DEC1:** specify the contract now; implement after the runtime so the provider is a thin scope.
+- **DEC2:** the runtime scope is keyed by scene node (a subtree root), not a global window value; an empty `locale` inherits the enclosing scope and `auto` direction follows the resolved locale, including an inherited explicit direction. The provider TSX will map props onto this seam without changing the resolution rules.

@@ -258,7 +258,7 @@ capability, never by a suppressed diagnostic.
 | Markdown | blocked, spec only | heterogeneous child lists from `.map`; a runtime Markdown parser (runtime and network Image sources landed with #1300) |
 | Tour | blocked, spec only | overlay anchor to a foreign node id; anchor ring; scrim cutout (steps as data landed with list indexing, ADR-134) |
 | LinkProvider | blocked, spec only | the component and Link/Breadcrumb reading a handler context and binding the `onNavigate` callback prop (compiler handler contexts landed with #1612) |
-| InternationalizationProvider | blocked, spec only | the i18n runtime and a per-subtree locale scope |
+| InternationalizationProvider | partial | the runtime locale scope landed (#1613: `LocaleScopeRuntime`, subtree resolution/direction/dirty dependents, scoped formatting); the TSX provider component and its lowering are not built |
 | BottomSheetSwitcher | partial | named and indexed slots landed (ADR-131) and `panels.length` (ADR-134), so an out-of-range `active` shows the first panel; focus move into a swapped panel is not expressible in TSX yet |
 | SankeyChart | built (#1614) | `ChartSurface::make_sankey` and the `type: "sankey"` records; node and link keyboard focus, node drag and ribbon grow-in are not built |
 | Carousel | built (#1617) | scroll rail with previous/next navigation buttons paging through the ref's `scrollBy` and fade edges driven by the live `onScroll` offset |

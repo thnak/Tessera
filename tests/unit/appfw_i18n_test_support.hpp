@@ -125,6 +125,8 @@ inline constexpr MessageEntry kMessages[] = {
     {"orders.short", "de", {"Auftra"}},
     {"orders.empty", "en", {"No orders"}},
     {"orders.empty", "de", {"Keine Bestellungen"}},
+    {"orders.count", "en", {"{n, number}"}},
+    {"orders.count", "de", {"{n, number}"}},
 };
 
 inline std::span<const MessageEntry> all_messages() {

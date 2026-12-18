@@ -128,17 +128,21 @@ target_include_directories(tessera_message_format PUBLIC
 
 target_compile_features(tessera_message_format PUBLIC cxx_std_23)
 
-# ADR-050 layer 1 module: `tessera_appfw_i18n` (AF8, issue #195). A separate static library for the
-# same reason as storage: an app that does not adopt i18n links none of it. It depends on
-# `tessera_appfw_core` for the service contract and `Observable<T>`, and on `tessera_text` for the
-# measurement seam the locale-change dirty classification measures through - not on `tessera_layout`:
-# a module must not reach into the UI layer (ADR-050 section 1), and the classification only needs
-# `TextMeasureCache`, which is the text module's. `tessera_text` also pulls `tessera_style`, which is
-# what a `ComputedStyle`-derived `TextStyle` needs; the module itself names neither.
+# ADR-050 layer 1 module: `tessera_appfw_i18n` (AF8, issue #195; locale scopes, issue #1613). A
+# separate static library for the same reason as storage: an app that does not adopt i18n links none
+# of it. It depends on `tessera_appfw_core` for the service contract and `Observable<T>`, and on
+# `tessera_text` for the measurement seam the locale-change dirty classification measures through -
+# not on `tessera_layout`: a module must not reach into the layout layer (ADR-050 section 1), and
+# the classification only needs `TextMeasureCache`, which is the text module's. `tessera_text` also
+# pulls `tessera_style` and `tessera_scene`, which is what a `ComputedStyle`-derived `TextStyle` and
+# the per-subtree scope's node walk need; the module itself names no layout type.
 add_library(tessera_appfw_i18n STATIC
     i18n_catalog.cpp
     i18n_catalog_json.cpp
+    i18n_format.cpp
     i18n_locale.cpp
+    i18n_scope.cpp
+    i18n_scope_settle.cpp
     i18n_service.cpp
     i18n_text.cpp)
 
@@ -734,7 +738,9 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_layout_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_format_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_data_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_json_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_json_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_scope_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_scope_format_tests.cpp)
     target_include_directories(appfw_i18n_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_i18n_tests PRIVATE tessera_appfw_i18n tessera_layout)
