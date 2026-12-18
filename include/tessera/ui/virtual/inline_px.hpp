@@ -45,7 +45,10 @@ public:
         lengths_[slot] = next.size();
         current_ = slot;
         set_ = true;
-        (void)node.set_inline_style_text(property, next);
+        // The node borrows the text, so hand it the stable member buffer, not the local `text`
+        // stack array (issue #1560).
+        const std::string_view stored(buffers_[slot].data(), lengths_[slot]);
+        (void)node.set_inline_style_text(property, stored);
     }
 
 private:

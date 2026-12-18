@@ -164,6 +164,21 @@ void test_inline_px() {
                 gap[1].property() == ui::style::PropertyId::RowGap)) &&
               gap[0].typed().as_float() == 8.0f && gap[1].typed().as_float() == 8.0f,
           "gap expands to typed row-gap and column-gap");
+
+    // An unregistered name keeps the borrowed-text fallback; the node's value view must point into
+    // the helper's stable buffer rather than the stack formatting array (issue #1560).
+    ui::Node custom_node(3);
+    lead.apply(custom_node, "--gap-x", 12.5f);
+    const auto custom = custom_node.inline_style();
+    check(custom.size() == 1 && !custom[0].is_typed() && custom[0].name() == "--gap-x" &&
+              custom[0].value() == "12.50px",
+          "an unregistered property keeps a stable borrowed-text declaration");
+    custom_node.clear_dirty(ui::Dirty::All);
+    lead.apply(custom_node, "--gap-x", 20.0f);
+    check(custom_node.inline_style().size() == 1 &&
+              custom_node.inline_style()[0].value() == "20.00px" &&
+              ui::has_flag(custom_node.dirty(), ui::Dirty::Style),
+          "the fallback replaces its text and marks Dirty::Style");
 }
 
 void test_automation_and_role() {
