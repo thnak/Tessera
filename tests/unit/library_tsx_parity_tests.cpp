@@ -231,6 +231,8 @@ std::string ir_type_of(const jsx::TypeNode& type) {
     case jsx::TypeKind::Union:
     case jsx::TypeKind::Intersection:
     case jsx::TypeKind::Object:
+    case jsx::TypeKind::Tuple:     // interpreted-tier heterogeneous tuple (ADR-140)
+    case jsx::TypeKind::Predicate: // interpreted-tier user type guard (ADR-140)
         return {};
     }
     return {};
