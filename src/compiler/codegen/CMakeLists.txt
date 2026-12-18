@@ -2821,6 +2821,13 @@ if (TESSERA_BUILD_TESTS)
         LIBS tessera_codegen
         DEFS TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
 
+    # A behavior output as an effect dependency (ADR-144, #1890): the generated deps hash reads
+    # the output accessor (`beh::<name>.<field>`).
+    tessera_add_test_executable(codegen_behavior_output_tests
+        TEST codegen_behavior_output
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_output_tests.cpp
+        LIBS tessera_codegen)
+
     # The compiled generated base over the committed behavior golden: the component attaches a real
     # `behavior::Instance` through the scene's own router, reads the outputs through the generated
     # accessors, and detaches again. This is the test that proves the wiring is real code and not

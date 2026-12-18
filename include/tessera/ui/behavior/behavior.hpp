@@ -21,7 +21,8 @@ namespace tessera::ui {
 class InputRouter;
 namespace behavior {
 class WindowTitleSink;
-}
+class MenuAimArbiter;
+} // namespace behavior
 namespace layout {
 class LayoutReadModel;
 }
@@ -90,6 +91,25 @@ struct Services {
     // deadline reads it here rather than calling a wall clock, so a `ManualClock` test is
     // deterministic (behavior-hooks-v1.md section 8 rule 4).
     double now_s = 0.0;
+    // The host's wake-deadline sink (issue #1890): a behavior whose outputs expire on the runtime
+    // clock requests the next absolute instant at which the host must tick the behaviors. The
+    // host supplies one when it can park; null in a headless build, where a test drives `tick`
+    // itself. A request never allocates and never invokes a callback.
+    struct DeadlineSink {
+        using RequestFn = void (*)(void* context, const void* owner, double at_s);
+        RequestFn request = nullptr;
+        void* context = nullptr;
+
+        void request_deadline(const void* owner, double at_s) const {
+            if (request != nullptr) {
+                request(context, owner, at_s);
+            }
+        }
+    };
+    DeadlineSink deadline{};
+    // The per-window sibling-aim table (`MenuAimArbiter`) the host supplies for `useMenuAim`; null
+    // in a scene with no menu-aim coordination, in which case each behavior still runs standalone.
+    MenuAimArbiter* menu_aim = nullptr;
 };
 
 // One evaluated option value. The manifest declares each field's type, so a behavior reads the

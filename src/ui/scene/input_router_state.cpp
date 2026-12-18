@@ -122,6 +122,20 @@ Node* InputRouter::active() const {
     return active_;
 }
 
+void InputRouter::note_pointer_sample(const InputEvent& input) {
+    if (input.pointer_kind == PointerKind::Touch) {
+        return;
+    }
+    pointer_sample_.x = input.x;
+    pointer_sample_.y = input.y;
+    pointer_sample_.timestamp_s = input.timestamp_s;
+    ++pointer_sample_.sequence;
+    if (pointer_sample_.sequence == 0) {
+        pointer_sample_.sequence = 1; // 0 is the "no sample" sequence
+    }
+    pointer_sample_.valid = true;
+}
+
 void InputRouter::set_hover(Node* target, const InputEvent& input) {
     if (target == hovered_ && (target == nullptr || target->id() == hovered_id_)) {
         return;

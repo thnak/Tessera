@@ -207,6 +207,7 @@ void TestApp::tick_once(const AdvanceConfig& config) {
         (void)executor_.run_completions(1);
     }
     (void)completions_.run(loop_config_.completion_budget);
+    tick_behavior_hooks();
     (void)loop_.tick();
     run_frame(false);
 }
@@ -265,6 +266,7 @@ SettleResult TestApp::settle_step(const SettleConfig& config) {
         result.io_ran += deliver_fakes();
     }
     result.completions += completions_.run(config.completion_budget);
+    tick_behavior_hooks();
     const runtime::RuntimeTick tick = loop_.tick();
     result.completions += tick.completions;
     result.timers_fired += tick.timers_fired;

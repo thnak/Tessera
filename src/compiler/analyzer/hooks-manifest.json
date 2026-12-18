@@ -346,6 +346,33 @@
         ]
       },
       "lowering": { "kind": "behavior", "behavior": "press_feedback" }
+    },
+    {
+      "name": "useMenuAim",
+      "params": [
+        { "name": "anchor", "kind": "ref", "element": "any" },
+        { "name": "panel", "kind": "ref", "element": "any" },
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "MenuAimOptions",
+          "ir": "record",
+          "fields": [
+            { "name": "active", "ts": "boolean", "ir": "bool", "default": false },
+            { "name": "idleMs", "ts": "number", "ir": "number", "default": 150 }
+          ]
+        }
+      ],
+      "returns": {
+        "fields": [
+          { "name": "hovered", "ts": "boolean", "ir": "bool", "default": false },
+          { "name": "aiming", "ts": "boolean", "ir": "bool", "default": false },
+          { "name": "leaving", "ts": "boolean", "ir": "bool", "default": false },
+          { "name": "idle", "ts": "boolean", "ir": "bool", "default": false },
+          { "name": "blocked", "ts": "boolean", "ir": "bool", "default": false }
+        ]
+      },
+      "lowering": { "kind": "behavior", "behavior": "menu_aim" }
     }
   ]
 }

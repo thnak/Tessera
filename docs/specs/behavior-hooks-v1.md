@@ -19,11 +19,11 @@ State of the code (updated 2026-12-15, #1794; the spec was first written before 
 - The built-in hook manifest is `src/compiler/analyzer/hooks-manifest.json`, read by
   `src/compiler/analyzer/src/hook_manifest.cpp` and embedded in the rules library at build time
   (`src/compiler/rules/CMakeLists.txt`). It declares 6 `environment` hooks (`useTheme`,
-  `useThemeState`, `useBreakpoint`, `useReducedMotion`, `useMediaQuery`, `useResource`) and 16
+  `useThemeState`, `useBreakpoint`, `useReducedMotion`, `useMediaQuery`, `useResource`) and 17
   `behavior` hooks (`useFocusTrap`, `useListFocus`, `useScrollLock`, `useHotkeys`, `useClipboard`,
   `useClipboardRead`, `useOverflow`, `useElementSize`, `useIntersection`, `useDocumentTitle`,
   `useWindowEvent`, `useInteractiveRole`, `useAnnounce`, `useTransition`, `useDeferredValue`,
-  `usePressFeedback`).
+  `usePressFeedback`, `useMenuAim`).
 - The front end (`src/compiler/rules/src/hooks.cpp`) recognizes the core hooks of `jsx-subset-v1.md`
   section 7 and every manifest hook; an unknown `use*` is `TESSERA_REACT_UNKNOWN_HOOK`.
 - Lowering (`src/compiler/lowering/src/binding_lowering.cpp`) and code generation
@@ -180,7 +180,7 @@ A behavior implements the engine interface of `include/tessera/ui/behavior/behav
 | `attach(Targets, Args)` | Called when **every** target ref holds a node (one node per target, in manifest order). May allocate. Registers listeners with the focus, input and accessibility services. May not invoke a callback. |
 | `update(Args)` | Called when the hash of the evaluated value options changed (section 9). No allocation. May not invoke a callback. |
 | `refresh(Args)` | Called after an input dispatch that changed the scene but not the component's options. Recomputes the outputs from the interaction state; does not change the options hash. No allocation. May not invoke a callback. |
-| `tick(now_s)` | Called once per frame with the runtime clock, for a behavior whose outputs expire (a Toast timer, the clipboard "Copied" reset). No allocation. May not invoke a callback. A behavior with no deadline ignores it (the default is a no-op), so a component with only deadline-free behaviors pays nothing. |
+| `tick(now_s)` | Called once per frame with the runtime clock, for a behavior whose outputs expire (a Toast timer, the clipboard "Copied" reset, `useMenuAim`'s idle threshold). No allocation. May not invoke a callback. A behavior with no deadline ignores it (the default is a no-op), so a component with only deadline-free behaviors pays nothing. A behavior with a deadline asks the host for an absolute wake instant through `Services::deadline` (`DeadlineSink::request_deadline(owner, at_s)`); passing infinity disarms. |
 | `detach()` | Called before the target node is destroyed, when the ref becomes empty, and at unmount. Removes every registration. Idempotent. |
 | `outputs()` | Returns the current outputs; read by the component after each dispatch and update. |
 
@@ -211,6 +211,11 @@ Lifecycle rules:
    accessibility bridge); it never sees a window handle or swapchain (ADR-020).
 7. **Reduced motion and platform profile** (ADR-034) are read from the engine services, never from
    behavior arguments.
+8. **Deadline wake** (ADR-144, issue #1890). A behavior that expires on time requests an absolute
+   runtime-clock instant through `Services::deadline`. The host owns a fixed `DeadlineTable` and
+   joins the earliest deadline into its idle wait (`WindowHost` run/pump and device group,
+   `WebAppDriver`, `TestApp`, preview session); the wake ticks the behaviors and parks again with no
+   extra presents. Leaving the state, reaching the threshold and detaching request infinity.
 
 ## 9. Generated code
 
@@ -242,7 +247,7 @@ The three calls are:
 |---|---|---|
 | `attach_behaviors(router)` | once, after `build()` | evaluates each value option, then attaches each behavior in declaration order through the router |
 | `refresh_behaviors()` | after an input dispatch | recomputes every attached behavior's outputs from the interaction state, without consulting the options hash; when an output changed it marks the component dirty and schedules an update, so bindings that read it repaint |
-| `tick_behaviors(now_s)` | once per frame, at the top | forwards the runtime clock to every behavior's `tick`, so a deadline advances exactly once per frame (issue #1376); no-op for a behavior with no deadline |
+| `tick_behaviors(now_s)` | once per frame, at the top | forwards the runtime clock to every behavior's `tick`, so a deadline advances exactly once per frame (issue #1376); no-op for a behavior with no deadline. The host also joins an armed deadline from `Services::deadline` into its next wake (ADR-144) |
 | `detach_behaviors()` | before the tree goes away | detaches in reverse declaration order; idempotent |
 
 The router is the only service a behavior needs: it owns the scene's `FocusManager` and its
@@ -388,6 +393,8 @@ the machinery's.
 | 9 | an output has a read accessor | `codegen_behaviors` |
 | 9 | the generated base compiles and runs against the real engine | `codegen_behaviors_runtime` |
 | 9 | the hosts attach, refresh and detach the root through the pump hook; `InputPump` reports fired accelerators | `input_pump_behavior`, `app_window_behavior` |
+| 5, 8 | a behavior output (`aim.leaving`) is a valid effect dependency and hashes the generated accessor | `rules_effect_deps`, `lowering_behaviors`, `codegen_behaviors` |
+| 8 | a behavior deadline wakes an idle host and `useMenuAim` reports idle at exactly 150 ms on a manual clock | `menu_aim`, `host_behavior_binding` |
 | 9 | the library Button (`usePressFeedback`) reports `pressed` through a parent | `library_button_runtime` |
 | 10 | the preview session drives a behavior the same way the base does | `codegen_behaviors_runtime` |
 | 12 | every hook has a spec with a verification map | the `docs` gate (link and index check) |

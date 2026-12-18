@@ -20,6 +20,8 @@
 
 #include "tessera/app/window_notice.hpp"
 #include "tessera/ui/behavior/behavior.hpp"
+#include "tessera/ui/behavior/deadline_table.hpp"
+#include "tessera/ui/behavior/menu_aim_arbiter.hpp"
 #include "tessera/ui/behavior/window_event.hpp"
 #include "tessera/ui/behavior/window_title.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
@@ -73,6 +75,11 @@ public:
             title_sink_ = std::make_unique<HostTitleSink<Host>>(host);
             services_.window_title = title_sink_.get();
         }
+        // Behavior deadlines (#1890): the sink records each behavior's absolute wake instant in a
+        // fixed table, and the host queries the minimum to shorten its idle park. Sibling aim
+        // coordination lives here too, one table per bound component tree.
+        services_.deadline = {&ui::behavior::DeadlineTable::request_from_sink, &deadlines_};
+        services_.menu_aim = &arbiter_;
         // Services go to the router before the attach: the generated attach reads them from it.
         host.input_router().set_host_services(&services_);
         // The root focus lend: a component whose only focus need is its own (no behavior seam
@@ -86,6 +93,12 @@ public:
         ui::attach_behaviors_of(component, host.input_router());
         host.set_input_hook(&HostBehaviorBinding::on_input, this);
         host.set_frame_tick_hook(&HostBehaviorBinding::on_frame_tick, this);
+        // A host that can park on a deadline (#1890) asks for the earliest behavior deadline; a
+        // host without the capability (the Wasm driver) still records it and leaves the wake to
+        // its own frame cadence.
+        if constexpr (requires { host.set_behavior_deadline_hook(nullptr, nullptr); }) {
+            host.set_behavior_deadline_hook(&HostBehaviorBinding::on_deadline_query, this);
+        }
         // `useWindowEvent`: a resize, focus or blur reaches the component as a dispatch with the
         // reserved binding id of that event (`window_event_binding`), once per driver iteration.
         if constexpr (requires {
@@ -105,6 +118,9 @@ public:
     ~HostBehaviorBinding() {
         host_->set_input_hook(nullptr, nullptr);
         host_->set_frame_tick_hook(nullptr, nullptr);
+        if constexpr (requires { host_->set_behavior_deadline_hook(nullptr, nullptr); }) {
+            host_->set_behavior_deadline_hook(nullptr, nullptr);
+        }
         if constexpr (requires { host_->set_window_notice_hook(nullptr, nullptr); }) {
             host_->set_window_notice_hook(nullptr, nullptr);
         }
@@ -117,6 +133,7 @@ public:
             component_->set_focus_manager(nullptr);
         }
         host_->input_router().set_host_services(nullptr);
+        deadlines_.clear();
     }
 
     HostBehaviorBinding(const HostBehaviorBinding&) = delete;
@@ -159,10 +176,16 @@ private:
         ui::tick_behaviors_of(*self.component_, self.last_now_s_);
     }
 
+    static double on_deadline_query(void* user) {
+        return static_cast<HostBehaviorBinding*>(user)->deadlines_.next_deadline_s();
+    }
+
     Host* host_;
     Component* component_;
     ui::behavior::Services services_;
     std::unique_ptr<ui::behavior::WindowTitleSink> title_sink_;
+    ui::behavior::DeadlineTable deadlines_;
+    ui::behavior::MenuAimArbiter arbiter_;
     double last_now_s_ = 0.0;
 };
 

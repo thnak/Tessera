@@ -88,6 +88,10 @@ public:
     // driver's clock, so a behavior deadline advances exactly as it does in `WindowHost`.
     using FrameTickHook = void (*)(void* user, double now_s);
     void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
+    // The behavior wake-deadline query (#1890): the earliest absolute runtime-clock instant a
+    // behavior needs ticking, or infinity. Joined into the frame result's timer wait.
+    using BehaviorDeadlineHook = double (*)(void* user);
+    void set_behavior_deadline_hook(BehaviorDeadlineHook hook, void* user = nullptr);
 
 private:
     struct Impl;

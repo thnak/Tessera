@@ -408,6 +408,9 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     // entirely and a flip marks the frame dirty (single-iteration twin of the call in run()).
     tick_caret();
     tick_text_scale();
+    // Behavior versions of the same prompt wake (#1890): a deadline due now ticks the behaviors
+    // and marks the loop dirty so the render decision below sees the output change.
+    const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
 
     if (stats.frames == 0 || subtree_dirty(root)) {
         // Startup is a frame cause, exactly like run(): the scene has no dirty flags until the
@@ -430,7 +433,9 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
 
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
-    call_frame_tick_hook(caret_now_seconds()); // behavior deadlines, once per frame (#1376)
+    if (!behavior_ticked) {
+        call_frame_tick_hook(caret_now_seconds()); // behavior deadlines, once per frame (#1376)
+    }
     if (view_transition_due) {
         view_transition->tick(view_transition->now_seconds(dt), !paused());
     }

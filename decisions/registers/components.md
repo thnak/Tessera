@@ -15,6 +15,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-047](../ADR-047-component-library-layers-and-design-language.md) — Component library layers, theme versioning, design language and coverage — **Implemented** (amends ADR-032; amended by ADR-064).
 - [ADR-109](../ADR-109-data-grid.md) — A data grid built from controlled TSX parts and plain C++ models, over the table roles — **Implemented**.
 - [ADR-117](../ADR-117-map-chart-family-surface.md) — Map chart family surface, records and sample pack — **Implemented**.
+- [ADR-144](../ADR-144-menu-aim-hover-intent.md) — Menu-aim hover intent as a behavior hook, with a host-owned wake deadline — **Implemented**.
 
 ### Proposed
 

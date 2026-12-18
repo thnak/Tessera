@@ -10,6 +10,7 @@
 #include "web_driver.hpp"
 #include "web_gpu_stack.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <utility>
 
@@ -48,6 +49,7 @@ struct WebAppDriver::Impl {
     ui::Node& root;
     runtime::ManualClock clock;
     std::pair<WebAppDriver::FrameTickHook, void*> frame_tick_hook{};
+    std::pair<WebAppDriver::BehaviorDeadlineHook, void*> behavior_deadline_hook{};
     runtime::RuntimeLoop loop{clock};
     ui::InputPump pump;
     std::unique_ptr<WebGpuStack> gpu;
@@ -196,8 +198,19 @@ hal::web::WebFrameResult WebAppDriver::run_frame(double now_seconds) {
     if (s.frame_tick_hook.first != nullptr) {
         s.frame_tick_hook.first(s.frame_tick_hook.second, s.clock.now_seconds());
     }
+    const double behavior_deadline =
+        s.behavior_deadline_hook.first != nullptr
+            ? s.behavior_deadline_hook.first(s.behavior_deadline_hook.second)
+            : runtime::kNoDeadline;
+    if (behavior_deadline <= s.clock.now_seconds()) {
+        s.loop.mark_render_dirty(); // a due behavior deadline lands in this frame
+    }
 
     hal::web::WebFrameResult result;
+    if (std::isfinite(behavior_deadline)) {
+        const double wait = behavior_deadline - s.clock.now_seconds();
+        result.timer_wait_seconds = wait > 0.0 ? wait : 0.0;
+    }
     const runtime::RuntimeTick tick = s.loop.tick();
     const bool painting = s.gpu != nullptr && !s.gpu->failed();
     if (tick.should_render) {
@@ -250,6 +263,10 @@ void WebAppDriver::set_input_hook(InputHook hook, void* user) {
 
 void WebAppDriver::set_frame_tick_hook(FrameTickHook hook, void* user) {
     impl_->frame_tick_hook = {hook, user};
+}
+
+void WebAppDriver::set_behavior_deadline_hook(BehaviorDeadlineHook hook, void* user) {
+    impl_->behavior_deadline_hook = {hook, user};
 }
 
 } // namespace tessera::app

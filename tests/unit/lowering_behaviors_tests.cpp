@@ -209,6 +209,32 @@ void test_callback_options_are_checked() {
           "an undeclared handler name is TESSERA_IR_UNRESOLVED");
 }
 
+// A behavior output used as an effect dependency lowers to the `beh::<name>.<field>` reference
+// (behavior-hooks-v1.md section 5), so the generated deps hash reads the output accessor.
+void test_behavior_output_effect_dependency() {
+    const auto fixture =
+        parse(component("  const row = useRef<View>(null);\n"
+                        "  const panel = useRef<View>(null);\n"
+                        "  const [open, setOpen] = useState<boolean>(false);\n"
+                        "  const [leaving, setLeaving] = useState<boolean>(false);\n"
+                        "  const aim = useMenuAim(row, panel, { active: open, idleMs: 150 });\n"
+                        "  useEffect(() => { setLeaving(aim.leaving); }, [aim.leaving]);\n"));
+    const auto lowered = lower(*fixture);
+    if (!lowered) {
+        check(false, "the menu-aim fixture lowers: " + lowering_hooks_test::first_code(lowered));
+        return;
+    }
+    check(lowered->behaviors.size() == 1 && lowered->behaviors.front().id == "beh::aim" &&
+              lowered->behaviors.front().behavior == "menu_aim" &&
+              lowered->behaviors.front().targets.size() == 2,
+          "useMenuAim lowers to one two-target menu_aim behavior");
+    check(lowered->behaviors.size() == 1 && lowered->behaviors.front().outputs.size() == 5,
+          "all five outputs are carried in manifest order");
+    check(lowered->effects.size() == 1 && lowered->effects.front().deps.size() == 1 &&
+              lowered->effects.front().deps.front() == "beh::aim.leaving",
+          "an output dependency lowers to the beh:: reference");
+}
+
 } // namespace
 
 int main() {
@@ -216,6 +242,7 @@ int main() {
     test_callback_options_are_checked();
     test_press_feedback_lowers();
     test_focus_trap_lowers();
+    test_behavior_output_effect_dependency();
     test_no_behavior_writes_no_field();
     test_bare_statement_is_numbered();
     test_unknown_hook_is_rejected();

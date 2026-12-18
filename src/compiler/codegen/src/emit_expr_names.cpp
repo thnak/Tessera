@@ -238,4 +238,46 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     return std::nullopt;
 }
 
+bool behavior_dep_member(const ir::Component& component, const ir::IrModule& module,
+                         std::string_view dep, std::string& member, std::string& type,
+                         bool& is_record, std::string& error) {
+    constexpr std::string_view kPrefix = "TESSERA_CODEGEN_UNSUPPORTED: ";
+    const std::size_t dot = dep.find('.', kBeh.size());
+    if (dot == std::string_view::npos) {
+        error = std::string(kPrefix) + "effect dep `" + std::string(dep) +
+                "` is a behavior hook, not one of its outputs";
+        return false;
+    }
+    const std::string_view base = dep.substr(0, dot);
+    const std::string_view field = dep.substr(dot + 1);
+    for (const ir::Behavior& behavior : component.behaviors) {
+        if (behavior.id != base) {
+            continue;
+        }
+        for (const ir::BehaviorOutput& output : behavior.outputs) {
+            if (output.name != field) {
+                continue;
+            }
+            const std::optional<std::string> mapped = cpp_type(output.type, module.types);
+            if (!mapped) {
+                error = std::string(kPrefix) + "effect dep `" + std::string(dep) +
+                        "` has a type with no C++ form";
+                return false;
+            }
+            member = behavior.behavior == "transition"
+                         ? std::string("pending_transition_.pending()")
+                         : member_name(behavior.id) + output.name + "()";
+            type = *mapped;
+            is_record = false;
+            return true;
+        }
+        error = std::string(kPrefix) + "effect dep `" + std::string(dep) + "`: behavior `" +
+                std::string(base) + "` has no output `" + std::string(field) + "`";
+        return false;
+    }
+    error = std::string(kPrefix) + "effect dep `" + std::string(dep) +
+            "` names no behavior of this component";
+    return false;
+}
+
 } // namespace tessera::compiler::codegen::internal

@@ -109,6 +109,9 @@ bool dep_member(const ir::Component& component, const ir::IrModule& module, std:
             return true;
         }
     }
+    if (dep.rfind("beh::", 0) == 0) {
+        return behavior_dep_member(component, module, dep, member, type, is_record, error);
+    }
     for (const ir::Observable& observable : component.observables) {
         if (observable.id != dep) {
             continue;
@@ -196,7 +199,6 @@ bool observable_field_dep(const ir::Component& component, const ir::IrModule& mo
     }
     return fail(error, "effect dep `" + dep + "` names no observable of this component");
 }
-
 bool emit_dep_hash(CppWriter& writer, const ir::Component& component, const ir::IrModule& module,
                    std::size_t index, const ir::Effect& effect, std::string& error) {
     writer.line("std::uint64_t dep_hash_" + std::to_string(index) + "(const " + component.name +

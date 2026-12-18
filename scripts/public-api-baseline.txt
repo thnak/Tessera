@@ -3822,6 +3822,7 @@ class include/tessera/ui/behavior/behavior.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::InputRouter
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::accessibility::AnnouncementQueue
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Behavior
+class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::MenuAimArbiter
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::WindowTitleSink
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::layout::LayoutReadModel
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgValue
@@ -3842,6 +3843,9 @@ header include/tessera/ui/behavior/clipboard_read.hpp
 class include/tessera/ui/behavior/clipboard_read.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::ClipboardRead
 function include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::create_clipboard_read
+
+header include/tessera/ui/behavior/deadline_table.hpp
+class include/tessera/ui/behavior/deadline_table.hpp tessera::ui::behavior::DeadlineTable
 
 header include/tessera/ui/behavior/deferred_value.hpp
 class include/tessera/ui/behavior/deferred_value.hpp tessera::ui::behavior::DeferredValue
@@ -3878,6 +3882,22 @@ function include/tessera/ui/behavior/interactive_role.hpp tessera::ui::behavior:
 header include/tessera/ui/behavior/intersection.hpp
 class include/tessera/ui/behavior/intersection.hpp tessera::ui::behavior::Intersection
 function include/tessera/ui/behavior/intersection.hpp tessera::ui::behavior::create_intersection
+
+header include/tessera/ui/behavior/menu_aim.hpp
+class include/tessera/ui/behavior/menu_aim.hpp tessera::ui::behavior::MenuAim
+
+header include/tessera/ui/behavior/menu_aim_arbiter.hpp
+class include/tessera/ui/behavior/menu_aim_arbiter.hpp tessera::ui::behavior::MenuAimArbiter
+struct include/tessera/ui/behavior/menu_aim_arbiter.hpp tessera::ui::Node
+
+header include/tessera/ui/behavior/menu_aim_geometry.hpp
+struct include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::AimPoint
+struct include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::AimTriangle
+alias include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::rhi
+function include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::menu_aim_in_rect
+function include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::menu_aim_in_triangle
+function include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::menu_aim_on_rect_edge
+function include/tessera/ui/behavior/menu_aim_geometry.hpp tessera::ui::behavior::menu_aim_triangle
 
 header include/tessera/ui/behavior/overflow.hpp
 class include/tessera/ui/behavior/overflow.hpp tessera::ui::behavior::Overflow
@@ -6145,6 +6165,7 @@ class include/tessera/ui/scene/focus.hpp tessera::ui::FocusManager
 header include/tessera/ui/scene/input_dispatch.hpp
 class include/tessera/ui/scene/input_dispatch.hpp tessera::ui::InputRouter
 struct include/tessera/ui/scene/input_dispatch.hpp tessera::ui::InputDispatchResult
+struct include/tessera/ui/scene/input_dispatch.hpp tessera::ui::PointerSample
 struct include/tessera/ui/scene/input_dispatch.hpp tessera::ui::behavior::Services
 function include/tessera/ui/scene/input_dispatch.hpp tessera::ui::dispatch_input
 

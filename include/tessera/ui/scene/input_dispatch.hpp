@@ -24,6 +24,19 @@ namespace behavior {
 struct Services;
 }
 
+// The last primary-pointer sample that can drive hover intent (issue #1890): a mouse or pen
+// `PointerMove`/`PointerDown`/`PointerUp` position in scene (window logical px) coordinates,
+// stamped with the input event's runtime-clock instant, plus a monotonic sequence number so a
+// behavior can tell a new sample from a repeated read of the same one. Touch never updates it (a
+// contact has no hover position); window Focus/Blur, a primary cancel and `reset()` invalidate it.
+struct PointerSample {
+    float x = 0.0f;
+    float y = 0.0f;
+    double timestamp_s = 0.0;
+    std::uint64_t sequence = 0;
+    bool valid = false;
+};
+
 struct InputDispatchResult {
     bool dispatched = false;
     EventType type = EventType::PointerMove;
@@ -206,6 +219,11 @@ public:
     // structure is unchanged: the lookup runs only after an insert or remove.
     [[nodiscard]] Node* hovered() const;
     [[nodiscard]] Node* active() const;
+    // The last hover-capable primary pointer sample, or `valid == false` before any and after a
+    // blur/reset. Read by `useMenuAim` for its aim triangle and idle clock.
+    [[nodiscard]] const PointerSample& pointer_sample() const noexcept {
+        return pointer_sample_;
+    }
     // The focused node while its activation key (Enter, or Space) is held: the keyboard
     // counterpart of `active()`. Null when no activation key is down or focus moved away.
     [[nodiscard]] Node* key_active() const;
@@ -281,6 +299,8 @@ private:
     void clear_hover(bool emit_events, const InputEvent& input);
     void set_active(Node* target);
     void clear_active();
+    // Records a hover-capable primary pointer sample (issue #1890). Touch samples are ignored.
+    void note_pointer_sample(const InputEvent& input);
     // Resolves a stored entry under `root_`; returns null when the node left the scene. Never
     // dereferences `entry.node` unless it is found under the root.
     [[nodiscard]] Node* resolve(const CaptureEntry& entry) const;
@@ -338,6 +358,7 @@ private:
     Node* root_ = nullptr;
     Node* hovered_ = nullptr;
     NodeId hovered_id_ = 0;
+    PointerSample pointer_sample_{};
     Node* active_ = nullptr;
     NodeId active_id_ = 0;
     // The identity epoch each pointer was last known to be attached at (see hovered()).

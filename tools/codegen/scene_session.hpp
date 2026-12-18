@@ -21,7 +21,9 @@ class PreviewSession;
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/ui/behavior/deadline_table.hpp"
 #include "tessera/ui/behavior/instance.hpp"
+#include "tessera/ui/behavior/menu_aim_arbiter.hpp"
 #include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
@@ -46,16 +48,12 @@ class PreviewSession;
 // routes into, whose state cells survive a source edit by component identity and cell id
 // (`scene_state.hpp` states that rule).
 //
-// **What a synthetic click actually invokes.** The preview is an IR *evaluator*: it does not run
-// the developer's C++. A click goes through the engine's own `ui::InputRouter`
-// (`src/ui/scene/input_dispatch.cpp`) — hit testing, capture, focus, click synthesis and W3C
-// propagation are the production paths, identical to native — and what that path reaches is a
-// `Node::bind_event` callback this session installs, which runs the IR *preview body* of the
-// node's handler through `eval::Evaluator::run`, the same action list the parity runner executes
-// for a `click <automationId>` step. Consequences, reported rather than implied: a native binding
-// with no preview body does nothing here; a handler declaring a payload parameter cannot run (the
-// evaluator has no record value for it) and is counted in `unrun`; the developer's C++ is never
-// executed, and this session makes no claim to execute it.
+// **What a synthetic click actually invokes.** The preview is an IR *evaluator*, not the
+// developer's C++: a click goes through the engine's own `ui::InputRouter` (the production hit
+// test, capture, focus, click synthesis and propagation) to a `Node::bind_event` callback that
+// runs the IR preview body via `eval::Evaluator::run`, the parity runner's action list. Reported
+// limits: a native binding with no preview body does nothing; a handler with a payload parameter
+// cannot run there and is counted in `unrun`; the developer's C++ is never executed.
 namespace tessera::compiler::codegen::cli {
 
 // The text module this session's measurement seam names lives one namespace up.
@@ -453,6 +451,8 @@ private:
     bool text_consumed_ = false;
     long long pending_form_submit_ = -1; // #1140 item 2: Enter asked to submit (-1 = none)
     std::vector<PreviewBehaviorSlot> behaviors_;
+    ui::behavior::DeadlineTable behavior_deadlines_;
+    ui::behavior::MenuAimArbiter menu_aim_arbiter_;
     // Last pointer position, replayed after an output-driven rebuild.
     bool has_pointer_ = false;
     float pointer_x_ = 0.0f, pointer_y_ = 0.0f;

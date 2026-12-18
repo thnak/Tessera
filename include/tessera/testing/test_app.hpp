@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: MIT
 //
-// `tessera_testing`: app-level test support (issue #454, ADR-050). It is the app-level counterpart
-// of the seams that already existed one layer down: `ManualClock`, `ManualExecutor`,
-// `ManualIoExecutor`, `FakeNet`, `FakeShell`, `SyntheticEventInjector`, the headless `AppHost` and
-// the automation snapshot, stood up together so an app is driven the way the engine's tests are.
-// **Where it lives and what it links.** The headers are under `include/tessera/testing/` and the
-// implementation is the `tessera_testing` target, which no shipping target links: an app's test
-// binary links it, the app does not. `docs/guides/testing-your-app.md` is the worked example.
-//
-// **Settling (issue #838).** Two pieces of wiring every app test repeated by hand now live here:
-// the `UpdateScheduler` (owned, installed on the host, attached by `mount(Component&)`) and the
-// pump loop a network or shell exchange needs (`settle()` / `run_until()`). Both are built on the
-// explicit step API below and hide nothing a test may need directly.
-//
+// `tessera_testing`: app-level test support (issue #454, ADR-050), standing up `ManualClock`,
+// `ManualExecutor`, `ManualIoExecutor`, `FakeNet`, `FakeShell`, `SyntheticEventInjector`, the
+// headless `AppHost` and the automation snapshot together so an app is driven like the engine's
+// tests are. The headers are under `include/tessera/testing/` and the implementation is the
+// `tessera_testing` target, which no shipping target links; `docs/guides/testing-your-app.md` is
+// the worked example. **Settling (issue #838):** the `UpdateScheduler` (owned, installed on the
+// host, attached by `mount(Component&)`) and the pump loop a network or shell exchange needs
+// (`settle()` / `run_until()`) are built on the explicit step API below and hide nothing.
 // **What it deliberately does not do.** It does not add a test framework. The repo has none on
 // purpose (`docs/design/testing.md` section 12: a `main()` returning nonzero and a clear message),
 // and a second convention here would be a second thing to keep working. `expect.hpp` is the
@@ -46,6 +41,8 @@
 #include "tessera/testing/fake_window_title.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/behavior/behavior.hpp"
+#include "tessera/ui/behavior/deadline_table.hpp"
+#include "tessera/ui/behavior/menu_aim_arbiter.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -450,6 +447,7 @@ private:
     // The full single-iteration body. `pump_ticks` and `advance` both call it, so the two cannot
     // drift; they differ only in how many times and how far the clock moves first.
     void tick_once(const AdvanceConfig& config);
+    void tick_behavior_hooks();
     void run_frame(bool force);
     void paint_settled_frame();
     // The one step of `settle`; returns its counts with `outcome` reporting whether anything was
@@ -477,6 +475,8 @@ private:
     FakeWindowTitle window_title_;
     hal::MemoryClipboard clipboard_;
     ui::behavior::Services host_services_;
+    ui::behavior::DeadlineTable deadlines_;
+    ui::behavior::MenuAimArbiter menu_aim_arbiter_;
     appfw::ServiceContext services_;
     appfw::ServiceRunner runner_;
     appfw::FakeFileSystem files_;

@@ -5,6 +5,9 @@
 
 #include "window_impl.hpp"
 
+#include <cmath>
+#include <limits>
+
 namespace tessera::app {
 
 // Host-owned caret blink (docs/specs/text-editing-v1.md section 12). The blink is the driver's, not
@@ -92,6 +95,47 @@ void WindowHost::Impl::call_frame_tick_hook(double now_s) {
     if (frame_tick_hook.first != nullptr) {
         frame_tick_hook.first(frame_tick_hook.second, now_s);
     }
+}
+
+// The behavior wake deadline (#1890): the host parks for the nearer of it and the other prompt
+// wakes, and ticks the frame hook on the due edge so the behavior's changed output can land in the
+// next frame. A behavior with no deadline arms none, so a settled scene parks exactly as before.
+void WindowHost::set_behavior_deadline_hook(BehaviorDeadlineHook hook, void* user) {
+    impl_->behavior_deadline_hook = {hook, user};
+}
+
+double WindowHost::behavior_wait_seconds() const {
+    return impl_ != nullptr ? impl_->behavior_wait_seconds(impl_->caret_now_seconds())
+                            : std::numeric_limits<double>::infinity();
+}
+
+double WindowHost::Impl::behavior_deadline_s() const {
+    if (behavior_deadline_hook.first == nullptr) {
+        return std::numeric_limits<double>::infinity();
+    }
+    const double at_s = behavior_deadline_hook.first(behavior_deadline_hook.second);
+    return std::isfinite(at_s) ? at_s : std::numeric_limits<double>::infinity();
+}
+
+double WindowHost::Impl::behavior_wait_seconds(double now_s) const {
+    const double at_s = behavior_deadline_s();
+    if (!std::isfinite(at_s)) {
+        return std::numeric_limits<double>::infinity();
+    }
+    const double wait = at_s - now_s;
+    return std::isfinite(wait) && wait > 0.0 ? wait : 0.0;
+}
+
+bool WindowHost::Impl::service_behavior_deadline(double now_s) {
+    if (!(behavior_deadline_s() <= now_s)) {
+        return false;
+    }
+    call_frame_tick_hook(now_s);
+    // A tick that moved an output marks its owner dirty and schedules an update (which wakes the
+    // scheduler); marking the loop ensures this iteration reaches begin_frame, whose tick flushes
+    // the update. If the tick changed nothing the plan has no damage, so no present is produced.
+    loop->mark_render_dirty();
+    return true;
 }
 
 } // namespace tessera::app

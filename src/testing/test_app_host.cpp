@@ -32,10 +32,18 @@ appfw::AsyncEffectHost& TestApp::async_effect_host() noexcept {
 // The layout read model, a window title and a clipboard, handed to every behavior through the
 // router at attach time; a behavior that reads the layout re-reads it right after each frame's
 // layout, as in a window.
+void TestApp::tick_behavior_hooks() {
+    for (const BehaviorHook& hook : behavior_hooks_) {
+        hook.tick(hook.component, clock_.now_seconds());
+    }
+}
+
 void TestApp::install_host_services() {
     host_services_.layout = &host_.layout_read_model();
     host_services_.window_title = &window_title_;
     host_services_.clipboard = &clipboard_;
+    host_services_.deadline = {&ui::behavior::DeadlineTable::request_from_sink, &deadlines_};
+    host_services_.menu_aim = &menu_aim_arbiter_;
     pump_.router().set_host_services(&host_services_);
     host_.set_post_layout_hook(
         [](void* user) {

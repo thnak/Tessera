@@ -109,6 +109,10 @@
       "status": "unmeasured",
       "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
     },
+    "useMenuAim": {
+      "status": "unmeasured",
+      "reason": "behavior hook: two targets, two value options and five outputs; one behavior::Instance plus its argument vector per use. Needs a manifest-driven fixture with two target refs. Next slice."
+    },
     "useMediaQuery": {
       "status": "unmeasured",
       "reason": "environment hook: reads a host provider through the generated base; needs a host environment in the probe. Next slice."

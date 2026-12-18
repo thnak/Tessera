@@ -10,6 +10,7 @@
 #include "tessera/ui/behavior/hotkeys.hpp"
 #include "tessera/ui/behavior/interactive_role.hpp"
 #include "tessera/ui/behavior/intersection.hpp"
+#include "tessera/ui/behavior/menu_aim.hpp"
 #include "tessera/ui/behavior/overflow.hpp"
 #include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/behavior/registry.hpp"
@@ -26,7 +27,7 @@ namespace {
 // The registry is a fixed array rather than a map: the set is closed (the library hook manifest is
 // the only place that may declare a behavior hook), so a lookup is a linear scan over a handful of
 // entries and the build allocates nothing to answer it.
-constexpr std::array<Registration, 16> kRegistry{{
+constexpr std::array<Registration, 17> kRegistry{{
     {"press_feedback", &create_press_feedback},
     {"focus_trap", &create_focus_trap},
     {"roving_focus", &create_roving_focus},
@@ -43,6 +44,7 @@ constexpr std::array<Registration, 16> kRegistry{{
     {"window_event", &create_window_event},
     {"intersection", &create_intersection},
     {"clipboard_read", &create_clipboard_read},
+    {"menu_aim", &create_menu_aim},
 }};
 
 } // namespace

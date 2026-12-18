@@ -24,7 +24,6 @@ bool key_event_type(InputEventType input, EventType& output) {
         return false;
     }
 }
-
 bool pointer_event_type(InputEventType input, EventType& output) {
     switch (input) {
     case InputEventType::PointerDown:
@@ -43,7 +42,6 @@ bool pointer_event_type(InputEventType input, EventType& output) {
         return false;
     }
 }
-
 void fill_pointer_fields(Event& event, const InputEvent& input) {
     event.x = input.x;
     event.y = input.y;
@@ -55,7 +53,6 @@ void fill_pointer_fields(Event& event, const InputEvent& input) {
     event.is_primary = input.is_primary;
     event.modifiers = input.modifiers;
 }
-
 Event make_pointer_event(EventType type, const InputEvent& input) {
     Event event;
     event.type = type;
@@ -182,6 +179,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
             clear_active();
             if (input.pointer_kind != PointerKind::Touch) {
                 clear_hover(true, input);
+                pointer_sample_.valid = false;
             }
         }
         static_selection_release(root, input);
@@ -202,6 +200,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         clear_hover(true, input);
         clear_active();
         primary_pointer_id_ = 0;
+        pointer_sample_.valid = false;
         return result;
     }
 
@@ -370,6 +369,9 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
             primary_pointer_id_ = input.pointer_id;
         }
         const bool primary = input.pointer_id == primary_pointer_id_;
+        if (primary) {
+            note_pointer_sample(input);
+        }
         Node* target = root.hit_test_deep(input.x, input.y);
         if (target == nullptr) {
             release_pointer_capture(input.pointer_id);
@@ -431,6 +433,9 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         // they are the primary pointer. A captured pointer freezes hover: moves are dispatched to
         // the capture target but do not change the hover chain or fire enter/leave.
         const bool hovers = input.pointer_kind != PointerKind::Touch;
+        if (primary && hovers) {
+            note_pointer_sample(input);
+        }
         Node* capture_target = take_capture_target(input.pointer_id);
         Node* hit = nullptr;
         if (primary || capture_target == nullptr) {
@@ -451,6 +456,9 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     // end the press. The active bit is cleared before dispatch so `:active` never outlives the
     // button; the capture is released after dispatch, as before.
     const bool primary = input.pointer_id == primary_pointer_id_;
+    if (primary) {
+        note_pointer_sample(input);
+    }
     Node* target = take_capture_target(input.pointer_id);
     if (target == nullptr) {
         target = root.hit_test_deep(input.x, input.y);
@@ -486,6 +494,7 @@ void InputRouter::reset() {
     clear_hover(false, InputEvent{});
     clear_active();
     primary_pointer_id_ = 0;
+    pointer_sample_ = PointerSample{};
     root_ = nullptr;
     focus_manager_.reset();
 }

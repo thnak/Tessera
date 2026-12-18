@@ -180,6 +180,10 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
 
     tick_caret();
     tick_text_scale();
+    // A behavior wake deadline due this iteration (#1890): tick the behaviors and mark the loop
+    // so the changed output can be flushed into a frame; an idle scene with no deadline pays one
+    // table read and wakes nothing.
+    const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
 
     if (tick.device_blocked || tick.device_failed) {
         if (!service_device_loss(tick, run_state.recovery, run_state.failures)) {
@@ -210,7 +214,11 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         trim_idle_heap(hal::steady_now_seconds());
         const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
         const double caret_wait = caret_wait_seconds();
-        const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+        double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+        const double behavior_wait = behavior_wait_seconds(caret_now_seconds());
+        if (behavior_wait < prompt_wait) {
+            prompt_wait = behavior_wait;
+        }
         run_state.wait_seconds = idle_wait_settled_seconds(
             pacer->ready(hal::steady_now_seconds()), loop->next_timer_wait_seconds(), prompt_wait,
             group->activity_registry().has_active());
@@ -231,6 +239,9 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     if (view_transition != nullptr && view_transition->due()) {
         view_transition->tick(view_transition->now_seconds(dt), !paused());
     }
+    if (!behavior_ticked) {
+        call_frame_tick_hook(caret_now_seconds());
+    }
     const HostFrame frame = host->begin_frame(dt, tick.alpha);
     apply_initial_auto_focus();
     tick_accessibility(&frame.tick);
@@ -244,7 +255,11 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         ++stats.idle_waits;
         const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
         const double caret_wait = caret_wait_seconds();
-        const double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+        double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
+        const double behavior_wait = behavior_wait_seconds(caret_now_seconds());
+        if (behavior_wait < prompt_wait) {
+            prompt_wait = behavior_wait;
+        }
         run_state.wait_seconds = idle_wait_settled_seconds(
             pacer->ready(hal::steady_now_seconds()), loop->next_timer_wait_seconds(), prompt_wait,
             group->activity_registry().has_active());
@@ -350,6 +365,9 @@ void WindowHost::Impl::live_resize_frame_body() {
     heap_trim_policy.note_busy(now);
     if (view_transition != nullptr && view_transition->due()) {
         view_transition->tick(view_transition->now_seconds(dt), !paused());
+    }
+    if (!behavior_ticked) {
+        call_frame_tick_hook(caret_now_seconds());
     }
     const HostFrame frame = host->begin_frame(dt, tick.alpha);
     const FrameResult live_outcome = render_and_present(true);

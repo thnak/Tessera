@@ -201,6 +201,7 @@ answers it in the source spec or design note.
 | [ADR-141](ADR-141-css-import-scoped-sheets-isolation.md) | CSS `@import` resolved at build time, stylesheets attached to subtrees, a real isolation boundary for untrusted units, and typed style values before V1 | Accepted | styling |
 | [ADR-142](ADR-142-process-platform-layer.md) | A process-level platform layer owns the event loop, displays, system events and OS services; `hal::Window` keeps only surface and input | Accepted | platform |
 | [ADR-143](ADR-143-layout-formatting-contexts.md) | A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, grid lanes as the proof | Accepted | layout |
+| [ADR-144](ADR-144-menu-aim-hover-intent.md) | Menu-aim hover intent as a behavior hook, with a host-owned wake deadline | Implemented | components |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -352,6 +353,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-141** (styling): amends ADR-048; links ADR-016, ADR-085, ADR-086, ADR-122, ADR-140
 - **ADR-142** (platform): amends ADR-020, ADR-050; links ADR-018, ADR-021, ADR-023, ADR-024
 - **ADR-143** (layout): supersedes ADR-005, ADR-096; links ADR-018, ADR-041, ADR-079, ADR-087, ADR-123, ADR-125, ADR-136
+- **ADR-144** (components): links ADR-018, ADR-020, ADR-021, ADR-064, ADR-081
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR

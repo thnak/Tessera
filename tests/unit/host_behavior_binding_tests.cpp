@@ -11,6 +11,8 @@
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
+#include <cmath>
+#include <limits>
 #include <span>
 #include <string>
 #include <string_view>
@@ -39,6 +41,10 @@ struct FullHost {
     void set_frame_tick_hook(void (*hook)(void*, double), void* user) {
         tick = {hook, user};
     }
+    using DeadlineHook = double (*)(void*);
+    void set_behavior_deadline_hook(DeadlineHook hook, void* user) {
+        deadline = {hook, user};
+    }
     const ui::layout::LayoutReadModel& layout_read_model() const {
         return model;
     }
@@ -56,6 +62,7 @@ struct FullHost {
     ui::layout::LayoutReadModel model;
     std::string title_ = "App";
     std::pair<void (*)(void*, double), void*> tick{};
+    std::pair<DeadlineHook, void*> deadline{};
     std::pair<void (*)(void*), void*> post{};
 };
 
@@ -102,6 +109,21 @@ void test_full_host_services() {
         probe.services.window_title->set_title("Sent");
         check(host.title_ == "Sent" && probe.services.window_title->title() == "Sent",
               "the sink reads and writes the host title");
+        check(probe.services.deadline.request != nullptr,
+              "a behavior deadline sink reached the router");
+        check(probe.services.menu_aim != nullptr, "a sibling aim arbiter reached the router");
+        check(host.deadline.first != nullptr, "the host registered its deadline query");
+        if (host.deadline.first != nullptr) {
+            check(!std::isfinite(host.deadline.first(host.deadline.second)),
+                  "no behavior deadline is armed before a request");
+            probe.services.deadline.request_deadline(&probe, 2.5);
+            check(host.deadline.first(host.deadline.second) == 2.5,
+                  "the host queries the earliest behavior wake instant");
+            probe.services.deadline.request_deadline(&probe,
+                                                     std::numeric_limits<double>::infinity());
+            check(!std::isfinite(host.deadline.first(host.deadline.second)),
+                  "an infinite request disarms the deadline");
+        }
 
         host.tick.first(host.tick.second, 1.5);
         host.post.first(host.post.second);
@@ -111,6 +133,7 @@ void test_full_host_services() {
     check(!probe.attached, "destroying the binding detaches");
     check(host.router.host_services() == nullptr, "and clears the router's host services");
     check(host.post.first == nullptr, "and clears the post-layout hook");
+    check(host.deadline.first == nullptr, "and clears the behavior deadline hook");
 }
 
 void test_bare_host_leaves_services_null() {

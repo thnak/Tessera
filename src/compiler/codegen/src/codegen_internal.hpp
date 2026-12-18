@@ -57,6 +57,14 @@ literal_text(const ir::LiteralValue& literal); // The generated member name for 
 // has no member form, which is how a bare id is rejected as unsupported.
 [[nodiscard]] std::optional<std::string> member_prefix(std::string_view prefix);
 
+// Resolves an effect dependency on a behavior output (`beh::<name>.<field>`) to the generated
+// output accessor member and C++ type (ADR-144, behavior-hooks-v1.md section 5). Defined in
+// emit_expr_names.cpp. False with `error` set when the behavior/output does not exist or the type
+// has no C++ form.
+[[nodiscard]] bool behavior_dep_member(const ir::Component& component, const ir::IrModule& module,
+                                       std::string_view dep, std::string& member, std::string& type,
+                                       bool& is_record, std::string& error);
+
 // The reference namespaces that resolve to generated members: `state::`, `prop::`, `ref::`,
 // `anim::` and `env::`. Declared here because both the expression and the action emitter ask.
 inline constexpr std::string_view kStatePrefix = "state::";

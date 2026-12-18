@@ -12,6 +12,9 @@ add_library(tessera_behavior STATIC
     instance.cpp
     instance_named.cpp
     intersection.cpp
+    menu_aim_arbiter.cpp
+    menu_aim_geometry.cpp
+    menu_aim.cpp
     interactive_role.cpp
     overflow.cpp
     press_feedback.cpp
@@ -37,6 +40,17 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/behavior_registry_tests.cpp)
     target_link_libraries(behavior_registry_tests PRIVATE tessera_behavior)
     add_test(NAME behavior_registry COMMAND behavior_registry_tests)
+
+
+    add_executable(menu_aim_geometry_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/menu_aim_geometry_tests.cpp)
+    target_link_libraries(menu_aim_geometry_tests PRIVATE tessera_behavior)
+    add_test(NAME menu_aim_geometry COMMAND menu_aim_geometry_tests)
+
+    add_executable(menu_aim_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/menu_aim_tests.cpp)
+    target_link_libraries(menu_aim_tests PRIVATE tessera_behavior tessera_runtime)
+    add_test(NAME menu_aim COMMAND menu_aim_tests)
 
     add_executable(press_feedback_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/press_feedback_tests.cpp)

@@ -31,6 +31,23 @@ bool is_resource_read(const Context& ctx, std::string_view name) {
     return symbol != nullptr && symbol->kind == SymbolKind::Resource;
 }
 
+bool is_behavior_output(const Context& ctx, std::string_view name) {
+    const std::size_t dot = name.find('.');
+    if (dot == std::string_view::npos || dot == 0 || dot + 1 >= name.size()) {
+        return false;
+    }
+    const std::string_view base = name.substr(0, dot);
+    const std::string_view field = name.substr(dot + 1);
+    for (const BehaviorInfo& behavior : ctx.out.behaviors) {
+        if (behavior.name != base) {
+            continue;
+        }
+        return std::any_of(behavior.outputs.begin(), behavior.outputs.end(),
+                           [&](const std::string& output) { return output == field; });
+    }
+    return false;
+}
+
 bool is_dependency_kind(SymbolKind kind) {
     return kind == SymbolKind::Prop || kind == SymbolKind::State ||
            kind == SymbolKind::AnimatedValue ||
@@ -51,6 +68,12 @@ void add_required(const Context& ctx, const std::string& name, std::vector<std::
         return;
     }
     if (resource_reads && is_resource_read(ctx, name)) {
+        if (!contains(required, name)) {
+            required.push_back(name);
+        }
+        return;
+    }
+    if (resource_reads && is_behavior_output(ctx, name)) {
         if (!contains(required, name)) {
             required.push_back(name);
         }

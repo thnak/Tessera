@@ -156,6 +156,34 @@ void test_props() {
              "the suggestion explains the way out");
 }
 
+// A behavior hook output is a read-only reactive value, so an effect may list `<name>.<field>` as
+// a dependency (docs/specs/behavior-hooks-v1.md section 5), exactly like a resource field.
+void test_behavior_output_dependency() {
+    const auto ok = analyze(component(kHooks + "  const button = useRef<View>(null);\n"
+                                               "  const press = usePressFeedback(button, {});\n"
+                                               "  useEffect(() => { log(press.pressed); }, "
+                                               "[press.pressed]);\n"));
+    check_eq(describe_all(*ok), "", "a behavior output is a dependency by its dotted name");
+
+    const auto missing =
+        analyze(component(kHooks + "  const button = useRef<View>(null);\n"
+                                   "  const press = usePressFeedback(button, {});\n"
+                                   "  useEffect(() => { log(press.pressed); }, []);\n"));
+    check_eq(describe_all(*missing),
+             "TESSERA_REACT_EFFECT_DEPS | 8:44 | [] | the effect reads `press.pressed` but does "
+             "not list it as a dependency\n",
+             "a missing behavior output is reported under its dotted name");
+
+    const auto unknown =
+        analyze(component(kHooks + "  const button = useRef<View>(null);\n"
+                                   "  const press = usePressFeedback(button, {});\n"
+                                   "  useEffect(() => { log(press.pressed); }, "
+                                   "[press.nope]);\n"));
+    check(unknown->analyzed.diagnostics.size() >= 1 &&
+              unknown->analyzed.diagnostics[0].code == "TESSERA_REACT_EFFECT_DEPS",
+          "an undeclared output of a behavior hook is rejected");
+}
+
 void test_shadowing_and_callees() {
     const auto fixture =
         analyze(component(kHooks + "  useEffect(() => { go((count) => count); }, []);\n"));
@@ -181,6 +209,7 @@ int main() {
     test_missing_dependency_array();
     test_locals_are_expanded();
     test_props();
+    test_behavior_output_dependency();
     test_shadowing_and_callees();
     return finish("rules effect deps tests");
 }

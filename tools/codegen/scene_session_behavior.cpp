@@ -194,7 +194,9 @@ void PreviewSession::attach_behaviors(const SceneBuildResult& built) {
         const ui::behavior::ArgsView args{slot.args};
         // A behavior with no target (`useHotkeys`: its scope is the window) takes the untargeted
         // attach, which `attach` refuses on purpose for a behavior whose targets did not resolve.
-        const ui::behavior::Services services{&router_};
+        ui::behavior::Services services{&router_};
+        services.deadline = {&ui::behavior::DeadlineTable::request_from_sink, &behavior_deadlines_};
+        services.menu_aim = &menu_aim_arbiter_;
         const bool attached = slot.target_nodes.empty()
                                   ? slot.instance.attach_untargeted(slot.name, services, args)
                                   : slot.instance.attach(slot.name, targets, services, args);

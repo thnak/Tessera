@@ -37,6 +37,22 @@ std::optional<std::string> dependency_id(const rules::ComponentAnalysis& analysi
         if (base != nullptr && base->kind == rules::SymbolKind::Observable) {
             return prefixed("obs::", name);
         }
+        // `aim.leaving` of a behavior hook binding (behavior-hooks-v1.md section 5): the
+        // dependency is the output's accessor reference. A named behavior hook binding is not a
+        // component symbol (it has no value of its own), so the analysis's behavior list is the
+        // authority.
+        const std::string base_name = name.substr(0, dot);
+        for (const rules::BehaviorInfo& behavior : analysis.behaviors) {
+            if (behavior.name != base_name || behavior.value_name == behavior.name) {
+                continue;
+            }
+            const std::string field = name.substr(dot + 1);
+            for (const std::string& output : behavior.outputs) {
+                if (output == field) {
+                    return prefixed("beh::", name);
+                }
+            }
+        }
         return std::nullopt;
     }
     const rules::Symbol* symbol = analysis.find(name);

@@ -29,6 +29,10 @@ void add_required(const Context& ctx, const std::string& name, std::vector<std::
 // True for `name.field` where `name` is a resource and `field` is status, data or error.
 [[nodiscard]] bool is_resource_read(const Context& ctx, std::string_view name);
 
+// True for `name.field` where `name` is a behavior hook binding and `field` is one of the outputs
+// that hook's manifest declares (docs/specs/behavior-hooks-v1.md section 5).
+[[nodiscard]] bool is_behavior_output(const Context& ctx, std::string_view name);
+
 // The reactive names `body` reads, first read first, with locals inlined. This is the inferred set
 // both dependency rules compare a declared list against.
 [[nodiscard]] std::vector<std::string> required_names(const Context& ctx, const jsx::Expr& body,

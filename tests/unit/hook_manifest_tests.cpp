@@ -48,7 +48,7 @@ bool test_committed_manifest_parses() {
     if (!expect(manifest.has_value(), "the committed manifest parses: " + error.detail)) {
         return false;
     }
-    bool ok = expect(manifest->hooks.size() == 22, "the manifest declares twenty-two hooks");
+    bool ok = expect(manifest->hooks.size() == 23, "the manifest declares twenty-three hooks");
     ok = expect(manifest->find("useTheme") != nullptr, "useTheme is declared") && ok;
     ok = expect(manifest->find("useThemeState") != nullptr, "useThemeState is declared") && ok;
     ok = expect(manifest->find("useBreakpoint") != nullptr, "useBreakpoint is declared") && ok;
@@ -155,6 +155,24 @@ bool test_behavior_lowering() {
         expect(list != nullptr && list->outputs.size() == 1 && list->outputs.front().ir == "number",
                "useListFocus returns one numeric output") &&
         ok;
+    // `useMenuAim` (issue #1890): two ref targets, two value options and five bool outputs.
+    const auto* aim = manifest->find("useMenuAim");
+    ok = expect(aim != nullptr && aim->lowering == HookLoweringKind::Behavior,
+                "useMenuAim is a behavior hook") &&
+         ok;
+    ok = expect(aim != nullptr && aim->provider == "menu_aim",
+                "useMenuAim names the menu_aim behavior") &&
+         ok;
+    ok = expect(aim != nullptr && !aim->exclusive, "useMenuAim is not exclusive") && ok;
+    ok = expect(aim != nullptr && aim->params.size() == 3 && aim->params[0].kind == "ref" &&
+                    aim->params[1].kind == "ref" && aim->params[2].kind == "options" &&
+                    aim->params[2].fields.size() == 2,
+                "useMenuAim takes anchor and panel targets and two options") &&
+         ok;
+    ok = expect(aim != nullptr && aim->outputs.size() == 5 && aim->outputs[0].name == "hovered" &&
+                    aim->outputs[4].name == "blocked",
+                "useMenuAim returns five bool outputs") &&
+         ok;
     // `useMediaQuery` (issue #631): an environment hook with one string parameter and a boolean
     // return, so the analyzer's arity check is the manifest's answer rather than a name check.
     const auto* media = manifest->find("useMediaQuery");

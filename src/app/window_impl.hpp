@@ -49,14 +49,10 @@
 #include <memory>
 #include <optional>
 #include <variant>
-
 namespace tessera::app {
-
 namespace rhi = tessera::rendering::rhi;
-
 // The frame-slot/event-batch constants and teardown budgets live in their own private header
 // (window_impl_constants.hpp), split out for the file-size budget.
-
 struct WindowHost::Impl {
     // `group` is the shared device this window presents through (issue #228), borrowed, and must
     // outlive the host. A single-window caller never names it: the `WindowHost` constructor taking
@@ -127,7 +123,6 @@ struct WindowHost::Impl {
     void live_resize_frame_body();
     bool live_retry_ = false;        // a dropped live frame (busy, throttled) retries next tick
     LiveRecreateBudget live_budget_; // swapchain recreations during a drag
-
     // --- the shared caches (issue #228) ------------------------------------------------------
     // These are views into `group`, never owned here. They are accessors rather than members so the
     // frame path cannot accidentally hold a stale pointer across a device generation: every read
@@ -150,7 +145,6 @@ struct WindowHost::Impl {
     [[nodiscard]] rhi::Pipeline* lcd_pipeline() noexcept {
         return group != nullptr ? group->lcd_pipeline() : nullptr;
     }
-
     // --- lifecycle, pause and the single-iteration seam (window_lifecycle.cpp) ---------------
     // True while the platform reports the window as occluded/minimized, or while the app has hidden
     // it (issue #181): no frame may be acquired, painted or presented, and the frame
@@ -165,8 +159,9 @@ struct WindowHost::Impl {
     void pump_input();
     std::pair<WindowHost::FrameHook, void*> frame_hook{}; // set_frame_hook (#1225)
     void call_frame_hook(); // window.cpp: after input dispatch in every driver path
-    std::pair<WindowHost::FrameTickHook, void*> frame_tick_hook{}; // #1376
-    detail::WindowNotices notices;                                 // `useWindowEvent` (#1527)
+    std::pair<WindowHost::FrameTickHook, void*> frame_tick_hook{};               // #1376
+    std::pair<WindowHost::BehaviorDeadlineHook, void*> behavior_deadline_hook{}; // #1890
+    detail::WindowNotices notices; // `useWindowEvent` (#1527)
 
     // Recomputes `paused_` from the lifecycle flags and the latest metrics; a pause -> resume edge
     // latches a full repaint so nothing on screen can be stale.
@@ -260,6 +255,11 @@ struct WindowHost::Impl {
     void sync_caret_target();
     void refresh_caret_target();             // re-points `caret_target` at the app's field (#1273)
     void call_frame_tick_hook(double now_s); // the per-frame behavior deadline hook (#1376)
+    // Behavior wake deadline (#1890): absolute instant, wait clamped to [0, inf], due-edge
+    // tick/wake.
+    [[nodiscard]] double behavior_deadline_s() const;
+    [[nodiscard]] double behavior_wait_seconds(double now_s) const;
+    bool service_behavior_deadline(double now_s);
     // Focus/editability/selection policy input; false stops ticking and requests nothing.
     void set_caret_active(bool active);
 

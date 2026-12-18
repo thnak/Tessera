@@ -45,6 +45,7 @@ bool test_registry_is_the_closed_set() {
     ok = expect(is_registered("window_event"), "window_event is registered") && ok;
     ok = expect(is_registered("intersection"), "intersection is registered") && ok;
     ok = expect(is_registered("clipboard_read"), "clipboard_read is registered") && ok;
+    ok = expect(is_registered("menu_aim"), "menu_aim is registered") && ok;
     ok = expect(!is_registered("typeahead"),
                 "a behavior with no implementation is not registered") &&
          ok;

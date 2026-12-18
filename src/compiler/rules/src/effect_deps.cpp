@@ -102,15 +102,15 @@ void check_listed(Context& ctx, EffectInfo& effect, const Expr& array,
             continue;
         }
         if (member) {
-            if (!is_resource_read(ctx, name)) {
+            if (!is_resource_read(ctx, name) && !is_behavior_output(ctx, name)) {
                 ctx.error("TESSERA_REACT_EFFECT_DEPS",
                           "`" + name +
                               "` is not a dependency; only `status`, `data` and `error` of a "
-                              "`useResource` binding, or a field of a `useObservable` record, can "
-                              "be listed with a dot",
+                              "`useResource` binding, an output of a behavior hook, or a field of "
+                              "a `useObservable` record, can be listed with a dot",
                           element->span,
-                          "list props, state variables, animated values, resource fields and "
-                          "observable fields only");
+                          "list props, state variables, animated values, behavior outputs, "
+                          "resource fields and observable fields only");
                 continue;
             }
         }

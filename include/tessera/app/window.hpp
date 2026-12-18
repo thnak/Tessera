@@ -318,13 +318,9 @@ public:
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
     void set_input_hook(InputHook hook, void* user = nullptr);
 
-    // The frame-boundary hook (#1225): runs once per driver iteration (`run()` and `pump_once()`),
-    // right after the queued input has been dispatched and before the frame is decided, on the UI
-    // thread, so it must not block. It is the place for work that has to land between input and the
-    // next frame, such as committing a router controller or syncing a virtual list; a change it
-    // makes to the scene is seen by that same iteration's dirty check. Independent of the input
-    // hook
-    // (`bind_behaviors` owns that one). Null clears it; do so before `user` dies.
+    // The frame-boundary hook (#1225): once per driver iteration (`run()` and `pump_once()`) after
+    // input dispatch and before the frame decision, UI thread, must not block; independent of the
+    // input hook (`bind_behaviors` owns that one). Null clears it; clear before `user` dies.
     using FrameHook = void (*)(void* user);
     void set_frame_hook(FrameHook hook, void* user = nullptr);
 
@@ -334,6 +330,10 @@ public:
     // no input was dispatched. Null clears it; do so before `user` dies.
     using FrameTickHook = void (*)(void* user, double now_s);
     void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
+    // Behavior wake-deadline query (#1890): earliest absolute instant a behavior needs ticking, or
+    // infinity; the driver joins it into idle parks and ticks the frame hook when due.
+    using BehaviorDeadlineHook = double (*)(void* user);
+    void set_behavior_deadline_hook(BehaviorDeadlineHook hook, void* user = nullptr);
 
     // Starts a window-wide view transition (docs/specs/view-transitions-v1.md, issue #1810): queues
     // `update` to run at the next tick boundary, captures the previous presented frame into the old
@@ -494,6 +494,7 @@ private:
     // per window.
     friend class WindowDevice;
     bool pump_once(const runtime::RuntimeTick& tick, bool advance_pacer);
+    [[nodiscard]] double behavior_wait_seconds() const;
 };
 
 } // namespace tessera::app
