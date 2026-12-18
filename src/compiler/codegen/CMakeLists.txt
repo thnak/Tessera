@@ -2521,6 +2521,20 @@ if (TESSERA_BUILD_TESTS)
             FEATURES cxx_std_23)
     endif ()
 
+    if (EXISTS ${_tessera_codegen_golden_dir}/carousel/Carousel.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/carousel/CarouselDemo.g.hpp)
+        # Issue #1617: the developer classes (tests/unit/codegen_base/fixtures/{Carousel,
+        # CarouselDemo,PageControl,PageControlDot}.hpp) over the committed bases, generated from
+        # packages/tessera-ui/{Carousel,PageControl,PageControlDot}.tsx by
+        # library_carousel_lowering_tests.
+        tessera_add_test_executable(library_carousel_runtime_tests
+            TEST library_carousel_runtime
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_carousel_runtime_tests.cpp
+            LIBS tessera_scene tessera_behavior tessera_layout tessera_style
+            INCLUDES ${_tessera_codegen_golden_dir}/carousel ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+            FEATURES cxx_std_23)
+    endif ()
+
     if (EXISTS ${_tessera_codegen_golden_dir}/linechart/LineChart.g.hpp AND EXISTS
         ${_tessera_codegen_golden_dir}/linechart/LineChartDemo.g.hpp)
         # Issue #1706: the developer classes (tests/unit/codegen_base/fixtures/LineChartDemo.hpp)

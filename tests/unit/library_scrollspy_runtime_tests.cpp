@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
 // Headless interaction test of the library ScrollSpy composition (issue #1653): the generated
-// `ScrollSpyDemo` wraps three sections in a `<ScrollSpy>`. Driving the scroll box with the
-// engine's `scroll_to` emits a real `Scroll` event whose live offsets the spy reads, so the
-// active `OutlineItem` (aria-current) follows; clicking the third item routes back through
-// the ref's `scrollTo`. No GPU, no clock (programmatic scroll is a jump).
+// `ScrollSpyDemo` wraps ten sections in a `<ScrollSpy>` (past the earlier eight-entry cap) and
+// pins the list-loop navigation. Driving the scroll box with the engine's `scroll_to` emits a
+// real `Scroll` event whose live offsets the spy reads, so the active `OutlineItem`
+// (aria-current) follows; clicking an item routes back through the ref's `scrollTo`. No GPU, no
+// clock (programmatic scroll is a jump).
 
 #include "ScrollSpyDemo.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -95,8 +96,8 @@ int main() {
 
     std::vector<ui::Node*> links;
     collect_links(root, links);
-    check(links.size() == 3, "three OutlineItems render as links");
-    if (links.size() != 3) {
+    check(links.size() == 10, "ten OutlineItems render as links");
+    if (links.size() != 10) {
         return 1;
     }
     ui::Node* scroll = find_scroll(root);
@@ -108,8 +109,8 @@ int main() {
     // Window cover for the spy drive; the click drive below re-lays the nav column at its
     // real position (cover_window would put every ancestor at the origin and win the hit).
     cover_window(root);
-    // The scroll box: 400x200 viewport over 1200px of content, so the offsets 0/300/700 are
-    // all reachable and 1000 is the end.
+    // The scroll box: 400x200 viewport over 1200px of content, so the offsets 0..1000 are all
+    // reachable and 1000 is the end.
     scroll->set_bounds({0, 0, 400, 200});
     scroll->set_content_size(400.0f, 1200.0f);
 
@@ -124,20 +125,23 @@ int main() {
     jump_to(0.0f);
     check(active_index(links) == 0, "offset 0 activates the first section");
     jump_to(350.0f);
-    check(active_index(links) == 1, "offset past the second top activates the second section");
-    check(has_class(*links[1], "tol-on") && !has_class(*links[0], "tol-on"),
+    check(active_index(links) == 3, "offset past the fourth top activates the fourth section");
+    check(has_class(*links[3], "tol-on") && !has_class(*links[2], "tol-on"),
           "the active item carries tol-on only");
-    jump_to(800.0f);
-    check(active_index(links) == 2, "offset past the third top activates the third section");
+    jump_to(850.0f);
+    check(active_index(links) == 8, "offset past the ninth top activates the ninth section");
+    jump_to(950.0f);
+    check(active_index(links) == 9, "the tenth section past the eight-entry cap activates");
     jump_to(1000.0f);
-    check(active_index(links) == 2, "the content end keeps the last section active");
-    jump_to(100.0f);
+    check(active_index(links) == 9, "the content end keeps the last section active");
+    jump_to(50.0f);
     check(active_index(links) == 0, "scrolling back up reactivates the first section");
 
-    // Clicking an item scrolls to its section through the ref and marks it active.
+    // Clicking an item scrolls to its section through the ref and marks it active. The root is
+    // taller than the scroll viewport so the tenth nav link sits inside the hit area.
     ui::InputRouter router;
     router.focus_manager().set_root(root);
-    root.set_bounds({0, 0, 400, 200});
+    root.set_bounds({0, 0, 400, 500});
     scroll->set_bounds({0, 1000, 400, 200});
     float host_y = 10.0f;
     for (ui::Node* link : links) {
@@ -155,7 +159,7 @@ int main() {
     ui::InputEvent down;
     down.type = ui::InputEventType::PointerDown;
     down.x = 20.0f;
-    down.y = 90.0f;
+    down.y = 386.0f;
     down.pointer_id = 1;
     down.pointer_kind = ui::PointerKind::Mouse;
     down.button = ui::PointerButton::Left;
@@ -165,8 +169,8 @@ int main() {
     up.type = ui::InputEventType::PointerUp;
     router.dispatch(root, up);
     scheduler.flush();
-    check(scroll->scroll_y() == 700.0f, "clicking the third item scrolls to its top (700)");
-    check(active_index(links) == 2, "the click marks the third section active");
+    check(scroll->scroll_y() == 900.0f, "clicking the tenth item scrolls to its top (900)");
+    check(active_index(links) == 9, "the click marks the tenth section active");
 
     if (failures != 0) {
         return 1;

@@ -3,8 +3,11 @@ ButtonGroup, DropdownMenu, MoreMenu, Carousel, ClickableCard, SelectableCard, Se
     DropdownMenu.tsx and MoreMenu.tsx reuse menu.css and the window's OverlayService (see Menu.txt).
     Add the names and the three sheets to samples/gallery/CMakeLists.txt and resources.cpp like toolbar.css.
 (b) Gallery page: <ButtonGroup label="Edit"> of Buttons; <DropdownMenu label="Actions"> and <MoreMenu> of MenuItems;
-    <Carousel label="Gallery"> of Cards; <ClickableCard>, <SelectableCard>, <SelectableCardGroup options={["Free","Pro"]}>.
+    <Carousel label="Gallery" pageCount={3}> of Cards; <ClickableCard>, <SelectableCard>, <SelectableCardGroup options={["Free","Pro"]}>.
 (c) Headless expectations: group roles named by label; MoreMenu trigger named "More actions"; ClickableCard Enter/Space/click call onPress once;
-    SelectableCard toggles aria-checked; SelectableCardGroup Left/Right rove and select; disabled never fires.
-(d) Unit test: tests/unit/library_action_container_tests.cpp (ctest library_action_container), registered.
+    SelectableCard toggles aria-checked; SelectableCardGroup Left/Right rove and select; disabled never fires;
+    Carousel Previous/Next page by one measured viewport and disable at the edges; with pageCount the PageControl group "<label> pages"
+    has one dot per page, the current one aria-current="page", and a dot scrolls to its page through scrollTo.
+(d) Unit tests: tests/unit/library_action_container_tests.cpp (ctest library_action_container), library_carousel_lowering_tests,
+    library_carousel_runtime_tests, registered.
 (e) docs/README.md: component specs list updated.

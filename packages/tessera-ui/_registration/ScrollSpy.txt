@@ -11,3 +11,4 @@
 - the scroll box is a focusable Scroll; items are links named by label
 - driving the scroll offset marks the last section whose top was passed; the content end activates the final section
 - clicking an item scrolls the box to that section's top and marks it active (aria-current="location", tol-on)
+- the nav loop maps every sectionIds entry (arbitrary count; no fixed cap), and scrolling within the active section re-renders nothing

@@ -144,11 +144,13 @@ export function ActionMenusPage() {
     {
         Project project;
         add_file(project, "Carousel.tsx");
+        add_file(project, "PageControl.tsx");
+        add_file(project, "PageControlDot.tsx");
         project.add(parse_file("packages/tessera-ui/CarouselPage.tsx", R"(
 import { Carousel } from "./Carousel";
 export function CarouselPage() {
   return (
-    <Carousel label="Gallery">
+    <Carousel label="Gallery" pageCount={3}>
       <Text>One</Text>
       <Text>Two</Text>
     </Carousel>
@@ -160,6 +162,10 @@ export function CarouselPage() {
         const std::string carousel = read(kDir + "/Carousel.tsx");
         check(carousel.find("scrollBy") != std::string::npos,
               "Carousel pages through the ref's scrollBy (issue #1617)");
+        check(carousel.find("scrollTo") != std::string::npos,
+              "Carousel page dots scroll through the ref's scrollTo");
+        check(carousel.find("PageControl") != std::string::npos,
+              "Carousel page dots are a PageControl");
     }
     {
         Project project;

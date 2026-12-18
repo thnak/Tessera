@@ -50,19 +50,31 @@ const ir::Component* find_component(const std::vector<ir::Component>& components
     return nullptr;
 }
 
-constexpr const char* kDemo = "import { ScrollSpy } from \"./ScrollSpy\";\n"
-                              "export function ScrollSpyDemo() {\n"
-                              "  return (\n"
-                              "    <ScrollSpy label=\"On this page\"\n"
-                              "      sectionIds={[\"overview\", \"install\", \"usage\"]}\n"
-                              "      sectionLabels={[\"Overview\", \"Install\", \"Usage\"]}\n"
-                              "      sectionTops={[0, 300, 700]}>\n"
-                              "      <Text>Overview body</Text>\n"
-                              "      <Text>Install body</Text>\n"
-                              "      <Text>Usage body</Text>\n"
-                              "    </ScrollSpy>\n"
-                              "  );\n"
-                              "}\n";
+// Ten sections: the list loop over `sectionIds` is not capped (the earlier composition mapped a
+// fixed 0..7 index list), so the demo pins a count past eight.
+constexpr const char* kDemo =
+    "import { ScrollSpy } from \"./ScrollSpy\";\n"
+    "export function ScrollSpyDemo() {\n"
+    "  return (\n"
+    "    <ScrollSpy label=\"On this page\"\n"
+    "      sectionIds={[\"s0\", \"s1\", \"s2\", \"s3\", \"s4\", \"s5\", \"s6\", \"s7\", \"s8\", "
+    "\"s9\"]}\n"
+    "      sectionLabels={[\"S0\", \"S1\", \"S2\", \"S3\", \"S4\", \"S5\", \"S6\", \"S7\", \"S8\", "
+    "\"S9\"]}\n"
+    "      sectionTops={[0, 100, 200, 300, 400, 500, 600, 700, 800, 900]}>\n"
+    "      <Text>S0 body</Text>\n"
+    "      <Text>S1 body</Text>\n"
+    "      <Text>S2 body</Text>\n"
+    "      <Text>S3 body</Text>\n"
+    "      <Text>S4 body</Text>\n"
+    "      <Text>S5 body</Text>\n"
+    "      <Text>S6 body</Text>\n"
+    "      <Text>S7 body</Text>\n"
+    "      <Text>S8 body</Text>\n"
+    "      <Text>S9 body</Text>\n"
+    "    </ScrollSpy>\n"
+    "  );\n"
+    "}\n";
 
 void check_goldens(const std::vector<codegen::GeneratedFile>& files) {
     for (const codegen::GeneratedFile& file : files) {
@@ -110,6 +122,13 @@ int main(int argc, char** argv) {
     check(component != nullptr, "the ScrollSpy component exists");
     const ir::Component* demo = find_component(result->components, "ScrollSpyDemo");
     check(demo != nullptr, "the demo component exists");
+    if (component != nullptr) {
+        bool fixed_rows = false;
+        for (const ir::State& cell : component->state) {
+            fixed_rows = fixed_rows || cell.name == "rows";
+        }
+        check(!fixed_rows, "the fixed 0..7 rows state is gone");
+    }
     ir::IrModule module;
     module.name = result->name;
     module.components = std::move(result->components);

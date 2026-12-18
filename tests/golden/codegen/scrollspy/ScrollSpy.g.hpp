@@ -104,8 +104,6 @@ namespace scrollspy_demo {
     private:
       // useState `active`.
       std::string state_active_ = "";
-      // useState `rows`.
-      std::vector<int> state_rows_ = {0, 1, 2, 3, 4, 5, 6, 7};
       // useRef `scrollerRef` (assigned in build() to its target node).
       tessera::ui::Node* ref_scrollerRef_ = nullptr;
       // Component instance `comp::Outline` for the node with pre-order index 3 (the instance owns its own state).
@@ -118,7 +116,7 @@ namespace scrollspy_demo {
       bool meta_1_aria_aria_label_set_ = false;
       // Dynamic child set of `node::3`.
       tessera::ui::Node* children_parent_3_ = nullptr;
-      // `node::4` keyed list over `int` items (bounded item table; reused by key).
+      // `node::4` keyed list over `string` items (bounded item table; reused by key).
       std::vector<ScrollSpy_detail::Item_4> list_4_items_{};
       std::vector<std::uint64_t> list_4_hashes_{};
       std::vector<bool> list_4_set_{};
@@ -150,9 +148,6 @@ namespace scrollspy_demo {
       // Text behind each realized slot's aria-posinset/-setsize (the node borrows it).
       std::vector<std::unique_ptr<tessera::ui::RowPositionText>> list_4_pos_text_;
       float list_4_pin_scroll_ = -1.0f;
-      // `node::4` cached derived source; recomputed only when an input cell is dirty.
-      std::vector<int> list_4_src_{};
-      bool list_4_src_set_ = false;
       // The owner's lifecycle and scheduler, so an item created later joins them.
       bool mounted_ = false;
       // The owner's scheduler, so late items and presence transitions join it.
@@ -185,9 +180,8 @@ namespace scrollspy_demo {
       static constexpr std::size_t kBit_prop_sectionLabels_ = 4;
       static constexpr std::size_t kBit_prop_sectionTops_ = 5;
       static constexpr std::size_t kBit_state_active_ = 6;
-      static constexpr std::size_t kBit_state_rows_ = 7;
     private:
-      tessera::ui::DirtyMask<9> dirty_ = tessera::ui::DirtyMask<9>::all();
+      tessera::ui::DirtyMask<8> dirty_ = tessera::ui::DirtyMask<8>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -203,7 +197,6 @@ namespace scrollspy_demo {
       void detach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void schedule_update();
       void set_active(std::string value);
-      void set_rows(std::vector<int> value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
@@ -217,11 +210,11 @@ namespace scrollspy_demo {
       // The row's node when it exists; otherwise nullptr, and the row is realized by the
       // next layout (ask again then, and request focus on it).
       tessera::ui::Node* ensure_list_4_row(std::size_t index);
-      std::unique_ptr<tessera::ui::Node> build_item_4(const int& index, std::size_t tessera_index, std::size_t tessera_id_slot, ScrollSpy_detail::Item_4& tessera_out);
-      void apply_item_4(std::size_t tessera_slot, const int& index, std::size_t tessera_index);
+      std::unique_ptr<tessera::ui::Node> build_item_4(const std::string& id, std::size_t tessera_index, std::size_t tessera_id_slot, ScrollSpy_detail::Item_4& tessera_out);
+      void apply_item_4(std::size_t tessera_slot, const std::string& id, std::size_t tessera_index);
       void apply_list_4(tessera::ui::Node& parent, std::size_t insert_at);
       void handler_1(const tessera::ui::ScrollEventInfo& e);
-      void handler_2(const int& index, const tessera::ui::Event& event);
+      void handler_2(const std::string& id, int index, const tessera::ui::Event& event);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -231,7 +224,6 @@ namespace scrollspy_demo {
       [[nodiscard]] const std::vector<double>& sectionTops() const { return prop_sectionTops_; }
       [[nodiscard]] const double& lead() const { return prop_lead_; }
       [[nodiscard]] const std::string& active() const { return state_active_; }
-      [[nodiscard]] const std::vector<int>& rows() const { return state_rows_; }
       [[nodiscard]] tessera::ui::Node* ref_scrollerRef() const { return ref_scrollerRef_; }
       // Component instance `comp::Outline`: the caller's developer code writes the child's props through it.
       [[nodiscard]] Outline& child_3() { return child_3_; }
@@ -324,23 +316,23 @@ namespace scrollspy_demo {
         return changed;
       }
       // meta binding of node::1 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<9>::of({1, 8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<8>::of({1, 7});
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_className = tessera::ui::DirtyMask<9>::of({8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_className = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::1 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_role = tessera::ui::DirtyMask<9>::of({8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_role = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::2 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_2_className = tessera::ui::DirtyMask<9>::of({8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_2_className = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::5 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_5_className = tessera::ui::DirtyMask<9>::of({8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_5_className = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::6 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_6_className = tessera::ui::DirtyMask<9>::of({8});
-      // source binding of node::4 reads: prop::sectionIds state::rows.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_source_4 = tessera::ui::DirtyMask<9>::of({3, 7, 8});
-      // list binding of node::4 reads: prop::sectionIds prop::sectionLabels state::active state::rows.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_list_4 = tessera::ui::DirtyMask<9>::of({3, 4, 6, 7, 8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_className = tessera::ui::DirtyMask<8>::of({7});
+      // source binding of node::4 reads: prop::sectionIds.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_source_4 = tessera::ui::DirtyMask<8>::of({3, 7});
+      // list binding of node::4 reads: prop::sectionIds prop::sectionLabels state::active.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_list_4 = tessera::ui::DirtyMask<8>::of({3, 4, 6, 7});
       // prop binding of node::3 `label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_prop_3_label = tessera::ui::DirtyMask<9>::of({1, 8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_prop_3_label = tessera::ui::DirtyMask<8>::of({1, 7});
       template <class Self>
       struct Thunks {
         static void event_adapter_5_onScroll(void* context, const tessera::ui::Event& event) {
@@ -426,11 +418,6 @@ namespace scrollspy_demo {
       using namespace ScrollSpy_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
-      if (dirty_.intersects(kDirty_source_4)) {
-        TESSERA_BINDING_RAN(this, "source:4");
-        list_4_src_ = tessera::ui::filter_list(state_rows_, [&](const auto& index) { return (index < tessera::ui::length_of(prop_sectionIds_)); });
-        list_4_src_set_ = true;
-      }
       apply_children_3();
       if (dirty_.intersects(kDirty_meta_1_aria_label)) {
         TESSERA_BINDING_RAN(this, "meta:1:aria-label");
@@ -471,9 +458,9 @@ namespace scrollspy_demo {
       this->child_3_.set_slot_count(position - slot_start);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> ScrollSpyBase<Self>::build_item_4(const int& index, std::size_t tessera_index, std::size_t tessera_id_slot, ScrollSpy_detail::Item_4& tessera_out) {
+    inline std::unique_ptr<tessera::ui::Node> ScrollSpyBase<Self>::build_item_4(const std::string& id, std::size_t tessera_index, std::size_t tessera_id_slot, ScrollSpy_detail::Item_4& tessera_out) {
       using namespace ScrollSpy_detail;
-      (void)index;
+      (void)id;
       (void)tessera_index;
       (void)tessera_out;
       tessera_out.id_slot = tessera_id_slot;
@@ -483,10 +470,10 @@ namespace scrollspy_demo {
       node_4->set_component_name("OutlineItem");
       node_4->set_automation_id(11542982155446595760ull);
       tessera_out.child_4 = std::make_unique<OutlineItem>();
-      tessera_out.child_4->prop_label_ = tessera::ui::list_at(prop_sectionLabels_, index);
-      tessera_out.child_4->prop_active_ = (state_active_ == tessera::ui::list_at(prop_sectionIds_, index));
-      tessera_out.child_4->prop_onSelect_ = [this, tessera_cap_0 = index]() {
-        this->handler_2(tessera_cap_0, tessera::ui::Event{});
+      tessera_out.child_4->prop_label_ = tessera::ui::list_at(prop_sectionLabels_, static_cast<int>(tessera_index));
+      tessera_out.child_4->prop_active_ = (state_active_ == id);
+      tessera_out.child_4->prop_onSelect_ = [this, tessera_cap_0 = id, tessera_cap_1 = static_cast<int>(tessera_index)]() {
+        this->handler_2(tessera_cap_0, tessera_cap_1, tessera::ui::Event{});
       };
       tessera_out.child_4->node_id_base_ = static_cast<tessera::ui::NodeId>(11542982155446595760ull + node_id_base_ + tessera_id_slot * kItemIdStride) * tessera::ui::kNodeIdBaseStride;
       tessera_out.child_4->build(*node_4);
@@ -499,33 +486,34 @@ namespace scrollspy_demo {
       return node_4;
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::apply_item_4(std::size_t tessera_slot, const int& index, std::size_t tessera_index) {
+    inline void ScrollSpyBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& id, std::size_t tessera_index) {
       using namespace ScrollSpy_detail;
-      (void)index;
+      (void)id;
       (void)tessera_index;
       // `comp::OutlineItem` instance props of this item.
       std::uint64_t item_prop_4_label_hash = tessera::ui::kEffectHashSeed;
-      item_prop_4_label_hash = tessera::ui::effect_hash(item_prop_4_label_hash, std::string_view(tessera::ui::list_at(prop_sectionLabels_, index)));
+      item_prop_4_label_hash = tessera::ui::effect_hash(item_prop_4_label_hash, std::string_view(tessera::ui::list_at(prop_sectionLabels_, static_cast<int>(tessera_index))));
       if (item_prop_4_label_hash != list_4_items_[tessera_slot].child_4_prop_label_hash_) {
         list_4_items_[tessera_slot].child_4_prop_label_hash_ = item_prop_4_label_hash;
-        list_4_items_[tessera_slot].child_4->prop_label_ = tessera::ui::list_at(prop_sectionLabels_, index);
+        list_4_items_[tessera_slot].child_4->prop_label_ = tessera::ui::list_at(prop_sectionLabels_, static_cast<int>(tessera_index));
         list_4_items_[tessera_slot].child_4->note_dirty(OutlineItem::kBit_prop_label_);
         list_4_items_[tessera_slot].child_4->schedule_update();
       }
       std::uint64_t item_prop_4_active_hash = tessera::ui::kEffectHashSeed;
-      item_prop_4_active_hash = tessera::ui::effect_hash(item_prop_4_active_hash, (state_active_ == tessera::ui::list_at(prop_sectionIds_, index)));
+      item_prop_4_active_hash = tessera::ui::effect_hash(item_prop_4_active_hash, (state_active_ == id));
       if (item_prop_4_active_hash != list_4_items_[tessera_slot].child_4_prop_active_hash_) {
         list_4_items_[tessera_slot].child_4_prop_active_hash_ = item_prop_4_active_hash;
-        list_4_items_[tessera_slot].child_4->prop_active_ = (state_active_ == tessera::ui::list_at(prop_sectionIds_, index));
+        list_4_items_[tessera_slot].child_4->prop_active_ = (state_active_ == id);
         list_4_items_[tessera_slot].child_4->note_dirty(OutlineItem::kBit_prop_active_);
         list_4_items_[tessera_slot].child_4->schedule_update();
       }
       std::uint64_t item_cb_4_onSelect_hash = tessera::ui::kEffectHashSeed;
-      item_cb_4_onSelect_hash = tessera::ui::effect_hash(item_cb_4_onSelect_hash, index);
+      item_cb_4_onSelect_hash = tessera::ui::effect_hash(item_cb_4_onSelect_hash, std::string_view(id));
+      item_cb_4_onSelect_hash = tessera::ui::effect_hash(item_cb_4_onSelect_hash, static_cast<int>(tessera_index));
       if (item_cb_4_onSelect_hash != list_4_items_[tessera_slot].child_4_prop_onSelect_hash_) {
         list_4_items_[tessera_slot].child_4_prop_onSelect_hash_ = item_cb_4_onSelect_hash;
-        list_4_items_[tessera_slot].child_4->prop_onSelect_ = [this, tessera_cap_0 = index]() {
-          this->handler_2(tessera_cap_0, tessera::ui::Event{});
+        list_4_items_[tessera_slot].child_4->prop_onSelect_ = [this, tessera_cap_0 = id, tessera_cap_1 = static_cast<int>(tessera_index)]() {
+          this->handler_2(tessera_cap_0, tessera_cap_1, tessera::ui::Event{});
         };
       }
       std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;
@@ -542,9 +530,9 @@ namespace scrollspy_demo {
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
       std::size_t tessera_position = 0;
-      for (const int& index : list_4_src_) {
-        (void)index;
-        tessera_order = tessera::ui::effect_hash(tessera_order, std::string_view(tessera::ui::list_at(prop_sectionIds_, index)));
+      for (const std::string& id : prop_sectionIds_) {
+        (void)id;
+        tessera_order = tessera::ui::effect_hash(tessera_order, std::string_view(id));
         ++tessera_position;
       }
       tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_position));
@@ -639,12 +627,12 @@ namespace scrollspy_demo {
         }
         std::size_t tessera_id_cursor = 0;
         std::size_t tessera_src = 0;
-        for (const int& index : list_4_src_) {
+        for (const std::string& id : prop_sectionIds_) {
           // Rows outside [lo, hi) are not built; they are only counted past.
           if (tessera_src < tessera_lo) { ++tessera_src; continue; }
           if (tessera_src >= tessera_hi) { break; }
           ++tessera_src;
-          std::string tessera_key = format_value(tessera::ui::list_at(prop_sectionIds_, index));
+          std::string tessera_key = format_value(id);
           std::size_t tessera_match = tessera_old_count;
           if (const std::size_t tessera_claimed = tessera_old_index.take(tessera_key); tessera_claimed != tessera::ui::ListKeyIndex::kNone) {
             tessera_reused[tessera_claimed] = true;
@@ -668,7 +656,7 @@ namespace scrollspy_demo {
             }
             tessera_id_used[tessera_id_slot] = true;
             tessera_id_cursor = tessera_id_slot + 1;
-            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_4(index, tessera_lo + tessera_next, tessera_id_slot, tessera_next_items[tessera_next]);
+            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_4(id, tessera_lo + tessera_next, tessera_id_slot, tessera_next_items[tessera_next]);
             tessera_next_items[tessera_next].root = tessera_built.get();
             tessera_next_hashes[tessera_next] = 0;
             tessera_next_set[tessera_next] = false;
@@ -710,12 +698,12 @@ namespace scrollspy_demo {
       // Content pass: hash-compared per item, so an unchanged item marks nothing dirty.
       std::size_t tessera_slot = 0;
       std::size_t tessera_src = 0;
-      for (const int& index : list_4_src_) {
+      for (const std::string& id : prop_sectionIds_) {
         if (tessera_slot == list_4_count_) {
           break;
         }
         if (tessera_src < list_4_first_) { ++tessera_src; continue; }
-        apply_item_4(tessera_slot, index, list_4_first_ + tessera_slot);
+        apply_item_4(tessera_slot, id, list_4_first_ + tessera_slot);
         ++tessera_slot;
       }
     }
@@ -781,7 +769,7 @@ namespace scrollspy_demo {
             const auto tessera_window = tessera::ui::virtualization::windowed_range(tessera_geom, {tessera_probe.scroll, tessera_probe.viewport, tessera_origin, tessera::ui::virtualization::kWindowedOverscanPx});
             if (tessera_window.valid) {
               auto tessera_range = tessera_window.range;
-              const std::size_t tessera_all = list_4_src_.size();
+              const std::size_t tessera_all = prop_sectionIds_.size();
               if (list_4_pin_ != static_cast<std::size_t>(-1)) {
                 // A row asked for by ensure_list_4_row stays until the user scrolls.
                 const bool tessera_have = list_4_pin_ >= list_4_first_ && list_4_pin_ < list_4_first_ + list_4_count_;
@@ -821,7 +809,7 @@ namespace scrollspy_demo {
               else {
                 const std::size_t tessera_lead = list_4_lo_ > 0 ? 1 : 0;
                 const bool tessera_a = apply_window_spacer(tessera_parent, list_4_insert_at_, tessera_lead != 0, tessera_sp.before, static_cast<tessera::ui::NodeId>(node_id_base_ + 9ull * kItemIdStride), list_4_before_owned_, list_4_before_, list_4_before_px_);
-                const bool tessera_b = apply_window_spacer(tessera_parent, list_4_insert_at_ + tessera_lead + list_4_count_, list_4_hi_ < list_4_src_.size(), tessera_sp.after, static_cast<tessera::ui::NodeId>(node_id_base_ + 10ull * kItemIdStride), list_4_after_owned_, list_4_after_, list_4_after_px_);
+                const bool tessera_b = apply_window_spacer(tessera_parent, list_4_insert_at_ + tessera_lead + list_4_count_, list_4_hi_ < prop_sectionIds_.size(), tessera_sp.after, static_cast<tessera::ui::NodeId>(node_id_base_ + 10ull * kItemIdStride), list_4_after_owned_, list_4_after_, list_4_after_px_);
                 tessera_changed = tessera_changed || tessera_a || tessera_b;
               }
             }
@@ -962,39 +950,29 @@ namespace scrollspy_demo {
       schedule_update();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::set_rows(std::vector<int> value) {
-      using namespace ScrollSpy_detail;
-      if (state_rows_ == value) {
-        return;
-      }
-      state_rows_ = std::move(value);
-      dirty_.set(kBit_state_rows_);
-      schedule_update();
-    }
-    template <class Self>
     inline tessera::ui::StateSnapshot ScrollSpyBase<Self>::snapshot_state() const {
       using namespace ScrollSpy_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::active", state_active_));
-      snapshot.push_back(tessera::ui::state_cell("state::rows", state_rows_));
       return snapshot;
     }
     template <class Self>
     inline void ScrollSpyBase<Self>::handler_1(const tessera::ui::ScrollEventInfo& e) {
       using namespace ScrollSpy_detail;
       (void)e;
-      if ((((tessera::ui::length_of(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, tessera::ui::list_at(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); }), (tessera::ui::length_of(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); })) - 1))) : "") != state_active_)) {
-      state_active_ = ((tessera::ui::length_of(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, tessera::ui::list_at(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); }), (tessera::ui::length_of(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); })) - 1))) : "");
+      if ((((tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, (tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) - 1)) : "") != state_active_)) {
+      state_active_ = ((tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, (tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) - 1)) : "");
       dirty_.set(kBit_state_active_);
       }
       schedule_update();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::handler_2(const int& index, const tessera::ui::Event& event) {
+    inline void ScrollSpyBase<Self>::handler_2(const std::string& id, int index, const tessera::ui::Event& event) {
       using namespace ScrollSpy_detail;
+      (void)id;
       (void)index;
       (void)event;
-      state_active_ = tessera::ui::list_at(prop_sectionIds_, index);
+      state_active_ = id;
       dirty_.set(kBit_state_active_);
       if (ref_scrollerRef_ != nullptr) {
       (void)tessera::ui::scroll_to_programmatic(*ref_scrollerRef_, static_cast<float>(0), static_cast<float>(tessera::ui::list_at(prop_sectionTops_, index)));

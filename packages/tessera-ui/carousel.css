@@ -98,3 +98,9 @@
 .tcar-fade-off {
   opacity: 0;
 }
+
+.tcar-dots {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}

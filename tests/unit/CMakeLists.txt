@@ -4125,6 +4125,19 @@ target_compile_definitions(library_scrollspy_lowering_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_scrollspy_lowering COMMAND library_scrollspy_lowering_tests)
 
+# Issue #1617: the library Carousel lowers with PageControl page dots; `--write` owns the committed
+# goldens under tests/golden/codegen/carousel that the runtime test compiles.
+add_executable(library_carousel_lowering_tests
+    library_carousel_lowering_tests.cpp)
+target_link_libraries(library_carousel_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_carousel_lowering_tests PRIVATE
+    TESSERA_CAROUSEL_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Carousel.tsx"
+    TESSERA_PAGECONTROL_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/PageControl.tsx"
+    TESSERA_PAGECONTROLDOT_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/PageControlDot.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_carousel_lowering COMMAND library_carousel_lowering_tests)
+
 # Issue #1706: the library LineChart composition lowers with its demo; `--write` owns the
 # committed goldens under tests/golden/codegen/linechart that the runtime test compiles.
 add_executable(library_line_chart_lowering_tests

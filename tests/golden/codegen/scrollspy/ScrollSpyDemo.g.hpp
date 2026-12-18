@@ -93,6 +93,20 @@ namespace scrollspy_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_3 = tessera::ui::DirtyMask<1>::of({0});
       // text binding of node::4 reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_4 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::5 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_5 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::6 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_6 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::7 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_7 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::8 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_8 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::9 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_9 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::10 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_10 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::11 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_11 = tessera::ui::DirtyMask<1>::of({0});
       // prop binding of node::1 `label` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_1_label = tessera::ui::DirtyMask<1>::of({0});
       // prop binding of node::1 `sectionIds` reads: nothing.
@@ -106,7 +120,7 @@ namespace scrollspy_demo {
     inline void ScrollSpyDemoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ScrollSpyDemo_detail;
       apply_props();
-      // node::1 ("comp::ScrollSpy" instance, slot children: 3)
+      // node::1 ("comp::ScrollSpy" instance, slot children: 10)
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4357575650242525398ull + node_id_base_));
       node_1->set_element_kind("Component");
       node_1->set_component_name("ScrollSpy");
@@ -117,7 +131,7 @@ namespace scrollspy_demo {
       node_2->set_element_kind("Text");
       node_2->set_automation_id(5100463524348806261ull);
       tessera::ui::PaintData paint_node_2;
-      paint_node_2.text = "Overview body";
+      paint_node_2.text = "S0 body";
       node_2->set_paint_data(std::move(paint_node_2));
       slot_1.push_back(std::move(node_2));
       // node::3
@@ -125,7 +139,7 @@ namespace scrollspy_demo {
       node_3->set_element_kind("Text");
       node_3->set_automation_id(6786671458276606229ull);
       tessera::ui::PaintData paint_node_3;
-      paint_node_3.text = "Install body";
+      paint_node_3.text = "S1 body";
       node_3->set_paint_data(std::move(paint_node_3));
       slot_1.push_back(std::move(node_3));
       // node::4
@@ -133,9 +147,65 @@ namespace scrollspy_demo {
       node_4->set_element_kind("Text");
       node_4->set_automation_id(6473319657397332134ull);
       tessera::ui::PaintData paint_node_4;
-      paint_node_4.text = "Usage body";
+      paint_node_4.text = "S2 body";
       node_4->set_paint_data(std::move(paint_node_4));
       slot_1.push_back(std::move(node_4));
+      // node::5
+      auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(6413484531689932474ull + node_id_base_));
+      node_5->set_element_kind("Text");
+      node_5->set_automation_id(6413484531689932474ull);
+      tessera::ui::PaintData paint_node_5;
+      paint_node_5.text = "S3 body";
+      node_5->set_paint_data(std::move(paint_node_5));
+      slot_1.push_back(std::move(node_5));
+      // node::6
+      auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(18026339515524021319ull + node_id_base_));
+      node_6->set_element_kind("Text");
+      node_6->set_automation_id(18026339515524021319ull);
+      tessera::ui::PaintData paint_node_6;
+      paint_node_6.text = "S4 body";
+      node_6->set_paint_data(std::move(paint_node_6));
+      slot_1.push_back(std::move(node_6));
+      // node::7
+      auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11036485608326965056ull + node_id_base_));
+      node_7->set_element_kind("Text");
+      node_7->set_automation_id(11036485608326965056ull);
+      tessera::ui::PaintData paint_node_7;
+      paint_node_7.text = "S5 body";
+      node_7->set_paint_data(std::move(paint_node_7));
+      slot_1.push_back(std::move(node_7));
+      // node::8
+      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3595207755789890301ull + node_id_base_));
+      node_8->set_element_kind("Text");
+      node_8->set_automation_id(3595207755789890301ull);
+      tessera::ui::PaintData paint_node_8;
+      paint_node_8.text = "S6 body";
+      node_8->set_paint_data(std::move(paint_node_8));
+      slot_1.push_back(std::move(node_8));
+      // node::9
+      auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(765417349819743491ull + node_id_base_));
+      node_9->set_element_kind("Text");
+      node_9->set_automation_id(765417349819743491ull);
+      tessera::ui::PaintData paint_node_9;
+      paint_node_9.text = "S7 body";
+      node_9->set_paint_data(std::move(paint_node_9));
+      slot_1.push_back(std::move(node_9));
+      // node::10
+      auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(10600657399821147765ull + node_id_base_));
+      node_10->set_element_kind("Text");
+      node_10->set_automation_id(10600657399821147765ull);
+      tessera::ui::PaintData paint_node_10;
+      paint_node_10.text = "S8 body";
+      node_10->set_paint_data(std::move(paint_node_10));
+      slot_1.push_back(std::move(node_10));
+      // node::11
+      auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7803581027500728691ull + node_id_base_));
+      node_11->set_element_kind("Text");
+      node_11->set_automation_id(7803581027500728691ull);
+      tessera::ui::PaintData paint_node_11;
+      paint_node_11.text = "S9 body";
+      node_11->set_paint_data(std::move(paint_node_11));
+      slot_1.push_back(std::move(node_11));
       this->child_1_.node_id_base_ = static_cast<tessera::ui::NodeId>(4357575650242525398ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_1_.build(*node_1, std::move(slot_1));
       parent.add_child(std::move(node_1));
@@ -159,13 +229,20 @@ namespace scrollspy_demo {
       if (dirty_.intersects(kDirty_prop_1_sectionIds)) {
         TESSERA_BINDING_RAN(this, "prop:1:sectionIds");
         std::uint64_t prop_1_sectionIds_hash = tessera::ui::kEffectHashSeed;
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, static_cast<std::int64_t>(3));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("overview"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("install"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("usage"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, static_cast<std::int64_t>(10));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s0"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s1"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s2"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s3"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s4"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s5"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s6"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s7"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s8"));
+        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s9"));
         if (prop_1_sectionIds_hash != child_1_prop_sectionIds_hash_) {
           child_1_prop_sectionIds_hash_ = prop_1_sectionIds_hash;
-          this->child_1_.prop_sectionIds_ = {"overview", "install", "usage"};
+          this->child_1_.prop_sectionIds_ = {"s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"};
           this->child_1_.note_dirty(ScrollSpy::kBit_prop_sectionIds_);
           this->child_1_.schedule_update();
         }
@@ -173,13 +250,20 @@ namespace scrollspy_demo {
       if (dirty_.intersects(kDirty_prop_1_sectionLabels)) {
         TESSERA_BINDING_RAN(this, "prop:1:sectionLabels");
         std::uint64_t prop_1_sectionLabels_hash = tessera::ui::kEffectHashSeed;
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, static_cast<std::int64_t>(3));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("Overview"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("Install"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("Usage"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, static_cast<std::int64_t>(10));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S0"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S1"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S2"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S3"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S4"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S5"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S6"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S7"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S8"));
+        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S9"));
         if (prop_1_sectionLabels_hash != child_1_prop_sectionLabels_hash_) {
           child_1_prop_sectionLabels_hash_ = prop_1_sectionLabels_hash;
-          this->child_1_.prop_sectionLabels_ = {"Overview", "Install", "Usage"};
+          this->child_1_.prop_sectionLabels_ = {"S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9"};
           this->child_1_.note_dirty(ScrollSpy::kBit_prop_sectionLabels_);
           this->child_1_.schedule_update();
         }
@@ -187,13 +271,20 @@ namespace scrollspy_demo {
       if (dirty_.intersects(kDirty_prop_1_sectionTops)) {
         TESSERA_BINDING_RAN(this, "prop:1:sectionTops");
         std::uint64_t prop_1_sectionTops_hash = tessera::ui::kEffectHashSeed;
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, static_cast<std::int64_t>(3));
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, static_cast<std::int64_t>(10));
         prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 0);
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 100);
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 200);
         prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 300);
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 400);
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 500);
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 600);
         prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 700);
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 800);
+        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 900);
         if (prop_1_sectionTops_hash != child_1_prop_sectionTops_hash_) {
           child_1_prop_sectionTops_hash_ = prop_1_sectionTops_hash;
-          this->child_1_.prop_sectionTops_ = {0, 300, 700};
+          this->child_1_.prop_sectionTops_ = {0, 100, 200, 300, 400, 500, 600, 700, 800, 900};
           this->child_1_.note_dirty(ScrollSpy::kBit_prop_sectionTops_);
           this->child_1_.schedule_update();
         }
@@ -272,8 +363,15 @@ namespace scrollspy_demo {
   }
   namespace ScrollSpyDemo_ids {
     inline constexpr std::uint64_t on_this_page_component = 4357575650242525398ull;
-    inline constexpr std::uint64_t overview_body_text = 5100463524348806261ull;
-    inline constexpr std::uint64_t install_body_text = 6786671458276606229ull;
-    inline constexpr std::uint64_t usage_body_text = 6473319657397332134ull;
+    inline constexpr std::uint64_t s0_body_text = 5100463524348806261ull;
+    inline constexpr std::uint64_t s1_body_text = 6786671458276606229ull;
+    inline constexpr std::uint64_t s2_body_text = 6473319657397332134ull;
+    inline constexpr std::uint64_t s3_body_text = 6413484531689932474ull;
+    inline constexpr std::uint64_t s4_body_text = 18026339515524021319ull;
+    inline constexpr std::uint64_t s5_body_text = 11036485608326965056ull;
+    inline constexpr std::uint64_t s6_body_text = 3595207755789890301ull;
+    inline constexpr std::uint64_t s7_body_text = 765417349819743491ull;
+    inline constexpr std::uint64_t s8_body_text = 10600657399821147765ull;
+    inline constexpr std::uint64_t s9_body_text = 7803581027500728691ull;
   }
 }

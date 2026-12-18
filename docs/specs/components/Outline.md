@@ -88,7 +88,7 @@ Headless expectations in `packages/tessera-ui/_registration/Outline.txt` cover F
 
 ## 9. Current state
 
-Implemented. The scroll-spy is a caller composition, not component state: `ScrollSpy.tsx` (issue #1653) owns the `Scroll` box, reads each `onScroll` event's live offsets, marks the active item, and scrolls to the section offset on selection through the ref (`scrollTo`, issue #1617). Deliberately no library hook and no engine primitive: `Outline` itself stays controlled, exactly as section 2 owns it.
+Implemented. The scroll-spy is a caller composition, not component state: `ScrollSpy.tsx` (issue #1653) owns the `Scroll` box, reads each `onScroll` event's live offsets, marks the active item, and scrolls to the section offset on selection through the ref (`scrollTo`, issue #1617). The nav maps `sectionIds` through the list loop, so any number of sections renders (not the earlier fixed 0..7 index state). Deliberately no library hook and no engine primitive: `Outline` itself stays controlled, exactly as section 2 owns it.
 
 ## 10. Decisions and open questions
 

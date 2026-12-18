@@ -261,7 +261,7 @@ capability, never by a suppressed diagnostic.
 | InternationalizationProvider | partial | the runtime locale scope landed (#1613: `LocaleScopeRuntime`, subtree resolution/direction/dirty dependents, scoped formatting); the TSX provider component and its lowering are not built |
 | BottomSheetSwitcher | partial | named and indexed slots landed (ADR-131) and `panels.length` (ADR-134), so an out-of-range `active` shows the first panel; focus move into a swapped panel is not expressible in TSX yet |
 | SankeyChart | built (#1614) | `ChartSurface::make_sankey` and the `type: "sankey"` records; node and link keyboard focus, node drag and ribbon grow-in are not built |
-| Carousel | built (#1617) | scroll rail with previous/next navigation buttons paging through the ref's `scrollBy` and fade edges driven by the live `onScroll` offset |
+| Carousel | built (#1617) | scroll rail with previous/next navigation buttons paging through the ref's `scrollBy`, fade edges driven by the live `onScroll` offset, and optional `PageControl` page dots (`pageCount`) driven by that offset |
 | CommandPalette | built (#1610) | `shortcuts[i]` and `groups[i]` read by position (list indexing, ADR-134): per-row key hints and group headings over adjacent runs |
 | Layout | built | named slots landed (ADR-131); panel resizing is composed with Resizable by the caller |
 | FieldLabel, FieldStatus | built (#1386) | multi-root components (ADR-133); Field, TextField and TextAreaField compose them with unchanged scene trees; no status icon part |
