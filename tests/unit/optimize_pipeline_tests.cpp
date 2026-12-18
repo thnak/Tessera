@@ -60,11 +60,12 @@ void test_order_and_switches() {
 
 void test_standard_list() {
     const std::vector<std::string_view> names = opt::standard_pass_names();
-    check(names.size() == 1 && names.front() == "windowing",
-          "the standard pipeline is the windowing pass");
+    check(names.size() == 2 && names[0] == "windowing" && names[1] == "dead-hooks",
+          "the standard pipeline is windowing, then dead-hooks");
     const opt::PassPipeline standard = opt::PassPipeline::standard();
-    check(standard.passes().front()->code() == "TESSERA_OPT_WINDOWING",
-          "its code is in the TESSERA_OPT_ space");
+    check(standard.passes()[0]->code() == "TESSERA_OPT_WINDOWING" &&
+              standard.passes()[1]->code() == "TESSERA_OPT_DEAD_HOOKS",
+          "both codes are in the TESSERA_OPT_ space");
 }
 
 void test_validate_after_each_pass() {

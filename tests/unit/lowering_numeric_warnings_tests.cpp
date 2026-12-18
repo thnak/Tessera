@@ -29,7 +29,8 @@ const char* const kState = "  const [u, setU] = useState<uint32_t>(1);\n"
 
 std::vector<lowering::LoweringWarning> run(const std::string& jsx) {
     const std::string text = std::string("import { useState } from \"tessera\";\n") +
-                             "export function C() {\n" + kState + "  return " + jsx + ";\n}\n";
+                             "export function C() {\n" + kState + "  return <View>" + jsx +
+                             "<Text>{u}{v}{i}{j}{b}{w}{x}{big}{d}{e}{f}</Text></View>;\n}\n";
     Project project;
     project.add(parse_file("ui/c.tsx", text));
     const lowering::ModuleLoweringResult result = project.lower("num");

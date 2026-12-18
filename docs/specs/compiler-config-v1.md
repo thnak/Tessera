@@ -30,11 +30,13 @@ key):
 | Name | Code | What it does |
 |---|---|---|
 | `windowing` | `TESSERA_OPT_WINDOWING` | Decides which `.map` lists are windowed ([ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md) amendment 1) |
+| `dead-hooks` | `TESSERA_OPT_DEAD_HOOKS` | Removes write-only state, empty inline effects, uncalled mutations and unreachable handlers; the first three report `TESSERA_HOOK_NO_EFFECT` (issue #1559 item 4) |
 
 The order of the table is the order the passes run. A pass that is **off** still runs its checks, so the
 diagnostics do not depend on the switch, and then leaves the module in the conservative state its rewrite
 would otherwise have decided: for `windowing` that is no list windowed (every parent as if it had written
-`windowing="off"`). `windowing="on"` of the author does not override the switch.
+`windowing="off"`), and for `dead-hooks` it is the unchanged module (the checks run over a copy and still report
+`TESSERA_HOOK_NO_EFFECT`). `windowing="on"` of the author does not override the switch.
 
 The settings reach every entry that compiles through `tessera_codegen`. A consumer that lowers a project
 from memory without it (the preview scene) runs the stage with its defaults.

@@ -37,7 +37,7 @@ constexpr std::string_view kPending =
     "  return (\n"
     "    <View>\n"
     "      <Button onClick={() => startTransition(() => setQuery(\"next\"))}>\n"
-    "        <Text>Search</Text>\n"
+    "        <Text>{query}</Text>\n"
     "      </Button>\n"
     "      {isPending && <Text>Updating</Text>}\n"
     "    </View>\n"

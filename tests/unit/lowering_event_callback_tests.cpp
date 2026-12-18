@@ -41,6 +41,7 @@ constexpr std::string_view kGood =
     "      <Pad onPaint={(e: PointerEvent) => { setX(e.x); setPid(e.pointerId); }}\n"
     "           onKey={(e: KeyEvent) => setX(e.key === \"a\" ? 1 : 0)} />\n"
     "      <Text>{x}</Text>\n"
+    "      <Text>{pid}</Text>\n"
     "    </View>\n"
     "  );\n"
     "}\n"

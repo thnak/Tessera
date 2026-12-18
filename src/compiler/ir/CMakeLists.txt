@@ -19,6 +19,10 @@ add_library(tessera_ir STATIC
     # The optimize stage (ADR-097). It lives in the IR layer because lowering, which runs the
     # windowing pass, may link nothing else of the project (lowering_layering).
     src/optimize_analysis.cpp
+    src/optimize_dead_hooks.cpp
+    src/optimize_dead_hooks_clone.cpp
+    src/optimize_dead_hooks_handlers.cpp
+    src/optimize_dead_hooks_scan.cpp
     src/optimize_pipeline.cpp
     src/optimize_remark.cpp
     src/optimize_standard_pipeline.cpp

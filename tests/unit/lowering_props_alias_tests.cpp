@@ -366,23 +366,25 @@ void test_generated_cpp_is_byte_identical() {
 
 // ADR-051 slice 4 (issue #158): the record struct, the designated initializer and the include edge.
 // The lowering assertions for the same fixture live in `lowering_props_tests.cpp`.
-constexpr std::string_view kRecordSource = "type Spacing = {\n"
-                                           "  top: int;\n"
-                                           "  bottom: int;\n"
-                                           "  label?: string;\n"
-                                           "};\n"
-                                           "type BoxProps = {\n"
-                                           "  padding: Spacing;\n"
-                                           "  title: string;\n"
-                                           "  children: Children;\n"
-                                           "};\n"
-                                           "export function Box({ padding = { top: 4, bottom: 4 }, "
-                                           "title, children }: BoxProps) {\n"
-                                           "  const [margin, setMargin] = "
-                                           "useState<Spacing>({ label: \"m\", bottom: 2, top: 1 "
-                                           "});\n"
-                                           "  return <View><Text>{title}</Text>{children}</View>;\n"
-                                           "}\n";
+constexpr std::string_view kRecordSource =
+    "type Spacing = {\n"
+    "  top: int;\n"
+    "  bottom: int;\n"
+    "  label?: string;\n"
+    "};\n"
+    "type BoxProps = {\n"
+    "  padding: Spacing;\n"
+    "  title: string;\n"
+    "  children: Children;\n"
+    "};\n"
+    "export function Box({ padding = { top: 4, bottom: 4 }, "
+    "title, children }: BoxProps) {\n"
+    "  const [margin, setMargin] = "
+    "useState<Spacing>({ label: \"m\", bottom: 2, top: 1 "
+    "});\n"
+    "  return <View><Text>{title}</Text><Text>{margin.top}</Text>"
+    "{children}</View>;\n"
+    "}\n";
 
 const codegen::GeneratedFile* find_file(const std::vector<codegen::GeneratedFile>& files,
                                         std::string_view path) {

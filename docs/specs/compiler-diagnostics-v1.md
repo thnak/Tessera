@@ -136,6 +136,8 @@ its own, older code (`TESSERA_WINDOWING_INELIGIBLE`); that warning is not behind
 | Code | Pass | Meaning |
 |---|---|---|
 | `TESSERA_OPT_WINDOWING` | `windowing` | an `applied` remark: a `.map` list is windowed (ADR-087 amendment 1). A list that is not windowed gets the `missed` remark with the code `TESSERA_WINDOWING_INELIGIBLE` |
+| `TESSERA_OPT_DEAD_HOOKS` | `dead-hooks` | an `applied` remark (or `missed` while the pass is switched off): a write-only state cell, an empty inline effect or an uncalled mutation is removed; unreachable inline handlers are dropped alongside them (issue #1559 item 4) |
+| `TESSERA_HOOK_NO_EFFECT` | `dead-hooks` | the author-facing warning for the same finding, also carried as a `warning` remark: the named state cell, effect or mutation has no observable effect; the suggestion says how to read/call it or remove the hook. It is reported whether the pass is on or off |
 
 New passes add a row here in the change that adds the pass.
 

@@ -16,7 +16,7 @@ constexpr std::string_view kRows =
     "function Plain(props: P) { return <Text>{props.label}</Text>; }\n"
     "function Counter(props: P) {\n"
     "  const [n, setN] = useState(0);\n"
-    "  return <Text>{props.label}</Text>;\n"
+    "  return <View><Text>{props.label}</Text><Text>{n}</Text></View>;\n"
     "}\n";
 
 std::string app(std::string_view row, std::string_view parent_attribute = {}) {

@@ -27,6 +27,7 @@ constexpr std::string_view kSource =
     "}}>\n"
     "        <Text>B</Text></Button>\n"
     "      <Button onClick={() => setPicked(3)}><Text>C</Text></Button>\n"
+    "      <Text>{picked}</Text>\n"
     "    </View>\n"
     "  );\n"
     "}\n";

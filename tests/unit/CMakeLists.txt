@@ -5161,6 +5161,10 @@ add_executable(optimize_windowing_tests optimize_windowing_tests.cpp)
 target_link_libraries(optimize_windowing_tests PRIVATE tessera_lowering)
 add_test(NAME optimize_windowing COMMAND optimize_windowing_tests)
 
+add_executable(optimize_dead_hooks_tests optimize_dead_hooks_tests.cpp)
+target_link_libraries(optimize_dead_hooks_tests PRIVATE tessera_lowering tessera_ir)
+add_test(NAME optimize_dead_hooks COMMAND optimize_dead_hooks_tests)
+
 # Image load outcome tracker (issue #1358): one onLoad/onError per resolved selection.
 tessera_add_test_executable(image_load_tests TEST image_load
     SOURCES image_load_tests.cpp

@@ -123,6 +123,7 @@ constexpr const char* kDemo =
     "      <TopNav label=\"Legacy\">\n"
     "        <TopNavItem label=\"Home\" onSelect={() => setPicked(1)} />\n"
     "      </TopNav>\n"
+    "      <Text>{picked}</Text>\n"
     "    </View>\n"
     "  );\n"
     "}\n";

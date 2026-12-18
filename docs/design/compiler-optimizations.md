@@ -9,7 +9,7 @@ Pipeline ([compiler.md](compiler.md) section 2): parse, Tier-1 rules, lowering, 
 remarks and a switch per pass ([implementation notes](../../decisions/ADR-097-compiler-analysis-and-pass-pipeline.md#implementation-notes);
 user-facing keys in [compiler-config-v1.md](../specs/compiler-config-v1.md)). The inventory below was taken before
 the stage existed; the rows it changes say so. The stage lives in `src/compiler/ir/` (`optimize_*.cpp`,
-`tessera/compiler/ir/optimize/`), and the list of passes is `optimize_standard_pipeline.cpp`. Today it has one pass.
+`tessera/compiler/ir/optimize/`), and the list of passes is `optimize_standard_pipeline.cpp`. Today it has two passes.
 
 ## 1. Inventory
 
@@ -23,6 +23,7 @@ inside the generated C++), or **check** (reports, changes nothing).
 | Front end | SVG shapes turned into path geometry at build time | rewrite | `analyzer/src/svg_*.cpp` | no |
 | Rules | Dependencies of effects and memos | analysis, check | `rules/src/effect_deps.cpp`, `memo_deps.cpp` | diagnostics |
 | Optimize | Which `.map` lists may be windowed: the **`windowing` pass**, run from lowering once the project is lowered (slice 1) | analysis, rewrite (clears the `windowing` mark) | `ir/src/optimize_windowing.cpp` (ADR-087); the `windowing` attribute of a parent stays in `lowering/src/windowing.cpp` | `TESSERA_WINDOWING_INELIGIBLE` warning; `--remarks` |
+| Optimize | Dead-hook elimination: the **`dead-hooks` pass** removes write-only state, empty inline effects, uncalled mutations and unreachable handlers (issue #1559 item 4) | rewrite, check | `ir/src/optimize_dead_hooks*.cpp` | `TESSERA_HOOK_NO_EFFECT` warning; `--remarks` |
 | Optimize | Selectors that see sibling position (conservative CSS scan), the `sibling-sensitive-selectors` analysis of the pipeline | analysis | `ir/src/optimize_windowing_selectors.cpp` | no |
 | Lowering | Size and member count of records | check | `lowering/src/record_cost.cpp` (#1392) | warnings |
 | Lowering | Inline `style` objects checked and normalized to the shared style table | rewrite | `lowering/src/style_lowering.cpp` | diagnostics |

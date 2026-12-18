@@ -231,7 +231,7 @@ constexpr std::string_view kRecordSource =
     "};\n"
     "export function Box({ padding = { top: 4, bottom: 4 }, title, children }: BoxProps) {\n"
     "  const [margin, setMargin] = useState<Spacing>({ label: \"m\", bottom: 2, top: 1 });\n"
-    "  return <View><Text>{title}</Text>{children}</View>;\n"
+    "  return <View><Text>{title}</Text><Text>{margin.top}</Text>{children}</View>;\n"
     "}\n";
 
 // A literal field value as its text; a non-literal would be a bug in this slice, so it is named.

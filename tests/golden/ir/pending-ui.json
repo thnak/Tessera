@@ -175,16 +175,21 @@
                 "kind": "Text",
                 "source": {
                   "column": 9,
-                  "endColumn": 28,
+                  "endColumn": 29,
                   "endLine": 16,
                   "file": "ui/Pending.tsx",
-                  "length": 19,
+                  "length": 20,
                   "line": 16,
                   "offset": 446
                 },
                 "text": {
-                  "kind": "literal",
-                  "value": "Search"
+                  "kind": "template",
+                  "parts": [
+                    {
+                      "id": "state::query",
+                      "kind": "ref"
+                    }
+                  ]
                 },
                 "uiId": ""
               }
@@ -199,7 +204,7 @@
               "endColumn": 16,
               "endLine": 17,
               "file": "ui/Pending.tsx",
-              "length": 108,
+              "length": 109,
               "line": 15,
               "offset": 373
             },
@@ -219,7 +224,7 @@
               "file": "ui/Pending.tsx",
               "length": 21,
               "line": 18,
-              "offset": 502
+              "offset": 503
             },
             "text": {
               "kind": "literal",
@@ -235,7 +240,7 @@
           "endColumn": 12,
           "endLine": 19,
           "file": "ui/Pending.tsx",
-          "length": 176,
+          "length": 177,
           "line": 14,
           "offset": 360
         },
@@ -246,7 +251,7 @@
         "endColumn": 2,
         "endLine": 21,
         "file": "ui/Pending.tsx",
-        "length": 331,
+        "length": 332,
         "line": 10,
         "offset": 212
       },

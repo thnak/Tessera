@@ -30,6 +30,7 @@
 #include "tessera/ui/style/static_names.hpp"
 #include <array>
 #include <utility>
+#include <charconv>
 #include <type_traits>
 namespace topnav_demo::gen::static_names_TopNavDemo {
   inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
@@ -72,6 +73,11 @@ namespace topnav_demo {
       TopNavItem child_4_;
       std::uint64_t child_4_prop_label_hash_ = 0;
       bool child_4_prop_onSelect_bound_ = false;
+      // Interpolated text for the node with pre-order index 5 (PaintData only; never a layout input).
+      tessera::ui::Node* text_node_5_ = nullptr;
+      std::string text_node_5_value_;
+      std::uint64_t text_node_5_hash_ = 0;
+      bool text_node_5_set_ = false;
       // The context mount(context) was given: an instance mounted later (a list item)
       // resolves its services from it. Cleared by unmount(); never used for lookups.
       const tessera::appfw::ServiceContext* mount_context_ = nullptr;
@@ -153,6 +159,31 @@ namespace topnav_demo {
     template <class Self>
     concept TopNavDemoContract = true;
     namespace TopNavDemo_detail {
+      [[maybe_unused]] inline std::string format_value(bool value) {
+        return value ? "true" : "false";
+      }
+      [[maybe_unused]] inline std::string format_value(int value) {
+        return std::to_string(value);
+      }
+      [[maybe_unused]] inline std::string format_value(std::int64_t value) {
+        return std::to_string(value);
+      }
+      [[maybe_unused]] inline std::string format_value(double value) {
+        char buffer[32];
+        const auto result = std::to_chars(buffer, buffer + sizeof buffer, value);
+        return std::string(buffer, result.ptr);
+      }
+      [[maybe_unused]] inline std::string format_value(std::string_view value) {
+        return std::string(value);
+      }
+      [[maybe_unused]] inline std::string format_value(const std::string& value) {
+        return value;
+      }
+      [[maybe_unused]] inline std::string format_value(const char* value) {
+        return std::string(value);
+      }
+      // text binding of node::5 reads: state::picked.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_text_5 = tessera::ui::DirtyMask<3>::of({0, 2});
       // prop binding of node::2 `items` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_2_items = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::2 `label` reads: nothing.
@@ -201,6 +232,12 @@ namespace topnav_demo {
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(2780166496564379234ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_3_.build(*node_3, std::move(slot_3));
       node_1->add_child(std::move(node_3));
+      // node::5
+      auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(6358418144638453590ull + node_id_base_));
+      node_5->set_element_kind("Text");
+      node_5->set_automation_id(6358418144638453590ull);
+      this->text_node_5_ = node_5.get();
+      node_1->add_child(std::move(node_5));
       parent.add_child(std::move(node_1));
       apply_state();
     }
@@ -298,6 +335,21 @@ namespace topnav_demo {
       using namespace TopNavDemo_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
+      if (dirty_.intersects(kDirty_text_5)) {
+        TESSERA_BINDING_RAN(this, "text:5");
+        std::uint64_t hash_5 = tessera::ui::kEffectHashSeed;
+        hash_5 = tessera::ui::effect_hash(hash_5, state_picked_);
+        if (!text_node_5_set_ || hash_5 != text_node_5_hash_) {
+            text_node_5_hash_ = hash_5;
+            text_node_5_set_ = true;
+            std::string next_5;
+            next_5 += format_value(state_picked_);
+            text_node_5_value_ = std::move(next_5);
+            tessera::ui::PaintData paint_5;
+            paint_5.text = text_node_5_value_;
+            text_node_5_->set_paint_data(std::move(paint_5));
+        }
+      }
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
@@ -453,5 +505,6 @@ namespace topnav_demo {
     inline constexpr std::uint64_t primary_component = 11282415441712433693ull;
     inline constexpr std::uint64_t legacy_component = 2780166496564379234ull;
     inline constexpr std::uint64_t home_component = 3455757696178006218ull;
+    inline constexpr std::uint64_t text_1 = 6358418144638453590ull;
   }
 }

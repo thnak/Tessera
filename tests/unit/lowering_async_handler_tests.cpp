@@ -118,7 +118,8 @@ void expect_accepted(const std::string& body, const std::string& what,
 
 const std::string kChainView =
     "<View onClick={() => api.load(id).then(name => api.count(name)).then(c => setN(c))"
-    ".catch(e => setS(e.message)).finally(() => setN(0))}/>";
+    ".catch(e => setS(e.message)).finally(() => setN(0))}>"
+    "<Text>{n}{s}</Text></View>";
 
 const ir::Handler* async_handler(const ir::Component& component) {
     for (const ir::Handler& handler : component.handlers) {
@@ -207,7 +208,7 @@ void test_an_async_handler_and_a_non_idempotent_flag() {
         "  const run = async () => {\n"
         "    try { const r = await api.save(id); setS(r); } catch (e) { setS(e.message); }\n"
         "  };\n",
-        "<View onClick={run}/>");
+        "<View onClick={run}><Text>{s}</Text></View>");
     check(compiled.ok(), "the async handler is accepted: " + compiled.codes());
     const auto lowered = compiled.lower();
     check(lowered.has_value(), "the async handler lowers");

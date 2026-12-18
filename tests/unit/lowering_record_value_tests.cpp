@@ -69,7 +69,7 @@ void test_use_state_record_initial() {
                            "type Size = { w: int; h: int };\n"
                            "function Box() {\n"
                            "  const [size, setSize] = useState<Size>({ w: 1, h: 2 });\n"
-                           "  return <View className=\"box\"/>;\n"
+                           "  return <View className=\"box\"><Text>{size.w}</Text></View>;\n"
                            "}\n"));
     const auto lowered = project.lower("Box");
     expect(lowered.has_value(), "a record useState initial lowers: " + first_code(lowered));
@@ -173,7 +173,7 @@ void test_out_of_order_fields_are_normalized() {
                            "type Size = { w: int; h: int };\n"
                            "function Box() {\n"
                            "  const [size, setSize] = useState<Size>({ h: 2, w: 1 });\n"
-                           "  return <View className=\"box\"/>;\n"
+                           "  return <View className=\"box\"><Text>{size.w}</Text></View>;\n"
                            "}\n"));
     const auto lowered = project.lower("Box");
     expect(lowered.has_value(), "out-of-order source fields still lower: " + first_code(lowered));
@@ -197,14 +197,14 @@ void test_out_of_order_fields_are_normalized() {
 // A nested record and an array of literals are both permitted field forms.
 void test_nested_record_and_array_field() {
     Project project;
-    project.add(parse_file("ui/Panel.tsx",
-                           "type Size = { w: int; h: int };\n"
-                           "type Panel = { size: Size; tags: string[] };\n"
-                           "function PanelView() {\n"
-                           "  const [panel, setPanel] = useState<Panel>({ size: { w: 1, h: 2 }, "
-                           "tags: [\"a\", \"b\"] });\n"
-                           "  return <View className=\"panel\"/>;\n"
-                           "}\n"));
+    project.add(parse_file(
+        "ui/Panel.tsx", "type Size = { w: int; h: int };\n"
+                        "type Panel = { size: Size; tags: string[] };\n"
+                        "function PanelView() {\n"
+                        "  const [panel, setPanel] = useState<Panel>({ size: { w: 1, h: 2 }, "
+                        "tags: [\"a\", \"b\"] });\n"
+                        "  return <View className=\"panel\"><Text>{panel.size.w}</Text></View>;\n"
+                        "}\n"));
     const auto lowered = project.lower("PanelView");
     expect(lowered.has_value(), "a nested record and an array field lower: " + first_code(lowered));
     if (!lowered) {
@@ -231,14 +231,16 @@ void test_nested_record_and_array_field() {
 // be built). The array holds one record expression per element, in source order.
 void test_list_of_records_field() {
     Project project;
-    project.add(parse_file("ui/Carousel.tsx",
-                           "type Slide = { src: string; x: int };\n"
-                           "type Carousel = { slides: Slide[] };\n"
-                           "function CarouselView() {\n"
-                           "  const [carousel, setCarousel] = useState<Carousel>({ slides: "
-                           "[{ src: \"a.png\", x: 1 }, { src: \"b.png\", x: 2 }] });\n"
-                           "  return <View className=\"carousel\"/>;\n"
-                           "}\n"));
+    project.add(
+        parse_file("ui/Carousel.tsx",
+                   "type Slide = { src: string; x: int };\n"
+                   "type Carousel = { slides: Slide[] };\n"
+                   "function CarouselView() {\n"
+                   "  const [carousel, setCarousel] = useState<Carousel>({ slides: "
+                   "[{ src: \"a.png\", x: 1 }, { src: \"b.png\", x: 2 }] });\n"
+                   "  return <View className=\"carousel\"><Text>{carousel.slides.length}</Text>"
+                   "</View>;\n"
+                   "}\n"));
     const auto lowered = project.lower("CarouselView");
     expect(lowered.has_value(), "a list-of-records field lowers: " + first_code(lowered));
     if (!lowered) {
@@ -431,7 +433,7 @@ void test_spread_from_record_prop_in_initial() {
                            "type Props = { size: Size };\n"
                            "function Box(props: Props) {\n"
                            "  const [size, setSize] = useState<Size>({ ...props.size, w: 3 });\n"
-                           "  return <View className=\"box\"/>;\n"
+                           "  return <View className=\"box\"><Text>{size.w}</Text></View>;\n"
                            "}\n"));
     auto lowered = project.lower("Box");
     expect(lowered.has_value(),

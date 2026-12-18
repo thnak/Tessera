@@ -113,6 +113,7 @@ void test_payload_record_fields_reach_expressions() {
         "          onLongPress={(e) => setPrimary(e.isPrimary)}>\n"
         "      <Picker onSel={(e: TextSelection) => setAnchor(e.anchor + e.focus)}\n"
         "              onComp={(e: CompositionEvent) => setText(e.text)} />\n"
+        "      <Text>{anchor}{text}{shifted}{touch}{primary}</Text>\n"
         "    </View>\n"
         "  )";
     const Fixture file(component(body, root), nullptr);
@@ -161,16 +162,18 @@ std::string payload_error(const Fixture& file) {
 void test_unsupported_payload_fields_are_named() {
     const std::string body = "  const [pressed, setPressed] = useState<bool>(false);\n";
     {
-        const Fixture file(component(body, "<View onKeyDown={(e: KeyEvent) => "
-                                           "setPressed(e.code === \"KeyA\")} />"),
-                           nullptr);
+        const Fixture file(
+            component(body, "<View onKeyDown={(e: KeyEvent) => "
+                            "setPressed(e.code === \"KeyA\")}><Text>{pressed}</Text></View>"),
+            nullptr);
         const std::string error = payload_error(file);
         check(contains(error, "TESSERA_CODEGEN_UNSUPPORTED") && contains(error, "KeyEvent") &&
                   contains(error, "`code`"),
               "the KeyEvent.code read names the record and field: " + error);
     }
     {
-        const Fixture file(component(body, "<View onClick={(e) => setPressed(e.pressure > 0)} />"),
+        const Fixture file(component(body, "<View onClick={(e) => setPressed(e.pressure > 0)}>"
+                                           "<Text>{pressed}</Text></View>"),
                            nullptr);
         const std::string error = payload_error(file);
         check(contains(error, "TESSERA_CODEGEN_UNSUPPORTED") && contains(error, "ClickEvent") &&
@@ -178,7 +181,9 @@ void test_unsupported_payload_fields_are_named() {
               "an unknown payload field names the record and field: " + error);
     }
     {
-        const Fixture file(component(body, "<View onClick={(e) => setPressed(e)} />"), nullptr);
+        const Fixture file(
+            component(body, "<View onClick={(e) => setPressed(e)}><Text>{pressed}</Text></View>"),
+            nullptr);
         const std::string error = payload_error(file);
         check(contains(error, "TESSERA_CODEGEN_UNSUPPORTED") && contains(error, "ClickEvent"),
               "a bare payload record is refused by name: " + error);
@@ -200,7 +205,7 @@ void test_scalar_callback_value_in_service_and_condition() {
         "  const [high, setHigh] = useState<bool>(false);\n"
         "  return <View><Stepper onChange={(next_value: int) => { nav.open(next_value);\n"
         "                                                        setHigh(next_value > 2); }} "
-        "/></View>;\n"
+        "/><Text>{high}</Text></View>;\n"
         "}\n";
     const services::ServicesManifest manifest = make_manifest();
     const Fixture file(text, &manifest);

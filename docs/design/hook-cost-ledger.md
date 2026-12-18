@@ -83,6 +83,30 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
   use `-ffunction-sections`/`--gc-sections`, and measured here they are not needed: the static archive already
   yields only the referenced behavior TU. Not measured: a full app-level link (many components/behaviors) and
   `--gc-sections` effect.
+- **Dead-hook elimination in IR (issue #1559 item 4, 2026-12-18).** The `dead-hooks` optimize pass
+  (`src/compiler/ir/src/optimize_dead_hooks*.cpp`, second in the standard pass list after `windowing`) removes
+  hooks that cannot do observable work and reports each removed state, effect and mutation as the warning
+  `TESSERA_HOOK_NO_EFFECT` (decision remarks use `TESSERA_OPT_DEAD_HOOKS`; unreachable inline handlers are dropped
+  without a separate finding; tests `optimize_dead_hooks`, `optimize_pipeline`):
+  - **Write-only state.** A state cell that is never read anywhere (JSX, handler values and guards, effect
+    dependencies, behavior arguments, resources, bindings' previews) loses its `state[]` entry; every `set` writing
+    it is pruned, recursively, and branches/loops/tries left with no actions are pruned too. A cell persisted with
+    `useStorage`, a reducer state targeted by `dispatch`, a `useNow` clock cell, and a kept mutation's
+    `pending`/`failed`/`error` cells are pinned and stay.
+  - **Empty effects.** An inline effect (`handler::N`) whose handler actions and cleanup actions are both empty is
+    dropped; an effect with a `bind::` handler is developer C++ the IR cannot see, so it is never treated as empty.
+    A state removal can empty an effect (a setter-only effect), and the fixed point drops the effect next.
+  - **Uncalled mutations.** A mutation with no `mutate` action reachable from an external root (node event,
+    effect, behavior, dispatch table or binding preview) is removed, along with its callback handlers; its three
+    generated state cells are removed too if unread and do not add duplicate warnings. A mutation called only
+    from its own `onSuccess`/`onError` callback is uncalled (least fixed point).
+  - **Unreachable handlers.** After removals, `handler::N` records nothing references (including nested
+    `onComplete`/timer callback references) are dropped. Components with a `bind::` binding keep all state,
+    mutations and handlers, because developer C++ can read the generated state accessors and call handler
+    members; only empirically empty inline effects are removed there.
+  - The pass runs its checks on a deep copy when switched off (`compiler.optimize: false` or
+    `compiler.passes.dead-hooks: off`), so the warnings do not depend on the switch while the module stays
+    unchanged. The tests cover the warnings, the IR validity after the rewrite, and a lowered TSX fixture.
 
 ## 5. Not done, and why
 
@@ -92,7 +116,7 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
 | 1b. Unmeasured hooks | `useEffect`, `useLayoutEffect` (need a `bind::` member, so a scaffolded developer class per fixture), `useReducer` (a reducer declaration), the 16 manifest behavior hooks (an `Instance` plus an argument vector per use, needs a target ref) and the 6 environment-kind hooks (need a host environment in the probe). Next slice |
 | 2. Engine link audit | Done for the minimal no-hook and one-behavior binaries (`hook_link`); per-behavior factories replace registry calls in generated code. A full app-level link and `--gc-sections` are not measured |
 | 3. Provider check at compile time | Partial: codegen rejects a behavior not in the engine registry (`TESSERA_BEHAVIOR_UNKNOWN`) and an environment provider the engine does not provide (`TESSERA_HOOK_PROVIDER_MISSING`), `hook_provider_manifest` pins the manifest/registry/codegen contract, and `ui.hooks.allowed` enforces the project-manifest hook allowlist (`TESSERA_REACT_HOOK_NOT_ALLOWED`, strict or warning; `project_hardening`). The used-hook set in `tessera-variant.json` is not implemented yet |
-| 4. Dead-hook elimination in IR | Not started |
+| 4. Dead-hook elimination in IR | Done (`dead-hooks` pass): write-only state, empty inline effects, uncalled mutations and unreachable handlers are removed with `TESSERA_HOOK_NO_EFFECT`; components with developer `bind::` bindings conservatively keep their state, mutations and handlers |
 | 5. Rare per-node state in a side table | Not started; the node side of the byte ledger is [node-footprint.md](node-footprint.md) section 6 |
 
 Shim-lowered hooks (`useService`, `useObservable`, `useMutation`, `useQuery`, the timer family) are recognized by
