@@ -945,7 +945,7 @@ tessera_add_test_executable(window_fullscreen_tests TEST window_fullscreen
 # coalescing/wake rules, the sequential staleness rule, and the total window-path mapping.
 # Pure CPU and display-free, so it runs identically on the Windows and Linux gating lanes.
 tessera_add_test_executable(os_event_tests TEST os_event
-    SOURCES os_event_tests.cpp
+    SOURCES os_event_tests.cpp os_event_pressure_tests.cpp
     LIBS tessera_hal_window)
 
 # The X11/Wayland subpixel sources -> PixelGeometry (issue #504). Pure CPU and display-free.

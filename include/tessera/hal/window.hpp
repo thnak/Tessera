@@ -9,6 +9,7 @@
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
 #include "tessera/hal/geometry.hpp"
+#include "tessera/hal/memory_pressure.hpp"
 #include "tessera/hal/pointer_capture.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/text_input.hpp"
@@ -56,12 +57,10 @@ struct WindowMetrics {
     // The material the OS actually draws behind a translucent window (glass-v1.md section 6). The
     // engine sees only this resolved value; no DWM, X11 or Wayland call crosses this boundary.
     BackdropMaterial backdrop = BackdropMaterial::NoMaterial;
-    // True when the window is presented with a translucent client area. The swapchain's composite
-    // alpha is the final gate on a backend that cannot present per-pixel alpha; a false value
-    // here is the opaque fallback.
+    // True when the window is presented with a translucent client area; the swapchain's composite
+    // alpha is the final gate on a backend that cannot present per-pixel alpha (false = opaque).
     bool transparent = false;
-    // True when the requested backdrop or translucency could not be honored: the platform resolved
-    // to the opaque fallback, and the driver reports TESSERA_GLASS_WINDOW_UNSUPPORTED once.
+    // True when a requested backdrop/translucency fell back to opaque; reported once by the driver.
     bool backdrop_fallback = false;
     // The full-screen state the window manager resolved, not the last request (issue #232).
     bool fullscreen = false;
@@ -69,8 +68,7 @@ struct WindowMetrics {
     // pointer (`CaptionRegionKind` + 1, 0 = none; non-client, so the scene gets no pointer event).
     bool maximized = false;
     std::uint8_t caption_hot = 0;
-    // Interactive client regions of the custom title bar, in logical pixels. Empty by default,
-    // which is the system-chrome answer: every point is client area.
+    // Interactive client regions of the custom title bar (logical px); empty = all client area.
     std::array<CaptionRegion, kMaxCaptionRegions> caption_regions{};
     std::uint8_t caption_region_count = 0;
     // The pointer shape the platform resolved (section 8.5, issue #191), not the last request.
@@ -117,8 +115,8 @@ struct WindowMetrics {
 
 // Budget for the per-event metrics snapshot. `WindowMetrics` is embedded in `WindowEvent`, which
 // the platform event ring and the pump path copy, and `OsEvent` copies it again, so its size is a
-// hot-path cost: the same guardrail as `kNodeSizeBudget` for `Node` (docs/guides/code-style.md).
-// Past the budget needs a deliberate decision, not an accidental struct member.
+// hot-path cost: the same guardrail as `kNodeSizeBudget` (docs/guides/code-style.md). Past the
+// budget needs a deliberate decision, not an accidental struct member.
 inline constexpr std::size_t kWindowMetricsSizeBudget = 384;
 
 static_assert(
@@ -173,8 +171,8 @@ enum class WindowEventType : std::uint8_t {
     // `ThemeChanged`). Like `SystemSettingsChanged` it carries no value: the owner re-reads
     // `Window::appearance()` at the tick boundary.
     ThemeChanged,
-    // The OS reports memory pressure. Like `ThemeChanged` it carries no value: the owner maps
-    // the hint to a policy level. State only per ADR-023, does not coalesce, requests no frame.
+    // The OS reports memory pressure with its level (Advisory when it cannot tell); state only.
+    // Does not coalesce, requests no frame.
     MemoryPressure,
 };
 
@@ -229,6 +227,8 @@ struct WindowEvent {
     // Monotonically increasing per window; a value at or below the newest delivered one is stale
     // and must be discarded (section 3). 0 means "not stamped", which is never stale.
     std::uint64_t sequence = 0;
+    // The memory-pressure hint level (meaningful for `MemoryPressure`; Advisory otherwise).
+    MemoryPressureLevel level = MemoryPressureLevel::Advisory;
 };
 
 // Answers one WM_GETOBJECT (or the platform equivalent) for the window. The callback runs on

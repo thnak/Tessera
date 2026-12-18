@@ -11,8 +11,9 @@
 //
 //   1. OS hint: `on_os_hint()` - called from the window/OS event path when a
 //      `hal::WindowEventType::MemoryPressure` event arrives (the `Application` lifecycle sink
-//      adapter forwards it here). The OS taxonomy carries no level, so the mapping is this
-//      type's policy, stated below: a hint is `Advisory`.
+//      adapter forwards it here). The event carries its platform-mapped `MemoryPressureLevel`
+//      (os-events-v1.md section 2.5), which maps directly to `PressureLevel`; a source that
+//      cannot tell reports Advisory, which is also the default argument.
 //   2. Budget refusals: the detector registers its hook on a `HeavyBudgetTracker`
 //      (`observe_tracker`), and a `BudgetExceeded` refusal - and only that refusal - notifies
 //      it. `InvalidAmount` is a caller bug and never escalates.
@@ -30,7 +31,8 @@
 //
 //   signal                                        escalates to   source in the spec
 //   -------------------------------------------   ------------   ------------------
-//   OS memory-pressure hint                       Advisory       rule 2, advisory clause
+//   OS memory-pressure hint (its level)           direct         rule 2; os-events-v1 section 2.5
+//     Advisory -> Advisory, High -> High, Critical -> Critical
 //   single `BudgetExceeded` refusal               High           rule 2, high clause ("a refusal
 //                                                                occurred") - spec section 7
 //                                                                names a refusal High, so the
@@ -48,7 +50,7 @@
 //
 //   state        signal applied in tick()                    next state
 //   -----------  ------------------------------------------  -------------------------------
-//   Normal       OS hint                                     -> Advisory
+//   Normal       OS hint (level)                             -> the hint's PressureLevel
 //   Normal       single refusal                              -> High
 //   any          repeated refusals / alloc failure           -> Critical (cooldown-respecting)
 //   Advisory     refusal                                     -> High
@@ -123,6 +125,7 @@
 #include "tessera/appfw/heavy_budget.hpp"
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/pressure_registry.hpp"
+#include "tessera/hal/memory_pressure.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 
@@ -197,6 +200,21 @@ enum class PressureSignal : std::uint8_t {
     return "unknown";
 }
 
+// The OS hint's platform-mapped level maps directly to the detector's level (issue #1789); an
+// out-of-range value is the safe Advisory default, never an invented escalation.
+[[nodiscard]] constexpr PressureLevel
+pressure_level_from_hint(hal::MemoryPressureLevel level) noexcept {
+    switch (level) {
+    case hal::MemoryPressureLevel::Advisory:
+        return PressureLevel::Advisory;
+    case hal::MemoryPressureLevel::High:
+        return PressureLevel::High;
+    case hal::MemoryPressureLevel::Critical:
+        return PressureLevel::Critical;
+    }
+    return PressureLevel::Advisory;
+}
+
 class PressureDetector {
 public:
     // `registry`, `clock` and `scheduler` are borrowed and must outlive the detector.
@@ -226,10 +244,10 @@ public:
 
     // --- signals (any thread; see the header's threading contract) -------------------------------
 
-    // The OS hint (`hal::WindowEventType::MemoryPressure` forwarded by the Application sink).
-    // Maps to Advisory: the taxonomy carries no level, and a hint alone is the spec's advisory
-    // clause. Any thread; with a queue attached this only stages and posts, never relieves.
-    void on_os_hint() noexcept;
+    // The OS hint (`hal::WindowEventType::MemoryPressure` forwarded by the Application sink). Its
+    // level maps directly to `PressureLevel`; the default Advisory is the "source cannot tell"
+    // value. Any thread; with a queue attached this only stages and posts, never relieves.
+    void on_os_hint(hal::MemoryPressureLevel level = hal::MemoryPressureLevel::Advisory) noexcept;
 
     // One `BudgetExceeded` refusal. Normally reached only through the tracker hook; public so a
     // service with its own budget-like refusal can report it the same way. `InvalidAmount` from
@@ -335,7 +353,8 @@ private:
     // `HeavyBudgetTracker::set_refusal_hook`). Runs on the refusing (producer) thread.
     static void refusal_hook(void* context, const HeavyBudgetError& error) noexcept;
 
-    void stage(PressureSignal signal) noexcept;
+    void stage(PressureSignal signal,
+               hal::MemoryPressureLevel level = hal::MemoryPressureLevel::Advisory) noexcept;
     void post_once() noexcept;
     // UI thread: the coalesced completion body.
     void drain_staged() noexcept;
@@ -365,8 +384,11 @@ private:
 
     // Staged signals, producer-written / UI-read. A packed count per signal kind, not a queue:
     // escalation only needs "how many of what arrived since the last apply", and arrival order
-    // across kinds does not change the outcome table in the header.
-    std::atomic<std::uint64_t> staged_os_hints_{0};
+    // across kinds does not change the outcome table in the header. Hints are counted per level so
+    // one tick applies the strongest staged hint.
+    std::atomic<std::uint64_t> staged_os_hints_advisory_{0};
+    std::atomic<std::uint64_t> staged_os_hints_high_{0};
+    std::atomic<std::uint64_t> staged_os_hints_critical_{0};
     std::atomic<std::uint64_t> staged_refusals_{0};
     std::atomic<std::uint64_t> staged_alloc_failures_{0};
     std::atomic<std::uint64_t> staged_{0};

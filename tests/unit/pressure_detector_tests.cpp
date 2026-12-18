@@ -94,6 +94,48 @@ void direct_os_hint_relieve_once() {
     expect(detector.escalations() == 1, "no duplicate escalation counted");
 }
 
+void direct_os_hint_levels_map_directly() {
+    note_case("detector: OS hint level maps directly to Advisory/High/Critical");
+    using tessera::hal::MemoryPressureLevel;
+    struct Case {
+        MemoryPressureLevel hint;
+        PressureLevel expected;
+    };
+    const Case cases[] = {
+        {MemoryPressureLevel::Advisory, PressureLevel::Advisory},
+        {MemoryPressureLevel::High, PressureLevel::High},
+        {MemoryPressureLevel::Critical, PressureLevel::Critical},
+    };
+    for (const Case& item : cases) {
+        runtime::ManualClock clock;
+        tessera::ui::UpdateScheduler scheduler;
+        PressureRegistry registry(4);
+        PressureDetector detector(registry, clock, scheduler);
+        detector.on_os_hint(item.hint);
+        detector.tick();
+        expect(detector.level() == item.expected,
+               "the OS hint level maps directly to the detector's PressureLevel");
+        expect(detector.escalations() == 1, "one escalation for the leveled hint");
+    }
+    // Strongest staged hint wins one tick; a lower level after a higher one never steps down.
+    runtime::ManualClock clock;
+    tessera::ui::UpdateScheduler scheduler;
+    PressureRegistry registry(4);
+    PressureDetector detector(registry, clock, scheduler);
+    detector.on_os_hint(MemoryPressureLevel::Advisory);
+    detector.on_os_hint(MemoryPressureLevel::Critical);
+    detector.on_os_hint(MemoryPressureLevel::High);
+    detector.tick();
+    expect(detector.level() == PressureLevel::Critical, "the strongest staged hint wins");
+    detector.on_os_hint(MemoryPressureLevel::Advisory);
+    detector.tick();
+    expect(detector.level() == PressureLevel::Critical,
+           "a weaker hint never steps the committed level down");
+    expect(appfw::pressure_level_from_hint(static_cast<MemoryPressureLevel>(200)) ==
+               PressureLevel::Advisory,
+           "an out-of-range level decodes as Advisory");
+}
+
 void direct_refusal_escalates_high_then_critical() {
     note_case("detector: single refusal -> High; repeated refusals -> Critical");
     runtime::ManualClock clock;
@@ -374,6 +416,7 @@ void relieve_at_verb() {
 
 void run_pressure_detector_cases() {
     direct_os_hint_relieve_once();
+    direct_os_hint_levels_map_directly();
     direct_refusal_escalates_high_then_critical();
     invalid_amount_never_escalates();
     allocation_failure_is_critical();

@@ -15,13 +15,12 @@
 // stay clean (appfw must not name rendering types).
 //
 // Ownership: the registry is a borrowed object the composition root constructs and hands to
-// services (the `CompletionQueue` shape), not an `Application`-owned built-in. `Application` has
-// no memory-pressure event of its own - the OS hint arrives as `hal::OsEventType::MemoryPressure`
-// and carries no level, so mapping a hint to a `PressureLevel` stays composition-root policy in
-// this slice (see the spec's section 7 note); a service that needs the registry resolves it at
-// `start()` like any other injected dependency. Registration is the one allocating operation (it
-// copies the sink's `std::function`s once); `relieve`, `total_live_bytes` and unregistration on
-// the steady path allocate nothing.
+// services (the `CompletionQueue` shape), not an `Application`-owned built-in. The OS hint arrives
+// as `hal::OsEventType::MemoryPressure` carrying its platform-mapped `MemoryPressureLevel`
+// (os-events-v1.md section 2.5), which `PressureDetector` maps directly to `PressureLevel`; a
+// service that needs the registry resolves it at `start()` like any other injected dependency.
+// Registration is the one allocating operation (it copies the sink's `std::function`s once);
+// `relieve`, `total_live_bytes` and unregistration on the steady path allocate nothing.
 //
 // Admission interplay (spec section 4.4): a sink's `relieve` may only ever release the service's
 // *reclaimable* portion — essential bytes are the working-set floor and are never a relieve

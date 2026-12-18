@@ -749,6 +749,7 @@ class include/tessera/appfw/pressure_detector.hpp tessera::diagnostics::MetricsR
 class include/tessera/appfw/pressure_detector.hpp tessera::ui::UpdateScheduler
 struct include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureDetectorConfig
 enum include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureSignal
+function include/tessera/appfw/pressure_detector.hpp tessera::appfw::pressure_level_from_hint
 function include/tessera/appfw/pressure_detector.hpp tessera::appfw::pressure_signal_name
 
 header include/tessera/appfw/pressure_recovery.hpp
@@ -1649,6 +1650,28 @@ class include/tessera/hal/manual_platform.hpp tessera::hal::ManualPlatform
 constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxLoopSources
 constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxSystemEvents
 constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxTicksPerPump
+
+header include/tessera/hal/memory_pressure.hpp
+struct include/tessera/hal/memory_pressure.hpp tessera::hal::LinuxPsiMemorySample
+struct include/tessera/hal/memory_pressure.hpp tessera::hal::LinuxPsiThresholds
+enum include/tessera/hal/memory_pressure.hpp tessera::hal::MemoryPressureLevel
+function include/tessera/hal/memory_pressure.hpp tessera::hal::android_memory_pressure_level
+function include/tessera/hal/memory_pressure.hpp tessera::hal::apple_memory_pressure_level
+function include/tessera/hal/memory_pressure.hpp tessera::hal::linux_psi_memory_pressure_level
+function include/tessera/hal/memory_pressure.hpp tessera::hal::memory_pressure_level_is_known
+function include/tessera/hal/memory_pressure.hpp tessera::hal::memory_pressure_level_name
+function include/tessera/hal/memory_pressure.hpp tessera::hal::parse_psi_memory
+function include/tessera/hal/memory_pressure.hpp tessera::hal::windows_memory_pressure_level
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAndroidTrimMemoryBackground
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAndroidTrimMemoryComplete
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAndroidTrimMemoryModerate
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAndroidTrimMemoryRunningCritical
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAndroidTrimMemoryRunningLow
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAndroidTrimMemoryRunningModerate
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAndroidTrimMemoryUiHidden
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAppleMemoryPressureCritical
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAppleMemoryPressureNormal
+constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAppleMemoryPressureWarn
 
 header include/tessera/hal/native_surface_token.hpp
 struct include/tessera/hal/native_surface_token.hpp tessera::hal::NativeSurfaceToken

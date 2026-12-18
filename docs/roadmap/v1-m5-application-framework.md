@@ -216,7 +216,7 @@ there, application-framework issues stay here.
 
 - [x] Pressure recovery, `PressureSink::resume` — [#1787](https://github.com/thnak/Tessera/issues/1787); `include/tessera/appfw/pressure_recovery.hpp`, `src/appfw/pressure_recovery.cpp`, `pressure_recovery_tests.cpp` (`appfw_heavy_memory`), `docs/guides/vendor-runtime-release.md`, heavy-memory-v1 section 7.
 - [x] `ServiceRunner` stop/restart for P4 services — [#1788](https://github.com/thnak/Tessera/issues/1788); `include/tessera/appfw/service_runner.hpp`, `service_availability.hpp`, `service_pressure_bridge.hpp`, `src/appfw/service_runner_restart.cpp`, `tests/unit/appfw_service_restart_tests.cpp`, `tests/unit/service_unload_tests.cpp`.
-- [ ] Leveled OS memory hint — [#1789](https://github.com/thnak/Tessera/issues/1789).
+- [x] Leveled OS memory hint — [#1789](https://github.com/thnak/Tessera/issues/1789); `include/tessera/hal/memory_pressure.hpp`, `src/hal/window/memory_pressure.cpp`, `include/tessera/hal/os_event.hpp` `level`, `include/tessera/appfw/pressure_detector.hpp` direct level mapping, `os_event` + `platform_loop` + `appfw_lifecycle` (each level end to end through a fake HAL source), heavy-memory-v1 section 10, os-events-v1 section 2.5.
 - [ ] GPU memory pressure signal — [#1790](https://github.com/thnak/Tessera/issues/1790).
 - [ ] Open image decoder registry — [#1791](https://github.com/thnak/Tessera/issues/1791).
 - [ ] Media components: preload, streaming controls, events, HTML mapping (milestone M5b) — [#1793](https://github.com/thnak/Tessera/issues/1793).

@@ -37,7 +37,14 @@ using tessera::appfw::app_state_name;
 using tessera::appfw::Application;
 using tessera::appfw::AppState;
 using tessera::appfw::derive_app_state;
+using tessera::appfw::PressureDetector;
+using tessera::appfw::PressureLevel;
+using tessera::appfw::PressureRegistry;
+using tessera::appfw::PressureSink;
+using tessera::appfw::ReclaimPriority;
+using tessera::appfw::ReclaimRung;
 using tessera::appfw::ServiceRunner;
+using tessera::hal::MemoryPressureLevel;
 using tessera::hal::WindowEvent;
 using tessera::hal::WindowEventType;
 using tessera::hal::WindowMetrics;
@@ -219,6 +226,74 @@ void test_memory_pressure_forwarding() {
     // dropped by the mapping, so the two seams cannot be confused.
     sink->on_window_lifecycle(hint);
     expect(application.state() == before, "the lifecycle seam drops the pressure type");
+
+    // Every level end to end with a fake HAL source: a window-path MemoryPressure event carries
+    // the platform-mapped level, the sink forwards it, and the detector commits that exact
+    // PressureLevel and asks a P3 sink for the matching rung.
+    struct LevelCase {
+        MemoryPressureLevel hint;
+        PressureLevel expected;
+        ReclaimRung rung;
+    };
+    const LevelCase cases[] = {
+        {MemoryPressureLevel::Advisory, PressureLevel::Advisory, ReclaimRung::CacheTrim},
+        {MemoryPressureLevel::High, PressureLevel::High, ReclaimRung::PauseAndRelease},
+        {MemoryPressureLevel::Critical, PressureLevel::Critical, ReclaimRung::PauseAndRelease},
+    };
+    for (const LevelCase& level_case : cases) {
+        ManualClock level_clock;
+        CompletionQueue level_queue{64};
+        ServiceRunner level_runner(level_clock, level_queue, nullptr);
+        Application level_app(level_runner);
+        (void)level_app.launch();
+        level_app.tick();
+        auto level_sink = level_app.make_lifecycle_sink();
+        tessera::ui::UpdateScheduler level_scheduler;
+        PressureRegistry level_registry(4);
+        bool relieved = false;
+        ReclaimRung asked_rung = ReclaimRung::None;
+        PressureSink p3;
+        p3.name = "heavy";
+        p3.priority = ReclaimPriority::P3;
+        p3.live_bytes = [] { return std::uint64_t{100}; };
+        p3.relieve = [&relieved, &asked_rung](ReclaimRung rung) {
+            relieved = true;
+            asked_rung = rung;
+            return std::uint64_t{100};
+        };
+        auto registration = level_registry.register_sink(p3);
+        expect(registration.has_value(), "the P3 sink registers");
+        PressureDetector level_detector(level_registry, level_clock, level_scheduler);
+        level_app.set_pressure_detector(&level_detector);
+
+        WindowEvent leveled;
+        leveled.type = WindowEventType::MemoryPressure;
+        leveled.level = level_case.hint;
+        const AppState state_before = level_app.state();
+        level_sink->on_memory_pressure(leveled);
+        level_detector.tick();
+        expect(level_detector.level() == level_case.expected,
+               "the hint level maps directly to the detector's PressureLevel");
+        expect(relieved && asked_rung == level_case.rung,
+               "the P3 sink receives the rung for the mapped level");
+        expect(level_app.state() == state_before, "the leveled hint moves no app state");
+    }
+
+    // A source that cannot tell (the default WindowEvent level) still reports Advisory.
+    {
+        ManualClock default_clock;
+        tessera::ui::UpdateScheduler default_scheduler;
+        PressureRegistry default_registry(4);
+        PressureDetector default_detector(default_registry, default_clock, default_scheduler);
+        WindowEvent unleveled;
+        unleveled.type = WindowEventType::MemoryPressure;
+        application.set_pressure_detector(&default_detector);
+        sink->on_memory_pressure(unleveled);
+        default_detector.tick();
+        expect(default_detector.level() == PressureLevel::Advisory,
+               "an unleveled hint defaults to Advisory");
+        application.set_pressure_detector(&detector);
+    }
 }
 
 } // namespace

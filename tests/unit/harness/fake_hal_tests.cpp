@@ -141,6 +141,18 @@ int main() {
         expect(window.native_handle().window == nullptr, "no native handle");
     }
 
+    // Memory-pressure hints carry their level; push_event leaves the Advisory default.
+    {
+        FakeWindow window;
+        window.push_memory_pressure(tessera::hal::MemoryPressureLevel::Critical);
+        window.push_event(WindowEventType::MemoryPressure);
+        std::array<WindowEvent, 2> events;
+        expect(window.poll_events(events) == 2, "two pressure hints queued");
+        expect(events[0].level == tessera::hal::MemoryPressureLevel::Critical &&
+                   events[1].level == tessera::hal::MemoryPressureLevel::Advisory,
+               "the fake preserves the hint level and defaults Advisory");
+    }
+
     // Exact metrics injection leaves the event queue alone (for scripts that only change size).
     {
         FakeWindow window;

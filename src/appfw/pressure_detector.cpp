@@ -122,8 +122,8 @@ void PressureDetector::refusal_hook(void* context, const HeavyBudgetError& error
     static_cast<PressureDetector*>(context)->stage(PressureSignal::BudgetRefusal);
 }
 
-void PressureDetector::on_os_hint() noexcept {
-    stage(PressureSignal::OsHint);
+void PressureDetector::on_os_hint(hal::MemoryPressureLevel level) noexcept {
+    stage(PressureSignal::OsHint, level);
 }
 
 void PressureDetector::note_refusal() noexcept {
@@ -134,10 +134,20 @@ void PressureDetector::note_allocation_failure() noexcept {
     stage(PressureSignal::AllocationFailure);
 }
 
-void PressureDetector::stage(PressureSignal signal) noexcept {
+void PressureDetector::stage(PressureSignal signal, hal::MemoryPressureLevel level) noexcept {
     switch (signal) {
     case PressureSignal::OsHint:
-        staged_os_hints_.fetch_add(1, std::memory_order_relaxed);
+        switch (level) {
+        case hal::MemoryPressureLevel::Advisory:
+            staged_os_hints_advisory_.fetch_add(1, std::memory_order_relaxed);
+            break;
+        case hal::MemoryPressureLevel::High:
+            staged_os_hints_high_.fetch_add(1, std::memory_order_relaxed);
+            break;
+        case hal::MemoryPressureLevel::Critical:
+            staged_os_hints_critical_.fetch_add(1, std::memory_order_relaxed);
+            break;
+        }
         break;
     case PressureSignal::BudgetRefusal:
         staged_refusals_.fetch_add(1, std::memory_order_relaxed);
@@ -181,7 +191,12 @@ void PressureDetector::drain_staged() noexcept {
 
 void PressureDetector::tick() {
     const double now = clock_->now_seconds();
-    const std::uint64_t hints = staged_os_hints_.exchange(0, std::memory_order_acq_rel);
+    const std::uint64_t hints_advisory =
+        staged_os_hints_advisory_.exchange(0, std::memory_order_acq_rel);
+    const std::uint64_t hints_high = staged_os_hints_high_.exchange(0, std::memory_order_acq_rel);
+    const std::uint64_t hints_critical =
+        staged_os_hints_critical_.exchange(0, std::memory_order_acq_rel);
+    const std::uint64_t hints = hints_advisory + hints_high + hints_critical;
     const std::uint64_t refusals = staged_refusals_.exchange(0, std::memory_order_acq_rel);
     const std::uint64_t failures = staged_alloc_failures_.exchange(0, std::memory_order_acq_rel);
     staged_.store(0, std::memory_order_relaxed);
@@ -193,9 +208,9 @@ void PressureDetector::tick() {
     const bool cooldown_elapsed = last_escalation_seconds_ < 0.0 ||
                                   (now - last_escalation_seconds_) >= config_.cooldown_seconds;
 
-    // Apply in the header's precedence: allocation failure (Critical) first, then refusals,
-    // then the OS hint (Advisory) - the strongest signal wins the tick, and weaker ones that
-    // were staged in the same beat do not relieve a second time below it.
+    // Apply in header precedence: allocation failure (Critical) first, then refusals, then the OS
+    // hint (its own level) - the strongest signal wins the tick, and weaker ones staged in the same
+    // beat do not relieve a second time below it.
     PressureSignal applied_signal = PressureSignal::OsHint;
     bool applied = false;
     if (failures > 0 && cooldown_elapsed) {
@@ -223,7 +238,13 @@ void PressureDetector::tick() {
         applied_signal = PressureSignal::BudgetRefusal;
     }
     if (!applied && hints > 0 && cooldown_elapsed) {
-        applied = escalate_to(PressureLevel::Advisory, PressureSignal::OsHint, now);
+        // The strongest staged hint wins the tick; its level maps directly to the detector level
+        // (issue #1789, os-events-v1.md section 2.5), and escalate_to still refuses to step down.
+        const hal::MemoryPressureLevel level =
+            hints_critical > 0 ? hal::MemoryPressureLevel::Critical
+                               : (hints_high > 0 ? hal::MemoryPressureLevel::High
+                                                 : hal::MemoryPressureLevel::Advisory);
+        applied = escalate_to(pressure_level_from_hint(level), PressureSignal::OsHint, now);
         applied_signal = PressureSignal::OsHint;
     }
     (void)applied_signal;

@@ -163,6 +163,7 @@ OsEvent to_os_event(const WindowEvent& event, std::uint64_t sequence,
     out.reason = event.reason;
     out.metrics = event.metrics;
     out.fold = event.metrics.fold;
+    out.level = event.level;
     out.handled = false;
     return out;
 }

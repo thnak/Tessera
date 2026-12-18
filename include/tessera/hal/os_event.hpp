@@ -16,6 +16,7 @@
 
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
+#include "tessera/hal/memory_pressure.hpp"
 #include "tessera/hal/window.hpp"
 
 #include <array>
@@ -136,6 +137,8 @@ struct OsEvent {
     // consumer can read the event without reaching into the metrics.
     FoldInfo fold;
     EventReason reason = EventReason::Unspecified;
+    // The memory-pressure hint level (`MemoryPressure`; Advisory when the source cannot tell).
+    MemoryPressureLevel level = MemoryPressureLevel::Advisory;
     // Set by a consumer that acted on the event; a coalescing stage never clears a handled flag.
     bool handled = false;
 };

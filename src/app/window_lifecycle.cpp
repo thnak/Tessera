@@ -144,8 +144,8 @@ bool WindowHost::Impl::handle_window_event(const hal::WindowEvent& event) {
         // The OS hint (heavy-memory-v1 section 7): state only. It takes no metrics snapshot,
         // moves no pause/display/appearance state and marks no render dirty - a pressure hint
         // that woke the loop would present a frame that shows nothing new, which ADR-019 forbids
-        // for a static scene. It is forwarded to the layer above (poll order, UI thread); what a
-        // hint means as a pressure level is that layer's policy, not the driver's.
+        // for a static scene. It is forwarded to the layer above (poll order, UI thread) with its
+        // platform-mapped level; that layer maps the level directly to its policy level.
         forward_memory_pressure(event);
         break;
     }

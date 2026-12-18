@@ -95,6 +95,9 @@ public:
     // the injector's own state cannot express, e.g. a synthetic cutout).
     InjectStatus push(OsEventType type, const WindowMetrics& metrics,
                       EventReason reason = EventReason::Unspecified);
+    // Records a `MemoryPressure` hint with an explicit level; `push` leaves the default Advisory.
+    InjectStatus push(OsEventType type, MemoryPressureLevel level,
+                      EventReason reason = EventReason::Unspecified);
 
     // Applies one display-capability script step and records the event it implies. The step changes
     // the injector's metrics (the display capabilities the next event carries) and emits exactly
@@ -172,6 +175,8 @@ public:
 
 private:
     InjectStatus record(OsEvent event);
+    InjectStatus push_event(OsEventType type, const WindowMetrics& metrics, EventReason reason,
+                            MemoryPressureLevel level);
 
     std::array<OsEvent, kMaxSyntheticEvents> events_{};
     std::array<ui::InputEvent, kMaxSyntheticInputEvents> inputs_{};

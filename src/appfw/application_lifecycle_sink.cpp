@@ -44,12 +44,12 @@ public:
     }
 
     // The OS memory-pressure hint is not a lifecycle transition (it moves no app state), so it
-    // never reaches `dispatch`: it forwards to the attached detector, whose policy maps the
-    // level-less hint to Advisory (heavy-memory-v1 section 7). Absent a detector this is the
-    // documented no-op (ADR-050 section 1 rule 5).
-    void on_memory_pressure(const hal::WindowEvent& /*event*/) override {
+    // never reaches `dispatch`: it forwards to the attached detector with the event's
+    // platform-mapped level (heavy-memory-v1 section 7; os-events-v1.md section 2.5). Absent a
+    // detector this is the documented no-op (ADR-050 section 1 rule 5).
+    void on_memory_pressure(const hal::WindowEvent& event) override {
         if (PressureDetector* detector = application_->pressure_detector()) {
-            detector->on_os_hint();
+            detector->on_os_hint(event.level);
         }
     }
 

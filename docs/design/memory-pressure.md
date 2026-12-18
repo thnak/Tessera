@@ -108,15 +108,18 @@ heavy *service* (a capture pipeline, an inference stage) has no such moment unti
 refuses - so the appfw side needed the decision made centrally rather than per service.
 `appfw::PressureDetector` (`include/tessera/appfw/pressure_detector.hpp`, spec
 [heavy-memory-v1](../specs/heavy-memory-v1.md) sections 4.3/7) is that decision: an OS
-memory-pressure hint escalates to Advisory, a budget refusal to High, repeated refusals or an
-allocation-failure note to Critical, with a cooldown so a refusal storm relieves once per
-level-step and a quiet-interval rule that steps back down. It asks the appfw `PressureRegistry`
+memory-pressure hint carries a platform-mapped `MemoryPressureLevel` (Advisory/High/Critical,
+Advisory when the source cannot tell) that maps directly to `PressureLevel`, a budget refusal to
+High, repeated refusals or an allocation-failure note to Critical, with a cooldown so a refusal
+storm relieves once per level-step and a quiet-interval rule that steps back down. It asks the appfw `PressureRegistry`
 (largest-first, as here) rather than the rendering `MemoryPressure`, and the two stay separate by
 layering: rendering cannot name appfw, so the image cache keeps its local evict-and-retry and the
 detector covers the service side. The OS hint now reaches an application end to end:
 `hal::WindowEventType::MemoryPressure` (appended last, System category, no coalesce, no frame
-request) -> `WindowHost` forwards it through the defaulted `LifecycleSink::on_memory_pressure`
-(not a lifecycle transition) -> `Application`'s borrowed detector.
+request, carrying its level) -> `WindowHost` forwards it through the defaulted
+`LifecycleSink::on_memory_pressure` (not a lifecycle transition) -> `Application`'s borrowed
+detector, which maps Advisory/High/Critical directly. The per-platform source mapping is
+[`os-events-v1.md`](../specs/os-events-v1.md) section 2.5.
 
 Automatic recovery is wired on the service side too (#1787): an optional
 `PressureSink::resume(ReclaimRung previous)` callback is offered one sink per tick in reverse

@@ -116,6 +116,16 @@ InjectStatus SyntheticEventInjector::push(OsEventType type, EventReason reason) 
 
 InjectStatus SyntheticEventInjector::push(OsEventType type, const WindowMetrics& metrics,
                                           EventReason reason) {
+    return push_event(type, metrics, reason, MemoryPressureLevel::Advisory);
+}
+
+InjectStatus SyntheticEventInjector::push(OsEventType type, MemoryPressureLevel level,
+                                          EventReason reason) {
+    return push_event(type, metrics_, reason, level);
+}
+
+InjectStatus SyntheticEventInjector::push_event(OsEventType type, const WindowMetrics& metrics,
+                                                EventReason reason, MemoryPressureLevel level) {
     if (!os_event_is_known(type)) {
         // Rule 5: an unknown event is ignored. It is not an overflow, so it does not count as one.
         return InjectStatus::UnknownType;
@@ -129,6 +139,7 @@ InjectStatus SyntheticEventInjector::push(OsEventType type, const WindowMetrics&
     event.metrics = metrics;
     event.fold = metrics.fold;
     event.reason = reason;
+    event.level = level;
     event.handled = false;
     return record(event);
 }

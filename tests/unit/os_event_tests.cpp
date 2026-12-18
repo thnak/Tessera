@@ -10,8 +10,10 @@
 
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
+#include "tessera/hal/memory_pressure.hpp"
 #include "tessera/hal/os_event.hpp"
 #include "tessera/hal/refresh_rate.hpp"
+#include "tessera/hal/synthetic_events.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 
@@ -303,6 +305,8 @@ void check_window_path() {
            "the pressure hint has its own wire name");
     expect(hal::window_event_type_is_known(WindowEventType::MemoryPressure),
            "the pressure hint is a known window type");
+    expect(hal::os_event_is_known(hal::OsEventType::MemoryPressure),
+           "the pressure hint is a known taxonomy type");
 }
 
 void check_sequence() {
@@ -324,6 +328,7 @@ void check_conversion() {
     raw.metrics.display = 42;
     raw.metrics.refresh_hz = 120.0f;
     raw.metrics.fold.state = hal::FoldState::Flat;
+    raw.level = hal::MemoryPressureLevel::High;
 
     const hal::OsEvent event = hal::to_os_event(raw, 7, 123456);
     expect(event.type == hal::OsEventType::RefreshRateChanged, "the type is mapped");
@@ -334,6 +339,7 @@ void check_conversion() {
     expect(event.reason == hal::EventReason::Display, "the reason is carried");
     expect(event.metrics.refresh_hz == 120.0f, "the metrics are carried");
     expect(event.fold.state == hal::FoldState::Flat, "the fold snapshot is carried");
+    expect(event.level == hal::MemoryPressureLevel::High, "the pressure level is carried");
     expect(!event.handled, "a fresh event is unhandled");
 }
 
@@ -459,6 +465,8 @@ void check_metrics_assumptions() {
 
 } // namespace
 
+int run_os_event_pressure_checks();
+
 int main() {
     check_display_scale();
     check_work_area();
@@ -468,6 +476,7 @@ int main() {
     check_event_reasons();
     check_taxonomy();
     check_window_path();
+    failures += run_os_event_pressure_checks();
     check_sequence();
     check_conversion();
     check_coalescing();

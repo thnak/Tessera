@@ -64,6 +64,7 @@ struct OsEvent {
     WindowMetrics metrics;           // see window-resize.md
     FoldInfo fold;                   // hinge/fold, if any
     EventReason reason;              // user, dpi, display, maximize, restore, ...
+    MemoryPressureLevel level;       // MemoryPressure hint; Advisory when the source cannot tell
     bool handled;
 };
 ```
@@ -177,40 +178,26 @@ Evidence: `tests/unit/os_event_tests.cpp` (ctest `os_event`) and `tests/unit/har
 
 ### 2.2 OS appearance settings: color scheme and reduced motion (issue #187)
 
-The `Theme`/`ReducedMotion` rows of the platform tables below are implemented on Windows and
-Linux/X11. The normalized surface is `include/tessera/hal/appearance.hpp`:
-`ColorSchemePreference` (`Unspecified`, `Light`, `Dark`, `NoPreference`) plus a `reduced_motion`
-flag, with the ADR-023 rule 7 assumption bits, and `Window::appearance()` returns the last measured
-snapshot as a lock-free value. Two normalized events carry a change, neither with a value:
-`WindowEventType::ThemeChanged` (maps to this taxonomy's `ThemeChanged`) for a color-scheme change
-and `WindowEventType::SystemSettingsChanged` (maps to `ReducedMotionChanged`) for the motion toggle.
-The owner re-reads `Window::appearance()` at the tick boundary, which is the rule the first
+The `Theme`/`ReducedMotion` rows of the platform tables below are implemented on Windows and Linux/X11. The normalized surface is `include/tessera/hal/appearance.hpp`:
+`ColorSchemePreference` (`Unspecified`, `Light`, `Dark`, `NoPreference`) plus a `reduced_motion` flag, with the ADR-023 rule 7 assumption bits, and `Window::appearance()` returns the last measured
+snapshot as a lock-free value. Two normalized events carry a change, neither with a value: `WindowEventType::ThemeChanged` (maps to this taxonomy's `ThemeChanged`) for a color-scheme change
+and `WindowEventType::SystemSettingsChanged` (maps to `ReducedMotionChanged`) for the motion toggle. The owner re-reads `Window::appearance()` at the tick boundary, which is the rule the first
 reduced-motion slice already used.
 
-Windows reads `SPI_GETCLIENTAREAANIMATION` and `AppsUseLightTheme`
-(`src/platform/windows/window_appearance_win.cpp`); `WM_SETTINGCHANGE` with the `ImmersiveColorSet`
-area and `SPI_SETCLIENTAREAANIMATION` classify to the two events. Linux/X11 observes the freedesktop
-settings portal (`org.freedesktop.appearance` `color-scheme` and `enable-animations`, plus the
-`SettingChanged` signal) on a worker thread with one D-Bus connection
-(`src/platform/linux/appearance_portal.{hpp,cpp}`), with GTK's `settings.ini` as the fallback and the
-documented light/motion-on default (both assumptions set) when neither is available. The
-`enable-animations` value is inverted: the portal says whether animations are allowed, the HAL says
-whether motion is reduced. The D-Bus client itself is the bottom-level `tessera_dbus` target
-(`src/dbus`, `include/tessera/dbus`), which the AT-SPI2 accessibility bridge also uses.
+Windows reads `SPI_GETCLIENTAREAANIMATION` and `AppsUseLightTheme` (`src/platform/windows/window_appearance_win.cpp`); `WM_SETTINGCHANGE` with the `ImmersiveColorSet`
+area and `SPI_SETCLIENTAREAANIMATION` classify to the two events. Linux/X11 observes the freedesktop settings portal (`org.freedesktop.appearance` `color-scheme` and `enable-animations`, plus the
+`SettingChanged` signal) on a worker thread with one D-Bus connection (`src/platform/linux/appearance_portal.{hpp,cpp}`), with GTK's `settings.ini` as the fallback and the
+documented light/motion-on default (both assumptions set) when neither is available. The `enable-animations` value is inverted: the portal says whether animations are allowed, the HAL says
+whether motion is reduced. The D-Bus client itself is the bottom-level `tessera_dbus` target (`src/dbus`, `include/tessera/dbus`), which the AT-SPI2 accessibility bridge also uses.
 
-Note the assumption contract: the app driver reads the preference once at creation and again at a
-settings event's tick boundary, so a machine with no settings source produces no event and keeps the
-default. The app half (`AppHost::set_appearance`) applies the motion flag to the animation runtime
-and re-resolves the stylesheet's `@media (prefers-color-scheme)`/`(prefers-reduced-motion)` rules
-against the new media context (ADR-048's resolve step) when **either** preference moved the resolved
-context — a media rule can be gated on either one, so a motion-only change must re-resolve too.
+Note the assumption contract: the app driver reads the preference once at creation and again at a settings event's tick boundary, so a machine with no settings source produces no event and keeps the
+default. The app half (`AppHost::set_appearance`) applies the motion flag to the animation runtime and re-resolves the stylesheet's `@media (prefers-color-scheme)`/`(prefers-reduced-motion)` rules
+against the new media context (ADR-048's resolve step) when **either** preference moved the resolved context — a media rule can be gated on either one, so a motion-only change must re-resolve too.
 
-Both Linux backends use the portal, which is session-wide rather than an X11 facility: the Wayland
-backend runs the same `AppearancePortal` watcher and emits `ThemeChanged` from its poll boundary. A
+Both Linux backends use the portal, which is session-wide rather than an X11 facility: the Wayland backend runs the same `AppearancePortal` watcher and emits `ThemeChanged` from its poll boundary. A
 build with only the Wayland backend links the same TU and the same `tessera_dbus` client.
 
-Evidence: `hal_appearance` (`tests/unit/hal_appearance_tests.cpp`: the model, the packed handoff, the
-portal value/`Read`/`SettingChanged` decode with a big-endian body, and the GTK parser),
+Evidence: `hal_appearance` (`tests/unit/hal_appearance_tests.cpp`: the model, the packed handoff, the portal value/`Read`/`SettingChanged` decode with a big-endian body, and the GTK parser),
 `app_host_appearance` (`tests/unit/app_host_appearance_tests.cpp`: the acceptance — media queries
 resolved from the startup appearance, `set_appearance` moving `reducedMotion` and the media
 evaluation, the motion-only cascade re-resolve asserted through the resolved background, and the fake
@@ -250,6 +237,19 @@ Named fixtures: `make_back_pop_back_exit_script`, `make_home_resume_script`,
 `NotificationDelivered` (id), `PushTokenRegistered` (provider, token; redacted in logs) and
 `PushPayloadDelivered` (message id, normalized notification) ride this path
 ([`notifications-v1.md`](notifications-v1.md) section 6). No second event path exists.
+
+### 2.5 Memory-pressure hint level (issue #1789)
+
+`OsEvent` and `WindowEvent` gained `level` (`MemoryPressureLevel { Advisory, High, Critical }`, default `Advisory` for a source that cannot tell): additive on the v1 taxonomy ([versioning-v1](versioning-v1.md) section 2). `PressureDetector` maps the level directly to `PressureLevel`; `os_event` and `appfw_lifecycle` cover each level end to end with a fake HAL source. Per-platform sources:
+
+| Platform | Source | Advisory | High | Critical |
+|---|---|---|---|---|
+| Android | `onTrimMemory` (`onLowMemory` = `COMPLETE`) | `RUNNING_MODERATE`, `UI_HIDDEN`, `BACKGROUND` | `RUNNING_LOW`, `MODERATE` | `RUNNING_CRITICAL`, `COMPLETE` |
+| Linux | PSI `/proc/pressure/memory` | `some` avg60 >= 10% | `full` avg10 >= 10% | `full` avg60 >= 10% (sustained) |
+| Windows | `CreateMemoryResourceNotification(LowMemoryResourceNotification)` | — | low-memory signalled | — |
+| macOS/iOS | `DISPATCH_SOURCE_TYPE_MEMORYPRESSURE` | `WARN` | — | `CRITICAL` |
+
+A source with no finer signal reports the level it can honestly name (Windows low-memory is High; an unknown value is Advisory). V1 targets Windows and Linux; the pure decodes for all four sources are in `include/tessera/hal/memory_pressure.hpp` (the platform event pump supplies the raw signal) and the Android and Apple rows are documented for the post-V1 backends.
 
 ## 3. Event ordering and delivery
 

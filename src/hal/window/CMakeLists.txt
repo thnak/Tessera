@@ -29,6 +29,7 @@ add_library(tessera_hal_metrics STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/event_reason.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/display.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/os_event.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/memory_pressure.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/window_events.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/synthetic_events.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/synthetic_system_buttons.cpp)

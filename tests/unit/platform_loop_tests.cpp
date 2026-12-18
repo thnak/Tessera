@@ -330,6 +330,33 @@ void system_event_rules() {
     expect(platform.poll_system_events(big) == kMaxSystemEvents, "the ring holds its capacity");
 }
 
+// The leveled memory-pressure hint on the process-level path (issue #1789): SystemEvent carries the
+// level, defaults to Advisory when a source cannot tell, and the platform ring preserves it.
+void system_event_memory_pressure_level() {
+    tessera::runtime::ManualClock clock;
+    ManualPlatform platform(clock);
+    std::array<SystemEvent, 4> out{};
+
+    SystemEvent defaulted = system_event(OsEventType::MemoryPressure);
+    expect(defaulted.level == MemoryPressureLevel::Advisory,
+           "SystemEvent level defaults to Advisory");
+    expect(platform.inject_system_event(defaulted), "the default hint queues");
+
+    SystemEvent critical = system_event(OsEventType::MemoryPressure);
+    critical.level = MemoryPressureLevel::Critical;
+    expect(platform.inject_system_event(critical), "the Critical hint queues");
+
+    SystemEvent high = system_event(OsEventType::MemoryPressure);
+    high.level = MemoryPressureLevel::High;
+    expect(platform.inject_system_event(high), "the High hint queues");
+
+    expect(platform.poll_system_events(out) == 3, "all three leveled hints are delivered");
+    expect(out[0].level == MemoryPressureLevel::Advisory &&
+               out[1].level == MemoryPressureLevel::Critical &&
+               out[2].level == MemoryPressureLevel::High,
+           "each pressure event keeps its own level in poll order");
+}
+
 void services_and_topology() {
     tessera::runtime::ManualClock clock;
     ManualPlatform platform(clock);
@@ -379,6 +406,7 @@ int main() {
     sources_run_when_signalled();
     system_events_arrive_ordered_and_coalesced();
     system_event_rules();
+    system_event_memory_pressure_level();
     services_and_topology();
     if (failures != 0) {
         tessera::testing::err() << "platform_loop: " << failures << " failure(s)\n";

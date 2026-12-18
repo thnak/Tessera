@@ -334,6 +334,21 @@ void FakeWindow::push_event(hal::WindowEventType type) {
     push_metrics_event(type);
 }
 
+void FakeWindow::push_memory_pressure(hal::MemoryPressureLevel level) {
+    if (events_.size() >= kMaxFakeWindowEvents) {
+        events_.pop_front();
+        ++dropped_events_;
+    }
+    hal::WindowEvent event;
+    event.type = hal::WindowEventType::MemoryPressure;
+    event.metrics = metrics_;
+    event.level = level;
+    events_.push_back(event);
+    if (platform_ != nullptr) {
+        platform_->wake();
+    }
+}
+
 bool FakeWindow::has_queued(hal::WindowEventType type) const noexcept {
     return std::any_of(events_.begin(), events_.end(),
                        [type](const hal::WindowEvent& event) { return event.type == type; });

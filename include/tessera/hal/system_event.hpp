@@ -8,6 +8,7 @@
 
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
+#include "tessera/hal/memory_pressure.hpp"
 #include "tessera/hal/os_event.hpp"
 
 #include <cstddef>
@@ -26,6 +27,8 @@ struct SystemEvent {
     // The display a display event is about, otherwise `kNoDisplayId`.
     DisplayId display = kNoDisplayId;
     EventReason reason = EventReason::Unspecified;
+    // The memory-pressure hint level (`MemoryPressure`; Advisory when the source cannot tell).
+    MemoryPressureLevel level = MemoryPressureLevel::Advisory;
 };
 
 // True for the types that belong to the process and not to a window: display topology and
