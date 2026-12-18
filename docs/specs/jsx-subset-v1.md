@@ -215,7 +215,8 @@ PrimaryType= "number" | "boolean" | "string" | "null" | "keyof" IDENT  (* key ty
            | IDENT [ "<" TypeExpr { "," TypeExpr } ">" ]   (* alias or built-in *)
            | PrimaryType "[]"
            | "{" [ Member { ( ";" | "," ) Member } [ ";" | "," ] ] "}"
-           | "(" [ ParamType { "," ParamType } ] ")" "=>" TypeExpr ;
+           | "(" [ ParamType { "," ParamType } ] ")" "=>" TypeExpr
+           | "[" TypeExpr { "," TypeExpr } [ "," ] "]"   (* tuple; interpreted tier *) ;
 Member     = IDENT [ "?" ] ":" TypeExpr ;
 ParamType  = IDENT ":" TypeExpr ;
 ```
@@ -245,13 +246,10 @@ ParamType  = IDENT ":" TypeExpr ;
   cannot be stored, compared, passed to another prop or used in text.
 - A union is accepted only as `T | null` or as a union of string literals (an enum). Type aliases are
   non-recursive and may refer to earlier or later aliases without cycles, including aliases imported from other files (a cycle is `TESSERA_IR_TYPE_CYCLE`). A component's props type may be an alias declared in another project file (section 4).
-- `Ref<T>` is not written by developers; refs use the element type directly (`useRef<Text>(null)`,
-  section 7). Element types are the intrinsic names of section 11.
-- Issue #1884: homogeneous tuples `[T, T]` normalize to `T[]` (mixed/empty is `TESSERA_JSX_SUBSET_TYPES`),
-  `as T` assertions parse and drop, `Record`/`Map` keys accept a string-literal union or alias, and
-  `(typeof X)[number]` / `keyof typeof X` cover string-literal array and map/literal-object constants.
+- `Ref<T>` is not written by developers; refs use the element type directly (`useRef<Text>(null)`, section 7). Element types are the intrinsic names of section 11.
+- Issue #1884: homogeneous tuples `[T, T]` normalize to `T[]` (empty stays `TESSERA_JSX_SUBSET_TYPES`), `Record`/`Map` keys accept a string-literal union or alias, and `(typeof X)[number]` / `keyof typeof X` cover string-literal array and map/literal-object constants. ADR-140 (part 2 section 19): a heterogeneous tuple `[T1, T2]`, `unknown`, `typeof`, `Array.isArray`, a user type guard and a checked cast `as T` to a declared type/`unknown`/tuple (and structural assertions stay no-ops) are interpreted-tier dynamic features; primitive `as T` assertions remain no-ops in both tiers, and in the compiled tier each dynamic feature is a `TESSERA_TIER_DYNAMIC_*` error.
 - Issue #1884: **generic type aliases and generic components** (`type Column<Row> = ...`, `function Table<Row>(...)`): `type Column<Row> = { key: keyof Row & string; render?: (row: Row) => ReactNode }` and `function Table<Row extends Record<string, int>>(...)` parse; a type-parameter constraint is accepted and recorded. An application `Column<User>` must pass one type argument per parameter (no defaults, no omitted arguments; arity is `TESSERA_JSX_SUBSET_TYPES`) and is substituted into a concrete type before lowering, so the IR is the same as if the object type were written out. A parameter may be used in member types (`keyof T` is `string`, the key of the subset's records and maps, so `keyof T & string` is `string`). Applications that recurse or nest deeper than 8 levels (256 total expansions) are refused with `TESSERA_JSX_LIMIT_DEPTH`. Cross-file generic aliases are not instantiated in V1.
-- Not accepted: `any`, `unknown`, `never`, `object`, `Function`, intersections of non-record/non-key types (`&`), conditional or mapped types, other `keyof`/`typeof` forms, numeric enums and `interface extends` (string `enum` and plain `interface` are absorbed, see react-compat), generic interfaces and generic type applications outside the declared form, non-null `!` assertions, `satisfies`, decorators.
+- Not accepted: `any`, `never`, `object`, `Function`, intersections of non-record/non-key types (`&`), conditional or mapped types, other `keyof`/`typeof` forms, numeric enums and `interface extends` (string `enum` and plain `interface` are absorbed, see react-compat), generic interfaces and generic type applications outside the declared form, non-null `!` assertions, `satisfies`, decorators. `unknown` is accepted in the interpreted tier only (part 2 section 19).
 
 ## 6. Components
 
@@ -429,6 +427,8 @@ Operator precedence and left associativity follow JavaScript for the operators l
 | `f(args)` where `f` is on the pure-function allowlist | `call` |
 | `a.b` where `a` is a props object, a record-typed state, or a loop item | `ref` with a dotted id (for example `item.id`) |
 | `a[i]`, `a[i].b`, `a[i]?.b`, `a[i] ?? d` over a `list<T>` | `listIndex` (ADR-134): the element (or member) in range; outside, the zero value of its type or `d` |
+| `typeof a`, `Array.isArray(a)`, a user guard call (interpreted, part 2 section 19) | `unary` (`typeof`), `call` (`isArray`), `typeGuard` |
+| `a as T` to a declared type, `unknown` or a tuple (interpreted, part 2 section 19) | `checkCast`; a primitive assertion such as `as int` stays a dropped no-op |
 
 - `==` and `!=` are rejected with the suggestion "use `===`/`!==`" (`TESSERA_JSX_SUBSET_LOOSE_EQUALITY`).
 - `??` and `?.` are accepted only over an `optional<T>` (ADR-066 item 1) and a list read (ADR-134): the IR has
@@ -597,4 +597,4 @@ export function Button({ onPress, children }: ButtonProps) {
 
 ## Continued in part 2
 
-Sections 10-18 live in [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) (10 JSX, 11 intrinsics, 12 rejected constructs, 13 diagnostics, 14 parsing, 15 limits, 16 front-end output, 17 tests, 18 open questions); numbering is unchanged.
+Sections 10-19 live in [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) (10 JSX, 11 intrinsics, 12 rejected constructs, 13 diagnostics, 14 parsing, 15 limits, 16 front-end output, 17 tests, 18 open questions, 19 tiers); numbering is unchanged.

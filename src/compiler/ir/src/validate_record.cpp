@@ -90,6 +90,32 @@ void validate_type_names(ValidationContext& context, std::string_view type, cons
     if (is_handler_type(type)) {
         return;
     }
+    // ADR-140 section 2 (#1796): `tuple<T1,T2,...>` validates each element type, so a record named
+    // by an element is resolved and marked used exactly like one in `list<T>`.
+    if (type.starts_with("tuple<") && type.back() == '>') {
+        const std::string_view body = type.substr(6, type.size() - 7);
+        int depth = 0;
+        std::size_t start = 0;
+        for (std::size_t i = 0; i <= body.size(); ++i) {
+            if (i < body.size()) {
+                if (body[i] == '<') {
+                    ++depth;
+                } else if (body[i] == '>') {
+                    --depth;
+                }
+            }
+            if (i == body.size() || (body[i] == ',' && depth == 0)) {
+                if (i > start) {
+                    validate_type_names(context, body.substr(start, i - start), where, mark_used);
+                }
+                start = i + 1;
+            }
+        }
+        return;
+    }
+    if (type == "unknown") {
+        return;
+    }
     const std::string_view name = innermost_type(type);
     if (!scalar_callback_payload(name).empty()) {
         return;

@@ -23,6 +23,29 @@ bool is_null_name(const jsx::TypeNode& type) {
 
 } // namespace
 
+// ADR-140 section 2 (#1796): a heterogeneous tuple `[T1, T2, ...]` -> `tuple<T1,T2,...>`.
+std::optional<std::string> lower_tuple_type(const jsx::TypeNode& type) {
+    if (type.children.empty()) {
+        return std::nullopt;
+    }
+    std::string out = "tuple<";
+    for (std::size_t i = 0; i < type.children.size(); ++i) {
+        if (!type.children[i]) {
+            return std::nullopt;
+        }
+        const std::optional<std::string> element = lower_written_type(*type.children[i]);
+        if (!element) {
+            return std::nullopt;
+        }
+        if (i > 0) {
+            out += ',';
+        }
+        out += *element;
+    }
+    out += '>';
+    return out;
+}
+
 std::optional<std::string> lower_written_type(const jsx::TypeNode& type) {
     switch (type.kind) {
     case jsx::TypeKind::Name:
@@ -91,6 +114,11 @@ std::optional<std::string> lower_written_type(const jsx::TypeNode& type) {
         }
         return std::nullopt;
     }
+    case jsx::TypeKind::Tuple:
+        return lower_tuple_type(type);
+    case jsx::TypeKind::Predicate:
+        // A guard return type `v is T` is guard metadata, never a value type.
+        return std::nullopt;
     case jsx::TypeKind::Function:
         // A function type is a handler value only in a context record member (issue #1612); every
         // other position keeps the callback forms of prop_records.cpp or stays unsupported.

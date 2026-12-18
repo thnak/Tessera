@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/compiler/jsx/ast.hpp"
+#include "tessera/compiler/jsx/front_end_options.hpp"
 #include "tessera/compiler/jsx/store_decl.hpp"
 #include "tessera/compiler/jsx/type_ast.hpp"
 #include "tessera/compiler/jsx/value_namespace.hpp"
@@ -208,6 +209,12 @@ struct ModuleItem {
     // literal. `returned` stays null for a hook.
     std::vector<CustomHookParam> hook_params;
     ExprPtr hook_return;
+
+    // ADR-140 section 2: a module-scope user type guard (`function isDog(v: unknown): v is Dog
+    // { return <predicate>; }`), parsed only for the interpreted tier. `type` is the Predicate
+    // return type carrying the parameter name and the target type; `guard_body` is the returned
+    // predicate expression, evaluated with the parameter bound.
+    ExprPtr guard_body;
 };
 
 // One record alias this module imports from a declaring file, for the router shim's outlet
@@ -223,6 +230,12 @@ struct ImportedOutletType {
 };
 
 struct Module {
+    // ADR-140 section 1: the tier this unit was parsed for (`FrontEndOptions::tier`).
+    Tier tier = Tier::Compiled;
+    // The dynamic features this unit uses, in sorted unique order (ADR-140 section 1). The
+    // lowering copies the union of the unit's features into the additive IR `dynamicFeatures`
+    // field (ir-v1.md section 1).
+    std::vector<std::string> dynamic_features;
     std::vector<ModuleItem> items;
     // The zustand-shim stores (docs/specs/store-i18n-shims-v1.md), filled by the shim pass, which
     // also removes their `const` items. Empty for a module without `create`.

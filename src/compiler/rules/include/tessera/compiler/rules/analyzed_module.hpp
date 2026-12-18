@@ -24,6 +24,9 @@ struct AnalyzedModule {
     // move of this result.
     std::deque<services::ManifestService> store_services;
     std::vector<jsx::Diagnostic> diagnostics;
+    // ADR-140 section 1 (#1796): dynamic features the analysis recognised (a checked cast whose
+    // target names a declared type), for the lowerer to merge into the IR `dynamicFeatures`.
+    std::vector<std::string> dynamic_features;
 
     [[nodiscard]] bool has_errors() const;
     // Analysis of the component at Module::items[item_index], or null for other items.

@@ -146,6 +146,9 @@ ExpressionLoweringContext node_expression_context(const NodeState& state) {
     context.props = state.context.declared_props;
     context.records = state.context.records;
     context.states = &state.hooks.state;
+    context.tier = state.context.tier;
+    context.type_guards = &state.context.type_guards;
+    context.declared_types = &state.context.declared_types;
     return context;
 }
 

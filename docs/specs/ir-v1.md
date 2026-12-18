@@ -43,6 +43,7 @@ both parts, so every `section N` reference stays valid.
 | `stylesheets` | StylesheetRef[] | no | One per imported `.css` (`id`, `path`, `hash` = `fnv1a64:` of the file bytes), sorted by path. A `*.module.css` also carries `classes` (section 1.1) |
 | `types` | RecordType[] | no | Declared record types, sorted by `name` (section 2.2). Omitted when a module declares no record |
 | `stores` | Store[] | no | The zustand-shim stores, sorted by `name` (section 2.3). Omitted when a module declares none |
+| `dynamicFeatures` | string[] | no | ADR-140 section 1 (#1796): the dynamic features the units use, sorted and unique (`array-is-array`, `cast`, `tuple`, `type-guard`, `typeof`, `unknown`; [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 19). Omitted when empty, so a compiled-only module is byte-identical to the IR before it |
 
 ### 1.1 Scoped classes of a CSS module (additive, issue #463)
 
@@ -65,9 +66,7 @@ byte-identical to the IR before it (the same rule as `types`, section 2.2); no `
 ]
 ```
 
-`classes` is sorted by `local` and unique. `scoped` is `<local>_<h>`, where `<h>` is 6 lowercase hex
-digits of FNV-1a 64 over `path`; the compiler computes it, so the native CLI and the Wasm preview
-agree. `hash` stays the hash of the file bytes — it identifies the source file, not the rewrite.
+`classes` is sorted by `local` and unique. `scoped` is `<local>_<h>`, where `<h>` is 6 lowercase hex digits of FNV-1a 64 over `path`; the compiler computes it, so the native CLI and the Wasm preview agree. `hash` stays the hash of the file bytes — it identifies the source file, not the rewrite.
 
 ## 2. Component
 
@@ -111,7 +110,7 @@ any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `P
 `children` has type `children` and neither. Reference ids are `state::`, `prop::`, `ref::`, `anim::`,
 `env::<name>`; a field of a record-typed value is dotted (`item.id`); loop item/index names are as
 written. V1 types: `bool`, `int`, `float`, `double`, `int8_t` to `int64_t`, `uint8_t` to `uint64_t` (#1887, `numeric_types.hpp`), `string`, `color`, `length`, `node_ref`, `list<T>`, `children`
-(section 3.4; props only), `optional<T>`, `map<string,V>`, and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
+(section 3.4; props only), `optional<T>`, `map<string,V>`, `unknown` and `tuple<T1,T2,...>` (ADR-140 interpreted-tier dynamic types; `tuple<...>` is a heterogeneous, comma-separated fixed position list) and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
 (`TextChangeEvent`; an event-typed callback prop, #1728). A record type name is valid only when it is declared in `types` (section 2.2). No
 arbitrary objects/functions in state.
 

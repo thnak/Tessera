@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tessera::compiler::rules {
 
@@ -88,6 +89,12 @@ void add_symbol(Context& ctx, std::string name, SymbolKind kind, jsx::Span span,
 // ADR-066 item 4: whether `expr` is a call of a `useReducer` dispatch, which a handler body may
 // hold like a setter call. Defined in reducer.cpp, which owns the form.
 [[nodiscard]] bool is_dispatch_call(const Context& ctx, const jsx::Expr& expr);
+
+// ADR-140 section 1: checks of dynamic features whose recognition needs module-level facts (a
+// checked cast `as T` where T names a declared type). In the compiled tier it reports
+// `TESSERA_TIER_DYNAMIC_CAST`; in the interpreted tier it appends `"cast"` to `features`.
+void check_tier_dynamic(const jsx::Module& module, jsx::DiagnosticSink& sink,
+                        std::vector<std::string>& features);
 
 // Passes, in the order analyze_module runs them.
 void check_hooks(Context& ctx);          // hooks.cpp: symbols and forms, then the placement checks

@@ -12,6 +12,7 @@
 #include "tessera/compiler/jsx/module_ast.hpp"
 #include "tessera/compiler/jsx/source_map.hpp"
 #include "tessera/compiler/lowering/custom_element.hpp"
+#include "tessera/compiler/lowering/expression_lowering.hpp"
 #include "tessera/compiler/lowering/type_alias.hpp"
 #include "tessera/compiler/rules/analyzed_module.hpp"
 #include "tessera/compiler/rules/component_analysis.hpp"
@@ -124,7 +125,16 @@ struct HookLoweringContext {
     // The project's custom-element manifests (issue #1432 slice 6): `<CustomElement>` resolves its
     // literal `element` against this table. Empty when no manifest was supplied.
     std::span<const CustomElementSpec> custom_elements{};
+    // ADR-140 sections 1 and 2 (#1796): the unit's tier, its module-scope type guard helpers and
+    // its declared type names (checked-cast targets).
+    jsx::Tier tier = jsx::Tier::Compiled;
+    std::vector<TypeGuardBinding> type_guards{};
+    std::vector<std::string> declared_types{};
 };
+
+// ADR-140 sections 1 and 2 (#1796): fill the tier, declared type names and module-scope type
+// guard helpers of `context` from the module the component was parsed from.
+void configure_module_context(HookLoweringContext& context, const jsx::Module& module);
 
 // What an event attribute value resolves to (docs/specs/ir-v1.md sections 2.1 and 6).
 enum class HandlerRefKind : std::uint8_t {

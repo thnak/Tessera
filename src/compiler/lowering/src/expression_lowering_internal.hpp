@@ -35,6 +35,11 @@ struct LoweringState {
 [[nodiscard]] std::string reference_chain(const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_template(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr);
+// ADR-140 section 2 (#1796): a user type guard call or `Array.isArray(value)`, the dynamic calls
+// of the interpreted tier. Nullopt when `callee` is neither, so the ordinary call rules apply; an
+// engaged null result means an error was recorded in `state`.
+[[nodiscard]] std::optional<ir::ExprPtr>
+lower_dynamic_call(LoweringState& state, const jsx::Expr& expr, const jsx::Expr& callee);
 
 // ADR-066 item 3 / issue #1625: the receiver-taking pure methods and the `tesseraMessage` form
 // (method_lowering.cpp, split out of call_lowering.cpp at the size limit).

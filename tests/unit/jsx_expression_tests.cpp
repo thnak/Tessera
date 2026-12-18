@@ -155,7 +155,7 @@ void test_subset_rejections_keep_parsing() {
         {"a & b", "TESSERA_JSX_SUBSET_OPERATOR;"},
         {"a << b", "TESSERA_JSX_SUBSET_OPERATOR;"},
         {"~a", "TESSERA_JSX_SUBSET_OPERATOR;"},
-        {"typeof a", "TESSERA_JSX_SUBSET_OPERATOR;"},
+        {"typeof a", "TESSERA_TIER_DYNAMIC_TYPEOF;"},
         {"a instanceof b", "TESSERA_JSX_SUBSET_OPERATOR;"},
         {"i++", "TESSERA_JSX_SUBSET_MUTATION;"},
         {"--i", "TESSERA_JSX_SUBSET_MUTATION;"},

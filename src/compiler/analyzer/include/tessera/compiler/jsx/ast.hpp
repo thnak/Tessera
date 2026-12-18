@@ -126,6 +126,10 @@ struct Expr {
     // otherwise parallel to `properties`, a null entry meaning a literal key. A separate list keeps
     // `ObjectProperty` a three-field aggregate that other passes build by value.
     std::vector<ExprPtr> computed_keys;
+    // ADR-140 section 2: the target of a TypeScript `as T` assertion. The compiled tier drops it
+    // as before (issue #1884); the interpreted tier lowers it to a checked cast when T is a
+    // declared type. Null when the expression carries no assertion.
+    TypePtr cast_type;
     JsxPtr jsx;
 };
 

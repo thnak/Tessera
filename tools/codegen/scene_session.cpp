@@ -135,6 +135,7 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
     // below (scene events, size observations, form callbacks) is capped alike. The default is
     // unlimited, which is every existing caller.
     evaluator_.set_budget(options_.budget);
+    evaluator_.set_record_types(&module_.types);
     if (!component_.resources.empty()) {
         pending_ = std::make_unique<PendingPreview>(component_);
         evaluator_.set_pending_session(&pending_->session());

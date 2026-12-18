@@ -58,6 +58,9 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
     const jsx::HookManifest& hooks = manifest != nullptr ? *manifest : builtin_hook_manifest();
     jsx::DiagnosticSink sink(map, limits);
     AnalyzedModule result;
+    // ADR-140 section 1: the compiled-tier dynamic-feature checks that need the whole module
+    // (a checked cast target that names a declared type).
+    check_tier_dynamic(module, sink, result.dynamic_features);
     // ADR-066 item 5 (issue #802) first: the module's `createContext` consts, so every
     // component's `useContext` check can name them.
     check_module_contexts(module, result, sink);

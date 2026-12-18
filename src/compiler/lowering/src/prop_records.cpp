@@ -8,6 +8,7 @@
 // record's `default_value`; value-record types and callback *binding* stay documented gaps
 // (docs/design/jsx-ir-lowering.md section 9).
 
+#include "hook_lowering_internal.hpp"
 #include "node_lowering_internal.hpp"
 #include "record_internal.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
@@ -188,6 +189,10 @@ std::optional<std::string> lower_prop_type(const jsx::TypeNode& type,
         }
         return std::nullopt;
     }
+    case jsx::TypeKind::Tuple:
+        // ADR-140 section 2 (#1796): a heterogeneous tuple prop type.
+        return lower_tuple_type(type);
+    case jsx::TypeKind::Predicate:
     case jsx::TypeKind::Intersection:
         return std::nullopt; // expanded at module level; one left over was already reported
     case jsx::TypeKind::Object:
@@ -265,7 +270,6 @@ bool is_string_literal_set(const jsx::TypeNode& type) {
 }
 
 enum class MembersKind : std::uint8_t { None, Found, Error };
-
 // The declared members of the props type, or `None` when the component declares no props parameter
 // or its type is not an object. With a `TypeNameTable` the name is resolved across project files,
 // following imports, `as` renames and re-export chains to the one declaration that owns the object
@@ -345,9 +349,7 @@ MembersKind props_members(NodeState& state, MembersView& view) {
               scope, type->span);
     return MembersKind::Error;
 }
-
 } // namespace
-
 DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& props,
                                        std::vector<std::string>* enum_like) {
     MembersView view;
@@ -495,5 +497,4 @@ DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& 
     }
     return DeclaredPropsKind::Lowered;
 }
-
 } // namespace tessera::compiler::lowering::internal

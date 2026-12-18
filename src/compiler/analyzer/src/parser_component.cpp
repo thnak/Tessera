@@ -94,10 +94,21 @@ bool Parser::parse_component(ModuleItem& item) {
     }
     if (at_punct(":")) {
         advance(LexMode::Code);
-        item.type = parse_type_expr();
-        if (!item.type) {
+        TypePtr return_type;
+        if (item.kind == ItemKind::Helper) {
+            return_type = parse_type_predicate();
+        }
+        if (!return_type && !fatal_) {
+            return_type = parse_type_expr();
+        }
+        if (!return_type) {
             return false;
         }
+        item.type = std::move(return_type);
+    }
+    if (item.kind == ItemKind::Helper && item.type && item.type->kind == TypeKind::Predicate &&
+        tier_ == Tier::Interpreted) {
+        check_type_guard_param(item);
     }
     return parse_component_body(item);
 }
@@ -182,6 +193,12 @@ bool Parser::parse_component_body(ModuleItem& item) {
     props_name_ = item.props_name;
     if (!expect_punct("{", LexMode::Code)) {
         return false;
+    }
+    // ADR-140 section 2: the body of a user type guard helper in the interpreted tier is one
+    // `return <predicate>;`.
+    if (item.kind == ItemKind::Helper && item.type && item.type->kind == TypeKind::Predicate &&
+        tier_ == Tier::Interpreted) {
+        return parse_guard_body(item);
     }
     // A helper's body is not lowered, so it is skipped rather than parsed: it may return a value,
     // call anything, and use forms the subset does not have. Skipping keeps the component beside it

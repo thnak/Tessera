@@ -172,6 +172,12 @@ private:
     [[nodiscard]] bool finish_node(TypeNode& type);
     bool expect_semicolon();
     [[nodiscard]] std::string describe_current() const;
+    // ADR-140 section 1: records one dynamic feature of the unit (sorted unique on the module).
+    void note_dynamic(std::string_view feature) {
+        if (tier_ == Tier::Interpreted) {
+            dynamic_features_.insert(std::string(feature));
+        }
+    }
 
     // parser_expr.cpp
     ExprPtr parse_expr();
@@ -251,6 +257,11 @@ private:
     // `keyof typeof X` over a map-typed or literal object constant.
     TypePtr parse_parenthesized_typeof(std::uint32_t begin);
     TypePtr parse_keyof_typeof(std::uint32_t begin);
+    // ADR-140 section 2: `v is T` return type of a helper (user type guard), interpreted tier
+    // only. Returns null (after rewinding the probe) when the return type is not a predicate.
+    TypePtr parse_type_predicate();
+    void check_type_guard_param(const ModuleItem& item);
+    bool parse_guard_body(ModuleItem& item);
     // Issue #1884: `keyof Row` over a type parameter or alias normalizes to `string` (the subset
     // keys are strings; the `keyof typeof X` forms above keep their literal unions).
     TypePtr parse_keyof_type(std::uint32_t begin);
@@ -389,6 +400,9 @@ private:
     // Spike #659: the experimental custom-hook switch. Off means a `use...` function keeps the
     // `TESSERA_REACT_CUSTOM_HOOK` rejection and is parsed as a component, as before.
     bool custom_hooks_ = false;
+    // ADR-140 section 1: the tier of the unit being parsed and the dynamic features it used.
+    Tier tier_ = Tier::Compiled;
+    std::set<std::string> dynamic_features_;
     bool fatal_ = false;
     // ADR-111 item 5: the member or variable a type is being written for, so a bare `number` can
     // name the likely `int` or `float`. Empty outside a member type or a `const` statement.

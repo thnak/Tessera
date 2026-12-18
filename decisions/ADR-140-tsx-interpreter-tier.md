@@ -2,7 +2,7 @@
 
 - Status: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the
   in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist;
-  everything in sections 3 to 8 that goes beyond them is not implemented.
+  sections 1 and 2 are implemented (#1796); everything in sections 3 to 8 that goes beyond them is not implemented.
 - Date: 2026-12-15
 - Related: [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI; amended by section 9),
   [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries; items 1 and 2 amended by
@@ -216,7 +216,7 @@ project walk), the cost is reported by the size check, and the owner's acceptanc
 
 ## Follow-up
 
-- Issues: #1796 tier mechanism and value model (sections 1, 2); #1797 function values and dynamic
+- Issues: #1796 tier mechanism and value model (sections 1, 2 — implemented); #1797 function values and dynamic
   components (sections 3.1, 3.2); #1798 standard library (section 3.3); #1799 run-time CSS and
   modules (section 3.4); #1800 compiled-component registry (section 4); #1801 trust profiles and
   the four hosts (sections 6, 7); #1802 evaluator benchmark and the bytecode threshold (section 5).

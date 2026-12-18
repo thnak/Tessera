@@ -264,6 +264,21 @@ ExprPtr make_list_find_index(ExprPtr list, std::string item, std::string index, 
     return expr;
 }
 
+ExprPtr make_type_guard(std::string param, ExprPtr value, ExprPtr predicate) {
+    auto expr = make_expr(ExprKind::TypeGuard);
+    expr->id = std::move(param);
+    expr->operands.push_back(std::move(value));
+    expr->operands.push_back(std::move(predicate));
+    return expr;
+}
+
+ExprPtr make_check_cast(std::string type, ExprPtr value) {
+    auto expr = make_expr(ExprKind::CheckCast);
+    expr->type = std::move(type);
+    expr->operands.push_back(std::move(value));
+    return expr;
+}
+
 bool is_list_source(const Expr& expr) {
     switch (expr.kind) {
     case ExprKind::Ref:

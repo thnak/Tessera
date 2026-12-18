@@ -250,6 +250,10 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
     if (is_map_builder(expr)) {
         return lower_map_builder(state, expr);
     }
+    // ADR-140 section 2 (#1796): user type guards and `Array.isArray` (dynamic_call_lowering.cpp).
+    if (std::optional<ir::ExprPtr> dynamic = lower_dynamic_call(state, expr, callee)) {
+        return std::move(*dynamic);
+    }
     // Issue #1884: a spread argument is accepted only by the two extremum calls.
     if (has_spread_argument(expr) && !is_extremum_callee(callee)) {
         fail(state, kUnsupported,

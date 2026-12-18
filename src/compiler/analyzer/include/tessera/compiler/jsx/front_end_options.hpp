@@ -4,6 +4,7 @@
 
 #include "tessera/compiler/jsx/value_namespace.hpp"
 
+#include <cstdint>
 #include <map>
 #include <set>
 #include <string>
@@ -11,7 +12,15 @@
 // Front-end switches (ADR-065, docs/specs/custom-hooks-v1.md).
 namespace tessera::compiler::jsx {
 
+// ADR-140 section 1: the tier a unit is compiled for. Every construct of the common subset keeps
+// its meaning in both tiers; a dynamic feature is accepted only with `Interpreted` and is a
+// `TESSERA_TIER_DYNAMIC_*` diagnostic with `Compiled` (docs/specs/jsx-subset-v1-jsx.md section 19).
+enum class Tier : std::uint8_t { Compiled = 0, Interpreted = 1 };
+
 struct FrontEndOptions {
+    // The tier this unit is analysed for (ADR-140 section 1). Defaults to the compiled tier, so
+    // every existing caller keeps its behavior.
+    Tier tier = Tier::Compiled;
     // Accept a project-declared `use...` function as a custom hook and expand it at each call site
     // (docs/specs/custom-hooks-v1.md). On by default since the expansion pass landed (#645): a
     // custom hook is a source-to-source rewrite, so a project that uses one produces the IR of the

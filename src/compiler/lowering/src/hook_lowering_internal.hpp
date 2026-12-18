@@ -96,6 +96,9 @@ std::string callee_name(const jsx::Expr& call);
 // has no IR spelling yet (an inline object, a function type, a generic other than an array).
 [[nodiscard]] std::optional<std::string> lower_written_type(const jsx::TypeNode& type);
 
+// ADR-140 section 2 (#1796): a heterogeneous tuple `[T1, T2, ...]` -> `tuple<T1,T2,...>`.
+[[nodiscard]] std::optional<std::string> lower_tuple_type(const jsx::TypeNode& type);
+
 // A handler return type annotation; `void` is the empty string (ir-v1.md section 6: absent means
 // void), and a null annotation is empty too.
 [[nodiscard]] std::optional<std::string> lower_return_type(const jsx::TypePtr& type);

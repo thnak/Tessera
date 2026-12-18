@@ -157,6 +157,11 @@ ExprPtr Parser::parse_conditional() {
         if (!asserted) {
             return nullptr;
         }
+        // ADR-140 section 2: keep the assertion target so the rules pass can diagnose a checked
+        // cast to a declared type in the compiled tier, and the interpreted lowering can emit the
+        // runtime check. Common primitive assertions stay no-ops and are not dynamic features.
+        // `as const` was handled above and never reaches this point.
+        test->cast_type = std::move(asserted);
         test->span = span_from(assertion_begin);
     }
     if (!at_punct("?")) {
@@ -226,9 +231,19 @@ ExprPtr Parser::parse_unary() {
             is_unary = true;
         }
     } else if (cur_.kind == TokenKind::Keyword) {
-        if (text == "void" && void_allowed_) {
+        if (text == "typeof") {
+            // ADR-140 section 2: `typeof` is a narrowing operator of the interpreted tier only.
+            if (tier_ == Tier::Compiled) {
+                report("TESSERA_TIER_DYNAMIC_TYPEOF",
+                       "`typeof` is a dynamic feature and is interpreted tier only", cur_.span,
+                       "compile the unit for the interpreted tier (ADR-140)");
+            } else {
+                note_dynamic("typeof");
+            }
             is_unary = true;
-        } else if (text == "typeof" || text == "void" || text == "delete") {
+        } else if (text == "void" && void_allowed_) {
+            is_unary = true;
+        } else if (text == "void" || text == "delete") {
             report(kOperatorCode, "`" + std::string(text) + "` is not supported", cur_.span,
                    std::string(kNotAvailable));
             is_unary = true;

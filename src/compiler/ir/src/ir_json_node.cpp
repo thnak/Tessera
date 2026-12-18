@@ -246,6 +246,19 @@ JsonValue expr_to_json(const Expr* expr) {
         json.set("fields", std::move(fields));
         break;
     }
+    case ExprKind::TypeGuard:
+        // ADR-140 section 2 (#1796): a user type guard call.
+        json.set("kind", JsonValue::string("typeGuard"));
+        json.set("param", JsonValue::string(expr->id));
+        json.set("value", expr_to_json(operand(*expr, 0)));
+        json.set("predicate", expr_to_json(operand(*expr, 1)));
+        break;
+    case ExprKind::CheckCast:
+        // ADR-140 section 2 (#1796): a checked cast to a declared type.
+        json.set("kind", JsonValue::string("checkCast"));
+        json.set("type", JsonValue::string(expr->type));
+        json.set("value", expr_to_json(operand(*expr, 0)));
+        break;
     }
     return json;
 }

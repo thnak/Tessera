@@ -11,7 +11,8 @@ Parser::Parser(std::string_view source, const Limits& limits, const FrontEndOpti
       map_(source),
       sink_(map_, limits_),
       lexer_(source, sink_, limits_),
-      custom_hooks_(options.custom_hooks) {
+      custom_hooks_(options.custom_hooks),
+      tier_(options.tier) {
     if (options.imported_namespaces != nullptr) {
         value_namespaces_ = *options.imported_namespaces;
     }

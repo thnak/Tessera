@@ -7,14 +7,25 @@
 #include "tessera/compiler/ir/types.hpp"
 #include "tessera/compiler/jsx/ast.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
+#include "tessera/compiler/jsx/front_end_options.hpp"
 #include "tessera/compiler/jsx/source_map.hpp"
 #include "tessera/compiler/lowering/name_resolver.hpp"
 
 #include <expected>
+#include <string>
 #include <string_view>
 #include <vector>
 
 namespace tessera::compiler::lowering {
+
+// ADR-140 section 2 (#1796): a module-scope user type guard helper available to a call
+// (`function isDog(v: unknown): v is Dog { return <predicate>; }`). The predicate is lowered with
+// `param` bound to the call argument and wrapped in an IR `typeGuard` expression.
+struct TypeGuardBinding {
+    std::string name;
+    std::string param;
+    const jsx::Expr* predicate = nullptr;
+};
 
 // Everything lowering needs that the AST does not carry: the source map for spans, the
 // project-relative path for `SourceSpan.file`, and the reference resolver.
@@ -32,6 +43,14 @@ struct ExpressionLoweringContext {
     const std::vector<ir::Prop>* props = nullptr;
     const std::vector<ir::State>* states = nullptr;
     const std::vector<ir::RecordType>* records = nullptr;
+    // ADR-140 section 1: the tier of the unit being lowered. Dynamic expressions and checked
+    // casts lower only for the interpreted tier.
+    jsx::Tier tier = jsx::Tier::Compiled;
+    // ADR-140 section 2: the module-scope type guard helpers, and the type names the module
+    // declares (so a checked cast to one is recognised). Empty in the single-expression entry
+    // points.
+    const std::vector<TypeGuardBinding>* type_guards = nullptr;
+    const std::vector<std::string>* declared_types = nullptr;
 };
 
 // The lowerer stops at the first error, so this holds exactly one entry today. It is a vector so

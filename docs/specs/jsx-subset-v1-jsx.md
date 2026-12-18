@@ -228,7 +228,7 @@ and no silent skipping.
 | Lowercase tags with no alias mapping | `TESSERA_JSX_SUBSET_HTML_TAG` | See the alternative in `jsx-intrinsics-v1/html-aliases.md` |
 | Dynamic component type, member tags outside the built-in startup namespaces, namespace tags | `TESSERA_JSX_SUBSET_DYNAMIC_TAG` | Use a fixed tag; the startup exception is [`startup-api-v1.md`](startup-api-v1.md) section 4 |
 | `==`, `!=` | `TESSERA_JSX_SUBSET_LOOSE_EQUALITY` | Use `===`, `!==` |
-| `??`, `?.`, `**`, bitwise operators, comma, `typeof`, `instanceof`, `delete`, `void` (except `??`/`?.` over optionals, `key in map` membership, and `void run();` starting the `async function run()` of an effect, section 12.2) | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in V1 |
+| `??`, `?.`, `**`, bitwise operators, comma, `typeof` outside the interpreted tier, `instanceof`, `delete`, `void` (except `??`/`?.` over optionals, `key in value` membership, `void run();` starting the `async function run()` of an effect, section 12.2, and `typeof` in the interpreted tier, section 19) | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in the compiled tier |
 | Arbitrary calls, method calls other than `.set`/`.map` (`.test` only on a regex literal) | `TESSERA_JSX_SUBSET_CALL` | Use an allowlisted function or a native handler |
 | Arrow or function values outside section 9 | `TESSERA_JSX_SUBSET_FUNCTION_VALUE` | Declare a handler |
 | Object/array literals outside sections 8.4 and 8.5 | `TESSERA_JSX_SUBSET_LITERAL` | Use state or a constant |
@@ -241,7 +241,7 @@ and no silent skipping.
 | Types in `.jsx`; `enum`, `interface ... extends`, a generic `interface`, a generic alias with a default type argument or wrong arity, `never`, `object`, etc. | `TESSERA_JSX_SUBSET_TYPES` | Use the types of section 5 |
 | Array methods other than `.map`, `.filter`, `.reduce`, `.slice`, `.sort` and `.findIndex` (`forEach`, `reverse`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Compute the list into a local, or do it in developer C++ |
 | Bare `number` type | `TESSERA_JSX_TYPE_NUMBER` | Write `int` or `float` (section 5); the help text names the likely one from the member or variable name (`count` gives `int`, `price` gives `float`; ADR-111 item 5) |
-| `any` or `unknown` as a type | `TESSERA_JSX_TYPE_ANY` | Write the concrete type, or declare a record (ADR-058 typing rule 3) |
+| `any` as a type | `TESSERA_JSX_TYPE_ANY` | Write the concrete type, or declare a record (ADR-058 typing rule 3); `unknown` is the interpreted-tier dynamic type (`TESSERA_TIER_DYNAMIC_UNKNOWN`, section 19) |
 | `Record<K, V>`, `Map<K, V>`, `ReadonlyMap` with a key other than `string` or a string-literal union/alias, or without type arguments; bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record<string, V>`, `Map<string, V>`, `ReadonlyMap<string, V>` and a string-literal key union or alias (issue #1884) are accepted as the keyed collection `map<string,V>` (ADR-111 item 4, ir-v1.md section 2): read `m[k]` or `m.get(k)`, test `m.has(k)`, `Object.keys(m)`, `Object.values(m)`, loop directly over the map (keys, `mapKeys`), write by copy `{ ...m, [k]: v }` or `new Map(m).set(k, v)` / `.delete(k)`, empty `{}` or `new Map()`; a mutating `.set` on a map held in state, `.size`, `Object.entries` (`TESSERA_IR_UNSUPPORTED`, names `Object.keys`), a numeric or other key type and a map of maps are not accepted. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |
 | `useState([])` or `useState({})` with no type argument | `TESSERA_JSX_TYPE_STATE_UNTYPED` | Write `useState<Item[]>([])` or `useState<Item>({})` |
 | Reading an animated value (`v.value`) | `TESSERA_JSX_SUBSET_ANIMATED_READ` | Pass the animated value whole (section 7) |
@@ -430,56 +430,15 @@ const save = async () => {
 
 ### 13.1 Format
 
-A diagnostic has: `code`, `severity` (`error` or `warning`), `message`, `span`, optional
-`suggestion` (text, and optionally one text edit), and optional related spans (for example the
-opening tag for a closing-tag mismatch). Codes are stable strings of the form
-`TESSERA_JSX_<AREA>_<NAME>` (lexing, parsing, subset, type, startup) or `TESSERA_REACT_<NAME>` (React-style
-rule checks, [`compiler.md`](../design/compiler.md) section 4). A code is never reused for a different
-meaning.
+A diagnostic has: `code`, `severity` (`error` or `warning`), `message`, `span`, optional `suggestion` (text, and optionally one text edit), and optional related spans (for example the opening tag for a closing-tag mismatch). Codes are stable strings of the form `TESSERA_JSX_<AREA>_<NAME>` (lexing, parsing, subset, type, startup) or `TESSERA_REACT_<NAME>` (React-style rule checks, [`compiler.md`](../design/compiler.md) section 4). A code is never reused for a different meaning.
 
-Lexing and parsing codes: `TESSERA_JSX_LEX_*` (invalid character, unterminated string/comment/template,
-invalid escape, invalid UTF-8, lone CR) and `TESSERA_JSX_PARSE_*` (unexpected token, missing `;`,
-mismatched tags, unclosed element). The full list is generated from the source and tracked by the
-diagnostics golden tests (section 17), not copied here.
+Lexing and parsing codes: `TESSERA_JSX_LEX_*` (invalid character, unterminated string/comment/template, invalid escape, invalid UTF-8, lone CR) and `TESSERA_JSX_PARSE_*` (unexpected token, missing `;`, mismatched tags, unclosed element). The full list is generated from the source and tracked by the diagnostics golden tests (section 17), not copied here.
 
-Async codes ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)): `TESSERA_JSX_ASYNC_UNCONSUMED`
-(error) is a `fetch(...)` whose result is neither the receiver of `.then`/`.catch`/`.finally`, nor awaited, nor
-bound to a local one of those reads: a fire-and-forget request is the detached task the runtime forbids, and the
-lowering would drop it without a word. It is reported by the rules pass (`network.cpp`) in any component or hook, and
-the genui sandbox reads it as `GENUI_NETWORK_UNCONSUMED`. `TESSERA_JSX_ASYNC_UNHANDLED` (a failing step with no error
-route), `TESSERA_JSX_ASYNC_CHAIN` (a malformed chain), `TESSERA_JSX_ASYNC_DEPTH` (more than 8 steps or 8 slots) and
-`TESSERA_JSX_ASYNC_TYPE` (a step with no derivable type) are reported by the rules pass (`async_handler.cpp`,
-section 12.3). `TESSERA_JSX_ASYNC_JOIN` (a `Promise.all/race/allSettled` outside the allowed shape: a literal array of 2 to
-8 async service calls, one result type for a `race`, no bound void child) is reported by `async_join.cpp`.
+Async codes ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)): `TESSERA_JSX_ASYNC_UNCONSUMED` (error) is a `fetch(...)` whose result is neither the receiver of `.then`/`.catch`/`.finally`, nor awaited, nor bound to a local one of those reads: a fire-and-forget request is the detached task the runtime forbids, and the lowering would drop it without a word. It is reported by the rules pass (`network.cpp`) in any component or hook, and the genui sandbox reads it as `GENUI_NETWORK_UNCONSUMED`. `TESSERA_JSX_ASYNC_UNHANDLED` (a failing step with no error route), `TESSERA_JSX_ASYNC_CHAIN` (a malformed chain), `TESSERA_JSX_ASYNC_DEPTH` (more than 8 steps or 8 slots) and `TESSERA_JSX_ASYNC_TYPE` (a step with no derivable type) are reported by the rules pass (`async_handler.cpp`, section 12.3). `TESSERA_JSX_ASYNC_JOIN` (a `Promise.all/race/allSettled` outside the allowed shape: a literal array of 2 to 8 async service calls, one result type for a `race`, no bound void child) is reported by `async_join.cpp`.
 
-**Stability rule.** A code's spelling and meaning are fixed once it ships: it is never reused for a
-different construct, and a reworded message is a golden diff rather than a new code. Adding a code,
-renaming one, or narrowing what one means requires, in one change: the code in
-[`diagnostic_registry.hpp`](../../src/compiler/analyzer/include/tessera/compiler/jsx/diagnostic_registry.hpp)
-(sorted single list of every stable code, including those a later pipeline stage owns), a minimal
-fixture in [`jsx_diagnostics_cases.hpp`](../../tests/unit/jsx_diagnostics_cases.hpp) that reports
-the code once with its exact byte span, resolved line:column and bounded one-line message (or an
-explicit skip entry naming the stage that owns the code), and the byte-compared golden
-[`diagnostics-registry.txt`](../../tests/golden/jsx/diagnostics-registry.txt). The registry test
-(`jsx_diagnostics_registry`) scans the analyzer and rules sources for emission sites and fails on an
-emitted code with no fixture, a fixture for a code nothing emits, a listed code with no fixture and
-no skip entry, or golden drift; its failure text says that adding or renaming a code requires
-updating the golden.
+**Stability rule.** A code's spelling and meaning are fixed once it ships: it is never reused for a different construct, and a reworded message is a golden diff rather than a new code. Adding a code, renaming one, or narrowing what one means requires, in one change: the code in [`diagnostic_registry.hpp`](../../src/compiler/analyzer/include/tessera/compiler/jsx/diagnostic_registry.hpp) (sorted single list of every stable code, including those a later pipeline stage owns), a minimal fixture in [`jsx_diagnostics_cases.hpp`](../../tests/unit/jsx_diagnostics_cases.hpp) that reports the code once with its exact byte span, resolved line:column and bounded one-line message (or an explicit skip entry naming the stage that owns the code), and the byte-compared golden [`diagnostics-registry.txt`](../../tests/golden/jsx/diagnostics-registry.txt). The registry test (`jsx_diagnostics_registry`) scans the analyzer and rules sources for emission sites and fails on an emitted code with no fixture, a fixture for a code nothing emits, a listed code with no fixture and no skip entry, or golden drift; its failure text says that adding or renaming a code requires updating the golden.
 
-**Coverage.** A fixture names the entry point that owns its code: the lexer, one of the parser
-entry points (expression, JSX, type, module), or the Tier-1 rules, whose fixtures parse a small
-module and then run it through [`analyze_module`](../../src/compiler/rules/include/tessera/compiler/rules/analyze.hpp)
-so the span and the message are the rules stage's own output. A code that no stage emits yet is an
-explicit skip entry in
-[`jsx_diagnostics_cases.hpp`](../../tests/unit/jsx_diagnostics_cases.hpp) that names its owner and
-the reason; the test fails as soon as a skipped code starts being emitted, so the skip cannot hide
-a new emission site. The skips today are `TESSERA_JSX_CHILDREN_NOT_ALLOWED` (the intrinsic
-element-constraint evaluation in `src/schema/`; the code is only a `ConstraintRow` code string, no
-pass emits it), `TESSERA_JSX_SUBSET_ANIMATED_READ` and `TESSERA_REACT_SETTER_IN_RENDER` (later
-analyzer slices), `TESSERA_JSX_SUBSET_IMPORT_CYCLE` (project resolver),
-`TESSERA_JSX_TYPE_MISMATCH` (type/lowering) and `TESSERA_REACT_HOOK_NOT_ALLOWED` (the hook
-manifest). The test's summary line prints the live counts of registry codes, fixtures, skips and
-emitted codes.
+**Coverage.** A fixture names the entry point that owns its code: the lexer, one of the parser entry points (expression, JSX, type, module), or the Tier-1 rules, whose fixtures parse a small module and then run it through [`analyze_module`](../../src/compiler/rules/include/tessera/compiler/rules/analyze.hpp) so the span and the message are the rules stage's own output. A code that no stage emits yet is an explicit skip entry in [`jsx_diagnostics_cases.hpp`](../../tests/unit/jsx_diagnostics_cases.hpp) that names its owner and the reason; the test fails as soon as a skipped code starts being emitted, so the skip cannot hide a new emission site. The skips today are `TESSERA_JSX_CHILDREN_NOT_ALLOWED` (the intrinsic element-constraint evaluation in `src/schema/`; the code is only a `ConstraintRow` code string, no pass emits it), `TESSERA_JSX_SUBSET_ANIMATED_READ` and `TESSERA_REACT_SETTER_IN_RENDER` (later analyzer slices), `TESSERA_JSX_SUBSET_IMPORT_CYCLE` (project resolver), `TESSERA_JSX_TYPE_MISMATCH` (type/lowering) and `TESSERA_REACT_HOOK_NOT_ALLOWED` (the hook manifest). The test's summary line prints the live counts of registry codes, fixtures, skips and emitted codes.
 
 ### 13.2 Spans
 
@@ -598,3 +557,19 @@ limits ([`resources.md`](../design/resources.md) section 2.1).
 Still open:
 
 - None.
+
+
+## 19. Tiers (ADR-140, issue #1796)
+
+The compiled tier lowers TSX to IR and generated C++; the interpreted tier lowers the same TSX to IR and runs it in the evaluator. One parser, analyzer, rules pass and IR serve both; the unit's tier is `FrontEndOptions::tier` (`compiled` by default, `interpreted`) and is recorded as `Module::tier`. A source in the compiled subset runs unchanged in either tier. The compiled tier rejects every dynamic feature with a `TESSERA_TIER_DYNAMIC_*` error naming the feature and "interpreted tier only"; the interpreted tier accepts it. The IR records the features a unit uses in the additive `dynamicFeatures` list ([`ir-v1.md`](ir-v1.md) section 1): sorted, unique, omitted when empty.
+
+| Dynamic feature | Accepted in `interpreted` | IR | `compiled` code | `dynamicFeatures` |
+|---|---|---|---|---|
+| `unknown` value type | `unknown` as a type (a JSON tree at run time) | type `unknown` | `TESSERA_TIER_DYNAMIC_UNKNOWN` | `unknown` |
+| Heterogeneous tuple | `[T1, T2, ...]` type (homogeneous `[T, T]` stays `T[]`) | type `tuple<T1,T2,...>` | `TESSERA_TIER_DYNAMIC_TUPLE` | `tuple` |
+| `typeof` | `typeof expr` unary over any value | unary `typeof`; result `string` | `TESSERA_TIER_DYNAMIC_TYPEOF` | `typeof` |
+| `Array.isArray` | `Array.isArray(expr)` predicate | call `isArray`; result `bool` | `TESSERA_TIER_DYNAMIC_ARRAY_IS_ARRAY` | `array-is-array` |
+| User type guard | `function isX(v: T): v is U { return <predicate>; }` (module-scope helper, one parameter, one `return` pure expression) | `typeGuard`, binding `v` over the value and predicate | `TESSERA_TIER_DYNAMIC_TYPE_GUARD` | `type-guard` |
+| Checked cast | `expr as T` where `T` is a declared alias/record, a tuple or `unknown` | `checkCast`; a value or a `CastFailure` value | `TESSERA_TIER_DYNAMIC_CAST` | `cast` |
+
+Common subset stays common in both tiers: primitive assertions (`as int`, `as any`, `as CSSProperties`) are no-ops, `key in value` is `mapHas` (maps, and records/JSON objects in the evaluator), and `Record<string,T>`/`Map<string,T>` is `map<string,V>`. A failed checked cast is a value (`expected`, `reason`), never an exception or undefined behavior; the evaluator narrows with `typeof`, `in`, `Array.isArray`, guards and casts. Values are immutable or copy-on-write and reference-counted: no classes, prototypes, `this` binding, getters/setters, `eval`, `with`, `Proxy`, symbols or reference cycles. `any` remains `TESSERA_JSX_TYPE_ANY` in both tiers. The tier flag, diagnostics, IR list and evaluator are pinned by `tests/unit/interpreter_tier_tests.cpp`, `interpreter_tier_eval_tests.cpp`, `ir_dynamic_tests.cpp` and `ir_eval_dynamic_tests.cpp`; the common-subset differential tests are unchanged.

@@ -379,6 +379,7 @@ compile(std::string_view source, const PackageSources& package, const CompileOpt
     unit->module.stylesheets = std::move(lowered->stylesheets);
     unit->module.stores = std::move(lowered->stores);
     unit->module.types = std::move(lowered->types);
+    unit->module.dynamic_features = std::move(lowered->dynamic_features);
 
     for (const ir::Component& component : unit->module.components) {
         if (component.source.file != kUserPath) {

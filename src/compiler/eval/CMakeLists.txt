@@ -10,6 +10,7 @@ add_library(tessera_ir_eval STATIC
     src/evaluator.cpp
     src/evaluator_budget.cpp
     src/evaluator_flow.cpp
+    src/evaluator_dynamic.cpp
     src/evaluator_list.cpp
     src/evaluator_message.cpp
     src/evaluator_service.cpp

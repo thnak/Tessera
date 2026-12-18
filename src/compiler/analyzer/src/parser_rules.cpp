@@ -110,6 +110,19 @@ void Parser::check_call_rules(const Expr& call) {
     }
     const Expr& callee = callee_expr;
     const std::string& method = callee.text;
+    // ADR-140 section 2: `Array.isArray(value)` is the array narrowing predicate, a dynamic
+    // feature of the interpreted tier only.
+    if (method == "isArray" && callee.operands.size() == 1 && callee.operands[0] &&
+        callee.operands[0]->kind == ExprKind::Identifier && callee.operands[0]->text == "Array") {
+        if (tier_ == Tier::Compiled) {
+            report("TESSERA_TIER_DYNAMIC_ARRAY_IS_ARRAY",
+                   "`Array.isArray` is a dynamic feature and is interpreted tier only", call.span,
+                   "compile the unit for the interpreted tier (ADR-140)");
+        } else {
+            note_dynamic("array-is-array");
+        }
+        return;
+    }
     // A call on a `useService` binding is a service method, whatever its name (`nav.push`): the
     // rules pass checks it against the project manifest.
     if (!callee.operands.empty() && callee.operands[0]->kind == ExprKind::Identifier &&

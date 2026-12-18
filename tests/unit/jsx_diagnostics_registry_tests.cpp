@@ -17,6 +17,7 @@
 
 #include "jsx_diagnostics_cases.hpp"
 #include "jsx_diagnostics_cases_async.hpp"
+#include "jsx_diagnostics_cases_tier.hpp"
 #include "jsx_test_util.hpp"
 #include "tessera/compiler/jsx/diagnostic_registry.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
@@ -53,6 +54,7 @@ const std::vector<jsx_registry::Case>& all_cases() {
     static const std::vector<jsx_registry::Case> merged = [] {
         std::vector<jsx_registry::Case> all = jsx_registry::kCases;
         all.insert(all.end(), jsx_registry::kAsyncCases.begin(), jsx_registry::kAsyncCases.end());
+        all.insert(all.end(), jsx_registry::kTierCases.begin(), jsx_registry::kTierCases.end());
         return all;
     }();
     return merged;
@@ -247,7 +249,7 @@ void collect_quoted_codes(std::string_view text, std::set<std::string>& out) {
         }
         const std::string_view code = text.substr(begin, end - begin);
         if (code.starts_with("TESSERA_JSX_") || code.starts_with("TESSERA_REACT_") ||
-            code.starts_with("TESSERA_SHIM_")) {
+            code.starts_with("TESSERA_SHIM_") || code.starts_with("TESSERA_TIER_")) {
             out.emplace(code);
         }
     }

@@ -4,6 +4,7 @@
 // 13). Each component lowers once; a tag is a `Component` node naming a declaration, never an
 // inline copy.
 
+#include "dynamic_features.hpp"
 #include "library_inclusion.hpp"
 #include "library_resolution.hpp"
 #include "module_css.hpp"
@@ -344,6 +345,7 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
                                         nullptr,
                                         &callee_props};
             context.custom_elements = state.custom_elements;
+            configure_module_context(context, *source.module);
             LoweredComponentResult component = lower_component(context);
             if (!component) {
                 if (!state.error && !component.error().empty()) {
@@ -412,7 +414,6 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
 } // namespace
 
 namespace internal {
-
 ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
                                  std::string_view module_name,
                                  std::span<const PackageRoot> packages,
@@ -522,6 +523,7 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
     if (!module) {
         return std::unexpected(NodeLoweringErrors{*state.error});
     }
+    collect_dynamic_features(*module, sources);
     // ADR-097: the optimize stage. Its first pass is ADR-087 amendment 1, which lists are windowed,
     // and it needs every callee and sheet, so it runs once the whole project is lowered.
     internal::run_optimize_stage(*module, stylesheets, optimize, optimize_report);
@@ -531,7 +533,5 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
     }
     return std::move(*module);
 }
-
 } // namespace internal
-
 } // namespace tessera::compiler::lowering

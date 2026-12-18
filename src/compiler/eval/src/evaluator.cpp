@@ -72,22 +72,37 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         if (found != scope.end()) {
             return found->second;
         }
-        // A dotted read into a record (ADR-051 slice 5): `state.count` is one ref id, so the
-        // longest scope prefix that names a record wins and the rest is a member path. Without
-        // this a record would be unusable -- the IR has no separate member-access expression, so
-        // the dot is part of the id (ir-v1-expr.md section 4.3, "dotted members").
+        // A dotted read into a record (ADR-051 slice 5) or a dynamic value (ADR-140 section 2):
+        // `state.count` is one ref id, so the longest scope prefix that names a record wins and
+        // the rest is a member path. Without this a record would be unusable -- the IR has no
+        // separate member-access expression, so the dot is part of the id (ir-v1-expr.md section
+        // 4.3, "dotted members").
         const std::size_t dot = expr.id.rfind('.');
         if (dot != std::string::npos) {
             const auto base = scope.find(expr.id.substr(0, dot));
             if (base != scope.end()) {
+                const std::string_view path = std::string_view(expr.id).substr(dot + 1);
                 if (const Record* record = base->second.as_record()) {
-                    const std::string_view path = std::string_view(expr.id).substr(dot + 1);
                     if (const Value* member = record->find(path)) {
                         return *member;
                     }
                     return fail("TESSERA_IR_EVAL_UNKNOWN_REF", "`" + expr.id +
                                                                    "` names no member of record `" +
                                                                    record->type + "`");
+                }
+                if (const JsonValue* object = base->second.as_json();
+                    object != nullptr && object->kind == JsonValue::Kind::Object) {
+                    if (const Value* member = object->find(path)) {
+                        return *member;
+                    }
+                    return fail("TESSERA_IR_EVAL_UNKNOWN_REF",
+                                "`" + expr.id + "` names no member of the JSON object");
+                }
+                if (const MapValue* map = base->second.as_map()) {
+                    if (const Value* member = map->find(path)) {
+                        return *member;
+                    }
+                    return Value::null();
                 }
             }
         }
@@ -135,18 +150,29 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         if (base->is_null()) {
             return Value::null();
         }
-        const Record* record = base->as_record();
-        if (record == nullptr) {
-            return fail("TESSERA_IR_EVAL_TYPE", "`?." + expr.id + "` reads a field of a " +
-                                                    std::string(type_name(*base)) +
-                                                    ", which is not a record");
-        }
-        const Value* member = record->find(expr.id);
-        if (member == nullptr) {
+        if (const Record* record = base->as_record()) {
+            if (const Value* member = record->find(expr.id)) {
+                return *member;
+            }
             return fail("TESSERA_IR_EVAL_UNKNOWN_REF",
                         "`" + expr.id + "` names no member of record `" + record->type + "`");
         }
-        return *member;
+        if (const JsonValue* object = base->as_json();
+            object != nullptr && object->kind == JsonValue::Kind::Object) {
+            if (const Value* member = object->find(expr.id)) {
+                return *member;
+            }
+            return Value::null();
+        }
+        if (const MapValue* map = base->as_map()) {
+            if (const Value* member = map->find(expr.id)) {
+                return *member;
+            }
+            return Value::null();
+        }
+        return fail("TESSERA_IR_EVAL_TYPE", "`?." + expr.id + "` reads a field of a " +
+                                                std::string(type_name(*base)) +
+                                                ", which is not a record or object");
     }
     case ir::ExprKind::Coalesce: {
         // ADR-066 item 1: `a ?? b`. Only the chosen side runs, so the other cannot report a
@@ -264,6 +290,10 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         }
         return Value::of_record(std::move(updated));
     }
+    case ir::ExprKind::TypeGuard: // ADR-140 section 2 (#1796)
+        return eval_type_guard(expr, scope, depth);
+    case ir::ExprKind::CheckCast: // ADR-140 section 2 (#1796)
+        return eval_check_cast(expr, scope, depth);
     case ir::ExprKind::Call:
         return eval_call(expr, scope, depth);
     case ir::ExprKind::Array: {

@@ -477,6 +477,8 @@ void ReadCollector::add(const ir::Expr* expr) {
             add(field.value.get());
         }
         return;
+    default:
+        break; // ADR-140 dynamic kinds stay conservative: all cells are read
     }
     all_ = true; // an ExprKind this analysis does not know
 }
@@ -489,12 +491,10 @@ ReadSet ReadCollector::finish() const {
     set.cells.erase(std::unique(set.cells.begin(), set.cells.end()), set.cells.end());
     return set;
 }
-
 ReadSet expression_reads(const ir::Expr& expr, const ir::Component& component,
                          std::span<const std::string> locals) {
     ReadCollector collector(component, locals);
     collector.add(&expr);
     return collector.finish();
 }
-
 } // namespace tessera::compiler::codegen::internal

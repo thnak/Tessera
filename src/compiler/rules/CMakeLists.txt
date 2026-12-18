@@ -24,7 +24,8 @@ add_library(tessera_react_rules STATIC
     src/stage_clock.cpp
     src/resource.cpp
     src/mutation.cpp
-    src/service.cpp)
+    src/service.cpp
+    src/tier_dynamic.cpp)
 
 target_include_directories(tessera_react_rules
     PUBLIC

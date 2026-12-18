@@ -135,9 +135,19 @@ TypePtr Parser::parse_type_primary() {
         type->text = name;
         // ADR-058 typing rule 3: the two types a port reaches for first get their own stable code
         // and a one-line fix, so `port-check` can surface them as a single edit each.
-        if (name == "any" || name == "unknown") {
+        if (name == "any") {
             report("TESSERA_JSX_TYPE_ANY", "`" + name + "` is not a Tessera type", name_span,
                    "write the concrete type, or declare a record: `type Item = { id: string }`");
+        } else if (name == "unknown") {
+            // ADR-140 section 2: the dynamic JSON value is accepted only in the interpreted tier.
+            if (tier_ == Tier::Compiled) {
+                report("TESSERA_TIER_DYNAMIC_UNKNOWN",
+                       "`unknown` is a dynamic type and is interpreted tier only", name_span,
+                       "write a concrete type, or compile the unit for the interpreted tier "
+                       "(ADR-140)");
+            } else {
+                note_dynamic("unknown");
+            }
         } else if ((name == "Record" || name == "Map" || name == "ReadonlyMap") && !at_punct("<")) {
             report("TESSERA_JSX_TYPE_MAP", "`" + name + "` needs its type arguments", name_span,
                    "write `" + name + "<string, T>` (ADR-111 item 4)");

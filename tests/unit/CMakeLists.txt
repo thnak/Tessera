@@ -3794,6 +3794,26 @@ tessera_add_test_executable(ir_eval_record_tests TEST ir_eval_record
     SOURCES ir_eval_record_tests.cpp
     LIBS tessera_ir_eval)
 
+# ADR-140 section 2 (#1796): unknown/JSON trees, tuples, narrowing and checked casts.
+tessera_add_test_executable(ir_eval_dynamic_tests TEST ir_eval_dynamic
+    SOURCES ir_eval_dynamic_tests.cpp
+    LIBS tessera_ir_eval)
+
+# ADR-140 sections 1 and 2 (#1796): tier flag, TESSERA_TIER_DYNAMIC_* and dynamicFeatures.
+tessera_add_test_executable(interpreter_tier_tests TEST interpreter_tier
+    SOURCES interpreter_tier_tests.cpp
+    LIBS tessera_lowering tessera_ir_eval tessera_ir_ids)
+
+# ADR-140 section 2 (#1796): dynamic expressions lowered and evaluated (split for size).
+tessera_add_test_executable(interpreter_tier_eval_tests TEST interpreter_tier_eval
+    SOURCES interpreter_tier_eval_tests.cpp
+    LIBS tessera_lowering tessera_ir_eval)
+
+# ADR-140 (#1796): the IR validation and JSON of dynamic expressions and dynamicFeatures.
+add_executable(ir_dynamic_tests ir_dynamic_tests.cpp)
+target_link_libraries(ir_dynamic_tests PRIVATE tessera_test_ir_samples tessera_ir)
+add_test(NAME ir_dynamic COMMAND ir_dynamic_tests)
+
 # #1069: a scalar callback call hands its evaluated argument to the payload sink.
 tessera_add_test_executable(ir_eval_prop_payload_tests TEST ir_eval_prop_payload
     SOURCES ir_eval_prop_payload_tests.cpp

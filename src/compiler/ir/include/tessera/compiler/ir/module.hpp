@@ -70,6 +70,11 @@ struct IrModule {
     // Section 2.3 (issue #1102): the zustand-shim stores, sorted by name. Optional and additive: a
     // module with no store writes no `stores` field and is byte-identical to the IR before it.
     std::vector<Store> stores;
+    // ADR-140 section 1 (#1796): the dynamic features the unit uses, sorted and unique (`unknown`,
+    // `tuple`, `typeof`, `array-is-array`, `type-guard`, `cast`). Optional and additive: a unit
+    // with none writes no `dynamicFeatures` field and is byte-identical to the IR before it.
+    // A non-empty list marks a unit that needs the interpreted tier.
+    std::vector<std::string> dynamic_features;
 };
 
 } // namespace tessera::compiler::ir

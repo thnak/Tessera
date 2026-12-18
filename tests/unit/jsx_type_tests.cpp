@@ -42,7 +42,7 @@ void test_rejected_types() {
         {"number[]", "TESSERA_JSX_TYPE_NUMBER;", true},
         {"{ a: number }", "TESSERA_JSX_TYPE_NUMBER;", true},
         {"any", "TESSERA_JSX_TYPE_ANY;", true},
-        {"unknown", "TESSERA_JSX_TYPE_ANY;", true},
+        {"unknown", "TESSERA_TIER_DYNAMIC_UNKNOWN;", true},
         // ADR-111 item 4: string keys are the map type; another key type has no form.
         {"Record<int, int>", "TESSERA_JSX_TYPE_MAP;", true},
         {"Map<int, int>", "TESSERA_JSX_TYPE_MAP;", true},
@@ -51,7 +51,7 @@ void test_rejected_types() {
         {"object", "TESSERA_JSX_SUBSET_TYPES;", true},
         {"Function", "TESSERA_JSX_SUBSET_TYPES;", true},
         {"A & B", "", true}, // expanded at module level (#547), a bare type is just parsed
-        {"[int, string]", "TESSERA_JSX_SUBSET_TYPES;", false},
+        {"[int, string]", "TESSERA_TIER_DYNAMIC_TUPLE;", false},
         {"[]", "TESSERA_JSX_SUBSET_TYPES;", false},
         {"typeof x", "TESSERA_JSX_SUBSET_TYPES;", false},
         {"", "TESSERA_JSX_PARSE_UNEXPECTED_TOKEN;", false},

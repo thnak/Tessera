@@ -313,6 +313,7 @@ Outcome run_impl(const Options& options) {
     module.stylesheets = std::move(lowered_module.stylesheets);
     module.types = std::move(lowered_module.types);
     module.stores = std::move(lowered_module.stores);
+    module.dynamic_features = std::move(lowered_module.dynamic_features);
 
     if (!internal::assign_and_validate(module, *identity, options, outcome)) {
         return outcome;

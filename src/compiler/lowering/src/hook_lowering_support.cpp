@@ -11,6 +11,26 @@
 #include <utility>
 #include <vector>
 
+namespace tessera::compiler::lowering {
+
+void configure_module_context(HookLoweringContext& context, const jsx::Module& module) {
+    context.tier = module.tier;
+    context.declared_types.clear();
+    context.type_guards.clear();
+    for (const jsx::ModuleItem& item : module.items) {
+        if (item.kind == jsx::ItemKind::TypeAlias && !item.name.empty()) {
+            context.declared_types.push_back(item.name);
+        }
+        if (item.kind == jsx::ItemKind::Helper && item.type &&
+            item.type->kind == jsx::TypeKind::Predicate && item.guard_body) {
+            context.type_guards.push_back(
+                TypeGuardBinding{item.name, item.type->text, item.guard_body.get()});
+        }
+    }
+}
+
+} // namespace tessera::compiler::lowering
+
 namespace tessera::compiler::lowering::internal {
 
 void fail_hook(HookState& state, std::string_view code, std::string_view message, jsx::Span span,
@@ -42,6 +62,9 @@ ir::ExprPtr lower_component_expression(HookState& state, const jsx::Expr& expr,
     context.props = state.context.declared_props;
     context.records = state.context.records;
     context.states = state.context.states != nullptr ? state.context.states : state.states_view;
+    context.tier = state.context.tier;
+    context.type_guards = &state.context.type_guards;
+    context.declared_types = &state.context.declared_types;
     ExpressionLoweringResult lowered = lower_expression(expr, context);
     if (!lowered) {
         if (!state.error && !lowered.error().empty()) {

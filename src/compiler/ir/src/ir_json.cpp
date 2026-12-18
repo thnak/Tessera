@@ -409,6 +409,9 @@ JsonValue to_json(const IrModule& module) {
     add_if_not_empty(json, "types", std::move(types));
     // Section 2.3: omitted when the module declares no store.
     add_if_not_empty(json, "stores", stores_to_json(module.stores));
+    // ADR-140 section 1 (#1796): the dynamic features of the unit, sorted and unique; omitted when
+    // empty so a compiled-only module stays byte-identical to the IR before it.
+    add_if_not_empty(json, "dynamicFeatures", string_array(module.dynamic_features));
     return json;
 }
 

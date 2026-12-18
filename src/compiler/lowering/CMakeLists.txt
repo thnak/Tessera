@@ -12,6 +12,8 @@ set(_tessera_lowering_core_sources
     src/effect_lowering.cpp
     src/timer_lowering.cpp
     src/call_lowering.cpp
+    src/dynamic_call_lowering.cpp
+    src/dynamic_features.cpp
     src/method_lowering.cpp
     src/component_lowering.cpp
     src/form_prevent_default.cpp

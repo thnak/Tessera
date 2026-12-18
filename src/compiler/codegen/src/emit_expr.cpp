@@ -272,6 +272,9 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (expr.operands.size() != 1 || !expr.operands[0]) {
             return fail("a unary expression needs one operand");
         }
+        if (expr.op != "!" && expr.op != "-" && expr.op != "+") {
+            return fail("`" + expr.op + "` is not a compiled-tier unary operator");
+        }
         ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
         if (!value.error.empty()) {
             return value;

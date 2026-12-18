@@ -137,6 +137,8 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::ListReduce:
     case ExprKind::ListFindIndex:
     case ExprKind::Message:
+    case ExprKind::TypeGuard:
+    case ExprKind::CheckCast:
         return true;
     case ExprKind::HandlerRef:
         // Issue #1612: a handler member's value is a compile-time handler reference.

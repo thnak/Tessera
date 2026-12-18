@@ -6,6 +6,7 @@
 #include "tessera/compiler/eval/value.hpp"
 #include "tessera/compiler/ir/action.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/compiler/ir/types.hpp"
 
 #include <cstddef>
 #include <expected>
@@ -169,8 +170,24 @@ public:
         return pending_;
     }
 
+    // ADR-140 section 2 (#1796): the module's declared record types, so a checked cast to a named
+    // record type can check and convert a JSON object. The table must outlive the evaluator's use;
+    // without it a cast to a named record fails as a CastFailure value (never a crash).
+    void set_record_types(const std::vector<ir::RecordType>* types) noexcept {
+        record_types_ = types;
+    }
+
 private:
+    const std::vector<ir::RecordType>* record_types_ = nullptr;
     std::unordered_set<std::string> binary32_;
+
+    // ADR-140 section 2 (#1796): user type guards and checked casts (evaluator_dynamic.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_type_guard(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_check_cast(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    [[nodiscard]] Value cast_value(const Value& value, std::string_view type,
+                                   std::size_t depth = 0) const;
 
     // Issue #1533: how a `break`/`continue`/`return` action ends the list it stands in. The
     // action runner stops at the jump and reports the signal; an `If` passes it through, a

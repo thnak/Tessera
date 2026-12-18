@@ -89,3 +89,9 @@ TESSERA_REACT_UNSUPPORTED_API	react-unsupported-api	`useMemo` is not supported i
 TESSERA_REACT_WEB_ANIMATIONS_API	react-web-animations-api	`.animate(...)` is not available: Tessera has no Web Animations API (ADR-090)
 TESSERA_SHIM_FORM	shim-form	`useNavigate` is not written in its accepted form
 TESSERA_SHIM_UNSUPPORTED	shim-unsupported	`BrowserRouter` of `react-router-dom` is outside the shim
+TESSERA_TIER_DYNAMIC_ARRAY_IS_ARRAY	tier-array-is-array	`Array.isArray` is a dynamic feature and is interpreted tier only
+TESSERA_TIER_DYNAMIC_CAST	tier-cast	a checked cast (`as` to a declared type) is a dynamic feature and is interpreted tier only
+TESSERA_TIER_DYNAMIC_TUPLE	tier-tuple	a heterogeneous tuple type is a dynamic feature and is interpreted tier only
+TESSERA_TIER_DYNAMIC_TYPEOF	tier-typeof	`typeof` is a dynamic feature and is interpreted tier only
+TESSERA_TIER_DYNAMIC_TYPE_GUARD	tier-type-guard	a user type guard (`is` return type) is a dynamic feature and is interpreted tier only
+TESSERA_TIER_DYNAMIC_UNKNOWN	tier-unknown	`unknown` is a dynamic type and is interpreted tier only

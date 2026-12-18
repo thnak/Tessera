@@ -202,6 +202,13 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
     if (auto map_result = call_map_function(name, args)) {
         return std::move(*map_result);
     }
+    // ADR-140 section 2 (#1796): `Array.isArray` narrowing predicate.
+    if (name == "isArray") {
+        if (args.size() != 1) {
+            return arity(name, 1);
+        }
+        return Value::of_bool(is_array_value(args[0]));
+    }
     if (name == "min" || name == "max") {
         if (args.size() != 2) {
             return arity(name, 2);

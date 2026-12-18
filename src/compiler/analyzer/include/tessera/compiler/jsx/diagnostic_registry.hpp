@@ -118,6 +118,13 @@ inline constexpr std::string_view kDiagnosticCodes[] = {
     "TESSERA_REACT_WEB_ANIMATIONS_API",
     "TESSERA_SHIM_FORM",
     "TESSERA_SHIM_UNSUPPORTED",
+    // ADR-140 section 1: dynamic features accepted only in the interpreted tier (#1796).
+    "TESSERA_TIER_DYNAMIC_ARRAY_IS_ARRAY",
+    "TESSERA_TIER_DYNAMIC_CAST",
+    "TESSERA_TIER_DYNAMIC_TUPLE",
+    "TESSERA_TIER_DYNAMIC_TYPEOF",
+    "TESSERA_TIER_DYNAMIC_TYPE_GUARD",
+    "TESSERA_TIER_DYNAMIC_UNKNOWN",
 };
 
 // The same list as a span, for iteration and for tooling that consumes the registry.

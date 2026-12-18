@@ -41,6 +41,7 @@ void run_optimize_stage(LoweredModule& module, std::span<const StylesheetFile> s
     ir_module.stylesheets = std::move(module.stylesheets);
     ir_module.types = std::move(module.types);
     ir_module.stores = std::move(module.stores);
+    ir_module.dynamic_features = std::move(module.dynamic_features);
 
     std::vector<ir::optimize::StylesheetText> texts;
     texts.reserve(sheets.size());
@@ -56,6 +57,7 @@ void run_optimize_stage(LoweredModule& module, std::span<const StylesheetFile> s
     module.stylesheets = std::move(ir_module.stylesheets);
     module.types = std::move(ir_module.types);
     module.stores = std::move(ir_module.stores);
+    module.dynamic_features = std::move(ir_module.dynamic_features);
 
     for (const ir::optimize::Remark& remark : result.remarks) {
         if (remark.warning) {

@@ -34,6 +34,12 @@ enum class TypeKind : std::uint8_t {
     Object,        // members
     Function,      // param_names; children = parameter types followed by the return type
     Intersection,  // children = the intersected types; expanded to one Object at module level
+    // ADR-140 section 2 (interpreted tier only): a heterogeneous tuple `[T1, T2]`. Homogeneous
+    // tuples keep normalizing to T[] in both tiers.
+    Tuple, // children = element types in order
+    // ADR-140 section 2 (interpreted tier only): a user type guard return type `v is T`. `text`
+    // is the parameter name, `children[0]` the target type.
+    Predicate,
 };
 
 struct TypeMember {

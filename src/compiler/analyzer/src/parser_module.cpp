@@ -58,6 +58,7 @@ std::unique_ptr<Module> Parser::parse_module_root() {
         return nullptr; // the file size limit was reported by the lexer
     }
     auto module = std::make_unique<Module>();
+    module->tier = tier_;
     advance(LexMode::Code);
     std::size_t components = 0;
     while (cur_.kind != TokenKind::Eof) {
@@ -99,6 +100,7 @@ std::unique_ptr<Module> Parser::parse_module_root() {
         }
     }
     module->unresolved_namespace_reads = std::move(unresolved_member_reads_);
+    module->dynamic_features.assign(dynamic_features_.begin(), dynamic_features_.end());
     return module;
 }
 

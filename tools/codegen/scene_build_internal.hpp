@@ -44,7 +44,11 @@ public:
           scope_(&scope),
           result_(result),
           module_(module),
-          instances_(instances) {}
+          instances_(instances) {
+        if (module_ != nullptr) {
+            evaluator_.set_record_types(&module_->types);
+        }
+    }
 
     // Builds `component`'s tree under `root_` (the window content node the caller owns).
     [[nodiscard]] bool build(const ir::Component& component);

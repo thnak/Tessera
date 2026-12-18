@@ -145,6 +145,7 @@ Instance::Instance(std::shared_ptr<const CompiledUnit> unit, std::shared_ptr<con
     budget.max_value_bytes = options_.limits.max_value_bytes;
     budget.max_steps = options_.limits.max_handler_steps;
     evaluator_.set_budget(budget);
+    evaluator_.set_record_types(&unit_->module.types);
     evaluator_.set_service_call_sink(&Instance::on_service_call, this);
     evaluator_.set_prop_payload_sink(&Instance::on_prop_payload, this);
 }

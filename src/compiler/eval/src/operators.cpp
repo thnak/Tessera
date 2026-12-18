@@ -42,6 +42,29 @@ bool is_ordering(std::string_view op) {
     return op == "<" || op == "<=" || op == ">" || op == ">=";
 }
 
+// ADR-140 section 2 (#1796): a JSON primitive read from an unknown value compares with the
+// corresponding typed literal (`typeof v === "string" && v.kind === "dog"`).
+bool json_primitive_equals(const JsonValue& json, const Value& other) {
+    switch (json.kind) {
+    case JsonValue::Kind::Null:
+        return other.is_null();
+    case JsonValue::Kind::Bool: {
+        const bool* flag = other.as_bool();
+        return flag != nullptr && *flag == json.boolean;
+    }
+    case JsonValue::Kind::Number:
+        return other.is_number() && other.number() == json.number;
+    case JsonValue::Kind::String: {
+        const std::string* text = other.as_string();
+        return text != nullptr && *text == json.text;
+    }
+    case JsonValue::Kind::Array:
+    case JsonValue::Kind::Object:
+        return false;
+    }
+    return false;
+}
+
 std::expected<Value, EvalError> equality(std::string_view op, const Value& left,
                                          const Value& right) {
     bool equal = false;
@@ -55,6 +78,15 @@ std::expected<Value, EvalError> equality(std::string_view op, const Value& left,
         equal = *left.as_string() == *right.as_string();
     } else if (left.is_null() && right.is_null()) {
         equal = true;
+    } else if (left.as_json() != nullptr && right.as_json() != nullptr) {
+        equal = identical(left, right);
+    } else if (const JsonValue* json = left.as_json()) {
+        equal = json_primitive_equals(*json, right);
+    } else if (const JsonValue* json = right.as_json()) {
+        equal = json_primitive_equals(*json, left);
+    } else if ((left.as_tuple() != nullptr && right.as_tuple() != nullptr) ||
+               (left.as_cast_failure() != nullptr && right.as_cast_failure() != nullptr)) {
+        equal = identical(left, right);
     } else {
         return fail("TESSERA_IR_EVAL_TYPE", "`" + std::string(op) + "` cannot compare " +
                                                 std::string(type_name(left)) + " with " +
@@ -165,6 +197,10 @@ std::expected<Value, EvalError> apply_binary(std::string_view op, const Value& l
 }
 
 std::expected<Value, EvalError> apply_unary(std::string_view op, const Value& value) {
+    if (op == "typeof") {
+        // ADR-140 section 2 (#1796): JavaScript `typeof` names.
+        return Value::of_string(std::string(typeof_name(value)));
+    }
     if (op == "!") {
         if (const bool* flag = value.as_bool()) {
             return Value::of_bool(!*flag);

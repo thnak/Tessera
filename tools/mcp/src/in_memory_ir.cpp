@@ -80,6 +80,7 @@ std::optional<std::string> finish_ir(lowering::LoweredModule lowered_module) {
     module.stylesheets = std::move(lowered_module.stylesheets);
     module.types = std::move(lowered_module.types);
     module.stores = std::move(lowered_module.stores);
+    module.dynamic_features = std::move(lowered_module.dynamic_features);
 
     // Unassigned ids are recorded through the same test the errors are, so asking for IR never
     // circumnavigates a validation error the diagnostics tool would report.

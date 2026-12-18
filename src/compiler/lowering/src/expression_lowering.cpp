@@ -4,6 +4,8 @@
 // section 9, slice 5; docs/specs/jsx-subset-v1.md section 8.2).
 
 #include "expression_lowering_internal.hpp"
+#include "hook_lowering_internal.hpp"
+#include "tessera/compiler/jsx/parser.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -30,7 +32,7 @@ bool is_ir_binary_op(std::string_view op) {
 }
 
 bool is_ir_unary_op(std::string_view op) {
-    return op == "!" || op == "-" || op == "+";
+    return op == "!" || op == "-" || op == "+" || op == "typeof";
 }
 
 // `===` and `!==` are the only equality the parser lets through (loose `==`/`!=` is rejected at
@@ -94,8 +96,15 @@ ir::ExprPtr lower_unary(LoweringState& state, const jsx::Expr& expr) {
     if (!is_ir_unary_op(expr.text)) {
         fail(state, kUnsupported,
              "unsupported unary operator `" + expr.text +
-                 "`; ir-v1.md section 4 allows `!`, `-` and `+`",
+                 "`; ir-v1.md section 4 allows `!`, `-` and `+`, and `typeof` in the interpreted "
+                 "tier",
              expr.span);
+        return nullptr;
+    }
+    // ADR-140 section 2 (#1796): `typeof` is a dynamic feature of the interpreted tier.
+    if (expr.text == "typeof" && state.context.tier != jsx::Tier::Interpreted) {
+        fail(state, kUnsupported, "`typeof` is a dynamic feature and is interpreted tier only",
+             expr.span, "compile the unit for the interpreted tier (ADR-140)");
         return nullptr;
     }
     // `-2147483648` is the one integer spelling that only exists after the minus sign: the
@@ -179,7 +188,7 @@ ir::ExprPtr lower_binary(LoweringState& state, const jsx::Expr& expr) {
 
 } // namespace
 
-ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
+ir::ExprPtr lower_expr_inner(LoweringState& state, const jsx::Expr& expr) {
     switch (expr.kind) {
     case jsx::ExprKind::Number:
     case jsx::ExprKind::String:
@@ -329,6 +338,50 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
     }
     fail(state, kUnsupported, "the expression kind has no IR form", expr.span);
     return nullptr;
+}
+
+// ADR-140 section 2 (#1796): whether an `as T` assertion is a checked cast (a declared type, a
+// tuple, an inline object or `unknown`) rather than the common subset's no-op primitive assertion.
+bool is_checked_cast_target(const jsx::TypeNode& type, const ExpressionLoweringContext& context) {
+    switch (type.kind) {
+    case jsx::TypeKind::Tuple:
+        return true;
+    case jsx::TypeKind::Name: {
+        if (!type.children.empty() || type.text.empty()) {
+            return false;
+        }
+        if (type.text == "unknown") {
+            return true;
+        }
+        if (context.declared_types == nullptr) {
+            return false;
+        }
+        for (const std::string& name : *context.declared_types) {
+            if (name == type.text) {
+                return true;
+            }
+        }
+        return false;
+    }
+    default:
+        return false;
+    }
+}
+
+ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
+    ir::ExprPtr lowered = lower_expr_inner(state, expr);
+    if (!lowered || !expr.cast_type || state.context.tier != jsx::Tier::Interpreted ||
+        !is_checked_cast_target(*expr.cast_type, state.context)) {
+        return lowered;
+    }
+    const std::optional<std::string> target = lower_written_type(*expr.cast_type);
+    if (!target) {
+        fail(state, kUnsupported,
+             "the checked cast target `" + jsx::dump(*expr.cast_type) + "` has no IR form in v1",
+             expr.span, "cast to a declared record or a tuple type");
+        return nullptr;
+    }
+    return ir::make_check_cast(*target, std::move(lowered));
 }
 
 } // namespace tessera::compiler::lowering::internal

@@ -114,6 +114,9 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
     // it by construction: both build the scope from the declared cells and their initial
     // expressions.
     eval::Evaluator evaluator;
+    if (module != nullptr) {
+        evaluator.set_record_types(&module->types);
+    }
     const eval::Scope empty;
     // The state cells of a carried edit are already in `scope` (`scene_state.cpp`); every other
     // cell is evaluated from its initializer. The presence test is the whole merge rule: a carried

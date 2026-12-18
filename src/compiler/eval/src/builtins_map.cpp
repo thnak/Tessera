@@ -48,6 +48,13 @@ Value zero_of(const Value& value) {
         }
         return Value::of_record(std::move(zero));
     }
+    // ADR-140 section 2 (#1796): the zero of a JSON value is null, of a tuple an empty tuple.
+    if (value.as_json() != nullptr) {
+        return Value::null();
+    }
+    if (value.as_tuple() != nullptr) {
+        return Value::of_tuple(TupleValue{});
+    }
     return Value::null();
 }
 
@@ -90,16 +97,38 @@ std::optional<std::expected<Value, EvalError>> call_map_function(std::string_vie
             return std::unexpected(EvalError{"TESSERA_IR_EVAL_ARITY",
                                              "`" + std::string(name) + "` takes a map and a key"});
         }
+        const std::string* key = args[1].as_string();
+        if (key == nullptr) {
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_TYPE", "a `" + std::string(name) + "` key is a string"});
+        }
+        // ADR-140 section 2 (#1796): `key in value` narrows a record or JSON object too.
+        if (const Record* record = args[0].as_record()) {
+            if (name == "mapHas") {
+                return Value::of_bool(record->find(*key) != nullptr);
+            }
+            if (const Value* found = record->find(*key)) {
+                return *found;
+            }
+            return Value::null();
+        }
+        if (const JsonValue* json = args[0].as_json()) {
+            if (json->kind == JsonValue::Kind::Object) {
+                if (name == "mapHas") {
+                    return Value::of_bool(json->find(*key) != nullptr);
+                }
+                if (const Value* found = json->find(*key)) {
+                    return *found;
+                }
+                return Value::null();
+            }
+            return Value::of_bool(false);
+        }
         const MapValue* map = args[0].as_map();
         if (map == nullptr) {
             return std::unexpected(
                 EvalError{"TESSERA_IR_EVAL_TYPE", "`" + std::string(name) + "` needs a map, got " +
                                                       std::string(type_name(args[0]))});
-        }
-        const std::string* key = args[1].as_string();
-        if (key == nullptr) {
-            return std::unexpected(
-                EvalError{"TESSERA_IR_EVAL_TYPE", "a `" + std::string(name) + "` key is a string"});
         }
         if (name == "mapHas") {
             return Value::of_bool(map->find(*key) != nullptr);

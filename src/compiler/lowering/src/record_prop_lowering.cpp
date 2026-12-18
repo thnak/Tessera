@@ -158,17 +158,18 @@ build_callee_props(std::span<const CalleeFile> files, const TypeNameTable* types
             if (analysis == nullptr) {
                 continue;
             }
-            const HookLoweringContext context{item,
-                                              *analysis,
-                                              *source.source_map,
-                                              source.file,
-                                              file.component_refs,
-                                              source.module,
-                                              types,
-                                              records,
-                                              anonymous_records,
-                                              file.css_modules,
-                                              source.analysis};
+            HookLoweringContext context{item,
+                                        *analysis,
+                                        *source.source_map,
+                                        source.file,
+                                        file.component_refs,
+                                        source.module,
+                                        types,
+                                        records,
+                                        anonymous_records,
+                                        file.css_modules,
+                                        source.analysis};
+            configure_module_context(context, *source.module);
             table["comp::" + item.name] = lower_callee_props(context);
         }
     }

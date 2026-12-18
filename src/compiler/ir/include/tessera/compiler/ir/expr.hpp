@@ -83,6 +83,14 @@ enum class ExprKind : std::uint8_t {
     // list, `id` binds the item and `id2` the optional index, `operands[1]` is the pure bool
     // predicate. The result is the zero-based first matching index as an `int`, or -1.
     ListFindIndex,
+    // ADR-140 section 2 (#1796): a user type guard call. `id` binds the parameter, `operands[0]`
+    // is the value tested and `operands[1]` the guard body (a bool expression over `id`). The
+    // result is a bool; the interpreted tier only.
+    TypeGuard,
+    // ADR-140 section 2 (#1796): a checked cast of `operands[0]` to the declared type in `type`.
+    // The result is the converted value or a CastFailure value when the shape does not fit;
+    // never an exception or undefined behavior. The interpreted tier only.
+    CheckCast,
 };
 
 struct Null {};
@@ -178,6 +186,14 @@ ExprPtr make_list_reduce(ExprPtr list, std::string acc, std::string item, ExprPt
 // `list.findIndex(item[, index] => <bool>)` (issue #1884): the list, the item and index binding
 // names (the index empty when the arrow takes only the item) and the pure bool predicate.
 ExprPtr make_list_find_index(ExprPtr list, std::string item, std::string index, ExprPtr predicate);
+
+// ADR-140 section 2 (#1796): `guard(value)` where `predicate` is the user type guard's body with
+// the guard parameter bound to `param`. The result is a bool.
+ExprPtr make_type_guard(std::string param, ExprPtr value, ExprPtr predicate);
+
+// ADR-140 section 2 (#1796): a checked cast of `value` to `type`; returns the converted value or
+// a CastFailure value, never an error.
+ExprPtr make_check_cast(std::string type, ExprPtr value);
 
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);

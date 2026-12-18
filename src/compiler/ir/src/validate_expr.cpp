@@ -12,13 +12,14 @@
 #include <iterator>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::ir {
 namespace {
 
 constexpr std::string_view kBinaryOps[] = {
     "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "&&", "||"};
-constexpr std::string_view kUnaryOps[] = {"!", "-", "+"};
+constexpr std::string_view kUnaryOps[] = {"!", "-", "+", "typeof"};
 // ir-v1.md section 4.2. The string methods (ADR-066 item 3, plus `endsWith`/`includes` of ADR-100)
 // each take their receiver as the first argument, so a method call and a function call are one
 // shape.
@@ -30,7 +31,9 @@ constexpr std::string_view kFunctions[] = {
     "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys", "mapValues",
     // Issue #1884: list extrema from `Math.max(...list)` / `Math.min(...list)`, and
     // `/pattern/.test(text)`.
-    "maxOf", "minOf", "regexTest"};
+    "maxOf", "minOf", "regexTest",
+    // ADR-140 section 2 (#1796): the array narrowing predicate (`Array.isArray`).
+    "isArray"};
 // `element` is a named slot and `list<element>` an indexed one (ADR-131).
 constexpr std::string_view kPrimitiveTypes[] = {"bool",    "int",    "float",    "string",
                                                 "color",   "length", "node_ref", "children",
@@ -48,12 +51,48 @@ bool is_local(const LocalNames& locals, std::string_view name) {
     return std::find(locals.begin(), locals.end(), name) != locals.end();
 }
 
+bool valid_type(std::string_view type);
+
+// Splits the top-level comma-separated list inside a `tuple<...>` spelling; false when the list
+// is empty, has an empty entry, or brackets do not balance.
+bool split_tuple_elements(std::string_view body, std::vector<std::string_view>& out) {
+    out.clear();
+    int depth = 0;
+    std::size_t start = 0;
+    for (std::size_t i = 0; i < body.size(); ++i) {
+        const char c = body[i];
+        if (c == '<') {
+            ++depth;
+        } else if (c == '>') {
+            if (depth == 0) {
+                return false;
+            }
+            --depth;
+        } else if (c == ',' && depth == 0) {
+            if (i == start) {
+                return false;
+            }
+            out.push_back(body.substr(start, i - start));
+            start = i + 1;
+        }
+    }
+    if (depth != 0 || start >= body.size()) {
+        return false;
+    }
+    out.push_back(body.substr(start));
+    return !out.empty();
+}
+
 bool valid_type(std::string_view type) {
     if (type.empty()) {
         return false;
     }
     if (contains(kPrimitiveTypes, type) || is_numeric_type(type) ||
         !scalar_callback_payload(type).empty()) {
+        return true;
+    }
+    // ADR-140 section 2 (#1796): `unknown` is the dynamic JSON value.
+    if (type == "unknown") {
         return true;
     }
     if (is_handler_type(type)) {
@@ -68,6 +107,17 @@ bool valid_type(std::string_view type) {
     constexpr std::string_view kMapPrefix = "map<string,";
     if (starts_with(type, kMapPrefix) && type.back() == '>') {
         return valid_type(type.substr(kMapPrefix.size(), type.size() - kMapPrefix.size() - 1));
+    }
+    // ADR-140 section 2 (#1796): `tuple<T1,T2,...>` is the heterogeneous tuple type.
+    constexpr std::string_view kTuplePrefix = "tuple<";
+    if (starts_with(type, kTuplePrefix) && type.back() == '>') {
+        std::vector<std::string_view> elements;
+        if (!split_tuple_elements(
+                type.substr(kTuplePrefix.size(), type.size() - kTuplePrefix.size() - 1),
+                elements)) {
+            return false;
+        }
+        return std::all_of(elements.begin(), elements.end(), valid_type);
     }
     // An identifier: a declared record or a payload record name. Which one is section 2.2's type
     // table check (`validate_type_names`), not a shape rule.
@@ -218,6 +268,9 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         if (expr->id == "regexTest" && expr->operands.size() != 2) {
             context.report("TESSERA_IR_MALFORMED", "`regexTest` needs exactly 2 operand(s)", where);
         }
+        if (expr->id == "isArray" && expr->operands.size() != 1) {
+            context.report("TESSERA_IR_MALFORMED", "`isArray` needs exactly 1 operand(s)", where);
+        }
         for (const auto& arg : expr->operands) {
             require_expr(context, scope, locals, arg.get(), where, "an argument");
         }
@@ -351,6 +404,36 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         // ADR-066 item 3: `{ ...record, field: value }`. The base is a ref id, so it must resolve;
         // the fields are checked against the record type like a record value's.
         validate_record_update_expr(context, scope, locals, *expr, nullptr, where);
+        break;
+    case ExprKind::TypeGuard: {
+        // ADR-140 section 2 (#1796): `guard(value)` binds `id` in the predicate's own scope.
+        if (expr->id.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a type guard needs a parameter binding", where);
+        }
+        if (expr->operands.size() != 2) {
+            context.report("TESSERA_IR_MALFORMED", "a type guard needs 2 operand(s)", where);
+            for (const auto& operand : expr->operands) {
+                require_expr(context, scope, locals, operand.get(), where, "an operand");
+            }
+            break;
+        }
+        require_expr(context, scope, locals, expr->operands[0].get(), where, "a type guard value");
+        LocalNames inner = locals;
+        if (!expr->id.empty()) {
+            inner.push_back(expr->id);
+        }
+        require_expr(context, scope, inner, expr->operands[1].get(), where,
+                     "a type guard predicate");
+        break;
+    }
+    case ExprKind::CheckCast:
+        // ADR-140 section 2 (#1796): a checked cast to a declared type.
+        if (expr->type.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a checked cast needs a target type", where);
+        } else {
+            validate_type(context, expr->type, where, true);
+        }
+        operands(1, "a checked cast");
         break;
     }
 }

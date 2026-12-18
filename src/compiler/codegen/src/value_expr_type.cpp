@@ -401,6 +401,13 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
     case ir::ExprKind::Message:
         // A catalog message is a string (issue #1046).
         return TextValueType::String;
+    case ir::ExprKind::TypeGuard:
+        // ADR-140 section 2 (#1796): a type guard predicate is a bool.
+        return TextValueType::Bool;
+    case ir::ExprKind::CheckCast:
+        // A checked cast keeps the value's type, which this inference does not track for a dynamic
+        // target; text positions stay untyped rather than guessing.
+        return std::nullopt;
     }
     return std::nullopt;
 }

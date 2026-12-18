@@ -105,11 +105,23 @@ TypePtr Parser::parse_tuple_type(std::uint32_t begin) {
     }
     for (std::size_t i = 1; i < elements.size(); ++i) {
         if (!same_type_shape(*elements[0], *elements[i])) {
-            fail("TESSERA_JSX_SUBSET_TYPES",
-                 "tuple types are supported only when every element has the same type",
-                 span_from(begin),
-                 "use an array type such as `int[]`, or a record with one member per value");
-            return nullptr;
+            // ADR-140 section 2: a heterogeneous tuple is a dynamic feature; interpreted only.
+            if (tier_ == Tier::Compiled) {
+                report("TESSERA_TIER_DYNAMIC_TUPLE",
+                       "a heterogeneous tuple type is a dynamic feature and is interpreted tier "
+                       "only",
+                       span_from(begin),
+                       "use an array type such as `int[]`, or compile the unit for the "
+                       "interpreted tier");
+                return nullptr;
+            }
+            note_dynamic("tuple");
+            TypePtr tuple = make_type(TypeKind::Tuple, span_from(begin));
+            tuple->children = std::move(elements);
+            if (!finish_node(*tuple)) {
+                return nullptr;
+            }
+            return tuple;
         }
     }
     TypePtr array = make_type(TypeKind::Array, span_from(begin));

@@ -15,7 +15,7 @@ V1 expressions are pure and statically analyzable:
 | `literal` | `{ "kind": "literal", "value": 42 }` | bool/int/float/string/null |
 | `ref` | `{ "kind": "ref", "id": "state::count" }` | prop/state/ref/animated/environment/local |
 | `binary` | `{ "kind": "binary", "op": "+", "left": Expr, "right": Expr }` | `+ - * / % == != < <= > >= && \|\|`; `+` concatenates when either operand is a string (section 4.1) |
-| `unary` | `{ "kind": "unary", "op": "!", "value": Expr }` | `! - +` |
+| `unary` | `{ "kind": "unary", "op": "!", "value": Expr }` | `! - +`; `typeof` (ADR-140 interpreted tier) yields `"string"`, `"number"`, `"boolean"` or `"object"` |
 | `conditional` | `{ "kind": "conditional", "test": Expr, "then": Expr, "else": Expr }` | no side effects |
 | `template` | `{ "kind": "template", "parts": [string|Expr] }` | string interpolation |
 | `call` | `{ "kind": "call", "callee": "formatNumber", "args": [Expr] }` | allowlisted pure functions only (section 4.2) |
@@ -33,6 +33,8 @@ V1 expressions are pure and statically analyzable:
 | `message` | `{ "kind": "message", "id": "orders.count", "args": [{ "name": "count", "value": Expr }] }` | catalog message read (issue #1046, [`message-format.md`](../design/message-format.md)); the result is a string that depends on the locale epoch. `id` is non-empty, argument names are distinct one-word names, values are expressions. Additive and optional, `irVersion` stays `1`. The pure evaluator formats it through an installed resolver and otherwise yields the visible id; codegen emits a `LocaleService::message` read when the component binds the locale service and its epoch observable (the i18n shim does) |
 | `recordUpdate` | `{ "kind": "recordUpdate", "type": "Size", "base": "state::size", "fields": [{ "name": "w", "value": Expr }] }` | `{ ...record, field: value }` (ADR-066 item 3, ADR-051); an omitted member keeps the base's value |
 | `handlerRef` | `{ "kind": "handlerRef", "id": "handler::1", "type": "handler<string>" }` | a declared handler carried by a static-context provider (issue #1612); resolved at compile time to a provider thunk, never a run-time function value. Valid only as a provider value or a handler-typed record member |
+| `typeGuard` | `{ "kind": "typeGuard", "param": "v", "value": Expr, "predicate": Expr }` | ADR-140 section 2 (#1796): a user type guard call; `param` is bound in the predicate's own scope, the predicate is a `bool` expression and the result is a `bool`. Interpreted tier only, additive and omitted when unused |
+| `checkCast` | `{ "kind": "checkCast", "type": "Box", "value": Expr }` | ADR-140 section 2 (#1796): a checked cast; `type` is an IR type (`unknown`, `tuple<T1,...>`, `list<T>`, `optional<T>`, `map<string,V>` or a declared record). The result is the converted value or a `CastFailure` value, never an exception or undefined behavior. Interpreted tier only, additive and omitted when unused |
 
 Rejected: member access on arbitrary objects, indexing anything but a list (`listIndex`) or a map (`mapGet`), assignments,
 function expressions, `await`, `yield`, `new`, dynamic imports, and any call with side effects.
@@ -119,7 +121,8 @@ A `call` expression may name only the functions in this table. They are pure, to
 | `trim(s)`, `toUpperCase(s)`, `toLowerCase(s)` | `string -> string` | ADR-066 item 3. `trim` removes ASCII whitespace at both ends; the case folds change ASCII letters only and pass every other byte through, so the result is a pure function of the bytes |
 | `startsWith(s, prefix)`, `endsWith(s, suffix)`, `includes(s, part)` | `(string, string) -> bool` | ADR-066 item 3 (`startsWith`), ADR-100 (`endsWith`, `includes`). Byte-wise and case-sensitive; the empty string is a prefix, a suffix and a part of every string. Case-insensitive matching is `includes(toLowerCase(a), toLowerCase(b))`. In source they are methods, `s.endsWith(x)`, with the receiver as the first argument; `includes(list, element)` (ADR-111) is membership of an element in a list: numbers compare by value, other values by identity of type and content, the empty list has no member, and generated code uses `==` on the element type; `unique(list)` (ADR-111 item 4, `new Set(list)`) keeps the first of each equal element in order, by the same equality |
 | `mapOf(k1, v1, k2, v2, ...)` | `(string, V, ...) -> map<string,V>` | ADR-111 item 4: a map literal; zero arguments is the empty map, a repeated key keeps its first position and its last value. Valid only where the target type is known (a state initial, a setter argument); elsewhere codegen reports `TESSERA_CODEGEN_UNSUPPORTED` |
-| `mapGet(m, k)`, `mapHas(m, k)` | `(map<string,V>, string) -> V` / `bool` | A read is total: an absent key reads as the zero value of `V` (`0`, `""`, `false`, an empty list, a default record), so a port tests `mapHas` first when absence matters. Source `m[k]` (a key that is not a number literal) and `m.get(k)`; `m.has(k)` lowers to `includes(m, k)` because the front end has no types, and codegen emits the map lookup when the receiver is a declared map. The evaluator holds a `MapValue` with insertion-ordered entries: a literal map infers the absent zero from its first value, and a `useState<Record<string, V>>` / `useState<Map<string, V>>` cell seeds it from the declared type; an empty map with neither has no zero type yet and reads null |
+| `isArray(value)` | `(V) -> bool` | ADR-140 section 2 (#1796): `Array.isArray(value)`, true for a list, a tuple or a JSON array, false otherwise (interpreted tier only; source `Array.isArray(...)`) |
+| `mapGet(m, k)`, `mapHas(m, k)` | `(map<string,V>, string) -> V` / `bool` | A read is total: an absent key reads as the zero value of `V` (`0`, `""`, `false`, an empty list, a default record), so a port tests `mapHas` first when absence matters. Source `m[k]` (a key that is not a number literal) and `m.get(k)`; `m.has(k)` lowers to `includes(m, k)` because the front end has no types, and codegen emits the map lookup when the receiver is a declared map. The evaluator holds a `MapValue` with insertion-ordered entries: a literal map infers the absent zero from its first value, and a `useState<Record<string, V>>` / `useState<Map<string, V>>` cell seeds it from the declared type; an empty map with neither has no zero type yet and reads null. ADR-140 section 2: the evaluator also reads a JSON object or record member with `mapGet`/`mapHas`, so `key in object` narrows a dynamic object |
 | `mapSet(m, k, v)`, `mapDelete(m, k)` | `(map<string,V>, string[, V]) -> map<string,V>` | The write-by-copy forms: a changed copy, the argument is not modified. An existing key keeps its position, a new key is appended. Source `{ ...m, [k]: v }`, `new Map(m).set(k, v)`, `new Map(m).delete(k)`; a literal base folds into one `mapOf` |
 | `mapKeys(m)` | `map<string,V> -> list<string>` | The keys in insertion order. Source `Object.keys(m)`; its count is `length(mapKeys(m))`, and a loop can walk the keys directly (`for (const k of Object.keys(m))`, `Object.keys(m).map(...)`). A direct loop over a map reference (`for (const k of m)`, `m.map(...)`) lowers to `mapKeys(m)` at the front end (issue #1533 follow-up), so the IR sees one source |
 | `mapValues(m)` | `map<string,V> -> list<V>` | Issue #1533 follow-up: the values in insertion order. Source `Object.values(m)`; its count is `length(mapValues(m))`, and a loop can walk the values directly (`for (const v of Object.values(m))`, `Object.values(m).map(...)`) |
@@ -394,7 +397,7 @@ Hard errors:
 - `irVersion` missing/unsupported
 - duplicate component/node/binding ids
 - unresolved `ref`/`binding`/node targets
-- unsupported node kind, type, operator, or callee
+- unsupported node kind, type, operator, or callee; ADR-140 types `unknown` and `tuple<T1,...>`, unary `typeof`, `isArray`, `typeGuard` (parameter bound) and `checkCast` (declared type target) are accepted, with their operand shapes checked
 - `ErrorBoundary` or `Suspense` missing `fallback`, more/less than one child subtree, or (for
   `ErrorBoundary`) unresolved `onError` binding
 - missing/duplicate `componentId`/`uiId`, `automationId != uiId`, or a 64-bit ID collision
@@ -462,6 +465,7 @@ text, not a re-parsed model.
 | `Stage` / `Stage3D` | `kind`, `element` (a `Stage3D`), catalog `props`, `Stage3D` `children` | child kinds, no style/events/text/key/condition/loop on a `Stage3D` (`TESSERA_IR_STAGE`), clock refs only in `Stage3D` props and only the three fields (`TESSERA_IR_STAGE_CLOCK`), a clock reading prop inside the frame grammar and at most 64 ops (`TESSERA_IR_STAGE_FRAME`) |
 | dotted `ref` member | the `id` string with its `.member` path | the base resolves, and every segment is a member of the declared record (`TESSERA_IR_UNRESOLVED`) |
 | `listIndex` | `list`, `index`, `field` when present, `fallback` | three operands, a literal index is an `int`, `field` is dotted names (`TESSERA_IR_MALFORMED`); a declared list is a value list (`TESSERA_IR_SLOT` for `list<element>`, `TESSERA_IR_UNSUPPORTED` otherwise) whose `field` names members (`TESSERA_IR_UNRESOLVED`) |
+| dynamic expressions (ADR-140) | `typeof` unary, `isArray` call, `typeGuard`, `checkCast` | operand counts, `typeGuard` binds `param` only in its predicate, `checkCast` target validates as a type (`TESSERA_IR_MALFORMED`/`TESSERA_IR_UNSUPPORTED`) |
 
 Deliberately not covered: intrinsic prop/event schemas (the IR is a leaf and does not link
 `tessera_schema`), the `Children` type of a prop other than the `children` declaration, a dotted
@@ -530,6 +534,7 @@ record cannot be an effect dependency.
   (`tests/golden/ir/resource.json` is the one golden that has them).
 - The `Overlay` kind (ir-v1.md section 3.7, ADR-081) is additive on the same terms: it adds a kind and
   no field, so `irVersion` stays `1` and a module without one writes the same bytes as before.
+- ADR-140 dynamic expressions (`typeof`, `isArray`, `typeGuard`, `checkCast`), types `unknown`/`tuple<...>` and the module `dynamicFeatures` list are additive and optional: a module without them writes the same bytes as before (`irVersion` stays `1`). Codegen rejects them as interpreted-tier only (`TESSERA_CODEGEN_UNSUPPORTED`).
 - The `Stage` and `Stage3D` kinds, the `stage::clock.*` references and the frame functions (ir-v1.md section 3.8,
   ADR-126) are additive on the same terms: no new field, `irVersion` stays `1`, and a module without a Stage writes
   the same bytes as before. A consumer that does not know the kinds rejects the module (`TESSERA_IR_MALFORMED`).

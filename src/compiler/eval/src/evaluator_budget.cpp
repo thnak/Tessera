@@ -48,6 +48,29 @@ std::size_t bytes_of(const Value& value, std::size_t limit) {
             }
         }
     }
+    if (const JsonValue* json = value.as_json()) {
+        total += json->text.size();
+        for (const Value& item : json->items) {
+            total += bytes_of(item, limit);
+            if (total > limit) {
+                return total;
+            }
+        }
+        for (const auto& member : json->members) {
+            total += member.first.size() + bytes_of(member.second, limit);
+            if (total > limit) {
+                return total;
+            }
+        }
+    }
+    if (const TupleValue* tuple = value.as_tuple()) {
+        for (const Value& item : tuple->elements) {
+            total += bytes_of(item, limit);
+            if (total > limit) {
+                return total;
+            }
+        }
+    }
     return total;
 }
 
