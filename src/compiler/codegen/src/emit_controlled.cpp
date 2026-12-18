@@ -123,6 +123,7 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                         return fail(error, "the `rows` of `" + node.id + "`: " + emitted.error);
                     }
                     input.rows_cpp = emitted.text;
+                    input.rows_style_member = suffix("input_", ordinal) + "rows_style_";
                     if (const auto* count = std::get_if<std::int64_t>(&rows->literal)) {
                         input.rows_literal = *count < 1 ? 1 : *count;
                     }
@@ -216,6 +217,9 @@ void emit_controlled_fields(CppWriter& writer, const std::vector<ControlledInput
         writer.line("tessera::ui::text::TextInputRuntime " + input.runtime_member + "{" +
                     input.editor_member + "};");
         writer.line("tessera::ui::TextChangeBinding " + input.binding_member + ";");
+        if (!input.rows_style_member.empty()) {
+            writer.line("std::string " + input.rows_style_member + ";");
+        }
     }
     writer.line("");
     writer.line("// The generated editor of the Nth controlled field (decoration/tests).");
@@ -275,10 +279,12 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
         // rides in em with one extra em of slack for the field's padding/border. A literal is
         // applied once at wiring; a forwarded prop (TextAreaField's `rows`) reads the component
         // default at build time, so `emit_controlled_apply` re-applies it every apply_state().
+        writer.line("this->" + input.rows_style_member +
+                    " = std::to_string(std::max<std::int64_t>(" + input.rows_cpp +
+                    ", 1) + 1) + \"em\";");
         writer.line(variable +
-                    "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, "
-                    "std::to_string(std::max<std::int64_t>(" +
-                    input.rows_cpp + ", 1) + 1) + \"em\");");
+                    "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, this->" +
+                    input.rows_style_member + ");");
     }
     writer.line("this->" + input.runtime_member + ".attach(" + variable + ".get());");
     writer.line("tessera::ui::text::bind_text_input_events(*" + variable + ", this->" +
@@ -309,10 +315,13 @@ void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>
                 input.value_member.substr(0, input.value_member.size() -
                                                  std::string("_value_").size()) +
                 "_";
-            writer.line("if (" + node_member + " != nullptr) { " + node_member +
-                        "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, "
-                        "std::to_string(std::max<std::int64_t>(" +
-                        input.rows_cpp + ", 1) + 1) + \"em\"); }");
+            writer.open("if (" + node_member + " != nullptr)");
+            writer.line(input.rows_style_member + " = std::to_string(std::max<std::int64_t>(" +
+                        input.rows_cpp + ", 1) + 1) + \"em\";");
+            writer.line(node_member +
+                        "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, " +
+                        input.rows_style_member + ");");
+            writer.close("");
         }
         if (!input.dynamic) {
             continue;
