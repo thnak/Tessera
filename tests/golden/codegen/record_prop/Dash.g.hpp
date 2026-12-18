@@ -348,7 +348,7 @@ namespace demo {
         TESSERA_BINDING_RAN(this, "prop:2:options");
         if (!child_2_prop_options_bound_) {
           child_2_prop_options_bound_ = true;
-          this->child_2_.prop_options_ = Options{.axis = Axis{.max = 20.5, .title = "Q"}, .colors = {"#fff", "#000"}, .ticks = 5, .log = false};
+          this->child_2_.prop_options_ = Options{.axis = Axis{.max = static_cast<float>(20.5), .title = "Q"}, .colors = {"#fff", "#000"}, .ticks = 5, .log = false};
           this->child_2_.note_dirty(Plot::kBit_prop_options_axis_max_);
           this->child_2_.note_dirty(Plot::kBit_prop_options_axis_min_);
           this->child_2_.note_dirty(Plot::kBit_prop_options_axis_title_);
@@ -382,7 +382,7 @@ namespace demo {
       if (dirty_.intersects(kDirty_prop_3_options)) {
         TESSERA_BINDING_RAN(this, "prop:3:options");
         {
-          std::remove_cvref_t<decltype(this->child_3_.prop_options_)> next_value = Options{.axis = Axis{.min = -1, .title = "live"}, .colors = {}, .ticks = prop_top_, .log = state_log_};
+          std::remove_cvref_t<decltype(this->child_3_.prop_options_)> next_value = Options{.axis = Axis{.min = static_cast<float>(-1), .title = "live"}, .colors = {}, .ticks = prop_top_, .log = state_log_};
           if (!(this->child_3_.prop_options_ == next_value)) {
             this->child_3_.prop_options_ = std::move(next_value);
             this->child_3_.note_dirty(Plot::kBit_prop_options_axis_max_);

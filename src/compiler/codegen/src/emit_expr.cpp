@@ -400,6 +400,23 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                     }
                 }
             }
+            // `std::optional<float>` constructs from a `double` literal through a converting
+            // constructor, which MSVC reports as a narrowing conversion (C4244); spell the cast.
+            if (field.value->kind != ir::ExprKind::Array) {
+                for (const ir::RecordType& record : records) {
+                    if (record.name != expr.type) {
+                        continue;
+                    }
+                    for (const ir::RecordMember& member : record.members) {
+                        if (member.name == field.name && member.optional) {
+                            const std::optional<std::string> held = cpp_type(member.type, records);
+                            if (held && *held == "float") {
+                                value.text = "static_cast<float>(" + value.text + ")";
+                            }
+                        }
+                    }
+                }
+            }
             if (!first_field) {
                 text += ", ";
             }
