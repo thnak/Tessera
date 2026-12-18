@@ -31,12 +31,13 @@ constexpr const char* kSource =
     "import { CustomElement, useState } from \"tessera\";\n"
     "export function ElementPage() {\n"
     "  const [count, setCount] = useState<int>(0);\n"
+    "  const [part, setPart] = useState<int>(0);\n"
     "  return (\n"
     "    <View style={{ width: 200, height: 100 }}>\n"
     "      <CustomElement element=\"Gauge\" className=\"gauge-box\" aria-label=\"Gauge view\"\n"
-    "        props={{ value: 0.5, label: \"Hero\" }}\n"
+    "        props={{ value: count, label: \"Hero\", tint: \"#4cc9f0\", origin: [1, 2] }}\n"
     "        onSelect={(e) => setCount(e.id)}\n"
-    "        onPointer={() => setCount(count + 1)} />\n"
+    "        onPointer={(e) => setPart(e.partId)} />\n"
     "      <Text>{count}</Text>\n"
     "    </View>\n"
     "  );\n"
@@ -45,7 +46,10 @@ constexpr const char* kSource =
 lowering::CustomElementSpec gauge_spec() {
     lowering::CustomElementSpec spec;
     spec.id = "Gauge";
-    spec.props = {{"value", "float", true}, {"label", "string", false}};
+    spec.props = {{"value", "float", true},
+                  {"label", "string", false},
+                  {"tint", "color", false},
+                  {"origin", "vec2", false}};
     lowering::CustomElementEventSpec select;
     select.name = "select";
     select.payload = {{"id", "int"}};
@@ -102,7 +106,17 @@ int main(int argc, char** argv) {
     module.stylesheets = std::move(lowered->stylesheets);
     module.types = std::move(lowered->types);
     module.stores = std::move(lowered->stores);
-    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+    codegen::CodegenOptions options;
+    codegen::CustomElementSchema schema;
+    schema.id = "Gauge";
+    schema.props = {{"value", "float"}, {"label", "string"}, {"tint", "color"}, {"origin", "vec2"}};
+    codegen::CustomElementEventSchema select;
+    select.name = "select";
+    select.payload = {{"id", "int"}};
+    schema.events = {select};
+    schema.input = {"pointer"};
+    options.custom_elements = {schema};
+    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt, options);
     if (!generated) {
         tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;

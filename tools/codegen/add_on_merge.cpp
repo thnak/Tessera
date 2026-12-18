@@ -68,6 +68,7 @@ public:
         if (!text) {
             return true;
         }
+        out_.elements_manifest = true;
         auto parsed = parse_elements_manifest(*text);
         if (!parsed) {
             return fail(outcome_, "ui/elements.json: " + parsed.error().code,

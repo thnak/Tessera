@@ -73,6 +73,9 @@ int main(int argc, char** argv) {
                              (project / "ui" / "App.tsx").string() + "\"";
     check(run_command(line) == 0, "tessera_codegen accepts the settings project");
     check(fs::exists(generated / "App.g.hpp"), "App.g.hpp is generated");
+    check(fs::exists(generated / "elements.g.hpp") && fs::exists(generated / "elements.g.cpp") &&
+              fs::exists(generated / "elements.d.ts"),
+          "the empty ui/elements.json still generates elements.g.hpp/.cpp and elements.d.ts");
     for (const char* name :
          {"Heading", "Divider", "Spacer", "Stack", "Switch", "RadioGroup", "Radio", "Button"}) {
         check(fs::exists(generated / (std::string(name) + ".g.hpp")),

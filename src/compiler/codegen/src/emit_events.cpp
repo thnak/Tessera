@@ -115,13 +115,13 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     const bool callback_props =
         node.kind == ir::NodeKind::Component || node.kind == ir::NodeKind::Overlay;
     // Custom-element manifest and input events are delivered by ElementSceneHost's custom-event
-    // sink, not by a scene EventType adapter; the generated binding path lands with the runtime
-    // mounting slice.
+    // sink, not by a scene EventType adapter (issue #1432). `onSizeChange` is the layout
+    // observation common to box nodes and keeps the ordinary observation adapter.
     const bool custom_element = node.kind == ir::NodeKind::CustomElement;
     const bool virtual_collection =
         node.kind == ir::NodeKind::VirtualList || node.kind == ir::NodeKind::VirtualGrid;
     for (const auto& [jsx_name, target] : node.events) {
-        if (callback_props || custom_element) {
+        if (callback_props || (custom_element && jsx_name != "onSizeChange")) {
             continue;
         }
         if (virtual_collection && (jsx_name == "onScroll" || jsx_name == "onEndReached")) {

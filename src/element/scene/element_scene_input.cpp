@@ -407,6 +407,9 @@ void ElementSceneHost::forward_input_event(void* context, const ui::Event& event
         event.stop_propagation();
     }
     bridge.deliver_custom_events(*entry);
+    if (bridge.input_event_sink_) {
+        bridge.input_event_sink_(bridge, node, element_event);
+    }
 }
 
 } // namespace tessera::element

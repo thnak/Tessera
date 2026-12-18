@@ -387,7 +387,9 @@ void emit_stop_propagation_field(CppWriter& writer, const ir::Component& compone
 void emit_prevent_default_field(CppWriter& writer, const ir::Component& component);
 
 // Emits the component header/source (emit_header.cpp / emit_component.cpp). `module` supplies the
-// referenced components for composition and the `children` slot.
+// referenced components for composition and the `children` slot. `custom_elements` holds the
+// static `<CustomElement>` sites collected for the component (issue #1432).
+struct CustomElementSite;
 [[nodiscard]] bool emit_component_header(const ir::Component& component, const ir::IrModule& module,
                                          const std::vector<const ir::Binding*>& bindings,
                                          const std::vector<DynamicText>& dynamic_text,
@@ -395,6 +397,7 @@ void emit_prevent_default_field(CppWriter& writer, const ir::Component& componen
                                          const std::vector<ControlledInput>& controlled_inputs,
                                          const DynamicPlan& plan, const FormPlan& forms,
                                          const std::vector<ComponentInstance>& instances,
+                                         const std::vector<CustomElementSite>& custom_elements,
                                          GeneratedFile& file, std::string& error);
 
 // Emits the effect deps-hash helpers, mount/update_effects/unmount and the child-instance

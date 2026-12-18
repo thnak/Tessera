@@ -92,6 +92,33 @@ struct InlineStyleResolver {
                                               std::string& error) = nullptr;
 };
 
+// The custom-element manifest data codegen needs to apply `<CustomElement>` props and adapt
+// manifest event payloads (docs/specs/custom-elements-v1.md section 4). The codegen library keeps
+// its IR-only dependency and never links the manifest parser, so the caller (the CLI) passes the
+// parsed entries here; direct library callers may omit it (prop types are then inferred from the
+// IR expression).
+struct CustomElementPropSchema {
+    std::string name;
+    std::string type; // bool, int, float, string, color, vec2, vec3, vec4, mat4, texture, ...
+};
+
+struct CustomElementEventFieldSchema {
+    std::string name;
+    std::string type; // bool, int, float, string, color, vec2, vec3, vec4, optionally with `[]`
+};
+
+struct CustomElementEventSchema {
+    std::string name; // manifest event name (`select`)
+    std::vector<CustomElementEventFieldSchema> payload;
+};
+
+struct CustomElementSchema {
+    std::string id; // manifest element id (`Gauge`, `acme.Gauge`)
+    std::vector<CustomElementPropSchema> props;
+    std::vector<CustomElementEventSchema> events;
+    std::vector<std::string> input; // pointer, wheel, key, text, gamepad
+};
+
 // Emission switches. The default is the byte-identical output every committed golden records, so a
 // new switch here must default to "off" unless the goldens are deliberately regenerated.
 struct CodegenOptions {
@@ -108,6 +135,10 @@ struct CodegenOptions {
     // `type` the target cannot decode is left out; a list left with no group is an error. Empty
     // uses the baseline PNG/JPEG/WebP decoder set.
     std::string image_target;
+    // The project element manifest schema (issue #1432 slice 6/7), in manifest order. Empty keeps
+    // prop typing inferred from the IR expression; generated mounting/event adapters still work for
+    // the manifest ids recorded in the IR.
+    std::vector<CustomElementSchema> custom_elements;
 };
 
 // Generates the C++ files of every component of `module`, sorted by component name. The module name

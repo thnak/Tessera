@@ -159,6 +159,16 @@ void check_entry_point(const fs::path& project, std::string_view ns) {
           "main.cpp: --capture writes the PNG it reports");
     check(contains(read_file(project / "CMakeLists.txt"), "tessera_harness_image"),
           "CMakeLists.txt: the PNG encoder is linked");
+    check(contains(text, "#include \"elements.g.hpp\"") &&
+              contains(text, "gen::elements::manifests()") && contains(text, "ElementSceneHost"),
+          "main.cpp: the generated element registry mounts through ElementSceneHost");
+    const std::string cmake = read_file(project / "CMakeLists.txt");
+    check(contains(cmake, "${GENERATED_DIR}/elements.g.hpp") &&
+              contains(cmake, "${GENERATED_DIR}/elements.g.cpp") &&
+              contains(cmake, "${GENERATED_DIR}/elements.d.ts") &&
+              contains(cmake, "ui/elements.json") && contains(cmake, "tessera_element_scene"),
+          "CMakeLists.txt: elements.g files compile, depend on ui/elements.json and link the "
+          "element scene bridge");
     check(contains(text, "options.vector_assets = &vector_bundle;"),
           "main.cpp: the window gets the bundle");
     check(contains(text, "shot.vector_assets = options.vector_assets;"),

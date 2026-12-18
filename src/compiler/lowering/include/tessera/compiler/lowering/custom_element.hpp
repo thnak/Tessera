@@ -39,6 +39,14 @@ struct CustomElementSpec {
 // The manifest event `select` is the JSX handler attribute `onSelect` (spec section 4).
 [[nodiscard]] std::string custom_event_handler_name(std::string_view event_name);
 
+// The generic input handler attribute `onPointer` / `onKey` / `onWheel` / `onText` / `onGamepad`
+// names the manifest `input` kind (`pointer`, `key`, `wheel`, `text`, `gamepad`); empty otherwise.
+[[nodiscard]] std::string_view custom_input_kind(std::string_view handler_name);
+
+// The generated payload record type of the generic input handlers: `ElementEvent`, shared by
+// every manifest input kind and every element (spec section 4 and the JSX intrinsics table).
+inline constexpr std::string_view kElementEventRecordName = "ElementEvent";
+
 // The IR record type name of one manifest event's payload:
 // `CustomElement_<sanitized element id>_<event>`. Empty when the event has no payload fields.
 [[nodiscard]] std::string custom_event_record_name(std::string_view element_id,

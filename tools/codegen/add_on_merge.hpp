@@ -20,6 +20,10 @@ struct ProjectContributions {
     std::optional<tessera::compiler::services::ServicesManifest> services;
     // `ui/elements.json` followed by each add-on's `contributes.elements`, in `packages` order.
     std::vector<ElementEntry> elements;
+    // True when `ui/elements.json` exists (even with an empty `elements` array): the generated
+    // `elements.g.hpp`/`.g.cpp` registry and typings are emitted for it (the new-project template
+    // writes the file empty, so the CMake rule's outputs always exist).
+    bool elements_manifest = false;
     // The stylesheets, assets, shaders and native paths of the add-ons (ADR-082 slice 4).
     AddOnResources resources;
 };

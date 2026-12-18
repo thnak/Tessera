@@ -1,6 +1,9 @@
 # Custom native elements guide
 
-Status: proposed (Big Steps B2, C and D, defined in [AGENTS.md, Big Steps](../../AGENTS.md#big-steps-group-work-dont-micro-step)). Normative spec: [`custom-elements-v1.md`](../specs/custom-elements-v1.md).
+Status: built through issue #1432 slices 1-7 (CPU core, scene bridge/input/events, headless
+`custom`/`assertCustom`, rendering, generated registry and generated mounting/event bindings).
+Inline composition and the ADR-093 `native=` declaration remain open. Normative spec:
+[`custom-elements-v1.md`](../specs/custom-elements-v1.md).
 Decision: [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements).
 
 Use a custom element when declarative UI cannot express the visuals: custom shaders, particles,
@@ -241,6 +244,16 @@ export function WaterfallPanel() {
   - payload `{ id: int, position: vec3 }` -> typed event object
 - No global event bus and no direct access to JSX state.
 - Keyboard/text requires `focusable` and focus; declare `input` categories.
+- Generated bindings: a static `<CustomElement>` gets `mount_elements(ElementSceneHost&,
+  const ElementRegistry&, span<const ElementManifest>, FrameInfo)`, `update_elements(FrameInfo)`,
+  `unmount_elements()` and `sync_elements()` on its generated base (the new-project template
+  calls them from `src/main.cpp`). Manifest events arrive in `onSelect` handlers as
+  `CustomElement_<id>_<event>` records; generic inputs (`onPointer`, `onKey`, `onWheel`,
+  `onText`, `onGamepad` as the manifest allows) receive the shared `ElementEvent` record with
+  `kind` (`pointerDown`, `keyDown`, `text`, ...), element-local `x`/`y`, `dx`/`dy`, `partId`,
+  `pointerId`, `button`, `key`, `text`, and `repeat`/`shift`/`ctrl`/`alt`/`meta`.
+- Conditional/list-template custom elements are rejected by generated mounting for now; keep
+  them in the static tree.
 
 ## 7. Reuse
 

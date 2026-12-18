@@ -98,8 +98,10 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             continue;
         }
         // Issue #1432 slice 6: a generated custom-element event payload record (`CustomElement_*`)
-        // is an ordinary declared aggregate; bind the parameter itself so `e.id` emits `e.id`.
-        if (param.type.starts_with("CustomElement_") && !param.name.empty()) {
+        // or the generic input `ElementEvent` record is an ordinary declared aggregate; bind the
+        // parameter itself so `e.id` / `e.x` emits `e.id` / `e.x`.
+        if ((param.type.starts_with("CustomElement_") || param.type == "ElementEvent") &&
+            !param.name.empty()) {
             locals.push_back({param.name, param.name, param.type});
             continue;
         }

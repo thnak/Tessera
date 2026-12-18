@@ -87,6 +87,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui {
@@ -236,6 +237,20 @@ public:
     }
     [[nodiscard]] bool has_custom_event_sink() const noexcept {
         return static_cast<bool>(custom_event_sink_);
+    }
+
+    // Where forwarded normalized input goes after `on_event` handled it (issue #1432's generic
+    // JSX input bindings: `onPointer`, `onKey`, `onWheel`, `onText`). Invoked synchronously once
+    // per forwarded event with the element-local `ElementEvent` the element saw; the event is
+    // borrowed for the duration of the call. The sink may update component state; detaching this
+    // node from inside is deferred like the custom-event sink.
+    using InputEventSink =
+        std::function<void(ElementSceneHost& host, ui::Node& node, const ElementEvent& event)>;
+    void set_input_event_sink(InputEventSink sink) {
+        input_event_sink_ = std::move(sink);
+    }
+    [[nodiscard]] bool has_input_event_sink() const noexcept {
+        return static_cast<bool>(input_event_sink_);
     }
 
     // How many of the manifest's input bindings registration managed to install on this node
@@ -463,6 +478,7 @@ private:
     std::vector<DeferredDetach> deferred_detaches_;
     ui::InputRouter* input_router_ = nullptr;
     CustomEventSink custom_event_sink_;
+    InputEventSink input_event_sink_;
     // The borrowed render device (slice 5): set once, cleared before the device dies.
     rendering::rhi::Device* render_device_ = nullptr;
     // Rejects bridge mutation from inside `on_render` (see `ElementHost::in_render`):

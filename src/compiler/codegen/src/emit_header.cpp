@@ -9,6 +9,7 @@
 #include "emit_behavior_providers.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_controlled.hpp"
+#include "emit_custom_elements.hpp"
 #include "emit_dirty.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_environment.hpp"
@@ -56,8 +57,9 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
                            const std::vector<DynamicMetadata>& dynamic_metadata,
                            const std::vector<ControlledInput>& controlled_inputs,
                            const DynamicPlan& plan, const FormPlan& forms,
-                           const std::vector<ComponentInstance>& instances, GeneratedFile& file,
-                           std::string& error) {
+                           const std::vector<ComponentInstance>& instances,
+                           const std::vector<CustomElementSite>& custom_elements,
+                           GeneratedFile& file, std::string& error) {
     const std::string ns = module.name;
     const std::vector<std::string> includes = component_includes(module, component);
     const std::vector<SlotContext> slot_ctx = slot_contexts(component, module);
@@ -376,6 +378,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // for a component that reads one, so every other base stays byte-identical.
     emit_environment_declarations(writer, component, module);
     emit_snapshot_declaration(writer);
+    emit_custom_element_declarations(writer, custom_elements);
     if (observes) {
         emit_size_observation_declarations(writer, component, module, header_adapters);
     }

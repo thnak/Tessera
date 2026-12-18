@@ -34,6 +34,11 @@ add_library(tessera_codegen STATIC
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
     src/emit_event_payloads.cpp
+    # Issue #1432: generated `<CustomElement>` mounting, prop bags, event/input sink dispatch.
+    src/emit_custom_elements.cpp
+    src/emit_custom_elements_helpers.cpp
+    src/emit_custom_elements_source.cpp
+    src/emit_custom_elements_dispatch.cpp
     src/emit_event_adapters.cpp
     src/emit_handler_captures.cpp
     src/emit_call_prop.cpp
@@ -1405,7 +1410,7 @@ if (TESSERA_BUILD_TESTS)
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_element_tsx_runtime_tests.cpp
                             ${_tessera_custom_element_tsx_dir}/ElementPage.g.hpp
                             ${_tessera_custom_element_tsx_dir}/demo_types.hpp
-                    LIBS tessera_scene
+                    LIBS tessera_element_scene tessera_element tessera_scene
                     INCLUDES ${_tessera_custom_element_tsx_dir}
                              ${_tessera_codegen_base_dev_dir}/custom_element_tsx
                     FEATURES cxx_std_23)

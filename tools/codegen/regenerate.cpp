@@ -76,10 +76,11 @@ using internal::report_diagnostic;
 
 bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed> embeds,
                     const std::optional<EmbeddedTheme>& theme, const Options& options,
+                    std::span<const CustomElementSchema> custom_element_schemas,
                     std::vector<GeneratedFile>& files, Outcome& outcome, std::string_view input,
                     std::string_view image_target) {
-    const auto generated =
-        generate_typed(module, embeds, theme, options.line_directives, image_target);
+    const auto generated = generate_typed(module, embeds, theme, options.line_directives,
+                                          image_target, custom_element_schemas);
     if (!generated) {
         const CodegenErrors& errors = generated.error();
         report(outcome, true,
@@ -262,6 +263,27 @@ Outcome run_impl(const Options& options) {
         spec.input = entry.input;
         custom_elements.push_back(std::move(spec));
     }
+    // The same manifest schema reaches codegen's prop-bag builder and event adapters (issue
+    // #1432); lowering's specs are the single source so the two halves agree.
+    std::vector<CustomElementSchema> custom_element_schemas;
+    custom_element_schemas.reserve(contributions.elements.size());
+    for (const internal::ElementEntry& entry : contributions.elements) {
+        CustomElementSchema schema;
+        schema.id = entry.id;
+        for (const internal::ElementProp& prop : entry.props) {
+            schema.props.push_back(CustomElementPropSchema{prop.name, prop.type});
+        }
+        for (const internal::ElementEvent& event : entry.events) {
+            CustomElementEventSchema schema_event;
+            schema_event.name = event.name;
+            for (const auto& [field, type] : event.payload) {
+                schema_event.payload.push_back(CustomElementEventFieldSchema{field, type});
+            }
+            schema.events.push_back(std::move(schema_event));
+        }
+        schema.input = entry.input;
+        custom_element_schemas.push_back(std::move(schema));
+    }
     ir::optimize::PipelineReport optimized;
     lowering::ModuleLoweringResult lowered = lowering::lower_project(
         std::span<const lowering::ModuleSource>(module_sources), module_name, packages,
@@ -341,8 +363,8 @@ Outcome run_impl(const Options& options) {
     }
 
     std::vector<GeneratedFile> files;
-    if (!generate_files(module, *embeds, theme, options, files, outcome, options.inputs.front(),
-                        image_target)) {
+    if (!generate_files(module, *embeds, theme, options, custom_element_schemas, files, outcome,
+                        options.inputs.front(), image_target)) {
         return outcome;
     }
 
@@ -351,7 +373,7 @@ Outcome run_impl(const Options& options) {
         // covered by --check.
         files.push_back({"services.d.ts", services::write_services_typings(*services_ptr)});
     }
-    if (!contributions.elements.empty()) {
+    if (contributions.elements_manifest || !contributions.elements.empty()) {
         files.push_back(
             {"elements.d.ts", internal::write_elements_typings(contributions.elements)});
         files.push_back({"elements.g.hpp", internal::write_elements_registry_header(

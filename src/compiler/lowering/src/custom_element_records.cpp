@@ -70,35 +70,35 @@ std::optional<std::string_view> element_literal(const jsx::JsxNode& node) {
 }
 
 void walk_jsx(const jsx::JsxNode& node, std::span<const CustomElementSpec> specs,
-              std::set<EventKey>& used);
+              std::set<EventKey>& used, bool& uses_element_event);
 
 void walk_expr(const jsx::Expr& expr, std::span<const CustomElementSpec> specs,
-               std::set<EventKey>& used) {
+               std::set<EventKey>& used, bool& uses_element_event) {
     if (expr.jsx) {
-        walk_jsx(*expr.jsx, specs, used);
+        walk_jsx(*expr.jsx, specs, used, uses_element_event);
     }
     for (const jsx::ExprPtr& operand : expr.operands) {
         if (operand) {
-            walk_expr(*operand, specs, used);
+            walk_expr(*operand, specs, used, uses_element_event);
         }
     }
     for (const jsx::ObjectProperty& property : expr.properties) {
         if (property.value) {
-            walk_expr(*property.value, specs, used);
+            walk_expr(*property.value, specs, used, uses_element_event);
         }
     }
     if (expr.spread_base) {
-        walk_expr(*expr.spread_base, specs, used);
+        walk_expr(*expr.spread_base, specs, used, uses_element_event);
     }
     for (const jsx::ExprPtr& key : expr.computed_keys) {
         if (key) {
-            walk_expr(*key, specs, used);
+            walk_expr(*key, specs, used, uses_element_event);
         }
     }
 }
 
 void walk_jsx(const jsx::JsxNode& node, std::span<const CustomElementSpec> specs,
-              std::set<EventKey>& used) {
+              std::set<EventKey>& used, bool& uses_element_event) {
     if (node.kind == jsx::JsxKind::Element && node.tag == "CustomElement") {
         if (const std::optional<std::string_view> id = element_literal(node)) {
             if (const CustomElementSpec* spec = find_spec(specs, *id); spec != nullptr) {
@@ -107,36 +107,41 @@ void walk_jsx(const jsx::JsxNode& node, std::span<const CustomElementSpec> specs
                         event != nullptr) {
                         used.emplace(spec->id, event->name);
                     }
+                    const std::string_view input_kind = custom_input_kind(attribute.name);
+                    if (!input_kind.empty() && std::find(spec->input.begin(), spec->input.end(),
+                                                         input_kind) != spec->input.end()) {
+                        uses_element_event = true;
+                    }
                 }
             }
         }
     }
     for (const jsx::JsxAttribute& attribute : node.attributes) {
         if (attribute.expr) {
-            walk_expr(*attribute.expr, specs, used);
+            walk_expr(*attribute.expr, specs, used, uses_element_event);
         }
     }
     for (const jsx::JsxPtr& child : node.children) {
         if (child) {
-            walk_jsx(*child, specs, used);
+            walk_jsx(*child, specs, used, uses_element_event);
         }
     }
     if (node.expr) {
-        walk_expr(*node.expr, specs, used);
+        walk_expr(*node.expr, specs, used, uses_element_event);
     }
 }
 
 void append_records(const jsx::Module& module, std::span<const CustomElementSpec> specs,
-                    std::set<EventKey>& used) {
+                    std::set<EventKey>& used, bool& uses_element_event) {
     for (const jsx::ModuleItem& item : module.items) {
         if (item.returned) {
-            walk_jsx(*item.returned, specs, used);
+            walk_jsx(*item.returned, specs, used, uses_element_event);
         }
         if (item.init) {
-            walk_expr(*item.init, specs, used);
+            walk_expr(*item.init, specs, used, uses_element_event);
         }
         if (item.hook_return) {
-            walk_expr(*item.hook_return, specs, used);
+            walk_expr(*item.hook_return, specs, used, uses_element_event);
         }
     }
 }
@@ -147,12 +152,29 @@ std::vector<ir::RecordType>
 collect_custom_element_records(std::span<const ModuleSource> sources,
                                std::span<const CustomElementSpec> specs) {
     std::set<EventKey> used;
+    bool uses_element_event = false;
     for (const ModuleSource& source : sources) {
         if (source.module != nullptr) {
-            append_records(*source.module, specs, used);
+            append_records(*source.module, specs, used, uses_element_event);
         }
     }
     std::vector<ir::RecordType> records;
+    if (uses_element_event) {
+        ir::RecordType record;
+        record.name = std::string(kElementEventRecordName);
+        record.id = "type::" + record.name;
+        record.source = ir::SourceSpan{
+            .file = "ui/elements.json", .line = 1, .column = 1, .end_line = 1, .end_column = 1};
+        for (const auto& [name, type] :
+             {std::pair{"kind", "string"}, std::pair{"x", "float"}, std::pair{"y", "float"},
+              std::pair{"dx", "float"}, std::pair{"dy", "float"}, std::pair{"partId", "int"},
+              std::pair{"pointerId", "int"}, std::pair{"button", "int"}, std::pair{"key", "int"},
+              std::pair{"text", "string"}, std::pair{"repeat", "bool"}, std::pair{"shift", "bool"},
+              std::pair{"ctrl", "bool"}, std::pair{"alt", "bool"}, std::pair{"meta", "bool"}}) {
+            record.members.push_back(ir::RecordMember{name, type, false});
+        }
+        records.push_back(std::move(record));
+    }
     for (const EventKey& key : used) {
         const std::string& element_id = key.first;
         const std::string& event_name = key.second;

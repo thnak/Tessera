@@ -250,7 +250,8 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
                       const std::vector<DynamicMetadata>& metadata_entries,
                       const std::vector<ControlledInput>& controlled_inputs,
                       const DynamicPlan& plan, const FormPlan& forms, bool has_props,
-                      std::string& error, std::span<const ComponentInstance> instances) {
+                      bool has_custom_elements, std::string& error,
+                      std::span<const ComponentInstance> instances) {
     writer.open("void " + component.name + "::apply_state()");
     // The bits this pass consumes. A setter that fires during the pass raises a bit that is not in
     // the snapshot, so it survives for the next pass (ADR-056 decision 2).
@@ -397,6 +398,11 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
     }
     // ADR-126: each Stage is rebuilt from the current state when its element tree changed.
     emit_stage_update(writer, plan);
+    // Issue #1432: forward the current prop expressions to every mounted CustomElement after the
+    // state/metadata pass refreshed; pre-mount this is a no-op (`element_host_` is null).
+    if (has_custom_elements) {
+        writer.line("sync_elements();");
+    }
     writer.line("dirty_.clear(consumed_dirty);");
     writer.close("");
     writer.line("");

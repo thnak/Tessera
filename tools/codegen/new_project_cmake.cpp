@@ -109,7 +109,10 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "endif ()\n";
     text += "\n";
     std::string outputs = "${GENERATED_DIR}/App.g.hpp";
-    std::string sources;
+    outputs += "\n           ${GENERATED_DIR}/elements.g.hpp";
+    outputs += "\n           ${GENERATED_DIR}/elements.g.cpp";
+    outputs += "\n           ${GENERATED_DIR}/elements.d.ts";
+    std::string sources = "\n    ${GENERATED_DIR}/elements.g.cpp";
     if (library) {
         // Every imported library component gets a generated base and a scaffolded developer class.
         for (const std::string& name : internal::settings_components()) {
@@ -129,10 +132,11 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write --out ${GENERATED_DIR}\n";
     text += "            --namespace " + options.ns +
             " --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}\n";
-    text += library
-                ? "    DEPENDS tessera_codegen_cli ${APP_TSX} ${TESSERA_PACKAGES_DIR}/tessera-ui "
-                  "${ADD_ON_INPUTS}\n"
-                : "    DEPENDS tessera_codegen_cli ${APP_TSX} ${ADD_ON_INPUTS}\n";
+    text += library ? "    DEPENDS tessera_codegen_cli ${APP_TSX} "
+                      "${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json "
+                      "${TESSERA_PACKAGES_DIR}/tessera-ui ${ADD_ON_INPUTS}\n"
+                    : "    DEPENDS tessera_codegen_cli ${APP_TSX} "
+                      "${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json ${ADD_ON_INPUTS}\n";
     text += "    COMMENT \"Generating App.g.hpp from ui/App.tsx\"\n";
     text += "    VERBATIM)\n";
     text += "\n";
@@ -181,6 +185,7 @@ std::string cmake_lists(const Options& options, bool library) {
         "# identical-name stub the generator scaffolds into GENERATED_DIR for a new component.\n";
     text += "target_include_directories(" + options.app_name + " PRIVATE\n";
     text += "    ${CMAKE_CURRENT_SOURCE_DIR}/src\n";
+    text += "    ${CMAKE_CURRENT_SOURCE_DIR}\n";
     text += "    ${GENERATED_DIR}\n";
     text += "    ${IDENTITY_DIR}/cpp)\n";
     text += "target_compile_features(" + options.app_name + " PRIVATE cxx_std_23)\n";
@@ -190,10 +195,10 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "\n";
     text += "if (TARGET tessera_app_window)\n";
     text += "    target_link_libraries(" + options.app_name +
-            " PRIVATE tessera_app_window tessera_harness_image)\n";
+            " PRIVATE tessera_app_window tessera_harness_image tessera_element_scene)\n";
     text += "else ()\n";
     text += "    target_link_libraries(" + options.app_name +
-            " PRIVATE Tessera::app_window Tessera::harness_image)\n";
+            " PRIVATE Tessera::app_window Tessera::harness_image Tessera::element_scene)\n";
     text += "endif ()\n";
     text += "\n";
     text += "if (MSVC)\n";

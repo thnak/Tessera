@@ -276,8 +276,10 @@ Ownership, generated base, and regeneration rules are in
   random identifiers.
 - Numeric `UiId`/`ComponentId` (build-time stable 64-bit automation ids) are deterministic; `automation.manifest.json` is emitted and
   reviewed like generated code. See [`automation-ids-v1.md`](../specs/automation-ids-v1.md).
-- `ui/elements.json` generates `elements.g.cpp` (compile-time factory registry) and
-  `elements.d.ts` (typed JSX props/events); no runtime registration/dynamic loading. See
+- `ui/elements.json` (including an empty `"elements": []`) generates `elements.g.hpp`/`.g.cpp`
+  (compile-time manifest table and factory registry) and `elements.d.ts` (typed JSX props/events);
+  the scaffolded `src/main.cpp` mounts generated `<CustomElement>` nodes through
+  `ElementSceneHost`, and no dynamic loading exists. See
   [`custom-elements-v1.md`](../specs/custom-elements-v1.md).
 - Generated files compile with `/W4` (MSVC) and `-Wall -Wextra -Wpedantic` (GCC/Clang).
 

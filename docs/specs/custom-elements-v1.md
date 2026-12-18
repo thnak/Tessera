@@ -1,17 +1,9 @@
 # Custom native elements v1
 
-Status: proposed (Big Steps B2, C, and D, defined in [`AGENTS.md`](../../AGENTS.md#big-steps-group-work-dont-micro-step): runtime slice, compiler
-vertical slice, design-time preview). Slices 1-5 of issue #1432 are built: the CPU core
-(`tessera_element`), the scene bridge (`tessera_element_scene`) with offscreen RHI rendering,
-input routing, semantics and test-command queries (sections 3, 5, 7.1, 8, 9, 10, 11.1 and 12).
-Slice 6 is built: the compiler reads the manifest schema, emits `elements.g.hpp`/`.g.cpp`
-(`<module>::gen::elements::manifests()` and `register_factories(ElementRegistry&)`) and
-`elements.d.ts`, resolves `<CustomElement>` against the project manifest, synthesizes payload
-records and emits `CustomElement` kind and manifest id metadata (section 4 as built below).
-Slice 7's null-RHI structural and lavapipe golden tests pass. Still open: generated JSX
-custom-event bindings and `ElementSceneHost` mounting in generated apps, the appfw
-`custom`/`assertCustom` protocol, release gating of `on_test_command`, inline composition, and the
-ADR-093 `native=` declaration (issue #1393). Decision:
+Status: proposed (Big Steps B2, C, and D, defined in [`AGENTS.md`](../../AGENTS.md#big-steps-group-work-dont-micro-step): runtime slice, compiler vertical slice, design-time preview). Slices 1-5 of issue #1432 are built: CPU core (`tessera_element`), scene bridge (`tessera_element_scene`) with offscreen RHI rendering, input routing, semantics and test-command queries (sections 3, 5, 7.1, 8, 9, 10, 11.1, 12).
+Slice 6 reads the manifest, emits `elements.g.hpp`/`.g.cpp` and `elements.d.ts`, lowers `<CustomElement>`, and generates mounting, prop bags, custom-event/input sinks and the `ElementEvent` record (section 4 below); the appfw `custom`/`assertCustom` protocol and release gating are built too (section 11.5).
+Slice 7's null-RHI structural and lavapipe golden tests pass. Still open: inline composition and ADR-093 `native=` (#1393).
+Decision:
 [ADR-028](../../decisions/ADR-028-custom-native-elements.md) (custom native elements). Builds on
 [`ir-v1.md`](ir-v1.md) (compiler intermediate representation),
 [`shader-manifest-v1.md`](shader-manifest-v1.md) (shader interface manifest),
@@ -190,12 +182,19 @@ Rules:
 The compiler generates `generated/elements.d.ts` so TypeScript validates element ids, props,
 and event payloads at authoring time.
 
-Slice 6 as built: the driver reads the full manifest schema and emits `elements.g.hpp`/`.g.cpp`
-(`<module>::gen::elements::manifests()` and `register_factories(ElementRegistry&)`) beside
-`elements.d.ts`. Lowering resolves the literal `element` against the project manifest, validates
-props/events and required props, synthesizes `CustomElement_<id>_<event>` payload records (`vec2/3/4`
-as `std::array<float, N>`), and codegen emits the `CustomElement` kind and manifest id metadata.
-Open: generated custom-event adapters/sink routing and host mounting, and generic-input payload records.
+Slice 6 as built: the driver reads the manifest schema, emits `elements.g.hpp`/`.g.cpp`
+(`<module>::gen::elements::manifests()`, `register_factories(ElementRegistry&)`) and
+`elements.d.ts`, resolves `<CustomElement>` against the manifest, synthesizes
+`CustomElement_<id>_<event>` payload records (`vec2/3/4` as `std::array<float, N>`) and the shared
+`ElementEvent` generic-input record (`kind`, `x`, `y`, `dx`, `dy`, `partId`, `pointerId`, `button`,
+`key`, `text`, `repeat`, `shift`, `ctrl`, `alt`, `meta`), and emits the kind/id metadata. For a
+static site codegen adds `mount_elements(ElementSceneHost&, const ElementRegistry&,
+span<const ElementManifest>, FrameInfo)`, `update_elements`, `unmount_elements` and
+`sync_elements`: typed prop bags carry manifest props only (hex color, vectors/matrices, resource
+ids), mount resolves the manifest, registers, resizes and installs both sinks, and the sinks
+convert payloads to the generated records and call the resolved handler or binding. Conditional or
+list sites are rejected by generated mounting. The new-project CMake template compiles
+`elements.g.cpp` and depends on `ui/elements.json`.
 
 ## 5. Native API
 

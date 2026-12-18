@@ -16,6 +16,7 @@
 #include "emit_behavior_providers.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_controlled.hpp"
+#include "emit_custom_elements.hpp"
 #include "emit_dirty.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_environment.hpp"
@@ -123,7 +124,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  const std::vector<DynamicMetadata>& dynamic_metadata,
                  const std::vector<ControlledInput>& controlled_inputs, const DynamicPlan& plan,
                  const FormPlan& forms, const std::vector<ComponentInstance>& instances,
-                 GeneratedFile& file, std::string& error) {
+                 const std::vector<CustomElementSite>& custom_elements, GeneratedFile& file,
+                 std::string& error) {
     const bool has_interpolation = !dynamic_text.empty() || !dynamic_metadata.empty();
     const bool needs_format =
         has_interpolation || handlers_substitute(component) || component_mixed_concat(component);
@@ -135,7 +137,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         }
     }
     const bool has_update = has_interpolation || !plan.groups.empty() || has_props ||
-                            !plan.overlays.empty() || !plan.stages.empty();
+                            !plan.overlays.empty() || !plan.stages.empty() ||
+                            !custom_elements.empty();
     const bool takes_children = component_takes_slots(component);
     // ADR-131: a component with named or indexed slots takes one vector per slot; one with only
     // `children` keeps the single-vector signature it always had.
@@ -176,6 +179,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.line("#include \"tessera/ui/virtual/scroll_anchor.hpp\"");
         writer.line("#include \"tessera/ui/virtual/inline_px.hpp\"");
     }
+    emit_custom_element_includes(writer, custom_elements);
     writer.line("");
     writer.open("namespace " + ns);
     writer.open("namespace gen");
@@ -184,6 +188,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         emit_format_helpers(writer);
     }
     emit_dynamic_helpers(writer, plan);
+    emit_custom_element_helpers(writer, custom_elements);
     emit_dirty_mask_constants(writer, plan.dirty);
     (void)instances;
     unsigned ordinal = 0;
@@ -307,7 +312,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     if (has_update) {
         if (!emit_apply_state(writer, component, module.types, dynamic_text, dynamic_metadata,
-                              controlled_inputs, plan, forms, has_props, error, instances)) {
+                              controlled_inputs, plan, forms, has_props, !custom_elements.empty(),
+                              error, instances)) {
             return false;
         }
     } else {
@@ -337,6 +343,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     if (!emit_lifecycle(component, module, bindings, instances, plan, controlled_inputs,
                         component_has_image_loads(adapters), writer, error)) {
+        return false;
+    }
+    if (!emit_custom_element_methods(writer, component, custom_elements, module, error)) {
         return false;
     }
     emit_dirty_definitions(writer, component);
@@ -434,14 +443,20 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
                                    controlled_inputs, error)) {
         return false;
     }
+    // Issue #1432: the static CustomElement sites and their resolved event/input bindings.
+    std::vector<CustomElementSite> custom_elements;
+    if (!collect_custom_elements(component, module, owned, custom_elements, error)) {
+        return false;
+    }
     GeneratedFile header;
     if (!emit_component_header(component, module, owned, dynamic_text, dynamic_metadata,
-                               controlled_inputs, plan, forms, instances, header, error)) {
+                               controlled_inputs, plan, forms, instances, custom_elements, header,
+                               error)) {
         return false;
     }
     GeneratedFile source;
     if (!emit_source(component, module, owned, dynamic_text, dynamic_metadata, controlled_inputs,
-                     plan, forms, instances, source, error)) {
+                     plan, forms, instances, custom_elements, source, error)) {
         return false;
     }
     GeneratedFile generated;

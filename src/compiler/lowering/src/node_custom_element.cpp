@@ -51,6 +51,25 @@ std::string custom_event_record_name(std::string_view element_id, std::string_vi
     return "CustomElement_" + sanitize_identifier(element_id) + "_" + std::string(event_name);
 }
 
+std::string_view custom_input_kind(std::string_view handler_name) {
+    if (handler_name == "onPointer") {
+        return "pointer";
+    }
+    if (handler_name == "onKey") {
+        return "key";
+    }
+    if (handler_name == "onWheel") {
+        return "wheel";
+    }
+    if (handler_name == "onText") {
+        return "text";
+    }
+    if (handler_name == "onGamepad") {
+        return "gamepad";
+    }
+    return {};
+}
+
 std::string custom_payload_ir_type(std::string_view manifest_type) {
     const bool array = manifest_type.ends_with("[]");
     if (array) {
@@ -88,38 +107,6 @@ const CustomElementEventSpec* find_event_handler(const CustomElementSpec& spec,
                                                  std::string_view handler_name) {
     for (const CustomElementEventSpec& event : spec.events) {
         if (custom_event_handler_name(event.name) == handler_name) {
-            return &event;
-        }
-    }
-    return nullptr;
-}
-
-// The manifest `input` kind a generic input handler attribute names (`onPointer` -> `pointer`).
-std::string_view generic_input_kind(std::string_view attribute_name) {
-    if (attribute_name == "onPointer") {
-        return "pointer";
-    }
-    if (attribute_name == "onKey") {
-        return "key";
-    }
-    if (attribute_name == "onWheel") {
-        return "wheel";
-    }
-    if (attribute_name == "onText") {
-        return "text";
-    }
-    if (attribute_name == "onGamepad") {
-        return "gamepad";
-    }
-    return {};
-}
-
-const schema::EventRow* find_schema_event(const ElementInfo& info, std::string_view name) {
-    if (info.row == nullptr) {
-        return nullptr;
-    }
-    for (const schema::EventRow& event : info.row->events) {
-        if (event.name == name) {
             return &event;
         }
     }
@@ -275,7 +262,7 @@ bool lower_custom_element_node(NodeState& state, const jsx::JsxNode& element,
             }
             continue;
         }
-        if (const std::string_view input_kind = generic_input_kind(attribute.name);
+        if (const std::string_view input_kind = custom_input_kind(attribute.name);
             !input_kind.empty()) {
             if (std::find(spec->input.begin(), spec->input.end(), input_kind) ==
                 spec->input.end()) {
@@ -286,20 +273,13 @@ bool lower_custom_element_node(NodeState& state, const jsx::JsxNode& element,
                           attribute.span);
                 return false;
             }
-            const schema::EventRow* row = find_schema_event(info, attribute.name);
-            if (row == nullptr) {
-                fail_node(state, "TESSERA_IR_MALFORMED",
-                          "the schema row of `<CustomElement>` has no event `" + attribute.name +
-                              "`",
-                          attribute.span);
-                return false;
-            }
             if (attribute.kind != jsx::JsxAttrKind::Expression || attribute.expr == nullptr) {
                 fail_node(state, "TESSERA_IR_UNSUPPORTED",
                           "an event value must be a handler (subset 9)", attribute.span);
                 return false;
             }
-            if (!lower_event_value(state, info, *row, *attribute.expr, attribute.span, node)) {
+            if (!lower_custom_event_value(state, attribute.name, kElementEventRecordName,
+                                          *attribute.expr, attribute.span, node)) {
                 return false;
             }
             continue;

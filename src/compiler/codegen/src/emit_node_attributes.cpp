@@ -130,6 +130,9 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
     // Every expression recorded in this node must have a C++ spelling even though the scene API
     // cannot apply it yet: an unsupported expression is rejected here, never silently dropped.
     for (const auto& [name, value] : node.props) {
+        if (node.kind == ir::NodeKind::CustomElement) {
+            continue; // manifest-typed props are emitted by the generated prop-bag builder
+        }
         // Element metadata is emitted by the static/dynamic metadata paths below, which support
         // text interpolation; the generic expression validation only covers other props.
         if (name == "id" || name == "className" || name == "role" || name == "focusGroup" ||
@@ -254,6 +257,8 @@ bool emit_element_kind(NodeEmitContext& context) {
         }
         context.writer.line(context.variable + "->set_custom_element_id(" +
                             literal_text(ir::LiteralValue{context.node.element}) + ");");
+        context.writer.line("this->element_node_" + std::to_string(context.ordinal) +
+                            "_ = " + context.variable + ".get();");
     }
     if (context.node.kind != ir::NodeKind::VirtualList &&
         context.node.kind != ir::NodeKind::VirtualGrid) {

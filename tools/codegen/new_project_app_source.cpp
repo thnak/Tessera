@@ -74,6 +74,7 @@ std::string main_source(const Options& options, bool library) {
     text += "\n";
     text += "#include \"App.hpp\"\n";
     text += "#include \"app_identity.g.hpp\"\n";
+    text += "#include \"elements.g.hpp\"\n";
     text += "\n";
     // A module with `Path` nodes gets `<ns>_vector_assets.hpp` from the generator; one without it
     // has no such file, so the include is conditional and the app builds either way.
@@ -85,6 +86,9 @@ std::string main_source(const Options& options, bool library) {
     text += "#include \"tessera/app/behavior_host.hpp\"\n";
     text += "#include \"tessera/app/window.hpp\"\n";
     text += "#include \"tessera/diagnostics/memory.hpp\"\n";
+    text += "#include \"tessera/element/manifest.hpp\"\n";
+    text += "#include \"tessera/element/registry.hpp\"\n";
+    text += "#include \"tessera/element/scene/element_scene_host.hpp\"\n";
     text += "#include \"tessera/harness/image_compare.hpp\"\n";
     text += "#include \"tessera/ui/scene/node.hpp\"\n";
     text += "#include \"tessera/ui/scene/update_scheduler.hpp\"\n";
@@ -93,6 +97,7 @@ std::string main_source(const Options& options, bool library) {
         text += "#include \"tessera/ui/style/theme_asset.hpp\"\n";
     }
     text += "\n";
+    text += "#include <cstdint>\n";
     text += "#include <cstdlib>\n";
     text += "#include <fstream>\n";
     text += "#include <iostream>\n";
@@ -173,6 +178,35 @@ std::string main_source(const Options& options, bool library) {
         text += "}\n";
         text += "\n";
     }
+    text += "// Per-frame custom-element host: updates the frame facts and renders the offscreen\n";
+    text += "// targets before the window paints, through the borrowed device (issue #1432).\n";
+    text += "template <class AppType>\n";
+    text += "struct ElementFrameState {\n";
+    text += "    tessera::element::ElementSceneHost* elements = nullptr;\n";
+    text += "    tessera::app::WindowHost* host = nullptr;\n";
+    text += "    AppType* app = nullptr;\n";
+    text += "    std::uint64_t frame_index = 0;\n";
+    text += "\n";
+    text += "    static void on_frame(void* user) {\n";
+    text += "        auto* self = static_cast<ElementFrameState*>(user);\n";
+    text += "        ++self->frame_index;\n";
+    text += "        if constexpr (requires {\n";
+    text +=
+        "                          self->app->update_elements(tessera::element::FrameInfo{});\n";
+    text += "                      }) {\n";
+    text += "            tessera::element::FrameInfo frame{};\n";
+    text += "            frame.frame_index = self->frame_index;\n";
+    text += "            self->app->update_elements(frame);\n";
+    text += "        }\n";
+    text += "        if (self->host != nullptr && self->elements != nullptr) {\n";
+    text += "            if (auto* device = self->host->device(); device != nullptr) {\n";
+    text += "                self->elements->set_render_device(device);\n";
+    text += "                self->elements->render_tick(*device);\n";
+    text += "            }\n";
+    text += "        }\n";
+    text += "    }\n";
+    text += "};\n";
+    text += "\n";
     text += "} // namespace\n";
     text += "\n";
     text += "int main(int argc, char** argv) {\n";
@@ -290,6 +324,38 @@ std::string main_source(const Options& options, bool library) {
         text += "        return 1;\n";
         text += "    }\n";
     }
+    // Issue #1432: mount the generated CustomElement nodes through ElementSceneHost, wire the
+    // input router, paint hook and per-frame render tick. Templates without a CustomElement compile
+    // through the `requires` probe and leave the host empty.
+    text += "    tessera::element::ElementRegistry element_registry;\n";
+    text += "    tessera::element::ElementSceneHost elements;\n";
+    text += "    std::vector<tessera::element::ElementManifest> element_manifests =\n";
+    text += "        " + options.ns + "::gen::elements::manifests();\n";
+    text += "    (void)" + options.ns + "::gen::elements::register_factories(element_registry);\n";
+    text += "    ElementFrameState<" + options.ns + "::App> frame_state;\n";
+    text += "    frame_state.elements = &elements;\n";
+    text += "    frame_state.host = &host;\n";
+    text += "    frame_state.app = &app;\n";
+    text += "    auto mount_elements_for = [&](auto& target) {\n";
+    text += "        if constexpr (requires {\n";
+    text += "                          target.mount_elements(elements, element_registry,\n";
+    text += "                                                element_manifests, "
+            "tessera::element::FrameInfo{});\n";
+    text += "                      }) {\n";
+    text +=
+        "            (void)target.mount_elements(elements, element_registry, element_manifests,\n";
+    text += "                                        tessera::element::FrameInfo{});\n";
+    text += "            elements.set_input_router(&host.input_router());\n";
+    text += "            if (auto* device = host.device(); device != nullptr) {\n";
+    text += "                elements.set_render_device(device);\n";
+    text += "            }\n";
+    text += "            (void)host.host().add_node_paint_hook(elements);\n";
+    text +=
+        "            host.set_frame_hook(&ElementFrameState<" + options.ns + "::App>::on_frame,\n";
+    text += "                                &frame_state);\n";
+    text += "        }\n";
+    text += "    };\n";
+    text += "    mount_elements_for(app);\n";
     // The behavior seam (issue #1183): attaches `usePressFeedback`/`useHotkeys` and the like, runs
     // their refresh and accelerator callbacks on every input batch, detaches on scope exit.
     text += "    auto behaviors = tessera::app::bind_behaviors(host, app);\n";
@@ -303,6 +369,16 @@ std::string main_source(const Options& options, bool library) {
         "        std::cout << tessera::diagnostics::format_memory_report(stats.process_memory,\n";
     text += "                                                                stats.gpu_memory);\n";
     text += "    }\n";
+    text += "    auto unmount_elements_for = [&](auto& target) {\n";
+    text += "        if constexpr (requires { target.unmount_elements(); }) {\n";
+    text += "            target.unmount_elements();\n";
+    text += "        }\n";
+    text += "    };\n";
+    text += "    unmount_elements_for(app);\n";
+    text += "    host.set_frame_hook(nullptr, nullptr);\n";
+    text += "    (void)host.host().remove_node_paint_hook(elements);\n";
+    text += "    elements.set_input_router(nullptr);\n";
+    text += "    elements.set_render_device(nullptr);\n";
     text += "    return 0;\n";
     text += "}\n";
     return text;

@@ -4,6 +4,7 @@
 
 #include "codegen_internal.hpp"
 #include "context_handlers.hpp"
+#include "custom_element_scope.hpp"
 #include "emit_static_names.hpp"
 #include "emit_store.hpp"
 #include "emit_types_header.hpp"
@@ -143,6 +144,7 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
     }
     const internal::InlineStyleResolverScope resolver_scope(options.inline_style_resolver);
     const internal::ImageTargetScope image_target_scope(options.image_target);
+    const internal::CustomElementSchemaScope custom_element_scope(options.custom_elements);
     std::vector<GeneratedFile> files;
     std::string cycle_error;
     if (internal::reject_component_cycle(module, cycle_error)) {

@@ -59,7 +59,7 @@ void test_valid_props_events_and_common_attributes() {
         "  const [n, setN] = useState<int>(0);\n"
         "  return <CustomElement element=\"Gauge\" className=\"box\" automationId=\"7\"\n"
         "      props={{ value: 0.5, tint: \"#fff\", label: \"L\" }}\n"
-        "      onSelect={(e) => setN(e.id)} onPointer={() => setN(1)} />;\n"
+        "      onSelect={(e) => setN(e.id)} onPointer={(e) => setN(e.partId)} />;\n"
         "}\n");
     const std::vector<lowering::CustomElementSpec> specs{gauge_spec()};
     const std::vector<lowering::ModuleSource> sources{fixture->module_source()};
@@ -114,6 +114,26 @@ void test_valid_props_events_and_common_attributes() {
                                    return record.name == "CustomElement_Gauge_hovered";
                                }),
           "an unbound manifest event gets no dead record");
+    const ir::Handler* pointer_handler = nullptr;
+    for (const ir::Handler& handler : app->handlers) {
+        if (root.events.contains("onPointer") && handler.id == root.events.at("onPointer")) {
+            pointer_handler = &handler;
+        }
+    }
+    check(pointer_handler != nullptr && pointer_handler->params.size() == 1 &&
+              pointer_handler->params[0].type == "ElementEvent",
+          "the generic input handler takes the generated ElementEvent record");
+    bool element_event_record = false;
+    for (const ir::RecordType& record : result->types) {
+        if (record.name != "ElementEvent") {
+            continue;
+        }
+        element_event_record = true;
+        check(record.members.size() >= 8 && record.members.front().name == "kind" &&
+                  record.members.front().type == "string",
+              "ElementEvent exposes the normalized input fields");
+    }
+    check(element_event_record, "the generic input payload record is synthesized");
     const std::vector<ir::IrDiagnostic> diagnostics = validate_module(*result);
     check(diagnostics.empty(), "the lowered module validates" +
                                    (diagnostics.empty() ? std::string()
