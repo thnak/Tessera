@@ -201,7 +201,7 @@ change in the `window.title` row, which still says "app name": the value an abse
 resolves to is now the display name (the title-cased app name unless set), where the generator
 before this spec put the app name in a C++ literal. A project that wants the old lowercase text sets
 `window.title` itself. Whether that reading is acceptable, or the default change should instead
-bump `schemaVersion` to 3 with a migration, is an owner decision recorded in
+be recorded explicitly in the schema versioning table, is an owner decision in
 [ADR-130](../../decisions/ADR-130-app-identity.md). The diagnostic codes above are stable; new ones
 are added, none changes meaning.
 
