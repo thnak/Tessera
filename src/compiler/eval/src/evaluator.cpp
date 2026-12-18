@@ -216,6 +216,8 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         return eval_list_map(expr, scope, depth);
     case ir::ExprKind::ListReduce: // issue #1533: the fold (evaluator_list.cpp)
         return eval_list_reduce(expr, scope, depth);
+    case ir::ExprKind::ListFindIndex: // issue #1884: the index (evaluator_list.cpp)
+        return eval_list_find_index(expr, scope, depth);
     case ir::ExprKind::ListIndex: // issue #1610: in range, else the fallback (evaluator_list.cpp)
         return eval_list_index(expr, scope, depth);
     case ir::ExprKind::ListConcat:

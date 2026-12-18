@@ -7,7 +7,7 @@
 // Issue #1533: the value forms of `.map` and `.reduce`
 // (`map_list`/`map_list_indexed`/`reduce_list`) live here too, over the same header.
 
-#include "codegen_internal.hpp"
+#include "emit_expr_calls.hpp"
 #include "value_ops.hpp"
 
 #include <cmath>
@@ -168,6 +168,43 @@ ExprEmission emit_list_map(const ir::Expr& expr, const ir::Component& component,
     return ExprEmission{"tessera::ui::map_list_indexed(" + list.text + ", [&](const auto& " +
                             expr.id + ", std::int32_t " + expr.id2 + ") { return " + value.text +
                             "; })",
+                        {}};
+}
+
+ExprEmission emit_list_find_index(const ir::Expr& expr, const ir::Component& component,
+                                  const LocalBindings& locals,
+                                  std::span<const ir::RecordType> records) {
+    // Issue #1884: `list.findIndex(item => <bool>)`. The predicate's item and optional index are
+    // real C++ locals, as for a filter and a map.
+    if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1] || expr.id.empty() ||
+        expr.id2 == expr.id) {
+        return fail("a list findIndex needs a list, an item name and a predicate");
+    }
+    ExprEmission list = emit_expr(*expr.operands[0], component, locals, records);
+    if (!list.error.empty()) {
+        return list;
+    }
+    LocalBindings inner = locals;
+    std::string element = list_element_ir_type(*expr.operands[0], component, records, locals);
+    if (element.empty()) {
+        element = "string";
+    }
+    inner.push_back(LocalBinding{expr.id, expr.id, element});
+    if (!expr.id2.empty()) {
+        inner.push_back(LocalBinding{expr.id2, expr.id2, "int"});
+    }
+    ExprEmission predicate = emit_expr(*expr.operands[1], component, inner, records);
+    if (!predicate.error.empty()) {
+        return predicate;
+    }
+    if (expr.id2.empty()) {
+        return ExprEmission{"tessera::ui::find_index_list(" + list.text + ", [&](const auto& " +
+                                expr.id + ") { return " + predicate.text + "; })",
+                            {}};
+    }
+    return ExprEmission{"tessera::ui::find_index_list_indexed(" + list.text + ", [&](const auto& " +
+                            expr.id + ", std::int32_t " + expr.id2 + ") { return " +
+                            predicate.text + "; })",
                         {}};
 }
 

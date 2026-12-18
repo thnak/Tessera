@@ -43,6 +43,29 @@ bool is_utility(std::string_view name) {
     return name == "Partial" || name == "Required" || name == "Pick" || name == "Omit";
 }
 
+bool is_string_literal_union(const TypeNode& type) {
+    if (type.kind == TypeKind::StringLiteral) {
+        return true;
+    }
+    if (type.kind != TypeKind::Union || type.children.empty()) {
+        return false;
+    }
+    for (const TypePtr& child : type.children) {
+        if (!child || child->kind != TypeKind::StringLiteral) {
+            return false;
+        }
+    }
+    return true;
+}
+
+TypePtr string_key_node(Span span) {
+    auto key = std::make_unique<TypeNode>();
+    key->kind = TypeKind::Name;
+    key->span = span;
+    key->text = "string";
+    return key;
+}
+
 class Expander {
 public:
     Expander(Module& module, Report report)
@@ -56,11 +79,7 @@ public:
             }
         }
         for (ModuleItem& item : module_.items) {
-            if (item.kind == ItemKind::TypeAlias && item.type) {
-                expand_alias(item);
-            } else if (item.kind == ItemKind::Component && item.props_type) {
-                expand(item.props_type);
-            }
+            expand_item(item);
         }
     }
 
@@ -91,6 +110,132 @@ private:
         return nullptr;
     }
 
+    void expand_item(ModuleItem& item) {
+        if (item.kind == ItemKind::TypeAlias && item.type) {
+            expand_alias(item);
+            return;
+        }
+        if (item.kind == ItemKind::Const) {
+            expand(item.type);
+            walk_expr(item.init.get());
+            return;
+        }
+        if (item.kind == ItemKind::Hook) {
+            for (CustomHookParam& param : item.hook_params) {
+                expand(param.type);
+            }
+            expand(item.type);
+            for (Statement& statement : item.body) {
+                expand(statement.type);
+                walk_expr(statement.init.get());
+            }
+            walk_expr(item.hook_return.get());
+            return;
+        }
+        if (item.kind != ItemKind::Component) {
+            return;
+        }
+        expand(item.props_type);
+        expand(item.type);
+        for (Statement& statement : item.body) {
+            expand(statement.type);
+            walk_expr(statement.init.get());
+        }
+        walk_jsx(item.returned.get());
+    }
+
+    void walk_expr(Expr* expr) {
+        if (expr == nullptr) {
+            return;
+        }
+        for (TypePtr& type : expr->type_args) {
+            expand(type);
+        }
+        for (TypePtr& type : expr->param_types) {
+            expand(type);
+        }
+        expand(expr->return_type);
+        expand(expr->type_annotation);
+        for (ExprPtr& operand : expr->operands) {
+            walk_expr(operand.get());
+        }
+        for (ObjectProperty& property : expr->properties) {
+            walk_expr(property.value.get());
+        }
+        walk_expr(expr->spread_base.get());
+        for (ExprPtr& key : expr->computed_keys) {
+            walk_expr(key.get());
+        }
+        walk_jsx(expr->jsx.get());
+    }
+
+    void walk_jsx(JsxNode* node) {
+        if (node == nullptr) {
+            return;
+        }
+        for (JsxAttribute& attribute : node->attributes) {
+            walk_expr(attribute.expr.get());
+        }
+        for (JsxPtr& child : node->children) {
+            walk_jsx(child.get());
+        }
+        walk_expr(node->expr.get());
+    }
+
+    // A `Record`/`Map` key that names an alias: resolve the alias chain to a string-literal union
+    // (or `string`), normalize the key to `string`, or report the map-key diagnostic once.
+    bool resolve_string_alias(std::string_view name, std::unordered_set<std::string>& seen,
+                              std::size_t depth) {
+        if (depth > 16) {
+            return false;
+        }
+        const auto found = aliases_.find(std::string(name));
+        if (found == aliases_.end()) {
+            return false;
+        }
+        if (!seen.insert(std::string(name)).second) {
+            return false;
+        }
+        const TypeNode* body = found->second->type.get();
+        if (body == nullptr) {
+            return false;
+        }
+        if (body->kind == TypeKind::Name && body->children.empty()) {
+            if (body->text == "string") {
+                return true;
+            }
+            return resolve_string_alias(body->text, seen, depth + 1);
+        }
+        return is_string_literal_union(*body);
+    }
+
+    void normalize_map_key(TypeNode& type) {
+        if (type.children.size() != 2 || !type.children[0]) {
+            return;
+        }
+        TypeNode& key = *type.children[0];
+        if (key.kind == TypeKind::Name) {
+            if (key.text == "string" && key.children.empty()) {
+                return;
+            }
+            if (!key.children.empty() || is_non_string_record_key(key.text)) {
+                return; // already reported by the parser
+            }
+            std::unordered_set<std::string> seen;
+            if (resolve_string_alias(key.text, seen, 0)) {
+                type.children[0] = string_key_node(key.span);
+                return;
+            }
+            report_("TESSERA_JSX_TYPE_MAP",
+                    "`" + type.text + "` keys must be `string` or a string-literal union", key.span,
+                    "write `" + type.text + "<string, T>` or a union of string literals");
+            return;
+        }
+        if (is_string_literal_union(key)) {
+            type.children[0] = string_key_node(key.span);
+        }
+    }
+
     void expand(TypePtr& type) {
         if (!type) {
             return;
@@ -100,6 +245,10 @@ private:
         }
         for (TypeMember& member : type->members) {
             expand(member.type);
+        }
+        if (type->kind == TypeKind::Name &&
+            (type->text == "Record" || type->text == "Map" || type->text == "ReadonlyMap")) {
+            normalize_map_key(*type);
         }
         if (type->kind == TypeKind::Intersection) {
             expand_intersection(type);

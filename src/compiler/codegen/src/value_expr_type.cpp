@@ -58,6 +58,10 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
         const std::string_view base = expr_ir_type(*expr.operands[0], component, records, locals);
         return base.empty() ? std::string_view{} : walk_members(records, base, expr.id);
     }
+    // Issue #1884: the found index is always an int.
+    if (expr.kind == ir::ExprKind::ListFindIndex) {
+        return "int";
+    }
     // Issue #1610: a filter, slice or sort has its list's type, and `list[i]` the element's (or the
     // member's along its path), so a filter predicate over records and `{rows[i].label}` are typed.
     // Issue #1533: a map/reduce is handled by the owning walk below; this view walk keeps the
@@ -88,6 +92,16 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
         }
         if (std::holds_alternative<std::string>(expr.literal)) {
             return "string";
+        }
+        return {};
+    }
+    // Issue #1884: `Math.max(...list)` / `Math.min(...list)` have the list's element type.
+    if (expr.kind == ir::ExprKind::Call && (expr.id == "maxOf" || expr.id == "minOf") &&
+        expr.operands.size() == 1 && expr.operands[0]) {
+        const std::string_view list = expr_ir_type(*expr.operands[0], component, records, locals);
+        constexpr std::string_view kList = "list<";
+        if (list.size() > kList.size() + 1 && list.substr(0, kList.size()) == kList) {
+            return list.substr(kList.size(), list.size() - kList.size() - 1);
         }
         return {};
     }
@@ -276,6 +290,14 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         if (expr.id == "formatNumber") {
             return TextValueType::String;
         }
+        if (expr.id == "maxOf" || expr.id == "minOf") {
+            // Issue #1884: the extremum of a list is its element type (for text interpolation).
+            if (expr.operands.size() != 1 || !expr.operands[0]) {
+                return std::nullopt;
+            }
+            const std::string_view element = expr_ir_type(expr, component, records, locals);
+            return element.empty() ? std::nullopt : text_value_type(element);
+        }
         if (expr.operands.empty() || !expr.operands[0]) {
             return std::nullopt;
         }
@@ -306,6 +328,9 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         // ADR-066 item 3 / issue #1533: a list operation yields a list, which is not interpolated
         // in v1.
         return std::nullopt;
+    case ir::ExprKind::ListFindIndex:
+        // Issue #1884: the found index is an int, printable as text.
+        return TextValueType::Int;
     case ir::ExprKind::ListReduce: {
         // Issue #1533: a fold yields its accumulator's type, so `{rows.reduce((a, r) => a + r.n,
         // 0)}` is a printable text position exactly as the evaluator's int fold is.

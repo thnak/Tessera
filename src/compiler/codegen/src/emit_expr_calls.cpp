@@ -52,6 +52,20 @@ ExprEmission emit_call_expr(const ir::Expr& expr, const ir::Component& component
         }
         return ExprEmission{"tessera::ui::length_of(" + receiver.text + ")", {}};
     }
+    // Issue #1884: `Math.max(...values)` / `Math.min(...values)` emit the list helpers.
+    if (expr.id == "maxOf" || expr.id == "minOf") {
+        if (expr.operands.size() != 1 || !expr.operands[0]) {
+            return fail("`" + expr.id + "` takes one list argument");
+        }
+        ExprEmission list = emit_expr(*expr.operands[0], component, locals, records);
+        if (!list.error.empty()) {
+            return list;
+        }
+        return ExprEmission{
+            (expr.id == "maxOf" ? "tessera::ui::max_of_list(" : "tessera::ui::min_of_list(") +
+                list.text + ")",
+            {}};
+    }
     // Issue #1625: `compare(a, b)` is the total order of `list.sort`, shared with the
     // evaluator's rule through `compare_values`.
     if (expr.id == "compare") {

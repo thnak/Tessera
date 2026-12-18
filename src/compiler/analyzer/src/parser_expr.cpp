@@ -23,8 +23,13 @@ constexpr std::string_view kNotAvailable = "not available in V1";
 
 BinaryOperator binary_operator(const Token& token) {
     if (token.kind == TokenKind::Keyword) {
-        if (token.text == "in" || token.text == "instanceof") {
-            return {5, kOperatorCode, "`in` and `instanceof` are not supported", kNotAvailable};
+        // Issue #1884: `key in map` is accepted for maps (lowered to `mapHas`); `instanceof`
+        // stays an operator rejection.
+        if (token.text == "in") {
+            return {5, {}, {}, {}};
+        }
+        if (token.text == "instanceof") {
+            return {5, kOperatorCode, "`instanceof` is not supported", kNotAvailable};
         }
         return {};
     }
@@ -130,7 +135,27 @@ ExprPtr Parser::parse_expr() {
 
 ExprPtr Parser::parse_conditional() {
     ExprPtr test = parse_binary(1);
-    if (!test || fatal_ || !at_punct("?")) {
+    if (!test || fatal_) {
+        return fatal_ ? nullptr : std::move(test);
+    }
+    // `expr as T` (issue #1884): a TypeScript type assertion is type-level only, so it is parsed
+    // (and its type checked for a supported spelling) and dropped, like `readonly`. `as const`
+    // belongs to the top-level constant parser (`finish_const_object`), so leave it untouched.
+    const std::uint32_t assertion_begin = test->span.offset;
+    while (!fatal_ && cur_.is_keyword("as")) {
+        const Checkpoint saved = checkpoint();
+        advance(LexMode::Code);
+        if (cur_.is_keyword("const")) {
+            restore(std::move(saved));
+            break;
+        }
+        TypePtr asserted = parse_type_expr();
+        if (!asserted) {
+            return nullptr;
+        }
+        test->span = span_from(assertion_begin);
+    }
+    if (!at_punct("?")) {
         return fatal_ ? nullptr : std::move(test);
     }
     const std::uint32_t begin = test->span.offset;
@@ -278,7 +303,23 @@ ExprPtr Parser::parse_postfix() {
             while (!fatal_ && !at_punct(")")) {
                 async_arrow_allowed_ = async_callee && operands.size() == 1;
                 allow_array_param_ = then_callee && operands.size() == 1 && at_punct("(");
-                ExprPtr argument = parse_expr();
+                ExprPtr argument;
+                if (at_punct("...")) {
+                    // Issue #1884: `Math.max(...values)` keeps the spread as an argument node;
+                    // lowering accepts it for the two extremum calls and rejects other spreads.
+                    const std::uint32_t spread_begin = cur_.span.offset;
+                    advance(LexMode::Code);
+                    ExprPtr source = parse_expr();
+                    if (source) {
+                        argument = make_expr(ExprKind::Spread, spread_begin);
+                        argument->operands.push_back(std::move(source));
+                        if (!finish_node(*argument)) {
+                            argument = nullptr;
+                        }
+                    }
+                } else {
+                    argument = parse_expr();
+                }
                 async_arrow_allowed_ = false;
                 allow_array_param_ = false;
                 if (!argument) {

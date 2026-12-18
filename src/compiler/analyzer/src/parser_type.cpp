@@ -103,6 +103,14 @@ TypePtr Parser::parse_type_primary() {
         restore(std::move(saved));
     }
     TypePtr type;
+    if (cur_.kind == TokenKind::Identifier && cur_.text == "keyof") {
+        const Checkpoint saved = checkpoint();
+        advance(LexMode::Code);
+        if (cur_.is_keyword("typeof")) {
+            return parse_keyof_typeof(begin);
+        }
+        restore(std::move(saved));
+    }
     if (cur_.kind == TokenKind::Identifier) {
         std::string name(cur_.text);
         Span name_span = cur_.span;
@@ -155,13 +163,30 @@ TypePtr Parser::parse_type_primary() {
             }
             type->span = span_from(begin);
             // ADR-111 item 4: `Record<string, T>` and `Map<string, T>` are the keyed collection
-            // `map<string,T>`; lowering reads the two arguments. Another key type has no form.
-            if ((name == "Record" || name == "Map" || name == "ReadonlyMap") &&
-                !(type->children.size() == 2 && type->children[0] &&
-                  type->children[0]->kind == TypeKind::Name &&
-                  type->children[0]->text == "string" && type->children[0]->children.empty())) {
-                report("TESSERA_JSX_TYPE_MAP", "`" + name + "` keys must be `string`", name_span,
-                       "write `" + name + "<string, T>`; other key types have no map form");
+            // `map<string,T>`; lowering reads the two arguments. Issue #1884 also accepts a
+            // string-literal type or union as a key (an enum-like key set), normalized to
+            // `string` here; a name that may be an alias is resolved by the module expansion.
+            if (name == "Record" || name == "Map" || name == "ReadonlyMap") {
+                TypePtr* key =
+                    type->children.size() == 2 && type->children[0] ? &type->children[0] : nullptr;
+                bool key_ok = false;
+                if (key != nullptr && (*key)->kind == TypeKind::Name) {
+                    const bool is_string = (*key)->text == "string" && (*key)->children.empty();
+                    const bool needs_alias = !is_string && (*key)->children.empty() &&
+                                             !is_non_string_record_key((*key)->text);
+                    key_ok = is_string || needs_alias;
+                } else if (key != nullptr && is_string_literal_type(**key)) {
+                    TypePtr normalized = make_type(TypeKind::Name, (*key)->span);
+                    normalized->text = "string";
+                    *key = std::move(normalized);
+                    key_ok = true;
+                }
+                if (!key_ok) {
+                    const Span span = key != nullptr ? (*key)->span : name_span;
+                    report("TESSERA_JSX_TYPE_MAP",
+                           "`" + name + "` keys must be `string` or a string-literal union", span,
+                           "write `" + name + "<string, T>` or a union of string literals");
+                }
             }
             // ADR-111 item 4: `Set<T>` is a list of unique members, so it is the array type `T[]`
             // from here on and every later pass sees one list type.
@@ -191,11 +216,17 @@ TypePtr Parser::parse_type_primary() {
     } else if (at_punct("{")) {
         type = parse_type_object(begin);
     } else if (at_punct("(")) {
-        type = parse_type_function(begin);
+        Checkpoint saved = checkpoint();
+        advance(LexMode::Code);
+        const bool parenthesized_typeof = cur_.is_keyword("typeof");
+        restore(std::move(saved));
+        type =
+            parenthesized_typeof ? parse_parenthesized_typeof(begin) : parse_type_function(begin);
+        if (parenthesized_typeof) {
+            return fatal_ ? nullptr : std::move(type);
+        }
     } else if (at_punct("[")) {
-        fail("TESSERA_JSX_SUBSET_TYPES", "tuple types are not supported", cur_.span,
-             "use an array type such as `int[]`");
-        return nullptr;
+        type = parse_tuple_type(begin);
     } else if (cur_.is_keyword("typeof")) {
         type = parse_typeof_values(begin);
         if (!type) {

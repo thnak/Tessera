@@ -17,6 +17,8 @@ void test_accepted_types() {
     check_eq(dump_type("int[]"), "int[]", "array");
     check_eq(dump_type("Row[][]"), "Row[][]", "nested array");
     check_eq(dump_type("Ref<Text>"), "Ref<Text>", "generic name");
+    check_eq(dump_type("[string, string]"), "string[]", "a homogeneous tuple is its array type");
+    check_eq(dump_type("[int, int, int,]"), "int[]", "a trailing comma and longer tuple normalize");
     check_eq(dump_type("Map<string, Array<int>>"), "Map<string,Array<int>>", "nested generic `>>`");
     check_eq(dump_type("{ a: int; b?: string, c: Row[] }"), "{a:int,b?:string,c:Row[]}",
              "object type with both separators and an optional member");
@@ -50,6 +52,7 @@ void test_rejected_types() {
         {"Function", "TESSERA_JSX_SUBSET_TYPES;", true},
         {"A & B", "", true}, // expanded at module level (#547), a bare type is just parsed
         {"[int, string]", "TESSERA_JSX_SUBSET_TYPES;", false},
+        {"[]", "TESSERA_JSX_SUBSET_TYPES;", false},
         {"typeof x", "TESSERA_JSX_SUBSET_TYPES;", false},
         {"", "TESSERA_JSX_PARSE_UNEXPECTED_TOKEN;", false},
         {"int |", "TESSERA_JSX_PARSE_UNEXPECTED_TOKEN;", false},

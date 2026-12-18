@@ -27,7 +27,9 @@ constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "
                                          // ADR-111 item 4: `map<string,V>` lives in
                                          // `string_map.hpp`, which `list_ops.hpp` includes.
                                          "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete",
-                                         "mapKeys"};
+                                         "mapKeys",
+                                         // Issue #1884: list extrema (`Math.max(...list)`).
+                                         "maxOf", "minOf"};
 
 bool uses_list_ops(const ir::Expr& expr);
 bool uses_list_ops_in(const ir::Expr* expr);
@@ -56,7 +58,7 @@ bool uses_list_ops(const ir::Expr& expr) {
     if (expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
         expr.kind == ir::ExprKind::ListConcat || expr.kind == ir::ExprKind::ListSort ||
         expr.kind == ir::ExprKind::ListIndex || expr.kind == ir::ExprKind::ListMap ||
-        expr.kind == ir::ExprKind::ListReduce) {
+        expr.kind == ir::ExprKind::ListReduce || expr.kind == ir::ExprKind::ListFindIndex) {
         return true;
     }
     if (expr.kind == ir::ExprKind::Call) {

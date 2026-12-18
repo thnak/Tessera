@@ -120,6 +120,34 @@ void validate_list_expr(ValidationContext& context, const ComponentScope& scope,
         }
         break;
     }
+    case ExprKind::ListFindIndex: {
+        // Issue #1884: `list.findIndex(item[, index] => <bool>)`. Like map, the bindings are an
+        // expression scope: the list is validated with the outer locals and the predicate with
+        // `id` (and the optional index `id2`) bound.
+        if (expr->id.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a list findIndex needs an item name", where);
+        }
+        if (!expr->id2.empty() && expr->id2 == expr->id) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "a list findIndex's item and index are distinct names", where);
+        }
+        if (expr->operands.size() != 2) {
+            context.report("TESSERA_IR_MALFORMED", "a list findIndex needs 2 operand(s)", where);
+        }
+        if (!expr->operands.empty() && expr->operands[0]) {
+            require_expr(context, scope, locals, expr->operands[0].get(), where, "an operand");
+        }
+        if (expr->operands.size() == 2 && !expr->id.empty() && expr->operands[1]) {
+            LocalNames inner = locals;
+            inner.push_back(expr->id);
+            if (!expr->id2.empty()) {
+                inner.push_back(expr->id2);
+            }
+            require_expr(context, scope, inner, expr->operands[1].get(), where,
+                         "a findIndex predicate");
+        }
+        break;
+    }
     case ExprKind::ListSort: {
         // Issue #1625: `list.sort(...)`. `op` is the mode: `default` takes only the list, `key`
         // binds one name for the key expression, and `less` binds two for the predicate. Like a

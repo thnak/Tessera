@@ -53,7 +53,10 @@ ExprPtr Parser::parse_primary() {
     }
     case TokenKind::Keyword: {
         const std::string_view word = cur_.text;
-        if (word == "as") {
+        // `as` and `type` are contextual: reserved at module/import level, but ordinary
+        // identifiers as values and binding names (`{ type = "button" }`, `type={type}`). Issue
+        // #1884.
+        if (word == "as" || word == "type") {
             std::string name(cur_.text);
             advance(LexMode::Code);
             if (at_punct("=>")) {

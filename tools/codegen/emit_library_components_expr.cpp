@@ -236,6 +236,7 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
     case ir::ExprKind::ListIndex:
     case ir::ExprKind::ListMap:
     case ir::ExprKind::ListReduce:
+    case ir::ExprKind::ListFindIndex:
     case ir::ExprKind::RecordUpdate:
         // ADR-066 item 3: the same reasoning. A library component that used one would need this
         // emitter extended first. Issue #1533's value map/reduce join the list here, for the same

@@ -50,7 +50,7 @@ void test_expressions() {
         "every allowlisted function is accepted",
         [&](auto& m) {
             for (const char* fn : {"min", "max", "clamp", "abs", "floor", "ceil", "round", "toInt",
-                                   "toFloat", "length", "formatNumber"}) {
+                                   "toFloat", "length", "formatNumber", "maxOf", "minOf"}) {
                 std::vector<ir::ExprPtr> args;
                 args.push_back(ref());
                 list(m).root.props.emplace(std::string("f") + fn,
@@ -61,6 +61,18 @@ void test_expressions() {
     expect(
         "function off the allowlist", [&](auto& m) { set_text(m, ir::make_call("Math.sin", {})); },
         kUnsupported);
+    expect(
+        "maxOf needs one operand", [&](auto& m) { set_text(m, ir::make_call("maxOf", {})); },
+        kMalformed);
+    expect(
+        "minOf needs one operand",
+        [&](auto& m) {
+            std::vector<ir::ExprPtr> args;
+            args.push_back(ref());
+            args.push_back(ref());
+            set_text(m, ir::make_call("minOf", std::move(args)));
+        },
+        kMalformed);
     // Issue #1625: `list.sort(...)`. `default` binds nothing, `key` binds one name and `less` two.
     expect(
         "a default sort is accepted",
@@ -109,6 +121,36 @@ void test_expressions() {
         [&](auto& m) {
             set_text(m, ir::make_list_sort(ir::make_ref("state::n"), "default", "", "",
                                            ir::make_literal(true)));
+        },
+        kMalformed);
+    // Issue #1884: `list.findIndex(item[, index] => <bool>)` binds the item and optional index.
+    expect(
+        "a one-parameter findIndex is accepted",
+        [&](auto& m) {
+            set_text(m, ir::make_list_find_index(ir::make_ref("state::n"), "x", "",
+                                                 ir::make_literal(true)));
+        },
+        "");
+    expect(
+        "an indexed findIndex binds both names",
+        [&](auto& m) {
+            set_text(m, ir::make_list_find_index(
+                            ir::make_ref("state::n"), "x", "i",
+                            ir::make_binary("==", ir::make_ref("i"), ir::make_literal(1))));
+        },
+        "");
+    expect(
+        "a findIndex without an item name",
+        [&](auto& m) {
+            set_text(m, ir::make_list_find_index(ir::make_ref("state::n"), "", "",
+                                                 ir::make_literal(true)));
+        },
+        kMalformed);
+    expect(
+        "a findIndex with a repeated index name",
+        [&](auto& m) {
+            set_text(m, ir::make_list_find_index(ir::make_ref("state::n"), "x", "x",
+                                                 ir::make_literal(true)));
         },
         kMalformed);
     expect(

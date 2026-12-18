@@ -25,6 +25,13 @@ namespace tessera::compiler::jsx {
 // written next to `name` (a member, a state variable); empty `name` gives the neutral hint.
 [[nodiscard]] std::string number_type_hint(std::string_view name);
 
+// parser_type.cpp (issue #1884): built-in scalar type names that are never a string-literal
+// union alias, used by the `Record`/`Map` key check here and in the module expansion.
+[[nodiscard]] bool is_non_string_record_key(std::string_view name);
+
+// parser_type_queries.cpp (issue #1884): whether a parsed type is a string-literal key union.
+[[nodiscard]] bool is_string_literal_type(const TypeNode& type);
+
 // Recursive-descent parser over the parser-driven Lexer. It holds one token of lookahead (`cur_`)
 // that was lexed in the mode the previous advance() asked for, so every consumption site states
 // the mode of the token that follows (see LexMode).
@@ -134,11 +141,13 @@ private:
     [[nodiscard]] bool at_punct(std::string_view punctuator) const {
         return cur_.is_punct(punctuator);
     }
-    // `as` is lexed as a keyword for import/export renaming and `as const`, but it is also an
-    // ordinary identifier in binding positions (a prop named `as`, a destructured local, a
-    // reference). Accept it only where a name is being read.
+    // `as` is lexed as a keyword for import/export renaming and `as const`, and `type` for type
+    // aliases and import modifiers, but both are also contextual identifiers in binding and
+    // value positions (a prop named `type` or `as`, a destructured local, a reference). Accept
+    // them only where a name is being read.
     [[nodiscard]] bool at_name() const {
-        return cur_.kind == TokenKind::Identifier || cur_.is_keyword("as");
+        return cur_.kind == TokenKind::Identifier || cur_.is_keyword("as") ||
+               cur_.is_keyword("type");
     }
     [[nodiscard]] Span span_from(std::uint32_t begin) const {
         return Span{begin, prev_end_ - begin};
@@ -225,6 +234,12 @@ private:
     TypePtr parse_type_intersection();
     TypePtr parse_type_primary();
     TypePtr parse_typeof_values(std::uint32_t begin);
+    // Issue #1884: `(typeof X)[number]` over a string-literal array constant and
+    // `keyof typeof X` over a map-typed or literal object constant.
+    TypePtr parse_parenthesized_typeof(std::uint32_t begin);
+    TypePtr parse_keyof_typeof(std::uint32_t begin);
+    TypePtr make_string_literal_union(const std::vector<std::string>& values, Span span);
+    TypePtr parse_tuple_type(std::uint32_t begin);
     TypePtr parse_type_object(std::uint32_t begin);
     TypePtr parse_type_function(std::uint32_t begin);
     bool expect_type_close();
@@ -307,6 +322,11 @@ private:
     // rules, lowering and IR only ever see a literal. A name declared after its use is not known
     // yet, which is the same order TypeScript needs for an `enum` at module scope.
     NamespaceTable value_namespaces_;
+    // Issue #1884 type-level queries over top-level constants declared earlier: the string
+    // literals of an array constant (`(typeof screens)[number]`) and constants whose annotation is
+    // `Record`/`Map`/`ReadonlyMap` (`keyof typeof presets` has string keys).
+    std::map<std::string, std::vector<std::string>> const_string_arrays_;
+    std::set<std::string> const_map_consts_;
     std::set<std::string> declared_namespaces_; // the ones this file declares (#1034)
     std::set<std::string> unresolved_member_reads_;
     // Local names of the zustand `create` import that may carry a type argument (issue #1115).

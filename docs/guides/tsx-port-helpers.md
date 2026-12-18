@@ -28,7 +28,7 @@ should be replaced when ADR-128 ships.
 | A small pure function in the same file as the component | Use a `function useX(...)` custom hook called at component top level | Example (c), first snippet |
 | A small pure function reused **across files** | No working form yet: cross-file hook imports are not implemented, and helper modules are ADR-128/#552 | Duplicate the `use*` hook in each file until ADR-128 lands, example (c) |
 | A same-file lowercase `function helper(...)` | Parsed as a helper, but its **body is skipped and not lowered**, so it is not callable ([`parser_component.cpp`](../../src/compiler/analyzer/src/parser_component.cpp), [`react-core-coverage.md`](../reference/react-core-coverage.md)) | Move the body into one of the rows above |
-| An arbitrary call or `Math.*` in a pure expression | Rejected at lowering | Use the allowlist, a constant, a hook, or a native handler |
+| An arbitrary call or `Math.*` other than `max`/`min` in a pure expression | Rejected at lowering | Use the allowlist, a constant, a hook, or a native handler |
 | Module state, globals, closures, recursion, mutation, loops, `switch` | Not representable in a pure expression or a hook body | Native handler plus developer C++, example (d) |
 | An impure helper (I/O, time, randomness, a service call) | Never compiled as a helper | Native handler plus developer C++, example (d) |
 
@@ -60,7 +60,7 @@ Native handlers are the escape hatch for everything the pure subset cannot say.
 ### (a) Allowlisted call
 
 Name-based functions are imported from `"tessera"`; the string and number forms are methods on the
-receiver. `Math.*` is not available.
+receiver. `Math.max`/`Math.min` map to the allowlist (`max`/`min`, or `maxOf`/`minOf` for a spread list); other `Math.*` are not available.
 
 ```tsx
 import { formatNumber, toFloat } from "tessera";
@@ -200,7 +200,7 @@ compare them.
 
 | Diagnostic | When it fires | Fix |
 |---|---|---|
-| `TESSERA_IR_UNSUPPORTED` — "`name` is not a pure function of ir-v1.md section 4.2" | A call in a pure expression names anything outside the allowlist, including a same-file helper, `Math.max(...)`, or an arbitrary method | Use an allowlisted call, or move the logic to a hook/native handler |
+| `TESSERA_IR_UNSUPPORTED` — "`name` is not a pure function of ir-v1.md section 4.2" | A call in a pure expression names anything outside the allowlist, including a same-file helper, unsupported `Math.*` (only `Math.max`/`Math.min` map), or an arbitrary method | Use an allowlisted call, or move the logic to a hook/native handler |
 | `TESSERA_JSX_SUBSET_CALL` | The subset spec names this for a non-allowlisted call ([`jsx-subset-v1.md`](../specs/jsx-subset-v1.md) section 8.2); the rules pass emits it today for a malformed `.map` | Same as above for the call case; fix the `.map` shape for the list case |
 | `TESSERA_REACT_HOOK_FORM` | A hook is an arrow/function expression instead of `function useX(...)` | Write a function declaration |
 | `TESSERA_REACT_HOOK_ORDER` | A hook is called conditionally, inside JSX, or not at the top level | Hoist the call to the component body |
@@ -235,7 +235,7 @@ Two codegen notes for a port that must generate C++ now:
   unconditional top-level calls; `cond ? useX() : ...` and `{useX()}` are `TESSERA_REACT_HOOK_ORDER`.
 - **Do not assume a hook imported from another file expands.** Import-following is not implemented
   yet; keep a `useX` hook in the component's file (`TESSERA_REACT_UNKNOWN_HOOK` otherwise).
-- **Do not assume `Math.*` works.** It is not in the allowlist; use the listed numeric functions.
+- **Do not assume `Math.*` works.** Only `Math.max`/`Math.min` map to the allowlist; use the listed numeric functions for the rest.
 - **Do not import from `node_modules` and expect it to run.** No npm package is compiled; a bare
   import needs a configured package root or a class-B shim (ADR-058).
 

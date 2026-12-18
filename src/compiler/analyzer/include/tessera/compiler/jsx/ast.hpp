@@ -56,8 +56,9 @@ enum class ExprKind : std::uint8_t {
     // ADR-111 item 1: `for (const x of <list>) <block>` in a handler body. `text` is the item name,
     // `operands` = [source, body-block]. Not an expression; only a handler statement lowers it.
     ForOf,
-    // ADR-111 item 3: `...list` inside an array literal; `operands` = [the spread list]. Only the
-    // array literal parser produces it, and only lowering of the array consumes it.
+    // Issue #1884: `...list` inside an array literal or a call's argument list; `operands` = [the
+    // spread list]. Lowering consumes it in arrays as `listConcat`, and in calls for `Math.max` /
+    // `Math.min` (`maxOf` / `minOf`).
     Spread,
     // Issue #1533: a `break;`/`continue;` in a handler loop body. `text` is the keyword, so one
     // kind carries both jumps; lowering maps it to the `break`/`continue` IR actions. Only the

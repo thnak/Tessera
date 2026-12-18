@@ -121,7 +121,7 @@ Only this form is accepted:
   key is made unique by its position so both render.
 - Nesting of dynamic lists is limited to depth 2 ([`ir-v1.md`](ir-v1.md) section 5). A derived
   source nested inside a loop may read the outer loop item.
-- Other array methods (`forEach`, `reverse`, `concat`, ...) are rejected (`TESSERA_JSX_SUBSET_ARRAY_METHOD`). The `.map`/`.reduce` value forms (issue #1533) are pure single-expression arrows in a value position (`list.map(item => <value>)`, `list.map((item, index) => <value>)`, `list.reduce((acc, item) => <value>, init)`), with a filter predicate's purity; the initial value is required and a three-parameter `reduce` arrow is rejected by name.
+- Other array methods (`forEach`, `reverse`, `concat`, ...) are rejected (`TESSERA_JSX_SUBSET_ARRAY_METHOD`). The `.map`/`.reduce`/`.findIndex` value forms (issues #1533, #1884) are pure single-expression arrows in a value position (`list.map(item => <value>)`, `list.map((item, index) => <value>)`, `list.reduce((acc, item) => <value>, init)`, `list.findIndex((item[, index]) => <bool>)` yielding the zero-based index or -1), with a filter predicate's purity; the initial value is required and a three-parameter `reduce` arrow is rejected by name.
 - Sorting (ADR-132): `sort()`, `sortBy(r => key)`, `sort((a, b) => less)` are stable and pure; `sortBy(k).thenBy(k2)` refines, and `compare(a, b)` is the order as -1/0/1.
 - Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)),
   not `.map`; their item template still requires a plain list reference.
@@ -228,7 +228,7 @@ and no silent skipping.
 | Lowercase tags with no alias mapping | `TESSERA_JSX_SUBSET_HTML_TAG` | See the alternative in `jsx-intrinsics-v1/html-aliases.md` |
 | Dynamic component type, member tags outside the built-in startup namespaces, namespace tags | `TESSERA_JSX_SUBSET_DYNAMIC_TAG` | Use a fixed tag; the startup exception is [`startup-api-v1.md`](startup-api-v1.md) section 4 |
 | `==`, `!=` | `TESSERA_JSX_SUBSET_LOOSE_EQUALITY` | Use `===`, `!==` |
-| `??`, `?.`, `**`, bitwise operators, comma, `typeof`, `instanceof`, `in`, `delete`, `void` | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in V1 |
+| `??`, `?.`, `**`, bitwise operators, comma, `typeof`, `instanceof`, `delete`, `void` (except `??`/`?.` over optionals and `key in map` membership) | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in V1 |
 | Arbitrary calls, method calls other than `.set`/`.map` | `TESSERA_JSX_SUBSET_CALL` | Use an allowlisted function or a native handler |
 | Arrow or function values outside section 9 | `TESSERA_JSX_SUBSET_FUNCTION_VALUE` | Declare a handler |
 | Object/array literals outside sections 8.4 and 8.5 | `TESSERA_JSX_SUBSET_LITERAL` | Use state or a constant |
@@ -239,10 +239,10 @@ and no silent skipping.
 | Missing or extra effect dependency | `TESSERA_REACT_EFFECT_DEPS` | Match dependencies exactly |
 | Missing key on a list element | `TESSERA_REACT_LIST_KEY` | Add `key` |
 | Types in `.jsx`; `enum`, `interface ... extends`, a generic `interface`, `never`, `object`, etc. | `TESSERA_JSX_SUBSET_TYPES` | Use the types of section 5 |
-| Array methods other than `.map`, `.filter`, `.reduce`, `.slice` and `.sort` (`forEach`, `reverse`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Compute the list into a local, or do it in developer C++ |
+| Array methods other than `.map`, `.filter`, `.reduce`, `.slice`, `.sort` and `.findIndex` (`forEach`, `reverse`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Compute the list into a local, or do it in developer C++ |
 | Bare `number` type | `TESSERA_JSX_TYPE_NUMBER` | Write `int` or `float` (section 5); the help text names the likely one from the member or variable name (`count` gives `int`, `price` gives `float`; ADR-111 item 5) |
 | `any` or `unknown` as a type | `TESSERA_JSX_TYPE_ANY` | Write the concrete type, or declare a record (ADR-058 typing rule 3) |
-| `Record<K, V>`, `Map<K, V>`, `ReadonlyMap` with a key other than `string`, or without type arguments; bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record<string, V>`, `Map<string, V>` and `ReadonlyMap<string, V>` are accepted as the keyed collection `map<string,V>` (ADR-111 item 4, ir-v1.md section 2): read `m[k]` or `m.get(k)`, test `m.has(k)`, `Object.keys(m)`, write by copy `{ ...m, [k]: v }` or `new Map(m).set(k, v)` / `.delete(k)`, empty `{}` or `new Map()`; a mutating `.set` on a map held in state, `.size`, `Object.entries`, `for...of` over a map, a numeric or other key type and a map of maps are not accepted. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |
+| `Record<K, V>`, `Map<K, V>`, `ReadonlyMap` with a key other than `string` or a string-literal union/alias, or without type arguments; bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record<string, V>`, `Map<string, V>`, `ReadonlyMap<string, V>` and a string-literal key union or alias (issue #1884) are accepted as the keyed collection `map<string,V>` (ADR-111 item 4, ir-v1.md section 2): read `m[k]` or `m.get(k)`, test `m.has(k)`, `Object.keys(m)`, write by copy `{ ...m, [k]: v }` or `new Map(m).set(k, v)` / `.delete(k)`, empty `{}` or `new Map()`; a mutating `.set` on a map held in state, `.size`, `Object.entries`, `for...of` over a map, a numeric or other key type and a map of maps are not accepted. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |
 | `useState([])` or `useState({})` with no type argument | `TESSERA_JSX_TYPE_STATE_UNTYPED` | Write `useState<Item[]>([])` or `useState<Item>({})` |
 | Reading an animated value (`v.value`) | `TESSERA_JSX_SUBSET_ANIMATED_READ` | Pass the animated value whole (section 7) |
 | `return` inside an effect body other than the final cleanup | `TESSERA_REACT_EFFECT_RETURN` | Use the cleanup form (section 7) |

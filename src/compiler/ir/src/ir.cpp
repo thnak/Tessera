@@ -249,6 +249,15 @@ ExprPtr make_list_reduce(ExprPtr list, std::string acc, std::string item, ExprPt
     return expr;
 }
 
+ExprPtr make_list_find_index(ExprPtr list, std::string item, std::string index, ExprPtr predicate) {
+    auto expr = make_expr(ExprKind::ListFindIndex);
+    expr->id = std::move(item);
+    expr->id2 = std::move(index);
+    expr->operands.push_back(std::move(list));
+    expr->operands.push_back(std::move(predicate));
+    return expr;
+}
+
 bool is_list_source(const Expr& expr) {
     switch (expr.kind) {
     case ExprKind::Ref:

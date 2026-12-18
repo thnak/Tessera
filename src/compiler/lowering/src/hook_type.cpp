@@ -26,12 +26,14 @@ bool is_null_name(const jsx::TypeNode& type) {
 std::optional<std::string> lower_written_type(const jsx::TypeNode& type) {
     switch (type.kind) {
     case jsx::TypeKind::Name:
-        // ADR-111 item 4: `Record<string, T>` / `Map<string, T>` is `map<string,T>`.
+        // ADR-111 item 4: `Record<string, T>` / `Map<string, T>` is `map<string,T>`. Issue
+        // #1884 accepts a string-literal union key too; the parser expansion normalizes it to
+        // `string`, so the key still lowers to the string type.
         if ((type.text == "Record" || type.text == "Map" || type.text == "ReadonlyMap") &&
-            type.children.size() == 2 && type.children[0] && type.children[1] &&
-            type.children[0]->kind == jsx::TypeKind::Name && type.children[0]->text == "string") {
+            type.children.size() == 2 && type.children[0] && type.children[1]) {
+            const std::optional<std::string> key = lower_written_type(*type.children[0]);
             const std::optional<std::string> value = lower_written_type(*type.children[1]);
-            return value && value->rfind("map<", 0) != 0
+            return key && *key == "string" && value && value->rfind("map<", 0) != 0
                        ? std::optional<std::string>("map<string," + *value + ">")
                        : std::nullopt;
         }

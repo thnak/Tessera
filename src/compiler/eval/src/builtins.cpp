@@ -207,6 +207,28 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
         }
         return select(args[0], args[1], name == "min");
     }
+    // Issue #1884: `Math.max(...values)` / `Math.min(...values)`. An empty list yields int 0 (the
+    // evaluator has no element type to build a typed zero for); NaN follows `min`/`max`.
+    if (name == "maxOf" || name == "minOf") {
+        if (args.size() != 1) {
+            return arity(name, 1);
+        }
+        const List* list = args[0].as_list();
+        if (list == nullptr) {
+            return needs(name, "a list");
+        }
+        if (list->empty()) {
+            return Value::of_int(0);
+        }
+        if (!all_numbers(*list)) {
+            return needs(name, "a list of numbers");
+        }
+        Value best = (*list)[0];
+        for (std::size_t i = 1; i < list->size(); ++i) {
+            best = select(best, (*list)[i], name == "minOf");
+        }
+        return best;
+    }
     if (name == "clamp") {
         if (args.size() != 3) {
             return arity(name, 3);

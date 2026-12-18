@@ -157,9 +157,117 @@ void test_react_core_acceptances() {
     check_eq(codes(parse_module("function A({ a }: { a: int }) { return <div>{a ** 2}</div>; }")),
              "TESSERA_JSX_SUBSET_OPERATOR;", "`**` is still rejected");
 }
+
+// Issue #1884 Layer 1: TypeScript 4.5 inline `type` import specifiers. A type-only specifier marks
+// the name, and a list where every specifier is type-only is the same type-only edge as
+// `import type { ... }`.
+void test_inline_type_imports() {
+    const auto mixed = parse_module("import { useId, type ReactNode } from \"react\";");
+    check_eq(codes(mixed), "", "a mixed value/type import parses");
+    if (mixed.root && mixed.root->items.size() == 1) {
+        const auto& item = mixed.root->items[0];
+        check(item.kind == ItemKind::Import, "the item is an import");
+        check(!item.type_only, "a mixed import keeps its runtime edge");
+        check(item.names.size() == 2, "both specifiers are kept");
+        if (item.names.size() == 2) {
+            check_eq(item.names[0].name, "useId", "the value specifier name");
+            check(!item.names[0].type_only, "the value specifier is not type-only");
+            check_eq(item.names[1].name, "ReactNode", "the type specifier name");
+            check(item.names[1].type_only, "the inline `type` specifier is type-only");
+        }
+    } else {
+        check(false, "one item for the mixed import");
+    }
+    check_eq(dump_module("import { useId, type ReactNode } from \"react\";"),
+             "(module\n  (import \"react\" useId type ReactNode))", "the mixed import dump");
+
+    // Renamed inline type specifier.
+    const auto renamed = parse_module("import { type CSSProperties as Style } from \"react\";");
+    check_eq(codes(renamed), "", "a renamed inline type import parses");
+    if (renamed.root && renamed.root->items.size() == 1 &&
+        renamed.root->items[0].names.size() == 1) {
+        const auto& item = renamed.root->items[0];
+        check(item.type_only, "all-type-only list is a type-only import");
+        check(item.names[0].type_only, "the specifier keeps its type-only flag");
+        check_eq(std::string(item.names[0].local()), "Style", "the local alias is bound");
+    } else {
+        check(false, "one renamed specifier");
+    }
+
+    // Every specifier marked `type` adds no runtime import edge, same as `import type { ... }`.
+    const auto all_type = parse_module("import { type A, type B } from \"./types\";");
+    check_eq(codes(all_type), "", "an all-type inline import parses");
+    check(all_type.root && all_type.root->items[0].type_only,
+          "an all-type inline import is marked type-only");
+    check_eq(dump_module("import { type A, type B } from \"./types\";"),
+             dump_module("import type { A, B } from \"./types\";"),
+             "an all-type inline import dumps like `import type`");
+
+    // `type` still cannot be imported as a value name, and a bare trailing modifier is a syntax
+    // error pointing at the missing name.
+    check_eq(codes(parse_module("import { type } from \"./x\";")),
+             "TESSERA_JSX_PARSE_UNEXPECTED_TOKEN;", "`type` needs a name after it");
+    check_eq(codes(parse_module("import { type A, } from \"./x\";")), "",
+             "a trailing comma after an inline type specifier is accepted");
+}
+
+// Issue #1884 Layer 2: `type` is a contextual identifier, so a prop named `type` (HTML button and
+// input) can be destructured with a default and read as a value.
+void test_type_as_contextual_identifier() {
+    const auto props = parse_module("type Props = { type?: string; label: string };\n"
+                                    "function Button({ type = \"button\", label }: Props) {\n"
+                                    "  return <Text>{type}{label}</Text>;\n"
+                                    "}");
+    check_eq(codes(props), "", "a destructured prop named `type` with a default parses");
+    if (props.root && props.root->items.size() == 2) {
+        const auto& component = props.root->items[1];
+        check_eq(validity_text(props), "VV", "both items are valid");
+        check(component.props_bindings.size() == 2, "both props bindings are kept");
+        if (component.props_bindings.size() == 2) {
+            check_eq(component.props_bindings[0].name, "type", "the first binding is `type`");
+            check(component.props_bindings[0].default_value != nullptr, "`type` keeps its default");
+        }
+        check(component.returned != nullptr && component.returned->children.size() >= 1,
+              "the returned element is parsed");
+    } else {
+        check(false, "two items for the `type` prop module");
+    }
+    // A `type` attribute and a `type` expression both use the same contextual name.
+    const auto attr = parse_module("function Button({ type }: { type: string }) {\n"
+                                   "  return <button type={type}>ok</button>;\n"
+                                   "}");
+    check_eq(codes(attr), "", "a JSX `type` attribute and its `type` expression parse");
+    // `type` used as a local name and in an expression.
+    check_eq(
+        codes(parse_module("function A() { const type = \"x\"; return <Text>{type}</Text>; }")), "",
+        "a `const type` local parses");
+    check_eq(codes(parse_module("function A() { return <Text>{type}</Text>; }")), "",
+             "a bare `type` reference parses");
+}
+
+// Issue #1884: `as T` assertions (Meter's `... as CSSProperties`, App's `... as readonly string[]`
+// and `id as Screen`) are type-level and dropped; the IR sees the asserted expression unchanged.
+void test_as_type_assertions() {
+    check_eq(dump_expr("value as CSSProperties"), dump_expr("value"),
+             "an assertion lowers to the asserted expression");
+    check_eq(codes(parse_expression("({ \"--level\": 1 }) as CSSProperties")), "",
+             "an object literal style assertion parses");
+    check_eq(codes(parse_expression("(screens as readonly string[]).includes(id)")), "",
+             "a readonly array assertion over a call parses");
+    check_eq(codes(parse_module("function A({ id }: { id: string }) {\n"
+                                "  setRange(id as RangeId);\n"
+                                "  return <View />;\n"
+                                "}")),
+             "", "a cast call argument parses");
+    check_eq(codes(parse_expression("items as const")), "TESSERA_JSX_PARSE_UNEXPECTED_TOKEN;",
+             "`as const` stays the top-level constant form, not an expression assertion");
+}
 } // namespace
 
 int main() {
     test_react_core_acceptances();
+    test_inline_type_imports();
+    test_type_as_contextual_identifier();
+    test_as_type_assertions();
     return finish("jsx react core acceptance tests");
 }

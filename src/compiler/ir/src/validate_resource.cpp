@@ -32,6 +32,9 @@ std::string scalar_problem(const ValidationContext& context, const ComponentScop
     case ExprKind::ListSlice:
     case ExprKind::ListConcat:
     case ExprKind::ListSort:
+    case ExprKind::ListFindIndex:
+        // Issue #1884: the found index is an int; validate the list and predicate normally.
+        return {};
     case ExprKind::ListMap:
     case ExprKind::Record:
     case ExprKind::RecordUpdate:

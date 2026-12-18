@@ -322,6 +322,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         return emit_list_map(expr, component, locals, records);
     case ir::ExprKind::ListReduce: // issue #1533, emit_list_sort.cpp
         return emit_list_reduce(expr, component, locals, records);
+    case ir::ExprKind::ListFindIndex: // issue #1884, emit_list_sort.cpp
+        return emit_list_find_index(expr, component, locals, records);
     case ir::ExprKind::ListIndex: // issue #1610 (ADR-134), emit_list_sort.cpp
         return emit_list_index(expr, component, locals, records);
     case ir::ExprKind::ListConcat:

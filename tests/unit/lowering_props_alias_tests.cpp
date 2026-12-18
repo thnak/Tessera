@@ -157,6 +157,9 @@ void test_import_forms_resolve() {
     };
     const Case cases[] = {
         {"`import type`", "import type { CardProps } from \"./types\";\n", "CardProps"},
+        {"inline `type` specifier", "import { type CardProps } from \"./types\";\n", "CardProps"},
+        {"mixed inline `type` specifier", "import { type CardProps as Props } from \"./types\";\n",
+         "Props"},
         {"plain import", "import { CardProps } from \"./types\";\n", "CardProps"},
         {"`as` rename", "import type { CardProps as Props } from \"./types\";\n", "Props"},
         {"re-export chain", "import type { CardProps } from \"./reexported\";\n", "CardProps"},
@@ -219,6 +222,14 @@ void test_alias_resolution_errors_are_distinct() {
                          "export function Card(props: CardProps) { return <View />; }\n"}},
         "a missing exported alias");
     check_eq(missing_export, "TESSERA_IR_TYPE_UNRESOLVED", "missing alias code");
+    // An inline `type` specifier is a type-only binding too, so a missing name keeps the
+    // type-specific code rather than the runtime unresolved-value one.
+    check_eq(expect_error(
+                 {{"ui/types.tsx", "export type OtherProps = { title: string };\n"},
+                  {"ui/Card.tsx", "import { type CardProps } from \"./types\";\n"
+                                  "export function Card(props: CardProps) { return <View />; }\n"}},
+                 "a missing exported alias behind an inline type specifier"),
+             "TESSERA_IR_TYPE_UNRESOLVED", "inline type missing-name code");
     {
         const auto result = lower_files(
             {{"ui/types.tsx", "export type OtherProps = { title: string };\n"},

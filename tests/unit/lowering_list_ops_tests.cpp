@@ -148,6 +148,57 @@ void test_filter_needs_one_parameter() {
     check(!lowered.has_value(), "a predicate with no parameter is rejected");
 }
 
+// Issue #1884: `list.findIndex(item => <bool>)` lowers to `listFindIndex` with the item (and
+// optional index) binding, exactly like the value forms of map/filter.
+std::string component_with_find_index(std::string_view body) {
+    std::string source = "function A({ rows }: { rows: string[] }) {\n"
+                         "  const [found, setFound] = useState<int>(-1);\n"
+                         "  const act = () => {\n";
+    source += body;
+    source += "  };\n  return <View onClick={act} />;\n}";
+    return source;
+}
+
+void test_find_index_lowers_to_list_find_index() {
+    const auto fixture =
+        parse(component_with_find_index("    setFound(rows.findIndex(r => r === \"b\"));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"kind\":\"listFindIndex\"") != std::string::npos,
+          "the value is a list findIndex: " + text);
+    check(text.find("\"item\":\"r\"") != std::string::npos, "the predicate binding: " + text);
+}
+
+void test_find_index_binds_the_index() {
+    const auto fixture =
+        parse(component_with_find_index("    setFound(rows.findIndex((r, i) => i === 2));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the indexed handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"kind\":\"listFindIndex\"") != std::string::npos,
+          "the value is a list findIndex: " + text);
+    check(text.find("\"index\":\"i\"") != std::string::npos,
+          "the index binding is recorded: " + text);
+}
+
+void test_find_index_rejects_non_arrow_and_block() {
+    const auto non_arrow =
+        parse_raw(component_with_find_index("    setFound(rows.findIndex(r));\n"));
+    check_eq(codes(non_arrow->parsed), "", "a non-arrow argument parses");
+    check(!lower(*non_arrow).has_value(),
+          "a non-arrow findIndex predicate is rejected at lowering");
+    const auto block =
+        parse(component_with_find_index("    setFound(rows.findIndex(r => { return r; }));\n"));
+    check(!lower(*block).has_value(), "a block findIndex predicate is rejected");
+}
+
 // Issue #1625: the three sort forms lower to one `listSort` kind, distinguished by its mode.
 void test_sort_lowers_to_list_sort() {
     const auto fixture = parse(component_with_list_handler("    setItems(rows.sort());\n"));
@@ -311,6 +362,75 @@ void test_map_with_setter_body_is_rejected() {
     check(!lowered.has_value(), "an impure (setter) map body is rejected");
 }
 
+// Issue #1884: `Math.max(...values)` / `Math.min(...values)` lower to the list aggregates
+// `maxOf` / `minOf`; the ordinary two-argument `Math.max(1, 2)` maps to the pure `max` call, and a
+// bare `max(...values)` has the same aggregate form.
+void test_math_extremum_spread_lowers_to_aggregate() {
+    const auto fixture = parse("function A({ values }: { values: double[] }) {\n"
+                               "  const [peak, setPeak] = useState<double>(0);\n"
+                               "  const act = () => { setPeak(Math.max(...values)); };\n"
+                               "  return <View onClick={act} />;\n"
+                               "}");
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (lowered) {
+        const std::string text = describe(*lowered);
+        check(text.find("\"callee\":\"maxOf\"") != std::string::npos,
+              "Math.max spread lowers to maxOf: " + text);
+        check(text.find("\"id\":\"prop::values\"") != std::string::npos,
+              "the spread source is the list argument: " + text);
+    }
+}
+
+void test_math_extremum_forms_and_spread_rejections() {
+    const auto minimum = parse("function A({ values }: { values: double[] }) {\n"
+                               "  const [low, setLow] = useState<double>(0);\n"
+                               "  const act = () => { setLow(Math.min(...values)); };\n"
+                               "  return <View onClick={act} />;\n"
+                               "}");
+    const auto lowered_min = lower(*minimum);
+    check(lowered_min.has_value(),
+          "Math.min spread lowers: " + describe_errors(*minimum, lowered_min));
+    if (lowered_min) {
+        check(describe(*lowered_min).find("\"callee\":\"minOf\"") != std::string::npos,
+              "Math.min spread lowers to minOf: " + describe(*lowered_min));
+    }
+    const auto plain = parse_raw("function A() {\n"
+                                 "  const [peak, setPeak] = useState<int>(0);\n"
+                                 "  const act = () => { setPeak(Math.max(1, 2)); };\n"
+                                 "  return <View onClick={act} />;\n"
+                                 "}");
+    const auto lowered_plain = lower(*plain);
+    check(lowered_plain.has_value(), "Math.max(1, 2) lowers");
+    if (lowered_plain) {
+        check(describe(*lowered_plain).find("\"callee\":\"max\"") != std::string::npos,
+              "Math.max maps to the pure max call: " + describe(*lowered_plain));
+    }
+    const auto bare = parse_raw("function A({ values }: { values: double[] }) {\n"
+                                "  const [peak, setPeak] = useState<double>(0);\n"
+                                "  const act = () => { setPeak(max(...values)); };\n"
+                                "  return <View onClick={act} />;\n"
+                                "}");
+    const auto lowered_bare = lower(*bare);
+    check(lowered_bare.has_value(), "bare max(...values) lowers");
+    if (lowered_bare) {
+        check(describe(*lowered_bare).find("\"callee\":\"maxOf\"") != std::string::npos,
+              "bare max spread lowers to maxOf: " + describe(*lowered_bare));
+    }
+    const auto other = parse_raw("function A({ values }: { values: double[] }) {\n"
+                                 "  const [peak, setPeak] = useState<double>(0);\n"
+                                 "  const act = () => { setPeak(Math.abs(...values)); };\n"
+                                 "  return <View onClick={act} />;\n"
+                                 "}");
+    check(!lower(*other).has_value(), "a spread argument on another call is rejected");
+    const auto mixed = parse_raw("function A({ values }: { values: double[] }) {\n"
+                                 "  const [peak, setPeak] = useState<double>(0);\n"
+                                 "  const act = () => { setPeak(Math.max(...values, 2)); };\n"
+                                 "  return <View onClick={act} />;\n"
+                                 "}");
+    check(!lower(*mixed).has_value(), "a mixed spread and ordinary argument is rejected");
+}
+
 void test_unknown_method_is_rejected() {
     // `reverse` mutates its receiver, so it has no pure IR form.
     const auto parsed =
@@ -337,12 +457,17 @@ int main() {
     test_sort_comparator_must_be_an_expression();
     test_compare_lowers_to_a_call();
     test_then_by_nests_stable_sorts();
+    test_find_index_lowers_to_list_find_index();
+    test_find_index_binds_the_index();
+    test_find_index_rejects_non_arrow_and_block();
     test_map_lowers_to_list_map();
     test_map_with_index_lowers_to_list_map();
     test_reduce_lowers_to_list_reduce();
     test_reduce_without_initial_is_rejected();
     test_reduce_with_index_is_rejected();
     test_map_with_setter_body_is_rejected();
+    test_math_extremum_spread_lowers_to_aggregate();
+    test_math_extremum_forms_and_spread_rejections();
     test_unknown_method_is_rejected();
     return finish("lowering list ops tests");
 }

@@ -233,6 +233,9 @@ private:
     // Issue #1533: `list.reduce((acc, item) => <value>, init)` (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_reduce(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    // Issue #1884: `list.findIndex(item[, index] => <bool>)` (evaluator_list.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_list_find_index(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     void report_modulo_zero(const ir::Expr& expr);
     // The one place a `set` stores: the transition mark, the budget, then the assignment
     // (evaluator_budget.cpp).

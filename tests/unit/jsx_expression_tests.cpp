@@ -156,7 +156,7 @@ void test_subset_rejections_keep_parsing() {
         {"a << b", "TESSERA_JSX_SUBSET_OPERATOR;"},
         {"~a", "TESSERA_JSX_SUBSET_OPERATOR;"},
         {"typeof a", "TESSERA_JSX_SUBSET_OPERATOR;"},
-        {"a in b", "TESSERA_JSX_SUBSET_OPERATOR;"},
+        {"a instanceof b", "TESSERA_JSX_SUBSET_OPERATOR;"},
         {"i++", "TESSERA_JSX_SUBSET_MUTATION;"},
         {"--i", "TESSERA_JSX_SUBSET_MUTATION;"},
         {"x = 1", "TESSERA_JSX_SUBSET_MUTATION;"},
@@ -171,6 +171,7 @@ void test_subset_rejections_keep_parsing() {
         check(!result.ok(), std::string("not ok: ") + test.source);
     }
     check_eq(dump_expr("a == b"), "(binary == (id a) (id b))", "operator spelling is preserved");
+    check_eq(codes(parse_expression("key in map")), "", "`in` is accepted for maps");
 
     const auto two = parse_expression("a == b != c");
     check_eq(codes(two), "TESSERA_JSX_SUBSET_LOOSE_EQUALITY;TESSERA_JSX_SUBSET_LOOSE_EQUALITY;",

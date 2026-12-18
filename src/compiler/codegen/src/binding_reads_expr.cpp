@@ -18,17 +18,16 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-// Functions the expression emitter spells (`emit_expr.cpp`) or defers: all are pure over their
-// arguments, so a call reads exactly what its arguments read. The six string methods of ADR-066
-// item 3 are total and locale-independent (`tessera/ui/scene/list_ops.hpp`), so a derived list
-// source that filters with `startsWith` reads its predicate's cells and nothing else; without them
-// here the analysis would fall back to "every cell" and recompute the source cache needlessly.
+// Pure over arguments, so a call reads what its arguments read. The string methods (ADR-066 item
+// 3) are total and locale-independent (`tessera/ui/scene/list_ops.hpp`), so a derived list source
+// that filters with `startsWith` reads its predicate's cells; otherwise the analysis falls back to
+// every cell.
 bool pure_callee(std::string_view callee) {
     static constexpr std::string_view kPure[] = {
-        "min",          "max",     "clamp",   "abs",         "floor",
-        "ceil",         "round",   "toInt",   "toFloat",     "length",
-        "formatNumber", "compare", "trim",    "toUpperCase", "toLowerCase",
-        "startsWith",   "slice",   "toFixed", "endsWith",    "includes",
+        "min",      "max",         "clamp",       "abs",        "floor",        "ceil",
+        "round",    "toInt",       "toFloat",     "length",     "formatNumber", "compare",
+        "trim",     "toUpperCase", "toLowerCase", "startsWith", "slice",        "toFixed",
+        "endsWith", "includes",    "maxOf",       "minOf",
     };
     // Issue #1887 slice 5a: the numeric conversions (`int32_t(x)`) are pure over their argument.
     return std::find(std::begin(kPure), std::end(kPure), callee) != std::end(kPure) ||
@@ -440,7 +439,8 @@ void ReadCollector::add(const ir::Expr* expr) {
         return;
     }
     case ir::ExprKind::ListMap:
-    case ir::ExprKind::ListReduce: // issue #1533 (binding_reads_list.cpp)
+    case ir::ExprKind::ListReduce:    // issue #1533 (binding_reads_list.cpp)
+    case ir::ExprKind::ListFindIndex: // issue #1884: the same list + scoped predicate shape
         add_list_map_reduce(*expr);
         return;
     case ir::ExprKind::RecordUpdate:

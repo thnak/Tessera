@@ -79,6 +79,10 @@ enum class ExprKind : std::uint8_t {
     // IR id (`handler::N` or `bind::<id>`) and `type` the context's `handler` type spelling. It
     // is a compile-time reference, never a run-time function value.
     HandlerRef,
+    // `list.findIndex(item => <bool>)` / `(item, index)` (issue #1884): `operands[0]` is the
+    // list, `id` binds the item and `id2` the optional index, `operands[1]` is the pure bool
+    // predicate. The result is the zero-based first matching index as an `int`, or -1.
+    ListFindIndex,
 };
 
 struct Null {};
@@ -170,6 +174,10 @@ ExprPtr make_list_map(ExprPtr list, std::string item, std::string index, ExprPtr
 // binding names, the initial value and the pure fold expression, in source order.
 ExprPtr make_list_reduce(ExprPtr list, std::string acc, std::string item, ExprPtr initial,
                          ExprPtr value);
+
+// `list.findIndex(item[, index] => <bool>)` (issue #1884): the list, the item and index binding
+// names (the index empty when the arrow takes only the item) and the pure bool predicate.
+ExprPtr make_list_find_index(ExprPtr list, std::string item, std::string index, ExprPtr predicate);
 
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);

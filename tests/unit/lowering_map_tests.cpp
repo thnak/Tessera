@@ -69,6 +69,18 @@ void test_copy_write_and_reads() {
     }
 }
 
+// Issue #1884: `key in map` lowers to `mapHas(map, key)`, the map's membership test.
+void test_in_operator_lowers_to_map_has() {
+    const auto fixture = parse(component_with("    if (k in m) { setN(1); }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "map membership lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(contains(text, "\"callee\":\"mapHas\""), "`in` is mapHas: " + text);
+}
+
 void test_literal_base_folds_into_one_map_literal() {
     const auto fixture =
         parse(component_with("    setNames(new Map().set(\"a\", \"1\").set(k, \"2\"));\n"));
@@ -80,6 +92,22 @@ void test_literal_base_folds_into_one_map_literal() {
     const std::string text = describe(*lowered);
     check(contains(text, "\"callee\":\"mapOf\"") && !contains(text, "\"callee\":\"mapSet\""),
           "the chain over an empty map is one mapOf: " + text);
+}
+
+void test_string_literal_union_key() {
+    const auto fixture = parse("type Trend = \"up\" | \"down\";\n"
+                               "function A() {\n"
+                               "  const [m, setM] = useState<Record<Trend, int>>({ \"up\": 1 });\n"
+                               "  const go = () => { setM({ ...m, [\"down\"]: 2 }); };\n"
+                               "  return <View onClick={go} />;\n"
+                               "}\n");
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(),
+          "a string-literal union key lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    check(contains(describe(*lowered), "m map<string,int>"), "the union key is a string map key");
 }
 
 void test_unsupported_forms_stay_rejected() {
@@ -103,6 +131,8 @@ int main() {
     test_state_types_and_initials();
     test_copy_write_and_reads();
     test_literal_base_folds_into_one_map_literal();
+    test_in_operator_lowers_to_map_has();
+    test_string_literal_union_key();
     test_unsupported_forms_stay_rejected();
     return finish("lowering map tests");
 }

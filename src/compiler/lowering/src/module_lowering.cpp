@@ -235,7 +235,7 @@ bool resolve_imports(ProjectState& state, std::size_t index, std::span<const Pac
             // Hooks, intrinsics and types resolve through the schema. Library components do not:
             // they ship in the `tessera-ui` package (issue #234, ADR-047 item 1).
             for (const jsx::ImportName& name : item.names) {
-                if (find_library_component(name.name) != nullptr) {
+                if (!name.type_only && find_library_component(name.name) != nullptr) {
                     fail(state, source, "TESSERA_IR_UNSUPPORTED",
                          "`" + std::string(name.name) +
                              "` is a library component and comes from `tessera-ui`, not `tessera`",
@@ -281,8 +281,8 @@ bool resolve_imports(ProjectState& state, std::size_t index, std::span<const Pac
         entry.named_imports.push_back(internal::ProjectModuleRef{&item, *target});
         const jsx::Module& target_module = *state.files[*target].source->module;
         for (const jsx::ImportName& name : item.names) {
-            if (has_ref(entry, name.local())) {
-                continue; // the same name imported twice; the first wins deterministically
+            if (name.type_only || has_ref(entry, name.local())) {
+                continue; // type-only binds no value; a duplicate name keeps the first
             }
             const jsx::ModuleItem* declaration = find_declaration(target_module, name.name);
             if (declaration != nullptr && declaration->kind == jsx::ItemKind::Component) {

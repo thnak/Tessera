@@ -90,6 +90,18 @@ std::optional<std::string> lower_prop_type(const jsx::TypeNode& type,
                                            const AnonymousRecords* anonymous) {
     switch (type.kind) {
     case jsx::TypeKind::Name:
+        // ADR-111 item 4 / issue #1884: `Record<K, V>` / `Map<K, V>` with a string or
+        // string-literal-union key is the keyed collection `map<string,V>`.
+        if ((type.text == "Record" || type.text == "Map" || type.text == "ReadonlyMap") &&
+            type.children.size() == 2 && type.children[0] && type.children[1]) {
+            const std::optional<std::string> key = lower_prop_type(*type.children[0], anonymous);
+            const std::optional<std::string> value = lower_prop_type(*type.children[1], anonymous);
+            if (key && *key == "string" && value && *value != "children" && *value != "callback" &&
+                value->rfind("optional<", 0) != 0) {
+                return "map<string," + *value + ">";
+            }
+            return std::nullopt;
+        }
         if (!type.children.empty() || type.text.empty()) {
             return std::nullopt; // a generic type (`Array<T>`, `Foo<T>`) has no V1 spelling
         }

@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -160,6 +161,73 @@ bool reduce_forms() {
     return ok;
 }
 
+bool find_index_forms() {
+    bool ok = true;
+    ok = is_int(ir::make_list_find_index(list_of(lit(1), lit(2), lit(3)), "x", "",
+                                         bin("==", ref("x"), lit(2))),
+                1, "findIndex returns the matching index") &&
+         ok;
+    ok = is_int(ir::make_list_find_index(list_of(), "x", "", bin("==", ref("x"), lit(1))), -1,
+                "findIndex of an empty list is -1") &&
+         ok;
+    ok = is_int(ir::make_list_find_index(list_of(lit(1), lit(2), lit(3)), "x", "",
+                                         bin("==", ref("x"), lit(9))),
+                -1, "findIndex without a match is -1") &&
+         ok;
+    ok = is_int(ir::make_list_find_index(list_of(text("a"), text("b"), text("c")), "x", "i",
+                                         bin("==", ref("i"), lit(2))),
+                2, "findIndex binds the index") &&
+         ok;
+    ok = fails(ir::make_list_find_index(lit(1), "x", "", lit(true)), "TESSERA_IR_EVAL_TYPE",
+               "findIndex needs a list") &&
+         ok;
+    ok = fails(ir::make_list_find_index(list_of(lit(1)), "", "", lit(true)),
+               "TESSERA_IR_EVAL_MALFORMED", "findIndex needs an item name") &&
+         ok;
+    ok = fails(ir::make_list_find_index(list_of(lit(1)), "x", "", ref("x")), "TESSERA_IR_EVAL_TYPE",
+               "findIndex predicate must be a bool") &&
+         ok;
+    return ok;
+}
+
+bool is_float(const ir::ExprPtr& expr, double want, const std::string& what) {
+    const auto value = run(expr);
+    return expect(value && value->as_float() != nullptr && *value->as_float() == want, what);
+}
+
+ir::ExprPtr aggregate(const std::string& name, ir::ExprPtr list) {
+    std::vector<ir::ExprPtr> args;
+    args.push_back(std::move(list));
+    return ir::make_call(name, std::move(args));
+}
+
+bool extremum_forms() {
+    bool ok = true;
+    ok = is_int(aggregate("maxOf", list_of(lit(3), lit(9), lit(4))), 9,
+                "maxOf returns the largest int") &&
+         ok;
+    ok = is_int(aggregate("minOf", list_of(lit(3), lit(9), lit(4))), 3,
+                "minOf returns the smallest int") &&
+         ok;
+    ok = is_float(aggregate("maxOf", list_of(ir::make_literal(1.5), ir::make_literal(2.0))), 2.0,
+                  "maxOf returns the largest float") &&
+         ok;
+    ok = is_float(aggregate("minOf", list_of(ir::make_literal(1.5), ir::make_literal(2.0))), 1.5,
+                  "minOf returns the smallest float") &&
+         ok;
+    ok = is_int(aggregate("maxOf", list_of()), 0, "maxOf of an empty list is int zero") && ok;
+    ok = is_float(aggregate("maxOf",
+                            list_of(ir::make_literal(1.0),
+                                    ir::make_literal(std::numeric_limits<double>::quiet_NaN()))),
+                  1.0, "maxOf lets the non-NaN operand win") &&
+         ok;
+    ok = fails(aggregate("maxOf", lit(1)), "TESSERA_IR_EVAL_TYPE", "maxOf needs a list") && ok;
+    ok = fails(aggregate("minOf", list_of(text("a"))), "TESSERA_IR_EVAL_TYPE",
+               "minOf needs numeric elements") &&
+         ok;
+    return ok;
+}
+
 bool chained_forms() {
     // filter -> map -> reduce: keep even numbers, double them, sum.
     ir::ExprPtr filtered = ir::make_list_filter(list_of(lit(1), lit(2), lit(3), lit(4)), "x",
@@ -213,6 +281,8 @@ bool budget_refuses_the_whole_value() {
 int main() {
     bool ok = map_forms();
     ok = reduce_forms() && ok;
+    ok = find_index_forms() && ok;
+    ok = extremum_forms() && ok;
     ok = chained_forms() && ok;
     ok = budget_refuses_the_whole_value() && ok;
     return ok ? 0 : 1;

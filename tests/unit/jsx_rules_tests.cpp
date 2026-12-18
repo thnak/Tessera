@@ -58,7 +58,7 @@ void test_array_methods() {
         check_eq(codes(result), "TESSERA_JSX_SUBSET_ARRAY_METHOD;", method);
     }
     // Issue #1625: `sort` is a pure list expression now, like `filter` and `slice`.
-    for (const char* method : {"filter", "slice", "sort", "reduce"}) {
+    for (const char* method : {"filter", "slice", "sort", "reduce", "findIndex"}) {
         const auto result = parse_expression(std::string("rows.") + method + "(x)");
         check_eq(codes(result), "", method);
     }

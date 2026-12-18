@@ -117,7 +117,8 @@ return `ParseResult<Node>`: the tree, every comment with its span, and the diagn
 `parse_module(source, limits)` returns a `Module` of `ModuleItem`s (import, type re-export, type
 alias, constant, component) in source order (`module_ast.hpp`, types in `type_ast.hpp`). A named
 import or a type re-export keeps one `ImportName` per name with its `as` alias in `local_name`, and
-`import type` sets `type_only` (spec section 4). Hooks are not special in the AST:
+`import type` sets `type_only` on the item while an inline `type` modifier sets it on the specifier
+(spec section 4); an all-type-only named list folds to the item flag. Hooks are not special in the AST:
 `const [n, setN] = useState<int>(0);` is a const statement whose initializer is a call with
 `type_args`, and `useEffect(...)` is an expression statement. Only identifiers starting with `use`
 may take type arguments, so `a < b > (c)` elsewhere stays a comparison. A component is
@@ -137,8 +138,9 @@ contain `const` declarations and expression statements before the one `return`.
 - **`return` in an arrow block** is parsed as an `ExprKind::Return` statement. Whether a given
   block may contain one (an effect cleanup, a native preview body) is analyzer work.
 - **Types** (`parse_type`): names with generic arguments, string literals, `T[]`, unions, object
-  types, function types. `>>` closing nested arguments is split. `number`, `any`, `unknown`,
-  `never`, `object`, `Function`, intersections, tuples and `typeof` are rejected.
+  types, function types, homogeneous tuples (normalized to arrays), `(typeof X)[number]` and
+  `keyof typeof X`. `>>` closing nested arguments is split. `number`, `any`, `unknown`, `never`,
+  `object`, `Function`, intersections, mixed tuples and other `typeof` forms are rejected.
 
 ### Slice 4: handlers, `bind::`, list loops, attribute rules
 

@@ -123,6 +123,67 @@ SliceReceiver slice_receiver_kind(const LoweringState& state, const jsx::Expr& r
     return SliceReceiver::List;
 }
 
+// Issue #1884: `Math.max(...values)` / `Math.min(...values)` and their bare `max`/`min` spellings.
+// Any other call with a spread argument stays unsupported.
+bool has_spread_argument(const jsx::Expr& expr) {
+    for (std::size_t i = 1; i < expr.operands.size(); ++i) {
+        if (expr.operands[i] && expr.operands[i]->kind == jsx::ExprKind::Spread) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool is_extremum_callee(const jsx::Expr& callee) {
+    if (callee.text != "max" && callee.text != "min") {
+        return false;
+    }
+    if (callee.kind == jsx::ExprKind::Identifier) {
+        return true;
+    }
+    return callee.kind == jsx::ExprKind::Member && callee.operands.size() == 1 &&
+           callee.operands[0] && callee.operands[0]->kind == jsx::ExprKind::Identifier &&
+           callee.operands[0]->text == "Math";
+}
+
+ir::ExprPtr lower_extremum(LoweringState& state, const jsx::Expr& expr, const jsx::Expr& callee) {
+    std::vector<ir::ExprPtr> args;
+    if (has_spread_argument(expr)) {
+        if (expr.operands.size() != 2 || !expr.operands[1] ||
+            expr.operands[1]->kind != jsx::ExprKind::Spread) {
+            fail(state, kUnsupported,
+                 "`" + std::string(callee.text) +
+                     "` takes either ordinary arguments or one spread list argument",
+                 expr.span, "write `Math." + std::string(callee.text) + "(...values)`");
+            return nullptr;
+        }
+        const jsx::Expr& spread = *expr.operands[1];
+        if (spread.operands.size() != 1 || !spread.operands[0]) {
+            fail(state, kMalformed, "a spread argument needs a source", spread.span);
+            return nullptr;
+        }
+        ir::ExprPtr list = lower_expr(state, *spread.operands[0]);
+        if (!list) {
+            return nullptr;
+        }
+        args.push_back(std::move(list));
+        return ir::make_call(callee.text == "max" ? "maxOf" : "minOf", std::move(args));
+    }
+    args.reserve(expr.operands.size() - 1);
+    for (std::size_t i = 1; i < expr.operands.size(); ++i) {
+        if (!expr.operands[i]) {
+            fail(state, kMalformed, "a call argument is missing", expr.span);
+            return nullptr;
+        }
+        ir::ExprPtr arg = lower_expr(state, *expr.operands[i]);
+        if (!arg) {
+            return nullptr;
+        }
+        args.push_back(std::move(arg));
+    }
+    return ir::make_call(std::string(callee.text), std::move(args));
+}
+
 // Issue #1887 slice 5a: `int32_t(x)`, `double(x)`, `float(x)` ... are the explicit numeric
 // conversions, a call named after the target type with exactly one numeric argument. They lower to
 // the IR call of the same name, so the validator, the evaluator and codegen read the one table.
@@ -189,6 +250,14 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
     if (is_map_builder(expr)) {
         return lower_map_builder(state, expr);
     }
+    // Issue #1884: a spread argument is accepted only by the two extremum calls.
+    if (has_spread_argument(expr) && !is_extremum_callee(callee)) {
+        fail(state, kUnsupported,
+             "a spread argument is only supported for `Math.max(...list)` and "
+             "`Math.min(...list)`",
+             expr.span, "pass the list to `Math.max(...list)` or `Math.min(...list)`");
+        return nullptr;
+    }
     // ADR-066 item 3: a method call on a receiver. `filter` and `slice` are the list forms; the
     // total string methods are the rest. Anything else stays rejected.
     if (callee.kind == jsx::ExprKind::Member) {
@@ -197,6 +266,12 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
             return nullptr;
         }
         const jsx::Expr& receiver = *callee.operands[0];
+        // Issue #1884: `Math.max`/`Math.min` map to the pure `max`/`min` functions, or to
+        // `maxOf`/`minOf` for one spread argument.
+        if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Math" &&
+            (callee.text == "max" || callee.text == "min")) {
+            return lower_extremum(state, expr, callee);
+        }
         // ADR-126: `Math.sin(x)` in a Stage frame expression is the frame function `sin`.
         if (state.context.frame_functions && receiver.kind == jsx::ExprKind::Identifier &&
             receiver.text == "Math" && is_pure_function(callee.text, true)) {
@@ -233,6 +308,9 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         }
         if (callee.text == "reduce") {
             return lower_reduce(state, expr, receiver);
+        }
+        if (callee.text == "findIndex") {
+            return lower_find_index(state, expr, receiver);
         }
         if (callee.text == "slice") {
             // The receiver's kind decides the IR kind (ADR-066 item 3): a string receiver is the
@@ -294,9 +372,9 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         }
         fail(state, kUnsupported,
              "`." + callee.text +
-                 "` is not a pure method; V1 accepts `filter`, `map`, `reduce`, `slice`, `trim`, "
-                 "`toUpperCase`, `toLowerCase`, `startsWith`, `endsWith`, `includes` and `toFixed` "
-                 "(ir-v1.md section 4.2)",
+                 "` is not a pure method; V1 accepts `filter`, `map`, `reduce`, `findIndex`, "
+                 "`slice`, `trim`, `toUpperCase`, `toLowerCase`, `startsWith`, `endsWith`, "
+                 "`includes` and `toFixed` (ir-v1.md section 4.2)",
              callee.span);
         return nullptr;
     }
@@ -330,6 +408,9 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
     }
     if (ir::is_numeric_type(callee.text)) {
         return lower_numeric_conversion(state, expr, callee);
+    }
+    if ((callee.text == "max" || callee.text == "min") && has_spread_argument(expr)) {
+        return lower_extremum(state, expr, callee);
     }
     if (!is_pure_function(callee.text, state.context.frame_functions)) {
         fail(state, kUnsupported,

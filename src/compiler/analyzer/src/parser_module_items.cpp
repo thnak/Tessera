@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MIT
+
+// Module import lists and top-level constants, split from parser_module.cpp when that file reached
+// the 500-line hard limit.
+
+#include "parser_internal.hpp"
+
+#include <string>
+#include <vector>
+
+namespace tessera::compiler::jsx {
+namespace {
+
+// A component name starts uppercase (docs/specs/jsx-subset-v1.md section 6). Used to decide whether
+// a `const` is worth trying as an arrow component, so a lowercase helper never pays for the
+// attempt.
+bool is_component_name(std::string_view name) {
+    return !name.empty() && name[0] >= 'A' && name[0] <= 'Z';
+}
+
+} // namespace
+
+// `{ A, B as C, }`; an empty list is accepted (`import {} from "x"`).
+bool Parser::parse_import_names(ModuleItem& item) {
+    if (!expect_punct("{", LexMode::Code)) {
+        return false;
+    }
+    while (!fatal_ && !at_punct("}")) {
+        bool type_only = false;
+        if (cur_.is_keyword("type")) {
+            // TypeScript 4.5 inline `type` modifier (issue #1884): `{ useId, type ReactNode }`.
+            // `type` is reserved in the subset, so it can only be the modifier here.
+            type_only = true;
+            advance(LexMode::Code);
+        }
+        if (cur_.kind != TokenKind::Identifier) {
+            fail_unexpected(type_only ? "an imported name after `type`" : "an imported name");
+            return false;
+        }
+        ImportName name;
+        name.name = std::string(cur_.text);
+        name.span = cur_.span;
+        name.type_only = type_only;
+        advance(LexMode::Code);
+        if (cur_.is_keyword("as")) {
+            advance(LexMode::Code);
+            if (cur_.kind != TokenKind::Identifier) {
+                fail_unexpected("a local name after `as`");
+                return false;
+            }
+            name.local_name = std::string(cur_.text);
+            advance(LexMode::Code);
+        }
+        item.names.push_back(std::move(name));
+        if (!at_punct(",")) {
+            break;
+        }
+        advance(LexMode::Code);
+    }
+    if (!fatal_ && !item.names.empty()) {
+        bool all_type_only = true;
+        for (const ImportName& name : item.names) {
+            if (!name.type_only) {
+                all_type_only = false;
+                break;
+            }
+        }
+        // `import { type A, type B }` is the same type-only edge as `import type { A, B }`.
+        item.type_only = item.type_only || all_type_only;
+    }
+    return expect_punct("}", LexMode::Code);
+}
+
+bool Parser::parse_const_item(ModuleItem& item) {
+    item.kind = ItemKind::Const;
+    advance(LexMode::Code);
+    if (!at_name()) {
+        fail_unexpected("a constant name");
+        return false;
+    }
+    item.name = std::string(cur_.text);
+    item.name_span = cur_.span;
+    advance(LexMode::Code);
+    if (at_punct(":")) {
+        advance(LexMode::Code);
+        item.type = parse_type_expr();
+        if (!item.type) {
+            return false;
+        }
+    }
+    if (!expect_punct("=", LexMode::Code)) {
+        return false;
+    }
+    if (cur_.kind == TokenKind::Identifier && cur_.text == "lazy") {
+        return parse_lazy_import(item);
+    }
+    // ADR-066 item 1: `const Avatar = ({ initials }: Props) => { ... return <div/>; };` is an
+    // arrow-function component, the most common spelling in ported code. It is tried first and
+    // rewound when it is not one, because the two forms share the `const Name = (` prefix: a
+    // component needs a props annotation and a JSX return, and an ordinary arrow has neither.
+    // Only an uppercase name is a candidate, so `const format = (v: string) => v;` never pays for
+    // the attempt.
+    if (is_component_name(item.name) && (at_punct("(") || at_punct("{"))) {
+        const Checkpoint saved = checkpoint();
+        const std::string name = item.name;
+        const Span name_span = item.name_span;
+        const bool exported = item.exported;
+        if (parse_arrow_component(item)) {
+            return true;
+        }
+        // Not an arrow component: rewind every token, diagnostic and flag the attempt produced and
+        // parse the same text as an ordinary constant.
+        fatal_ = false;
+        restore(std::move(saved));
+        item = ModuleItem{};
+        item.kind = ItemKind::Const;
+        item.name = name;
+        item.name_span = name_span;
+        item.exported = exported;
+        // The checkpoint is after the `=`, so the initializer is next: expecting `=` again here
+        // made every uppercase constant that starts with `(` or `{` (`const COLORS = { ... }`)
+        // fail.
+    }
+    item.init = parse_expr();
+    if (item.init == nullptr || !finish_const_object(item)) {
+        return false;
+    }
+    // Issue #1884: record the top-level constant shapes the two `typeof` type queries read.
+    if (item.type != nullptr && item.type->kind == TypeKind::Name &&
+        (item.type->text == "Record" || item.type->text == "Map" ||
+         item.type->text == "ReadonlyMap")) {
+        const_map_consts_.insert(item.name);
+    }
+    if (item.init->kind == ExprKind::Array && !item.init->operands.empty()) {
+        std::vector<std::string> values;
+        bool strings = true;
+        for (const ExprPtr& element : item.init->operands) {
+            if (!element || element->kind != ExprKind::String) {
+                strings = false;
+                break;
+            }
+            values.push_back(element->text);
+        }
+        if (strings) {
+            const_string_arrays_[item.name] = std::move(values);
+        }
+    }
+    return expect_semicolon();
+}
+
+} // namespace tessera::compiler::jsx

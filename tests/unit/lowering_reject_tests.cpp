@@ -73,8 +73,16 @@ void test_member_and_call_forms_are_rejected() {
     check(!index.result, "indexing produces no IR");
     check_eq(first_code(index.result), "TESSERA_IR_UNSUPPORTED", "indexing code");
 
-    const Lowered method = lower("Math.max(1, 2)", &kNames);
-    check(!method.result, "a method call produces no IR");
+    // Issue #1884: `Math.max`/`Math.min` now map to the pure `max`/`min` functions (and
+    // `maxOf`/`minOf` for a spread argument); other `Math` methods stay rejected.
+    const Lowered math_max = lower("Math.max(1, 2)", &kNames);
+    check(math_max.result.has_value(), "Math.max maps to the pure max call");
+    if (math_max.result) {
+        check(ir_text(*expr_of(math_max)).find("\"callee\": \"max\"") != std::string::npos,
+              "the lowered call is max");
+    }
+    const Lowered method = lower("Math.tan(1)", &kNames);
+    check(!method.result, "a non-allowlisted method call produces no IR");
     check_eq(first_code(method.result), "TESSERA_IR_UNSUPPORTED", "method call code");
 
     const Lowered unknown = lower("foo(1)", &kNames);

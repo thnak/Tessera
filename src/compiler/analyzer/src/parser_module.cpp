@@ -17,13 +17,6 @@ bool is_line_break(char c) {
     return c == '\n' || c == '\r';
 }
 
-// A component name starts uppercase (docs/specs/jsx-subset-v1.md section 6). Used to decide whether
-// a `const` is worth trying as an arrow component, so a lowercase helper never pays for the
-// attempt.
-bool is_component_name(std::string_view name) {
-    return !name.empty() && name[0] >= 'A' && name[0] <= 'Z';
-}
-
 // Absolute, drive-letter and UNC specifiers are malformed for every import form (spec section 4).
 bool is_absolute_source(const std::string& source) {
     return source.starts_with("/") || source.starts_with("\\") ||
@@ -209,38 +202,6 @@ void Parser::check_module_source(ModuleItem& item, Span span) {
     }
 }
 
-// `{ A, B as C, }`; an empty list is accepted (`import {} from "x"`).
-bool Parser::parse_import_names(ModuleItem& item) {
-    if (!expect_punct("{", LexMode::Code)) {
-        return false;
-    }
-    while (!fatal_ && !at_punct("}")) {
-        if (cur_.kind != TokenKind::Identifier) {
-            fail_unexpected("an imported name");
-            return false;
-        }
-        ImportName name;
-        name.name = std::string(cur_.text);
-        name.span = cur_.span;
-        advance(LexMode::Code);
-        if (cur_.is_keyword("as")) {
-            advance(LexMode::Code);
-            if (cur_.kind != TokenKind::Identifier) {
-                fail_unexpected("a local name after `as`");
-                return false;
-            }
-            name.local_name = std::string(cur_.text);
-            advance(LexMode::Code);
-        }
-        item.names.push_back(std::move(name));
-        if (!at_punct(",")) {
-            break;
-        }
-        advance(LexMode::Code);
-    }
-    return expect_punct("}", LexMode::Code);
-}
-
 bool Parser::parse_import(ModuleItem& item) {
     item.kind = ItemKind::Import;
     advance(LexMode::Code);
@@ -394,60 +355,6 @@ bool Parser::parse_type_alias(ModuleItem& item) {
     }
     item.type = parse_type_expr();
     return item.type != nullptr && expect_semicolon();
-}
-
-bool Parser::parse_const_item(ModuleItem& item) {
-    item.kind = ItemKind::Const;
-    advance(LexMode::Code);
-    if (cur_.kind != TokenKind::Identifier) {
-        fail_unexpected("a constant name");
-        return false;
-    }
-    item.name = std::string(cur_.text);
-    item.name_span = cur_.span;
-    advance(LexMode::Code);
-    if (at_punct(":")) {
-        advance(LexMode::Code);
-        item.type = parse_type_expr();
-        if (!item.type) {
-            return false;
-        }
-    }
-    if (!expect_punct("=", LexMode::Code)) {
-        return false;
-    }
-    if (cur_.kind == TokenKind::Identifier && cur_.text == "lazy") {
-        return parse_lazy_import(item);
-    }
-    // ADR-066 item 1: `const Avatar = ({ initials }: Props) => { ... return <div/>; };` is an
-    // arrow-function component, the most common spelling in ported code. It is tried first and
-    // rewound when it is not one, because the two forms share the `const Name = (` prefix: a
-    // component needs a props annotation and a JSX return, and an ordinary arrow has neither.
-    // Only an uppercase name is a candidate, so `const format = (v: string) => v;` never pays for
-    // the attempt.
-    if (is_component_name(item.name) && (at_punct("(") || at_punct("{"))) {
-        const Checkpoint saved = checkpoint();
-        const std::string name = item.name;
-        const Span name_span = item.name_span;
-        const bool exported = item.exported;
-        if (parse_arrow_component(item)) {
-            return true;
-        }
-        // Not an arrow component: rewind every token, diagnostic and flag the attempt produced and
-        // parse the same text as an ordinary constant.
-        fatal_ = false;
-        restore(std::move(saved));
-        item = ModuleItem{};
-        item.kind = ItemKind::Const;
-        item.name = name;
-        item.name_span = name_span;
-        item.exported = exported;
-        // The checkpoint is after the `=`, so the initializer is next: expecting `=` again here
-        // made every uppercase constant that starts with `(` or `{` (`const COLORS = { ... }`)
-        // fail.
-    }
-    item.init = parse_expr();
-    return item.init != nullptr && finish_const_object(item) && expect_semicolon();
 }
 
 // `({ initials, size = 32 }: Props) => { ... }` or `() => { ... }`, with the body of a component

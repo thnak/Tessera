@@ -71,11 +71,10 @@ Non-goals:
   because binding annotations are comments (section 9.3).
 - `IDENT = [A-Za-z_$][A-Za-z0-9_$]*`. Only ASCII is allowed in identifiers. Text inside strings,
   templates and JSX text may contain any Unicode.
-- Reserved: `import`, `export`, `from`, `function`, `const`, `return`, `type`, `true`, `false`,
-  `null`, `as`. Words that are keywords in TypeScript or JavaScript but unused here (for example
-  `class`, `let`, `var`, `if`, `for`, `while`, `switch`, `try`, `await`, `async`, `new`, `this`,
-  `delete`, `typeof`, `instanceof`, `yield`) are also reserved so that using one gives a specific
-  diagnostic (section 12) and not a generic syntax error.
+- Reserved: `import`, `export`, `from`, `function`, `const`, `return`, `true`, `false`, `null`, `as`.
+  Words that are keywords in TypeScript or JavaScript but unused here (`class`, `let`, `var`, `if`,
+  `for`, `while`, `switch`, `try`, `await`, `async`, `new`, `this`, `delete`, `typeof`, `instanceof`,
+  `yield`) are reserved so using one gives a specific diagnostic (section 12). `as` and `type` are contextual: in binding/value positions (`{ type = "button" }`, `type={type}`, `as T`) they are ordinary identifiers; `type` starts an alias or inline import modifier only at item start or in an import list.
 
 ### 3.2 Literals
 | Literal | Accepted form | Notes |
@@ -113,7 +112,7 @@ Import        = "import" [ "type" ] NamedImports "from" STRING ";"
               | "import" "*" "as" "React" "from" "\"react\"" ";"
               | "import" STRING ";" ;
 NamedImports  = "{" [ ImportName { "," ImportName } [ "," ] ] "}" ;
-ImportName    = IDENT [ "as" IDENT ] ;
+ImportName    = [ "type" ] IDENT [ "as" IDENT ] ;
 ReExport      = "export" "type" "{" [ ImportName { "," ImportName } [ "," ] ] "}"
                 [ "from" STRING ] ";" ;
 TypeAlias     = [ "export" ] "type" IDENT "=" TypeExpr ";" ;
@@ -129,7 +128,7 @@ Rules:
   `*.module.css` specifier, which binds that module's class map (issue #463); every other default
   import is `TESSERA_JSX_SUBSET_IMPORT`. No namespace imports (`* as x`), `import()` only inside `lazy`, no
   `require`. `import type { T } from "./types";` binds type names only and adds no runtime import
-  edge (so type-only imports do not form an import cycle).
+  edge (so type-only imports do not form an import cycle). An individual specifier may carry the TypeScript 4.5 inline `type` modifier (`import { useId, type ReactNode } from "react";`): that specifier is a type-only binding with no runtime import edge or component reference, and a list whose specifiers are all `type`-only is the same type-only import as `import type { ... }`.
   - `from "tessera"` imports built-in intrinsics and hooks (for example `useState`, `View`,
     `CustomElement`). Library components such as `Field` and `Form` are not built in: importing one
     from `"tessera"` is `TESSERA_IR_UNSUPPORTED` naming `tessera-ui`. `from "react"` is accepted for hooks, `lazy` and `Suspense`, as an alias of `"tessera"`;
@@ -246,14 +245,14 @@ ParamType  = IDENT ":" TypeExpr ;
   loop, and lowers to the IR `Slot` node ([`ir-v1.md`](ir-v1.md) section 3.4). A `Children` value
   cannot be stored, compared, passed to another prop or used in text.
 - A union is accepted only as `T | null` or as a union of string literals (an enum). Type aliases are
-  non-recursive and may refer to earlier or later aliases without cycles, including aliases imported
-  from other files (a cycle is `TESSERA_IR_TYPE_CYCLE`). A component's props type may be an alias
-  declared in another project file (section 4).
+  non-recursive and may refer to earlier or later aliases without cycles, including aliases imported from other files (a cycle is `TESSERA_IR_TYPE_CYCLE`). A component's props type may be an alias declared in another project file (section 4).
 - `Ref<T>` is not written by developers; refs use the element type directly (`useRef<Text>(null)`,
   section 7). Element types are the intrinsic names of section 11.
+- Issue #1884: homogeneous tuples `[T, T]` normalize to `T[]` (mixed/empty is `TESSERA_JSX_SUBSET_TYPES`),
+  `as T` assertions parse and drop, `Record`/`Map` keys accept a string-literal union or alias, and
+  `(typeof X)[number]` / `keyof typeof X` cover string-literal array and map/literal-object constants.
 - Not accepted: `any`, `unknown`, `never`, `object`, `Function`, intersections (`&`), conditional or
-  mapped types, `keyof`/`typeof` types (except `typeof X[keyof typeof X]`), tuple types, numeric
-  enums and `interface extends` (string `enum` and plain `interface` are absorbed, see react-compat), generics on user declarations, `as` assertions, non-null `!` assertions, `satisfies`, decorators.
+  mapped types, other `keyof`/`typeof` types, numeric enums and `interface extends` (string `enum` and plain `interface` are absorbed, see react-compat), generics on user declarations, non-null `!` assertions, `satisfies`, decorators.
 
 ## 6. Components
 
@@ -438,11 +437,11 @@ Operator precedence and left associativity follow JavaScript for the operators l
 - Operands must have compatible IR types; a mismatch is `TESSERA_JSX_TYPE_MISMATCH`. There is no
   implicit string/number coercion: `"a" + 1` is an error.
 - The pure-function allowlist is defined in [`ir-v1.md`](ir-v1.md) section 4.2. A function is used by
-  importing its name from `"tessera"` and calling it; calling any other function in a pure
-  expression is `TESSERA_JSX_SUBSET_CALL`.
+  importing its name from `"tessera"` and calling it; `Math.max`/`Math.min` map to `max`/`min` (and to
+  `maxOf`/`minOf` for one spread list argument `Math.max(...list)`, issue #1884); other calls are `TESSERA_JSX_SUBSET_CALL`.
 - Member access `a.b` is accepted only when the front end knows the record type of `a` (props type,
   type alias, loop item type); elsewhere `TESSERA_JSX_SUBSET_MEMBER`. `a[i]` reads a `list<T>` (a literal index
-  is a whole number) and `record[key]` a map state (ADR-111 item 4); the declared type decides (ADR-134).
+  is a whole number) and `record[key]` a map state (ADR-111 item 4); the declared type decides (ADR-134). `key in map` is map membership, lowering to `mapHas` (issue #1884).
 - Evaluation: no side effects, no assignment, no closures, no function values except those in
   section 9. Order is left to right; `&&`, `||`, `??` and `?:` short-circuit. Integer overflow,
   division by zero and number formatting follow [`ir-v1.md`](ir-v1.md) section 4.1.
@@ -452,7 +451,8 @@ Operator precedence and left associativity follow JavaScript for the operators l
 An array literal is accepted only as a `useState` initial value of a declared array type
 (`useState<string[]>([])`, `useState<int[]>([1, 2])`) — elements must be literals of the declared
 element type; a dynamic element, a nested array, a record element type and a scalar initial for a
-list type are rejected as `TESSERA_IR_UNSUPPORTED`. A top-level constant list is not accepted yet.
+list type are rejected as `TESSERA_IR_UNSUPPORTED`. A top-level constant list is accepted only as a
+string-literal array const for a `(typeof X)[number]` query (issue #1884).
 A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice`/`sort` of one, and
 a `useMemo` inlines to a local so a memoized filter lowers to `listFilter`; anything else is rejected.
 
@@ -462,7 +462,7 @@ attribute of library `Form` components, a `useState` initial or prop default of 
 (ADR-051), and a record-typed prop of a component reference (ADR-103). Keys are identifiers or
 string literals: no shorthand with a function value. A record spread `{ ...state, field: value }` (ADR-066 item 3, issue #1533) is accepted where the base is a same-type record reference and lowers to one `recordUpdate`; nesting nests updates.
 Still refused: a non-record base is `TESSERA_IR_RECORD_VALUE`; a computed key in record position is the ADR-111 item 4 map form. An array spread `[...a, x, ...b]` is accepted (ADR-111 item 3) and lowers to one `listConcat`;
-a spread of an array literal or outside an array is `TESSERA_JSX_SUBSET_SPREAD`.
+a spread of an array literal or outside an array is `TESSERA_JSX_SUBSET_SPREAD`, except that one spread list argument in a `Math.max(...list)`/`Math.min(...list)` call (or its bare `max`/`min` spelling) lowers to `maxOf`/`minOf` (issue #1884).
 
 A record's field values are literals (`-5` is one), nested records, arrays of literals or records of
 the member's element type, or a pure expression of the member type; a nested array is

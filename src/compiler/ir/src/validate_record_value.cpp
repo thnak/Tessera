@@ -132,6 +132,7 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::ListIndex:
     case ExprKind::ListMap: // issue #1533: a mapped list / reduce fold is a pure field value
     case ExprKind::ListReduce:
+    case ExprKind::ListFindIndex:
     case ExprKind::Message:
         return true;
     case ExprKind::HandlerRef:

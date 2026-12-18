@@ -20,10 +20,12 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_literals.cpp
     src/parser_collections.cpp
     src/parser_type.cpp
+    src/parser_type_queries.cpp
     src/parser_type_expand.cpp
     src/parser_type_decls.cpp
     src/parser_lazy.cpp
     src/parser_module.cpp
+    src/parser_module_items.cpp
     src/parser_component.cpp
     src/parser_memo.cpp
     src/parser_number_hint.cpp

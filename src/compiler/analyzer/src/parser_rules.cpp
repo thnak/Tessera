@@ -20,9 +20,9 @@ bool is_rejected_array_method(std::string_view name) {
     // receiver (ADR-111). The rest stay rejected, because each either mutates its receiver or has
     // no total result type in v1.
     static constexpr std::string_view kMethods[] = {
-        "reduceRight", "forEach", "splice", "reverse", "concat", "find", "findIndex",
-        "some",        "every",   "flat",   "flatMap", "push",   "pop",  "shift",
-        "unshift",     "indexOf", "join",   "fill",    "at",
+        "reduceRight", "forEach", "splice",  "reverse", "concat", "find",
+        "some",        "every",   "flat",    "flatMap", "push",   "pop",
+        "shift",       "unshift", "indexOf", "join",    "fill",   "at",
     };
     for (const auto method : kMethods) {
         if (name == method) {
@@ -114,8 +114,8 @@ void Parser::check_call_rules(const Expr& call) {
     if (is_rejected_array_method(method)) {
         report("TESSERA_JSX_SUBSET_ARRAY_METHOD",
                "array method `." + method +
-                   "` is not supported; `.map`, `.filter`, `.reduce`, `.slice` and "
-                   "`.sort` are",
+                   "` is not supported; `.map`, `.filter`, `.reduce`, `.slice`, `.sort` and "
+                   "`.findIndex` are",
                call.span, "compute the list into a local, or do it in developer C++");
         return;
     }

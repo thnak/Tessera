@@ -2397,6 +2397,22 @@ if (TESSERA_BUILD_TESTS)
             FEATURES cxx_std_23)
     endif ()
 
+    # Issue #1884: `.findIndex` emitted over `tessera::ui::find_index_list` /
+    # `find_index_list_indexed`, lowered from TSX with no golden files.
+    tessera_add_test_executable(codegen_list_find_index_tests
+        TEST codegen_list_find_index
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_find_index_tests.cpp
+        LIBS tessera_lowering tessera_codegen tessera_ir_ids
+        INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit)
+
+    # Issue #1884: `Math.max(...list)` / `Math.min(...list)` emitted over `max_of_list` /
+    # `min_of_list`.
+    tessera_add_test_executable(codegen_list_extremum_tests
+        TEST codegen_list_extremum
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_extremum_tests.cpp
+        LIBS tessera_lowering tessera_codegen tessera_ir_ids
+        INCLUDES ${PROJECT_SOURCE_DIR}/tests/unit)
+
     # ADR-133: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).
     # `codegen_multi_root_tests --write` owns tests/golden/codegen/multi_root.
     set(_tessera_codegen_multi_root_golden_dir ${_tessera_codegen_golden_dir}/multi_root)

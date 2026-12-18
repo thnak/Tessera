@@ -5918,6 +5918,12 @@ class include/tessera/ui/scene/list_reconcile.hpp tessera::ui::detail::KeyTable
 constant include/tessera/ui/scene/list_reconcile.hpp tessera::ui::kParkedRowsFloor
 constant include/tessera/ui/scene/list_reconcile.hpp tessera::ui::kParkedRowsMaxAge
 
+header include/tessera/ui/scene/list_search_ops.hpp
+function include/tessera/ui/scene/list_search_ops.hpp tessera::ui::find_index_list
+function include/tessera/ui/scene/list_search_ops.hpp tessera::ui::find_index_list_indexed
+function include/tessera/ui/scene/list_search_ops.hpp tessera::ui::max_of_list
+function include/tessera/ui/scene/list_search_ops.hpp tessera::ui::min_of_list
+
 header include/tessera/ui/scene/node.hpp
 class include/tessera/ui/scene/node.hpp tessera::ui::Node
 struct include/tessera/ui/scene/node.hpp tessera::ui::Event

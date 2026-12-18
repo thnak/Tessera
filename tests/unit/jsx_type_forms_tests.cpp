@@ -82,8 +82,45 @@ void test_forms() {
              "typeof over an undeclared namespace is rejected with the fix");
     check_eq(codes(parse_module("const T = { a: \"a\" } as const;\ntype X = typeof T;")),
              "TESSERA_JSX_SUBSET_TYPES;", "a bare typeof type stays rejected");
-    check_eq(codes(parse_module("const a = 1 as int;")), "TESSERA_JSX_SUBSET_TYPES;",
-             "only as const is accepted as an assertion");
+    // Issue #1884: `as T` is a type-level assertion, accepted and dropped like `readonly`. A type
+    // with no subset spelling still reports its own diagnostic.
+    check_eq(codes(parse_module("const a = 1 as int;")), "", "`as int` is accepted and dropped");
+    check_eq(codes(parse_module("const a = 1 as any;")), "TESSERA_JSX_TYPE_ANY;",
+             "the asserted type is still parsed for subset diagnostics");
+    // Issue #1884: the two `typeof` type queries over top-level constants declared earlier.
+    check_eq(dump_module("const screens = [\"a\", \"b\"] as const;\n"
+                         "type Screen = (typeof screens)[number];"),
+             dump_module("const screens = [\"a\", \"b\"];\ntype Screen = \"a\" | \"b\";"),
+             "`(typeof X)[number]` is the union of the string-literal array");
+    check_eq(dump_module("const presets: Record<string, int> = { \"a\": 1 };\n"
+                         "type K = keyof typeof presets;"),
+             dump_module("const presets: Record<string, int> = { \"a\": 1 };\ntype K = string;"),
+             "`keyof typeof X` over a map constant is string");
+    check_eq(dump_module("const T = { a: \"x\", b: \"y\" } as const;\n"
+                         "type K = keyof typeof T;"),
+             dump_module("const T = { a: \"x\", b: \"y\" };\ntype K = \"a\" | \"b\";"),
+             "`keyof typeof X` over a literal object is the union of its keys");
+    check_eq(codes(parse_module("type X = (typeof missing)[number];")), "TESSERA_JSX_SUBSET_TYPES;",
+             "a missing array constant is rejected with the fix");
+    check_eq(codes(parse_module("type X = keyof typeof missing;")), "TESSERA_JSX_SUBSET_TYPES;",
+             "a missing map constant is rejected with the fix");
+    check_eq(codes(parse_module("const nums = [1, 2] as const;\n"
+                                "type X = (typeof nums)[number];")),
+             "TESSERA_JSX_SUBSET_TYPES;", "a non-string array constant is rejected");
+    // Issue #1884: a string-literal union (or alias to one) is a map key; the key normalizes to
+    // `string`, so lowering still sees one `map<string,V>` type.
+    check_eq(dump_module("type M = Record<\"a\" | \"b\", int>;"),
+             dump_module("type M = Record<string, int>;"),
+             "a string-literal union key normalizes to string");
+    check_eq(dump_module("type M = Record<Status, string>;\ntype Status = \"on\" | \"off\";"),
+             dump_module("type M = Record<string, string>;\ntype Status = \"on\" | \"off\";"),
+             "an alias to a string-literal union normalizes, even declared after its use");
+    check_eq(codes(parse_module("type Item = { id: string };\ntype M = Record<Item, int>;")),
+             "TESSERA_JSX_TYPE_MAP;", "a non-union alias key is still rejected");
+    check_eq(codes(parse_module("type M = Record<Missing, int>;")), "TESSERA_JSX_TYPE_MAP;",
+             "an unknown key alias is rejected by the expansion");
+    check_eq(codes(parse_module("type M = Record<\"a\" | int, int>;")), "TESSERA_JSX_TYPE_MAP;",
+             "a mixed union key is rejected");
 }
 
 // #1034: a namespace is known to the whole file, whatever the order of the declarations.

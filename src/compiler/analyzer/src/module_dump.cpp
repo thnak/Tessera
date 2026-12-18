@@ -88,8 +88,12 @@ const char* kind_name(ItemKind kind) {
     return "unknown";
 }
 
-void dump_import_name(std::string& out, const ImportName& name) {
-    out += " " + name.name;
+void dump_import_name(std::string& out, const ImportName& name, bool item_type_only = false) {
+    out += " ";
+    if (name.type_only && !item_type_only) {
+        out += "type ";
+    }
+    out += name.name;
     if (!name.local_name.empty()) {
         out += " as " + name.local_name;
     }
@@ -130,7 +134,7 @@ void dump_item(std::string& out, const ModuleItem& item) {
         out += item.type_only ? "(import-type \"" : "(import \"";
         out += item.source + "\"";
         for (const auto& name : item.names) {
-            dump_import_name(out, name);
+            dump_import_name(out, name, item.type_only);
         }
         out += ")";
         return;

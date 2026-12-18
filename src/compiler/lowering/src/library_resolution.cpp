@@ -73,6 +73,9 @@ bool resolve_bundled_library(LibraryProjectState& state, LibraryFileEntry& entry
         return false;
     }
     for (const jsx::ImportName& name : item.names) {
+        if (name.type_only) {
+            continue;
+        }
         const LibraryComponent* library = find_library_component(name.name);
         if (library == nullptr || (!only.empty() && name.name != only)) {
             library_fail(state, source, "TESSERA_IR_UNRESOLVED",

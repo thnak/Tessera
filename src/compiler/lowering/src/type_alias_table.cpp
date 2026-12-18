@@ -171,9 +171,9 @@ ProjectTypeNames build_type_names(std::span<const ProjectFileScope> files) {
                     return out;
                 }
                 if (resolved.alias == nullptr) {
-                    const std::string_view code = reference.item->type_only
-                                                      ? "TESSERA_IR_TYPE_UNRESOLVED"
-                                                      : "TESSERA_IR_UNRESOLVED";
+                    const bool type_only = reference.item->type_only || imported.type_only;
+                    const std::string_view code =
+                        type_only ? "TESSERA_IR_TYPE_UNRESOLVED" : "TESSERA_IR_UNRESOLVED";
                     fail(index, code,
                          "`" + imported.name + "` is not exported by `" + reference.item->source +
                              "`",

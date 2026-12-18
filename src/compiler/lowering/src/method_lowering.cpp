@@ -169,6 +169,52 @@ ir::ExprPtr lower_reduce(LoweringState& state, const jsx::Expr& call, const jsx:
     return ir::make_list_reduce(std::move(list), acc, item, std::move(initial), std::move(value));
 }
 
+// `list.findIndex(item => <bool>)` (issue #1884): the predicate is one pure single-expression
+// arrow with one parameter (item) or two (item, index), like `.map`; the result is the first
+// matching zero-based index as an `int`, or -1. The index binding is the element's position.
+ir::ExprPtr lower_find_index(LoweringState& state, const jsx::Expr& call,
+                             const jsx::Expr& receiver) {
+    if (call.operands.size() != 2 || !call.operands[1] ||
+        call.operands[1]->kind != jsx::ExprKind::Arrow) {
+        fail(state, kUnsupported,
+             "`findIndex` takes exactly one arrow predicate: `list.findIndex(item => <bool>)`",
+             call.span);
+        return nullptr;
+    }
+    const jsx::Expr& arrow = *call.operands[1];
+    if (arrow.params.empty() || arrow.params.size() > 2 || arrow.arrow_block_body ||
+        arrow.operands.size() != 1 || !arrow.operands[0]) {
+        fail(state, kUnsupported,
+             "the `findIndex` arrow is a single expression with one parameter (item) or two "
+             "(item, index), not a block",
+             arrow.span, "write `list.findIndex(item => item.id === id)`");
+        return nullptr;
+    }
+    if (arrow.params.size() == 2 && arrow.params[0] == arrow.params[1]) {
+        fail(state, kUnsupported, "the `findIndex` item and index are distinct names", arrow.span);
+        return nullptr;
+    }
+    ir::ExprPtr list = lower_expr(state, receiver);
+    if (!list) {
+        return nullptr;
+    }
+    const std::string item = arrow.params.front();
+    const std::string index = arrow.params.size() == 2 ? arrow.params[1] : std::string();
+    state.scope.push_back(item);
+    if (!index.empty()) {
+        state.scope.push_back(index);
+    }
+    ir::ExprPtr predicate = lower_expr(state, *arrow.operands[0]);
+    if (!index.empty()) {
+        state.scope.pop_back();
+    }
+    state.scope.pop_back();
+    if (!predicate) {
+        return nullptr;
+    }
+    return ir::make_list_find_index(std::move(list), item, index, std::move(predicate));
+}
+
 // The bounds of a `slice` call: one or two int expressions, in source order, over an
 // already-lowered receiver. Both forms share it (the list form and the string form clamp
 // identically); a missing operand is malformed, a free bound is not an error. Null when a bound

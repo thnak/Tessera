@@ -45,6 +45,9 @@ struct LoweringState {
                                     const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_reduce(LoweringState& state, const jsx::Expr& call,
                                        const jsx::Expr& receiver);
+// Issue #1884: `list.findIndex(item => <bool>)` / `(item, index)` -> `listFindIndex`.
+[[nodiscard]] ir::ExprPtr lower_find_index(LoweringState& state, const jsx::Expr& call,
+                                           const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_list_slice(LoweringState& state, const jsx::Expr& call,
                                            const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_list_slice_from(LoweringState& state, const jsx::Expr& call,

@@ -299,6 +299,50 @@ std::expected<Value, EvalError> Evaluator::eval_list_reduce(const ir::Expr& expr
     return acc;
 }
 
+std::expected<Value, EvalError>
+Evaluator::eval_list_find_index(const ir::Expr& expr, const Scope& scope, std::size_t depth) {
+    // Issue #1884: `list.findIndex(item[, index] => <bool>)`. The predicate runs once per element
+    // in order until it returns true; the result is the zero-based index or -1. One evaluation is
+    // one budget step, as for a filter predicate.
+    if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1] || expr.id.empty() ||
+        expr.id2 == expr.id) {
+        return bad("TESSERA_IR_EVAL_MALFORMED",
+                   "a list findIndex needs a list, an item name and a predicate");
+    }
+    auto list = eval(*expr.operands[0], scope, depth + 1);
+    if (!list) {
+        return list;
+    }
+    const List* items = list->as_list();
+    if (items == nullptr) {
+        return bad("TESSERA_IR_EVAL_TYPE",
+                   "`findIndex` needs a list, got " + std::string(type_name(*list)));
+    }
+    for (std::size_t index = 0; index < items->size(); ++index) {
+        if (auto charged = charge_step(); !charged) {
+            return std::unexpected(std::move(charged.error()));
+        }
+        Scope inner = scope;
+        inner[expr.id] = (*items)[index];
+        if (!expr.id2.empty()) {
+            inner[expr.id2] = Value::of_int(static_cast<std::int32_t>(index));
+        }
+        auto held = eval(*expr.operands[1], inner, depth + 1);
+        if (!held) {
+            return held;
+        }
+        const bool* flag = held->as_bool();
+        if (flag == nullptr) {
+            return bad("TESSERA_IR_EVAL_TYPE", "a `findIndex` predicate must be a bool, got " +
+                                                   std::string(type_name(*held)));
+        }
+        if (*flag) {
+            return Value::of_int(static_cast<std::int32_t>(index));
+        }
+    }
+    return Value::of_int(-1);
+}
+
 std::expected<Value, EvalError> Evaluator::eval_list_index(const ir::Expr& expr, const Scope& scope,
                                                            std::size_t depth) {
     // Issue #1610 (ADR-134): `list[i]`. An index outside the list reads the fallback, which only

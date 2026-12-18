@@ -122,6 +122,22 @@ ir::ExprPtr lower_binary(LoweringState& state, const jsx::Expr& expr) {
     if (!check_operands(state, expr, 2, "a binary expression")) {
         return nullptr;
     }
+    // Issue #1884: `key in map` is map membership, the `mapHas(map, key)` call (the source order
+    // of the operands is reversed, so the map is the receiver).
+    if (expr.text == "in") {
+        ir::ExprPtr key = lower_expr(state, *expr.operands[0]);
+        if (!key) {
+            return nullptr;
+        }
+        ir::ExprPtr map = lower_expr(state, *expr.operands[1]);
+        if (!map) {
+            return nullptr;
+        }
+        std::vector<ir::ExprPtr> args;
+        args.push_back(std::move(map));
+        args.push_back(std::move(key));
+        return ir::make_call("mapHas", std::move(args));
+    }
     // ADR-066 item 1: `a ?? b` over an `optional<T>` is its own IR kind, not a binary operator,
     // because the IR has no null literal to compare against. The type rule (the left side must be
     // an optional) is the validator's job; the lowering only has to produce the node.

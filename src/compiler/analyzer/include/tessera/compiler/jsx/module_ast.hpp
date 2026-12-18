@@ -126,6 +126,10 @@ struct ImportName {
     std::string name;
     Span span;
     std::string local_name;
+    // TypeScript 4.5 inline `type` modifier: `import { useId, type ReactNode } from "react"`.
+    // The binding introduces a type only and adds no runtime import edge, like `import type` but
+    // per specifier (docs/specs/jsx-subset-v1.md section 4).
+    bool type_only = false;
 
     // The name this binding introduces: the alias when written, else `name`.
     [[nodiscard]] std::string_view local() const {

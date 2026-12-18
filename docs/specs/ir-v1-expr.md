@@ -67,7 +67,9 @@ single-expression arrows, exactly like a filter predicate; one element evaluatio
 evaluator budget step, so a budget spent mid-fold refuses the whole value and no setter stores it.
 `recordUpdate`
 names its base by ref id and writes only the members it changes, so the result keeps the record's
-member order and an omitted member keeps the base's value. The evaluator and the generated C++
+member order and an omitted member keeps the base's value. `listFindIndex` (issue #1884) is the
+value form of `.findIndex`: operands are the list and a boolean predicate, `item` and optional
+`index` bind the predicate's names, and the result is the zero-based index or `-1`. The evaluator and the generated C++
 (`tessera/ui/scene/list_ops.hpp`) share one definition of each rule.
 
 **`handlerRef` (additive).** A static context whose value is a handler (`handler` or
@@ -96,11 +98,12 @@ These rules apply identically in the IR evaluator (Wasm designer) and in generat
 
 ### 4.2 Pure functions
 
-A `call` expression may name only the functions in this table. They are pure, total (never throw), locale-independent, and are named without a namespace. In source they are imported by name from `"tessera"` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 4). `Math.*` of JavaScript is not available.
+A `call` expression may name only the functions in this table. They are pure, total (never throw), locale-independent, and are named without a namespace. In source they are imported by name from `"tessera"` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 4). `Math.max`/`Math.min` map to `max`/`min`, or to `maxOf`/`minOf` for one spread argument (`Math.max(...list)`, issue #1884); other `Math.*` calls are not available in pure source (a Stage frame expression adds its frame functions).
 
 | Function | Signature | Result |
 |---|---|---|
 | `min(a, b)`, `max(a, b)` | `(int, int) -> int`; otherwise `(float, float) -> float` | Smaller / larger value. With `NaN`, the result is the other operand; both `NaN` gives `NaN` |
+| `maxOf(list)`, `minOf(list)` | `list<T> -> T`, numeric elements | Issue #1884: the largest / smallest element. `NaN` follows `min`/`max` (the other operand wins; two NaNs stay `NaN`); an empty list yields the element type's zero value. Source `Math.max(...list)` / `Math.min(...list)`, and the bare `max(...list)` / `min(...list)` spelling |
 | `compare(a, b)` | two scalars of one orderable kind, `int`/`float` mixing as numbers, `string` or `bool` | `-1`, `0` or `1`, the total order `list.sort` uses (ADR-132): numbers by value with `NaN` last, strings byte-wise and locale-independent, `bool` false < true. A record, a list or two different kinds is `TESSERA_IR_EVAL_TYPE` |
 | `clamp(x, lo, hi)` | same typing as `min` | `min(max(x, lo), hi)` |
 | `abs(x)` | `int -> int`, `float -> float` | Absolute value; the minimum `int` stays the minimum `int` |
