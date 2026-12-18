@@ -70,7 +70,10 @@ def configure(source: Path, build: Path, cache: Sequence[str], generator: Option
 
 
 def build_and_run(build: Path, jobs: int) -> str:
-    run(["cmake", "--build", str(build), "--config", "Release", "--parallel", str(jobs)])
+    # Explicit target: in the FetchContent route the fixture project's ALL also contains every
+    # tessera target added by the subproject; building only the app exercises its dependency graph.
+    run(["cmake", "--build", str(build), "--config", "Release", "--parallel", str(jobs),
+         "--target", "consume_minimal_app"])
     executable_name = "consume_minimal_app"
     candidates = [build / executable_name, build / "Release" / executable_name,
                   build / (executable_name + ".exe"),

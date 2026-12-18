@@ -159,12 +159,13 @@ The port lives in [`ports/tessera/`](../../ports/tessera):
 
 - `vcpkg.json` declares the port (`tessera`, version `0.0.1`, MIT, supports `!uwp & !wasm32`,
   host `vcpkg-cmake`) and the license metadata.
-- `portfile.cmake` fetches a pinned commit with `vcpkg_from_git` (no branches/tags; bump `REF` to
-  the release commit that carries the package support before publishing), or, for a local/offline
-  overlay, builds the checked-out tree when `TESSERA_PORT_SOURCE_DIR` is set. It
+- `portfile.cmake` fetches the pinned commit with `vcpkg_from_git` (the main commit that carries
+  the package support; bump `REF` for a later release), or, for a local/offline overlay, builds the
+  checked-out tree when `TESSERA_PORT_SOURCE_DIR` is set. It
   configures the framework-only GPU-free package (`TESSERA_BUILD_VULKAN=OFF`, tests/PoCs/tools OFF,
-  `TESSERA_INSTALL=ON`), installs the SDK and keeps the package's own `lib/cmake/Tessera` config
-  and `share/tessera/licenses` bundle.
+  `TESSERA_INSTALL=ON`, and `FETCHCONTENT_FULLY_DISCONNECTED=OFF` so the SHA-pinned third-party
+  archives populate under vcpkg's default disconnected FetchContent setting), installs the SDK and
+  keeps the package's own `lib/cmake/Tessera` config and `share/tessera/licenses` bundle.
 
 ```bash
 export VCPKG_ROOT=/path/to/vcpkg
@@ -196,7 +197,7 @@ conan create . --build=missing -o tessera/*:shared=False
 # The consumer recipe in tests/consume/minimal/conanfile.py points CMAKE_PREFIX_PATH at the
 # packaged prefix and builds the minimal app:
 conan install tests/consume/minimal --build=missing -s build_type=Release -of build/conan
-conan build tests/consume/minimal --build=missing -s build_type=Release -of build/conan
+conan build tests/consume/minimal -s build_type=Release -of build/conan
 ```
 
 The recipe's `package_info()` declares `includedirs = ["include"]`, `libdirs = ["lib"]` and

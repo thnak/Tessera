@@ -19,16 +19,15 @@ if (DEFINED ENV{TESSERA_PORT_SOURCE_DIR} AND NOT "$ENV{TESSERA_PORT_SOURCE_DIR}"
             "TESSERA_PORT_SOURCE_DIR does not contain a Tessera checkout: ${SOURCE_PATH}")
     endif ()
 else ()
-    # Pinned commit for reproducible builds. This baseline SHA is the release commit the port was
-    # authored against; a published port must bump REF to the commit that carries the CMake package
-    # support (and any later source change). Local overlay runs use TESSERA_PORT_SOURCE_DIR above
-    # so they build the working tree without network access. vcpkg_from_git verifies that the
-    # fetched revision resolves to exactly REF.
+    # Pinned commit for reproducible builds: a main-branch commit that carries the CMake package
+    # support (issue #1846) and the Node forward-declaration fix, so the source builds cleanly on
+    # every triplet. Bump REF on a later release/source change. Local overlay runs use
+    # TESSERA_PORT_SOURCE_DIR above so they build the working tree without network access.
+    # vcpkg_from_git fetches the exact commit and verifies it resolves to REF.
     vcpkg_from_git(
         OUT_SOURCE_PATH SOURCE_PATH
         URL https://github.com/thnak/Tessera.git
-        REF 6fe404c5b71b59158f008355707cd4ec2f719c5a
-        FETCH_REF main
+        REF d0c6c041ac818a07667602f5c442647a7f7dd2ad
     )
 endif ()
 
@@ -50,8 +49,12 @@ vcpkg_cmake_configure(
         -DTESSERA_STATIC_RUNTIME=ON
         -DTESSERA_INSTALL=ON
         -DBUILD_SHARED_LIBS=OFF
+        # vcpkg prepends FETCHCONTENT_FULLY_DISCONNECTED=ON; this option follows it so the pinned
+        # FetchContent tarballs (URL + SHA-256 in third_party/CMakeLists.txt) populate as usual.
+        -DFETCHCONTENT_FULLY_DISCONNECTED=OFF
     MAYBE_UNUSED_VARIABLES
         TESSERA_STATIC_RUNTIME
+        FETCHCONTENT_FULLY_DISCONNECTED
 )
 
 vcpkg_cmake_build(TARGET tessera_sdk_package)
