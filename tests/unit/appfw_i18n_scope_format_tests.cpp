@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -66,11 +67,12 @@ void public_number_formatting() {
     expect(format_number(0.256, "en", number_format(NumberFormatKind::Percent)) == "26%",
            "percent default has no fraction digits");
     expect(format_number(0.256, "en",
-                         number_format(NumberFormatKind::Percent, {}, true, std::nullopt, 1)) ==
-               "25.6%",
+                         number_format(NumberFormatKind::Percent, {}, true, std::nullopt,
+                                       std::uint8_t{1})) == "25.6%",
            "percent precision follows the bound");
-    expect(format_number(2.0, "en", number_format(NumberFormatKind::Decimal, {}, true, 2, 2)) ==
-               "2.00",
+    expect(format_number(2.0, "en",
+                         number_format(NumberFormatKind::Decimal, {}, true, std::uint8_t{2},
+                                       std::uint8_t{2})) == "2.00",
            "fraction bounds follow the fields");
     expect(format_number(1234.5, "en", number_format(NumberFormatKind::Currency, "USD")) ==
                "$1,234.50",
