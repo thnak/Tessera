@@ -25,6 +25,9 @@ std::expected<void, GpuRasterError> GpuPathRasterizer::enqueue(std::span<const P
     if (extent.width == 0U || extent.height == 0U) {
         return std::unexpected(GpuRasterError::too_large);
     }
+    if (!gpu_encodes_paints(shapes)) {
+        return std::unexpected(GpuRasterError::unsupported);
+    }
     auto encoded = encode_gpu_scene(gpu_scene_from_shapes(shapes), extent.width, extent.height);
     if (!encoded) {
         return std::unexpected(GpuRasterError::too_large);

@@ -315,6 +315,7 @@ export interface TextProps extends CommonProps {
   focusTrap?: boolean;
   focusGroup?: "horizontal" | "vertical" | "both" | "grid";
   typeahead?: boolean;
+  baselineOffset?: number;
   onClick?: (e: ClickEvent) => void;
   onDoubleClick?: (e: ClickEvent) => void;
   onPointerDown?: (e: PointerEvent) => void;
@@ -471,7 +472,9 @@ export interface PathProps extends CommonProps {
   d: string;
   viewBox: string;
   fill?: string;
+  fillGradient?: string;
   stroke?: string;
+  strokeGradient?: string;
   strokeWidth?: number;
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
@@ -1169,6 +1172,22 @@ export interface useProps {
   transform?: string;
 }
 
+export interface textProps {
+  x?: number | string;
+  y?: number | string;
+  fontSize?: number | string;
+  fontFamily?: string;
+  fontWeight?: number | string;
+  fill?: string;
+  stroke?: "none";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  textAnchor?: "start";
+  dominantBaseline?: "auto" | "alphabetic";
+  key?: string | number;
+  id?: string;
+}
+
 export interface pictureProps {
   key?: string | number;
 }
@@ -1294,6 +1313,7 @@ declare global {
       path: pathProps;
       defs: defsProps;
       use: useProps;
+      text: textProps;
       picture: pictureProps;
       source: sourceProps;
     }

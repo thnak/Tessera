@@ -165,6 +165,11 @@ GpuPathScene gpu_scene_from_shapes(std::span<const PathShape> shapes, float tole
     GpuPathScene scene;
     const float flat_tolerance = tolerance > 0.0f ? tolerance : 0.05f;
     for (const PathShape& source : shapes) {
+        // A gradient paint server is refused by the callers (`gpu_encodes_paints`); skip it here
+        // rather than encoding its placeholder solid color.
+        if (source.paint.fill_gradient || source.paint.stroke_gradient) {
+            continue;
+        }
         if (!source.paint.fill && !source.paint.stroke) {
             continue;
         }

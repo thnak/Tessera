@@ -307,6 +307,7 @@ int main() {
         ok = svg_loader_checks::reject_unsupported() && ok;
         ok = svg_loader_checks::reject_malformed() && ok;
         ok = svg_loader_checks::pre_scan_depth_budget() && ok;
+        ok = svg_loader_checks::gradients() && ok;
         ok = bounds() && ok;
         ok = determinism() && ok;
     } else {

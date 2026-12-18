@@ -7,6 +7,7 @@
 #pragma once
 
 #include "svg_geometry.hpp"
+#include "svg_gradients.hpp"
 #include "svg_path_attrs.hpp"
 #include "tessera/compiler/jsx/ast.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
@@ -26,14 +27,21 @@ inline constexpr std::array<std::string_view, 6> kSvgPaintNames = {
 inline constexpr std::array<std::string_view, 3> kSvgOpacityNames = {"opacity", "fillOpacity",
                                                                      "strokeOpacity"};
 
+// The synthetic Path props a `url(#id)` paint reference resolves to (#1159): canonical gradient
+// descriptor strings consumed by codegen (svg_gradient.hpp).
+inline constexpr std::array<std::string_view, 2> kSvgGradientProps = {"fillGradient",
+                                                                      "strokeGradient"};
+
 // True when `name` is one of the paint or opacity attributes above.
 [[nodiscard]] bool is_svg_paint_attribute(std::string_view name);
 [[nodiscard]] bool is_svg_opacity_attribute(std::string_view name);
 
 // Reads the paint and opacity attributes of one element into `paint` (overriding the inherited
-// values). False after a diagnostic for a non-literal, a paint server (`url(...)`) or a
-// non-numeric stroke width/opacity.
-[[nodiscard]] bool read_svg_paint(const JsxNode& node, SvgPaint& paint, DiagnosticSink& sink);
+// values). A `url(#id)` paint reference resolves against `gradients` (fills `fillGradient` /
+// `strokeGradient` instead of the solid attribute); unsupported paint forms, a non-literal, a
+// dangling reference or a non-numeric stroke width/opacity are TESSERA_JSX_SUBSET_SVG diagnostics.
+[[nodiscard]] bool read_svg_paint(const JsxNode& node, const SvgGradients& gradients,
+                                  SvgPaint& paint, DiagnosticSink& sink);
 
 // Reads the element's own `transform` list into `out` (identity when absent). False after a
 // diagnostic for a malformed list.

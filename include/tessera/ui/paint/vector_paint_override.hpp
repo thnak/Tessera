@@ -50,21 +50,26 @@ namespace path = tessera::rendering::path;
     for (path::PathShape& shape : derived.shapes) {
         path::PaintStyle& paint = shape.paint;
         if (draw.current_color.has_value()) {
-            if (paint.fill.has_value()) {
+            // `currentColor` only recolours solid paints; a gradient paint server keeps its own
+            // stops (the synthesized document never mixes `currentColor` with a gradient).
+            if (paint.fill.has_value() && !paint.fill_gradient.has_value()) {
                 paint.fill = bake_current_color(*paint.fill, *draw.current_color);
             }
-            if (paint.stroke.has_value()) {
+            if (paint.stroke.has_value() && !paint.stroke_gradient.has_value()) {
                 paint.stroke->color = bake_current_color(paint.stroke->color, *draw.current_color);
             }
         }
         if (draw.fill == VectorPaintOverride::none) {
             paint.fill.reset();
+            paint.fill_gradient.reset();
         } else if (draw.fill == VectorPaintOverride::color) {
             paint.fill = draw.fill_color;
+            paint.fill_gradient.reset();
         }
 
         if (draw.stroke == VectorPaintOverride::none) {
             paint.stroke.reset();
+            paint.stroke_gradient.reset();
             continue;
         }
         const bool stroke_color = draw.stroke == VectorPaintOverride::color;
@@ -80,6 +85,7 @@ namespace path = tessera::rendering::path;
         } else {
             if (stroke_color) {
                 paint.stroke->color = draw.stroke_color;
+                paint.stroke_gradient.reset();
             }
             if (draw.stroke_width.has_value()) {
                 paint.stroke->width = *draw.stroke_width;
@@ -90,6 +96,7 @@ namespace path = tessera::rendering::path;
         }
         if (!(paint.stroke->width > 0.0f)) {
             paint.stroke.reset();
+            paint.stroke_gradient.reset();
         }
     }
     return derived;

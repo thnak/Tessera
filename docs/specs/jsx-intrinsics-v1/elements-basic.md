@@ -53,7 +53,7 @@ IR kind `Text`.
 |---|---|
 | Children | text-only children are one run (section 0) or nothing. A `Text` element child is an inline span (section 2.1); any other element child, and every conditional or loop child, is `TESSERA_JSX_CHILDREN_NOT_ALLOWED`. A `Text` with spans has no `text` of its own |
 | IR | `text` = the text Expression; `<Text />` is `text: ""`. With spans, `children` holds the span nodes and `text` is empty (ir-v1 section 3.6) |
-| Props | `tabIndex` (`0` or `-1`), `autoFocus`. A span additionally accepts `className`, `style`, `role`, the `aria-*` attributes and `onClick` |
+| Props | `tabIndex` (`0` or `-1`), `autoFocus`, `baselineOffset` (number literal: the first line's baseline in px from the node's top edge; written by the `<svg>` `<text>` rewrite, #1159; absent keeps the font-derived baseline). A span additionally accepts `className`, `style`, `role`, the `aria-*` attributes and `onClick` |
 | Implied role | `text` |
 | Events | as `View`; a span supports `onClick` only |
 | Ref | `Text` |

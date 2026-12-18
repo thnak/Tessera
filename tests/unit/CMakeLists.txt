@@ -81,6 +81,14 @@ add_executable(jsx_svg_use_tests
     jsx_svg_use_tests.cpp)
 target_link_libraries(jsx_svg_use_tests PRIVATE tessera_jsx_frontend tessera_lowering)
 add_test(NAME jsx_svg_use COMMAND jsx_svg_use_tests)
+add_executable(jsx_svg_gradient_tests
+    jsx_svg_gradient_tests.cpp)
+target_link_libraries(jsx_svg_gradient_tests PRIVATE tessera_jsx_frontend tessera_lowering)
+add_test(NAME jsx_svg_gradient COMMAND jsx_svg_gradient_tests)
+add_executable(jsx_svg_text_tests
+    jsx_svg_text_tests.cpp)
+target_link_libraries(jsx_svg_text_tests PRIVATE tessera_jsx_frontend tessera_lowering)
+add_test(NAME jsx_svg_text COMMAND jsx_svg_text_tests)
 
 tessera_add_test_executable(jsx_type_forms_lowering_tests TEST jsx_type_forms_lowering
     SOURCES jsx_type_forms_lowering_tests.cpp

@@ -15,6 +15,7 @@
 #include "interpolation.hpp"
 #include "painted_text.hpp"
 
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -236,6 +237,30 @@ bool emit_paint_payload(NodeEmitContext& context) {
         context.writer.line("tessera::ui::PaintData " + paint + ";");
         context.writer.line(
             paint + ".text = " + literal_text(ir::LiteralValue{std::string(*paint_text)}) + ";");
+        if (const ir::Expr* baseline = context.prop("baselineOffset")) {
+            double offset = 0.0;
+            bool parsed = false;
+            if (baseline->kind == ir::ExprKind::Literal) {
+                if (const auto* whole = std::get_if<std::int64_t>(&baseline->literal)) {
+                    offset = static_cast<double>(*whole);
+                    parsed = true;
+                } else if (const auto* real = std::get_if<double>(&baseline->literal)) {
+                    offset = *real;
+                    parsed = std::isfinite(offset);
+                }
+            }
+            // `baselineOffset` is a number literal only: SVG writes a finite value, and a
+            // developer-authored non-number is rejected instead of silently ignored.
+            if (!parsed || !std::isfinite(offset)) {
+                return fail(
+                    context.error,
+                    "`Text` node `" + context.node.id +
+                        "` has a non-numeric `baselineOffset`; only a finite number literal "
+                        "is supported");
+            }
+            context.writer.line(paint + ".text_style_mut().baseline_offset = static_cast<float>(" +
+                                literal_text(baseline->literal) + ");");
+        }
         if (context.controlled_input != nullptr && context.controlled_input->wrap_present) {
             // A TextArea's `wrap` (issue #1252) rides the payload so every rebuild keeps it:
             // "word" opts into soft wrap explicitly, "none" keeps the NoWrap default paint

@@ -39,10 +39,15 @@ struct PaintTextStyle {
     int font_weight = 0;
     // Empty means "use the computed style color (`color` longhand)".
     std::optional<rendering::rhi::Color> color;
+    // When set, the first line's baseline sits this many logical pixels below the node's top edge
+    // instead of the font-derived line baseline. Written by the `<svg>` `<text>` rewrite (#1159) so
+    // SVG's `y` (an alphabetic baseline) is exact; absent keeps the layout baseline.
+    std::optional<float> baseline_offset;
 
     bool operator==(const PaintTextStyle& other) const {
         if (font_size != other.font_size || font_weight != other.font_weight ||
-            color.has_value() != other.color.has_value()) {
+            color.has_value() != other.color.has_value() ||
+            baseline_offset != other.baseline_offset) {
             return false;
         }
         if (!color) {

@@ -20,6 +20,7 @@
 #include <expected>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <thorvg.h>
@@ -112,6 +113,101 @@ using ChildrenMap = std::unordered_map<const tvg::Paint*, std::vector<const tvg:
     return false;
 }
 
+// A conservative per-gradient stop cap. The input is already bounded by SvgLimits, and the
+// rasterizer seam consumes an owned stop vector; capping the stops keeps a hostile document with
+// thousands of stops from multiplying decode memory (#1159).
+constexpr std::uint32_t kMaxGradientStops = 256;
+
+// Decodes one ThorVG gradient Fill into the seam's GradientPaint. Returns nullopt when the fill is
+// not a linear/radial gradient (or on a decode error, with `error` set).
+[[nodiscard]] std::optional<GradientPaint> convert_gradient(const tvg::Fill& fill,
+                                                            const Affine& world,
+                                                            std::uint8_t inherited_alpha,
+                                                            SvgError& error) {
+    GradientPaint gradient;
+    switch (fill.type()) {
+    case tvg::Type::LinearGradient: {
+        gradient.kind = GradientKind::linear;
+        float x1 = 0.0f;
+        float y1 = 0.0f;
+        float x2 = 0.0f;
+        float y2 = 0.0f;
+        if (static_cast<const tvg::LinearGradient&>(fill).linear(&x1, &y1, &x2, &y2) !=
+            tvg::Result::Success) {
+            error = SvgError::backend_failure;
+            return std::nullopt;
+        }
+        gradient.x1 = x1;
+        gradient.y1 = y1;
+        gradient.x2 = x2;
+        gradient.y2 = y2;
+        break;
+    }
+    case tvg::Type::RadialGradient: {
+        gradient.kind = GradientKind::radial;
+        float cx = 0.0f;
+        float cy = 0.0f;
+        float r = 0.0f;
+        float fx = 0.0f;
+        float fy = 0.0f;
+        float fr = 0.0f;
+        if (static_cast<const tvg::RadialGradient&>(fill).radial(&cx, &cy, &r, &fx, &fy, &fr) !=
+            tvg::Result::Success) {
+            error = SvgError::backend_failure;
+            return std::nullopt;
+        }
+        gradient.cx = cx;
+        gradient.cy = cy;
+        gradient.r = r;
+        gradient.fx = fx;
+        gradient.fy = fy;
+        gradient.fr = fr;
+        break;
+    }
+    default:
+        error = SvgError::unsupported; // conic gradients are not in the model
+        return std::nullopt;
+    }
+    switch (fill.spread()) {
+    case tvg::FillSpread::Pad:
+        gradient.spread = GradientSpread::pad;
+        break;
+    case tvg::FillSpread::Reflect:
+        gradient.spread = GradientSpread::reflect;
+        break;
+    case tvg::FillSpread::Repeat:
+        gradient.spread = GradientSpread::repeat;
+        break;
+    default:
+        error = SvgError::unsupported;
+        return std::nullopt;
+    }
+    // Gradient coordinates are in the shape's local space (objectBoundingBox is folded into the
+    // fill transform by ThorVG), so the root-space transform is world composed around it.
+    const Affine combined = compose(world, fill.transform());
+    for (std::size_t i = 0; i < 6; ++i) {
+        gradient.m[i] = combined.m[i];
+    }
+    const tvg::Fill::ColorStop* stops = nullptr;
+    const std::uint32_t count = fill.colorStops(&stops);
+    if (count > kMaxGradientStops) {
+        error = SvgError::limit_exceeded;
+        return std::nullopt;
+    }
+    if (count == 0U || stops == nullptr) {
+        error = SvgError::unsupported; // an empty gradient paints nothing; reject loudly
+        return std::nullopt;
+    }
+    gradient.stops.reserve(count);
+    for (std::uint32_t i = 0; i < count; ++i) {
+        gradient.stops.push_back(
+            GradientStop{stops[i].offset, Rgba8{stops[i].r, stops[i].g, stops[i].b,
+                                                multiply_alpha(stops[i].a, inherited_alpha)}});
+    }
+    error = SvgError::backend_failure;
+    return gradient;
+}
+
 // Converts one Shape paint; returns false on a decode failure (context.error is set).
 [[nodiscard]] bool convert_shape(const tvg::Shape& shape, const Affine& world,
                                  std::uint8_t inherited_alpha, BuildContext& context) {
@@ -121,9 +217,6 @@ using ChildrenMap = std::unordered_map<const tvg::Paint*, std::vector<const tvg:
     const tvg::Paint* mask_target = nullptr;
     if (shape.mask(&mask_target) != tvg::MaskMethod::None) {
         return fail(context, SvgError::unsupported);
-    }
-    if (shape.fill() != nullptr || shape.strokeFill() != nullptr) {
-        return fail(context, SvgError::unsupported); // gradient fill/stroke
     }
 
     ++context.shape_count;
@@ -198,21 +291,27 @@ using ChildrenMap = std::unordered_map<const tvg::Paint*, std::vector<const tvg:
     std::uint8_t g = 0;
     std::uint8_t b = 0;
     std::uint8_t a = 0;
-    if (shape.fill(&r, &g, &b, &a) == tvg::Result::Success && a > 0) {
+    if (const tvg::Fill* gradient = shape.fill(); gradient != nullptr) {
+        SvgError error = SvgError::backend_failure;
+        std::optional<GradientPaint> decoded =
+            convert_gradient(*gradient, world, inherited_alpha, error);
+        if (!decoded.has_value()) {
+            return fail(context, error);
+        }
+        paint.fill_gradient = std::move(*decoded);
+    } else if (shape.fill(&r, &g, &b, &a) == tvg::Result::Success && a > 0) {
         paint.fill = Rgba8{r, g, b, multiply_alpha(a, inherited_alpha)};
     }
     const float stroke_width = shape.strokeWidth();
-    std::uint8_t sr = 0;
-    std::uint8_t sg = 0;
-    std::uint8_t sb = 0;
-    std::uint8_t sa = 0;
-    if (stroke_width > 0.0f && shape.strokeFill(&sr, &sg, &sb, &sa) == tvg::Result::Success &&
-        sa > 0) {
-        // The seam has no transform stack, so a non-uniform transform is approximated by scaling
-        // the stroke width with sqrt(|det|) (documented).
+    if (stroke_width > 0.0f && shape.strokeFill() != nullptr) {
+        SvgError error = SvgError::backend_failure;
+        std::optional<GradientPaint> decoded =
+            convert_gradient(*shape.strokeFill(), world, inherited_alpha, error);
+        if (!decoded.has_value()) {
+            return fail(context, error);
+        }
         const float stroke_scale = std::sqrt(std::fabs(determinant));
         StrokeStyle stroke;
-        stroke.color = Rgba8{sr, sg, sb, multiply_alpha(sa, inherited_alpha)};
         stroke.width = stroke_width * stroke_scale;
         stroke.cap =
             shape.strokeCap() == tvg::StrokeCap::Round
@@ -224,8 +323,33 @@ using ChildrenMap = std::unordered_map<const tvg::Paint*, std::vector<const tvg:
                                                                           : LineJoin::miter);
         stroke.miter_limit = shape.strokeMiterlimit();
         paint.stroke = stroke;
+        paint.stroke_gradient = std::move(*decoded);
+    } else {
+        std::uint8_t sr = 0;
+        std::uint8_t sg = 0;
+        std::uint8_t sb = 0;
+        std::uint8_t sa = 0;
+        if (stroke_width > 0.0f && shape.strokeFill(&sr, &sg, &sb, &sa) == tvg::Result::Success &&
+            sa > 0) {
+            // The seam has no transform stack, so a non-uniform transform is approximated by
+            // scaling the stroke width with sqrt(|det|) (documented).
+            const float stroke_scale = std::sqrt(std::fabs(determinant));
+            StrokeStyle stroke;
+            stroke.color = Rgba8{sr, sg, sb, multiply_alpha(sa, inherited_alpha)};
+            stroke.width = stroke_width * stroke_scale;
+            stroke.cap = shape.strokeCap() == tvg::StrokeCap::Round
+                             ? LineCap::round
+                             : (shape.strokeCap() == tvg::StrokeCap::Square ? LineCap::square
+                                                                            : LineCap::butt);
+            stroke.join = shape.strokeJoin() == tvg::StrokeJoin::Round
+                              ? LineJoin::round
+                              : (shape.strokeJoin() == tvg::StrokeJoin::Bevel ? LineJoin::bevel
+                                                                              : LineJoin::miter);
+            stroke.miter_limit = shape.strokeMiterlimit();
+            paint.stroke = stroke;
+        }
     }
-    if (!paint.fill.has_value() && !paint.stroke.has_value()) {
+    if (!paint.fill.has_value() && !paint.fill_gradient.has_value() && !paint.stroke.has_value()) {
         return true;
     }
     context.shapes.push_back(PathShape{std::move(path), paint});

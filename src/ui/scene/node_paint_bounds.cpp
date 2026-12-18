@@ -64,7 +64,8 @@ rhi::Rect mapped_aabb(const rhi::Mat3& matrix, const rhi::Rect& rect) {
 // with the full text, and a font override re-measures with metrics layout never saw.
 bool text_payload_is_plain(const PaintData& data) {
     return data.spans().empty() && !data.decoration().has_value() && data.max_lines == 0 &&
-           data.text_style().font_size <= 0.0f && data.text_style().font_weight <= 0;
+           data.text_style().font_size <= 0.0f && data.text_style().font_weight <= 0 &&
+           !data.text_style().baseline_offset.has_value();
 }
 
 // True when this node's own paint is bounded by its box. Text is the one payload that can leave it:

@@ -29,6 +29,9 @@ float document_scale_bucket(float scale) noexcept {
 
 std::shared_ptr<const GpuPathDocument> make_gpu_document(std::span<const PathShape> shapes,
                                                          float max_scale) {
+    if (!gpu_encodes_paints(shapes)) {
+        return nullptr; // gradient paints stay on the CPU rasterizer (#1159)
+    }
     auto document = std::make_shared<GpuPathDocument>();
     document->max_scale = std::max(max_scale, 1.0f);
     // 0.05 px of chord error in the device at the largest scale, in document units.

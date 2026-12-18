@@ -51,9 +51,14 @@ bool index_definition_node(const JsxNode& node, SvgDefinitions& definitions, Dia
         return fail(sink, "a nested `<defs>` is not supported", node.span,
                     "keep one `<defs>` inside the `<svg>`");
     }
+    // Gradient definitions are indexed and resolved by `index_svg_gradients` (svg_gradients.cpp);
+    // their `<stop>` children are not `<defs>` shapes and are skipped here.
+    if (tag == "linearGradient" || tag == "radialGradient") {
+        return true;
+    }
     if (!is_svg_shape_tag(tag) && tag != "g" && tag != "use") {
         return fail(sink, "the SVG element `<" + tag + ">` is not supported", node.span,
-                    "`<defs>` holds shapes, groups and `<use>`");
+                    "`<defs>` holds shapes, groups, `<use>` and gradients");
     }
     for (const JsxAttribute& attribute : node.attributes) {
         if (attribute.name != "id" || attribute.kind == JsxAttrKind::Spread) {

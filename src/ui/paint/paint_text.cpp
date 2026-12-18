@@ -216,6 +216,12 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
             return;
         }
         const text::TextLine& line = no_wrap_layout.lines.front();
+        // A baseline override (SVG `<text>`, #1159) places the first line's baseline at a fixed
+        // offset from the node's top edge; `line.baseline` is the metrics-derived line-box
+        // distance.
+        const std::optional<float> baseline_override = data->text_style().baseline_offset;
+        const float line_top =
+            baseline_override.has_value() ? rect.y + *baseline_override - line.baseline : content_y;
         // Alignment first: the ellipsis fit is what the line has left from its start offset, so an
         // over-wide line (the documented case) starts at the content box and gets its full width.
         float line_x = content_x;
@@ -240,9 +246,9 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
                        only.source_end == data->text.size();
         }
         if (!identity) {
-            emit_line_runs(line, data->text, text_style, *metrics_source, line_x, content_y,
+            emit_line_runs(line, data->text, text_style, *metrics_source, line_x, line_top,
                            available_width, color, sink, stats);
-            paint_rules(line, line_x, available_width, content_y);
+            paint_rules(line, line_x, available_width, line_top);
             return;
         }
         TextDraw run;
@@ -250,12 +256,15 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         // `rect.x` as the pen start, so `content_x` here would discard the alignment computed above
         // for every single-line run (issue #313). The width narrows to what is left from there,
         // matching `available_width` of the run-sequence path.
-        run.rect = {line_x + line.indent, content_y, std::max(0.0f, available_width - line.indent),
+        run.rect = {line_x + line.indent, line_top, std::max(0.0f, available_width - line.indent),
                     content_height};
         // The sink puts the baseline at `rect.y + ascent` unless told otherwise; an explicit
-        // `line-height` moves it by the half-leading, so say where the line layout put it.
+        // `line-height` moves it by the half-leading, so say where the line layout put it, and an
+        // explicit baseline offset overrides both.
         const float half_leading = line.baseline - metrics_source->metrics(text_style).ascent;
-        if (std::abs(half_leading) > 0.01f) {
+        if (baseline_override.has_value()) {
+            run.baseline = rect.y + *baseline_override;
+        } else if (std::abs(half_leading) > 0.01f) {
             run.baseline = content_y + line.baseline;
         }
         // The whole line paints as one run: emit the transformed bytes, exactly what the measured
@@ -273,7 +282,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         run.color = color;
         sink.draw_text(run);
         ++stats.texts;
-        paint_rules(line, line_x, available_width, content_y);
+        paint_rules(line, line_x, available_width, line_top);
         return;
     }
 

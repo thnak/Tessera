@@ -402,6 +402,23 @@ inline constexpr AliasRewriteProp kSvgUseProps[] = {{"href", "string", false},
                                                     {"xlinkHref", "string", false},
                                                     {"x", "number | string", false},
                                                     {"y", "number | string", false}};
+// `<text>` inside an `<svg>` maps to a positioned host `Text` (#1159): coordinates, font,
+// solid fill and single-line start-anchored alphabetic baseline only.
+inline constexpr AliasRewriteProp kSvgTextProps[] = {
+    {"x", "number | string", false},
+    {"y", "number | string", false},
+    {"fontSize", "number | string", false},
+    {"fontFamily", "string", false},
+    {"fontWeight", "number | string", false},
+    {"fill", "string", false},
+    {"stroke", "\"none\"", false},
+    {"opacity", "number | string", false},
+    {"fillOpacity", "number | string", false},
+    {"textAnchor", "\"start\"", false},
+    {"dominantBaseline", "\"auto\" | \"alphabetic\"", false},
+    {"key", "string | number", false},
+    {"id", "string", false},
+};
 // `<picture>`/`<source>` are rewritten onto the `<img>` and its structured `sources` (#1299,
 // #1159). `picture` carries only `key`; `source` carries the grouping attributes.
 inline constexpr AliasRewriteProp kPictureProps[] = {{"key", "string | number", false}};
@@ -450,5 +467,6 @@ inline constexpr auto kSvgEllipse = shape_props(kSvgEllipseProps);
 inline constexpr auto kSvgLine = shape_props(kSvgLineProps);
 inline constexpr auto kSvgPoints = shape_props(kSvgPointsProps);
 inline constexpr auto kSvgUse = shape_props(kSvgUseProps);
+inline constexpr auto kSvgText = std::to_array(kSvgTextProps);
 
 } // namespace tessera::schema::internal::alias_data

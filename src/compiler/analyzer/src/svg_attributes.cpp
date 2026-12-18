@@ -35,7 +35,8 @@ bool is_svg_opacity_attribute(std::string_view name) {
     return std::ranges::find(kSvgOpacityNames, name) != kSvgOpacityNames.end();
 }
 
-bool read_svg_paint(const JsxNode& node, SvgPaint& paint, DiagnosticSink& sink) {
+bool read_svg_paint(const JsxNode& node, const SvgGradients& gradients, SvgPaint& paint,
+                    DiagnosticSink& sink) {
     bool ok = true;
     for (const JsxAttribute& attribute : node.attributes) {
         const std::string name = std::string(attribute.name);
@@ -48,9 +49,22 @@ bool read_svg_paint(const JsxNode& node, SvgPaint& paint, DiagnosticSink& sink) 
                       "write the value as a string or number literal");
             continue;
         }
-        if (value->starts_with("url(")) {
-            ok = fail(sink, "an SVG paint server (`" + *value + "`) is not supported",
-                      attribute.span, "use a color; gradients are not available on `Path`");
+        if (name == "fill" || name == "stroke") {
+            bool is_gradient = false;
+            std::string resolved;
+            if (!resolve_svg_paint_value(name, *value, gradients, is_gradient, resolved,
+                                         attribute.span, sink)) {
+                ok = false;
+                continue;
+            }
+            const std::string gradient_name = name + "Gradient";
+            if (is_gradient) {
+                paint.erase(name);
+                paint[gradient_name] = std::move(resolved);
+            } else {
+                paint.erase(gradient_name);
+                paint[name] = std::move(resolved);
+            }
             continue;
         }
         if (name == "strokeWidth") {

@@ -189,11 +189,14 @@ element (section 10.5). These props were decided by the project owner.
 | `d` | string literal | yes | SVG path data (SVG 1.1 section 8.3). The compiler parses it (`TESSERA_JSX_PATH_DATA` on error); the data is stored in IR as written |
 | `viewBox` | string literal `"minX minY width height"` | yes | Four numbers separated by spaces, with width and height greater than 0. The path is scaled uniformly to fit the element box and centered (SVG `preserveAspectRatio="xMidYMid meet"`) |
 | `fill` | CSS color literal, `var(--name)` literal, or `"none"` | no | Default `"none"`. `"currentColor"` tints the path with the node's `color`; it cannot be mixed with a literal color on one `Path` |
+| `fillGradient` | canonical gradient descriptor string literal | no | Written by the `<svg>` rewrite for `fill="url(#id)"` (#1159); exclusive with `fill`. Codegen writes the `<defs>` gradient into the synthesized document |
 | `stroke` | same as `fill` | no | Default `"none"` |
+| `strokeGradient` | canonical gradient descriptor string literal | no | Written by the `<svg>` rewrite for `stroke="url(#id)"` (#1159); exclusive with `stroke` |
 | `strokeWidth` | number literal | no | In viewBox units. Default `1`. Ignored when `stroke` is `"none"` |
 | `strokeLinecap` | `"butt"`, `"round"` or `"square"` (literal) | no | Stroke end caps (SVG `stroke-linecap`). Default `"butt"`. Ignored when `stroke` is `"none"` |
 | `strokeLinejoin` | `"miter"`, `"round"` or `"bevel"` (literal) | no | Stroke corner joins (SVG `stroke-linejoin`). Default `"miter"` |
 | `fillRule` | `"nonzero"` or `"evenodd"` (literal) | no | Which regions of a self-overlapping path the fill covers (SVG `fill-rule`). Default `"nonzero"` |
+| `opacity`, `fillOpacity`, `strokeOpacity` | number literal | no | Clamped to 0..1 (default `1`) and written into the synthesized SVG document as document/fill/stroke opacity (#1159) |
 | `label` | string, pure expression | no | The accessible name. Without it the path is decorative and left out of the accessibility tree |
 | `className`, `style` | as section 10.3 | no | Same as `Image` |
 

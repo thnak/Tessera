@@ -89,5 +89,6 @@ load_fixture(std::string_view name, path::SvgLimits limits = {}) {
 bool reject_unsupported();
 bool reject_malformed();
 bool pre_scan_depth_budget();
+bool gradients(); // svg_loader_gradient_checks.cpp
 
 } // namespace svg_loader_checks

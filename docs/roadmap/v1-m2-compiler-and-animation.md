@@ -68,6 +68,17 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `tests/unit/codegen_vector_payload_tests.cpp`,
       `tests/gpu/codegen_vector_paint_golden_tests.cpp`,
       `tests/golden/baseline/codegen/vector_payload_cpu.png`.
+- [x] #1159 (follow-up of #545): SVG paint-server gradients and `<text>` in the `<svg>` rewrite.
+      Gradients `linearGradient`/`radialGradient` in `<defs>` (`href` inheritance, stops,
+      units/spread/transform) resolve to canonical `Path` descriptors, decode to `GradientPaint`
+      in `svg_loader` and rasterize on the CPU route with gradient-keyed textures
+      (`src/rendering/path/{thorvg_svg_loader,thorvg_path_rasterizer,path_texture_key}.cpp`,
+      `src/compiler/analyzer/src/svg_gradients.*`, `src/compiler/codegen/src/emit_vector_gradient.*`,
+      `tests/unit/{svg_loader_gradient_checks,jsx_svg_gradient_tests,codegen_vector_gradient_tests}.cpp`).
+      `<text>` maps to a positioned host `Text` with `baselineOffset` (`svg_text.*`, `paint_text.cpp`,
+      `tests/unit/{jsx_svg_text_tests,paint_text_tests}.cpp`), the svg-family alias rows are mapped, and the lavapipe
+      `svg_elements` golden covers linear/radial gradient, text and stroke-gradient cells
+      (`tests/gpu/svg_elements_golden_tests.cpp`, `tests/golden/gpu/svg_elements.png`).
 - [x] Codegen emission of image payloads (`PaintKind::Image`) and the project image bundle: a
       literal `src` is the embedded-asset name, `alt` maps to `aria-label`/`role=presentation`,
       `decodeSize` to `decode_original`, and `assets.images` compiles to `<module>_images.hpp` that

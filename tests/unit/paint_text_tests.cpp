@@ -451,6 +451,23 @@ bool test_single_line_baseline_follows_line_height() {
            expect(!normal.baseline.has_value(), "normal line-height leaves the sink's default");
 }
 
+// Issue #1159: `baseline_offset` pins the first line's baseline to the node top + offset (the
+// `<svg>` `<text>` `y`), overriding the line-height-derived baseline.
+bool test_baseline_offset_override() {
+    Node root(1);
+    root.set_bounds({0, 10, 200, 40});
+    StubStyles styles;
+    styles.set(1, styled({{"font-size", "16px"}, {"line-height", "40px"}}));
+    PaintData data = text_run("Hi");
+    data.text_style_mut().baseline_offset = 18.0f;
+    root.set_paint_data(std::move(data));
+    RecordingSink sink;
+    paint_scene(root, styles, sink);
+    return expect(!sink.texts.empty() && sink.texts[0].baseline.has_value() &&
+                      std::abs(*sink.texts[0].baseline - 28.0f) < 0.01f,
+                  "baseline_offset places the baseline at the node top + offset");
+}
+
 } // namespace
 
 int main() {
@@ -464,6 +481,7 @@ int main() {
     ok = test_single_line_alignment() && ok;
     ok = test_text_input_is_vertically_centered() && ok;
     ok = test_single_line_baseline_follows_line_height() && ok;
+    ok = test_baseline_offset_override() && ok;
 
     if (!ok) {
         tessera::testing::err() << "paint_text: failed\n";

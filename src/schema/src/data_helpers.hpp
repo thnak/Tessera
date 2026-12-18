@@ -37,6 +37,20 @@ inline constexpr EventRow kAnimationEventRows[] = {
     {"onTransitionCancel", "TransitionEvent", "bubbles; supersession or reversal"},
 };
 
+// Two PropRow tables concatenated in order, as one static table (a tag-specific row appended to a
+// shared carrier's table, e.g. `Text` = `View` rows + `baselineOffset`).
+template<std::size_t N, std::size_t M>
+constexpr auto concat_props(const PropRow (&first)[N], const PropRow (&second)[M]) {
+    std::array<PropRow, N + M> out{};
+    for (std::size_t i = 0; i < N; ++i) {
+        out[i] = first[i];
+    }
+    for (std::size_t i = 0; i < M; ++i) {
+        out[N + i] = second[i];
+    }
+    return out;
+}
+
 // `own` followed by the animation event rows, as one static table.
 template<std::size_t N> constexpr auto with_animation_events(const EventRow (&own)[N]) {
     constexpr std::size_t kExtra = std::size(kAnimationEventRows);

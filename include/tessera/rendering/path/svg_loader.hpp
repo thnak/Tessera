@@ -28,7 +28,7 @@ enum class SvgError : std::uint8_t {
     invalid_argument = 0, // empty input, zero/nonsense limits
     input_too_large,      // span exceeds limits.max_input_bytes
     malformed,            // the SVG loader rejected the bytes or the viewport is unusable
-    unsupported,          // text/image/filter/gradient/animation/reference/clip/mask content
+    unsupported,          // text/image/filter/conic-gradient/animation/reference/clip/mask content
     limit_exceeded,       // shape/depth/segment/document-extent budget exceeded
     backend_unavailable,  // built without TESSERA_ENABLE_THORVG: a value, never a link error
     backend_failure,      // allocation or internal ThorVG failure

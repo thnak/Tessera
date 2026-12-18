@@ -15,7 +15,7 @@ namespace tessera::rendering::path {
 struct GpuPathDocument;
 
 enum class PathRenderError : std::uint8_t {
-    unsupported = 0, // the device has no compute or no buffer-to-texture copy
+    unsupported = 0, // the device has no compute/copy, or a shape carries a non-solid paint
     batch_full,      // the batch is full: flush(), then enqueue again
     too_large,       // a size does not fit the renderer's indices or the dispatch limit
     too_dense,       // the raster has more work than the caller's bound: the CPU is faster

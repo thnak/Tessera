@@ -95,7 +95,8 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(svg_loader_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/svg_loader_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/svg_loader_reject_checks.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/svg_loader_reject_checks.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/svg_loader_gradient_checks.cpp)
     target_link_libraries(svg_loader_tests PRIVATE tessera_path)
     target_compile_definitions(svg_loader_tests PRIVATE
         TESSERA_SVG_FIXTURE_DIR="${TESSERA_SVG_FIXTURE_DIR}")

@@ -42,7 +42,7 @@ inline constexpr ElementRow kElements[] = {
      "text",
      true,
      true,
-     data::kViewProps,
+     data::kTextProps,
      kViewEventsAll,
      {},
      "text runs, or inline spans (elements-basic.md section 2.1)"},

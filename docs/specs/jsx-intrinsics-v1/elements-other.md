@@ -12,7 +12,7 @@ lowering and the cases that section does not state.
 | Element | Props (11.1) | IR | Children | Events | Ref | `className`/`style` |
 |---|---|---|---|---|---|---|
 | `Image` | `src` (E, required; an asset path or an `https://` URL, #1300), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`), `srcSet` (L), `sizes` (L), `placeholder` (L), `loading` (L, default `"eager"`), `sources` (E) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize`, `props.srcSet`, `props.sizes`, `props.placeholder`, `props.loading`, `sources` | none | `onSizeChange`, `onLoad`, `onError` | `Image` | yes |
-| `Path` | `d` (L, required), `viewBox` (L, required), `fill`, `stroke` (L, default `"none"`), `strokeWidth` (L, default `1`), `strokeLinecap` (L, default `"butt"`), `strokeLinejoin` (L, default `"miter"`), `fillRule` (L, default `"nonzero"`), `label` (E) | `props.d`, `props.viewBox`, `props.fill`, `props.stroke`, `props.strokeWidth`, `props.strokeLinecap`, `props.strokeLinejoin`, `props.fillRule`, `props.label` | none | none | `Path` | yes |
+| `Path` | `d` (L, required), `viewBox` (L, required), `fill`, `fillGradient`, `stroke`, `strokeGradient` (L, default `"none"`/empty), `strokeWidth` (L, default `1`), `strokeLinecap` (L, default `"butt"`), `strokeLinejoin` (L, default `"miter"`), `fillRule` (L, default `"nonzero"`), `opacity`, `fillOpacity`, `strokeOpacity` (L, default `1`), `label` (E) | `props.d`, `props.viewBox`, `props.fill`, `props.fillGradient`, `props.stroke`, `props.strokeGradient`, `props.strokeWidth`, `props.strokeLinecap`, `props.strokeLinejoin`, `props.fillRule`, `props.opacity`, `props.fillOpacity`, `props.strokeOpacity`, `props.label` | none | none | `Path` | yes |
 | `Spacer` | `size` (length), `grow` (L, default `0`); one of the two | `props.size`, `props.grow` | none | none | none | no |
 
 - Implied roles: `Image` is `img` (`alt=""` makes it decorative), `Path` is `img` only when `label` is
@@ -68,11 +68,17 @@ lowering and the cases that section does not state.
   report and schedules an update, and the handler runs from the top of `flush_update()`, outside the
   paint traversal. The contract is one `onLoad` per loaded selection and one `onError` per exhausted
   chain.
-- `Path` lowers to the six `props.*` values above; codegen then synthesizes one SVG document per
+- `Path` lowers to the `props.*` values above; codegen then synthesizes one SVG document per
   node from those literals, embeds it as an asset named by the node's stable identity, and emits a
   `PaintKind::Vector` payload naming it ([`compiler.md`](../../design/compiler.md) section 11). The
   synthesized document is the only paint source, so `fill`/`stroke` must be colors a document can
   carry: a `var(--name)` value is rejected at codegen (there is no stylesheet in the document).
+  `fillGradient`/`strokeGradient` carry the canonical descriptor the `<svg>` rewrite writes for
+  `url(#id)` paint servers ([`html-aliases.md`](html-aliases.md) section 5.1); codegen parses it and
+  writes the `<linearGradient>`/`<radialGradient>` into the document's `<defs>` with a `url(#id)`
+  paint, falling back from the GPU path-encoder route to the CPU rasterizer for non-solid paints. A
+  direct `Path` carrying both `fill` and `fillGradient` (or `stroke` and `strokeGradient`) is
+  `TESSERA_CODEGEN_UNSUPPORTED`.
 - `Spacer.size` as a number lowers to the bare number (dp); as a string it keeps the unit text.
 - Aliases that map here: `img` ([`html-aliases.md`](html-aliases.md)).
 

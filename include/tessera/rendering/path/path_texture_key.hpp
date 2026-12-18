@@ -15,6 +15,9 @@ namespace tessera::rendering::path {
 struct PathFillKey {
     bool present = false;
     std::uint32_t rgba = 0; // R | G << 8 | B << 16 | A << 24 (layout-independent packing)
+    // Non-zero when the fill is a gradient paint (issue #1159): a deterministic fingerprint of
+    // the gradient kind, geometry, spread, transform and stops (`rgba` is unused then).
+    std::uint64_t gradient_hash = 0;
 
     [[nodiscard]] bool operator==(const PathFillKey&) const noexcept = default;
 };
@@ -26,6 +29,8 @@ struct PathStrokeKey {
     std::uint32_t miter_milli = 0; // miter limit x1000
     LineCap cap = LineCap::butt;
     LineJoin join = LineJoin::miter;
+    // Non-zero when the stroke paint is a gradient (issue #1159); `rgba` is unused then.
+    std::uint64_t gradient_hash = 0;
 
     [[nodiscard]] bool operator==(const PathStrokeKey&) const noexcept = default;
 };
@@ -52,9 +57,10 @@ struct PathTextureKey {
     [[nodiscard]] bool operator==(const PathTextureKey&) const noexcept = default;
 };
 
-// Builds the full key for `shape`, packing the fill rule, fill color/presence and stroke signature
-// (color, width, cap, join, miter limit). Every field that changes pixels is represented, so a
-// caller that reuses one id for a restyled path cannot read a stale texture.
+// Builds the full key for `shape`, packing the fill rule, fill paint (solid color or gradient
+// fingerprint) and stroke signature (paint, width, cap, join, miter limit). Every field that
+// changes pixels is represented, so a caller that reuses one id for a restyled path cannot read a
+// stale texture.
 [[nodiscard]] PathTextureKey make_path_texture_key(std::uint64_t path_id,
                                                    std::uint32_t path_version, std::uint32_t width,
                                                    std::uint32_t height, std::uint32_t scale_milli,

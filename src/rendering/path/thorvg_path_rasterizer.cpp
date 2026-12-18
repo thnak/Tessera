@@ -19,6 +19,7 @@
 #include <span>
 #include <string_view>
 #include <thorvg.h>
+#include <vector>
 
 namespace tessera::rendering::path {
 namespace {
@@ -112,8 +113,79 @@ constexpr float kTwoThirds = 2.0f / 3.0f;
     return true;
 }
 
+[[nodiscard]] tvg::FillSpread to_tvg(GradientSpread spread) noexcept {
+    switch (spread) {
+    case GradientSpread::reflect:
+        return tvg::FillSpread::Reflect;
+    case GradientSpread::repeat:
+        return tvg::FillSpread::Repeat;
+    case GradientSpread::pad:
+        break;
+    }
+    return tvg::FillSpread::Pad;
+}
+
+// Builds the ThorVG gradient Fill for a seam GradientPaint. Returns nullptr on failure; otherwise
+// ownership passes to the caller (and then to Shape::fill/strokeFill).
+[[nodiscard]] tvg::Fill* make_gradient(const GradientPaint& gradient) {
+    tvg::Fill* fill = nullptr;
+    if (gradient.kind == GradientKind::linear) {
+        auto* linear = tvg::LinearGradient::gen();
+        if (linear != nullptr &&
+            ok(linear->linear(gradient.x1, gradient.y1, gradient.x2, gradient.y2))) {
+            fill = linear;
+        } else {
+            delete linear;
+        }
+    } else {
+        auto* radial = tvg::RadialGradient::gen();
+        if (radial != nullptr && ok(radial->radial(gradient.cx, gradient.cy, gradient.r,
+                                                   gradient.fx, gradient.fy, gradient.fr))) {
+            fill = radial;
+        } else {
+            delete radial;
+        }
+    }
+    if (fill == nullptr) {
+        return nullptr;
+    }
+    std::vector<tvg::Fill::ColorStop> stops;
+    stops.reserve(gradient.stops.size());
+    for (const GradientStop& stop : gradient.stops) {
+        stops.push_back(tvg::Fill::ColorStop{stop.offset, stop.color.r, stop.color.g, stop.color.b,
+                                             stop.color.a});
+    }
+    const tvg::Matrix matrix{gradient.m[0], gradient.m[1], gradient.m[2],
+                             gradient.m[3], gradient.m[4], gradient.m[5],
+                             0.0f,          0.0f,          1.0f};
+    if (!ok(fill->spread(to_tvg(gradient.spread))) ||
+        !ok(fill->colorStops(stops.data(), static_cast<std::uint32_t>(stops.size()))) ||
+        !ok(fill->transform(matrix))) {
+        delete fill;
+        return nullptr;
+    }
+    return fill;
+}
+
+[[nodiscard]] bool apply_gradient(tvg::Shape& shape, const GradientPaint& gradient, bool stroke) {
+    tvg::Fill* fill = make_gradient(gradient);
+    if (fill == nullptr) {
+        return false;
+    }
+    const tvg::Result result = stroke ? shape.strokeFill(fill) : shape.fill(fill);
+    if (!ok(result)) {
+        delete fill; // the shape takes ownership only on success
+        return false;
+    }
+    return true;
+}
+
 [[nodiscard]] bool apply_paint(tvg::Shape& shape, const PaintStyle& paint) {
-    if (paint.fill.has_value()) {
+    if (paint.fill_gradient.has_value()) {
+        if (!apply_gradient(shape, *paint.fill_gradient, false)) {
+            return false;
+        }
+    } else if (paint.fill.has_value()) {
         const Rgba8& color = *paint.fill;
         if (!ok(shape.fill(color.r, color.g, color.b, color.a))) {
             return false;
@@ -121,9 +193,18 @@ constexpr float kTwoThirds = 2.0f / 3.0f;
     }
     if (paint.stroke.has_value()) {
         const StrokeStyle& stroke = *paint.stroke;
-        if (!ok(shape.strokeWidth(stroke.width)) ||
-            !ok(shape.strokeFill(stroke.color.r, stroke.color.g, stroke.color.b, stroke.color.a)) ||
-            !ok(shape.strokeCap(to_tvg(stroke.cap))) ||
+        if (!ok(shape.strokeWidth(stroke.width))) {
+            return false;
+        }
+        if (paint.stroke_gradient.has_value()) {
+            if (!apply_gradient(shape, *paint.stroke_gradient, true)) {
+                return false;
+            }
+        } else if (!ok(shape.strokeFill(stroke.color.r, stroke.color.g, stroke.color.b,
+                                        stroke.color.a))) {
+            return false;
+        }
+        if (!ok(shape.strokeCap(to_tvg(stroke.cap))) ||
             !ok(shape.strokeJoin(to_tvg(stroke.join))) ||
             !ok(shape.strokeMiterlimit(stroke.miter_limit))) {
             return false;
@@ -181,7 +262,8 @@ public:
             std::uint32_t count = 0;
             for (const PathShape& input : shapes) {
                 ++count;
-                if (!input.paint.fill.has_value() && !input.paint.stroke.has_value()) {
+                if (!input.paint.fill.has_value() && !input.paint.fill_gradient.has_value() &&
+                    !input.paint.stroke.has_value()) {
                     continue;
                 }
                 tvg::Shape* shape = tvg::Shape::gen();

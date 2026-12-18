@@ -55,7 +55,7 @@ Decoded by ThorVG and representable in the path model:
 | `<svg>` root, `viewBox`, `width`/`height` | document size = resolved picture size, rounded up; viewBox scale is baked into geometry |
 | `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<path>` | arcs/ellipses arrive as cubics; `M/L/C/Z` map to `move_to`/`line_to`/`cubic_to`/`close` |
 | `<g>` groups and `transform` (translate/scale/rotate/matrix) | composed and baked; `sqrt(|det|)` scales stroke width under non-uniform transforms (documented approximation) |
-| solid `fill`/`stroke` colors, `fill-opacity`, `stroke-opacity`, `opacity` | folded into the color alpha; group opacity is applied per shape (see limits) |
+| solid `fill`/`stroke` colors and `linearGradient`/`radialGradient` paint servers, `fill-opacity`, `stroke-opacity`, `opacity` | solid colors fold into the shape paint; gradients decode into `GradientPaint` (kind, units/fill transform, spread, stops) with at most 256 stops; group opacity is applied per shape (see limits) |
 | `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit` | cap/join orders match the seam enums exactly |
 | `fill-rule: nonzero/evenodd` | maps to `FillRule` |
 | `display:none` / `visibility:hidden` | subtree ignored |
@@ -63,14 +63,18 @@ Decoded by ThorVG and representable in the path model:
 
 Not representable and **rejected with `SvgError::unsupported`** (loud, never a silently incomplete
 icon): `<text>`/`<tspan>`/`<textPath>`, `<image>` and `foreignObject`, `<filter>` and any `fe*`
-primitive, `linearGradient`/`radialGradient`/`conicGradient`/`pattern`, `clipPath`/`mask`,
-`animate`/`animateTransform`/`animateMotion`/`set`, `use`/`switch`/`marker`/`script`, any
-`href`/`xlink:href` attribute, any `url(...)` IRI reference (paint servers, clip paths, filters),
-and `DOCTYPE`/external entities. The `<style>` element is ignored, but its raw CSS body is scanned
-with the same reference rule, so a `url(#...)`, `@import` or `href` inside it is rejected too —
-the pre-scan walks tags, and a stylesheet body is not made of tags. As a post-load safety net the
-decoder also rejects gradient fills, `Paint::clip()`, masks, and any `Text`/`Picture` node that
-reaches the walker.
+primitive, `conicGradient`/`pattern`, `clipPath`/`mask`, `animate`/`animateTransform`/
+`animateMotion`/`set`, `use`/`switch`/`marker`/`script`, any external `href`/`xlink:href`
+(`href`/`xlink:href` is allowed only on a gradient, as a local `#id`), any `url(...)` IRI reference
+other than a `fill`/`stroke` `url(#id)` gradient reference (clip paths, filters, external paint
+servers, fallbacks), and `DOCTYPE`/external entities. The `<style>` element is ignored, but its raw
+CSS body is scanned with the same reference rule, so a `url(#...)`, `@import` or `href` inside it
+is rejected too — the pre-scan walks tags, and a stylesheet body is not made of tags. As a
+post-load safety net the decoder also rejects conic gradients, `Paint::clip()`, masks, and any
+`Text`/`Picture` node that reaches the walker. Gradients rasterize on the CPU path rasterizer;
+the GPU path encoder carries solid paints only, so `PathTextureCache` routes a gradient document
+through the CPU route and keys the texture on the gradient fingerprint (`PathFillKey`/
+`PathStrokeKey::gradient_hash`).
 
 **Ignore vs reject rule:** structures that cannot change what is drawn (metadata, comments,
 presentation attributes ThorVG does not implement, invisible subtrees) are ignored; anything that
@@ -111,9 +115,11 @@ used for the cache/GPU end-to-end), `group_transform.svg` (translate+scale group
 ### Tests
 
 - `svg_loader` (unit, registered from `src/rendering/path/CMakeLists.txt`): subset geometry with
-  exact baked coordinates, fill/stroke/opacity folding, viewBox scaling, reject-vs-ignore cases,
-  bounds (input/shape/depth/segment), two-load determinism, 1x/2x raster hashes; in the OFF build it
-  asserts `backend_unavailable` instead of skipping.
+  exact baked coordinates, fill/stroke/opacity folding, linear/radial gradient decode and raster
+  pixels (units, spread, transform, stops, href inheritance, stop cap), viewBox scaling,
+  reject-vs-ignore cases, bounds (input/shape/depth/segment), two-load determinism, 1x/2x raster
+  hashes, gradient texture-key fingerprints; in the OFF build it asserts `backend_unavailable`
+  instead of skipping.
 - `thorvg_svg_golden`: `thorvg_spike --svg icon_shapes.svg --compare golden`.
 - `path_texture_draw`: SVG end-to-end - decode, cache upload, and a batched2d textured quad; the
   null-device draw assertions run in every configuration, and with Vulkan (Radeon RX 5300M) the
@@ -137,7 +143,7 @@ decode is a load-time cost, so a production asset cache would key on the same do
 
 ### What remains (SVG side)
 
-- Text, filters, gradients, animation and external resources (rejected today; each needs a seam
+- Conic gradients, patterns, text inside the rendered SVG document, filters, animation and external resources (rejected today; each needs a seam
   extension, not just a loader flag).
 - Clip paths/masks (need a clip stack in the rasterizer seam).
 - Asset packaging/loading policy (fonts, external images, DTD) and the scene `Path`/`Image` nodes

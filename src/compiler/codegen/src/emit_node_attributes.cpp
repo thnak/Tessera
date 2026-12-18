@@ -121,23 +121,23 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
         if (node.kind == ir::NodeKind::Stage && ir::is_stage_root_prop(name)) {
             continue;
         }
-        // The `Path` vector payload owns these props (emit_vector.cpp) and rejects a non-literal
-        // value with a diagnostic that names the prop; validating them here would report the
-        // generic expression error first.
+        // The `Path` vector payload owns these props (emit_vector.cpp); it rejects a non-literal
+        // value with a diagnostic that names the prop, before the generic expression check.
         // A `Button`'s `label` is its caption: painted_text() hands it to the text passes, which
         // check it is printable (and interpolate it) exactly as for a `Text`.
         if (node.kind == ir::NodeKind::Button && name == "label") {
             continue;
         }
         if (node.kind == ir::NodeKind::Path &&
-            (name == "d" || name == "viewBox" || name == "fill" || name == "stroke" ||
-             name == "strokeWidth" || name == "strokeLinecap" || name == "strokeLinejoin" ||
-             name == "fillRule" || name == "label")) {
+            (name == "d" || name == "viewBox" || name == "fill" || name == "fillGradient" ||
+             name == "stroke" || name == "strokeGradient" || name == "strokeWidth" ||
+             name == "strokeLinecap" || name == "strokeLinejoin" || name == "fillRule" ||
+             name == "label")) {
             continue;
         }
-        // `Canvas.label` is its accessible name (emit_canvas.cpp), with the same non-literal
-        // rejection as `Path.label` - not the generic expression error (P18).
-        if (node.kind == ir::NodeKind::Canvas && name == "label") {
+        // Owned by the text/canvas paint passes (they reject a non-literal; #1159, P18).
+        if ((node.kind == ir::NodeKind::Text && name == "baselineOffset") ||
+            (node.kind == ir::NodeKind::Canvas && name == "label")) {
             continue;
         }
         if (value) {

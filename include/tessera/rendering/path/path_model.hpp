@@ -10,10 +10,10 @@
 
 namespace tessera::rendering::path {
 
-// Small path model for the vector-rasterizer seam. It deliberately stays below SVG/Canvas
-// feature richness: move/line/quadratic/cubic/close, the two fill rules, a solid fill, and a
-// basic stroke. Gradients, dashes, text, and masks are not part of the V1 seam and must be added
-// deliberately rather than leaked through a third-party type.
+// Small path model for the vector-rasterizer seam: move/line/quadratic/cubic/close, the two fill
+// rules, solid and gradient fills, and a basic (solid or gradient) stroke. Dash arrays, text, and
+// masks stay outside the V1 seam and must be added deliberately rather than leaked through a
+// third-party type.
 struct PointF {
     float x = 0.0f;
     float y = 0.0f;
@@ -69,6 +69,35 @@ struct StrokeStyle {
     float miter_limit = 4.0f;
 };
 
+enum class GradientKind : std::uint8_t { linear = 0, radial = 1 };
+enum class GradientSpread : std::uint8_t { pad = 0, reflect = 1, repeat = 2 };
+
+struct GradientStop {
+    float offset = 0.0f;
+    Rgba8 color{0, 0, 0, 255};
+};
+
+// A linear or radial gradient paint (issue #1159). The points are in the gradient's own space;
+// `transform` maps that space to document coordinates: x' = m[0]*x + m[1]*y + m[2],
+// y' = m[3]*x + m[4]*y + m[5]. Linear gradients use (x1,y1) -> (x2,y2); radial gradients use
+// end circle (cx,cy,r) and focal circle (fx,fy,fr). Stops are ordered by offset in [0, 1].
+struct GradientPaint {
+    GradientKind kind = GradientKind::linear;
+    GradientSpread spread = GradientSpread::pad;
+    float x1 = 0.0f;
+    float y1 = 0.0f;
+    float x2 = 1.0f;
+    float y2 = 0.0f;
+    float cx = 0.0f;
+    float cy = 0.0f;
+    float r = 0.0f;
+    float fx = 0.0f;
+    float fy = 0.0f;
+    float fr = 0.0f;
+    float m[6] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f};
+    std::vector<GradientStop> stops;
+};
+
 // A set of sub-paths sharing one fill rule. A sub-path starts with move_to and ends with close or
 // with the end of the segment list; commands before the first move_to are invalid.
 struct Path {
@@ -78,7 +107,11 @@ struct Path {
 
 struct PaintStyle {
     std::optional<Rgba8> fill;
+    // Set instead of `fill` when the fill is a gradient paint server (exclusive with `fill`).
+    std::optional<GradientPaint> fill_gradient;
     std::optional<StrokeStyle> stroke;
+    // Set instead of `color` in `stroke` when the stroke is a gradient paint server.
+    std::optional<GradientPaint> stroke_gradient;
 };
 
 // One rasterization input: geometry plus the paint applied to it.

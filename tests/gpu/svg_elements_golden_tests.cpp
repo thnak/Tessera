@@ -2,10 +2,11 @@
 //
 // Lavapipe golden for the SVG element set (issue #1159): the TSX contact sheet compiled by
 // `codegen_svg_tsx_emit` — one lowercase `<svg>` per supported basic element, plus a transformed/
-// translucent group, an `<svg>` of two paints (a View of Path layers) and a `<defs>`/`<use>` pair —
-// is built through the generated component and painted through the vector stack into an offscreen
-// capture. ThorVG rasterizes each synthesized SVG document; Vulkan uploads and samples them on the
-// software device, so the pixels are the committed lavapipe baseline at tolerance 0.
+// translucent group, an `<svg>` of two paints (a View of Path layers), a `<defs>`/`<use>` pair,
+// linear/radial gradient fills, a `<text>` label and a stroke gradient — is built through the
+// generated component and painted through the vector stack into an offscreen capture. ThorVG
+// rasterizes each synthesized SVG document; Vulkan uploads and samples them on the software device,
+// so the pixels are the committed lavapipe baseline at tolerance 0.
 //
 // Software Vulkan only: a hardware device is refused with a skip. Regenerate on lavapipe with
 // `svg_elements_golden_tests --update-goldens`. The ctest entry is registered on the lavapipe lane.
@@ -45,11 +46,11 @@ namespace {
 using tessera::ui::Node;
 
 constexpr std::uint32_t kWidth = 132;
-constexpr std::uint32_t kHeight = 96;
+constexpr std::uint32_t kHeight = 128;
 
-// 4 cells per row: each cell is 24x24 with a 4px margin (32px pitch); 10 cells wrap into 3 rows.
+// 4 cells per row: each cell is 24x24 with a 4px margin (32px pitch); 14 cells wrap into 4 rows.
 constexpr std::string_view kCss = R"(
-.sheet { display: flex; flex-direction: row; flex-wrap: wrap; width: 132px; height: 96px;
+.sheet { display: flex; flex-direction: row; flex-wrap: wrap; width: 132px; height: 128px;
          background-color: #ffffff; }
 .cell { margin: 4px; }
 )";
@@ -62,10 +63,12 @@ bool expect(bool condition, const std::string& message) {
 }
 
 // Walks the built scene: every `Path` carries a Vector payload whose asset resolves through the
-// generated bundle, and the sheet holds one Path per shape run (8 single-paint cells + 2 + 2).
+// generated bundle, the `<text>` cell carries a Text payload with its SVG baseline offset, and the
+// sheet holds one Path per shape run (8 single-paint cells + 2 + 2 + 3 gradient layers).
 bool inspect_scene(const Node& root, const tessera::ui::assets::AssetBundle& bundle) {
     std::size_t paths = 0;
     std::size_t views = 0;
+    std::size_t texts = 0;
     bool ok = true;
     const auto visit = [&](const auto& self, const Node& node) -> void {
         if (node.element_kind() == "Path") {
@@ -80,6 +83,15 @@ bool inspect_scene(const Node& root, const tessera::ui::assets::AssetBundle& bun
                      ok;
             }
         }
+        if (node.element_kind() == "Text") {
+            ++texts;
+            const auto& data = node.paint_data();
+            ok = expect(data.has_value() && data->kind == tessera::ui::PaintKind::Text &&
+                            data->text == "A" && data->text_style().baseline_offset.has_value() &&
+                            *data->text_style().baseline_offset == 0.0f,
+                        "the text cell carries the baseline-offset Text payload") &&
+                 ok;
+        }
         if (node.element_kind() == "View") {
             ++views;
         }
@@ -88,11 +100,12 @@ bool inspect_scene(const Node& root, const tessera::ui::assets::AssetBundle& bun
         }
     };
     visit(visit, root);
-    ok = expect(paths == 12,
-                "the sheet holds twelve Path layers (grew to " + std::to_string(paths) + ")") &&
+    ok = expect(paths == 15,
+                "the sheet holds fifteen Path layers (grew to " + std::to_string(paths) + ")") &&
          ok;
-    ok = expect(views >= 3, "the sheet has the root and the two multi-paint Views") && ok;
-    ok = expect(svg_sheet::gen::vector_assets::kAssetCount == 12,
+    ok = expect(views >= 4, "the sheet has the root, multi-paint Views and the text View") && ok;
+    ok = expect(texts == 1, "the sheet holds one host Text node") && ok;
+    ok = expect(svg_sheet::gen::vector_assets::kAssetCount == 15,
                 "the generated bundle embeds one SVG per Path layer") &&
          ok;
     return ok;
@@ -139,6 +152,24 @@ std::uint32_t pixel_at(const std::vector<std::uint8_t>& pixels, std::uint32_t x,
 constexpr std::uint32_t pack(std::uint8_t r, std::uint8_t g, std::uint8_t b) {
     return (static_cast<std::uint32_t>(r) << 24U) | (static_cast<std::uint32_t>(g) << 16U) |
            (static_cast<std::uint32_t>(b) << 8U) | 0xFFU;
+}
+
+std::uint8_t channel(std::uint32_t packed, int shift) {
+    return static_cast<std::uint8_t>((packed >> shift) & 0xFFU);
+}
+
+// True when any pixel of the region is non-white (ink was painted there).
+bool region_has_ink(const std::vector<std::uint8_t>& pixels, std::uint32_t x0, std::uint32_t y0,
+                    std::uint32_t x1, std::uint32_t y1) {
+    for (std::uint32_t y = y0; y < y1; ++y) {
+        for (std::uint32_t x = x0; x < x1; ++x) {
+            const std::uint32_t px = pixel_at(pixels, x, y);
+            if (channel(px, 24) != 255 || channel(px, 16) != 255 || channel(px, 8) != 255) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 bool near_pixel(const std::vector<std::uint8_t>& pixels, std::uint32_t x, std::uint32_t y,
@@ -261,6 +292,40 @@ int main(int argc, char** argv) {
          near_pixel(first.rgba, 22, 82, blue, 2, "multi-paint second layer") &&
          near_pixel(first.rgba, 46, 78, blue, 2, "defs/use second paint") &&
          near_pixel(first.rgba, 44, 85, green, 2, "defs/use first paint") && ok;
+    // Cell 11 (row 2, column 3): the linear gradient is red on its start edge and blue on its end.
+    const std::uint32_t grad_left = pixel_at(first.rgba, 72, 80);
+    const std::uint32_t grad_right = pixel_at(first.rgba, 86, 80);
+    // Cell 12 (row 2, column 4): the radial gradient starts at the user-space centre (10, 10).
+    const std::uint32_t radial_center = pixel_at(first.rgba, 110, 78);
+    ok = expect(channel(grad_left, 24) > channel(grad_left, 8) + 60,
+                "linear gradient fill is red on the start edge") &&
+         ok;
+    ok = expect(channel(grad_right, 8) > channel(grad_right, 24) + 60,
+                "linear gradient fill is blue on the end edge") &&
+         ok;
+    ok = expect(channel(radial_center, 24) > 160 && channel(radial_center, 16) > 160 &&
+                    channel(radial_center, 8) < 140,
+                "radial gradient fill reaches its yellow centre") &&
+         ok;
+    ok = near_pixel(first.rgba, 110, 78, pack(224, 224, 64), 24,
+                    "radial gradient stops start yellow") &&
+         ok;
+    // Cell 13 (row 3, column 1): the text baseline sits at SVG y = 16 (screen y = 100 + 16).
+    ok = expect(region_has_ink(first.rgba, 8, 104, 18, 116),
+                "text cell paints ink above its baseline (y = 16 -> screen 116)") &&
+         ok;
+    ok = expect(!region_has_ink(first.rgba, 8, 117, 18, 123),
+                "text cell paints no ink below its SVG baseline") &&
+         ok;
+    // Cell 14 (row 3, column 2): the stroke gradient runs red to blue along the diagonal.
+    const std::uint32_t stroke_red = pixel_at(first.rgba, 40, 104);
+    const std::uint32_t stroke_blue = pixel_at(first.rgba, 56, 120);
+    ok = expect(channel(stroke_red, 24) > channel(stroke_red, 8) + 60,
+                "stroke gradient cell paints its red-side border") &&
+         ok;
+    ok = expect(channel(stroke_blue, 8) > channel(stroke_blue, 24) + 60,
+                "stroke gradient cell paints its blue-side border") &&
+         ok;
     ok = compare_baseline(first.rgba, update) && ok;
     if (!ok) {
         tessera::testing::err() << "svg_elements_golden: FAILED\n";

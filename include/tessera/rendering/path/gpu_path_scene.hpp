@@ -58,6 +58,18 @@ struct GpuPathScene {
     std::vector<GpuPathShape> shapes;
 };
 
+// True when every shape's paint is a solid fill/stroke the GPU rasterizer encodes. A gradient
+// paint server (#1159) is outside the compute path's per-path color record: callers refuse or
+// route such shapes to the CPU rasterizer instead of dropping them.
+[[nodiscard]] inline bool gpu_encodes_paints(std::span<const PathShape> shapes) noexcept {
+    for (const PathShape& shape : shapes) {
+        if (shape.paint.fill_gradient.has_value() || shape.paint.stroke_gradient.has_value()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // The straight-alpha RGBA8 word of `color` the shaders composite with.
 [[nodiscard]] std::uint32_t pack_rgba(Rgba8 color) noexcept;
 

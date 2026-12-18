@@ -165,6 +165,13 @@ codegen **synthesizes** the document instead of asking the project for one
 - Asset name `vector/<Component>/<identity>.svg`, where `identity` is the node's stable `uiId` (the
   salt-derived identity from `src/compiler/ids/`, so inserting an unrelated node does not rename it)
   or the pre-order ordinal when the module was generated without a salt.
+- Gradient gradient-server props (`fillGradient`/`strokeGradient`, #1159) are canonical strings
+  (`kind|units|spread|transform|coords|stops`, `include/tessera/compiler/svg_gradient.hpp`) that
+  codegen parses; a present gradient writes its `<linearGradient>`/`<radialGradient>` into a
+  `<defs>` before the `<path>` with `id="fg"`/`"sg"` and replaces the solid paint with
+  `fill="url(#fg)"`/`stroke="url(#sg)"`. A node carrying both `fill` and `fillGradient` (or
+  `stroke` and `strokeGradient`) is `TESSERA_CODEGEN_UNSUPPORTED`; a document without gradients is
+  byte-identical to the pre-#1159 form.
 - The module gets one extra generated file `<module>_vector_assets.hpp`
   (`<module>::gen::vector_assets`) with the concatenated `kAssetData` blob, the `AssetEntry` table
   sorted by normalized name and `bundle()` — the same table/blob shape

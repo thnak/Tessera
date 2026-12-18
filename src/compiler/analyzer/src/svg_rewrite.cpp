@@ -6,12 +6,15 @@
 #include "svg_attributes.hpp"
 #include "svg_defs.hpp"
 #include "svg_geometry.hpp"
+#include "svg_gradients.hpp"
 #include "svg_path_attrs.hpp"
 #include "svg_picture.hpp"
 #include "svg_rewrite.hpp"
 #include "svg_shapes.hpp"
+#include "svg_text.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <map>
 #include <memory>
@@ -28,26 +31,10 @@ constexpr std::string_view kCode = "TESSERA_JSX_SUBSET_SVG";
 
 using Paint = SvgPaint;
 
-ExprPtr number_expr(double value, Span span) {
-    auto expr = std::make_unique<Expr>();
-    expr->kind = ExprKind::Number;
-    expr->span = span;
-    expr->number = value;
-    expr->text = svg::format_number(value);
-    return expr;
-}
-
-ExprPtr string_expr(std::string value, Span span) {
-    auto expr = std::make_unique<Expr>();
-    expr->kind = ExprKind::String;
-    expr->span = span;
-    expr->text = std::move(value);
-    return expr;
-}
-
 struct Shape {
     std::string d;
     Paint paint;
+    JsxPtr text; // non-null for a `<text>` layer: a host `Text` node built by svg_text.cpp
 };
 
 class SvgRewriter {
@@ -108,27 +95,6 @@ private:
         return false;
     }
 
-    // A multi-paint svg's Path layers are position:absolute; the View holding them must be a
-    // positioned ancestor or their 100% box resolves against the window/viewport instead of the
-    // icon (#1159). Inserts `position: relative` first unless the author set a position.
-    bool contain_absolute_layers(Expr& style, Span span) {
-        if (style.kind != ExprKind::Object || style.spread_base != nullptr ||
-            !style.computed_keys.empty()) {
-            return fail("the `style` of a multi-paint `<svg>` must be a plain object literal", span,
-                        "write style={{ width: 24, height: 24 }}");
-        }
-        const bool has_position =
-            std::ranges::any_of(style.properties, [](const ObjectProperty& property) {
-                return property.key == "position";
-            });
-        if (!has_position) {
-            style.properties.insert(
-                style.properties.begin(),
-                ObjectProperty{"position", false, span, string_expr("relative", span)});
-        }
-        return true;
-    }
-
     bool collect(const JsxNode& node, const Paint& inherited,
                  const svg::Affine& inherited_transform, std::vector<Shape>& shapes) {
         if (shape_limit_hit_) {
@@ -155,7 +121,7 @@ private:
             Paint paint = inherited;
             svg::Affine own;
             const bool ok = check_svg_attributes(node, false, sink_) &&
-                            read_svg_paint(node, paint, sink_) &&
+                            read_svg_paint(node, gradients_, paint, sink_) &&
                             read_svg_transform(node, own, sink_);
             if (!ok) {
                 return false;
@@ -166,7 +132,8 @@ private:
         if (node.tag == "use") {
             Paint paint = inherited;
             svg::Affine own;
-            if (!check_svg_attributes(node, false, sink_) || !read_svg_paint(node, paint, sink_) ||
+            if (!check_svg_attributes(node, false, sink_) ||
+                !read_svg_paint(node, gradients_, paint, sink_) ||
                 !read_svg_transform(node, own, sink_)) {
                 return false;
             }
@@ -202,6 +169,24 @@ private:
             active_uses_.pop_back();
             return ok;
         }
+        if (node.tag == "linearGradient" || node.tag == "radialGradient" || node.tag == "stop") {
+            return fail("`<" + node.tag + ">` must be declared directly inside `<defs>`", node.span,
+                        "move the gradient definition into `<defs>`");
+        }
+        if (node.tag == "text") {
+            JsxPtr text;
+            if (!convert_svg_text(node, inherited, inherited_transform, viewport_, text, sink_)) {
+                return false;
+            }
+            if (shapes.size() >= kMaxSvgShapes) {
+                shape_limit_hit_ = true;
+                return fail("an `<svg>` expands to more than " + std::to_string(kMaxSvgShapes) +
+                                " layers",
+                            node.span, "reduce the `<use>` expansion or split the icon");
+            }
+            shapes.push_back(Shape{{}, {}, std::move(text)});
+            return true;
+        }
         if (!is_svg_shape_tag(node.tag)) {
             return fail("the SVG element `<" + node.tag + ">` is not supported", node.span,
                         "`<svg>` takes path, rect, circle, ellipse, line, polyline, polygon, g, "
@@ -209,7 +194,8 @@ private:
         }
         Paint paint = inherited;
         svg::Affine own;
-        if (!check_svg_attributes(node, false, sink_) || !read_svg_paint(node, paint, sink_) ||
+        if (!check_svg_attributes(node, false, sink_) ||
+            !read_svg_paint(node, gradients_, paint, sink_) ||
             !read_svg_transform(node, own, sink_)) {
             return false;
         }
@@ -232,7 +218,7 @@ private:
                             " shapes",
                         node.span, "reduce the `<use>` expansion or split the icon");
         }
-        shapes.push_back(Shape{std::move(baked), std::move(paint)});
+        shapes.push_back(Shape{std::move(baked), std::move(paint), nullptr});
         return true;
     }
 
@@ -251,6 +237,7 @@ private:
         Paint root;
         svg::Affine root_transform;
         definitions_.clear();
+        gradients_.clear();
         active_uses_.clear();
         use_depth_ = 0;
         shape_limit_hit_ = false;
@@ -259,12 +246,17 @@ private:
         const JsxAttribute* height = nullptr;
         bool has_style = false;
         std::vector<JsxAttribute*> keep;
-        bool ok = check_svg_attributes(svg_node, true, sink_) &&
-                  read_svg_paint(svg_node, root, sink_) &&
-                  read_svg_transform(svg_node, root_transform, sink_);
+        bool ok = check_svg_attributes(svg_node, true, sink_);
         if (!index_svg_definitions(svg_node, definitions_, sink_)) {
             return; // no definition table: collecting `<use>` would only cascade diagnostics
         }
+        if (!index_svg_gradients(svg_node, definitions_, gradients_, sink_)) {
+            return; // the gradient table is invalid: paint references would cascade diagnostics
+        }
+        // The root paint is read after the gradient table exists: its `fill`/`stroke` may name a
+        // paint server declared in the same `<svg>`'s `<defs>`.
+        ok = read_svg_paint(svg_node, gradients_, root, sink_) && ok;
+        ok = read_svg_transform(svg_node, root_transform, sink_) && ok;
         for (JsxAttribute& attribute : svg_node.attributes) {
             const std::string name = std::string(attribute.name);
             if (name == "viewBox") {
@@ -288,9 +280,12 @@ private:
         }
         std::vector<double> numbers;
         if (!box || !svg::parse_number_list(*box, numbers) || numbers.size() != 4) {
-            ok = fail("`<svg>` needs a literal `viewBox` of four numbers", svg_node.span,
-                      "add viewBox=\"0 0 24 24\" (the icon's coordinate box)");
+            fail("`<svg>` needs a literal `viewBox` of four numbers", svg_node.span,
+                 "add viewBox=\"0 0 24 24\" (the icon's coordinate box)");
+            return;
         }
+        const std::array<double, 4> view_numbers{numbers[0], numbers[1], numbers[2], numbers[3]};
+        viewport_ = read_svg_text_viewport(view_numbers, width, height);
         std::vector<Shape> shapes;
         for (JsxPtr& child : svg_node.children) {
             if (child && !collect(*child, root, root_transform, shapes)) {
@@ -303,15 +298,22 @@ private:
         if (!ok) {
             return;
         }
-        // SVG paints black when no fill is given; a Path would paint nothing.
+        // SVG paints black when no fill is given; a Path would paint nothing. A gradient fill is
+        // already a fill paint server, so it does not get the solid default.
         for (Shape& shape : shapes) {
-            shape.paint.try_emplace("fill", "#000000");
+            if (shape.text == nullptr && !shape.paint.contains("fill") &&
+                !shape.paint.contains("fillGradient")) {
+                shape.paint.emplace("fill", "#000000");
+            }
         }
         // Consecutive shapes of one paint share a `Path`; a change of paint starts the next one, so
         // the paint order of the source is the stacking order of the leaves.
         std::vector<Shape> groups;
         for (Shape& shape : shapes) {
-            if (!groups.empty() && groups.back().paint == shape.paint) {
+            if (shape.text != nullptr) {
+                groups.push_back(std::move(shape));
+            } else if (!groups.empty() && groups.back().text == nullptr &&
+                       groups.back().paint == shape.paint) {
                 groups.back().d += " " + shape.d;
             } else {
                 groups.push_back(std::move(shape));
@@ -343,7 +345,7 @@ private:
                     return;
                 }
                 style->properties.push_back(
-                    ObjectProperty{name, false, attribute->span, number_expr(value, span)});
+                    ObjectProperty{name, false, attribute->span, svg_number_expr(value, span)});
             }
             JsxAttribute attribute;
             attribute.name = "style";
@@ -362,7 +364,11 @@ private:
             return;
         }
         std::vector<JsxPtr> layers;
-        for (const Shape& group : groups) {
+        for (Shape& group : groups) {
+            if (group.text != nullptr) {
+                layers.push_back(std::move(group.text));
+                continue;
+            }
             auto layer = std::make_unique<JsxNode>();
             layer->kind = JsxKind::Element;
             layer->span = span;
@@ -373,7 +379,7 @@ private:
             layer->attributes = svg_path_attributes(group.paint, group.d, *box, span);
             layers.push_back(std::move(layer));
         }
-        if (layers.size() == 1) {
+        if (layers.size() == 1 && layers.front()->tag == "Path") {
             // One paint: the svg is the Path, so className, style and the rest stay on it.
             std::vector<JsxAttribute> out = std::move(layers.front()->attributes);
             for (JsxAttribute* attribute : keep) {
@@ -392,7 +398,9 @@ private:
         // Several paints: a `Path` has one, so the svg becomes a `View` holding one `Path` per
         // paint run. Each layer fills the view and the shared viewBox scales them alike.
         for (JsxPtr& layer : layers) {
-            layer->attributes.push_back(svg_fill_style(span));
+            if (layer->tag == "Path") {
+                layer->attributes.push_back(svg_fill_style(span));
+            }
         }
         std::vector<JsxAttribute> out;
         for (JsxAttribute* attribute : keep) {
@@ -413,7 +421,7 @@ private:
             style->kind = ExprKind::Object;
             style->span = span;
             style->height = 2;
-            if (!contain_absolute_layers(*style, span)) {
+            if (!contain_svg_absolute_layers(*style, span, sink_)) {
                 return;
             }
             JsxAttribute attribute;
@@ -424,7 +432,7 @@ private:
             attribute.expr = std::move(style);
             out.push_back(std::move(attribute));
         } else if (style_attribute->expr == nullptr ||
-                   !contain_absolute_layers(*style_attribute->expr, span)) {
+                   !contain_svg_absolute_layers(*style_attribute->expr, span, sink_)) {
             return;
         }
         svg_node.tag = "View";
@@ -435,7 +443,9 @@ private:
     }
 
     DiagnosticSink& sink_;
+    SvgTextViewport viewport_;
     SvgDefinitions definitions_;
+    SvgGradients gradients_;
     std::vector<const JsxNode*> active_uses_;
     std::size_t use_depth_ = 0;
     bool shape_limit_hit_ = false;

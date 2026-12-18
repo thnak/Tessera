@@ -13,13 +13,31 @@ bool reject_unsupported() {
     bool ok = expect(!text.has_value() && text.error() == path::SvgError::unsupported,
                      "text element is rejected as unsupported");
 
-    constexpr std::string_view kGradient =
+    constexpr std::string_view kConic =
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
-        "<defs><linearGradient id=\"g\"><stop offset=\"0\"/></linearGradient></defs>"
+        "<defs><conicGradient id=\"c\"><stop offset=\"0\" stop-color=\"#ff0000\"/>"
+        "</conicGradient></defs><rect width=\"8\" height=\"8\" fill=\"url(#c)\"/></svg>";
+    const auto conic = path::load_svg(std::span<const char>(kConic));
+    ok = expect(!conic.has_value() && conic.error() == path::SvgError::unsupported,
+                "a conic gradient paint server stays unsupported") &&
+         ok;
+
+    constexpr std::string_view kExternalReference =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
+        "<defs><linearGradient id=\"g\" href=\"other.svg#t\"><stop offset=\"0\" "
+        "stop-color=\"#ff0000\"/></linearGradient></defs>"
         "<rect width=\"8\" height=\"8\" fill=\"url(#g)\"/></svg>";
-    const auto gradient = path::load_svg(std::span<const char>(kGradient));
-    ok = expect(!gradient.has_value() && gradient.error() == path::SvgError::unsupported,
-                "gradient paint server is rejected as unsupported") &&
+    const auto external = path::load_svg(std::span<const char>(kExternalReference));
+    ok = expect(!external.has_value() && external.error() == path::SvgError::unsupported,
+                "an external gradient href is rejected as unsupported") &&
+         ok;
+
+    constexpr std::string_view kExternalPaintUrl =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
+        "<rect width=\"8\" height=\"8\" fill=\"url(other.svg#g)\"/></svg>";
+    const auto external_url = path::load_svg(std::span<const char>(kExternalPaintUrl));
+    ok = expect(!external_url.has_value() && external_url.error() == path::SvgError::unsupported,
+                "an external fill url is rejected as unsupported") &&
          ok;
 
     constexpr std::string_view kImage =

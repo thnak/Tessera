@@ -104,6 +104,8 @@ add_library(tessera_codegen STATIC
     src/emit_record_hash.cpp
     src/emit_types_header.cpp
     src/emit_vector.cpp
+    src/emit_vector_assets.cpp
+    src/emit_vector_gradient.cpp
     src/emit_canvas.cpp
     src/emit_vector_stroke.cpp
     src/emit_image.cpp
@@ -2997,6 +2999,13 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_vector_payload_tests.cpp
         LIBS tessera_codegen tessera_assets tessera_asset_svg
         DEFS TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
+
+    # Gradient paint-server documents and the `Text` baselineOffset paint payload (#1159), split
+    # from `codegen_vector_payload_tests` by the source-size gate.
+    tessera_add_test_executable(codegen_vector_gradient_tests
+        TEST codegen_vector_gradient
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_vector_gradient_tests.cpp
+        LIBS tessera_codegen)
 
     # `Image` -> `PaintKind::Image`: the literal `src` is the embedded-asset path, `decodeSize`
     # maps to `decode_original`, `alt` maps to the accessible name (alt="" is decorative).

@@ -100,7 +100,8 @@ inline bool reaches_cull(const Node& node, const rhi::Mat3& painted_world, const
 // line verbatim, which is exactly the geometry the measure bounds.
 inline bool text_payload_is_plain(const PaintData& data) {
     return data.spans().empty() && !data.decoration().has_value() && data.max_lines == 0 &&
-           data.text_style().font_size <= 0.0f && data.text_style().font_weight <= 0;
+           data.text_style().font_size <= 0.0f && data.text_style().font_weight <= 0 &&
+           !data.text_style().baseline_offset.has_value();
 }
 
 // True when everything the node paints for itself is inside the reach: box visuals (background,

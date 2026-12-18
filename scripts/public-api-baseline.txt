@@ -1300,6 +1300,23 @@ function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_i
 function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_include_path
 function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_qualified_identifier
 
+header include/tessera/compiler/svg_gradient.hpp
+struct include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::Gradient
+struct include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::Stop
+struct include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::Transform
+enum include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::Kind
+enum include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::Spread
+enum include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::Units
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::detail::consume
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::detail::consume_field
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::detail::hex_digit
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::detail::parse_hex_rgba
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::detail::parse_number
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::format
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::format_number
+function include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::parse
+constant include/tessera/compiler/svg_gradient.hpp tessera::compiler::svg_gradient::kMaxStops
+
 header include/tessera/dbus/address.hpp
 struct include/tessera/dbus/address.hpp tessera::dbus::BusAddress
 struct include/tessera/dbus/address.hpp tessera::dbus::SessionEnvironment
@@ -2552,12 +2569,15 @@ struct include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::pat
 enum include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::GpuCap
 enum include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::GpuFillRule
 enum include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::GpuJoin
+function include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::gpu_encodes_paints
 function include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::gpu_scene_from_shapes
 function include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::normalized_dash_pattern
 function include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::pack_rgba
 constant include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::kGpuMaxDashEntries
 
 header include/tessera/rendering/path/path_model.hpp
+struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::GradientPaint
+struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::GradientStop
 struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::PaintStyle
 struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::Path
 struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::PathSegment
@@ -2567,6 +2587,8 @@ struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::R
 struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::Rgba8
 struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::StrokeStyle
 enum include/tessera/rendering/path/path_model.hpp tessera::rendering::path::FillRule
+enum include/tessera/rendering/path/path_model.hpp tessera::rendering::path::GradientKind
+enum include/tessera/rendering/path/path_model.hpp tessera::rendering::path::GradientSpread
 enum include/tessera/rendering/path/path_model.hpp tessera::rendering::path::LineCap
 enum include/tessera/rendering/path/path_model.hpp tessera::rendering::path::LineJoin
 enum include/tessera/rendering/path/path_model.hpp tessera::rendering::path::SegmentKind

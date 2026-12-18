@@ -86,6 +86,23 @@ inline constexpr PropRow kViewProps[] = {
      "typed prefix"},
 };
 
+// `Text`-only row appended to the shared `View` table (#1159): the paint-time baseline offset the
+// `<svg>` `<text>` rewrite writes, in px from the node's top edge (absent keeps the font baseline).
+inline constexpr PropRow kTextOnlyProps[] = {
+    {"baselineOffset",
+     "number",
+     ValueKind::Literal,
+     false,
+     "",
+     "props.baselineOffset",
+     {},
+     {},
+     "paint-time baseline y in px from the node's top edge; written by the `<svg>` `<text>` "
+     "rewrite (#1159)"},
+};
+
+inline constexpr auto kTextProps = concat_props(kViewProps, kTextOnlyProps);
+
 inline constexpr EventRow kButtonEvents[] = {
     {"onClick", "ClickEvent", ""},
     {"onDoubleClick", "ClickEvent",

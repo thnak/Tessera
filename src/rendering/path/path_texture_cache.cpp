@@ -39,8 +39,10 @@ constexpr std::uint32_t kMaxRasterExtent = 16384;
     mix(static_cast<std::uint64_t>(key.fill_rule));
     mix(key.fill.present ? 1U : 0U);
     mix(key.fill.rgba);
+    mix(key.fill.gradient_hash);
     mix(key.stroke.present ? 1U : 0U);
     mix(key.stroke.rgba);
+    mix(key.stroke.gradient_hash);
     mix(key.stroke.width_milli);
     mix(key.stroke.miter_milli);
     mix(static_cast<std::uint64_t>(key.stroke.cap));
@@ -218,8 +220,8 @@ struct PathTextureCache::Impl {
                                                            std::span<const PathShape> shapes,
                                                            float scale, rhi::Extent2D extent,
                                                            std::uint64_t entry_bytes) {
-        if (gpu == nullptr) {
-            return std::nullopt;
+        if (gpu == nullptr || !gpu_encodes_paints(shapes)) {
+            return std::nullopt; // no GPU route, or gradient paints stay on the CPU (#1159)
         }
         const RasterRouteDecision decision =
             choose_raster_route({extent.width, extent.height, 0, gpu->available()}, route);

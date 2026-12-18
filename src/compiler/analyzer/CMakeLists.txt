@@ -69,8 +69,11 @@ add_library(tessera_jsx_frontend STATIC
     src/svg_attributes.cpp
     src/svg_defs.cpp
     src/svg_geometry.cpp
+    src/svg_gradients.cpp
+    src/svg_gradient_parse.cpp
     src/svg_transform.cpp
     src/svg_path_attrs.cpp
+    src/svg_text.cpp
     src/svg_picture.cpp
     src/svg_rewrite.cpp
     src/svg_shapes.cpp

@@ -18,6 +18,18 @@ std::vector<PathShape> scale_path_shapes(std::span<const PathShape> shapes, floa
         if (shape.paint.stroke.has_value()) {
             shape.paint.stroke->width *= scale;
         }
+        // The gradient transform maps gradient space to document coordinates, so scaling the
+        // document scales every coefficient of its 2x3 affine (the gradient-space coordinates
+        // themselves stay untouched).
+        for (std::optional<GradientPaint>* gradient :
+             {&shape.paint.fill_gradient, &shape.paint.stroke_gradient}) {
+            if (!gradient->has_value()) {
+                continue;
+            }
+            for (float& coefficient : (*gradient)->m) {
+                coefficient *= scale;
+            }
+        }
     }
     return scaled;
 }

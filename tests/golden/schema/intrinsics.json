@@ -1374,7 +1374,7 @@
     },
     {
       "kind": "rewriteRoot",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "viewBox",
@@ -1442,13 +1442,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "svg",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "key",
@@ -1499,13 +1499,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "g",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "cx",
@@ -1569,13 +1569,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "circle",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "x",
@@ -1652,13 +1652,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "rect",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "x1",
@@ -1725,13 +1725,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "line",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "points",
@@ -1787,13 +1787,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "polyline",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "points",
@@ -1849,13 +1849,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "polygon",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "cx",
@@ -1924,13 +1924,13 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "ellipse",
       "target": "Path"
     },
     {
       "kind": "rewrite",
-      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "note": "written inside an `<svg viewBox>`, which the front-end rewrite folds onto `Path` layers; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
       "rewriteProps": [
         {
           "name": "d",
@@ -1986,7 +1986,7 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "path",
       "target": "Path"
     },
@@ -2003,7 +2003,7 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "defs",
       "target": "Path"
     },
@@ -2076,9 +2076,70 @@
           "type": "string"
         }
       ],
-      "status": "partial",
+      "status": "mapped",
       "tag": "use",
       "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, mapped to a positioned host `Text` with a baseline offset; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "x",
+          "type": "number | string"
+        },
+        {
+          "name": "y",
+          "type": "number | string"
+        },
+        {
+          "name": "fontSize",
+          "type": "number | string"
+        },
+        {
+          "name": "fontFamily",
+          "type": "string"
+        },
+        {
+          "name": "fontWeight",
+          "type": "number | string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "\"none\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "textAnchor",
+          "type": "\"start\""
+        },
+        {
+          "name": "dominantBaseline",
+          "type": "\"auto\" | \"alphabetic\""
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "status": "mapped",
+      "tag": "text",
+      "target": "Text"
     },
     {
       "kind": "rewrite",
@@ -2145,12 +2206,6 @@
       "issue": 1132,
       "status": "planned",
       "tag": "datalist"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "issue": 1159,
-      "status": "planned",
-      "tag": "text"
     },
     {
       "alternative": "`CustomElement`",
@@ -3222,6 +3277,13 @@
           "note": "on a `focusGroup`: typing moves focus to the next item whose `aria-label` starts with the typed prefix",
           "type": "bool",
           "value": "literal"
+        },
+        {
+          "lowersTo": "props.baselineOffset",
+          "name": "baselineOffset",
+          "note": "paint-time baseline y in px from the node's top edge; written by the `<svg>` `<text>` rewrite (#1159)",
+          "type": "number",
+          "value": "literal"
         }
       ],
       "refType": "Text",
@@ -4118,10 +4180,24 @@
           "value": "literal"
         },
         {
+          "lowersTo": "props.fillGradient",
+          "name": "fillGradient",
+          "note": "canonical gradient paint-server descriptor written by the `<svg>` rewrite (#1159)",
+          "type": "string",
+          "value": "literal"
+        },
+        {
           "default": "none",
           "lowersTo": "props.stroke",
           "name": "stroke",
           "type": "color | var(--name) | \"none\"",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.strokeGradient",
+          "name": "strokeGradient",
+          "note": "canonical gradient paint-server descriptor for the stroke, written by the `<svg>` rewrite (#1159)",
+          "type": "string",
           "value": "literal"
         },
         {

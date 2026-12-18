@@ -2,9 +2,10 @@
 //
 // Build-time tool of the `svg_elements_golden` lavapipe test (issue #1159): it compiles one TSX
 // sheet whose every cell is a lowercase `<svg>` using one supported element (path, rect, circle,
-// ellipse, line, polyline, polygon, g with transform/opacity, an svg of two paints, and a
-// `<defs>`/`<use>` pair) through the real front end (parse, shim pass -> svg rewrite, analyse,
-// lower, generate) and writes `SvgSheet.g.hpp` plus `svg_sheet_vector_assets.hpp` into argv[1].
+// ellipse, line, polyline, polygon, g with transform/opacity, an svg of two paints, a
+// `<defs>`/`<use>` pair, linear and radial gradients, a `<text>` label, and a stroke gradient)
+// through the real front end (parse, shim pass -> svg rewrite, analyse, lower, generate) and writes
+// `SvgSheet.g.hpp` plus `svg_sheet_vector_assets.hpp` into argv[1].
 // The golden test compiles the generated component and paints it through the vector stack.
 
 #include "tessera/compiler/codegen/codegen.hpp"
@@ -79,6 +80,37 @@ constexpr const char* kSource =
     "        <defs><path id=\"tri\" d=\"M3 20L12 4L21 20Z\" /></defs>\n"
     "        <use href=\"#tri\" fill=\"#40a060\" />\n"
     "        <use href=\"#tri\" fill=\"#4070e0\" transform=\"translate(3 4) scale(0.6)\" />\n"
+    "      </svg>\n"
+    // 11 linearGradient fill in objectBoundingBox coordinates.
+    "      <svg className=\"cell\" viewBox=\"0 0 24 24\" width={24} height={24}>\n"
+    "        <defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">\n"
+    "          <stop offset=\"0\" stopColor=\"#e04040\" />\n"
+    "          <stop offset=\"1\" stopColor=\"#4070e0\" />\n"
+    "        </linearGradient></defs>\n"
+    "        <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" fill=\"url(#g)\" />\n"
+    "      </svg>\n"
+    // 12 radialGradient fill in userSpaceOnUse coordinates.
+    "      <svg className=\"cell\" viewBox=\"0 0 24 24\" width={24} height={24}>\n"
+    "        <defs><radialGradient id=\"r\" gradientUnits=\"userSpaceOnUse\" cx=\"10\" cy=\"10\" "
+    "r=\"10\">\n"
+    "          <stop offset=\"0\" stopColor=\"#e0e040\" />\n"
+    "          <stop offset=\"1\" stopColor=\"#40a060\" />\n"
+    "        </radialGradient></defs>\n"
+    "        <circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"url(#r)\" />\n"
+    "      </svg>\n"
+    // 13 text: a positioned host Text with SVG's baseline mapped through baselineOffset.
+    "      <svg className=\"cell\" viewBox=\"0 0 24 24\" width={24} height={24}>\n"
+    "        <text x=\"4\" y=\"16\" fontSize=\"14\" fill=\"#102030\">A</text>\n"
+    "      </svg>\n"
+    // 14 stroke gradient in userSpaceOnUse coordinates.
+    "      <svg className=\"cell\" viewBox=\"0 0 24 24\" width={24} height={24}>\n"
+    "        <defs><linearGradient id=\"s\" gradientUnits=\"userSpaceOnUse\" x1=\"4\" y1=\"4\" "
+    "x2=\"20\" y2=\"20\">\n"
+    "          <stop offset=\"0\" stopColor=\"#e04040\" />\n"
+    "          <stop offset=\"1\" stopColor=\"#4070e0\" />\n"
+    "        </linearGradient></defs>\n"
+    "        <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" fill=\"none\" "
+    "stroke=\"url(#s)\" strokeWidth={3} />\n"
     "      </svg>\n"
     "    </View>\n"
     "  );\n"

@@ -12,6 +12,7 @@
 // node identity) so inserting an unrelated node does not rename it.
 
 #include "emit_vector.hpp"
+#include "emit_vector_gradient.hpp"
 #include "emit_vector_stroke.hpp"
 
 #include <algorithm>
@@ -30,21 +31,9 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-constexpr std::size_t kBytesPerLine = 12;
-constexpr char kHexDigits[] = "0123456789abcdef";
-// The normalized-asset-name charset (include/tessera/ui/assets/asset_bundle.hpp).
-constexpr std::string_view kAssetMime = "image/svg+xml";
-
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
-}
-
-std::string byte_text(std::uint8_t value) {
-    std::string text("0x");
-    text += kHexDigits[(value >> 4U) & 0xFU];
-    text += kHexDigits[value & 0xFU];
-    return text;
 }
 
 const ir::Expr* prop_of(const ir::Node& node, std::string_view name) {
@@ -190,17 +179,37 @@ bool is_current_color(std::string_view value) {
 
 bool build_svg(std::string_view view_box, std::string_view d, std::string_view fill,
                std::string_view stroke, std::string_view stroke_width, const PathExtras& extras,
-               std::string& svg) {
+               const std::optional<svg_gradient::Gradient>& fill_gradient,
+               const std::optional<svg_gradient::Gradient>& stroke_gradient, std::string& svg) {
     // Fixed attribute order and no optional attributes: the bytes are a pure function of the IR.
     svg.clear();
     svg += "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"";
     svg += xml_attribute(view_box);
-    svg += "\"><path d=\"";
+    svg += "\">";
+    if (fill_gradient || stroke_gradient) {
+        svg += "<defs>";
+        if (fill_gradient) {
+            svg += gradient_markup("fg", *fill_gradient);
+        }
+        if (stroke_gradient) {
+            svg += gradient_markup("sg", *stroke_gradient);
+        }
+        svg += "</defs>";
+    }
+    svg += "<path d=\"";
     svg += xml_attribute(d);
     svg += "\" fill=\"";
-    svg += xml_attribute(fill);
+    if (fill_gradient) {
+        svg += "url(#fg)";
+    } else {
+        svg += xml_attribute(fill);
+    }
     svg += "\" stroke=\"";
-    svg += xml_attribute(stroke);
+    if (stroke_gradient) {
+        svg += "url(#sg)";
+    } else {
+        svg += xml_attribute(stroke);
+    }
     svg += "\" stroke-width=\"";
     svg += stroke_width; // already formatted number text, never user text
     svg += "\"";
@@ -278,13 +287,33 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
         return false;
     }
 
+    std::optional<svg_gradient::Gradient> fill_gradient;
+    if (!read_gradient_prop(node, "fillGradient", fill_gradient, error)) {
+        return false;
+    }
+    std::optional<svg_gradient::Gradient> stroke_gradient;
+    if (!read_gradient_prop(node, "strokeGradient", stroke_gradient, error)) {
+        return false;
+    }
+    if (fill_gradient && prop_of(node, "fill") != nullptr) {
+        return fail(error, "`Path` node `" + node.id +
+                               "` has both `fill` and `fillGradient`; the `<svg>` rewrite resolves "
+                               "a paint server to exactly one of them");
+    }
+    if (stroke_gradient && prop_of(node, "stroke") != nullptr) {
+        return fail(error, "`Path` node `" + node.id +
+                               "` has both `stroke` and `strokeGradient`; the `<svg>` rewrite "
+                               "resolves a paint server to exactly one of them");
+    }
+
     // `currentColor` is a tint, not a document color: the document paints it white and the paint
     // pass multiplies by the node's `color`. A tint colors the whole document, so it cannot be
     // mixed with a literal color on the same node.
     const bool fill_current = is_current_color(fill);
     const bool stroke_current = is_current_color(stroke);
-    const bool literal_paint =
-        (!fill_current && fill != "none") || (!stroke_current && stroke != "none");
+    const bool literal_paint = (!fill_current && fill != "none") ||
+                               (!stroke_current && stroke != "none") || fill_gradient ||
+                               stroke_gradient;
     if ((fill_current || stroke_current) && literal_paint) {
         return fail(error, "`Path` node `" + node.id +
                                "` mixes `currentColor` with a literal color; split it into two "
@@ -300,7 +329,8 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
     payload = VectorPayload{};
     payload.tint_current_color = fill_current || stroke_current;
     payload.asset_name = asset_name_of(component_name, node, ordinal);
-    build_svg(*view_box, *d, fill, stroke, stroke_width, extras, payload.svg);
+    build_svg(*view_box, *d, fill, stroke, stroke_width, extras, fill_gradient, stroke_gradient,
+              payload.svg);
     if (const ir::Expr* label = prop_of(node, "label")) {
         const std::optional<std::string_view> text = literal_text_of(label);
         if (!text) {
@@ -373,83 +403,6 @@ bool collect_vector_assets(const ir::IrModule& module, std::vector<VectorAsset>&
         }
     }
     return true;
-}
-
-std::string emit_vector_assets_header(std::string_view module_name,
-                                      std::span<const VectorAsset> assets) {
-    CppWriter writer;
-    writer.line("// SPDX-License-Identifier: MIT");
-    writer.line("// Generated by tessera_codegen. Do not edit.");
-    writer.line("// Synthesized vector assets (docs/design/compiler.md section 11): one embedded");
-    writer.line("// SVG per `Path` node, as the AssetBundle a sink's VectorPaintConfig takes.");
-    writer.line("#pragma once");
-    writer.line("#include \"tessera/ui/assets/asset_bundle.hpp\"");
-    writer.line("#include <cstddef>");
-    writer.line("#include <span>");
-    writer.open("namespace " + std::string(module_name));
-    writer.open("namespace gen");
-    writer.open("namespace vector_assets");
-
-    std::size_t total_bytes = 0;
-    for (const VectorAsset& asset : assets) {
-        total_bytes += asset.svg.size();
-    }
-    writer.line("inline constexpr std::size_t kAssetCount = " + std::to_string(assets.size()) +
-                ";");
-    writer.line("inline constexpr std::size_t kAssetBytes = " + std::to_string(total_bytes) + ";");
-    writer.line("");
-    writer.line("inline constexpr unsigned char kAssetData[] = {");
-    ++writer.indent;
-    std::string line_text;
-    std::size_t written = 0;
-    for (const VectorAsset& asset : assets) {
-        for (const char c : asset.svg) {
-            line_text += byte_text(static_cast<std::uint8_t>(c));
-            line_text += ", ";
-            ++written;
-            if (written % kBytesPerLine == 0) {
-                line_text.pop_back(); // keep the trailing comma, drop the space
-                writer.line(line_text);
-                line_text.clear();
-            }
-        }
-    }
-    if (!line_text.empty()) {
-        line_text.pop_back();
-        writer.line(line_text);
-    }
-    if (written == 0) {
-        writer.line("0x00,"); // a C++ array is never zero-sized; kAssetBytes stays 0
-    }
-    --writer.indent;
-    writer.line("};");
-    writer.line("");
-    // One entry per asset, offsets into the contiguous data blob above (the AssetBundle contract).
-    writer.line("inline constexpr ::tessera::ui::assets::AssetEntry kAssetEntries[] = {");
-    ++writer.indent;
-    std::uint32_t offset = 0;
-    for (const VectorAsset& asset : assets) {
-        const auto size = static_cast<std::uint32_t>(asset.svg.size());
-        writer.line("{\"" + asset.name + "\", " + std::to_string(offset) + ", " +
-                    std::to_string(size) + ", \"" + std::string(kAssetMime) + "\"},");
-        offset += size;
-    }
-    --writer.indent;
-    writer.line("};");
-    writer.line("");
-    writer.line("[[nodiscard]] inline ::tessera::ui::assets::AssetBundle bundle() noexcept {");
-    ++writer.indent;
-    writer.line("return ::tessera::ui::assets::AssetBundle(");
-    ++writer.indent;
-    writer.line("std::span<const ::tessera::ui::assets::AssetEntry>(kAssetEntries, kAssetCount),");
-    writer.line("std::as_bytes(std::span<const unsigned char>(kAssetData, kAssetBytes)));");
-    --writer.indent;
-    --writer.indent;
-    writer.line("}");
-    writer.close("");
-    writer.close("");
-    writer.close(" // namespace " + std::string(module_name));
-    return writer.text;
 }
 
 bool emit_vector_paint(CppWriter& writer, const ir::Node& node, std::string_view component_name,

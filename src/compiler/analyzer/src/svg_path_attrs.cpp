@@ -4,6 +4,7 @@
 #include "svg_geometry.hpp"
 #include "svg_path_attrs.hpp"
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <utility>
@@ -30,6 +31,14 @@ ExprPtr number_expr(double value, Span span) {
     return expr;
 }
 
+ExprPtr string_expr(std::string value, Span span) {
+    auto expr = std::make_unique<Expr>();
+    expr->kind = ExprKind::String;
+    expr->span = span;
+    expr->text = std::move(value);
+    return expr;
+}
+
 JsxAttribute number_attribute(std::string name, double value, Span span) {
     JsxAttribute attribute;
     attribute.name = std::move(name);
@@ -41,6 +50,34 @@ JsxAttribute number_attribute(std::string name, double value, Span span) {
 }
 
 } // namespace
+
+ExprPtr svg_number_expr(double value, Span span) {
+    return number_expr(value, span);
+}
+
+ExprPtr svg_string_expr(std::string value, Span span) {
+    return string_expr(std::move(value), span);
+}
+
+bool contain_svg_absolute_layers(Expr& style, Span span, DiagnosticSink& sink) {
+    if (style.kind != ExprKind::Object || style.spread_base != nullptr ||
+        !style.computed_keys.empty()) {
+        sink.error("TESSERA_JSX_SUBSET_SVG",
+                   "the `style` of a multi-paint `<svg>` must be a plain object literal", span,
+                   "write style={{ width: 24, height: 24 }}");
+        return false;
+    }
+    const bool has_position =
+        std::ranges::any_of(style.properties, [](const ObjectProperty& property) {
+            return property.key == "position";
+        });
+    if (!has_position) {
+        style.properties.insert(
+            style.properties.begin(),
+            ObjectProperty{"position", false, span, string_expr("relative", span)});
+    }
+    return true;
+}
 
 std::vector<JsxAttribute> svg_path_attributes(const SvgPaint& paint, const std::string& d,
                                               const std::string& box, Span span) {
@@ -59,6 +96,15 @@ std::vector<JsxAttribute> svg_path_attributes(const SvgPaint& paint, const std::
         } else {
             out.push_back(string_attribute(std::string(name), found->second, span));
         }
+    }
+    // Gradient paint servers resolved by the rewrite: the canonical descriptor strings the codegen
+    // turns into the embedded document's `<defs>` (#1159).
+    for (const std::string_view name : kSvgGradientProps) {
+        const auto found = paint.find(std::string(name));
+        if (found == paint.end()) {
+            continue;
+        }
+        out.push_back(string_attribute(std::string(name), found->second, span));
     }
     // The opacities ride the same paint map but emit as number attributes (issue #1159);
     // `read_paint` already formatted them as plain numbers.

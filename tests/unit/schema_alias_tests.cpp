@@ -193,20 +193,27 @@ void test_aliases() {
               schema::find_alias("summary")->status == schema::AliasStatus::Mapped,
           "summary is mapped (as a child of details)");
 
-    // Issues #1159/#1299: the svg family and defs/use are rewrite rows with typed attributes,
-    // and picture/source are approximated rows onto Image.
+    // Issues #1159/#1299: the svg family, `<text>` and defs/use are mapped rewrite rows with
+    // typed attributes; picture/source are approximated rows onto Image.
     for (const char* tag : {"svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline",
-                            "polygon", "defs", "use", "picture", "source"}) {
+                            "polygon", "defs", "use", "text"}) {
         const std::string_view view(tag);
         const schema::AliasRow* row = schema::find_alias(tag);
         const schema::AliasRewrite* rewrite = schema::find_alias_rewrite(tag);
-        const bool picture = view == "picture" || view == "source";
         const schema::AliasKind kind =
             view == "svg" ? schema::AliasKind::RewriteRoot : schema::AliasKind::Rewrite;
-        check(row != nullptr && row->status == schema::AliasStatus::Partial &&
-                  row->target == (picture ? "Image" : "Path") && rewrite != nullptr &&
+        check(row != nullptr && row->status == schema::AliasStatus::Mapped &&
+                  row->target == (view == "text" ? "Text" : "Path") && rewrite != nullptr &&
                   rewrite->kind == kind && !rewrite->props.empty(),
-              "a rewrite tag is a partial row with typed attributes");
+              "an svg rewrite tag is a mapped row with typed attributes");
+    }
+    for (const char* tag : {"picture", "source"}) {
+        const schema::AliasRow* row = schema::find_alias(tag);
+        const schema::AliasRewrite* rewrite = schema::find_alias_rewrite(tag);
+        check(row != nullptr && row->status == schema::AliasStatus::Partial &&
+                  row->target == "Image" && rewrite != nullptr &&
+                  rewrite->kind == schema::AliasKind::Rewrite && !rewrite->props.empty(),
+              "a picture rewrite tag is a partial row with typed attributes");
     }
     const schema::AliasRewrite* circle = schema::find_alias_rewrite("circle");
     const auto is_radius = [](const schema::AliasRewriteProp& prop) {
@@ -214,8 +221,6 @@ void test_aliases() {
     };
     check(circle != nullptr && std::any_of(circle->props.begin(), circle->props.end(), is_radius),
           "a circle requires its radius");
-    check(schema::find_alias("text")->status == schema::AliasStatus::Planned,
-          "svg text stays planned");
     check(schema::find_alias("iframe")->status == schema::AliasStatus::Rejected,
           "iframe is rejected, not planned");
     const schema::AliasRow* video = schema::find_alias("video");
@@ -226,7 +231,7 @@ void test_aliases() {
     check(audio != nullptr && audio->status == schema::AliasStatus::Mapped &&
               audio->target == "AudioPlayer",
           "audio is mapped onto AudioPlayer (#1793)");
-    check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 13,
+    check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 14,
           "only the rewrite tags have rewrite typings");
 
     for (const schema::AliasRow& alias : schema::aliases()) {

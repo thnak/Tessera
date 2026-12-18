@@ -53,32 +53,16 @@ namespace {
 }
 
 // Elements whose meaning we cannot represent. The loader would silently drop some of them (text,
-// images) or decode a paint we cannot express (gradients); rejecting keeps a partial icon loud.
-// `<title>`, `<desc>`, `<metadata>`, `<defs>`, `<style>` and unknown presentation attributes are
-// ignored instead. A `<style>` body is still scanned for references: it is raw CSS, not tags, so
-// the tag walk alone would let a `url(...)`, `@import` or `href` through the reference gate.
+// images) or decode a paint we cannot express (conic gradients, patterns); rejecting keeps a
+// partial icon loud. `<title>`, `<desc>`, `<metadata>`, `<defs>`, `<style>`, gradient paint
+// servers (linearGradient/radialGradient, #1159) and unknown presentation attributes are ignored
+// or decoded instead. A `<style>` body is still scanned for references: it is raw CSS, not tags,
+// so the tag walk alone would let a `url(...)`, `@import` or `href` through the reference gate.
 [[nodiscard]] bool is_unsupported_tag(std::string_view name) noexcept {
     static constexpr std::string_view kUnsupported[] = {
-        "text",
-        "tspan",
-        "textpath",
-        "image",
-        "foreignobject",
-        "filter",
-        "lineargradient",
-        "radialgradient",
-        "conicgradient",
-        "pattern",
-        "mask",
-        "clippath",
-        "animate",
-        "animatetransform",
-        "animatemotion",
-        "set",
-        "use",
-        "script",
-        "switch",
-        "marker",
+        "text",          "tspan",   "textpath", "image",    "foreignobject", "filter",
+        "conicgradient", "pattern", "mask",     "clippath", "animate",       "animatetransform",
+        "animatemotion", "set",     "use",      "script",   "switch",        "marker",
     };
     if (name.size() >= 2 && (name[0] == 'f') && (name[1] == 'e')) {
         return true; // filter primitive (feGaussianBlur, ...)
@@ -89,6 +73,124 @@ namespace {
         }
     }
     return false;
+}
+
+// A local SVG fragment `#id`: the only reference kind the gradient subset accepts. External URLs
+// (`other.svg#id`, absolute paths) and empty fragments are rejected.
+[[nodiscard]] bool local_fragment(std::string_view value) noexcept {
+    if (value.size() < 2 || value[0] != '#') {
+        return false;
+    }
+    for (const char c : value.substr(1)) {
+        const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                             (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == ':';
+        if (!allowed) {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] std::string_view trim_ascii(std::string_view text) noexcept {
+    while (!text.empty() && (text.front() == ' ' || text.front() == '\t' || text.front() == '\r' ||
+                             text.front() == '\n')) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\r' ||
+                             text.back() == '\n')) {
+        text.remove_suffix(1);
+    }
+    return text;
+}
+
+// `url(#id)` with no fallback colour or external target: the only paint-server reference the
+// loader accepts (#1159). The attribute name is checked by the caller (`fill` or `stroke`).
+[[nodiscard]] bool local_paint_url(std::string_view value) noexcept {
+    const std::string_view text = trim_ascii(value);
+    if (text.size() < 6 || !ascii_iequals(text.substr(0, 4), "url(") || text.back() != ')') {
+        return false;
+    }
+    return local_fragment(trim_ascii(text.substr(4, text.size() - 5)));
+}
+
+[[nodiscard]] bool is_gradient_tag(std::string_view name) noexcept {
+    return ascii_iequals(name, "lineargradient") || ascii_iequals(name, "radialgradient");
+}
+
+// Attribute-level reference gate for one opening tag (#1159): `href`/`xlink:href` is legal only on
+// a gradient element and only as a local `#id`; `url(...)` is legal only as a `fill`/`stroke`
+// value of the local `url(#id)` form. Every other reference (external files, clip paths, filters,
+// patterns, images, style attributes) is rejected before ThorVG parses the document.
+[[nodiscard]] std::expected<void, SvgError> scan_tag_attributes(std::string_view tag_name,
+                                                                std::string_view body) {
+    std::size_t at = 0;
+    while (at < body.size()) {
+        const char c = body[at];
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '/') {
+            ++at;
+            continue;
+        }
+        const std::size_t name_begin = at;
+        while (at < body.size() && body[at] != '=' && body[at] != ' ' && body[at] != '\t' &&
+               body[at] != '\r' && body[at] != '\n' && body[at] != '/') {
+            ++at;
+        }
+        const std::string_view attr_name = body.substr(name_begin, at - name_begin);
+        while (at < body.size() &&
+               (body[at] == ' ' || body[at] == '\t' || body[at] == '\r' || body[at] == '\n')) {
+            ++at;
+        }
+        if (at >= body.size() || body[at] != '=') {
+            if (attr_name.empty()) {
+                ++at;
+            }
+            continue;
+        }
+        ++at;
+        while (at < body.size() &&
+               (body[at] == ' ' || body[at] == '\t' || body[at] == '\r' || body[at] == '\n')) {
+            ++at;
+        }
+        std::string_view value;
+        if (at < body.size() && (body[at] == '"' || body[at] == '\'')) {
+            const char quote = body[at];
+            ++at;
+            const std::size_t value_begin = at;
+            while (at < body.size() && body[at] != quote) {
+                ++at;
+            }
+            value = body.substr(value_begin, at - value_begin);
+            if (at < body.size()) {
+                ++at;
+            }
+        } else {
+            const std::size_t value_begin = at;
+            while (at < body.size() && body[at] != ' ' && body[at] != '\t' && body[at] != '\r' &&
+                   body[at] != '\n' && body[at] != '/' && body[at] != '>') {
+                ++at;
+            }
+            value = body.substr(value_begin, at - value_begin);
+        }
+        const bool href_name =
+            ascii_iequals(attr_name, "href") || ascii_iequals(attr_name, "xlink:href");
+        if (href_name) {
+            if (!is_gradient_tag(tag_name) || !local_fragment(trim_ascii(value))) {
+                return std::unexpected(SvgError::unsupported);
+            }
+            continue;
+        }
+        if (ascii_contains_iequals(value, "href")) {
+            return std::unexpected(SvgError::unsupported);
+        }
+        if (ascii_contains_iequals(value, "url(")) {
+            const bool paint_attribute =
+                ascii_iequals(attr_name, "fill") || ascii_iequals(attr_name, "stroke");
+            if (!paint_attribute || !local_paint_url(value)) {
+                return std::unexpected(SvgError::unsupported);
+            }
+        }
+    }
+    return {};
 }
 
 } // namespace
@@ -194,11 +296,8 @@ std::expected<void, SvgError> scan_unsupported_svg(std::span<const std::uint8_t>
             return std::unexpected(SvgError::malformed);
         }
         const std::string_view tag_body(data + name_end, end - name_end);
-        if (ascii_contains_iequals(tag_body, "href") || ascii_contains_iequals(tag_body, "url(")) {
-            // External/internal IRI references (use, image, paint servers, clip paths) are out of
-            // the static-icon subset; the tag-level rejects above catch most of them, this catches
-            // presentation attributes and style declarations that reference a resource.
-            return std::unexpected(SvgError::unsupported);
+        if (const auto scanned_attrs = scan_tag_attributes(name, tag_body); !scanned_attrs) {
+            return std::unexpected(scanned_attrs.error());
         }
         i = end + 1;
 
