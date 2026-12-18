@@ -364,6 +364,37 @@ export function Inline(): Node {
 // --- 5. diagnostics: line and column, and a bad rule does not blank the frame
 // ----------------------
 
+// A numeric inline value is converted to text by the preview build; the node borrows that text, so
+// the build's result must own it for as long as the tree is styled (issue #1560, ASan
+// stack-use-after-return).
+void test_numeric_inline_values_are_owned() {
+    constexpr std::string_view kNumeric = R"tsx(export function Numeric(): Node {
+  return (
+    <View>
+      <View className="surface" style={{ flexGrow: 2, opacity: 0.5 }}>
+        <Button>Add</Button>
+      </View>
+    </View>
+  );
+}
+)tsx";
+    const cli::PreparedScene scene =
+        cli::prepare_scene(kNumeric, options_for(".surface { padding-top: 7px; }\n"));
+    expect(scene.error.empty(), "the numeric inline source lays out: " + scene.error);
+    const ui::Node* surface = scene.root != nullptr ? find_kind(*scene.root, "View") : nullptr;
+    while (surface != nullptr && surface->class_name() != "surface") {
+        surface = surface->children().empty() ? nullptr : &*surface->children().front();
+    }
+    expect(surface != nullptr, "the numeric inline view is in the tree");
+    if (surface != nullptr) {
+        expect(computed(scene, *surface, "flex-grow") == "2",
+               "an integer inline value survives, got `" + computed(scene, *surface, "flex-grow") +
+                   "`");
+        expect(computed(scene, *surface, "opacity") == "0.5",
+               "a float inline value survives, got `" + computed(scene, *surface, "opacity") + "`");
+    }
+}
+
 void test_css_diagnostics_carry_line_and_column() {
     // Two problems on known lines: an unknown property on line 2 and an unknown one on line 4. The
     // line numbers are the file's, so an editor can underline them.
@@ -438,6 +469,7 @@ int main() {
     test_author_css_replaces_the_builtin_sheet();
     test_root_tokens_and_var_resolve_from_author_css();
     test_class_and_inline_style_use_the_same_cascade();
+    test_numeric_inline_values_are_owned();
     test_css_diagnostics_carry_line_and_column();
     test_an_unterminated_string_is_an_error_not_a_blank_frame();
     test_no_author_css_has_no_diagnostics();

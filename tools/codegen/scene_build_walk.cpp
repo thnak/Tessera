@@ -14,6 +14,7 @@
 
 #include <charconv>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -95,8 +96,10 @@ const std::string* literal_string(const ir::Node& node, std::string_view name) {
 
 // Applies one node's literal `style={{...}}` declarations. A dynamic value is not applied here: an
 // animated or state-driven inline style is the frame pipeline's job (generated `apply_state`), and
-// this slice lays out the component's initial tree.
-void apply_inline_style(const ir::Node& node, ui::Node& scene) {
+// this slice lays out the component's initial tree. A numeric value is converted to text in the
+// result's owned deque: the node borrows an inline declaration's value, so a temporary would dangle
+// (issue #1560).
+void apply_inline_style(const ir::Node& node, ui::Node& scene, std::deque<std::string>& owned) {
     for (const auto& [name, value] : node.style) {
         if (!value || value->kind != ir::ExprKind::Literal) {
             continue;
@@ -105,9 +108,11 @@ void apply_inline_style(const ir::Node& node, ui::Node& scene) {
         if (const auto* text = std::get_if<std::string>(&literal)) {
             scene.set_inline_style_text(name, *text);
         } else if (const auto* whole = std::get_if<std::int64_t>(&literal)) {
-            scene.set_inline_style_text(name, std::to_string(*whole));
+            owned.emplace_back(std::to_string(*whole));
+            scene.set_inline_style_text(name, owned.back());
         } else if (const auto* number = std::get_if<double>(&literal)) {
-            scene.set_inline_style_text(name, eval::float_text(*number));
+            owned.emplace_back(eval::float_text(*number));
+            scene.set_inline_style_text(name, owned.back());
         }
     }
 }
@@ -380,7 +385,7 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
             (void)scene.set_aria(name, meta);
         }
     }
-    apply_inline_style(node, scene);
+    apply_inline_style(node, scene, result_.strings);
 
     // A control is focusable and tab-reachable in generated code (emit_node_behavior.cpp), so the
     // preview must set it too: it decides the snapshot's `focused` state and how a control

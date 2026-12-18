@@ -121,9 +121,9 @@ struct SceneBuildResult {
     // The component frames of this build, root first. Pointers inside refer to the scopes the build
     // was given, so they are valid for as long as those scopes are.
     std::vector<SceneInstanceFrame> frames;
-    // Storage for metadata strings the build evaluated (a dynamic `className`): `ui::Node` borrows
-    // its metadata, so these must live as long as the tree does. A deque keeps addresses stable
-    // while it grows and when it is moved.
+    // Storage for strings the build produced (a dynamic `className`, a numeric inline-style value):
+    // `ui::Node` borrows its metadata and inline declarations, so these must live as long as the
+    // tree does. A deque keeps addresses stable while it grows and when it is moved.
     std::deque<std::string> strings;
 };
 
