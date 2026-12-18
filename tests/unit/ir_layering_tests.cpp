@@ -6,7 +6,8 @@
 // validator and codegen all share so a project-derived string is judged and emitted by one
 // implementation (docs/design/security.md section 2); it pulls in nothing but the standard
 // library. The second is `tessera/stage/frame_program.hpp` (ADR-126): the standard-library-only
-// data of a frame expression, which the IR compiles a Stage prop into. The CMake side of the rule,
+// data of a frame expression, which the IR compiles a Stage prop into. `image_capabilities.hpp` is
+// the build-time decode table shared with the analyzer (#1359). The CMake side of the rule,
 // no linked project library, is a configure-time error in src/compiler/ir/CMakeLists.txt.
 
 #include "ir_test_util.hpp"
@@ -60,6 +61,7 @@ void check_directory(const fs::path& root, const std::string& name, bool expect_
                                      include.rfind(own_prefix, 0) == 0 ||
                                      include == "tessera/compiler/spelling.hpp" ||
                                      include == "tessera/stage/frame_program.hpp" ||
+                                     include == "tessera/compiler/image_capabilities.hpp" ||
                                      include.find('/') == std::string::npos;
                 check(allowed, name + ": " + entry.path().filename().string() +
                                    " includes a header outside the IR/codegen layers: " + include);

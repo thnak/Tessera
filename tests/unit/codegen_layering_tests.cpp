@@ -80,7 +80,10 @@ int main() {
             // manifest reader and the IR validator so a project-derived string is judged and
             // emitted by one implementation (docs/design/security.md section 2); it is allowed.
             const bool shared_spelling = include == "tessera/compiler/spelling.hpp";
-            check(own || ir || shared_spelling || include.find('/') == std::string::npos,
+            // The build-time image decode table is shared with the analyzer (#1359).
+            const bool shared_image_caps = include == "tessera/compiler/image_capabilities.hpp";
+            check(own || ir || shared_spelling || shared_image_caps ||
+                      include.find('/') == std::string::npos,
                   "codegen includes only the IR or its own headers: " + include + " in " +
                       entry.path().string());
             saw_ir = saw_ir || ir;
