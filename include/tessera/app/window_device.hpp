@@ -29,6 +29,7 @@
 #include "tessera/app/activity_guard.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
+#include "tessera/hal/loop_client.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -148,7 +149,7 @@ inline constexpr std::size_t kFramesInFlightPerWindow = 2;
 // window exists yet at construction time. The first window to present establishes the format; every
 // later window in the group must present through the same format, which is what makes one pipeline
 // set correct for all of them.
-class WindowDevice final {
+class WindowDevice final : public tessera::hal::LoopClient {
 public:
     // `validation` turns the Khronos validation layer on for this device (a GPU test reads the
     // backend's validation_message_count() to assert a run was clean). `surface` is the
@@ -361,6 +362,10 @@ public:
     // Not `const`: `FramePacer::ready()` is the query that resolves the deadline, and it is the
     // same call `run()` makes. It neither presents nor advances the pacer.
     [[nodiscard]] double next_wait_seconds();
+
+    // `LoopClient` seam (ADR-142): the platform drives this device as the one app client.
+    bool tick() override;
+    [[nodiscard]] double next_deadline_seconds() override;
 
     // One iteration of the group loop: pump every window, then park for `next_wait_seconds()`.
     //

@@ -428,4 +428,13 @@ bool WindowDevice::replace_device(const WindowDeviceOptions& options) {
     return true;
 }
 
+bool WindowDevice::tick() {
+    const std::size_t presented = pump_windows_once();
+    return presented > 0 || (loop_ != nullptr && loop_->should_render());
+}
+
+double WindowDevice::next_deadline_seconds() {
+    return next_wait_seconds();
+}
+
 } // namespace tessera::app
