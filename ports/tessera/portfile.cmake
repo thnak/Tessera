@@ -27,7 +27,7 @@ else ()
     vcpkg_from_git(
         OUT_SOURCE_PATH SOURCE_PATH
         URL https://github.com/thnak/Tessera.git
-        REF 86b4ed21166b2470a6b0a480af1e34bb7f44ee59
+        REF 0ed634f6572b8cd7ad825860e84924aa3d4b24f7
     )
 endif ()
 
