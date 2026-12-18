@@ -110,3 +110,111 @@
 .sw-focus-ring {
   background-color: var(--focus-ring);
 }
+
+.sw-surface-hover {
+  background-color: var(--surface-hover);
+}
+
+.sw-surface-pressed {
+  background-color: var(--surface-pressed);
+}
+
+.sw-surface-selected {
+  background-color: var(--surface-selected);
+}
+
+.sw-accent-hover {
+  background-color: var(--accent-hover);
+}
+
+.sw-accent-pressed {
+  background-color: var(--accent-pressed);
+}
+
+.sw-accent-subtle {
+  background-color: var(--accent-subtle);
+}
+
+.sw-on-accent-subtle {
+  background-color: var(--on-accent-subtle);
+}
+
+.sw-danger-hover {
+  background-color: var(--danger-hover);
+}
+
+.sw-danger-pressed {
+  background-color: var(--danger-pressed);
+}
+
+.sw-danger-subtle {
+  background-color: var(--danger-subtle);
+}
+
+.sw-on-danger-subtle {
+  background-color: var(--on-danger-subtle);
+}
+
+.sw-success-hover {
+  background-color: var(--success-hover);
+}
+
+.sw-success-pressed {
+  background-color: var(--success-pressed);
+}
+
+.sw-success-subtle {
+  background-color: var(--success-subtle);
+}
+
+.sw-on-success-subtle {
+  background-color: var(--on-success-subtle);
+}
+
+.sw-warning-hover {
+  background-color: var(--warning-hover);
+}
+
+.sw-warning-pressed {
+  background-color: var(--warning-pressed);
+}
+
+.sw-warning-subtle {
+  background-color: var(--warning-subtle);
+}
+
+.sw-on-warning-subtle {
+  background-color: var(--on-warning-subtle);
+}
+
+.sw-data-1 {
+  background-color: var(--data-1);
+}
+
+.sw-data-2 {
+  background-color: var(--data-2);
+}
+
+.sw-data-3 {
+  background-color: var(--data-3);
+}
+
+.sw-data-4 {
+  background-color: var(--data-4);
+}
+
+.sw-data-5 {
+  background-color: var(--data-5);
+}
+
+.sw-data-6 {
+  background-color: var(--data-6);
+}
+
+.sw-data-7 {
+  background-color: var(--data-7);
+}
+
+.sw-data-8 {
+  background-color: var(--data-8);
+}

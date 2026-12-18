@@ -645,12 +645,13 @@ if (TESSERA_BUILD_TESTS)
     # SafeArea (issue #223): one screen per scripted device, in the light and dark themes. The
     # window size is the device's: a notched phone, a gesture-navigation phone, a tablet-width
     # window with a keyboard, and a book-mode foldable.
-    # The token swatch page (issue #280): every colour token of each theme. Every case paints with the
+    # The token swatch page (issue #280, #618): every colour token of each theme, including the
+    # derived state, subtle and data roles (43 chips, 11 rows of four). Every case paints with the
     # font pack's Plex Sans Regular, the gallery's default face (#973).
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "swatch_${_theme}|--page swatch --theme instrument-${_theme_id} --width 560 --height 360")
+            "swatch_${_theme}|--page swatch --theme instrument-${_theme_id} --width 560 --height 880")
     endforeach ()
     # The Icon page (issue #530): every icon in both sizes, per theme, plus the right-to-left flip of
     # the directional icon on the light theme.
