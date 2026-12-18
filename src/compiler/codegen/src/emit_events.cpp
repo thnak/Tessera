@@ -283,6 +283,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
                         "(event)"
                   : "event";
         adapter.event_type = "tessera::ui::EventType::" + std::string(mapping->enum_name);
+        adapter.capture = mapping->capture;
         adapter.function = adapter_function_name(ordinal, jsx_name);
         adapter.call = "component->" + method + "(" + conversion + ");";
         adapter.stops = stops;

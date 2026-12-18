@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "gesture_internal.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -15,20 +16,6 @@
 namespace tessera::ui {
 namespace {
 
-// Resolves a gesture target id against the scene (issue #1327): the arena stamps the deepest hit
-// node at PointerDown and never dereferences it, so a removed subtree resolves to nothing.
-// The spec's effective touch-action of the gesture target: the intersection of every node's own
-// mask from the deepest hit node up to the root. Not inherited, so a descendant keeps its value
-// while an ancestor's restriction still applies. A missing id resolves to `auto` (unrestricted).
-style::TouchAction effective_touch_action(Node& root, std::uint64_t target_id) {
-    style::TouchAction mask = style::kTouchActionAuto;
-    for (Node* node = find_node_by_id(root, static_cast<NodeId>(target_id)); node != nullptr;
-         node = node->parent()) {
-        mask = mask & node->touch_action();
-    }
-    return mask;
-}
-
 Node* find_node_for_context_menu(Node& node, NodeId id) {
     if (id == 0) {
         return nullptr;
@@ -42,6 +29,32 @@ Node* find_node_for_context_menu(Node& node, NodeId id) {
         }
     }
     return nullptr;
+}
+
+bool gesture_event_type(GestureKind kind, EventType& type) {
+    switch (kind) {
+    case GestureKind::Tap:
+        type = EventType::Tap;
+        return true;
+    case GestureKind::DoubleTap:
+        type = EventType::DoubleTap;
+        return true;
+    case GestureKind::Drag:
+        type = EventType::Drag;
+        return true;
+    case GestureKind::Swipe:
+        type = EventType::Swipe;
+        return true;
+    case GestureKind::Pinch:
+        type = EventType::Pinch;
+        return true;
+    case GestureKind::Rotate:
+        type = EventType::Rotate;
+        return true;
+    case GestureKind::LongPress:
+        return false;
+    }
+    return false;
 }
 
 } // namespace
@@ -89,7 +102,9 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
             // One arena feed per dispatched input event, in queue order. The target id is only
             // meaningful (and only stored) for PointerDown; the arena ignores it otherwise.
             gesture_arena_.process(event, static_cast<std::uint64_t>(result.target_id));
-            // Scroll handoff runs before the callback so observers see the post-scroll offsets.
+            // Issue #1861: scene gesture handlers run before the pan default so prevent_default
+            // can suppress the scroll; the callback still sees the post-scroll offsets.
+            dispatch_gesture_scene(root);
             apply_gesture_pan(root);
             apply_context_menu_long_press(root);
             deliver_gestures();
@@ -202,7 +217,7 @@ void InputPump::deliver_gestures() {
         if ((event.kind == GestureKind::Pinch || event.kind == GestureKind::Rotate) &&
             gesture_root_ != nullptr &&
             !style::touch_action_allows_pinch(
-                effective_touch_action(*gesture_root_, event.target_id))) {
+                detail::effective_touch_action(*gesture_root_, event.target_id))) {
             continue;
         }
         // The scene LongPress dispatch runs before the callback so observers see the post-dispatch
@@ -221,6 +236,50 @@ void InputPump::deliver_gestures() {
         if (gesture_callback_ != nullptr) {
             gesture_callback_(gesture_user_, event);
         }
+    }
+}
+
+bool InputPump::chain_has_event_binding(const Node& target, EventType type) {
+    for (const Node* node = &target; node != nullptr; node = node->parent()) {
+        if (node->has_event_binding(type)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void InputPump::dispatch_gesture_scene(Node& root) {
+    gesture_blocked_.fill(false);
+    const std::span<const GestureEvent> events = gesture_arena_.events();
+    for (std::size_t i = 0; i < events.size() && i < gesture_blocked_.size(); ++i) {
+        const GestureEvent& gesture = events[i];
+        EventType type = EventType::Tap;
+        if (!gesture_event_type(gesture.kind, type)) {
+            continue;
+        }
+        if ((gesture.kind == GestureKind::Pinch || gesture.kind == GestureKind::Rotate) &&
+            !style::touch_action_allows_pinch(
+                detail::effective_touch_action(root, gesture.target_id))) {
+            continue;
+        }
+        Node* const target = find_node_by_id(root, static_cast<NodeId>(gesture.target_id));
+        if (target == nullptr || !chain_has_event_binding(*target, type)) {
+            continue;
+        }
+        Event scene;
+        scene.type = type;
+        scene.x = gesture.x;
+        scene.y = gesture.y;
+        scene.button = gesture.button;
+        scene.pointer_id = gesture.pointer_id;
+        scene.pointer_kind = gesture.pointer_kind;
+        scene.modifiers = gesture.modifiers;
+        scene.is_primary = gesture.is_primary;
+        scene.timestamp_s = gesture.timestamp_s;
+        // Borrowed for this synchronous dispatch (Event::gesture); the converter copies values.
+        scene.gesture = &gesture;
+        (void)dispatch_event_to(*target, scene);
+        gesture_blocked_[i] = scene.prevent_default;
     }
 }
 
@@ -264,151 +323,6 @@ void InputPump::record_pan_sample(PanSlot& slot, const GestureEvent& event) {
         --slot.sample_count;
     }
     slot.samples[slot.sample_count++] = {event.timestamp_s, event.dx, event.dy};
-}
-
-void InputPump::apply_gesture_pan(Node& root) {
-    for (const GestureEvent& event : gesture_arena_.events()) {
-        // A fast drag is claimed as a swipe and carries the same cumulative deltas, so both pan:
-        // without this a quick flick would scroll nothing and could never fling.
-        if (event.kind != GestureKind::Drag && event.kind != GestureKind::Swipe) {
-            continue;
-        }
-        PanSlot* slot = nullptr;
-        for (PanSlot& candidate : pan_slots_) {
-            if (candidate.active && candidate.pointer_id == event.pointer_id) {
-                slot = &candidate;
-                break;
-            }
-        }
-        switch (event.phase) {
-        case GesturePhase::Began: {
-            if (slot == nullptr) {
-                for (PanSlot& candidate : pan_slots_) {
-                    if (!candidate.active) {
-                        slot = &candidate;
-                        break;
-                    }
-                }
-            }
-            if (slot == nullptr) {
-                // Bounded slots exhausted: this drag stays with the other consumers.
-                continue;
-            }
-            slot->pointer_id = event.pointer_id;
-            slot->target_id = event.target_id;
-            slot->last_dx = event.dx;
-            slot->last_dy = event.dy;
-            // Only a press over a scroll container turns the drag into scroll. The arena claims the
-            // drag regardless (it has no scene knowledge), so a non-scrollable press still reaches
-            // pointer handlers and the gesture callback; only the scroll side is declined.
-            slot->sample_count = 0;
-            record_pan_sample(*slot, event);
-            Node* const pressed = scroll_target_for_id(root, event.target_id);
-            // `touch-action` on the hit node or any ancestor decides whether the browser-style
-            // scroll pan is permitted. The dominant axis of the movement that crossed the drag
-            // threshold picks the direction check; once the pan starts it may move in any
-            // direction (the Pointer Events rule). A refused direction still reaches the gesture
-            // callback and pointer handlers; only the scroll side is declined.
-            const style::TouchAction allowed = effective_touch_action(root, event.target_id);
-            const bool horizontal = std::fabs(event.dx) >= std::fabs(event.dy);
-            const bool pan_allowed =
-                horizontal ? style::touch_action_allows_horizontal(allowed, event.dx > 0.0f)
-                           : style::touch_action_allows_vertical(allowed, event.dy > 0.0f);
-            slot->active = pressed != nullptr && pan_allowed;
-            // A selection-handle drag claims the pointer before scroll (G-02 of text-editing-v1):
-            // the drag recognizer still wins the arena, but its scroll side is declined, so the
-            // handle moves its endpoint instead of panning the content under it.
-            if (router_.static_selection_handle_drag_active()) {
-                slot->active = false;
-            }
-            if (pressed != nullptr && pan_allowed) {
-                stop_fling(*pressed); // a new touch catches a fling where it is
-            }
-            break;
-        }
-        case GesturePhase::Changed: {
-            if (slot == nullptr || !slot->active) {
-                break;
-            }
-            Node* const container = scroll_target_for_id(root, slot->target_id);
-            if (container == nullptr) {
-                // The pressed subtree was removed; stop the pan instead of dereferencing it.
-                slot->active = false;
-                break;
-            }
-            const float step_x = event.dx - slot->last_dx;
-            const float step_y = event.dy - slot->last_dy;
-            slot->last_dx = event.dx;
-            slot->last_dy = event.dy;
-            // Gesture dx/dy are cumulative from the press point, so scroll by the increment.
-            // Content follows the pointer, hence the opposite sign. The offset clamps every move;
-            // what the pointer pulls past an edge stretches it (when the container allows), and the
-            // claim is kept (no chaining in this slice).
-            record_pan_sample(*slot, event);
-            (void)scroll_continuous(*container, -step_x, -step_y, true);
-            break;
-        }
-        case GesturePhase::Ended: {
-            if (slot == nullptr) {
-                break;
-            }
-            if (slot->active) {
-                // Apply the tail of the drag (the pointer may have moved since the last move
-                // event), then let go: a stretched edge springs back, anything else flings with
-                // the velocity of the last 100 ms (interaction-defaults-v1 section 7.3).
-                if (Node* const container = scroll_target_for_id(root, slot->target_id)) {
-                    (void)scroll_continuous(*container, -(event.dx - slot->last_dx),
-                                            -(event.dy - slot->last_dy), true);
-                    release_pan(*container, *slot, event.timestamp_s);
-                }
-            }
-            slot->active = false;
-            slot->pointer_id = 0;
-            slot->target_id = 0;
-            break;
-        }
-        case GesturePhase::Canceled: {
-            if (slot != nullptr) {
-                // Cancellation stops the scroll; a stretched edge still springs back.
-                if (Node* const container = scroll_target_for_id(root, slot->target_id)) {
-                    release_overscroll(*container);
-                }
-                slot->active = false;
-                slot->pointer_id = 0;
-                slot->target_id = 0;
-            }
-            break;
-        }
-        }
-    }
-}
-
-void InputPump::release_pan(Node& container, const PanSlot& slot, double release_t) {
-    // Content follows the pointer, so its velocity is the pointer's, negated.
-    const PanVelocity pointer =
-        pan_release_velocity({slot.samples.data(), slot.sample_count}, release_t);
-    const float vx = -pointer.x;
-    const float vy = -pointer.y;
-    const ScrollMotion motion = container.scroll_motion();
-    if (motion.stretch[0] != 0.0f || motion.stretch[1] != 0.0f) {
-        // Beyond an edge there is no fling: the spring takes the part of the release velocity that
-        // points further out, within the edge hand-off cap.
-        const auto outward = [](float stretch, float v) {
-            return stretch != 0.0f && (v < 0.0f) == (stretch < 0.0f)
-                       ? std::clamp(v, -kFlingEdgeMaxSpeed, kFlingEdgeMaxSpeed)
-                       : 0.0f;
-        };
-        release_overscroll(container, outward(motion.stretch[0], vx),
-                           outward(motion.stretch[1], vy));
-        return;
-    }
-    if (!start_fling(container, vx, vy)) {
-        (void)scroll_snap::settle(container); // a slow release rests on the nearest snap position
-    }
-}
-
-void InputPump::clear_pan_slots() {
-    pan_slots_ = {};
 }
 
 void InputPump::reset() {

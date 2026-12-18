@@ -96,6 +96,18 @@ const char* type_name(EventType type) {
         return "long-press";
     case EventType::ContextMenu:
         return "context-menu";
+    case EventType::Tap:
+        return "tap";
+    case EventType::DoubleTap:
+        return "double-tap";
+    case EventType::Drag:
+        return "drag";
+    case EventType::Swipe:
+        return "swipe";
+    case EventType::Pinch:
+        return "pinch";
+    case EventType::Rotate:
+        return "rotate";
     }
     return "unknown";
 }

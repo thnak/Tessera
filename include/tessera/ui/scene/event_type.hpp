@@ -121,7 +121,18 @@ enum class EventType : std::uint8_t {
     // fields and node-space position like every other pointer event. Appended last so no
     // enumerator value changes and `is_animation_event` keeps its range. A window Focus/Blur
     // input never synthesizes it per pointer (the clear-all reset is unchanged).
-    PointerCancel
+    PointerCancel,
+    // Gesture props (issue #1861, scroll-and-gestures-v1 section 5.3): the gesture arena's
+    // Tap/DoubleTap/Drag/Swipe/Pinch/Rotate events routed to the scene graph. Each carries a
+    // borrowed `Event::gesture` payload (`gesture_event_info`) and bubbles through generated
+    // bindings; the capture forms run in the Capture phase. Appended after PointerCancel so no
+    // enumerator value changes.
+    Tap,
+    DoubleTap,
+    Drag,
+    Swipe,
+    Pinch,
+    Rotate
 };
 
 // True for the eight animation and transition events, which bubble through generated bindings.

@@ -61,6 +61,11 @@ struct GestureEvent {
     float y = 0.0f;
     float dx = 0.0f;
     float dy = 0.0f;
+    // Velocity in logical px/s, computed from the event timestamps (zero for a gesture that has no
+    // translation or no elapsed time yet). Drag/Swipe use the pointer's last motion, Pinch/Rotate
+    // the midpoint's motion.
+    float velocity_x = 0.0f;
+    float velocity_y = 0.0f;
     float scale = 1.0f;
     float rotation = 0.0f;
     double timestamp_s = 0.0;

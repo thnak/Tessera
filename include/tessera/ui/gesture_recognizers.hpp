@@ -36,6 +36,7 @@ private:
     float down_x_ = 0.0f;
     float down_y_ = 0.0f;
     double down_time_ = 0.0;
+    PointerKind pointer_kind_ = PointerKind::Mouse;
     bool has_last_tap_ = false;
     std::uint32_t last_tap_pointer_id_ = 0;
     float last_tap_x_ = 0.0f;
@@ -99,6 +100,8 @@ private:
     float down_y_ = 0.0f;
     float last_x_ = 0.0f;
     float last_y_ = 0.0f;
+    double last_time_ = 0.0;
+    PointerKind pointer_kind_ = PointerKind::Mouse;
 };
 
 // Swipe: a fast drag. Claims when the press has both passed `drag_threshold` and reached a
@@ -126,12 +129,14 @@ private:
     };
 
     void push_sample(const InputEvent& event);
+    void velocity(float& vx, float& vy) const;
     [[nodiscard]] float speed() const;
     void reset();
 
     bool active_ = false;
     bool began_ = false;
     std::uint32_t pointer_id_ = 0;
+    PointerKind pointer_kind_ = PointerKind::Mouse;
     float down_x_ = 0.0f;
     float down_y_ = 0.0f;
     std::array<Sample, 8> history_{};
@@ -171,6 +176,11 @@ private:
     float second_y_ = 0.0f;
     float base_distance_ = 0.0f;
     float base_angle_ = 0.0f;
+    float last_mid_x_ = 0.0f;
+    float last_mid_y_ = 0.0f;
+    double last_time_ = 0.0;
+    PointerKind pointer_kind_ = PointerKind::Mouse;
+    bool has_prev_mid_ = false;
 };
 
 } // namespace tessera::ui

@@ -20,12 +20,14 @@
 namespace tessera::schema::internal {
 // Every element with a scene node also accepts the eight animation and transition events
 // (common-and-events.md section 5). `Spacer` and `ErrorBoundary` have no node of their own.
-inline constexpr auto kViewEventsAll = data::with_animation_events(data::kViewEvents);
-inline constexpr auto kButtonEventsAll = data::with_animation_events(data::kButtonEvents);
+inline constexpr auto kViewEventsAll = data::with_gesture_and_animation_events(data::kViewEvents);
+inline constexpr auto kButtonEventsAll =
+    data::with_gesture_and_animation_events(data::kButtonEvents);
 inline constexpr auto kTextInputEventsAll = data::with_animation_events(data::kTextInputEvents);
 inline constexpr auto kImageEventsAll = data::with_animation_events(data::kImageEvents);
 inline constexpr auto kPathEventsAll = data::with_animation_events(data::kPathEvents);
-inline constexpr auto kScrollEventsAll = data::with_animation_events(data::kScrollEvents);
+inline constexpr auto kScrollEventsAll =
+    data::with_gesture_and_animation_events(data::kScrollEvents);
 inline constexpr auto kVirtualEventsAll = data::with_animation_events(data::kVirtualEvents);
 inline constexpr auto kCustomElementEventsAll =
     data::with_animation_events(data::kCustomElementEvents);

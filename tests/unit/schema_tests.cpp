@@ -58,9 +58,9 @@ void test_schema_version_and_counts() {
     check(schema::elements().size() == 19,
           "19 intrinsic elements (README section 3; Canvas added "
           "by P18, Video/AudioPlayer by #1793, Markdown by #1615)");
-    check(schema::type_records().size() == 18,
-          "18 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327 "
-          "and LongPressEvent #1328)");
+    check(schema::type_records().size() == 19,
+          "19 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327, "
+          "LongPressEvent #1328 and GestureEvent #1861)");
     check(schema::aliases().size() == 101, "68 mapped/partial and 33 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and

@@ -75,6 +75,19 @@ constexpr TypeField kLongPressFields[] = {
     {"meta", "bool"},
 };
 
+// The gesture payload (issue #1861, scroll-and-gestures-v1 section 5.3): position in the bound
+// node's box space, velocity in logical px/s, pinch scale and rotation, and the device kind.
+constexpr TypeField kGestureFields[] = {
+    {"phase", "\"began\" | \"changed\" | \"ended\" | \"canceled\""},
+    {"x", "float"},
+    {"y", "float"},
+    {"velocityX", "float"},
+    {"velocityY", "float"},
+    {"scale", "float"},
+    {"rotation", "float"},
+    {"pointerKind", "\"mouse\" | \"touch\" | \"pen\""},
+};
+
 // The context-menu request (issue #1327): the position in node-local px (the node centre for a
 // keyboard request) and whether the keyboard asked. `sceneX`/`sceneY` are the same point in
 // scene (window logical px) coordinates, the space `<Overlay anchorPoint>` is placed in; they
@@ -120,7 +133,7 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 18> kTypeRecords{{
+constexpr std::array<TypeRecord, 19> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; width/height are the bound node's border box (issue #1729), "
      "so e.x / e.width is a 0..1 fraction; button 0 left, 1 middle, 2 right."},
@@ -146,6 +159,9 @@ constexpr std::array<TypeRecord, 18> kTypeRecords{{
     {"LongPressEvent", fields(kLongPressFields), "",
      "Fires once when a press has been held for the long-press threshold; `duration` is the held "
      "time in seconds. A long-press-only action needs a keyboard or menu alternative."},
+    {"GestureEvent", fields(kGestureFields), "",
+     "Gesture props onTap/onDoubleTap/onDrag/onSwipe/onPinch/onRotate (issue #1861): node-local "
+     "position, velocity px/s, pinch scale, rotation in radians, device kind and phase."},
     {"SizeChangeEvent", fields(kSizeChangeFields), "",
      "Border-box and content-box size in logical px; delivered by layout observation."},
     {"ImageLoadEvent", fields(kImageLoadFields), "",

@@ -158,6 +158,9 @@ using BoundEventHandler = void (*)(void* context, const Event& event);
 
 struct EventBinding {
     EventType type = EventType::PointerDown;
+    // Issue #1861: `on<Gesture>Capture` bindings run in the capture phase (root -> target-1, and
+    // on the target before its target listener); every other binding runs at Target/bubble.
+    bool capture = false;
     BoundEventHandler handler = nullptr;
     void* context = nullptr;
 };
@@ -319,6 +322,9 @@ public:
 
     // False when `handler` is null or the node already has kMaxEventBindings bindings.
     bool bind_event(EventType type, BoundEventHandler handler, void* context = nullptr);
+    // Issue #1861: the capture-phase form (`onDragCapture`, ...). Routed in dispatch_event_to's
+    // capture pass instead of Target/bubble; otherwise identical to bind_event.
+    bool bind_capture_event(EventType type, BoundEventHandler handler, void* context = nullptr);
     // Removes the first binding for `type`; false when none was installed.
     bool unbind_event(EventType type);
     // Removes the first binding for `type` registered with `context` (identity compare); false
@@ -333,9 +339,10 @@ public:
                                                                event_bindings_->count)
                                : std::span<const EventBinding>();
     }
-    // Invokes every binding registered for `event.type` in registration order. Called by
+    // Invokes every binding registered for `event.type` in registration order, in the requested
+    // phase (`capture` selects the capture-phase bindings; default is Target/bubble). Called by
     // dispatch_event_to; returns the number of bindings invoked.
-    std::size_t run_event_bindings(const Event& event) const;
+    std::size_t run_event_bindings(const Event& event, bool capture = false) const;
 
     // Optional app/compiler-supplied paint payload (D9): currently a text run painted after this
     // node's background and borders and inside the active clip. Purely visual - it never affects

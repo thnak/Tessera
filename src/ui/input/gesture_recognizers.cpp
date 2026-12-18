@@ -40,6 +40,7 @@ RecognizerAction TapRecognizer::on_down(const InputEvent& event, GestureContext)
     down_x_ = event.x;
     down_y_ = event.y;
     down_time_ = event.timestamp_s;
+    pointer_kind_ = event.pointer_kind;
     return RecognizerAction::Ignore;
 }
 
@@ -71,6 +72,7 @@ RecognizerAction TapRecognizer::on_up(const InputEvent& event, GestureContext co
 
     GestureEvent tap = make_event(GestureKind::Tap, GesturePhase::Ended, event.pointer_id, event.x,
                                   event.y, event.timestamp_s);
+    tap.pointer_kind = pointer_kind_;
     const double double_tap_window = static_cast<double>(context.config.double_tap_ms) / 1000.0;
     const bool in_window =
         has_last_tap_ && last_tap_pointer_id_ == event.pointer_id &&
@@ -228,6 +230,8 @@ RecognizerAction DragRecognizer::on_down(const InputEvent& event, GestureContext
     down_y_ = event.y;
     last_x_ = event.x;
     last_y_ = event.y;
+    last_time_ = event.timestamp_s;
+    pointer_kind_ = event.pointer_kind;
     return RecognizerAction::Ignore;
 }
 
@@ -235,10 +239,19 @@ RecognizerAction DragRecognizer::on_move(const InputEvent& event, GestureContext
     if (!active_ || event.pointer_id != pointer_id_) {
         return RecognizerAction::Ignore;
     }
+    const double dt = event.timestamp_s - last_time_;
+    const float vx =
+        dt > 0.0 ? static_cast<float>(event.x - last_x_) / static_cast<float>(dt) : 0.0f;
+    const float vy =
+        dt > 0.0 ? static_cast<float>(event.y - last_y_) / static_cast<float>(dt) : 0.0f;
     last_x_ = event.x;
     last_y_ = event.y;
+    last_time_ = event.timestamp_s;
     GestureEvent drag = make_event(GestureKind::Drag, GesturePhase::Changed, pointer_id_, event.x,
                                    event.y, event.timestamp_s);
+    drag.pointer_kind = pointer_kind_;
+    drag.velocity_x = vx;
+    drag.velocity_y = vy;
     drag.dx = event.x - down_x_;
     drag.dy = event.y - down_y_;
     if (!began_) {
@@ -258,8 +271,14 @@ RecognizerAction DragRecognizer::on_up(const InputEvent& event, GestureContext c
     if (!active_ || event.pointer_id != pointer_id_) {
         return RecognizerAction::Ignore;
     }
+    const double dt = event.timestamp_s - last_time_;
+    const float vx =
+        dt > 0.0 ? static_cast<float>(event.x - last_x_) / static_cast<float>(dt) : 0.0f;
+    const float vy =
+        dt > 0.0 ? static_cast<float>(event.y - last_y_) / static_cast<float>(dt) : 0.0f;
     last_x_ = event.x;
     last_y_ = event.y;
+    last_time_ = event.timestamp_s;
     const bool was_began = began_;
     active_ = false;
     began_ = false;
@@ -268,6 +287,9 @@ RecognizerAction DragRecognizer::on_up(const InputEvent& event, GestureContext c
     }
     GestureEvent drag = make_event(GestureKind::Drag, GesturePhase::Ended, pointer_id_, event.x,
                                    event.y, event.timestamp_s);
+    drag.pointer_kind = pointer_kind_;
+    drag.velocity_x = vx;
+    drag.velocity_y = vy;
     drag.dx = event.x - down_x_;
     drag.dy = event.y - down_y_;
     context.sink.emit(drag);
@@ -282,6 +304,7 @@ void DragRecognizer::on_cancel(const InputEvent& event, GestureContext context) 
     if (began_) {
         GestureEvent drag = make_event(GestureKind::Drag, GesturePhase::Canceled, pointer_id_,
                                        last_x_, last_y_, event.timestamp_s);
+        drag.pointer_kind = pointer_kind_;
         drag.dx = last_x_ - down_x_;
         drag.dy = last_y_ - down_y_;
         context.sink.emit(drag);

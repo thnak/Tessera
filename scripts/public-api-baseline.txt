@@ -6201,6 +6201,7 @@ constant include/tessera/ui/scene/element_kind.hpp tessera::ui::kBuiltinElementK
 
 header include/tessera/ui/scene/event.hpp
 struct include/tessera/ui/scene/event.hpp tessera::ui::Event
+struct include/tessera/ui/scene/event.hpp tessera::ui::GestureEvent
 
 header include/tessera/ui/scene/event_payloads.hpp
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::AnimationEventInfo
@@ -6253,6 +6254,12 @@ function include/tessera/ui/scene/event_type.hpp tessera::ui::is_animation_event
 
 header include/tessera/ui/scene/focus.hpp
 class include/tessera/ui/scene/focus.hpp tessera::ui::FocusManager
+
+header include/tessera/ui/scene/gesture_event_payload.hpp
+struct include/tessera/ui/scene/gesture_event_payload.hpp tessera::ui::GestureEventInfo
+function include/tessera/ui/scene/gesture_event_payload.hpp tessera::ui::gesture_event_info
+function include/tessera/ui/scene/gesture_event_payload.hpp tessera::ui::gesture_phase_name
+function include/tessera/ui/scene/gesture_event_payload.hpp tessera::ui::pointer_kind_name
 
 header include/tessera/ui/scene/input_dispatch.hpp
 class include/tessera/ui/scene/input_dispatch.hpp tessera::ui::InputRouter

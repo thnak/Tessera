@@ -225,12 +225,12 @@ generated handler/binding method; the node then receives
 `PointerEvent`â†’`PointerEventInfo`, `ClickEvent`â†’`ClickEvent`, `KeyEvent`â†’`KeyEventInfo`,
 `FocusEvent`â†’`FocusEventInfo`, `TextChangeEvent`â†’`TextChangeEvent` (`TextSubmitEvent` is an alias),
 `TextSelection`â†’`TextSelection`, `CompositionEvent`â†’`CompositionEvent`,
-`ScrollEvent`â†’`ScrollEventInfo`, `WheelEvent`â†’`WheelEventInfo`, `ErrorInfo`â†’`ErrorInfo`. JSX event â†’ `EventType`: `onClick` â†’
+`ScrollEvent`â†’`ScrollEventInfo`, `WheelEvent`â†’`WheelEventInfo`, `GestureEvent`â†’`GestureEventInfo`, `ErrorInfo`â†’`ErrorInfo`. JSX event â†’ `EventType`: `onClick` â†’
 `Click` (synthesized, see [`click-synthesis.md`](click-synthesis.md)); `onPointerDown/Up/Move/Over/Out/Enter/Leave` â†’ the same
-scene type; `onKeyDown/onKeyUp` â†’ `KeyDown/KeyUp`; `onWheel` â†’ `Wheel`; `onFocus/onBlur` â†’ `Focus/Blur`;
+scene type; `onKeyDown/onKeyUp` â†’ `KeyDown/KeyUp`; `onWheel` â†’ `Wheel`; `onTap/DoubleTap/Drag/Swipe/Pinch/Rotate` and their `on...Capture` forms bind `Tap/DoubleTap/Drag/Swipe/Pinch/Rotate` (`bind_capture_event` for capture); `onFocus/Blur` â†’ `Focus/Blur`;
 `onChange/onSubmit` â†’ `EditText`; any other event name is rejected with
-`TESSERA_CODEGEN_UNSUPPORTED`. Bindings are read-only and run at the Target phase after the node's
-own listener and before bubbling ([`scene-graph.md`](scene-graph.md) section 6).
+`TESSERA_CODEGEN_UNSUPPORTED`. Bindings are read-only; ordinary bindings run at the Target phase after the
+node's own listener and before bubbling, capture bindings before the listener ([`scene-graph.md`](scene-graph.md) section 6).
 
 Refs and lifecycle: after the target node is created (before it is attached), `build()` assigns
 `this->ref_<name>_ = node_N.get()`, so every `useRef` points at its IR target. Each `useEffect`

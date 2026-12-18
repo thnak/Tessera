@@ -28,6 +28,30 @@ void put_prop(ir::Node& node, std::string_view name, ir::ExprPtr value) {
     node.props[std::string(name)] = std::move(value);
 }
 
+// Q21 (issue #1861): rejected React-only event names carry the mechanical replacement when the
+// element has one. `onMouse*` maps to the pointer event family (`onMouseDown` -> `onPointerDown`)
+// and `onInput` to `onChange`; a name with no same-purpose event on this element gets no hint.
+std::string unknown_event_suggestion(const ElementInfo& element, std::string_view name) {
+    if (element.row == nullptr) {
+        return {};
+    }
+    std::string candidate;
+    if (name == "onInput") {
+        candidate = "onChange";
+    } else if (name.size() > 7 && name.starts_with("onMouse")) {
+        candidate = "onPointer" + std::string(name.substr(7));
+    }
+    if (candidate.empty()) {
+        return {};
+    }
+    for (const schema::EventRow& event : element.row->events) {
+        if (event.name == candidate) {
+            return "write `" + candidate + "`";
+        }
+    }
+    return {};
+}
+
 bool lower_ref(NodeState& state, const ElementInfo& element, const jsx::Expr& value, jsx::Span span,
                ir::Node& node) {
     if (element.row->ref_type.empty()) {
@@ -242,7 +266,7 @@ bool apply_expression_attribute(NodeState& state, const ElementInfo& element, st
         fail_node(state, "TESSERA_IR_UNKNOWN_PROP",
                   "`" + std::string(name) + "` is not an event of `<" +
                       std::string(element.row->tag) + ">`",
-                  span);
+                  span, unknown_event_suggestion(element, name));
         return false;
     case AttributeInfo::Kind::UnknownProp:
         break;
@@ -348,7 +372,7 @@ bool apply_literal_attribute(NodeState& state, const ElementInfo& element, std::
         fail_node(state, "TESSERA_IR_UNKNOWN_PROP",
                   "`" + std::string(name) + "` is not an event of `<" +
                       std::string(element.row->tag) + ">`",
-                  span);
+                  span, unknown_event_suggestion(element, name));
         return false;
     case AttributeInfo::Kind::UnknownProp:
         break;

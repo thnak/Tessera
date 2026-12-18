@@ -132,6 +132,19 @@ void append_payload_record_locals(std::string_view record, std::string_view name
         add_modifiers(locals, name);
         return;
     }
+    if (record == "GestureEvent") {
+        field("phase", "std::string(tessera::ui::gesture_phase_name(" + param + ".phase))",
+              "string");
+        field("x", param + ".x", "float");
+        field("y", param + ".y", "float");
+        field("velocityX", param + ".velocity_x", "float");
+        field("velocityY", param + ".velocity_y", "float");
+        field("scale", param + ".scale", "float");
+        field("rotation", param + ".rotation", "float");
+        field("pointerKind",
+              "std::string(tessera::ui::pointer_kind_name(" + param + ".pointer_kind))", "string");
+        return;
+    }
     if (record == "ScrollEvent") {
         field("offsetX", param + ".offset_x", "float");
         field("offsetY", param + ".offset_y", "float");

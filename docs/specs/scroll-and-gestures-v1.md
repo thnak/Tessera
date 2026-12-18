@@ -392,6 +392,34 @@ is the first slice where a gesture changes scene state.
   allocation; at most `GestureArena::kMaxPointers` pan slots), so the same event script produces the
   same offsets (`tests/unit/scroll_pan_tests.cpp`).
 
+### 5.3 Gesture props and scene dispatch (implemented, issue #1861)
+
+`View`, `Text`, `Button` and `Scroll` accept `onTap`, `onDoubleTap`, `onDrag`, `onSwipe`, `onPinch`
+and `onRotate` (payload `GestureEvent`: `phase`, node-local `x`/`y`, `velocityX`/`velocityY`,
+`scale`, `rotation`, `pointerKind`) plus the capture forms `onTapCapture`, `onDoubleTapCapture`,
+`onDragCapture`, `onSwipeCapture`, `onPinchCapture`, `onRotateCapture` and `onLongPressCapture`.
+`onLongPress` keeps its single-shot `LongPressEvent` payload. No hook form exists.
+
+- Routing: `InputPump` events reach the scene only when the PointerDown target chain carries a
+  binding for that gesture EventType (same rule as `onLongPress`), so a binding-less scene keeps the
+  old route log. The scene Event borrows the arena `GestureEvent` (same slot as the borrowed text
+  view) and converts it through `gesture_event_info`; x/y are mapped into each binding node's box
+  space like a pointer event.
+- Priority and conflicts: dispatch is capture -> target -> bubble. The innermost target runs before
+  its ancestors in the bubble phase; an ancestor `on<Gesture>Capture` handler runs first and claims
+  the gesture with `e.stopPropagation()` (target and bubble handlers do not see it). `touch-action`
+  still decides which pan directions belong to scrolling and gates pinch/rotate delivery
+  (`pinch-zoom`). A handler's `e.preventDefault()` suppresses the default scroll pan for that
+  event (and stops an active pan when it arrives mid-drag); without it the drag/swipe still pans.
+- Phases and payload: Tap/DoubleTap fire once with phase `ended`; Drag/Swipe/Pinch/Rotate emit
+  `began`, `changed`, `ended`, and `canceled` on `PointerCancel`/window blur. Drag/Swipe report the
+  pointer velocity in logical px/s, Pinch/Rotate report the two-pointer midpoint velocity, `scale`
+  (distance / start distance) and `rotation` in radians, and every event carries the device
+  `pointerKind`. A canceled press before any gesture begins emits nothing.
+- Determinism: multi-touch streams with `ManualClock` produce identical payload and propagation
+  logs (`tests/unit/gesture_scene_tests.cpp`; compiler side `tests/unit/lowering_gesture_events_tests.cpp`
+  and `tests/unit/codegen_gesture_props_tests.cpp`).
+
 ## 6. Sticky, anchoring, and focus
 
 - Sticky headers are constrained to their scroll container and resolved after offset changes.
@@ -536,9 +564,12 @@ Gap-closure decisions:
 
 ## 10. Deferred/open questions
 
-- Exact per-platform physics profiles and accessibility "reduce motion" tuning (no decision yet).
-- Momentum handoff between nested native/custom surfaces.
+Gesture handler props and their capture forms are decided and implemented (section 5.3, issue
+#1861); the remaining items below stay open.
+
+- Platform scroll physics profiles and reduced-motion tuning (decided 2026-12-16, not yet built).
+- Momentum handoff / `overscroll-behavior` chaining between nested surfaces.
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
-- Scroll anchoring heuristics for virtualized lists.
-- Pinch/rotate for content vs custom-element content.
+- Scroll anchoring (`overflow-anchor`) heuristics for lists and virtualized lists.
+- Scroll pinch-zoom (`zoomable`/`minZoom`/`maxZoom`) and pinch/rotate for custom-element content.

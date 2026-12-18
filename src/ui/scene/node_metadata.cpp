@@ -63,7 +63,21 @@ bool NodeMetadata::bind_event(EventType type, BoundEventHandler handler, void* c
     if (event_bindings_->count == kMaxEventBindings) {
         return false;
     }
-    event_bindings_->items[event_bindings_->count++] = EventBinding{type, handler, context};
+    event_bindings_->items[event_bindings_->count++] = EventBinding{type, false, handler, context};
+    return true;
+}
+
+bool NodeMetadata::bind_capture_event(EventType type, BoundEventHandler handler, void* context) {
+    if (handler == nullptr) {
+        return false;
+    }
+    if (!event_bindings_) {
+        event_bindings_ = std::make_unique<BindingTable>();
+    }
+    if (event_bindings_->count == kMaxEventBindings) {
+        return false;
+    }
+    event_bindings_->items[event_bindings_->count++] = EventBinding{type, true, handler, context};
     return true;
 }
 
@@ -120,10 +134,10 @@ bool NodeMetadata::has_event_binding(EventType type) const {
     return false;
 }
 
-std::size_t NodeMetadata::run_event_bindings(const Event& event) const {
+std::size_t NodeMetadata::run_event_bindings(const Event& event, bool capture) const {
     std::size_t invoked = 0;
     for (const EventBinding& binding : event_bindings()) {
-        if (binding.type == event.type) {
+        if (binding.type == event.type && binding.capture == capture) {
             binding.handler(binding.context, event);
             ++invoked;
         }
@@ -422,6 +436,10 @@ void NodeMetadataApi::clear_aria() {
 
 bool NodeMetadataApi::bind_event(EventType type, BoundEventHandler handler, void* context) {
     return node().slot<NodeMetadata>().bind_event(type, handler, context);
+}
+
+bool NodeMetadataApi::bind_capture_event(EventType type, BoundEventHandler handler, void* context) {
+    return node().slot<NodeMetadata>().bind_capture_event(type, handler, context);
 }
 
 bool NodeMetadataApi::unbind_event(EventType type) {

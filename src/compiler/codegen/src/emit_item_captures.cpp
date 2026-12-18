@@ -205,7 +205,9 @@ bool emit_item_capture_build(CppWriter& writer, unsigned node_ordinal,
             writer.line(field + "->" + capture_storage(i) + " = " + read + ";");
         }
         if (!node_variable.empty()) {
-            writer.line(std::string(node_variable) + "->bind_event(" + adapter.event_type + ", &" +
+            writer.line(std::string(node_variable) +
+                        (adapter.capture ? "->bind_capture_event(" : "->bind_event(") +
+                        adapter.event_type + ", &" +
                         item_capture_function(adapter.item_ordinal, adapter.capture_slot) + ", " +
                         field + ".get());");
         }

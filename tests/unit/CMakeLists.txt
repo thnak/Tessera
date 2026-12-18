@@ -2960,6 +2960,10 @@ tessera_add_test_executable(lowering_reducer_tests TEST lowering_reducer
     LIBS tessera_lowering)
 
 # ADR-066 item 2, the generated C++ half: an `If` action becomes a real `if`/`else`.
+tessera_add_test_executable(codegen_gesture_props_tests TEST codegen_gesture_props
+    SOURCES codegen_gesture_props_tests.cpp
+    LIBS tessera_codegen)
+
 tessera_add_test_executable(codegen_handler_control_tests TEST codegen_handler_control
     SOURCES codegen_handler_control_tests.cpp
     LIBS tessera_codegen)
@@ -3644,6 +3648,10 @@ tessera_add_test_executable(gesture_recognizer_tests TEST gesture_recognizers
 tessera_add_test_executable(gesture_pipeline_tests TEST gesture_pipeline
     SOURCES gesture_pipeline_tests.cpp
     LIBS tessera_input_pump)
+
+tessera_add_test_executable(gesture_scene_tests TEST gesture_scene
+    SOURCES gesture_scene_tests.cpp
+    LIBS tessera_input_pump tessera_style)
 
 # Headless generated-UI integration demo (task-56). The canonical target definition lives in
 # tests/integration/CMakeLists.txt; this include is the build fallback until the root CMakeLists

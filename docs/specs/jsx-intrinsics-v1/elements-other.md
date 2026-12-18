@@ -93,7 +93,8 @@ IR kind `Scroll`. The only built-in scrollable container
 
 Children: nodes only; text runs are `TESSERA_JSX_CHILDREN_NOT_ALLOWED` (subset 10.4). Events:
 `onClick` (`ClickEvent`; a press on a row inside the scrollport bubbles here), `onScroll`
-(`ScrollEvent`), the six pointer events, `onWheel` (`WheelEvent`). Ref: `Scroll`. A `Scroll` ref is
+(`ScrollEvent`), the gesture props and capture forms `G` ([common-and-events.md](common-and-events.md)
+section 4, #1861), the six pointer events, `onWheel` (`WheelEvent`). Ref: `Scroll`. A `Scroll` ref is
 the reusable ref (`r` from `useRef`): the handler statements callable on it are `r.focus()`/`r.blur()`
 and the scroll methods below, all no-ops while the ref holds no node, and the two `scrollTo`/`scrollBy`
 forms also work on any ref whose node is a scroll container.

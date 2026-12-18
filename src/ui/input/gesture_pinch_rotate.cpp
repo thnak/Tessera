@@ -46,6 +46,7 @@ RecognizerAction PinchRotateRecognizer::on_down(const InputEvent& event, Gesture
         first_id_ = event.pointer_id;
         first_x_ = event.x;
         first_y_ = event.y;
+        pointer_kind_ = event.pointer_kind;
         return RecognizerAction::Ignore;
     }
     if (!has_second_ && event.pointer_id != first_id_) {
@@ -56,6 +57,10 @@ RecognizerAction PinchRotateRecognizer::on_down(const InputEvent& event, Gesture
         second_y_ = event.y;
         base_distance_ = distance(second_x_ - first_x_, second_y_ - first_y_);
         base_angle_ = angle_of(second_x_ - first_x_, second_y_ - first_y_);
+        last_mid_x_ = (first_x_ + second_x_) * 0.5f;
+        last_mid_y_ = (first_y_ + second_y_) * 0.5f;
+        last_time_ = event.timestamp_s;
+        has_prev_mid_ = true;
     }
     return RecognizerAction::Ignore;
 }
@@ -83,6 +88,17 @@ RecognizerAction PinchRotateRecognizer::on_move(const InputEvent& event, Gesture
         wrap_angle(angle_of(second_x_ - first_x_, second_y_ - first_y_) - base_angle_);
     const float mid_x = (first_x_ + second_x_) * 0.5f;
     const float mid_y = (first_y_ + second_y_) * 0.5f;
+    const double dt = event.timestamp_s - last_time_;
+    const float vx = has_prev_mid_ && dt > 0.0
+                         ? static_cast<float>(mid_x - last_mid_x_) / static_cast<float>(dt)
+                         : 0.0f;
+    const float vy = has_prev_mid_ && dt > 0.0
+                         ? static_cast<float>(mid_y - last_mid_y_) / static_cast<float>(dt)
+                         : 0.0f;
+    last_mid_x_ = mid_x;
+    last_mid_y_ = mid_y;
+    last_time_ = event.timestamp_s;
+    has_prev_mid_ = true;
 
     if (!began_) {
         const bool moved_enough = std::fabs(dist - base_distance_) >= context.config.drag_threshold;
@@ -90,17 +106,35 @@ RecognizerAction PinchRotateRecognizer::on_move(const InputEvent& event, Gesture
             return RecognizerAction::Ignore;
         }
         began_ = true;
-        context.sink.emit(make_event(GestureKind::Pinch, GesturePhase::Began, first_id_, second_id_,
-                                     mid_x, mid_y, scale, rotation, event.timestamp_s));
-        context.sink.emit(make_event(GestureKind::Rotate, GesturePhase::Began, first_id_,
-                                     second_id_, mid_x, mid_y, scale, rotation, event.timestamp_s));
+        GestureEvent pinch =
+            make_event(GestureKind::Pinch, GesturePhase::Began, first_id_, second_id_, mid_x, mid_y,
+                       scale, rotation, event.timestamp_s);
+        GestureEvent rotate =
+            make_event(GestureKind::Rotate, GesturePhase::Began, first_id_, second_id_, mid_x,
+                       mid_y, scale, rotation, event.timestamp_s);
+        pinch.pointer_kind = pointer_kind_;
+        rotate.pointer_kind = pointer_kind_;
+        pinch.velocity_x = vx;
+        pinch.velocity_y = vy;
+        rotate.velocity_x = vx;
+        rotate.velocity_y = vy;
+        context.sink.emit(pinch);
+        context.sink.emit(rotate);
         return RecognizerAction::Claim;
     }
 
-    context.sink.emit(make_event(GestureKind::Pinch, GesturePhase::Changed, first_id_, second_id_,
-                                 mid_x, mid_y, scale, rotation, event.timestamp_s));
-    context.sink.emit(make_event(GestureKind::Rotate, GesturePhase::Changed, first_id_, second_id_,
-                                 mid_x, mid_y, scale, rotation, event.timestamp_s));
+    GestureEvent pinch = make_event(GestureKind::Pinch, GesturePhase::Changed, first_id_,
+                                    second_id_, mid_x, mid_y, scale, rotation, event.timestamp_s);
+    GestureEvent rotate = make_event(GestureKind::Rotate, GesturePhase::Changed, first_id_,
+                                     second_id_, mid_x, mid_y, scale, rotation, event.timestamp_s);
+    pinch.pointer_kind = pointer_kind_;
+    rotate.pointer_kind = pointer_kind_;
+    pinch.velocity_x = vx;
+    pinch.velocity_y = vy;
+    rotate.velocity_x = vx;
+    rotate.velocity_y = vy;
+    context.sink.emit(pinch);
+    context.sink.emit(rotate);
     return RecognizerAction::Ignore;
 }
 
@@ -124,16 +158,32 @@ RecognizerAction PinchRotateRecognizer::on_up(const InputEvent& event, GestureCo
     const float scale = base_distance_ > 0.0f ? dist / base_distance_ : 1.0f;
     const float rotation =
         wrap_angle(angle_of(second_x_ - first_x_, second_y_ - first_y_) - base_angle_);
+    const double dt = event.timestamp_s - last_time_;
+    const float vx = has_prev_mid_ && dt > 0.0
+                         ? static_cast<float>(mid_x - last_mid_x_) / static_cast<float>(dt)
+                         : 0.0f;
+    const float vy = has_prev_mid_ && dt > 0.0
+                         ? static_cast<float>(mid_y - last_mid_y_) / static_cast<float>(dt)
+                         : 0.0f;
     began_ = false;
     has_first_ = false;
     has_second_ = false;
+    has_prev_mid_ = false;
     if (!was_began) {
         return RecognizerAction::Ignore;
     }
-    context.sink.emit(make_event(GestureKind::Pinch, GesturePhase::Ended, first_id, second_id,
-                                 mid_x, mid_y, scale, rotation, event.timestamp_s));
-    context.sink.emit(make_event(GestureKind::Rotate, GesturePhase::Ended, first_id, second_id,
-                                 mid_x, mid_y, scale, rotation, event.timestamp_s));
+    GestureEvent pinch = make_event(GestureKind::Pinch, GesturePhase::Ended, first_id, second_id,
+                                    mid_x, mid_y, scale, rotation, event.timestamp_s);
+    GestureEvent rotate = make_event(GestureKind::Rotate, GesturePhase::Ended, first_id, second_id,
+                                     mid_x, mid_y, scale, rotation, event.timestamp_s);
+    pinch.pointer_kind = pointer_kind_;
+    rotate.pointer_kind = pointer_kind_;
+    pinch.velocity_x = vx;
+    pinch.velocity_y = vy;
+    rotate.velocity_x = vx;
+    rotate.velocity_y = vy;
+    context.sink.emit(pinch);
+    context.sink.emit(rotate);
     return RecognizerAction::Claim;
 }
 
@@ -145,14 +195,19 @@ void PinchRotateRecognizer::on_cancel(const InputEvent& event, GestureContext co
     if (began_) {
         const float mid_x = (first_x_ + second_x_) * 0.5f;
         const float mid_y = (first_y_ + second_y_) * 0.5f;
-        context.sink.emit(make_event(GestureKind::Pinch, GesturePhase::Canceled, first_id_,
-                                     second_id_, mid_x, mid_y, 1.0f, 0.0f, event.timestamp_s));
-        context.sink.emit(make_event(GestureKind::Rotate, GesturePhase::Canceled, first_id_,
-                                     second_id_, mid_x, mid_y, 1.0f, 0.0f, event.timestamp_s));
+        GestureEvent pinch = make_event(GestureKind::Pinch, GesturePhase::Canceled, first_id_,
+                                        second_id_, mid_x, mid_y, 1.0f, 0.0f, event.timestamp_s);
+        GestureEvent rotate = make_event(GestureKind::Rotate, GesturePhase::Canceled, first_id_,
+                                         second_id_, mid_x, mid_y, 1.0f, 0.0f, event.timestamp_s);
+        pinch.pointer_kind = pointer_kind_;
+        rotate.pointer_kind = pointer_kind_;
+        context.sink.emit(pinch);
+        context.sink.emit(rotate);
     }
     began_ = false;
     has_first_ = false;
     has_second_ = false;
+    has_prev_mid_ = false;
 }
 
 void PinchRotateRecognizer::on_claim_lost(std::uint32_t pointer_id) {
@@ -160,6 +215,7 @@ void PinchRotateRecognizer::on_claim_lost(std::uint32_t pointer_id) {
         began_ = false;
         has_first_ = false;
         has_second_ = false;
+        has_prev_mid_ = false;
     }
 }
 

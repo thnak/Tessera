@@ -17,7 +17,8 @@ target_compile_features(tessera_input PUBLIC cxx_std_23)
 # separate target so tessera_input stays usable by the platform translators without a scene/runtime
 # dependency.
 add_library(tessera_input_pump STATIC
-    input_pump.cpp)
+    input_pump.cpp
+    gesture_pan.cpp)
 
 target_include_directories(tessera_input_pump PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

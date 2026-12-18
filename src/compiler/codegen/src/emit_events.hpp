@@ -30,6 +30,8 @@ struct PayloadRecord {
 struct EventTypeMapping {
     std::string_view jsx_name;
     std::string_view enum_name;
+    // Issue #1861: the `on<Gesture>Capture` props bind in the capture phase.
+    bool capture = false;
 };
 
 [[nodiscard]] const EventTypeMapping* find_event_type(std::string_view jsx_name);
@@ -100,8 +102,11 @@ struct EventAdapter {
     unsigned ordinal = 0;   // pre-order node number, matching the generated `node_N` variable
     std::string jsx_name;   // node.events key (`onClick`)
     std::string event_type; // `tessera::ui::EventType::PointerUp`
-    std::string function;   // `event_adapter_2_onClick`
-    std::string call;       // `component->handler_1(tessera::ui::click_event(event));`
+    // Issue #1861: the `on<Gesture>Capture` form installs with `bind_capture_event` and runs in
+    // the capture pass of `dispatch_event_to`.
+    bool capture = false;
+    std::string function; // `event_adapter_2_onClick`
+    std::string call;     // `component->handler_1(tessera::ui::click_event(event));`
     // `onSizeChange`: not a scene event. `function` is the LayoutObservation thunk and
     // `event_type` is empty (emit_layout_observe.hpp).
     bool size_change = false;

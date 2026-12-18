@@ -10,6 +10,8 @@
 
 namespace tessera::ui {
 
+struct GestureEvent; // the borrowed payload of the gesture EventTypes (gesture.hpp)
+
 // A scene-level event. `handled` and `prevent_default` are advisory flags: `handled` records that
 // a handler consumed the event, `prevent_default` asks the dispatcher to skip its default action
 // (V1: Tab focus traversal, the wheel scroll). Pointer fields are meaningful for pointer and wheel
@@ -101,7 +103,15 @@ struct Event {
     // for the duration of the dispatch. Historically this superseded the bounded inline copy; now
     // it is simply the unbounded variant of the borrowed payload above, kept because `TextChange`
     // carries the whole buffer rather than a truncated prefix.
-    const char* text_view = nullptr;
+    //
+    // Issue #1861: a gesture EventType borrows the arena's `GestureEvent` in the same slot through
+    // a union (gesture events never carry text), so `sizeof(Event)` stays 144. The pointer is valid
+    // only for the synchronous dispatch, like the text payload; the converted `GestureEventInfo`
+    // copies every value out.
+    union {
+        const char* text_view = nullptr;
+        const GestureEvent* gesture;
+    };
     std::uint32_t text_view_size = 0;
     // The platform pressure of a pointer event, moved to the tail hole after `text_view_size`
     // (issue #1729) so the `box_width`/`box_height` pair above could fill the hole after

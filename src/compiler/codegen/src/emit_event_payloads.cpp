@@ -31,6 +31,7 @@ constexpr PayloadRecord kPayloads[] = {
     {"LongPressEvent", "LongPressEventInfo",
      "long_press_event_info"}, // Delivered by layout observation, not a scene Event: the converter
                                // is never applied.
+    {"GestureEvent", "GestureEventInfo", "gesture_event_info"},
     {"SizeChangeEvent", "SizeChangeEvent", ""},
     // Delivered by the paint sink through ImageLoadTracker, not a scene Event (#1358).
     {"ImageLoadEvent", "ImageLoadEvent", ""},
@@ -65,6 +66,19 @@ constexpr EventTypeMapping kEventTypes[] = {
     {"onScroll", "Scroll"},
     {"onContextMenu", "ContextMenu"},
     {"onLongPress", "LongPress"},
+    {"onTap", "Tap"},
+    {"onDoubleTap", "DoubleTap"},
+    {"onDrag", "Drag"},
+    {"onSwipe", "Swipe"},
+    {"onPinch", "Pinch"},
+    {"onRotate", "Rotate"},
+    {"onTapCapture", "Tap", true},
+    {"onDoubleTapCapture", "DoubleTap", true},
+    {"onDragCapture", "Drag", true},
+    {"onSwipeCapture", "Swipe", true},
+    {"onPinchCapture", "Pinch", true},
+    {"onRotateCapture", "Rotate", true},
+    {"onLongPressCapture", "LongPress", true},
     {"onFocus", "Focus"},
     {"onBlur", "Blur"},
     {"onChange", "EditText"},

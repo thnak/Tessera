@@ -117,6 +117,8 @@ public:
     // Generated event bindings (docs/design/scene-graph.md section 6), invoked at the Target phase
     // after the node's own on_event listeners and before bubbling. Binding marks no dirty domain.
     bool bind_event(EventType type, BoundEventHandler handler, void* context = nullptr);
+    // Issue #1861: the capture-phase form used by generated `on<Gesture>Capture` handlers.
+    bool bind_capture_event(EventType type, BoundEventHandler handler, void* context = nullptr);
     bool unbind_event(EventType type);
     // The context-checked removal (`NodeMetadata::unbind_event(type, context)`): only a binding
     // registered with this exact `context` is removed, so a shared table's other owners keep
@@ -125,9 +127,9 @@ public:
     void clear_event_bindings();
     [[nodiscard]] bool has_event_binding(EventType type) const;
     [[nodiscard]] std::span<const EventBinding> event_bindings() const;
-    // Invokes every binding registered for `event.type` in registration order. Called by
-    // dispatch_event_to; returns the number of bindings invoked.
-    std::size_t run_event_bindings(const Event& event) const;
+    // Invokes every binding registered for `event.type` in registration order, in the requested
+    // phase (default Target/bubble). Called by dispatch_event_to; returns the count invoked.
+    std::size_t run_event_bindings(const Event& event, bool capture = false) const;
 
     // Optional app/compiler-supplied paint payload (D9), purely visual: it marks Paint|Render only.
     void set_paint_data(std::optional<PaintData> data);

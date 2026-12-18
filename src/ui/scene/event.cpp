@@ -32,6 +32,12 @@ bool carries_pointer_position(EventType type) {
     case EventType::LongPress:
     case EventType::ContextMenu:
     case EventType::PointerCancel:
+    case EventType::Tap:
+    case EventType::DoubleTap:
+    case EventType::Drag:
+    case EventType::Swipe:
+    case EventType::Pinch:
+    case EventType::Rotate:
         return true;
     default:
         return false;
@@ -48,13 +54,13 @@ bool carries_pointer_position(EventType type) {
 // extent (`box_width`/`box_height`, issue #1729) -- the denominator of that same box space -- so
 // `e.x / e.width` is a fraction with no state round trip. A node without bindings pays nothing,
 // and a singular transform leaves the scene position (nothing meaningful to map to).
-void run_bindings_in_node_space(const Node& node, const Event& event) {
+void run_bindings_in_node_space(const Node& node, const Event& event, bool capture) {
     if (node.event_bindings().empty()) {
         return;
     }
     rendering::rhi::Mat3 inverse;
     if (!carries_pointer_position(event.type) || !node.world_transform().try_inverse(inverse)) {
-        node.run_event_bindings(event);
+        node.run_event_bindings(event, capture);
         return;
     }
     Event local = event;
@@ -62,11 +68,14 @@ void run_bindings_in_node_space(const Node& node, const Event& event) {
     const rendering::rhi::Rect& bounds = node.bounds();
     local.box_width = bounds.width;
     local.box_height = bounds.height;
-    node.run_event_bindings(local);
-    // The one thing a binding may do to the event is end its propagation (ADR-100), so that
-    // request is carried back from the node-space copy.
+    node.run_event_bindings(local, capture);
+    // The requests a binding may make on its read-only copy (ADR-100, #1327) are carried back from
+    // the node-space copy: end propagation (the gesture capture claim) and suppress the default.
     if (local.stopped) {
         event.stop_propagation();
+    }
+    if (local.prevent_default) {
+        event.prevent_default = true;
     }
 }
 
@@ -95,9 +104,22 @@ bool dispatch_event_to(Node& target, Event& event) {
         if (event.stopped) {
             return true;
         }
+        // Issue #1861: a generated capture-phase binding (`onDragCapture`, ...) runs on the
+        // capture pass after the node's own listener, so an ancestor can claim the gesture with
+        // stop_propagation() before the target or its own bubble handlers see it.
+        run_bindings_in_node_space(*path[i], event, true);
+        if (event.stopped) {
+            return true;
+        }
     }
 
     event.phase = EventPhase::Target;
+    // Capture bindings on the target run before its target listener (and its bubble bindings),
+    // matching the DOM order at the target.
+    run_bindings_in_node_space(target, event, true);
+    if (event.stopped) {
+        return true;
+    }
     target.on_event(event);
     if (event.stopped) {
         return true;
@@ -124,7 +146,10 @@ bool dispatch_event_to(Node& target, Event& event) {
         if (event.type == EventType::Click || event.type == EventType::DoubleClick ||
             event.type == EventType::Wheel || event.type == EventType::LongPress ||
             event.type == EventType::ContextMenu || event.type == EventType::Focus ||
-            event.type == EventType::Blur || is_animation_event(event.type)) {
+            event.type == EventType::Blur || event.type == EventType::Tap ||
+            event.type == EventType::DoubleTap || event.type == EventType::Drag ||
+            event.type == EventType::Swipe || event.type == EventType::Pinch ||
+            event.type == EventType::Rotate || is_animation_event(event.type)) {
             run_bindings_in_node_space(*path[i - 1], event);
             if (event.stopped) {
                 break;

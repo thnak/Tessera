@@ -134,8 +134,8 @@ inline bool NodeMetadataApi::has_event_binding(EventType type) const {
 inline std::span<const EventBinding> NodeMetadataApi::event_bindings() const {
     return node().peek<NodeMetadata>().event_bindings();
 }
-inline std::size_t NodeMetadataApi::run_event_bindings(const Event& event) const {
-    return node().peek<NodeMetadata>().run_event_bindings(event);
+inline std::size_t NodeMetadataApi::run_event_bindings(const Event& event, bool capture) const {
+    return node().peek<NodeMetadata>().run_event_bindings(event, capture);
 }
 inline const std::optional<PaintData>& NodeMetadataApi::paint_data() const {
     return node().peek<NodeMetadata>().paint_data();

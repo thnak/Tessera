@@ -58,6 +58,11 @@ struct InputPumpStats {
 // context-menu translation (#1327) composes with: translation may only happen when the long
 // press was unhandled. Ended/Canceled never dispatch a scene event.
 //
+// Gesture props (issue #1861, scroll-and-gestures-v1 section 5.3): every Tap/DoubleTap/Drag/Swipe/
+// Pinch/Rotate event whose PointerDown target chain carries a generated binding for that gesture
+// dispatches a scene event to the target (capture -> target -> bubble, node-local x/y), before the
+// scroll pan default so a handler's `prevent_default` suppresses the pan for that event.
+//
 // Gesture pan scrolling (part of the same opt-in pipeline): a `Drag` claim whose PointerDown target
 // has a scroll container scrolls the innermost scrollable ancestor by the per-move pointer delta in
 // logical pixels, with the scroll model's clamp applied on every move. Content follows the pointer,
@@ -215,6 +220,10 @@ private:
     // the recognizer's stored target id against `gesture_root_`; a removed subtree or an unhosted
     // chain (no LongPress binding/listener) dispatches nothing.
     void dispatch_long_press(const GestureEvent& event);
+    // Issue #1861: routes the six gesture EventTypes to the scene when the hit chain carries a
+    // binding and records each event's `prevent_default` for the scroll-pan default.
+    void dispatch_gesture_scene(Node& root);
+    [[nodiscard]] static bool chain_has_event_binding(const Node& target, EventType type);
     [[nodiscard]] static bool chain_has_long_press_binding(
         const Node& target); // Issue #1327: translate a claimed touch long-press into a ContextMenu
                              // request at its press
@@ -251,6 +260,9 @@ private:
     ContextMenuHook context_menu_hook_ = nullptr;
     void* context_menu_user_ = nullptr;
     GestureArena gesture_arena_;
+    // One flag per arena event of the current pump call (issue #1861): true when the scene
+    // gesture dispatch set prevent_default, suppressing the scroll-pan default for it.
+    std::array<bool, GestureArena::kMaxEvents> gesture_blocked_{};
     LongPressRecognizer long_press_recognizer_;
     TapRecognizer tap_recognizer_;
     SwipeRecognizer swipe_recognizer_;

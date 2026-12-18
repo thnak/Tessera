@@ -4,6 +4,7 @@
 
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/event.hpp"
+#include "tessera/ui/scene/gesture_event_payload.hpp"
 
 #include <cstdint>
 #include <string_view>
@@ -26,6 +27,7 @@ namespace tessera::ui {
 //   ScrollEvent      -> ScrollEventInfo
 //   WheelEvent       -> WheelEventInfo
 //   LongPressEvent   -> LongPressEventInfo
+//   GestureEvent     -> GestureEventInfo (Tap/DoubleTap/Drag/Swipe/Pinch/Rotate; issue #1861)
 //   ContextMenuEvent -> ContextMenuEventInfo
 //   SizeChangeEvent  -> SizeChangeEvent (delivered by layout observation, not an Event)
 //   AnimationEvent   -> AnimationEventInfo   (EventType::Animation*, name in Event::text)

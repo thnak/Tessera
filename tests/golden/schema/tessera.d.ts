@@ -202,6 +202,17 @@ export interface LongPressEvent {
   meta: boolean;
 }
 
+export interface GestureEvent {
+  phase: "began" | "changed" | "ended" | "canceled";
+  x: number;
+  y: number;
+  velocityX: number;
+  velocityY: number;
+  scale: number;
+  rotation: number;
+  pointerKind: "mouse" | "touch" | "pen";
+}
+
 export interface SizeChangeEvent {
   width: number;
   height: number;
@@ -298,6 +309,19 @@ export interface ViewProps extends CommonProps {
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onTap?: (e: GestureEvent) => void;
+  onDoubleTap?: (e: GestureEvent) => void;
+  onDrag?: (e: GestureEvent) => void;
+  onSwipe?: (e: GestureEvent) => void;
+  onPinch?: (e: GestureEvent) => void;
+  onRotate?: (e: GestureEvent) => void;
+  onTapCapture?: (e: GestureEvent) => void;
+  onDoubleTapCapture?: (e: GestureEvent) => void;
+  onDragCapture?: (e: GestureEvent) => void;
+  onSwipeCapture?: (e: GestureEvent) => void;
+  onPinchCapture?: (e: GestureEvent) => void;
+  onRotateCapture?: (e: GestureEvent) => void;
+  onLongPressCapture?: (e: LongPressEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;
@@ -332,6 +356,19 @@ export interface TextProps extends CommonProps {
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onTap?: (e: GestureEvent) => void;
+  onDoubleTap?: (e: GestureEvent) => void;
+  onDrag?: (e: GestureEvent) => void;
+  onSwipe?: (e: GestureEvent) => void;
+  onPinch?: (e: GestureEvent) => void;
+  onRotate?: (e: GestureEvent) => void;
+  onTapCapture?: (e: GestureEvent) => void;
+  onDoubleTapCapture?: (e: GestureEvent) => void;
+  onDragCapture?: (e: GestureEvent) => void;
+  onSwipeCapture?: (e: GestureEvent) => void;
+  onPinchCapture?: (e: GestureEvent) => void;
+  onRotateCapture?: (e: GestureEvent) => void;
+  onLongPressCapture?: (e: LongPressEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;
@@ -362,6 +399,19 @@ export interface ButtonProps extends CommonProps {
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onTap?: (e: GestureEvent) => void;
+  onDoubleTap?: (e: GestureEvent) => void;
+  onDrag?: (e: GestureEvent) => void;
+  onSwipe?: (e: GestureEvent) => void;
+  onPinch?: (e: GestureEvent) => void;
+  onRotate?: (e: GestureEvent) => void;
+  onTapCapture?: (e: GestureEvent) => void;
+  onDoubleTapCapture?: (e: GestureEvent) => void;
+  onDragCapture?: (e: GestureEvent) => void;
+  onSwipeCapture?: (e: GestureEvent) => void;
+  onPinchCapture?: (e: GestureEvent) => void;
+  onRotateCapture?: (e: GestureEvent) => void;
+  onLongPressCapture?: (e: LongPressEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;
@@ -510,6 +560,19 @@ export interface ScrollProps extends CommonProps {
   onLongPress?: (e: LongPressEvent) => void;
   onContextMenu?: (e: ContextMenuEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onTap?: (e: GestureEvent) => void;
+  onDoubleTap?: (e: GestureEvent) => void;
+  onDrag?: (e: GestureEvent) => void;
+  onSwipe?: (e: GestureEvent) => void;
+  onPinch?: (e: GestureEvent) => void;
+  onRotate?: (e: GestureEvent) => void;
+  onTapCapture?: (e: GestureEvent) => void;
+  onDoubleTapCapture?: (e: GestureEvent) => void;
+  onDragCapture?: (e: GestureEvent) => void;
+  onSwipeCapture?: (e: GestureEvent) => void;
+  onPinchCapture?: (e: GestureEvent) => void;
+  onRotateCapture?: (e: GestureEvent) => void;
+  onLongPressCapture?: (e: LongPressEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;
@@ -643,6 +706,19 @@ export interface CanvasProps extends CommonProps {
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onTap?: (e: GestureEvent) => void;
+  onDoubleTap?: (e: GestureEvent) => void;
+  onDrag?: (e: GestureEvent) => void;
+  onSwipe?: (e: GestureEvent) => void;
+  onPinch?: (e: GestureEvent) => void;
+  onRotate?: (e: GestureEvent) => void;
+  onTapCapture?: (e: GestureEvent) => void;
+  onDoubleTapCapture?: (e: GestureEvent) => void;
+  onDragCapture?: (e: GestureEvent) => void;
+  onSwipeCapture?: (e: GestureEvent) => void;
+  onPinchCapture?: (e: GestureEvent) => void;
+  onRotateCapture?: (e: GestureEvent) => void;
+  onLongPressCapture?: (e: LongPressEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;

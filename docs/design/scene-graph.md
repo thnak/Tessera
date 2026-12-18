@@ -188,7 +188,7 @@ valid during dispatch. Mapping (schema/IR name → C++ type): `PointerEvent` →
 `ClickEvent` → `ClickEvent`, `KeyEvent` → `KeyEventInfo`, `FocusEvent` → `FocusEventInfo`,
 `TextChangeEvent` → `TextChangeEvent` (`TextSubmitEvent` is the same record),
 `TextSelection` → `TextSelection`, `CompositionEvent` → `CompositionEvent`,
-`ScrollEvent` → `ScrollEventInfo`, `WheelEvent` → `WheelEventInfo`, `ErrorInfo` → `ErrorInfo`. Fields come from the payload record
+`ScrollEvent` → `ScrollEventInfo`, `WheelEvent` → `WheelEventInfo`, `GestureEvent` → `GestureEventInfo`, `ErrorInfo` → `ErrorInfo`. Fields come from the payload record
 definitions; fields the scene `Event` does not carry yet are zero/empty (`KeyEventInfo::code`,
 `ErrorInfo`) and `KeyEventInfo::key` is the code point in this slice. The bound node's
 border-box extent rides the node-space copy as `Event::box_width`/`box_height` and maps to
@@ -200,15 +200,17 @@ the resulting offsets, the viewport is the scrollport (border box inset by `scro
 the content extents are the node's content size.
 
 `Node::bind_event(EventType, handler, context)` stores at most `kMaxEventBindings = 8`
-`{EventType, function pointer, void* context}` tuples per node with no per-event allocation; a
-ninth binding returns `false`. `unbind_event` removes the first binding for a type and
+`{EventType, capture, function pointer, void* context}` tuples per node with no per-event allocation;
+a ninth binding returns `false`. `bind_capture_event` marks the same record for the capture phase, so
+`on...Capture` bindings run root → target (and the target before its `on_event` listener) and can claim
+with `stop_propagation()` (issue #1861). `unbind_event` removes the first binding for a type and
 `clear_event_bindings` removes all; binding and unbinding mark no dirty domain. `on_event` user
-listeners run first at the Target phase, then `run_event_bindings` invokes every binding registered
-for `event.type` in registration order, then bubbling continues. A binding receives a read-only
-`const Event&`, so it cannot consume the event or change `handled`/`prevent_default`; the one request it may
-make is `stop_propagation()` (a const call on a `mutable` flag; the node-space copy of a pointer event hands
-it back, ADR-100), which a generated `e.stopPropagation()` makes after its handler returns; the route log
-is identical when no binding is installed. `Click` (and `DoubleClick`/`ContextMenu`, the animation
+listeners run first at the Target phase, then `run_event_bindings` invokes every non-capture binding
+registered for `event.type` in registration order, then bubbling continues. A binding receives a
+read-only `const Event&`, so it cannot consume the event or change `handled`; `stop_propagation()` and
+`prevent_default` are `mutable` requests a generated binding makes (ADR-100; the node-space copy of a
+pointer event hands both back, issue #1861, suppressing the default pan), and the route log is
+identical when no binding is installed. `Click` (and `DoubleClick`/`ContextMenu`, the animation
 and transition events, and `Focus`/`Blur`) also run their bindings on every ancestor while they
 bubble, so a wrapper's `onClick` fires when its label is pressed and its `onFocus` fires when a
 descendant gains focus (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events

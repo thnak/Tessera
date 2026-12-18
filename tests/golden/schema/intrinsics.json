@@ -3033,6 +3033,71 @@
           "payload": "SizeChangeEvent"
         },
         {
+          "name": "onTap",
+          "note": "a completed tap; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTap",
+          "note": "the second tap in the double-tap window; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDrag",
+          "note": "began/changed/ended/canceled; velocity is logical px/s, scale 1, rotation 0",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipe",
+          "note": "a fast drag; began/ended/canceled with the swipe velocity",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinch",
+          "note": "two-pointer pinch; scale is distance / start distance",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotate",
+          "note": "two-pointer rotate; rotation is radians",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onTapCapture",
+          "note": "capture-phase onTap: an ancestor claims it first",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTapCapture",
+          "note": "capture-phase onDoubleTap",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDragCapture",
+          "note": "capture-phase onDrag: the ancestor sees it before the target",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipeCapture",
+          "note": "capture-phase onSwipe",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinchCapture",
+          "note": "capture-phase onPinch",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotateCapture",
+          "note": "capture-phase onRotate",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onLongPressCapture",
+          "note": "capture-phase onLongPress (Began only)",
+          "payload": "LongPressEvent"
+        },
+        {
           "name": "onAnimationStart",
           "note": "bubbles; from the animation runtime at a tick boundary",
           "payload": "AnimationEvent"
@@ -3194,6 +3259,71 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onTap",
+          "note": "a completed tap; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTap",
+          "note": "the second tap in the double-tap window; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDrag",
+          "note": "began/changed/ended/canceled; velocity is logical px/s, scale 1, rotation 0",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipe",
+          "note": "a fast drag; began/ended/canceled with the swipe velocity",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinch",
+          "note": "two-pointer pinch; scale is distance / start distance",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotate",
+          "note": "two-pointer rotate; rotation is radians",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onTapCapture",
+          "note": "capture-phase onTap: an ancestor claims it first",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTapCapture",
+          "note": "capture-phase onDoubleTap",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDragCapture",
+          "note": "capture-phase onDrag: the ancestor sees it before the target",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipeCapture",
+          "note": "capture-phase onSwipe",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinchCapture",
+          "note": "capture-phase onPinch",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotateCapture",
+          "note": "capture-phase onRotate",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onLongPressCapture",
+          "note": "capture-phase onLongPress (Began only)",
+          "payload": "LongPressEvent"
         },
         {
           "name": "onAnimationStart",
@@ -3387,6 +3517,71 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onTap",
+          "note": "a completed tap; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTap",
+          "note": "the second tap in the double-tap window; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDrag",
+          "note": "began/changed/ended/canceled; velocity is logical px/s, scale 1, rotation 0",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipe",
+          "note": "a fast drag; began/ended/canceled with the swipe velocity",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinch",
+          "note": "two-pointer pinch; scale is distance / start distance",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotate",
+          "note": "two-pointer rotate; rotation is radians",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onTapCapture",
+          "note": "capture-phase onTap: an ancestor claims it first",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTapCapture",
+          "note": "capture-phase onDoubleTap",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDragCapture",
+          "note": "capture-phase onDrag: the ancestor sees it before the target",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipeCapture",
+          "note": "capture-phase onSwipe",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinchCapture",
+          "note": "capture-phase onPinch",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotateCapture",
+          "note": "capture-phase onRotate",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onLongPressCapture",
+          "note": "capture-phase onLongPress (Began only)",
+          "payload": "LongPressEvent"
         },
         {
           "name": "onAnimationStart",
@@ -4330,6 +4525,71 @@
           "payload": "SizeChangeEvent"
         },
         {
+          "name": "onTap",
+          "note": "a completed tap; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTap",
+          "note": "the second tap in the double-tap window; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDrag",
+          "note": "began/changed/ended/canceled; velocity is logical px/s, scale 1, rotation 0",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipe",
+          "note": "a fast drag; began/ended/canceled with the swipe velocity",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinch",
+          "note": "two-pointer pinch; scale is distance / start distance",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotate",
+          "note": "two-pointer rotate; rotation is radians",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onTapCapture",
+          "note": "capture-phase onTap: an ancestor claims it first",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTapCapture",
+          "note": "capture-phase onDoubleTap",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDragCapture",
+          "note": "capture-phase onDrag: the ancestor sees it before the target",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipeCapture",
+          "note": "capture-phase onSwipe",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinchCapture",
+          "note": "capture-phase onPinch",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotateCapture",
+          "note": "capture-phase onRotate",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onLongPressCapture",
+          "note": "capture-phase onLongPress (Began only)",
+          "payload": "LongPressEvent"
+        },
+        {
           "name": "onAnimationStart",
           "note": "bubbles; from the animation runtime at a tick boundary",
           "payload": "AnimationEvent"
@@ -5119,6 +5379,71 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onTap",
+          "note": "a completed tap; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTap",
+          "note": "the second tap in the double-tap window; phase is ended",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDrag",
+          "note": "began/changed/ended/canceled; velocity is logical px/s, scale 1, rotation 0",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipe",
+          "note": "a fast drag; began/ended/canceled with the swipe velocity",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinch",
+          "note": "two-pointer pinch; scale is distance / start distance",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotate",
+          "note": "two-pointer rotate; rotation is radians",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onTapCapture",
+          "note": "capture-phase onTap: an ancestor claims it first",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDoubleTapCapture",
+          "note": "capture-phase onDoubleTap",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onDragCapture",
+          "note": "capture-phase onDrag: the ancestor sees it before the target",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onSwipeCapture",
+          "note": "capture-phase onSwipe",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onPinchCapture",
+          "note": "capture-phase onPinch",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onRotateCapture",
+          "note": "capture-phase onRotate",
+          "payload": "GestureEvent"
+        },
+        {
+          "name": "onLongPressCapture",
+          "note": "capture-phase onLongPress (Began only)",
+          "payload": "LongPressEvent"
         },
         {
           "name": "onAnimationStart",
@@ -7120,6 +7445,44 @@
       ],
       "name": "LongPressEvent",
       "note": "Fires once when a press has been held for the long-press threshold; `duration` is the held time in seconds. A long-press-only action needs a keyboard or menu alternative."
+    },
+    {
+      "fields": [
+        {
+          "name": "phase",
+          "type": "\"began\" | \"changed\" | \"ended\" | \"canceled\""
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "velocityX",
+          "type": "float"
+        },
+        {
+          "name": "velocityY",
+          "type": "float"
+        },
+        {
+          "name": "scale",
+          "type": "float"
+        },
+        {
+          "name": "rotation",
+          "type": "float"
+        },
+        {
+          "name": "pointerKind",
+          "type": "\"mouse\" | \"touch\" | \"pen\""
+        }
+      ],
+      "name": "GestureEvent",
+      "note": "Gesture props onTap/onDoubleTap/onDrag/onSwipe/onPinch/onRotate (issue #1861): node-local position, velocity px/s, pinch scale, rotation in radians, device kind and phase."
     },
     {
       "fields": [

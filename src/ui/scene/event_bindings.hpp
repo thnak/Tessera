@@ -13,6 +13,7 @@ namespace tessera::ui {
 // Runs `node`'s generated bindings for `event` on a read-only copy whose pointer position is mapped
 // into the node's box space (jsx-intrinsics-v1 common-and-events section 2). Free for a node
 // without bindings.
-void run_bindings_in_node_space(const Node& node, const Event& event);
+// `capture` selects the capture-phase bindings (issue #1861); default runs Target/bubble ones.
+void run_bindings_in_node_space(const Node& node, const Event& event, bool capture = false);
 
 } // namespace tessera::ui

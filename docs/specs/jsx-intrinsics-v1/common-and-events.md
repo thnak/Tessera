@@ -95,6 +95,7 @@ The field lists are the proposal of this spec; the normative event model is
 | `ClickEvent` | the click record, also the `onDoubleClick` payload | `onClick`, `onDoubleClick` |
 | `ContextMenuEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on, like `PointerEvent`; for a keyboard request it is the handler node's centre), `width: float`, `height: float` (the handler node's border-box extent, issue #1729, like `PointerEvent`), `keyboard: bool` (`true` for Shift+F10 / Menu key) | `onContextMenu` |
 | `WheelEvent` | `deltaX: float`, `deltaY: float` (platform wheel units with the web sign, so a positive `deltaY` scrolls content down; one notch is one unit on every platform), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onWheel` |
+| `GestureEvent` | `phase: "began" \| "changed" \| "ended" \| "canceled"`, `x: float`, `y: float` (node-local logical px, like `PointerEvent`), `velocityX: float`, `velocityY: float` (logical px/s), `scale: float` (pinch), `rotation: float` (radians), `pointerKind: "mouse" \| "touch" \| "pen"` | `onTap`, `onDoubleTap`, `onDrag`, `onSwipe`, `onPinch`, `onRotate` and their `on...Capture` forms (issue #1861, [`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5.3) |
 | `SizeChangeEvent` | `width: float`, `height: float`, `contentWidth: float`, `contentHeight: float` (logical px; border box and content box, [layout observation](../../design/layout-observation.md) section 6.1) | `onSizeChange` |
 | `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
 | `TransitionEvent` | `propertyName: string` (the CSS property, kebab-case), `elapsedTime: float` (seconds, section 5) | `onTransitionRun/Start/End/Cancel` |
@@ -156,17 +157,18 @@ boundary unchanged, so its readable fields are the handler's (`e.x`, `e.pointerI
 ## 4. Events by element (summary)
 
 The full rows are in the element tables. `P` = the six pointer events, `W` = `onWheel` (payload
-`WheelEvent`, section 2), `K` = `onKeyDown`/`onKeyUp`,
+`WheelEvent`, section 2), `G` = the six gesture props and the seven capture forms (section 2 and the
+issue #1861 paragraph above), `K` = `onKeyDown`/`onKeyUp`,
 `F` = `onFocus`/`onBlur`, `A` = the eight animation and transition events (section 5; every
 element with a scene node, they bubble), `S` = `onSizeChange` (every element with a layout box; delivered
 by layout observation, not through event dispatch, so it neither bubbles nor captures).
 
 | Element | Events |
 |---|---|
-| `View`, `Text` | `onClick`, `onContextMenu`, `P`, `W`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
-| `Button` | `onClick`, `onContextMenu`, `P`, `W`, `K`, `F`, `S`, `A` |
+| `View`, `Text` | `onClick`, `onContextMenu`, `P`, `W`, `G`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
+| `Button` | `onClick`, `onContextMenu`, `P`, `W`, `G`, `K`, `F`, `S`, `A` |
 | `TextInput`, `TextArea` | `onChange`, `onSubmit`, `onContextMenu`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
-| `Scroll` | `onClick`, `onContextMenu`, `onScroll`, `P`, `W`, `S`, `A` |
+| `Scroll` | `onClick`, `onContextMenu`, `onScroll`, `P`, `W`, `G`, `S`, `A` |
 | `VirtualList`, `VirtualGrid` | `onEndReached`, `onScroll`, `S`, `A` |
 | `ErrorBoundary` | `onError` (no `S`, no `A`: it has no layout box and no scene node) |
 | `CustomElement` | the events of its manifest entry plus `onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest `input` list allows, and `S`, `A` |
@@ -188,8 +190,8 @@ clock) dispatches `EventType::DoubleClick` right after that click's own `Click`,
 bindings like `onClick`. The event fires only on that second click: click streaks grow past it
 (issue #1326), so a third click in the window is a triple click, not a new double. A click handler is
 not delayed or suppressed, as in a browser. Evidence: `double_click`, `lowering_nodes`.
-`onLongPress` stays open: the gesture arena emits it through a synchronous callback, so it needs
-input-to-scene dispatch (see [interaction-defaults-v1.md](../interaction-defaults-v1.md) section 6).
+`onLongPress` (payload `LongPressEvent`) is translated by the input pump at the press point and
+bubbles through bindings (issue #1328).
 
 `onContextMenu` (issue #1327) is on `View`, `Text`, `Button`, `TextInput`, `TextArea` and
 `Scroll` and carries a `ContextMenuEvent`. The InputRouter synthesizes it: a secondary-button
@@ -203,10 +205,16 @@ the app host shows the default text context menu for text nodes; a handler that 
 menu calls `preventDefault` (the library `ContextMenu` does). Evidence: `context_menu_dispatch`,
 `ref_scroll` (the ref half), `library_action_container`.
 
-Not defined in V1, so rejected as unknown:
-`onDrag*`, `onTouch*`, `onMouse*`, `onInput`, `onLongPress` and the gesture recognizers of
-[`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5, which name no handler props
-[Q21]; they are open design items (drag and drop #1324, gesture props #1328), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
+Issue #1861 settles the gesture props: `View`, `Text`, `Button` and `Scroll` take `onTap`,
+`onDoubleTap`, `onDrag`, `onSwipe`, `onPinch`, `onRotate` (payload `GestureEvent`) and capture
+forms `onTapCapture` through `onRotateCapture` plus `onLongPressCapture`. Capture handlers run
+root -> target (target before its listener); `e.stopPropagation()` claims and `e.preventDefault()`
+suppresses pan. Evidence: `lowering_gesture_events`, `codegen_gesture_props`, `gesture_scene`.
+
+Not defined in V1, so rejected as unknown: React-only event names `onMouse*`, `onTouch*`,
+`onInput`, `onKeyPress`, and `onDrag*` as a React drag-and-drop surface (drag and drop is #1324;
+the gesture prop is `onDrag` and takes a `GestureEvent`, not a React `DragEvent`) [Q21].
+`onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
 
 ### 3.1 Reading the node's own box in a pointer handler (issues #532, #1729)
 
