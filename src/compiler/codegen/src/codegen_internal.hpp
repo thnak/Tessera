@@ -3,6 +3,7 @@
 #pragma once
 
 #include "emit_line_map.hpp"
+#include "emit_locals.hpp"
 #include "inline_style_scope.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/action.hpp"
@@ -77,24 +78,6 @@ inline constexpr std::string_view kEnvPrefix = "env::";
 
 // True when any handler action of `component` carries an `onComplete` for the animated cell.
 [[nodiscard]] bool animated_has_completion(const ir::Component& component, std::string_view ir_id);
-
-// One loop local (`item`, `index`) visible inside a generated list-item builder: the IR reference
-// id the template expressions use, the C++ expression that names the value, and its IR element
-// type. Generated item bodies bind the item by `const T&` and the index as `std::size_t`; the C++
-// form is what expression emission substitutes for the IR reference.
-struct LocalBinding {
-    std::string name;
-    std::string cpp;
-    std::string ir_type;
-};
-using LocalBindings = std::vector<LocalBinding>;
-
-// The handler parameters a handler body can read by name: scalar callback payloads (`v`), and the
-// fields of KeyEvent, PointerEvent/ClickEvent and SizeChangeEvent parameters (`e.x`, `e.width`).
-[[nodiscard]] std::vector<LocalBinding> payload_field_locals(std::span<const ir::Param> params);
-
-// The binding for an IR reference id inside a list template, or nullptr outside one.
-[[nodiscard]] const LocalBinding* find_local(const LocalBindings& locals, std::string_view id);
 
 // Emits one IR expression as C++ source; `locals` supplies the loop item/index of a list template.
 // A nullopt `text` carries the error message in `error`.

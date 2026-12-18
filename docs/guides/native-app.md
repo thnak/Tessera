@@ -76,7 +76,6 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | No frame-boundary hook or app runtime helper | [#1225](https://github.com/thnak/Tessera/issues/1225), [#1238](https://github.com/thnak/Tessera/issues/1238) |
 | No runtime loader for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226) |
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
-| Inline effect bodies: cleanup and event payload to store actions | [#1235](https://github.com/thnak/Tessera/issues/1235) |
 | Automation ids repeat across list rows that hold components | [#1241](https://github.com/thnak/Tessera/issues/1241) |
 | `t()` arguments cannot read record fields | [#1245](https://github.com/thnak/Tessera/issues/1245) |
 | No `onSubmit` on a controlled text field | [#1246](https://github.com/thnak/Tessera/issues/1246) |
@@ -118,7 +117,7 @@ Fixed directly while building the sample:
 - The context and accelerator dispatch reach nested components (#1216, #1217); the host drives `VirtualList` and a row can be a component (#1218, #1219).
 - The composition root reads its `SupportedLocale` table from the generated `notes_locales.hpp`
   instead of a hand-kept `kLocales` (#1234).
-- A `useEffect` whose body is setter and service calls (its `return () => ...` cleanup too, #1235) needs no `bind::` region, and `[current.id]` lists a field of a `useObservable` record (#1228).
+- A `useEffect` whose body is setter and service calls (its `return () => ...` cleanup too, #1235) needs no `bind::` region, and `[current.id]` lists a field of a `useObservable` record (#1228); a handler passes `e.value` to a service call or store action, and every readable payload-record field (plus scalar callback values from select/slider-style props) is available to handler expressions (#1221, #1235).
 - The window no longer opens blank: the route is pushed, `--seed` applies and the first list sync
   realizes rows before the first layout (#1231).
 - A component host is `display: contents` by default (ADR-136, #1237): the hand-written

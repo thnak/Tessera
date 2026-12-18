@@ -235,3 +235,14 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       58→60 files, front end 46→48, pipeline 40→42. Remaining: `Object.entries`/`values` and direct
       map iteration, accumulating loops (a reduction expression for `let`), sharing the `Set` key
       index, and measuring the private app.
+
+## Added 2026-12-18 (#1235 payload and effect follow-up)
+
+- [x] Inline effect bodies: cleanup and event payload expressions — [#1235](https://github.com/thnak/Tessera/issues/1235):
+      inline `useEffect` cleanup handlers (no `bind::` region) with cleanup-before-next-effect and
+      unmount ordering (`codegen_inline_effect_tsx_runtime`), `e.value` to service/store actions,
+      scalar callback values in every action expression, and every readable field of the event
+      payload records exposed to handler expressions with named diagnostics for unsupported forms
+      (`emit_payload_fields.cpp`, `payload_fields_1235_tests`). Remaining: reducer dispatch
+      payloads stay refused by ADR-066 item 4 (`TESSERA_REACT_REDUCER_FORM`, pinned by
+      `effect_payload_1235`).

@@ -4914,6 +4914,16 @@ target_link_libraries(effect_payload_1235_tests PRIVATE
 
 add_test(NAME effect_payload_1235 COMMAND effect_payload_1235_tests)
 
+# Issue #1235 payload fields: readable fields of every event payload record, named diagnostics for
+# unsupported payload forms, and scalar callback payloads in service calls and conditions.
+add_executable(payload_fields_1235_tests
+    payload_fields_1235_tests.cpp)
+
+target_link_libraries(payload_fields_1235_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+
+add_test(NAME payload_fields_1235 COMMAND payload_fields_1235_tests)
+
 # Generic layer promotion policy and its paint-pass path (issue #967).
 tessera_add_test_executable(paint_layer_promotion_tests TEST paint_layer_promotion
     SOURCES paint_layer_promotion_tests.cpp

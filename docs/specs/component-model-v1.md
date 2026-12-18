@@ -107,8 +107,9 @@ Rules:
   `callback<int>`, `callback<float>` or `callback<bool>`, and the generated member is
   `std::function<void(int)>` (resp. `float`, `bool`). The callee calls it with a pure expression of
   that type (`onChange(clamp(value + step, min, max))`); the caller binds it with an arrow whose single
-  parameter is annotated with the same type (`onChange={(v: int) => setValue(v)}`). An unset callback is
-  skipped. No allocation per call, exactly like a payload-record callback. This is what makes a
+  parameter is annotated with the same type (`onChange={(v: int) => setValue(v)}`); that parameter is
+  a readable scalar expression in every action of the caller's handler (setter, service call,
+  condition), not only a setter (#1235). An unset callback is skipped. No allocation per call, exactly like a payload-record callback. This is what makes a
   controlled value work: the caller owns the value and the callee reports the next one. The type is
   never inferred: an unannotated parameter on a component reference, a parameter type that differs from
   the prop's, or an argument whose type is not the prop's (an `int` widens into a `float`, nothing

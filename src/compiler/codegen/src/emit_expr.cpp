@@ -124,6 +124,14 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         return ExprEmission{literal_text(expr.literal), {}};
     case ir::ExprKind::Ref: {
         if (const LocalBinding* local = find_local(locals, expr.id)) {
+            if (!local->error.empty()) {
+                return fail(local->error);
+            }
+            if (local->payload_base) {
+                return fail("payload record `" + local->ir_type +
+                            "` is not a value; read one of its fields or pass it to a callback "
+                            "prop");
+            }
             return ExprEmission{local->cpp, {}};
         }
         // A resource (ADR-067 item 1, issue #1525): `res::<name>.status|data|error`.
@@ -161,6 +169,13 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             // error.
             const std::string_view local = std::string_view(expr.id).substr(0, dot);
             if (const LocalBinding* binding = find_local(locals, local); binding != nullptr) {
+                if (!binding->error.empty()) {
+                    return fail(binding->error);
+                }
+                if (binding->payload_base) {
+                    return fail("payload field `" + expr.id + "` of `" + binding->ir_type +
+                                "` is not readable in a handler expression");
+                }
                 if (text_value_type(binding->ir_type).has_value()) {
                     return fail("`" + expr.id + "` reads a field of a primitive loop item");
                 }

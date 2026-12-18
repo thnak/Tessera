@@ -80,6 +80,7 @@ add_library(tessera_codegen STATIC
     src/emit_async_effects.cpp
     src/emit_async_join.cpp
     src/emit_payload_locals.cpp
+    src/emit_payload_fields.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
     src/emit_behavior_options.cpp
@@ -1231,6 +1232,32 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_timers_tsx_dir}/Ticker.g.hpp
                     LIBS tessera_scene tessera_appfw_core
                     INCLUDES ${_tessera_timers_tsx_dir} ${_tessera_codegen_base_dev_dir}/timers_tsx
+                    FEATURES cxx_std_23)
+
+                # Issue #1235 (ADR-104): an inline effect with a service-call body, a timer setter
+                # and a returned inline cleanup (no `bind::` region) is compiled into
+                # `Tracker.g.hpp`, then mounted against a `Recorder` and a `TimerHost` on a
+                # `ManualClock` to observe the cleanup ordering and post-unmount silence.
+                add_executable(codegen_inline_effect_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_inline_effect_tsx_emit.cpp)
+                target_link_libraries(codegen_inline_effect_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_inline_effect_tsx_dir
+                    ${CMAKE_CURRENT_BINARY_DIR}/codegen_inline_effect_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_inline_effect_tsx_dir}/Tracker.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_inline_effect_tsx_dir}
+                    COMMAND codegen_inline_effect_tsx_emit ${_tessera_inline_effect_tsx_dir}
+                    DEPENDS codegen_inline_effect_tsx_emit
+                    VERBATIM)
+                tessera_add_test_executable(codegen_inline_effect_tsx_runtime_tests
+                    TEST codegen_inline_effect_tsx_runtime
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_inline_effect_tsx_runtime_tests.cpp
+                            ${_tessera_inline_effect_tsx_dir}/Tracker.g.hpp
+                    LIBS tessera_scene tessera_appfw_core
+                    INCLUDES ${_tessera_inline_effect_tsx_dir}
+                             ${_tessera_codegen_base_dev_dir}/inline_effect_tsx
                     FEATURES cxx_std_23)
 
                 # Issue #1611: the library `Timer` and `Timestamp` tick through `useNow`; they are

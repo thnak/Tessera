@@ -283,7 +283,8 @@ std::vector<ir::Param> handler_action_params(const ir::Handler& handler,
                                              const HandlerCaptureTable& table) {
     std::vector<ir::Param> params = handler.params;
     const auto found = table.find(handler.id);
-    if (found != table.end()) {
+    if (found != table.end() && !found->second.empty()) {
+        params.push_back(ir::Param{"", std::string(kActionCaptureBoundary)});
         for (const HandlerCapture& capture : found->second) {
             // Issue #1239: a leaf capture's action param is named for its path (`n_id`), which
             // `payload_field_locals` maps back to the dotted read (`n.id`) in the body.

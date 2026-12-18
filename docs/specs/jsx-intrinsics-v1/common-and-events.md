@@ -115,11 +115,16 @@ boundary unchanged, so its readable fields are the handler's (`e.x`, `e.pointerI
 2. A handler may declare fewer parameters than the payload, never more than one: `onClick={() => ...}`
    and `onClick={(e) => ...}` are both accepted; `(a, b)` is `TESSERA_JSX_TYPE_MISMATCH`.
 3. **Inline setter arrow** (9.2): the parameter, if present, is typed by the event row and may be
-   used in arguments through member access (`e.target.value`, `e.key`). The readable fields of
-   the payload records above (`e.value`, `e.x`, `e.key`, ...) are exposed to every action
-   expression of an inline handler — a setter, a service call, a store action or a condition —
-   not only to a setter (#1221, #1235; the two text records share the `value` field). Examples
-   that are accepted:
+   used in arguments through member access (`e.target.value`, `e.key`). Every readable field of
+   the payload records above (`e.value`, `e.x`, `e.key`, `e.anchor`, `e.pointerType`, ...) is
+   exposed to every action expression of an inline handler — a setter, a service call, a store
+   action or a condition — not only to a setter (#1221, #1235; the two text records share the
+   `value` field). A field with no expression form yet (`KeyEvent.code`, because the scene event
+   carries no physical key code) or a name that is not a field of the record is refused by
+   `TESSERA_CODEGEN_UNSUPPORTED` naming the record and field, not by a generic unresolved
+   reference. A scalar callback parameter (`onChange={(value: int) => ...}`, the select/slider
+   shape of [`component-model-v1.md`](../component-model-v1.md) section 3) is likewise readable
+   as its parameter name in every action expression of the handler. Examples that are accepted:
 
    ```tsx
    <TextInput value={name} onChange={(e) => setName(e.target.value)} />
