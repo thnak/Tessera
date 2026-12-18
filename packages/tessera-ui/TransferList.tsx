@@ -10,9 +10,16 @@
 // item 4), so an item text MUST be unique within `items`. A string is not a callback payload in V1
 // (#1091), so `onChange(position)` reports the 1-based position of the row in the column it moved
 // from (its new position for a reorder; 0 for a bulk move) and the caller keeps its own copy.
-// `defaultValue` seeds the chosen and applied lists. The Available column draws every item and hides
-// the chosen ones (`xfl-row-hidden`); the Selected column iterates the chosen list, so a move changes
-// a class in Available and adds or removes a row in Selected, and the row's key is its text.
+// `defaultValue` seeds the chosen and applied lists. With `controlled` the caller owns the applied
+// list through `value` (item texts) and updates it from `onApply(count)`/its own data; the component
+// keeps its draft internally (seeded from `value` when controlled, else `defaultValue`).
+// `disabledItems` lists 1-based positions in `items` that cannot be moved, reordered or moved by a
+// bulk action; a reorder also stops at a disabled neighbour so the disabled row never shifts. The
+// optional `addIcon`, `removeIcon`, `moveUpIcon` and `moveDownIcon` props are icon names from the
+// caller's data (`Icon` names); when empty the ASCII/text glyphs are drawn. The Available column
+// draws every item and hides the chosen ones (`xfl-row-hidden`); the Selected column iterates the
+// chosen list, so a move changes a class in Available and adds or removes a row in Selected, and
+// the row's key is its text.
 //
 // Reordering: the selected row carries Move up and Move down buttons that swap it with its neighbour
 // in the chosen list (`slice` and spread, JSX subset section 8.3) and report its new position. Search
@@ -22,18 +29,26 @@
 // restores the last applied set and order (`onCancel()`). Without it every move is final. A polite
 // live region announces "<n> of <m> selected" after each move. Accessibility: a `group` named by
 // `label`; each column is a roving `listbox` (one tab stop, arrows, typeahead) of `option` rows.
-// Parts: `xfl`, `xfl-search`, `xfl-columns`, `xfl-col`, `xfl-col-head`, `xfl-list`, `xfl-row-reorder`,
-// `xfl-row-move`, `xfl-actions`, `xfl-status`, `xfl-footer` from `transferlist.css`; rows are
-// `TransferListRow`'s.
+// Parts: `xfl`, `xfl-search`, `xfl-columns`, `xfl-col`, `xfl-col-head`, `xfl-list`, `xfl-actions`,
+// `xfl-bulk`, `xfl-status`, `xfl-footer` from `transferlist.css`; rows are `TransferListRow`'s
+// (`xfl-row*`).
 
 import { length, TextChangeEvent, useState } from "tessera";
 import { Button } from "./Button";
+import { Icon } from "./Icon";
 import { TransferListRow } from "./TransferListRow";
 
 export type TransferListProps = {
   label: string;
   items?: string[];
   defaultValue?: string[];
+  value?: string[];
+  controlled?: boolean;
+  disabledItems?: int[];
+  addIcon?: string;
+  removeIcon?: string;
+  moveUpIcon?: string;
+  moveDownIcon?: string;
   availableLabel?: string;
   selectedLabel?: string;
   searchable?: boolean;
@@ -50,6 +65,13 @@ export function TransferList({
   label,
   items = [],
   defaultValue = [],
+  value = [],
+  controlled = false,
+  disabledItems = [],
+  addIcon = "",
+  removeIcon = "",
+  moveUpIcon = "",
+  moveDownIcon = "",
   availableLabel = "Available",
   selectedLabel = "Selected",
   searchable = true,
@@ -61,9 +83,12 @@ export function TransferList({
   onApply,
   onCancel,
 }: TransferListProps) {
-  const [chosen, setChosen] = useState<string[]>(new Set(defaultValue));
-  const [applied, setApplied] = useState<string[]>(new Set(defaultValue));
+  const [chosen, setChosen] = useState<string[]>(
+    new Set(controlled ? value : defaultValue)
+  );
+  const [ownApplied, setOwnApplied] = useState<string[]>(new Set(defaultValue));
   const [query, setQuery] = useState<string>("");
+  const applied = controlled ? value : ownApplied;
   return (
     <View
       role="group"
@@ -97,11 +122,14 @@ export function TransferList({
                 label={item}
                 direction="add"
                 actionLabel="+"
-                disabled={disabled}
+                actionIcon={addIcon}
+                disabled={disabled || length(disabledItems.filter((d) => d === i + 1)) > 0}
                 hidden={chosen.includes(item) || !item.toLowerCase().includes(query.toLowerCase())}
                 onMove={() => {
-                  setChosen([...chosen, item]);
-                  onChange(i + 1);
+                  if (!(disabled || length(disabledItems.filter((d) => d === i + 1)) > 0)) {
+                    setChosen([...chosen, item]);
+                    onChange(i + 1);
+                  }
                 }}
               />
             ))}
@@ -116,12 +144,15 @@ export function TransferList({
             className="xfl-bulk"
             onClick={() => {
               if (!disabled) {
-                setChosen(new Set(items));
+                setChosen(new Set(items.filter((v) =>
+                  chosen.includes(v) || !(length(disabledItems.filter((d) =>
+                    d >= 1 && d <= length(items) && items[d - 1] === v)) > 0))));
                 onChange(0);
               }
             }}
           >
-            <Text aria-hidden={true}>{">>"}</Text>
+            {addIcon === "" && <Text aria-hidden={true}>{">>"}</Text>}
+            {addIcon !== "" && <Icon name={addIcon} size="sm" />}
           </View>
           <View
             role="button"
@@ -131,12 +162,15 @@ export function TransferList({
             className="xfl-bulk"
             onClick={() => {
               if (!disabled) {
-                setChosen(new Set());
+                setChosen(chosen.filter((v) =>
+                  length(disabledItems.filter((d) =>
+                    d >= 1 && d <= length(items) && items[d - 1] === v)) > 0));
                 onChange(0);
               }
             }}
           >
-            <Text aria-hidden={true}>{"<<"}</Text>
+            {removeIcon === "" && <Text aria-hidden={true}>{"<<"}</Text>}
+            {removeIcon !== "" && <Icon name={removeIcon} size="sm" />}
           </View>
         </View>
         <View className="xfl-col">
@@ -154,27 +188,38 @@ export function TransferList({
                 label={item}
                 direction="remove"
                 actionLabel="-"
-                disabled={disabled}
+                actionIcon={removeIcon}
+                moveUpIcon={moveUpIcon}
+                moveDownIcon={moveDownIcon}
+                disabled={disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0}
                 hidden={!item.toLowerCase().includes(query.toLowerCase())}
                 reorderable={query === ""}
-                first={i === 0}
-                last={i + 1 === chosen.length}
+                first={i === 0 || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i - 1])) > 0}
+                last={i + 1 === chosen.length || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i + 1])) > 0}
                 onMoveUp={() => {
-                  setChosen([
-                    ...chosen.slice(0, i - 1),
-                    item,
-                    chosen[i - 1],
-                    ...chosen.slice(i + 1),
-                  ]);
-                  onChange(i);
+                  if (!(disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0 ||
+                        i === 0 || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i - 1])) > 0)) {
+                    setChosen([
+                      ...chosen.slice(0, i - 1),
+                      item,
+                      chosen[i - 1],
+                      ...chosen.slice(i + 1),
+                    ]);
+                    onChange(i);
+                  }
                 }}
                 onMoveDown={() => {
-                  setChosen([...chosen.slice(0, i), chosen[i + 1], item, ...chosen.slice(i + 2)]);
-                  onChange(i + 2);
+                  if (!(disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0 ||
+                        i + 1 === chosen.length || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i + 1])) > 0)) {
+                    setChosen([...chosen.slice(0, i), chosen[i + 1], item, ...chosen.slice(i + 2)]);
+                    onChange(i + 2);
+                  }
                 }}
                 onMove={() => {
-                  setChosen(chosen.filter((v) => v !== item));
-                  onChange(i + 1);
+                  if (!(disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0)) {
+                    setChosen(chosen.filter((v) => v !== item));
+                    onChange(i + 1);
+                  }
                 }}
               />
             ))}
@@ -203,7 +248,9 @@ export function TransferList({
             size="sm"
             disabled={disabled}
             onPress={() => {
-              setApplied(chosen);
+              if (!controlled) {
+                setOwnApplied(chosen);
+              }
               onApply(chosen.length);
             }}
           >

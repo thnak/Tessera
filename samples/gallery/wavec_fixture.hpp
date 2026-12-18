@@ -163,5 +163,8 @@ void test_multiselector_default();
 void test_transferlist_reorder();
 void test_transferlist_selector_default();
 void test_powersearch_editor();
+void test_multiselector_search();
+void test_powersearch_owned();
+void test_transferlist_locked_and_controlled();
 
 } // namespace wavec

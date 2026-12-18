@@ -25,9 +25,9 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `Indicator` | core | Chrome (checkbox, radio); State mark | Built — Indicator |
 | `InputGroup` | core | Label; Prefix addon; Input; Suffix addon; Status message | Built — InputGroup |
 | `ListInput` | lab | Label and description; First-record field labels; Record fields; Remove action; Reorder handle; Reorder-mode hint; Empty state; Add action; Validation messages | Built (partial) — ListInput (single-field records) |
-| `MultiSelector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Trigger clear button; Status icon; Indicator icon; Search row; Search icon; Search clear button; Option row; Option checkbox indicator; Option divider; Section heading; Empty state; Pointer popup; Touch sheet heading; Touch sheet | Built (partial) — MultiSelector (search row, controlled value and aria-multiselectable open) |
+| `MultiSelector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Trigger clear button; Status icon; Indicator icon; Search row; Search icon; Search clear button; Option row; Option checkbox indicator; Option divider; Section heading; Empty state; Pointer popup; Touch sheet heading; Touch sheet | Built (partial) — MultiSelector (search row, controlled value and aria-multiselectable built; automatic sheet selection is caller-chosen) |
 | `NumberInput` | core | Label; Description; Icon; Placeholder; Number steppers | Built — NumberInput |
-| `PowerSearch` | core | Label; Filter tokens; Search input; Filter editor; Clear all; End content; Sheet trigger and sheets | Built (partial) — PowerSearch (typed filter editor, end content and defaultValue built; record token list and controlled value open) |
+| `PowerSearch` | core | Label; Filter tokens; Search input; Filter editor; Clear all; End content; Sheet trigger and sheets | Built (partial) — PowerSearch (typed filter editor, end content, defaultValue, record token list and controlled value built; automatic sheet selection is caller-chosen and controlled text waits on #1091) |
 | `RadioList` | core | Group label; Description; Options; Status message | Built — RadioGroup |
 | `RichTextEditor` | richtext | — | Planned (post-V1) |
 | `SelectableCardGroup` | core | — | Built — SelectableCardGroup |
@@ -38,6 +38,6 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `TextInput` | core | Label; Description; Start icon; Placeholder; Clear button; Spinner; Status icon | Built — TextField |
 | `TimeInput` | core | Clock icon; Time control; Clear button; Status icon; Spinner | Built — TimePicker |
 | `Tokenizer` | core | Label; Token chips; Search input; Dropdown menu; Spinner; End content; Clear button; Status icon | Built (partial) — Tokenizer (suggestion tokens) |
-| `TransferList` | core | Search; Selected and available sections; Row actions; Reorder hint; Bulk actions; Live announcements | Built (partial) — TransferList (ordered Selected column and reorder controls built; controlled value and per-row disabled open) |
+| `TransferList` | core | Search; Selected and available sections; Row actions; Reorder hint; Bulk actions; Live announcements | Built (partial) — TransferList (ordered Selected column, reorder controls, controlled value, per-row disabled and data-supplied action/reorder icons built; no drag reorder) |
 | `TransferListSelector` | core | Field label and description; Selector trigger; Transfer list; Apply and Cancel footer | Built — TransferListSelector |
 | `Typeahead` | core | Field; Input surface; Icon-rendered start icon; Caller-rendered start content; Selected token; Spinner; Clear button; Status icon; Popup surface; Dropdown; Empty state; Result row; Default item content; Caller-rendered item content; Result group heading; Selected result state | Built (partial) — Typeahead (opens on ArrowDown; result group headings from `groups`, ADR-134) |

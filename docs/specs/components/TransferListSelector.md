@@ -103,4 +103,5 @@ check covers for the sheet.
 
 - DEC1: Apply and Cancel live in the TransferList (`footer`) so the draft and the applied set stay in one component.
 - DEC2: `defaultValue` is forwarded unchanged to both TransferList instances and counted at build;
-  the caller picks `sheet`, and automatic sheet selection is not built.
+  the caller picks `sheet`; automatic sheet selection is not built because the host does not yet
+  push `useMediaQuery` media contexts to generated components.

@@ -8755,6 +8755,7 @@ prop packages/tessera-ui/MoreMenu.tsx MoreMenu.label
 
 component packages/tessera-ui/MultiSelector.tsx MultiSelector
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.clearable
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.controlled
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.defaultValue
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.disabled
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.disabledOptions
@@ -8762,10 +8763,13 @@ prop packages/tessera-ui/MultiSelector.tsx MultiSelector.label
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.onChange
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.options
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.placeholder
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.search
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.sheet
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.value
 
 component packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption
 prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.disabled
+prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.hidden
 prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.label
 prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.onToggle
 prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.selected
@@ -8900,24 +8904,55 @@ prop packages/tessera-ui/Popover.tsx Popover.triggerLabel
 component packages/tessera-ui/PowerSearch.tsx PowerSearch
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.cancelLabel
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.clearLabel
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.controlled
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.defaultValue
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.disabled
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.endContent
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.fields
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.label
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onAdd
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onChange
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onClear
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onRemove
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onReplace
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.operators
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.placeholder
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.saveLabel
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.sheet
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.value
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.values
 part packages/tessera-ui/PowerSearch.tsx PowerSearch::field-label
+
+component packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.cancelLabel
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.disabled
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.field
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.fields
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.label
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.onCancel
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.onPickField
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.onPickOperator
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.onPickValue
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.onSave
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.onValueChange
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.op
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.operators
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.saveLabel
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.value
+prop packages/tessera-ui/PowerSearchEditor.tsx PowerSearchEditor.values
 
 component packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken
 prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.disabled
 prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.label
 prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.onEdit
 prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.onRemove
+
+component packages/tessera-ui/PowerSearchTokens.tsx PowerSearchTokens
+prop packages/tessera-ui/PowerSearchTokens.tsx PowerSearchTokens.disabled
+prop packages/tessera-ui/PowerSearchTokens.tsx PowerSearchTokens.listLabel
+prop packages/tessera-ui/PowerSearchTokens.tsx PowerSearchTokens.onEdit
+prop packages/tessera-ui/PowerSearchTokens.tsx PowerSearchTokens.onRemove
+prop packages/tessera-ui/PowerSearchTokens.tsx PowerSearchTokens.tokens
 
 component packages/tessera-ui/ProgressBar.tsx ProgressBar
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.label
@@ -9581,21 +9616,29 @@ prop packages/tessera-ui/Tour.tsx Tour.step
 prop packages/tessera-ui/Tour.tsx Tour.steps
 
 component packages/tessera-ui/TransferList.tsx TransferList
+prop packages/tessera-ui/TransferList.tsx TransferList.addIcon
 prop packages/tessera-ui/TransferList.tsx TransferList.applyLabel
 prop packages/tessera-ui/TransferList.tsx TransferList.availableLabel
 prop packages/tessera-ui/TransferList.tsx TransferList.cancelLabel
+prop packages/tessera-ui/TransferList.tsx TransferList.controlled
 prop packages/tessera-ui/TransferList.tsx TransferList.defaultValue
 prop packages/tessera-ui/TransferList.tsx TransferList.disabled
+prop packages/tessera-ui/TransferList.tsx TransferList.disabledItems
 prop packages/tessera-ui/TransferList.tsx TransferList.footer
 prop packages/tessera-ui/TransferList.tsx TransferList.items
 prop packages/tessera-ui/TransferList.tsx TransferList.label
+prop packages/tessera-ui/TransferList.tsx TransferList.moveDownIcon
+prop packages/tessera-ui/TransferList.tsx TransferList.moveUpIcon
 prop packages/tessera-ui/TransferList.tsx TransferList.onApply
 prop packages/tessera-ui/TransferList.tsx TransferList.onCancel
 prop packages/tessera-ui/TransferList.tsx TransferList.onChange
+prop packages/tessera-ui/TransferList.tsx TransferList.removeIcon
 prop packages/tessera-ui/TransferList.tsx TransferList.searchable
 prop packages/tessera-ui/TransferList.tsx TransferList.selectedLabel
+prop packages/tessera-ui/TransferList.tsx TransferList.value
 
 component packages/tessera-ui/TransferListRow.tsx TransferListRow
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.actionIcon
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.actionLabel
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.direction
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.disabled
@@ -9603,6 +9646,8 @@ prop packages/tessera-ui/TransferListRow.tsx TransferListRow.first
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.hidden
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.label
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.last
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.moveDownIcon
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.moveUpIcon
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.onMove
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.onMoveDown
 prop packages/tessera-ui/TransferListRow.tsx TransferListRow.onMoveUp

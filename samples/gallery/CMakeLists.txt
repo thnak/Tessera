@@ -51,7 +51,7 @@ set(_gallery_tags
 set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState TextField
     TextAreaField FieldLabel FieldStatus List ListItem
     Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton
-    Dialog DialogHeroHeader AlertDialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox MultiSelector MultiSelectorOption ComplexSelector ComplexSelectorOption CommandPalette CommandItem Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker PowerSearch PowerSearchToken TransferList TransferListRow TransferListSelector
+    Dialog DialogHeroHeader AlertDialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox MultiSelector MultiSelectorOption ComplexSelector ComplexSelectorOption CommandPalette CommandItem Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker PowerSearch PowerSearchToken PowerSearchTokens PowerSearchEditor TransferList TransferListRow TransferListSelector
     RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown
     DataGrid DataGridHeader DataGridHeadCell DataGridRow DataGridCell DataGridNavRow DataGridNavCell)
 set(_gallery_widgets)
@@ -565,7 +565,8 @@ if (TESSERA_BUILD_TESTS)
     # own stylesheets are loaded (resources.cpp), so the placement and the CSS timer are the real ones.
     add_executable(gallery_wavec_runtime_tests wavec_runtime_tests.cpp wavec_overlay_tests.cpp
                    wavec_form_tests.cpp wavec_alert_tests.cpp wavec_selector_tests.cpp
-                   wavec_sheet_tests.cpp wavec_partial_tests.cpp wavec_fixture.cpp)
+                   wavec_sheet_tests.cpp wavec_partial_tests.cpp
+                   wavec_selector_extra_tests.cpp wavec_fixture.cpp)
     target_link_libraries(gallery_wavec_runtime_tests PRIVATE gallery_pages gallery_resources)
     get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
     target_compile_definitions(gallery_wavec_runtime_tests PRIVATE ${_gallery_defs})

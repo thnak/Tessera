@@ -80,6 +80,19 @@ const ir::Node* find_overlay(const ir::Node& node, const char* layer) {
     return nullptr;
 }
 
+// The first node in `node`'s subtree with the literal `role` prop `role`.
+const ir::Node* find_role(const ir::Node& node, const char* role) {
+    if (literal_prop(node, "role") == role) {
+        return &node;
+    }
+    for (const ir::Node& child : node.children) {
+        if (const ir::Node* found = find_role(child, role)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
 // Lowers, assigns identity, validates and generates; returns the lowered module for inspection.
 std::optional<ir::IrModule> pipeline(const Project& project, const std::string& name) {
     auto result = project.lower(name);
@@ -156,8 +169,9 @@ void check_overlay(const ir::IrModule& module, const char* name, const char* pop
               std::string(name) + ": anchored to the trigger ref");
         check(overlay->events.find("onDismiss") != overlay->events.end(),
               std::string(name) + ": the host's dismissal writes the state back");
-        check(literal_prop(overlay->children.front(), "role") == popup_role,
-              std::string(name) + ": the popup role is " + popup_role);
+        const bool direct = literal_prop(overlay->children.front(), "role") == popup_role;
+        const bool wrapped = find_role(overlay->children.front(), popup_role) != nullptr;
+        check(direct || wrapped, std::string(name) + ": the popup role is " + popup_role);
     }
     check(!c->refs.empty(), std::string(name) + ": the trigger ref is declared");
 }
@@ -240,6 +254,8 @@ export function MultiPage() {
           defaultValue={[1, 3, 99]} onChange={(p: int) => setLast(p)} />
       <MultiSelector label="Locked" options={["A"]} disabled />
       <MultiSelector label="Touch tags" options={["Bug", "Idea"]} sheet />
+      <MultiSelector label="Controlled tags" options={["Bug", "Idea"]} value={[1]} controlled search
+          onChange={(p: int) => setLast(p)} />
     </View>
   );
 }
@@ -300,8 +316,8 @@ export function ComplexPage() {
     // TransferList: two roving listboxes, a Set<string> draft, optional Apply and Cancel.
     {
         Project project;
-        for (const char* file :
-             {"TransferList.tsx", "TransferListRow.tsx", "Button.tsx", "Spinner.tsx"}) {
+        for (const char* file : {"TransferList.tsx", "TransferListRow.tsx", "Button.tsx",
+                                 "Spinner.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/TransferPage.tsx", R"(
@@ -313,6 +329,9 @@ export function TransferPage() {
     <View>
       <TransferList label="Roles" items={["Admin", "Editor", "Viewer"]} defaultValue={["Editor"]} onChange={(p: int) => setLast(p)} />
       <TransferList label="Columns" items={["Name", "Email"]} footer searchable={false} />
+      <TransferList label="Locked rows" items={["Admin", "Editor"]} value={["Editor"]} controlled
+          disabledItems={[1]} addIcon="tabler:check" removeIcon="tabler:trash"
+          moveUpIcon="tabler:chevron-right" moveDownIcon="tabler:chevron-right" />
     </View>
   );
 }
@@ -337,8 +356,9 @@ export function TransferPage() {
     // TransferListSelector: a trigger whose popup holds a footer TransferList.
     {
         Project project;
-        for (const char* file : {"TransferListSelector.tsx", "TransferList.tsx",
-                                 "TransferListRow.tsx", "Button.tsx", "Spinner.tsx"}) {
+        for (const char* file :
+             {"TransferListSelector.tsx", "TransferList.tsx", "TransferListRow.tsx", "Button.tsx",
+              "Spinner.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/TlsPage.tsx", R"(
@@ -363,12 +383,15 @@ export function TlsPage() {
     // PowerSearch: a list-state token row, an input, and token buttons.
     {
         Project project;
-        for (const char* file : {"PowerSearch.tsx", "PowerSearchToken.tsx"}) {
+        for (const char* file : {"PowerSearch.tsx", "PowerSearchToken.tsx", "PowerSearchTokens.tsx",
+                                 "PowerSearchEditor.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/PowerPage.tsx", R"(
 import { PowerSearch } from "./PowerSearch";
+import { useState } from "tessera";
 export function PowerPage() {
+  const [last, setLast] = useState<int>(0);
   return (
     <View>
       <PowerSearch label="Filters" fields={["status", "owner"]} operators={["is", "is not"]}
@@ -376,6 +399,9 @@ export function PowerPage() {
           defaultValue={["archived"]} endContent={<Text>Saved</Text>} />
       <PowerSearch label="Touch filters" fields={["status"]} operators={["is"]}
           values={["open"]} defaultValue={["draft"]} endContent={<Text>Saved</Text>} sheet />
+      <PowerSearch label="Owned filters" fields={["status"]} operators={["is"]} values={["open"]}
+          controlled value={[{ label: "status:open", field: "status", op: "is", value: "open" }]}
+          onAdd={(p: int) => setLast(p)} onRemove={(p: int) => setLast(p)} />
     </View>
   );
 }
@@ -393,6 +419,8 @@ export function PowerPage() {
         }
         check_classes("PowerSearch.tsx", {"powersearch.css"}, "tps", {"tps-enabled"});
         check_classes("PowerSearchToken.tsx", {"powersearch.css"}, "tps", {"tps-token-enabled"});
+        check_classes("PowerSearchTokens.tsx", {"powersearch.css"}, "tps", {});
+        check_classes("PowerSearchEditor.tsx", {"powersearch.css"}, "tps", {});
     }
     return jsx_test::finish("library form selectors");
 }

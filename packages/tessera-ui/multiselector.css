@@ -115,6 +115,11 @@
   color: var(--on-surface);
 }
 
+.tms-popup-list {
+  display: flex;
+  flex-direction: column;
+}
+
 /* A component host box sizes to its content: contents makes the row the popup's flex item. */
 MultiSelectorOption {
   display: contents;
@@ -174,6 +179,10 @@ MultiSelectorOption {
   cursor: default;
 }
 
+.tms-opt.tms-opt-hidden {
+  display: none;
+}
+
 /* The touch sheet variant (`sheet`, issue #1618): a modal bottom panel holding the heading and the
    listbox; the host supplies the scrim, focus trap and restore. Theme tokens only. */
 .tms-sheet {
@@ -210,4 +219,13 @@ MultiSelectorOption {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+
+.tms-search {
+  display: flex;
+  padding: var(--space-1);
+}
+
+.tms-search-input {
+  width: 100%;
 }

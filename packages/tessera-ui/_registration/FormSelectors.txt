@@ -10,9 +10,11 @@ Selector, MultiSelector (+ MultiSelectorOption), ComplexSelector (+ ComplexSelec
   <PowerSearch label="Filters" fields={["status", "owner"]} />
 (c) Headless expectations: see section 8 of each spec in docs/specs/components/. MultiSelector,
     ComplexSelector, PowerSearch, TransferList and TransferListSelector run headless in ctest
-    gallery_wavec_runtime (wavec_selector_tests.cpp, wavec_sheet_tests.cpp and
-    wavec_partial_tests.cpp over the WaveC page, including defaultValue seeds, TransferList
-    reorder, PowerSearch's typed editor/end content and the sheet variants).
+    gallery_wavec_runtime (wavec_selector_tests.cpp, wavec_sheet_tests.cpp,
+    wavec_partial_tests.cpp and wavec_selector_extra_tests.cpp over the WaveC page, including
+    defaultValue seeds, TransferList reorder/disabled/controlled/icons, PowerSearch's record
+    token list, typed editor/end content and controlled value, MultiSelector search/controlled
+    and the sheet variants).
 (d) Unit test: tests/unit/library_form_selectors_tests.cpp (registered in tests/unit/CMakeLists.txt with the library_* foreach).
 (e) docs/README.md: the five new specs are linked in the component specs list.
-(f) Widget names to add to samples/gallery/CMakeLists.txt _gallery_widget_names when the page lands: Selector MultiSelector MultiSelectorOption ComplexSelector ComplexSelectorOption TransferList TransferListRow TransferListSelector PowerSearch PowerSearchToken; css: selector.css multiselector.css complexselector.css transferlist.css transferlistselector.css powersearch.css.
+(f) Widget names to add to samples/gallery/CMakeLists.txt _gallery_widget_names when the page lands: Selector MultiSelector MultiSelectorOption ComplexSelector ComplexSelectorOption TransferList TransferListRow TransferListSelector PowerSearch PowerSearchToken PowerSearchTokens PowerSearchEditor; css: selector.css multiselector.css complexselector.css transferlist.css transferlistselector.css powersearch.css.

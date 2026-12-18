@@ -7,18 +7,23 @@
 // `display: none` so the row leaves layout, focus and the accessibility tree. `actionLabel` is the
 // visible hint of what the activation does (`+` in the available column, `-` in the selected one) and
 // `direction` ("add" or "remove") names it for assistive technology: the row's name is
-// "<label>, <direction>". `reorderable` adds Move up and Move down buttons ("Move up <label>" and
-// "Move down <label>"); they stop their click (`e.stopPropagation()`, ADR-100) so a reorder never
-// also removes the row, and the first row's up and the last row's down are disabled. Parts:
-// `xfl-row`, `xfl-row-label`, `xfl-row-action`, `xfl-row-reorder`, `xfl-row-move` from
-// `transferlist.css`.
+// "<label>, <direction>". `actionIcon`, `moveUpIcon` and `moveDownIcon` are optional icon names
+// (from the caller's data): when non-empty the corresponding control draws `Icon` instead of the
+// text glyph. `reorderable` adds Move up and Move down buttons ("Move up <label>" and "Move down
+// <label>"); they stop their click (`e.stopPropagation()`, ADR-100) so a reorder never also removes
+// the row, and the first row's up and the last row's down are disabled. Parts: `xfl-row`,
+// `xfl-row-label`, `xfl-row-action`, `xfl-row-reorder`, `xfl-row-move` from `transferlist.css`.
 
 import { ClickEvent } from "tessera";
+import { Icon } from "./Icon";
 
 export type TransferListRowProps = {
   label: string;
   direction: string;
   actionLabel: string;
+  actionIcon?: string;
+  moveUpIcon?: string;
+  moveDownIcon?: string;
   hidden?: boolean;
   disabled?: boolean;
   reorderable?: boolean;
@@ -33,6 +38,9 @@ export function TransferListRow({
   label,
   direction,
   actionLabel,
+  actionIcon = "",
+  moveUpIcon = "",
+  moveDownIcon = "",
   hidden = false,
   disabled = false,
   reorderable = false,
@@ -66,7 +74,8 @@ export function TransferListRow({
               !disabled && !first && onMoveUp && onMoveUp();
             }}
           >
-            <Text aria-hidden={true}>↑</Text>
+            {moveUpIcon === "" && <Text aria-hidden={true}>↑</Text>}
+            {moveUpIcon !== "" && <Icon name={moveUpIcon} size="sm" />}
           </View>
           <View
             role="button"
@@ -79,11 +88,13 @@ export function TransferListRow({
               !disabled && !last && onMoveDown && onMoveDown();
             }}
           >
-            <Text aria-hidden={true}>↓</Text>
+            {moveDownIcon === "" && <Text aria-hidden={true}>↓</Text>}
+            {moveDownIcon !== "" && <Icon name={moveDownIcon} size="sm" />}
           </View>
         </View>
       )}
-      <Text aria-hidden={true} className="xfl-row-action">{actionLabel}</Text>
+      {actionIcon === "" && <Text aria-hidden={true} className="xfl-row-action">{actionLabel}</Text>}
+      {actionIcon !== "" && <View className="xfl-row-action"><Icon name={actionIcon} size="sm" /></View>}
     </View>
   );
 }

@@ -12,6 +12,7 @@ export type MultiSelectorOptionProps = {
   label: string;
   selected?: boolean;
   disabled?: boolean;
+  hidden?: boolean;
   onToggle?: () => void;
 };
 
@@ -19,6 +20,7 @@ export function MultiSelectorOption({
   label,
   selected = false,
   disabled = false,
+  hidden = false,
   onToggle,
 }: MultiSelectorOptionProps) {
   return (
@@ -28,7 +30,7 @@ export function MultiSelectorOption({
       aria-label={label}
       aria-selected={selected}
       aria-disabled={disabled}
-      className={`tms-opt ${selected ? "tms-opt-on" : "tms-opt-off"} ${disabled ? "tms-opt-disabled" : "tms-opt-enabled"}`}
+      className={`tms-opt ${selected ? "tms-opt-on" : "tms-opt-off"} ${disabled ? "tms-opt-disabled" : "tms-opt-enabled"} ${hidden ? "tms-opt-hidden" : ""}`}
       onClick={() => !disabled && onToggle && onToggle()}
     >
       <View aria-hidden={true} className={`tms-box ${selected ? "tms-box-on" : "tms-box-off"}`} />

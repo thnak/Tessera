@@ -2,20 +2,20 @@
 
 // `PowerSearch`, the token-based filter bar (docs/specs/components/PowerSearch.md, ADR-064 tier 5):
 // committed filters show as removable tokens in a row, followed by the search input where the next
-// one is typed. Pressing Enter commits the input text as a token ("status:open", "bug") without
-// typing metadata; a field quick button opens the filter editor for a new typed filter, and a
-// token's main button opens the same editor prefilled with that token's field, operator and value.
-// The editor picks a field from `fields`, an operator from `operators` and a value from `values` or
-// the value input, and either replaces the edited token or appends a new one. A token's trailing
-// button removes it, and "Clear all" empties the row. `onChange(count)` runs before the state write
-// so the count reads the pre-change list under both React semantics and the eager runtime.
+// one is typed. Pressing Enter commits the input text as an untyped token; a field quick button
+// opens the filter editor for a new typed filter, and a token's main button opens the same editor
+// prefilled with that token's field, operator and value. The editor picks a field, an operator and
+// a value, and either replaces the edited token or appends a new one. A token's trailing button
+// removes it, and "Clear all" empties the row. `onChange(count)` and the position callbacks run
+// before a state write so the count reads the pre-change list under the eager runtime.
 //
-// The tokens are four parallel scalar lists (`string[]`): the display label, the field, the
-// operator and the value. Parallel scalar lists are the V1 model: the subset has no record list
-// updated by index yet, and a string or list is not a callback payload (#1091). The caller keeps its
-// own copy of what it cares about. `defaultValue` seeds the labels and values; seeded tokens have no
-// field or operator, so editing one starts with the value only. `endContent` is a named slot drawn
-// at the end of the inline field row.
+// Tokens are a `PowerSearchTokenRec[]` record list (`label`, `field`, `op`, `value`). Uncontrolled
+// by default (`defaultValue` seeds the records with empty field and `op`, and the value equal to
+// the label); with `controlled` the caller owns the list through `value`, the component does not
+// mutate its own records, and `onAdd(position)`, `onReplace(position)`, `onRemove(position)` and
+// `onClear()` report the action. A string is not a callback payload in V1 (#1091), so an edit's
+// new text still belongs to the caller's own copy in controlled mode. `endContent` is a named slot
+// drawn at the end of the inline field row.
 //
 // A touch layout passes `sheet={true}` (issue #1618): the bar collapses to a trigger button that
 // opens the same token field, input, field buttons, editor and live count in a modal bottom sheet
@@ -32,12 +32,14 @@
 // `tps-editor-opt`, `tps-editor-input`, `tps-editor-actions`, `tps-editor-save`, `tps-editor-cancel`,
 // `tps-end`, `tps-sheet-trigger`, `tps-chevron`, `tps-value`, `tps-placeholder`, `tps-sheet`,
 // `tps-sheet-heading` from `powersearch.css`; tokens are `PowerSearchToken`'s. Not built (spec
-// section 9): no automatic sheet selection, no controlled token list, and `endContent` is inline
-// only (a named slot is placed once, ADR-131, so the sheet's copy is left out).
+// section 9): automatic sheet selection, and `endContent` in the sheet (a named slot is placed
+// once, ADR-131).
 
 import type { ReactNode } from "react";
 import { KeyEvent, TextChangeEvent, useRef, useState } from "tessera";
-import { PowerSearchToken } from "./PowerSearchToken";
+import type { PowerSearchTokenRec } from "./PowerSearchToken";
+import { PowerSearchEditor } from "./PowerSearchEditor";
+import { PowerSearchTokens } from "./PowerSearchTokens";
 
 export type PowerSearchProps = {
   label: string;
@@ -51,7 +53,13 @@ export type PowerSearchProps = {
   disabled?: boolean;
   sheet?: boolean;
   defaultValue?: string[];
+  value?: PowerSearchTokenRec[];
+  controlled?: boolean;
   endContent?: ReactNode;
+  onAdd?: (position: int) => void;
+  onReplace?: (position: int) => void;
+  onRemove?: (position: int) => void;
+  onClear?: () => void;
   onChange?: (count: int) => void;
 };
 
@@ -67,15 +75,19 @@ export function PowerSearch({
   disabled = false,
   sheet = false,
   defaultValue = [],
+  value = [],
+  controlled = false,
   endContent,
+  onAdd,
+  onReplace,
+  onRemove,
+  onClear,
   onChange,
 }: PowerSearchProps) {
-  const [tokenLabels, setTokenLabels] = useState<string[]>(defaultValue);
-  const [tokenFields, setTokenFields] = useState<string[]>(
-    defaultValue.map((v) => (v + "").slice(0, 0))
+  const [ownTokens, setOwnTokens] = useState<PowerSearchTokenRec[]>(
+    defaultValue.map((v) => ({ label: v, field: "", op: "", value: v }))
   );
-  const [tokenOps, setTokenOps] = useState<string[]>(defaultValue.map((v) => (v + "").slice(0, 0)));
-  const [tokenValues, setTokenValues] = useState<string[]>(defaultValue);
+  const tokens = controlled ? value : ownTokens;
   const [text, setText] = useState<string>("");
   const [open, setOpen] = useState<bool>(false);
   const [editIndex, setEditIndex] = useState<int>(-1);
@@ -94,29 +106,24 @@ export function PowerSearch({
       const nextLabel = editField !== "" &&
         editOp !== "" ? `${editField} ${editOp} ${editValue}` : editField !== "" ? `${editField}:${editValue}` : editOp !== "" ? `${editOp} ${editValue}` : editValue;
       if (editIndex >= 0) {
-        onChange(tokenLabels.length);
-        setTokenLabels([
-          ...tokenLabels.slice(0, editIndex),
-          nextLabel,
-          ...tokenLabels.slice(editIndex + 1),
-        ]);
-        setTokenFields([
-          ...tokenFields.slice(0, editIndex),
-          editField,
-          ...tokenFields.slice(editIndex + 1),
-        ]);
-        setTokenOps([...tokenOps.slice(0, editIndex), editOp, ...tokenOps.slice(editIndex + 1)]);
-        setTokenValues([
-          ...tokenValues.slice(0, editIndex),
-          editValue,
-          ...tokenValues.slice(editIndex + 1),
-        ]);
+        onChange(tokens.length);
+        onReplace && onReplace(editIndex + 1);
+        if (!controlled) {
+          setOwnTokens([
+            ...tokens.slice(0, editIndex),
+            { label: nextLabel, field: editField, op: editOp, value: editValue },
+            ...tokens.slice(editIndex + 1),
+          ]);
+        }
       } else {
-        onChange(tokenLabels.length + 1);
-        setTokenLabels([...tokenLabels, nextLabel]);
-        setTokenFields([...tokenFields, editField]);
-        setTokenOps([...tokenOps, editOp]);
-        setTokenValues([...tokenValues, editValue]);
+        onChange(tokens.length + 1);
+        onAdd && onAdd(tokens.length + 1);
+        if (!controlled) {
+          setOwnTokens([
+            ...tokens,
+            { label: nextLabel, field: editField, op: editOp, value: editValue },
+          ]);
+        }
       }
       setEditIndex(-1);
       setEditField("");
@@ -144,8 +151,8 @@ export function PowerSearch({
             (e.key === "ArrowDown" || e.key === "ArrowUp") && !disabled && setOpen(true)}
         >
           <View aria-live="polite" className="tps-value">
-            {tokenLabels.length === 0 && <Text className="tps-placeholder">{placeholder}</Text>}
-            {tokenLabels.length > 0 && <Text>{`${tokenLabels.length} filters`}</Text>}
+            {tokens.length === 0 && <Text className="tps-placeholder">{placeholder}</Text>}
+            {tokens.length > 0 && <Text>{`${tokens.length} filters`}</Text>}
           </View>
           <Text className="tps-chevron" aria-hidden={true}>v</Text>
         </View>
@@ -153,30 +160,25 @@ export function PowerSearch({
         <View className="tps-bar">
           <Text part="field-label" className="tps-label">{label}</Text>
           <View ref={fieldRef} className="tps-field">
-            <View role="list" aria-label={label + " filters"} className="tps-tokens">
-              {tokenLabels.map((token, i) => (
-                <View key={i} role="listitem" className="tps-item">
-                  <PowerSearchToken
-                    label={token}
-                    disabled={disabled}
-                    onEdit={() => {
-                      setEditIndex(i);
-                      setEditField(tokenFields[i]);
-                      setEditOp(tokenOps[i]);
-                      setEditValue(tokenValues[i]);
-                    }}
-                    onRemove={() => {
-                      onChange(tokenLabels.length - 1);
-                      setTokenLabels([...tokenLabels.slice(0, i), ...tokenLabels.slice(i + 1)]);
-                      setTokenFields([...tokenFields.slice(0, i), ...tokenFields.slice(i + 1)]);
-                      setTokenOps([...tokenOps.slice(0, i), ...tokenOps.slice(i + 1)]);
-                      setTokenValues([...tokenValues.slice(0, i), ...tokenValues.slice(i + 1)]);
-                      setEditIndex(-1);
-                    }}
-                  />
-                </View>
-              ))}
-            </View>
+            <PowerSearchTokens
+              listLabel={label + " filters"}
+              tokens={tokens}
+              disabled={disabled}
+              onEdit={(position: int) => {
+                setEditIndex(position - 1);
+                setEditField(controlled ? value[position - 1].field : ownTokens[position - 1].field);
+                setEditOp(controlled ? value[position - 1].op : ownTokens[position - 1].op);
+                setEditValue(controlled ? value[position - 1].value : ownTokens[position - 1].value);
+              }}
+              onRemove={(position: int) => {
+                onChange(tokens.length - 1);
+                onRemove && onRemove(position);
+                if (!controlled) {
+                  setOwnTokens([...tokens.slice(0, position - 1), ...tokens.slice(position)]);
+                }
+                setEditIndex(-1);
+              }}
+            />
             <TextInput
               className="tps-input"
               aria-label={label}
@@ -187,16 +189,16 @@ export function PowerSearch({
               onChange={(e: TextChangeEvent) => setText(e.value)}
               onKeyDown={(e: KeyEvent) => {
                 if (e.key === "Enter" && text !== "" && !disabled) {
-                  onChange(tokenLabels.length + 1);
-                  setTokenLabels([...tokenLabels, text]);
-                  setTokenFields([...tokenFields, ""]);
-                  setTokenOps([...tokenOps, ""]);
-                  setTokenValues([...tokenValues, text]);
+                  onChange(tokens.length + 1);
+                  onAdd && onAdd(tokens.length + 1);
+                  if (!controlled) {
+                    setOwnTokens([...tokens, { label: text, field: "", op: "", value: text }]);
+                  }
                   setText("");
                 }
               }}
             />
-            {tokenLabels.length > 0 && !disabled && (
+            {tokens.length > 0 && !disabled && (
               <View
                 role="button"
                 tabIndex={0}
@@ -204,10 +206,10 @@ export function PowerSearch({
                 className="tps-clear"
                 onClick={() => {
                   onChange(0);
-                  setTokenLabels([]);
-                  setTokenFields([]);
-                  setTokenOps([]);
-                  setTokenValues([]);
+                  onClear && onClear();
+                  if (!controlled) {
+                    setOwnTokens([]);
+                  }
                   setEditIndex(-1);
                 }}
               >
@@ -240,7 +242,7 @@ export function PowerSearch({
               ))}
             </View>
           )}
-          <Text aria-live="polite" className="tps-status">{`${tokenLabels.length} filters`}</Text>
+          <Text aria-live="polite" className="tps-status">{`${tokens.length} filters`}</Text>
         </View>
       )}
       <Overlay
@@ -254,96 +256,24 @@ export function PowerSearch({
         id="editor"
         onDismiss={cancelEdit}
       >
-        <View role="group" aria-label={label + " filter editor"} className="tps-editor">
-          <View className="tps-editor-row">
-            <Text className="tps-editor-label">Field</Text>
-            <View className="tps-editor-options">
-              {fields.map((field) => (
-                <View
-                  key={field}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={"Field " + field}
-                  aria-pressed={editField === field}
-                  aria-disabled={disabled}
-                  className={`tps-editor-opt ${editField === field ? "tps-editor-opt-on" : "tps-editor-opt-off"}`}
-                  onClick={() => !disabled && setEditField(field)}
-                >
-                  <Text>{field}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-          <View className="tps-editor-row">
-            <Text className="tps-editor-label">Operator</Text>
-            <View className="tps-editor-options">
-              {operators.map((op) => (
-                <View
-                  key={op}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={"Operator " + op}
-                  aria-pressed={editOp === op}
-                  aria-disabled={disabled}
-                  className={`tps-editor-opt ${editOp === op ? "tps-editor-opt-on" : "tps-editor-opt-off"}`}
-                  onClick={() => !disabled && setEditOp(op)}
-                >
-                  <Text>{op}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-          <View className="tps-editor-row">
-            <Text className="tps-editor-label">Value</Text>
-            <TextInput
-              className="tps-editor-input"
-              aria-label={label + " filter value"}
-              value={editValue}
-              placeholder="Value"
-              disabled={disabled}
-              aria-disabled={disabled}
-              onChange={(e: TextChangeEvent) => setEditValue(e.value)}
-            />
-            <View className="tps-editor-options">
-              {values.map((value) => (
-                <View
-                  key={value}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={"Value " + value}
-                  aria-pressed={editValue === value}
-                  aria-disabled={disabled}
-                  className={`tps-editor-opt ${editValue === value ? "tps-editor-opt-on" : "tps-editor-opt-off"}`}
-                  onClick={() => !disabled && setEditValue(value)}
-                >
-                  <Text>{value}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-          <View className="tps-editor-actions">
-            <View
-              role="button"
-              tabIndex={0}
-              aria-label={cancelLabel}
-              aria-disabled={disabled}
-              className="tps-editor-cancel"
-              onClick={cancelEdit}
-            >
-              <Text>{cancelLabel}</Text>
-            </View>
-            <View
-              role="button"
-              tabIndex={0}
-              aria-label={saveLabel}
-              aria-disabled={disabled}
-              className="tps-editor-save"
-              onClick={saveEdit}
-            >
-              <Text>{saveLabel}</Text>
-            </View>
-          </View>
-        </View>
+        <PowerSearchEditor
+          label={label}
+          fields={fields}
+          operators={operators}
+          values={values}
+          field={editField}
+          op={editOp}
+          value={editValue}
+          disabled={disabled}
+          saveLabel={saveLabel}
+          cancelLabel={cancelLabel}
+          onPickField={(index: int) => setEditField(fields[index])}
+          onPickOperator={(index: int) => setEditOp(operators[index])}
+          onPickValue={(index: int) => setEditValue(values[index])}
+          onValueChange={(e: TextChangeEvent) => setEditValue(e.value)}
+          onSave={saveEdit}
+          onCancel={cancelEdit}
+        />
       </Overlay>
       <Overlay
         open={open && !disabled && sheet}
@@ -363,30 +293,25 @@ export function PowerSearch({
             <Text>{label}</Text>
           </View>
           <View className="tps-field">
-            <View role="list" aria-label={label + " filters"} className="tps-tokens">
-              {tokenLabels.map((token, i) => (
-                <View key={i} role="listitem" className="tps-item">
-                  <PowerSearchToken
-                    label={token}
-                    disabled={disabled}
-                    onEdit={() => {
-                      setEditIndex(i);
-                      setEditField(tokenFields[i]);
-                      setEditOp(tokenOps[i]);
-                      setEditValue(tokenValues[i]);
-                    }}
-                    onRemove={() => {
-                      onChange(tokenLabels.length - 1);
-                      setTokenLabels([...tokenLabels.slice(0, i), ...tokenLabels.slice(i + 1)]);
-                      setTokenFields([...tokenFields.slice(0, i), ...tokenFields.slice(i + 1)]);
-                      setTokenOps([...tokenOps.slice(0, i), ...tokenOps.slice(i + 1)]);
-                      setTokenValues([...tokenValues.slice(0, i), ...tokenValues.slice(i + 1)]);
-                      setEditIndex(-1);
-                    }}
-                  />
-                </View>
-              ))}
-            </View>
+            <PowerSearchTokens
+              listLabel={label + " filters"}
+              tokens={tokens}
+              disabled={disabled}
+              onEdit={(position: int) => {
+                setEditIndex(position - 1);
+                setEditField(controlled ? value[position - 1].field : ownTokens[position - 1].field);
+                setEditOp(controlled ? value[position - 1].op : ownTokens[position - 1].op);
+                setEditValue(controlled ? value[position - 1].value : ownTokens[position - 1].value);
+              }}
+              onRemove={(position: int) => {
+                onChange(tokens.length - 1);
+                onRemove && onRemove(position);
+                if (!controlled) {
+                  setOwnTokens([...tokens.slice(0, position - 1), ...tokens.slice(position)]);
+                }
+                setEditIndex(-1);
+              }}
+            />
             <TextInput
               className="tps-input"
               aria-label={label}
@@ -397,16 +322,16 @@ export function PowerSearch({
               onChange={(e: TextChangeEvent) => setText(e.value)}
               onKeyDown={(e: KeyEvent) => {
                 if (e.key === "Enter" && text !== "" && !disabled) {
-                  onChange(tokenLabels.length + 1);
-                  setTokenLabels([...tokenLabels, text]);
-                  setTokenFields([...tokenFields, ""]);
-                  setTokenOps([...tokenOps, ""]);
-                  setTokenValues([...tokenValues, text]);
+                  onChange(tokens.length + 1);
+                  onAdd && onAdd(tokens.length + 1);
+                  if (!controlled) {
+                    setOwnTokens([...tokens, { label: text, field: "", op: "", value: text }]);
+                  }
                   setText("");
                 }
               }}
             />
-            {tokenLabels.length > 0 && !disabled && (
+            {tokens.length > 0 && !disabled && (
               <View
                 role="button"
                 tabIndex={0}
@@ -414,10 +339,10 @@ export function PowerSearch({
                 className="tps-clear"
                 onClick={() => {
                   onChange(0);
-                  setTokenLabels([]);
-                  setTokenFields([]);
-                  setTokenOps([]);
-                  setTokenValues([]);
+                  onClear && onClear();
+                  if (!controlled) {
+                    setOwnTokens([]);
+                  }
                   setEditIndex(-1);
                 }}
               >
@@ -426,96 +351,24 @@ export function PowerSearch({
             )}
           </View>
           {editIndex !== -1 && !disabled && (
-            <View role="group" aria-label={label + " filter editor"} className="tps-editor">
-              <View className="tps-editor-row">
-                <Text className="tps-editor-label">Field</Text>
-                <View className="tps-editor-options">
-                  {fields.map((field) => (
-                    <View
-                      key={field}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={"Field " + field}
-                      aria-pressed={editField === field}
-                      aria-disabled={disabled}
-                      className={`tps-editor-opt ${editField === field ? "tps-editor-opt-on" : "tps-editor-opt-off"}`}
-                      onClick={() => !disabled && setEditField(field)}
-                    >
-                      <Text>{field}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              <View className="tps-editor-row">
-                <Text className="tps-editor-label">Operator</Text>
-                <View className="tps-editor-options">
-                  {operators.map((op) => (
-                    <View
-                      key={op}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={"Operator " + op}
-                      aria-pressed={editOp === op}
-                      aria-disabled={disabled}
-                      className={`tps-editor-opt ${editOp === op ? "tps-editor-opt-on" : "tps-editor-opt-off"}`}
-                      onClick={() => !disabled && setEditOp(op)}
-                    >
-                      <Text>{op}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              <View className="tps-editor-row">
-                <Text className="tps-editor-label">Value</Text>
-                <TextInput
-                  className="tps-editor-input"
-                  aria-label={label + " filter value"}
-                  value={editValue}
-                  placeholder="Value"
-                  disabled={disabled}
-                  aria-disabled={disabled}
-                  onChange={(e: TextChangeEvent) => setEditValue(e.value)}
-                />
-                <View className="tps-editor-options">
-                  {values.map((value) => (
-                    <View
-                      key={value}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={"Value " + value}
-                      aria-pressed={editValue === value}
-                      aria-disabled={disabled}
-                      className={`tps-editor-opt ${editValue === value ? "tps-editor-opt-on" : "tps-editor-opt-off"}`}
-                      onClick={() => !disabled && setEditValue(value)}
-                    >
-                      <Text>{value}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              <View className="tps-editor-actions">
-                <View
-                  role="button"
-                  tabIndex={0}
-                  aria-label={cancelLabel}
-                  aria-disabled={disabled}
-                  className="tps-editor-cancel"
-                  onClick={cancelEdit}
-                >
-                  <Text>{cancelLabel}</Text>
-                </View>
-                <View
-                  role="button"
-                  tabIndex={0}
-                  aria-label={saveLabel}
-                  aria-disabled={disabled}
-                  className="tps-editor-save"
-                  onClick={saveEdit}
-                >
-                  <Text>{saveLabel}</Text>
-                </View>
-              </View>
-            </View>
+            <PowerSearchEditor
+              label={label}
+              fields={fields}
+              operators={operators}
+              values={values}
+              field={editField}
+              op={editOp}
+              value={editValue}
+              disabled={disabled}
+              saveLabel={saveLabel}
+              cancelLabel={cancelLabel}
+              onPickField={(index: int) => setEditField(fields[index])}
+              onPickOperator={(index: int) => setEditOp(operators[index])}
+              onPickValue={(index: int) => setEditValue(values[index])}
+              onValueChange={(e: TextChangeEvent) => setEditValue(e.value)}
+              onSave={saveEdit}
+              onCancel={cancelEdit}
+            />
           )}
           {fields.length > 0 && (
             <View className="tps-fields">
@@ -541,7 +394,7 @@ export function PowerSearch({
               ))}
             </View>
           )}
-          <Text aria-live="polite" className="tps-status">{`${tokenLabels.length} filters`}</Text>
+          <Text aria-live="polite" className="tps-status">{`${tokens.length} filters`}</Text>
         </View>
       </Overlay>
     </View>

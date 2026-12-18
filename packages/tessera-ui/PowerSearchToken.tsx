@@ -8,6 +8,10 @@
 // activate either, through the engine's keyboard click for a `button`.
 // Parts: `tps-token`, `tps-token-main`, `tps-token-label`, `tps-token-remove`, from `powersearch.css`.
 
+// One committed filter of a `PowerSearch` (`PowerSearch.tsx`): the display label, the typed field
+// and operator (both empty for a raw token), and the value. `op` avoids the C++ keyword `operator`.
+export type PowerSearchTokenRec = { label: string; field: string; op: string; value: string };
+
 export type PowerSearchTokenProps = {
   label: string;
   disabled?: boolean;

@@ -20,6 +20,7 @@ import { Select } from "./Select";
 import { ComboBox } from "./ComboBox";
 import { MultiSelector } from "./MultiSelector";
 import { PowerSearch } from "./PowerSearch";
+import type { PowerSearchTokenRec } from "./PowerSearchToken";
 import { TransferList } from "./TransferList";
 import { TransferListSelector } from "./TransferListSelector";
 import { ComplexSelector } from "./ComplexSelector";
@@ -55,6 +56,14 @@ export function WaveCPage() {
   const [command, setCommand] = useState<int>(0);
   const [saved, setSaved] = useState<bool>(false);
   const [day, setDay] = useState<int>(20261208);
+  const [searchTags, setSearchTags] = useState<int>(-1);
+  const [controlledLast, setControlledLast] = useState<int>(-1);
+  const [ownedCount, setOwnedCount] = useState<int>(-1);
+  const [ownedPos, setOwnedPos] = useState<int>(-1);
+  const [ownedRolesApplied, setOwnedRolesApplied] = useState<int>(-1);
+  const [ownedFilters, setOwnedFilters] = useState<PowerSearchTokenRec[]>([
+    { label: "archived", field: "", op: "", value: "archived" },
+  ]);
   return (
     <View className="g-page">
       <Text className="g-title">Wave C components</Text>
@@ -338,6 +347,64 @@ export function WaveCPage() {
         options={["Bug", "Idea"]}
         defaultValue={[1, 99]}
         clearable
+      />
+      <MultiSelector
+        label="Search tags"
+        options={["Bug", "Idea", "Docs"]}
+        search
+        clearable
+        onChange={(p: int) => setSearchTags(p)}
+      />
+      <Text>{searchTags}</Text>
+      <MultiSelector
+        label="Controlled tags"
+        options={["Bug", "Idea", "Docs"]}
+        controlled
+        value={[1]}
+        clearable
+        onChange={(p: int) => setControlledLast(p)}
+      />
+      <Text>{controlledLast}</Text>
+      <PowerSearch
+        label="Owned filters"
+        fields={["status"]}
+        operators={["is"]}
+        values={["open"]}
+        controlled
+        value={ownedFilters}
+        onChange={(c: int) => setOwnedCount(c)}
+        onRemove={(p: int) => {
+          setOwnedPos(p);
+          setOwnedFilters([...ownedFilters.slice(0, p - 1), ...ownedFilters.slice(p)]);
+        }}
+        onClear={() => setOwnedFilters([])}
+      />
+      <Text>{ownedCount}</Text>
+      <Text>{ownedPos}</Text>
+      <TransferList
+        label="Locked roles"
+        items={["Admin", "Editor", "Viewer"]}
+        defaultValue={["Viewer", "Admin"]}
+        disabledItems={[1, 3]}
+        footer
+      />
+      <TransferList
+        label="Controlled roles"
+        items={["Admin", "Editor", "Viewer"]}
+        value={["Viewer"]}
+        controlled
+        footer
+        onApply={(n: int) => setOwnedRolesApplied(n)}
+      />
+      <Text>{ownedRolesApplied}</Text>
+      <TransferList
+        label="Icon roles"
+        items={["Admin", "Editor", "Viewer"]}
+        defaultValue={["Editor"]}
+        addIcon="tabler:check"
+        removeIcon="tabler:trash"
+        moveUpIcon="tabler:chevron-right"
+        moveDownIcon="tabler:check"
       />
     </View>
   );
