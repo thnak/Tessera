@@ -6,6 +6,7 @@
 
 #include "expression_lowering_internal.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
