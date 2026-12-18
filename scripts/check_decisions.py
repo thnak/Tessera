@@ -197,10 +197,11 @@ def collect_findings(repo_root: Path) -> Tuple[List[Finding], int]:
     # Generated README blocks must match the metadata. gen_adr_index.check() also reports parse
     # errors already collected above, so only add its stale/marker findings here.
     for problem in gen_adr_index.check(repo_root):
-        if problem.startswith("decisions/README.md:"):
-            findings.append(Finding("decisions/README.md", 1, "ERROR", problem.split(": ", 1)[-1]))
-        elif " is missing" in problem:
-            findings.append(Finding("decisions/README.md", 1, "ERROR", problem))
+        if " is stale: " in problem or problem.endswith(" is missing"):
+            findings.append(Finding("decisions", 1, "ERROR", problem))
+        elif ".md: " in problem:
+            path, _, message = problem.partition(": ")
+            findings.append(Finding(path, 1, "ERROR", message))
         else:
             # Parse errors are already reported with their own file/line.
             if not any(problem == "{}:{} {}".format(f.file, f.line, f.message) for f in findings):

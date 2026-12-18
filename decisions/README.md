@@ -34,14 +34,24 @@ Every ADR (a single `decisions/ADR-NNN-short-title.md` file, or a folder
 
 Free fields (`Related`, `Terms`, `History`, `File name`, ...) may wrap onto indented lines.
 `Related` ADR links and the relation fields generate the dependency graph; `History` keeps the
-wording of an earlier status line when one is replaced. The generated index table and graph below
-are maintained by `scripts/gen_adr_index.py --write`; do not edit them by hand. The
+wording of an earlier status line when one is replaced. The generated index table and graph below,
+and the per-area decision lists in [registers/README.md](registers/README.md), are maintained by
+`scripts/gen_adr_index.py --write`; do not edit generated blocks by hand. The
 `decisions` gate (`scripts/check_decisions.py`) validates the schema, rejects broken metadata
 links, one-sided supersede links, cycles, duplicate/legacy status lines and stale generated blocks.
 
 ADRs keep the decision, not the design: aim for Context, Decision, Consequences and Alternatives in
 about 150 lines; design material belongs in `docs/design/` and is linked. The documentation hard
 limit (600 lines) still applies until a long ADR is split into a design note and a shorter record.
+
+## Decision registers
+
+[registers/README.md](registers/README.md) indexes the per-area decision registers. Each register
+is one living page per subsystem area (`Area` metadata): it lists the ADRs in force for that area
+generated from their metadata (status plus supersede/amend links, so supersession chains do not
+need to be walked) and carries that area's open questions and recorded decisions moved from the
+old repo-wide register. Update an open-question entry in its area register in the same change that
+answers it in the source spec or design note.
 
 ## Index
 
@@ -352,7 +362,9 @@ direction is "references", so a line names the ADRs that entry builds on or rela
    with the section bodies in linked `*.md` parts (see [ADR-050](ADR-050/README.md)).
 2. Write the metadata block (`Status`, `Date`, `Area`, `Issues`, optional `Supersedes`,
    `Superseded-by`, `Amends`, `Evidence`), then Context, Decision, Consequences, Alternatives.
-3. Regenerate the index and graph: `python3 -B scripts/gen_adr_index.py --write`.
+3. Regenerate the index, graph and area registers:
+   `python3 -B scripts/gen_adr_index.py --write`. If the ADR adds or changes an `Area`, its
+   register must exist at `decisions/registers/<area>.md` with the generated decision block.
 4. If the ADR supersedes another, update the old ADR's `Status`, `Superseded-by` and `Evidence`
    (a partial change uses `Amends` on the new ADR instead) so the link is two-sided.
 5. Run `python3 -B scripts/check_decisions.py` and `python3 -B scripts/check_docs.py`.

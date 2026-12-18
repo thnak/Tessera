@@ -45,3 +45,11 @@ open item is one shippable slice (behavior, tests, docs), acceptance after the d
 - **V1-M1, style and capture:** [#1880](https://github.com/thnak/Tessera/issues/1880),
   [#1881](https://github.com/thnak/Tessera/issues/1881), [#1882](https://github.com/thnak/Tessera/issues/1882),
   [#1883](https://github.com/thnak/Tessera/issues/1883), [#1744](https://github.com/thnak/Tessera/issues/1744).
+
+## Documentation cleanup (owner, 2026-12-16)
+
+- [#1856](https://github.com/thnak/Tessera/issues/1856): ADR metadata block and status audit with
+  evidence, the `decisions` gate, generated index/graph, and per-area decision registers with the
+  moved open-questions entries are landed. Remaining in #1856: step 4 consolidated V1 ADRs
+  (waiting on #1853, #1854, #1851), splitting long ADRs toward the 150-line target into a design
+  note plus a shorter record, and the closed-issue capture check where an offline gate can apply.

@@ -535,9 +535,13 @@ live in one place and are linked, not copied.
   with a `README.md` index and linked parts (see [`docs/design/gpu/`](docs/design/gpu/README.md)).
 - **Index:** every new, moved, or renamed doc updates [`docs/README.md`](docs/README.md); every
   new ADR carries the metadata block and updates the generated index/graph in
-  [`decisions/README.md`](decisions/README.md) (`python3 -B scripts/gen_adr_index.py --write`).
-  ADR metadata is mutable; decision text changes only through a new ADR. The `decisions` gate
-  (`scripts/check_decisions.py`) validates statuses, relations, cycles and generated blocks.
+  [`decisions/README.md`](decisions/README.md) plus its area decision register under
+  [`decisions/registers/`](decisions/registers/README.md)
+  (`python3 -B scripts/gen_adr_index.py --write`). ADR metadata is mutable; decision text changes
+  only through a new ADR. Open questions and recorded decisions live in the area registers; update
+  the matching entry in the same change as its source doc. The `decisions` gate
+  (`scripts/check_decisions.py`) validates statuses, relations, cycles, generated blocks and
+  register coverage.
 - **Links:** use relative links; headings are stable; no orphan docs; code fences must balance.
 - **Single source:** specs are normative, design docs explain, ADRs record decisions; do not
   duplicate a rule in multiple docs.

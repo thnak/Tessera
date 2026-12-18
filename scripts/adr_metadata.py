@@ -79,6 +79,9 @@ GEN_INDEX_START = "<!-- generated:adr-index:start -->"
 GEN_INDEX_END = "<!-- generated:adr-index:end -->"
 GEN_GRAPH_START = "<!-- generated:adr-graph:start -->"
 GEN_GRAPH_END = "<!-- generated:adr-graph:end -->"
+GEN_REGISTER_START = "<!-- generated:register-decisions:start -->"
+GEN_REGISTER_END = "<!-- generated:register-decisions:end -->"
+REGISTERS_REL = "decisions/registers"
 
 HEADING_RE = re.compile(r"^#\s+ADR-(\d{3})\s*:\s*(.*?)\s*$")
 PATH_ID_RE = re.compile(r"^ADR-(\d{3})(?:-|$)")
@@ -445,3 +448,61 @@ def apply_generated_blocks(readme_text: str, metas: Sequence[AdrMetadata]) -> st
     index_body, graph_body = render_blocks(metas)
     updated = replace_block(readme_text, GEN_INDEX_START, GEN_INDEX_END, index_body)
     return replace_block(updated, GEN_GRAPH_START, GEN_GRAPH_END, graph_body)
+
+
+def register_rel(area: str) -> str:
+    return "{}/{}.md".format(REGISTERS_REL, area)
+
+
+def register_areas(metas: Sequence[AdrMetadata]) -> Tuple[str, ...]:
+    present = {meta.area for meta in metas if meta.area in AREAS}
+    return tuple(area for area in AREAS if area in present)
+
+
+def render_register_block(metas: Sequence[AdrMetadata], area: str) -> str:
+    scoped = sorted((meta for meta in metas if meta.area == area), key=lambda item: item.number)
+    amended_by: Dict[str, List[str]] = {}
+    for meta in metas:
+        for target in meta.amends:
+            amended_by.setdefault(target, []).append(meta.adr_id)
+    sections = (
+        ("In force", ("Implemented", "Accepted")),
+        ("Proposed", ("Proposed",)),
+        ("Deferred", ("Deferred",)),
+        ("Superseded or withdrawn", ("Superseded", "Withdrawn")),
+    )
+    lines: List[str] = []
+    for label, statuses in sections:
+        entries: List[str] = []
+        for meta in scoped:
+            if meta.status not in statuses:
+                continue
+            relations: List[str] = []
+            if meta.supersedes:
+                relations.append("supersedes " + ", ".join(meta.supersedes))
+            if meta.superseded_by:
+                relations.append("superseded by " + ", ".join(meta.superseded_by))
+            if meta.amends:
+                relations.append("amends " + ", ".join(meta.amends))
+            targets = sorted(set(amended_by.get(meta.adr_id, ())), key=lambda item: int(item[4:]))
+            if targets:
+                relations.append("amended by " + ", ".join(targets))
+            suffix = " ({})".format("; ".join(relations)) if relations else ""
+            entries.append(
+                "- [{}](../{}) — {} — **{}**{}.".format(
+                    meta.adr_id, meta.link_from_decisions(), meta.title, meta.status, suffix
+                )
+            )
+        if entries:
+            if lines:
+                lines.append("")
+            lines.append("### " + label)
+            lines.append("")
+            lines.extend(entries)
+    return "\n".join(lines)
+
+
+def apply_register_block(text: str, metas: Sequence[AdrMetadata], area: str) -> str:
+    return replace_block(
+        text, GEN_REGISTER_START, GEN_REGISTER_END, render_register_block(metas, area)
+    )

@@ -222,12 +222,32 @@ class DecisionsGateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("generated block markers not found", result.stdout)
 
+    def test_missing_area_register_is_an_error(self) -> None:
+        (self.root / "decisions/registers/rendering.md").unlink()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("decisions/registers/rendering.md is missing", result.stdout)
+
+    def test_stale_register_decision_list_is_an_error(self) -> None:
+        self.replace(
+            "decisions/ADR-001-first.md",
+            "# ADR-001: First fixture decision",
+            "# ADR-001: Renamed fixture decision",
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("decisions/registers/rendering.md is stale", result.stdout)
+
     def test_generator_write_updates_index_and_graph(self) -> None:
         self.replace("decisions/ADR-001-first.md", "# ADR-001: First fixture decision", "# ADR-001: Updated fixture decision")
         self.assertEqual(self.run_gen("--check").returncode, 1)
         result = self.run_gen("--write")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("| [ADR-001](ADR-001-first.md) | Updated fixture decision | Implemented | rendering |", self.read(README))
+        self.assertIn(
+            "- [ADR-001](../ADR-001-first.md) — Updated fixture decision — **Implemented**",
+            self.read("decisions/registers/rendering.md"),
+        )
         self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
 
     def test_generator_check_does_not_write(self) -> None:

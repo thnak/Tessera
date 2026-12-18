@@ -118,7 +118,10 @@ The authoritative rules are in [AGENTS.md](AGENTS.md#documentation-rules) and
   [decisions/README.md](decisions/README.md) for every ADR: keep the ADR metadata block
   (Status/Date/Area/Issues/Evidence and relations) current, then run
   `python3 -B scripts/gen_adr_index.py --write` and `python3 -B scripts/check_decisions.py`.
-  ADR metadata may be updated in place; decision text changes only through a new ADR.
+  ADR metadata may be updated in place; decision text changes only through a new ADR. Open
+  questions and recorded decisions live in the area registers under
+  [decisions/registers/](decisions/registers/README.md); update the matching entry in the same
+  change as its source document.
 - Use relative links; keep headings stable; no orphan docs; code fences must balance.
 - Keep one normative source per rule. Design docs explain and link to the spec instead of
   copying it.
