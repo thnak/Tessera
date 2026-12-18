@@ -7,12 +7,15 @@ path); both are defined in [AGENTS.md Big Steps](../../AGENTS.md#big-steps-group
 visible/layout/background priorities and a per-tick task budget. Cancellation tokens/sources also
 support once-only `on_cancel` callbacks (immediate when already cancelled). `WorkerExecutor`
 (`runtime/worker_executor.hpp`) owns a bounded pool of worker threads, rejects work after
-`shutdown()`, drains queued tasks, joins every thread, and can post completions back to the
-`CompletionQueue` by priority. `RuntimeLoop` drains the queue at the tick boundary, reports
+`shutdown()`, drains queued tasks up to a configurable deadline, joins workers that finish and
+abandons any still blocked in a call (ADR-147), and can post completions back to the
+`CompletionQueue` by priority. `IoTaskExecutor` (`runtime/io_task_executor.hpp`) adds the
+two-lane blocking-I/O seam (`Interactive` / `Background`), with `WorkerIoExecutor` for production
+and `ManualIoExecutor` for tests. `RuntimeLoop` drains the queue at the tick boundary, reports
 the completion count, and keeps a wake pending until the queue is empty. The coroutine slice
 (`runtime/task.hpp`) adds a lazy `Task<T>`/`Task<void>` that resumes only through a
 `CompletionQueue`, propagates results and exceptions at the `co_await` boundary, and checks
-cancellation before every resume; an I/O executor is not implemented yet. The exact implemented
+cancellation before every resume. The exact implemented
 subset and its limitations are in [section 2.1](#21-implemented-coroutine-subset-b2). Normative
 decision:
 [ADR-021](../../decisions/ADR-021-async-runtime.md) (async runtime; no UI-thread blocking). Terms: tick =
@@ -212,6 +215,32 @@ linked `Parent` without a side channel.
 - No locks in the steady-state hot path; use SPSC queues and message passing.
 - Bounded queues: apply backpressure, coalesce, or cancel; never grow without limit.
 
+### 3.1 I/O lanes and bounded shutdown (issue #1859)
+
+The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md)
+(amends ADR-021); rationale and the remaining disk-saturation work are in
+[`disk-saturation.md`](disk-saturation.md).
+
+- **Two lanes.** `IoTask::lane` selects `IoLane::Interactive` (default; a user is waiting) or
+  `IoLane::Background` (deferred writes, journals, caches, recording). `WorkerIoExecutor` owns one
+  bounded `WorkerExecutor` pool per lane with independent in-flight bounds, queue capacities,
+  worker counts and completion priorities, so background saturation cannot reject or starve
+  interactive work. `ManualIoExecutor(capacity, background_capacity)` has per-lane FIFOs and drains
+  interactive first. `IoLaneStats` and `WorkerIoExecutor::Stats` report both lanes separately;
+  `CacheStore` posts on the background lane and storage settings/documents stay interactive.
+- **Bounded shutdown.** `WorkerExecutor::shutdown()` / `shutdown_for(seconds)` waits for the pool to
+  drain up to `Config::shutdown_deadline_seconds` (default 2.5 s; 0 abandons immediately) and joins
+  finished workers. On expiry it detaches still-busy workers (the single ADR-021 exception, reserved
+  for process exit), drops queued tasks, and returns `ShutdownOutcome::Abandoned` with
+  `abandoned_workers`/`abandoned_tasks` counted. `WorkerIoExecutor::shutdown()` shares one budget
+  across both lanes and drops a late completion from an abandoned lane instead of posting it. A
+  detached worker holds a shared reference to the executor state, so a late return from a blocking
+  call releases its slot and bookkeeping safely.
+- **Remaining.** Cancellable `hal::FileSystem` (overlapped I/O/`CancelIoEx` on Windows, io_uring
+  or bounded-chunk token checks on Linux), OS priority hints, the UI-thread watchdog, async image
+  decode/font loading, prefetch on resume and I/O-health back-pressure follow in later slices; see
+  [`disk-saturation.md`](disk-saturation.md) section 5.
+
 ## 4. What is async, what is not
 
 | Work | Model | Why |
@@ -276,7 +305,7 @@ tick:
   through). A `race` gives its children a `JoinScope` token linked to the run's, cancelled when the winner resolved
   and on any exit of the step, so the losers stop and the run's token is untouched. `appfw/async_join.hpp` is included
   by `async_effect_host.hpp`. The tests (`codegen_async_join_tsx_runtime`) drive all five forms on the manual clock.
-- Shutdown cancels scopes, drains bounded queues, and waits with a timeout; no infinite join.
+- Shutdown cancels scopes, drains bounded queues, and waits with a timeout; no infinite join (worker pools return a `ShutdownOutcome`; see section 3.1).
 
 ## 6. GPU waits and present
 

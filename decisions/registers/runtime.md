@@ -13,7 +13,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-017](../ADR-017-input-and-fixed-step-runtime.md) — Input handler and fixed-step runtime loop — **Implemented**.
 - [ADR-018](../ADR-018-dirty-rendering-and-frame-pacing.md) — Dirty rendering, frame pacing, and display refresh — **Implemented** (amended by ADR-083, ADR-087, ADR-089, ADR-146).
 - [ADR-019](../ADR-019-power-aware-runtime.md) — Power-aware runtime defaults; no full-load game loop — **Implemented**.
-- [ADR-021](../ADR-021-async-runtime.md) — Async/await runtime; never block the UI thread — **Implemented**.
+- [ADR-021](../ADR-021-async-runtime.md) — Async/await runtime; never block the UI thread — **Implemented** (amended by ADR-147).
 - [ADR-022](../ADR-022-diagnostics-and-profiling.md) — Structured diagnostics, tracing, and profiling — **Implemented**.
 - [ADR-025](../ADR-025-error-boundaries.md) — Error boundaries and exception isolation — **Implemented** (amends ADR-007).
 - [ADR-069](../ADR-069-awaitable-declares-no-resume.md) — An awaitable declares when its frame will never resume — **Implemented**.
@@ -26,6 +26,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-120](../ADR-120-build-time-names-and-style-tables.md) — Build-time names and constexpr style tables — **Accepted**.
 - [ADR-123](../ADR-123-interaction-cost-independent-of-off-screen-rows.md) — Interaction cost does not depend on the rows outside the scrollport — **Implemented**.
 - [ADR-125](../ADR-125-born-parked-rows.md) — Rows that start outside the window are born parked — **Implemented** (amends ADR-087).
+- [ADR-147](../ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md) — Responsiveness under disk saturation: bounded shutdown, cancellable I/O and I/O lanes — **Accepted** (amends ADR-021).
 
 ### Proposed
 

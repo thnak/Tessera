@@ -272,7 +272,7 @@ This page is the map and reading order for the framework.
   [`design/mobile-integration.md`](design/mobile-integration.md) — Android/iOS surface, input,
   IME, accessibility, lifecycle, and manifest/Info.plist declarations
 - [`design/bridges.md`](design/bridges.md) — native-first bridge policy (JNI (Java Native Interface)/ObjC/Wasm/IPC)
-- [`design/async.md`](design/async.md) — C++20 coroutines, executors, cancellation, no blocking
+- [`design/async.md`](design/async.md) — C++20 coroutines, executors, cancellation, no blocking; [`design/disk-saturation.md`](design/disk-saturation.md) — I/O lanes, bounded shutdown and disk-saturation responsiveness (#1859)
 - [`design/diagnostics.md`](design/diagnostics.md) — logging, tracing, metrics, profiling,
   crash, capture
 - [`design/error-boundaries.md`](design/error-boundaries.md) — routing classes, RTTI-free catch

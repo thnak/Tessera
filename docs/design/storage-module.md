@@ -26,12 +26,17 @@ queue the UI thread drains). What it lacked was something a module could be *han
 thread. AF7 adds that as one small interface with two implementations:
 
 ```cpp
-struct IoTask { std::function<void()> work; std::function<void()> completion; };
+struct IoTask {
+    std::function<void()> work;
+    std::function<void()> completion;
+    IoLane lane = IoLane::Interactive;               // or Background
+};
 
 class IoTaskExecutor {
 public:
     virtual bool post(IoTask task) = 0;              // never runs `work` inline
     virtual std::size_t capacity() const noexcept = 0;
+    virtual std::size_t capacity(IoLane lane) const noexcept = 0;
 };
 ```
 
@@ -48,14 +53,25 @@ Two implementations, no third:
 
 | | `WorkerIoExecutor` (production) | `ManualIoExecutor` (tests) |
 |---|---|---|
-| thread | one bounded pool (`WorkerExecutor`), joined in the destructor | none |
-| completion | posted to the shared `CompletionQueue` | a FIFO the test drains |
-| determinism | real scheduling | two FIFOs: `run_one()` runs a body, `run_completions()` delivers |
-| at the bound | `post()` returns false and counts a rejection | same |
+| thread | two bounded pools (`WorkerExecutor`), one per lane, drained/bounded in the destructor | none |
+| completion | posted to the shared `CompletionQueue` at the lane's priority | a FIFO the test drains |
+| determinism | real scheduling | two stages per lane: `run_one()` runs a body, `run_completions()` delivers |
+| at the bound | `post()` returns false and counts a rejection per lane | same, with a per-lane capacity |
 
 The manual executor separates the two stages on purpose. `ManualExecutor` holds one FIFO of closures,
 so a test cannot tell "the body ran" from "the completion ran"; here the completion only exists after
 its body ran, which is the invariant the real executor has and the one a test needs to assert.
+
+**Lanes and bounded shutdown (issue #1859, ADR-147).** `IoTask::lane` defaults to `Interactive`, so
+`Storage` settings/documents keep their meaning; `CacheStore` (including the pipeline cache store
+that uses it) opts into `IoLane::Background`, so cache saturation cannot reject or starve
+interactive storage work. `WorkerIoExecutor` has independent in-flight bounds and worker pools per
+lane, reports `Stats::interactive` / `Stats::background` (in-flight, peak, rejected, completed,
+dropped completions) and `abandoned_workers` / `abandoned_tasks`, and shares one
+`shutdown_deadline_seconds` budget across both lanes. On expiry a stuck worker is detached (the
+single ADR-021 exit exception) so the process can exit; the storage module's whole-step cancellation
+still stops between operations until the cancellable HAL contract lands. See
+[`disk-saturation.md`](disk-saturation.md).
 
 ## 3. The atomic-write sequence
 
@@ -146,7 +162,9 @@ Two cases, both covered:
 - **Cancelled while the body runs.** Observed between whole steps. The body removes its temp file and
   returns `Cancelled`; the target keeps its old bytes. `StorageDiagnostics` counts `aborted_writes`
   and `temp_files_removed` separately, because "the write was abandoned" and "no temp file survived"
-  are two claims and the suite asserts both.
+  are two claims and the suite asserts both. Cancellation of an in-flight blocking syscall (through a
+  cancellable `hal::FileSystem`) is the ADR-147 follow-up; today a call already inside the kernel
+  returns before the next step check.
 
 The store's lifetime is not a cancellation hazard: a work body captures a `shared_ptr` to the
 implementation, so destroying the store mid-flight cannot dangle.
