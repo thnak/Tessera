@@ -12,7 +12,6 @@
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
-#include "tessera/hal/window_wait.hpp"
 #include "window_impl.hpp"
 #include "window_view_transition.hpp"
 
@@ -35,17 +34,12 @@ namespace rhi = tessera::rendering::rhi;
 // during a long idle is never missed.
 void WindowHost::Impl::idle(double seconds) {
     if (std::isinf(seconds)) {
-        if (window->supports_infinite_wait()) {
-            (void)hal::wait_for_events_until(*window, std::numeric_limits<double>::infinity());
-            return;
-        }
         seconds = kMaxIdleWaitSeconds;
     }
     if (!(seconds > 0.0)) {
-        (void)window->wait_for_events(0.0);
         return;
     }
-    (void)hal::wait_for_events_until(*window, hal::steady_now_seconds() + seconds);
+    hal::wait_until_seconds(hal::steady_now_seconds() + seconds);
 }
 
 void WindowHost::Impl::release_in_flight(double budget_seconds) {

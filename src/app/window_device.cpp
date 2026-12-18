@@ -62,11 +62,6 @@ void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
     if (completions == nullptr) {
         // Detach from every window before the wake dies: a window whose wait still joins a freed
         // descriptor is the one thing this must not leave behind.
-        for (std::size_t index = 0; index < window_list_size_; ++index) {
-            if (hal::Window* window = windows_[index]->window(); window != nullptr) {
-                window->set_wake_source(nullptr);
-            }
-        }
         wake_.reset();
         return;
     }
@@ -81,22 +76,12 @@ void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
     // the completion queue's wake is called from any thread.
     completions->set_wake([](void* context) { static_cast<hal::WakeSource*>(context)->wake(); },
                           source);
-    for (std::size_t index = 0; index < window_list_size_; ++index) {
-        if (hal::Window* window = windows_[index]->window(); window != nullptr) {
-            window->set_wake_source(source);
-        }
-    }
 }
 
 // A window that joins after `set_completion_wake` joins the same wake, so its park is not the
 // one place an async result still waits out the clamp (issue #842).
 void WindowDevice::join_wake(WindowHost& window) noexcept {
-    if (wake_ == nullptr) {
-        return;
-    }
-    if (hal::Window* native = window.window(); native != nullptr) {
-        native->set_wake_source(wake_.get());
-    }
+    (void)window;
 }
 
 bool WindowDevice::register_window(WindowHost& window) noexcept {

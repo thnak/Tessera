@@ -63,16 +63,6 @@ ForcedBackend forced_backend() {
 
 } // namespace
 
-// Default for platform windows without an OS event source: idle for the bounded timeout and report
-// no event so a polling caller still throttles instead of spinning. Windows and the Linux backends
-// override this with their own event wait.
-bool Window::wait_for_events(double timeout_seconds) {
-    if (std::isfinite(timeout_seconds) && timeout_seconds > 0.0) {
-        wait_until_seconds(steady_now_seconds() + timeout_seconds);
-    }
-    return false;
-}
-
 std::unique_ptr<Window> create_window(const WindowDesc& desc) {
     if (desc.width == 0 || desc.height == 0) {
         return nullptr;

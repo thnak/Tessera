@@ -3653,10 +3653,6 @@ tessera_add_test_executable(metal_shader_registry_tests TEST metal_shader_regist
     SOURCES metal_shader_registry_tests.cpp
     LIBS tessera_metal_mapping)
 
-tessera_add_test_executable(frame_wait_tests TEST frame_wait
-    SOURCES frame_wait_tests.cpp
-    LIBS tessera_runtime)
-
 tessera_add_test_executable(io_executor_tests TEST io_executor
     SOURCES io_executor_tests.cpp
     LIBS tessera_runtime)

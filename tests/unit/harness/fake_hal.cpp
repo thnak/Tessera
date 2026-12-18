@@ -68,13 +68,6 @@ std::size_t FakeWindow::poll_events(std::span<hal::WindowEvent> events) {
     return count;
 }
 
-bool FakeWindow::wait_for_events(double timeout_seconds) {
-    if (platform_ != nullptr && events_.empty()) {
-        (void)platform_->pump(timeout_seconds);
-    }
-    return !events_.empty();
-}
-
 void FakeWindow::show() {
     visible_ = true;
 }

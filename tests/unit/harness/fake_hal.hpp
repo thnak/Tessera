@@ -55,12 +55,8 @@ public:
 
     [[nodiscard]] hal::WindowMetrics metrics() const override;
     std::size_t poll_events(std::span<hal::WindowEvent> events) override;
-    // Without a platform it never waits and never sleeps: it reports whether an event is already
-    // queued, which keeps `wait_for_events_until` deterministic in tests. With an attached
-    // `hal::ManualPlatform` (ADR-142) the wait is that platform's pump: a finite timeout advances
-    // its manual clock, an infinite one blocks until the platform is woken, and a queued event
-    // wakes it.
-    bool wait_for_events(double timeout_seconds) override;
+    // OS pump/wait moved to `hal::Platform` (ADR-142); this window only drains its queue via
+    // `poll_events`. With an attached `hal::ManualPlatform`, callers drive it directly.
     // Routes this window's wait and its event wake through `platform` (borrowed; it must outlive
     // the window, or be detached with nullptr first).
     void attach_platform(hal::ManualPlatform* platform) noexcept {

@@ -6,7 +6,6 @@
 #include "tessera/app/system_motion.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
-#include "tessera/hal/window_wait.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 #include "tessera/ui/input.hpp"

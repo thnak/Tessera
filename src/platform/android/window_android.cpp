@@ -132,37 +132,6 @@ public:
         return written;
     }
 
-    bool wait_for_events(double timeout_seconds) override {
-        // Nothing to pump: Android delivers input on the UI thread, not through a queue here.
-        // Idle for the bounded timeout so a caller between ticks still throttles, not spins.
-        //
-        // The wait is interruptible (ADR-019): `request_redraw` says there is work, without
-        // which a held finger sends no MotionEvent and nothing would wake the loop. An infinite
-        // timeout parks on the
-        // condition variable with no deadline (the settled idle park), ended by `request_redraw`
-        // above - see `supports_infinite_wait`.
-        if (!std::isfinite(timeout_seconds)) {
-            std::unique_lock lock(wake_mutex_);
-            wake_cv_.wait(lock, [this] { return wake_requested_; });
-            wake_requested_ = false;
-        } else if (timeout_seconds > 0.0) {
-            std::unique_lock lock(wake_mutex_);
-            wake_cv_.wait_for(lock, std::chrono::duration<double>(timeout_seconds),
-                              [this] { return wake_requested_; });
-            wake_requested_ = false;
-        }
-        const std::lock_guard lock(metrics_mutex_);
-        return pending_resize_ || pending_safe_area_ || pending_fold_ || pending_hinge_angle_ ||
-               pending_visibility_;
-    }
-
-    [[nodiscard]] bool supports_infinite_wait() const noexcept override {
-        // The cv park above ends on `request_redraw`/hide/close, and those setters fire on every
-        // path that makes work (a resize, a visibility flip, a redraw request). There is no
-        // platform message queue to miss: the wake IS the event source, so an unbounded wait
-        // cannot strand the loop the way it would on a stub with no source at all.
-        return true;
-    }
 
     void set_input_queue(ui::InputQueue* queue) override {
         input_.set_queue(queue);
@@ -482,11 +451,5 @@ std::unique_ptr<Window> create_window(const WindowDesc& desc) {
 // The base-class default lives here (not only window_stub.cpp) because `wait_for_events` is the
 // class's key function: this TU emits `typeinfo for tessera::hal::Window`, which a shared
 // library link needs. Android has a real backend, so it does not compile window_stub.cpp.
-bool Window::wait_for_events(double timeout_seconds) {
-    if (std::isfinite(timeout_seconds) && timeout_seconds > 0.0) {
-        wait_until_seconds(steady_now_seconds() + timeout_seconds);
-    }
-    return false;
-}
 
 } // namespace tessera::hal

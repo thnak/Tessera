@@ -81,13 +81,6 @@ public:
         return {connection_.display(), surface_};
     }
     std::size_t poll_events(std::span<WindowEvent> events) override;
-    bool wait_for_events(double timeout_seconds) override;
-    void set_wake_source(WakeSource* source) override {
-        connection_.set_wake_source(source);
-    }
-    [[nodiscard]] WakeSource* wake_source() const noexcept override {
-        return nullptr;
-    }
     void set_input_queue(ui::InputQueue* queue) override {
         shell_.set_input_queue(queue);
     }
@@ -124,7 +117,6 @@ private:
     void apply_configure(const WaylandConfigureState& configure);
     void enqueue(WindowEventType type);
     void request_close();
-    [[nodiscard]] bool has_pending_events() const;
     // One bounded bring-up slice. False when the connection ended or the deadline passed.
     [[nodiscard]] bool wait_once(double deadline);
     [[nodiscard]] std::uint32_t resolved_width() const;
@@ -376,10 +368,6 @@ void WaylandWindow::pump() {
     shell_.seat().tick();
 }
 
-bool WaylandWindow::has_pending_events() const {
-    return events_.count() > 0 || (close_requested_ && !close_delivered_) || redraw_pending_ ||
-           shell_.seat().pending() || (appearance_ != nullptr && appearance_->change_pending());
-}
 
 std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {
     pump();
@@ -407,31 +395,6 @@ std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {
     return copied;
 }
 
-bool WaylandWindow::wait_for_events(double timeout_seconds) {
-    // The connection and the event queue belong to the creating thread.
-    if (std::this_thread::get_id() != owner_thread_ || connection_.display() == nullptr) {
-        return false;
-    }
-    const double timeout =
-        std::isfinite(timeout_seconds) && timeout_seconds > 0.0 ? timeout_seconds : 0.0;
-    const double deadline = steady_now_seconds() + timeout;
-    for (;;) {
-        pump();
-        if (const WaylandConfigureState* configure = shell_.consume_configure()) {
-            apply_configure(*configure);
-        }
-        if (has_pending_events()) {
-            return true;
-        }
-        if (seconds_until(steady_now_seconds(), deadline) <= 0.0) {
-            return false;
-        }
-        // A held key repeats on its own schedule: wake for the next repeat too.
-        if (!wait_once(std::min(deadline, shell_.seat().repeat_deadline()))) {
-            return has_pending_events();
-        }
-    }
-}
 
 void WaylandWindow::show() {
     if (connection_.display() == nullptr || surface_ == nullptr || mapped_ ||

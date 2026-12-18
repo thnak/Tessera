@@ -28,7 +28,6 @@
 #include "window_guard_win.hpp"
 #include "window_live_frame_win.hpp"
 #include "window_state_win.hpp"
-#include "window_wait_win.hpp"
 
 #include <algorithm>
 #include <array>
@@ -77,17 +76,6 @@ public:
         return {hwnd_};
     }
     std::size_t poll_events(std::span<WindowEvent> events) override;
-    bool wait_for_events(double timeout_seconds) override;
-    [[nodiscard]] bool supports_infinite_wait() const noexcept override {
-        return true;
-    }
-    // The completion wake the idle wait joins (issue #842); borrowed from the host.
-    void set_wake_source(WakeSource* source) override {
-        wake_ = source;
-    }
-    [[nodiscard]] WakeSource* wake_source() const noexcept override {
-        return wake_;
-    }
     void show() override;
     void hide() override;
     void request_redraw() override;
@@ -128,7 +116,6 @@ private:
     void request_close();
     void run_live_frame();
     void pump_messages();
-    [[nodiscard]] bool has_pending_events() const;
 
     HWND hwnd_ = nullptr;
     detail::Win32Parker parker_;
@@ -336,9 +323,6 @@ void Win32Window::pump_messages() {
     }
 }
 
-bool Win32Window::has_pending_events() const {
-    return events_.count() > 0 || (close_requested_ && !close_delivered_) || input_.pending();
-}
 
 std::size_t Win32Window::poll_events(std::span<WindowEvent> events) {
     // Pump first, like X11: a poll-only caller (pump_once) otherwise goes "Not responding".
@@ -354,37 +338,6 @@ std::size_t Win32Window::poll_events(std::span<WindowEvent> events) {
     return copied;
 }
 
-bool Win32Window::wait_for_events(double timeout_seconds) {
-    // The message queue belongs to the creating thread; a foreign-thread wait cannot observe it.
-    if (GetCurrentThreadId() != owner_thread_) {
-        return false;
-    }
-    if (!std::isfinite(timeout_seconds)) { // settled park: MsgWait forever, timer unarmed
-        for (;;) {
-            pump_messages();
-            if (has_pending_events()) {
-                return true;
-            }
-            const detail::ParkOutcome parked = parker_.park_infinite(wake_);
-            if (parked == detail::ParkOutcome::Wake) {
-                wake_->drain();
-                pump_messages();
-                return true;
-            }
-            if (parked == detail::ParkOutcome::Failed) {
-                return has_pending_events();
-            }
-        }
-    }
-    return detail::win32_wait_bounded(
-        timeout_seconds, [this] { pump_messages(); }, [this] { return has_pending_events(); },
-        [this](double remaining) { return parker_.park(remaining, wake_); },
-        [this] {
-            if (wake_ != nullptr) {
-                wake_->drain();
-            }
-        });
-}
 
 void Win32Window::show() {
     if (hwnd_ != nullptr) {
@@ -585,14 +538,6 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
 
 } // namespace
 
-bool Window::wait_for_events(double timeout_seconds) {
-    // Default for platform windows without an OS event source: idle for the bounded timeout and
-    // report no event so a polling caller still throttles instead of spinning.
-    if (std::isfinite(timeout_seconds) && timeout_seconds > 0.0) {
-        wait_until_seconds(steady_now_seconds() + timeout_seconds);
-    }
-    return false;
-}
 
 std::unique_ptr<Window> create_window(const WindowDesc& desc) {
     auto window = std::make_unique<Win32Window>();

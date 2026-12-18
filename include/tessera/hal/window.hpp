@@ -294,32 +294,8 @@ public:
     // do not fit stay queued for the next poll. Never blocks and never calls user code.
     virtual std::size_t poll_events(std::span<WindowEvent> events) = 0;
 
-    // Idles for at most `timeout_seconds` while pumping the platform message queue, then returns
-    // true if at least one WindowEvent is queued (or a Close is pending) and false on timeout.
-    // An infinite timeout is the settled idle park: backends with a real event source block
-    // until an event arrives and contribute zero wakes; backends with no event source keep
-    // their bounded fallback. Backends that only wait indefinitely when a wake is joined
-    // (Android) say so in `supports_infinite_wait`. Only normalized events are recorded; no
-    // user code runs from the wait. Must be called on the thread that created the window. The
-    // default is a bounded idle sleep that reports no event, for platforms with no source.
-    virtual bool wait_for_events(double timeout_seconds);
-
-    // True when `wait_for_events(infinity)` blocks until an event arrives instead of degrading
-    // to a bounded wait. The settled driver parks indefinitely only when this holds; otherwise
-    // it keeps the idle clamp, so a backend with no unbounded wait never strands a wake.
-    [[nodiscard]] virtual bool supports_infinite_wait() const noexcept {
-        return false;
-    }
-
-    // The cross-thread wake this window's idle wait joins (issue #842). The host installs the
-    // primitive its completion queue signals, so a worker post ends the park instead of waiting out
-    // the clamp; null (the default) keeps the OS-source wait. Borrowed: it must outlive the window.
-    virtual void set_wake_source(WakeSource* source) {
-        (void)source;
-    }
-    [[nodiscard]] virtual WakeSource* wake_source() const noexcept {
-        return nullptr;
-    }
+    // OS pump/wait moved to `hal::Platform` (ADR-142). `poll_events` above remains the non-blocking
+    // drain of this window's normalized event queue.
 
     // Routes translated pointer, wheel, key and text input into `queue` as ui::InputEvent, in
     // logical pixels with the web sign for wheel deltas (see ui/key_code.hpp for key codes). The

@@ -85,16 +85,6 @@ public:
         return {display_, reinterpret_cast<void*>(window_)};
     }
     std::size_t poll_events(std::span<WindowEvent> events) override;
-    bool wait_for_events(double timeout_seconds) override;
-    [[nodiscard]] bool supports_infinite_wait() const noexcept override {
-        return true; // poll(display, wake, -1) blocks until readable
-    }
-    void set_wake_source(WakeSource* source) override {
-        wake_ = source; // read only by the owner thread's wait, like the rest of the Xlib state
-    }
-    [[nodiscard]] WakeSource* wake_source() const noexcept override {
-        return wake_;
-    }
     void set_input_queue(ui::InputQueue* queue) override {
         input_.set_queue(queue);
         xi2_.set_queue(queue);
@@ -134,7 +124,6 @@ private:
     // RandR topology/mode notifications (docs/specs/os-events-v1.md section 5):
     // `XRRUpdateConfiguration` runs before RandR state is read; both live in x11_display.cpp.
     void handle_display_change(const XEvent& event);
-    [[nodiscard]] bool has_pending_events() const;
 
     Display* display_ = nullptr;
     ::Window window_ = 0;
@@ -571,10 +560,6 @@ void X11Window::pump(bool discard) {
     }
 }
 
-bool X11Window::has_pending_events() const {
-    return events_.count() > 0 || (close_requested_ && !close_delivered_) || redraw_pending_ ||
-           input_.pending();
-}
 
 std::size_t X11Window::poll_events(std::span<WindowEvent> events) {
     pump(false);
@@ -596,30 +581,6 @@ std::size_t X11Window::poll_events(std::span<WindowEvent> events) {
     return copied;
 }
 
-bool X11Window::wait_for_events(double timeout_seconds) {
-    // The Xlib connection and the event queue belong to the creating thread.
-    if (std::this_thread::get_id() != owner_thread_ || display_ == nullptr) {
-        return false;
-    }
-    // The settled park (infinite) and the budgeted loop live in x11_wake_poll.hpp beside the
-    // poll itself, so this TU keeps only the guard and the dispatch. The lambdas below are the
-    // window's own pump/pending/poll/drain operations; the semantics are byte-identical.
-    auto pump_once = [this] { pump(false); };
-    auto pending = [this] { return has_pending_events(); };
-    auto display_fd = [this] { return ConnectionNumber(display_); };
-    auto wake_fd = [this] { return wake_ != nullptr ? wake_->file_descriptor() : -1; };
-    auto drain_wake = [this] {
-        if (wake_ != nullptr) {
-            wake_->drain();
-        }
-    };
-    if (!std::isfinite(timeout_seconds)) {
-        return detail::x11_wait_infinite(pump_once, pending, display_fd, wake_fd, drain_wake);
-    }
-    return detail::x11_wait_bounded(steady_now_seconds() + timeout_seconds, &steady_now_seconds,
-                                    &seconds_until, pump_once, pending, display_fd, wake_fd,
-                                    drain_wake, &wait_until_seconds);
-}
 
 void X11Window::show() {
     if (display_ == nullptr || window_ == 0 || mapped_ ||
