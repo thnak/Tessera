@@ -32,9 +32,15 @@ namespace rules = tessera::compiler::rules;
 // One file through the whole front end: parse, expand, analyse, lower. The members are ordered so
 // each stage outlives the views the next one takes of it.
 struct Pipeline {
+    static jsx::FrontEndOptions make_options(bool custom_hooks) {
+        jsx::FrontEndOptions options;
+        options.custom_hooks = custom_hooks;
+        return options;
+    }
+
     explicit Pipeline(std::string text, bool custom_hooks)
         : source(std::move(text)),
-          options{.custom_hooks = custom_hooks},
+          options(make_options(custom_hooks)),
           parsed(jsx::parse_module(source, jsx::Limits{}, options)),
           map(source) {
         if (parsed.root != nullptr) {

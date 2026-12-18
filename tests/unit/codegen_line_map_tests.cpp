@@ -32,9 +32,15 @@ void check(bool condition, std::string_view message) {
     }
 }
 
+codegen::CodegenOptions line_directive_options() {
+    codegen::CodegenOptions options;
+    options.line_directives = true;
+    return options;
+}
+
 std::string mapped() {
     const auto result = codegen::generate(make_sample_module(), {}, std::nullopt,
-                                          codegen::CodegenOptions{.line_directives = true});
+                                          line_directive_options());
     if (!result || result->empty()) {
         check(false, "the sample generates with line directives");
         return {};
@@ -152,7 +158,7 @@ void test_unmappable_span_emits_nothing() {
         binding.source = ir::SourceSpan{};
     }
     const auto result = codegen::generate(module, {}, std::nullopt,
-                                          codegen::CodegenOptions{.line_directives = true});
+                                          line_directive_options());
     check(result.has_value() && !result->empty(), "the module still generates");
     if (!result || result->empty()) {
         return;

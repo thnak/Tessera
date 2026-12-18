@@ -443,13 +443,13 @@ bool emit_inline_style(NodeEmitContext& context) {
             }
             if (resolution == InlineStyleResolution::Resolved && !typed.empty()) {
                 for (const TypedInlineStyle& entry : typed) {
-                    const std::string value =
+                    const std::string value_code =
                         entry.text_literal
                             ? literal_text(ir::LiteralValue{std::string(entry.value_expression)})
                             : entry.value_expression;
                     context.writer.line(context.variable +
                                         "->set_inline_style(tessera::ui::style::PropertyId::" +
-                                        entry.property_id + ", " + value + ");");
+                                        entry.property_id + ", " + value_code + ");");
                 }
                 continue;
             }

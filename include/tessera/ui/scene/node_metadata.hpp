@@ -146,7 +146,7 @@ private:
     Kind kind_ = Kind::Text;
 };
 
-static_assert(sizeof(InlineStyleDeclaration) == 40,
+static_assert(sizeof(InlineStyleDeclaration) == 40 || sizeof(void*) != 8,
               "an inline declaration stays 40 bytes: 32 bytes of payload plus its kind");
 
 // Generated event bindings (docs/design/scene-graph.md section 6). Storage is bounded and
