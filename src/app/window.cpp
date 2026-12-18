@@ -333,6 +333,7 @@ void WindowHost::construct_impl(
     // that supplied a logger/metrics pair sees the `app.activity.*` series there too.
     device_options.logger = options.logger;
     device_options.metrics = options.metrics;
+    device_options.trace = options.trace;
     device_options.app_name = options.title;
     std::unique_ptr<WindowDevice> owned_group;
     WindowDevice* group = shared_group;

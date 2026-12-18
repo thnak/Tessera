@@ -236,9 +236,16 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
   across both lanes and drops a late completion from an abandoned lane instead of posting it. A
   detached worker holds a shared reference to the executor state, so a late return from a blocking
   call releases its slot and bookkeeping safely.
+- **UI-thread watchdog.** `diagnostics::UiThreadWatchdog`
+  ([`ui_thread_watchdog.hpp`](../../include/tessera/diagnostics/ui_thread_watchdog.hpp)) brackets
+  active UI ticks (`WindowDevice::tick()` holds a `TickScope`), reports one `UiThreadStallReport`
+  per stall episode over the threshold with the tick's page-fault delta, stack frames where
+  available and a beat number, and publishes the `app.ui_thread.*` metrics, an App warning and the
+  `ui_thread_stall` trace marker. Tests drive it under `ManualClock` with injected fault and stack
+  sources.
 - **Remaining.** Cancellable `hal::FileSystem` (overlapped I/O/`CancelIoEx` on Windows, io_uring
-  or bounded-chunk token checks on Linux), OS priority hints, the UI-thread watchdog, async image
-  decode/font loading, prefetch on resume and I/O-health back-pressure follow in later slices; see
+  or bounded-chunk token checks on Linux), OS priority hints, async image decode/font loading,
+  prefetch on resume and I/O-health back-pressure follow in later slices; see
   [`disk-saturation.md`](disk-saturation.md) section 5.
 
 ## 4. What is async, what is not

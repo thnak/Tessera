@@ -145,6 +145,14 @@ Implemented core (`diagnostics::MetricsRegistry`, `diagnostics/metrics.hpp`):
   `kInvalidMetric`, and operations on it are no-ops.
 - Not implemented yet: histograms, sampling/rate limits, time-series retention, and exporters.
 
+UI-thread watchdog (`diagnostics/ui_thread_watchdog.hpp`): brackets active UI ticks (the window
+driver wraps `WindowDevice::tick()` in a `TickScope`), samples process page faults at the tick
+boundaries (`getrusage` / `GetProcessMemoryInfo`), and on a stall over the threshold publishes one
+`UiThreadStallReport` per episode with the page-fault delta and stack where available. It updates
+`app.ui_thread.stalls`, `app.ui_thread.beats`, `app.ui_thread.last_stall_ms` and
+`app.ui_thread.last_page_fault_delta`, logs a `Warn` record on the App category, and writes the
+`ui_thread_stall` trace marker; see [`disk-saturation.md`](disk-saturation.md) section 3.1.
+
 - Frame/tick: frame time, tick time, update/style/layout/paint/render/present wait, dropped
   steps, missed deadlines.
 - Input: queue depth, coalesced events, hit tests, focus changes, input-to-style/render latency.
@@ -259,6 +267,7 @@ Tooling/CI may force `tracing`/capture; release defaults are the ones in [`diagn
 - Crash handler smoke test in a child process.
 - Frame capture reproducibility in headless mode.
 - Blocking detector: no blocking waits on the UI thread.
+- UI-thread watchdog under `ManualClock` (one report per stall, page-fault delta and stack).
 - Diagnostics disabled: zero output and no measurable frame-time change.
 
 ## 14. Open questions

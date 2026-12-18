@@ -190,6 +190,8 @@ class include/tessera/app/window_device.hpp tessera::appfw::AsyncEffectHost
 class include/tessera/app/window_device.hpp tessera::appfw::NetImageHost
 class include/tessera/app/window_device.hpp tessera::diagnostics::Logger
 class include/tessera/app/window_device.hpp tessera::diagnostics::MetricsRegistry
+class include/tessera/app/window_device.hpp tessera::diagnostics::TraceRecorder
+class include/tessera/app/window_device.hpp tessera::diagnostics::UiThreadWatchdog
 class include/tessera/app/window_device.hpp tessera::hal::Platform
 class include/tessera/app/window_device.hpp tessera::ui::paint::RemoteImageSource
 struct include/tessera/app/window_device.hpp tessera::app::WindowDeviceOptions
@@ -1526,6 +1528,16 @@ enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceTrack
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_chrome_trace_json
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_perfetto_trace_json
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::trace_category_name
+
+header include/tessera/diagnostics/ui_thread_watchdog.hpp
+class include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::Logger
+class include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::MetricsRegistry
+class include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::TraceRecorder
+class include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::UiThreadWatchdog
+struct include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::ProcessPageFaults
+struct include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::UiThreadStallReport
+function include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::sample_process_page_faults
+constant include/tessera/diagnostics/ui_thread_watchdog.hpp tessera::diagnostics::kUiThreadWatchdogStackFrames
 
 header include/tessera/element/context.hpp
 class include/tessera/element/context.hpp tessera::element::CustomElementContext

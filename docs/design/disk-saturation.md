@@ -1,6 +1,6 @@
 # Responsiveness under disk saturation
 
-Status: the I/O-lane and bounded-shutdown slice of [#1859](https://github.com/thnak/Tessera/issues/1859) is implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
+Status: the I/O-lane, bounded-shutdown and UI-thread-watchdog slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
 
 ## 1. Problem
 
@@ -11,7 +11,7 @@ ADR-021 keeps explicit I/O off the UI thread, but disk saturation still hurts an
 - interactive and background work shared one in-flight bound and one worker queue, so a saturated cache or journal could reject or starve user-visible work;
 - diagnostics could not tell which lane saturated, dropped a completion or was abandoned.
 
-The owner decisions of 2026-12-16 (recorded in ADR-147) accept a bounded shutdown with one process-exit exception to the no-detached-tasks rule, cancellable HAL I/O, two I/O lanes with separate bounds and workers, and UI-thread hygiene/observability (watchdog, async decode/fonts, prefetch, I/O health). This note covers the slice that landed first and what remains.
+The owner decisions of 2026-12-16 (recorded in ADR-147) accept a bounded shutdown with one process-exit exception to the no-detached-tasks rule, cancellable HAL I/O, two I/O lanes with separate bounds and workers, and UI-thread hygiene/observability (watchdog, async decode/fonts, prefetch, I/O health). This note covers the slices that have landed and what remains.
 
 ## 2. I/O lanes (implemented)
 
@@ -47,6 +47,16 @@ Callers: `CacheStore` (including the pipeline cache store that shares it) posts 
 
 This is the single exception to ADR-021's no-detached-tasks rule: it is reserved for process exit after the deadline and is observable in `Stats`/`ShutdownOutcome`. Callers must still exit promptly on `Abandoned`; tasks captured against borrowed objects that outlive the executor are not made safe by detaching the worker.
 
+## 3.1 UI-thread watchdog (implemented)
+
+The watchdog is `diagnostics::UiThreadWatchdog` ([`ui_thread_watchdog.hpp`](../../include/tessera/diagnostics/ui_thread_watchdog.hpp)):
+
+- Callers bracket active UI work with `begin_tick()` / `end_tick()` or the RAII `TickScope`, so idle parking between ticks is not measured. `WindowDevice::tick()` holds a `TickScope`, using the borrowed logger, metrics and trace from `WindowDeviceOptions` (the single-window host forwards `WindowOptions::trace`).
+- A tick longer than `Config::stall_threshold_seconds` (default 0.5 s; non-finite or non-positive values use the default) records one `UiThreadStallReport` per stall episode; a healthy tick closes the episode so the next stall reports again.
+- The report carries the tick duration, threshold, beat number, total and major page-fault counters at the end boundary, their deltas across the tick, and up to 16 stack frames where the platform supports it. Page faults come from `getrusage(RUSAGE_SELF)` on POSIX and `GetProcessMemoryInfo` on Windows through `sample_process_page_faults()` (no heap allocation); Windows exposes only the combined `PageFaultCount`, so major is 0 there, and Emscripten reports invalid counters and no stack. Counters are process-wide (`RUSAGE_SELF` / process), so another thread's faults during the same tick are included.
+- On a report, the watchdog calls an optional report sink, logs a `Warn` record on `LogCategory::App` when enabled, increments `app.ui_thread.stalls` / `app.ui_thread.beats` and sets `app.ui_thread.last_stall_ms` / `app.ui_thread.last_page_fault_delta`, and writes the `ui_thread_stall` trace marker when tracing is compiled in. Sink and logger failures are caught at this boundary so diagnostics never unwind the UI tick.
+- Both the page-fault source and the stack source are injectable for deterministic tests; the native stack capture uses `backtrace` on POSIX and `RtlCaptureStackBackTrace` on Windows. Direct `WindowHost::pump_once()` automation calls and the platform live-resize callback are not bracketed yet; exposing the threshold on `WindowOptions` is also a follow-up.
+
 ## 4. Test map
 
 | Test | Proves |
@@ -55,6 +65,7 @@ This is the single exception to ADR-021's no-detached-tasks rule: it is reserved
 | `worker_io_executor_tests` | manual per-lane bounds/stats and interactive-first drain; production background saturation rejects only background and an interactive job runs on its own worker while background is blocked; stuck background worker abandoned at the shared deadline drops its queued task and late completion, releases its slot, and rejects new work |
 | `appfw_storage_tests` | storage/cache round trips and cancellation still work through `ManualIoExecutor` with `CacheStore` on the background lane; the suite also covers the manual executor capacity bound and a throwing body |
 | `cache_line_tests` | each worker I/O lane keeps UI, worker and shared counters on separate sharing lines |
+| `ui_thread_watchdog_tests` | `ManualClock` ticks: one stalled tick emits exactly one report with the page-fault delta (770), major delta, stack frames and beat; healthy ticks and a continued slow tick stay silent; a healthy tick closes the episode; `TickScope` closes the heartbeat; invalid counters still report without claiming a delta; `capture_stack=false` skips capture; an invalid threshold falls back; the warning, `app.ui_thread.*` metrics and `ui_thread_stall` trace marker are emitted |
 
 No test uses a wall clock for an assertion: the blocked tasks wait on latches/promises, and the deadline outcome is deterministic because the latch is released only after `shutdown()` returns. The production seam tests use bounded `wait_for` guards only against hangs.
 
@@ -65,7 +76,6 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 | Cancellable `hal::FileSystem` (Win32 overlapped + `CancelIoEx`; Linux io_uring with bounded-chunk token fallback; Android/Web documented) and a fake file system that blocks until cancelled | open | HAL seam and platform TUs; storage passes tokens into reads/writes so cancellation interrupts the running call, not only the next step |
 | Deadline-as-cancellation in storage/cache operations with fault-injection tests | open | after the HAL contract |
 | OS priority hints for background I/O (Windows `THREAD_MODE_BACKGROUND_BEGIN` / `IoPriorityHintLow`, Linux `ioprio_set` idle class) | open | background worker creation / handles |
-| UI-thread watchdog: heartbeat, stall report with page-fault delta (`GetProcessMemoryInfo` / `getrusage`), stack and tracer marker; `ManualClock` test | open | runtime/app host diagnostics |
 | Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | open | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | open | platform/runtime |
 | I/O health: age of oldest pending task, congestion state, back-pressure for continuous writers, latest-wins settings coalescing | open | executor health + appfw storage |

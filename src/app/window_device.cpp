@@ -7,6 +7,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
 #include "tessera/appfw/net_image_host.hpp" // complete for the network-image member's destructor
+#include "tessera/diagnostics/ui_thread_watchdog.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
@@ -26,6 +27,7 @@ namespace tessera::app {
 WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     : platform_(hal::create_platform(hal::PlatformDesc{hal::LoopMode::Owned, false})),
       pacer_(runtime::FramePacerConfig{0.0, 0.0, false}),
+      ui_watchdog_(std::make_unique<diagnostics::UiThreadWatchdog>(clock_)),
       // The group's activity table (app/activity_guard.hpp): built once from the options'
       // borrowed diagnostics collaborators, in declaration order with the other group state.
       activity_registry_(ActivityRegistry::kDefaultCapacity, options.logger, options.metrics),
@@ -34,6 +36,7 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
                                                           options.metrics)) {
     // Issue #1611: the one wall-clock read of the timer path, so `useNow` reads Unix ms.
     timer_host_.set_epoch_offset_ms(appfw::system_epoch_offset_ms(clock_));
+    ui_watchdog_->set_diagnostics(options.logger, options.metrics, options.trace);
     // A fresh scope cannot refuse its first service or its freeze; if it ever does, the app still
     // runs, only without app-provided timers, so this reports instead of failing the window.
     if (auto provided = services_.provide<appfw::TimerHost>(timer_host_); !provided) {
@@ -417,6 +420,7 @@ bool WindowDevice::tick() {
     if (loop_ == nullptr || platform_ == nullptr) {
         return false;
     }
+    const diagnostics::UiThreadWatchdog::TickScope heartbeat(*ui_watchdog_);
     if (run_mode_ == RunMode::Group) {
         run_first_tick_ = false;
         if (run_wait_armed_) {

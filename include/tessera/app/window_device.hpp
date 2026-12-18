@@ -52,6 +52,8 @@
 namespace tessera::diagnostics {
 class Logger;
 class MetricsRegistry;
+class TraceRecorder;
+class UiThreadWatchdog;
 } // namespace tessera::diagnostics
 
 namespace tessera::app {
@@ -118,16 +120,16 @@ struct WindowDeviceOptions {
     // the RHI), so the window lifecycle, input and metrics paths are exercised for real.
     rhi::Backend backend = rhi::Backend::Vulkan;
     // Network images (#1300, docs/design/network-images.md section 7): the device installs a lazy
-    // `appfw::NetImageHost` as the UI thread's `RemoteImageSource` when none is installed, so an
-    // `https://` Image works with no wiring in the app. It builds its transport, executor and
-    // cache only for the first network image: an app without one starts no thread and opens no
-    // socket. False leaves the source to the app (a test's `ScopedRemoteImageSource`).
+    // `appfw::NetImageHost` as the UI thread's `RemoteImageSource` when none is installed; true
+    // builds transport/cache only for the first image, false leaves the source to the app.
     bool network_images = true;
-    // Diagnostics collaborators for the group's activity registry (app/activity_guard.hpp) and
-    // async effect failures: borrowed, both may be null. The driver passes each window's
-    // `WindowOptions` logger/metrics for a private group; a caller-provided group keeps its own.
+    // Diagnostics collaborators for the group's activity registry (app/activity_guard.hpp), async
+    // effect failures and UI-thread watchdog: borrowed, all may be null. The driver passes each
+    // window's `WindowOptions` logger/metrics/trace for a private group; a caller-provided group
+    // keeps its own.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;
+    diagnostics::TraceRecorder* trace = nullptr;
     // Names the app's directory under the platform cache base (`platform_cache_root`). The
     // single-window `WindowHost` passes its title.
     std::string app_name;
@@ -433,11 +435,10 @@ private:
     runtime::FramePacer pacer_;
     std::unique_ptr<runtime::DeviceRecoveryController> recovery_;
     runtime::SteadyClock clock_;
-    // The group's activity table (app/activity_guard.hpp): declared before the loop it
-    // shortens the park of, and built by the constructor from `WindowDeviceOptions`' borrowed
-    // diagnostics collaborators. Declaration order only fixes destruction order here: guards a
-    // caller still holds detach through the shared core when this dies, and never outlive it
-    // unsafely.
+    std::unique_ptr<diagnostics::UiThreadWatchdog> ui_watchdog_;
+    // The group's activity table (app/activity_guard.hpp), declared before the loop whose park it
+    // shortens. Guards still held when the group dies detach through the shared core, so they
+    // never outlive this unsafely.
     ActivityRegistry activity_registry_;
     // Issue #1611: borrows `clock_` and `timers_`, so it is declared after both; `services_`
     // holds a pointer to it, so it is declared after it. The platform precedes them (ADR-142).

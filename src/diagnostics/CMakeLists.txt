@@ -13,7 +13,8 @@ add_library(tessera_diagnostics STATIC
     memory.cpp
     metrics.cpp
     offscreen_pressure.cpp
-    overlay.cpp)
+    overlay.cpp
+    ui_thread_watchdog.cpp)
 
 # Crash capture arms are mutually exclusive (SEH versus signals), so each source is listed only on
 # its own platform. Listing both and relying on `#if` would compile an empty translation unit on the
@@ -125,4 +126,11 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/crash_upload_tests.cpp)
     target_link_libraries(crash_upload_tests PRIVATE tessera_diagnostics)
     add_test(NAME crash_upload COMMAND crash_upload_tests)
+
+    # UI-thread stall watchdog (issue #1859, ADR-147 decision 4): ManualClock-driven ticks with
+    # injected page-fault and stack sources, so the report delta and stack are deterministic.
+    add_executable(ui_thread_watchdog_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/ui_thread_watchdog_tests.cpp)
+    target_link_libraries(ui_thread_watchdog_tests PRIVATE tessera_diagnostics tessera_runtime)
+    add_test(NAME ui_thread_watchdog COMMAND ui_thread_watchdog_tests)
 endif()
