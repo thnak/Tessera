@@ -108,24 +108,6 @@ namespace topnav_demo {
       std::uint64_t branch_9_hash_ = 0;
       bool branch_9_set_ = false;
       bool branch_9_present_ = false;
-      // `node::10` conditional branch (attached at its source position while the condition holds).
-      std::unique_ptr<tessera::ui::Node> branch_10_owned_;
-      tessera::ui::Node* branch_10_node_ = nullptr;
-      std::uint64_t branch_10_hash_ = 0;
-      bool branch_10_set_ = false;
-      bool branch_10_present_ = false;
-      // `node::11` conditional branch (attached at its source position while the condition holds).
-      std::unique_ptr<tessera::ui::Node> branch_11_owned_;
-      tessera::ui::Node* branch_11_node_ = nullptr;
-      std::uint64_t branch_11_hash_ = 0;
-      bool branch_11_set_ = false;
-      bool branch_11_present_ = false;
-      // `node::12` conditional branch (attached at its source position while the condition holds).
-      std::unique_ptr<tessera::ui::Node> branch_12_owned_;
-      tessera::ui::Node* branch_12_node_ = nullptr;
-      std::uint64_t branch_12_hash_ = 0;
-      bool branch_12_set_ = false;
-      bool branch_12_present_ = false;
       // Dynamic child set of `node::1`.
       tessera::ui::Node* children_parent_1_ = nullptr;
     public:
@@ -246,12 +228,6 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_8_className = tessera::ui::DirtyMask<2>::of({1});
       // meta binding of node::9 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_9_className = tessera::ui::DirtyMask<2>::of({1});
-      // meta binding of node::10 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_10_className = tessera::ui::DirtyMask<2>::of({1});
-      // meta binding of node::11 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_11_className = tessera::ui::DirtyMask<2>::of({1});
-      // meta binding of node::12 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_12_className = tessera::ui::DirtyMask<2>::of({1});
       // cond binding of node::2 reads: prop::name.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_cond_2 = tessera::ui::DirtyMask<2>::of({0, 1});
       // cond binding of node::3 reads: prop::name.
@@ -268,12 +244,6 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_cond_8 = tessera::ui::DirtyMask<2>::of({0, 1});
       // cond binding of node::9 reads: prop::name.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_cond_9 = tessera::ui::DirtyMask<2>::of({0, 1});
-      // cond binding of node::10 reads: prop::name.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_cond_10 = tessera::ui::DirtyMask<2>::of({0, 1});
-      // cond binding of node::11 reads: prop::name.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_cond_11 = tessera::ui::DirtyMask<2>::of({0, 1});
-      // cond binding of node::12 reads: prop::name.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_cond_12 = tessera::ui::DirtyMask<2>::of({0, 1});
     }
     template <class Self>
     inline void IconGlyphBase<Self>::build(tessera::ui::Node& parent) {
@@ -373,39 +343,6 @@ namespace topnav_demo {
       paint_node_9.vector_mut().tint_current_color = true;
       node_9->set_paint_data(std::move(paint_node_9));
       this->branch_9_owned_ = std::move(node_9);
-      // node::10
-      auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1349141896779843371ull + node_id_base_));
-      node_10->set_element_kind("Path");
-      node_10->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
-      node_10->set_automation_id(1349141896779843371ull);
-      tessera::ui::PaintData paint_node_10;
-      paint_node_10.kind = tessera::ui::PaintKind::Vector;
-      paint_node_10.vector_mut().asset = "vector/IconGlyph/1349141896779843371.svg";
-      paint_node_10.vector_mut().tint_current_color = true;
-      node_10->set_paint_data(std::move(paint_node_10));
-      this->branch_10_owned_ = std::move(node_10);
-      // node::11
-      auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11694895436102985779ull + node_id_base_));
-      node_11->set_element_kind("Path");
-      node_11->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
-      node_11->set_automation_id(11694895436102985779ull);
-      tessera::ui::PaintData paint_node_11;
-      paint_node_11.kind = tessera::ui::PaintKind::Vector;
-      paint_node_11.vector_mut().asset = "vector/IconGlyph/11694895436102985779.svg";
-      paint_node_11.vector_mut().tint_current_color = true;
-      node_11->set_paint_data(std::move(paint_node_11));
-      this->branch_11_owned_ = std::move(node_11);
-      // node::12
-      auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(15314895331569000126ull + node_id_base_));
-      node_12->set_element_kind("Path");
-      node_12->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
-      node_12->set_automation_id(15314895331569000126ull);
-      tessera::ui::PaintData paint_node_12;
-      paint_node_12.kind = tessera::ui::PaintKind::Vector;
-      paint_node_12.vector_mut().asset = "vector/IconGlyph/15314895331569000126.svg";
-      paint_node_12.vector_mut().tint_current_color = true;
-      node_12->set_paint_data(std::move(paint_node_12));
-      this->branch_12_owned_ = std::move(node_12);
       parent.add_child(std::move(node_1));
       apply_state();
     }
@@ -468,8 +405,8 @@ namespace topnav_demo {
         if (dirty_.intersects(kDirty_cond_3)) {
           TESSERA_BINDING_RAN(this, "cond:3");
           std::uint64_t branch_3_hash = tessera::ui::kEffectHashSeed;
-          branch_3_hash = tessera::ui::effect_hash(branch_3_hash, (prop_name_ == "tabler:check"));
-          const bool branch_3_show = (prop_name_ == "tabler:check");
+          branch_3_hash = tessera::ui::effect_hash(branch_3_hash, (prop_name_ == "mdi:house"));
+          const bool branch_3_show = (prop_name_ == "mdi:house");
           if (!branch_3_set_ || branch_3_hash != branch_3_hash_ || branch_3_show != branch_3_present_) {
             branch_3_hash_ = branch_3_hash;
             branch_3_set_ = true;
@@ -490,8 +427,8 @@ namespace topnav_demo {
         if (dirty_.intersects(kDirty_cond_4)) {
           TESSERA_BINDING_RAN(this, "cond:4");
           std::uint64_t branch_4_hash = tessera::ui::kEffectHashSeed;
-          branch_4_hash = tessera::ui::effect_hash(branch_4_hash, (prop_name_ == "tabler:chevron-right"));
-          const bool branch_4_show = (prop_name_ == "tabler:chevron-right");
+          branch_4_hash = tessera::ui::effect_hash(branch_4_hash, (prop_name_ == "tabler:check"));
+          const bool branch_4_show = (prop_name_ == "tabler:check");
           if (!branch_4_set_ || branch_4_hash != branch_4_hash_ || branch_4_show != branch_4_present_) {
             branch_4_hash_ = branch_4_hash;
             branch_4_set_ = true;
@@ -512,8 +449,8 @@ namespace topnav_demo {
         if (dirty_.intersects(kDirty_cond_5)) {
           TESSERA_BINDING_RAN(this, "cond:5");
           std::uint64_t branch_5_hash = tessera::ui::kEffectHashSeed;
-          branch_5_hash = tessera::ui::effect_hash(branch_5_hash, (prop_name_ == "tabler:home"));
-          const bool branch_5_show = (prop_name_ == "tabler:home");
+          branch_5_hash = tessera::ui::effect_hash(branch_5_hash, (prop_name_ == "tabler:chevron-right"));
+          const bool branch_5_show = (prop_name_ == "tabler:chevron-right");
           if (!branch_5_set_ || branch_5_hash != branch_5_hash_ || branch_5_show != branch_5_present_) {
             branch_5_hash_ = branch_5_hash;
             branch_5_set_ = true;
@@ -556,8 +493,8 @@ namespace topnav_demo {
         if (dirty_.intersects(kDirty_cond_7)) {
           TESSERA_BINDING_RAN(this, "cond:7");
           std::uint64_t branch_7_hash = tessera::ui::kEffectHashSeed;
-          branch_7_hash = tessera::ui::effect_hash(branch_7_hash, (prop_name_ == "tabler:house"));
-          const bool branch_7_show = (prop_name_ == "tabler:house");
+          branch_7_hash = tessera::ui::effect_hash(branch_7_hash, (prop_name_ == "tabler:home"));
+          const bool branch_7_show = (prop_name_ == "tabler:home");
           if (!branch_7_set_ || branch_7_hash != branch_7_hash_ || branch_7_show != branch_7_present_) {
             branch_7_hash_ = branch_7_hash;
             branch_7_set_ = true;
@@ -578,8 +515,8 @@ namespace topnav_demo {
         if (dirty_.intersects(kDirty_cond_8)) {
           TESSERA_BINDING_RAN(this, "cond:8");
           std::uint64_t branch_8_hash = tessera::ui::kEffectHashSeed;
-          branch_8_hash = tessera::ui::effect_hash(branch_8_hash, (prop_name_ == "tabler:house"));
-          const bool branch_8_show = (prop_name_ == "tabler:house");
+          branch_8_hash = tessera::ui::effect_hash(branch_8_hash, (prop_name_ == "tabler:search"));
+          const bool branch_8_show = (prop_name_ == "tabler:search");
           if (!branch_8_set_ || branch_8_hash != branch_8_hash_ || branch_8_show != branch_8_present_) {
             branch_8_hash_ = branch_8_hash;
             branch_8_set_ = true;
@@ -600,8 +537,8 @@ namespace topnav_demo {
         if (dirty_.intersects(kDirty_cond_9)) {
           TESSERA_BINDING_RAN(this, "cond:9");
           std::uint64_t branch_9_hash = tessera::ui::kEffectHashSeed;
-          branch_9_hash = tessera::ui::effect_hash(branch_9_hash, (prop_name_ == "tabler:search"));
-          const bool branch_9_show = (prop_name_ == "tabler:search");
+          branch_9_hash = tessera::ui::effect_hash(branch_9_hash, (prop_name_ == "tabler:trash"));
+          const bool branch_9_show = (prop_name_ == "tabler:trash");
           if (!branch_9_set_ || branch_9_hash != branch_9_hash_ || branch_9_show != branch_9_present_) {
             branch_9_hash_ = branch_9_hash;
             branch_9_set_ = true;
@@ -615,72 +552,6 @@ namespace topnav_demo {
           }
         }
         if (branch_9_present_) {
-          ++position;
-        }
-      }
-      {
-        if (dirty_.intersects(kDirty_cond_10)) {
-          TESSERA_BINDING_RAN(this, "cond:10");
-          std::uint64_t branch_10_hash = tessera::ui::kEffectHashSeed;
-          branch_10_hash = tessera::ui::effect_hash(branch_10_hash, (prop_name_ == "tabler:search"));
-          const bool branch_10_show = (prop_name_ == "tabler:search");
-          if (!branch_10_set_ || branch_10_hash != branch_10_hash_ || branch_10_show != branch_10_present_) {
-            branch_10_hash_ = branch_10_hash;
-            branch_10_set_ = true;
-            branch_10_present_ = branch_10_show;
-            if (branch_10_show) {
-              attach_child_at(parent, position, branch_10_owned_, branch_10_node_);
-            }
-            else {
-              detach_child(parent, branch_10_owned_, branch_10_node_);
-            }
-          }
-        }
-        if (branch_10_present_) {
-          ++position;
-        }
-      }
-      {
-        if (dirty_.intersects(kDirty_cond_11)) {
-          TESSERA_BINDING_RAN(this, "cond:11");
-          std::uint64_t branch_11_hash = tessera::ui::kEffectHashSeed;
-          branch_11_hash = tessera::ui::effect_hash(branch_11_hash, (prop_name_ == "tabler:trash"));
-          const bool branch_11_show = (prop_name_ == "tabler:trash");
-          if (!branch_11_set_ || branch_11_hash != branch_11_hash_ || branch_11_show != branch_11_present_) {
-            branch_11_hash_ = branch_11_hash;
-            branch_11_set_ = true;
-            branch_11_present_ = branch_11_show;
-            if (branch_11_show) {
-              attach_child_at(parent, position, branch_11_owned_, branch_11_node_);
-            }
-            else {
-              detach_child(parent, branch_11_owned_, branch_11_node_);
-            }
-          }
-        }
-        if (branch_11_present_) {
-          ++position;
-        }
-      }
-      {
-        if (dirty_.intersects(kDirty_cond_12)) {
-          TESSERA_BINDING_RAN(this, "cond:12");
-          std::uint64_t branch_12_hash = tessera::ui::kEffectHashSeed;
-          branch_12_hash = tessera::ui::effect_hash(branch_12_hash, (prop_name_ == "tabler:trash"));
-          const bool branch_12_show = (prop_name_ == "tabler:trash");
-          if (!branch_12_set_ || branch_12_hash != branch_12_hash_ || branch_12_show != branch_12_present_) {
-            branch_12_hash_ = branch_12_hash;
-            branch_12_set_ = true;
-            branch_12_present_ = branch_12_show;
-            if (branch_12_show) {
-              attach_child_at(parent, position, branch_12_owned_, branch_12_node_);
-            }
-            else {
-              detach_child(parent, branch_12_owned_, branch_12_node_);
-            }
-          }
-        }
-        if (branch_12_present_) {
           ++position;
         }
       }
@@ -749,8 +620,5 @@ namespace topnav_demo {
     inline constexpr std::uint64_t path_6 = 1464499180993062820ull;
     inline constexpr std::uint64_t path_7 = 16478640273966253292ull;
     inline constexpr std::uint64_t path_8 = 14285920819505948034ull;
-    inline constexpr std::uint64_t path_9 = 1349141896779843371ull;
-    inline constexpr std::uint64_t path_10 = 11694895436102985779ull;
-    inline constexpr std::uint64_t path_11 = 15314895331569000126ull;
   }
 }
