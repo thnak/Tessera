@@ -113,13 +113,13 @@ type is a new spelling later and not a change to this one), `V` any IR type exce
   the one every state cell already has (a `set` marks the cell changed, an equal-value `set` is guarded by `==`
   where a transition asks for it). `StringMap<V>` (`include/tessera/ui/scene/string_map.hpp`) has an
   order-sensitive `==`; the same entries in another order are a different value because they iterate differently.
-- **Pure calls, not a new expression kind.** `mapOf`, `mapGet`, `mapHas`, `mapSet`, `mapDelete`, `mapKeys` join
+- **Pure calls, not a new expression kind.** `mapOf`, `mapGet`, `mapHas`, `mapSet`, `mapDelete`, `mapKeys`, `mapValues` join
   the allowlist of ir-v1-expr.md section 4.2, as `unique` did, so the JSON shape, the validator's function check and
   the generated-C++ dispatch are existing machinery. The alternative, one `ExprKind` per operation, was rejected:
   it grows the expression enum six times for operations that are calls.
 - **Reads are total.** `mapGet` of an absent key is the zero value of `V`, consistent with `parseIntOr` and
   `length`: no `undefined` in the IR. A port that needs absence tests `mapHas`.
-- **Source forms.** `m[k]` (key not a number literal) and `m.get(k)` read; `m.has(k)`; `Object.keys(m)`;
+- **Source forms.** `m[k]` (key not a number literal) and `m.get(k)` read; `m.has(k)`; `Object.keys(m)`; `Object.values(m)`;
   `{ ...m, [k]: v }` (the first object computed key form, `ObjectProperty::key_expr`) and `new Map(m).set(k, v)` /
   `.delete(k)` write by copy; `{}`, `{ "a": 1 }` (in a map-typed `useState` initial) and `new Map()` are literals. The
   front end has no types, so these are recognised by shape and the map-ness is checked later: `has` shares the
@@ -138,9 +138,12 @@ type is a new spelling later and not a change to this one), `V` any IR type exce
   `Object.keys(m)` (`mapKeys`), a spread (`listConcat` whose first part is an allowed source) and `new Set(list)`
   (`unique`) are list loop sources for both handler `for...of` and render `.map` (issue #1533: `loop_source_type`
   derives `list<string>` for `mapKeys` and recurses the first part for `listConcat`/`unique`).
-- **Not built:** `.size` (same ambiguity as `Set`; use `Object.keys(m).length`), `Object.entries`/`values`, a
-  direct `for...of` over a map value, numeric or enum key types, maps of maps, and sharing the key index with
-  `Set`.
+- **Built in the issue #1533 follow-up:** `Object.values(m)` as `mapValues(m)` (the values in insertion
+  order, evaluator and generated `StringMap::values()`), a direct `for...of` or render `.map` over a map-typed
+  reference (walks keys, lowered to `mapKeys(m)` for the IR), and `Object.entries` has an explicit
+  `TESSERA_IR_UNSUPPORTED` naming `Object.keys(m)` and `m[k]`.
+- **Not built:** `.size` (same ambiguity as `Set`; use `Object.keys(m).length`), `Object.entries` (no pair
+  type), numeric or enum key types, maps of maps, and sharing the key index with `Set`.
 
 ## Follow-up note (2026-12-14, issue #1533 slice D)
 
@@ -155,9 +158,9 @@ statement is the subset spec section 7 Memo row and react-compat section 4.2; th
 
 ## Follow-up (not built)
 
-1. Map iteration beyond `Object.keys`/`mapKeys` as a loop source (`Object.entries`, `Object.values`, a direct
-   `for...of` over a map value), and `Set` sharing the key index. The evaluator map value and `Object.keys(m)` loop
-   source are built (above).
+1. Map iteration: `Object.values(m)` (`mapValues`) and a direct loop over a map reference (keys, `mapKeys`) are
+   built (above). Still open: `Object.entries` (no pair type; named rejection points to `Object.keys` and `m[k]`)
+   and `Set` sharing the key index.
 2. Accumulating loops: `.reduce((acc, item) => <value>, init)` is built as the value expression (`listReduce`,
    issue #1533), and the constrained handler form `let acc = init; for (const x of item) { acc = ... / acc += ... }`
    (optionally under pure `if`/`else`) lowers in the parser to that `reduce` call, so `let` stays

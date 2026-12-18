@@ -315,6 +315,20 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
             callee.text == "keys") {
             return lower_object_keys(state, expr);
         }
+        if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Object" &&
+            callee.text == "values") {
+            return lower_object_values(state, expr);
+        }
+        if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Object" &&
+            callee.text == "entries") {
+            fail(state, kUnsupported,
+                 "`Object.entries` has no key/value pair list in V1; walk the keys with "
+                 "`Object.keys(m)` and read `m[k]`",
+                 callee.span,
+                 "write `for (const k of Object.keys(m)) { ... m[k] ... }` or "
+                 "`Object.keys(m).map(k => ...)`");
+            return nullptr;
+        }
         // ADR-111 item 4: `map.get(k)`; `map.has(k)` is the `includes` call below, which codegen
         // turns into a map lookup when the receiver is a map.
         if (callee.text == "get") {

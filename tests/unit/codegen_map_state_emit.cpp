@@ -42,6 +42,10 @@ constexpr const char* kSource =
     "      <View onClick={() => setKey(Object.keys(scores).length > 1 ? \"many\" : \"one\")} />\n"
     "      <View onClick={() => { for (const k of Object.keys(scores)) { if (k === \"a\") { "
     "setKey(\"loop-hit\"); } } }} />\n"
+    "      <View onClick={() => { let sum = 0; for (const value of Object.values(scores)) { "
+    "sum += value; } setKey(sum === 1 ? \"values-ok\" : \"bad\"); }} />\n"
+    "      <View onClick={() => { for (const k of scores) { if (k === \"a\") { "
+    "setKey(\"direct-ok\"); } } }} />\n"
     "    </View>\n"
     "  );\n"
     "}\n";

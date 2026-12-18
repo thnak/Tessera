@@ -121,7 +121,8 @@ A `call` expression may name only the functions in this table. They are pure, to
 | `mapOf(k1, v1, k2, v2, ...)` | `(string, V, ...) -> map<string,V>` | ADR-111 item 4: a map literal; zero arguments is the empty map, a repeated key keeps its first position and its last value. Valid only where the target type is known (a state initial, a setter argument); elsewhere codegen reports `TESSERA_CODEGEN_UNSUPPORTED` |
 | `mapGet(m, k)`, `mapHas(m, k)` | `(map<string,V>, string) -> V` / `bool` | A read is total: an absent key reads as the zero value of `V` (`0`, `""`, `false`, an empty list, a default record), so a port tests `mapHas` first when absence matters. Source `m[k]` (a key that is not a number literal) and `m.get(k)`; `m.has(k)` lowers to `includes(m, k)` because the front end has no types, and codegen emits the map lookup when the receiver is a declared map. The evaluator holds a `MapValue` with insertion-ordered entries: a literal map infers the absent zero from its first value, and a `useState<Record<string, V>>` / `useState<Map<string, V>>` cell seeds it from the declared type; an empty map with neither has no zero type yet and reads null |
 | `mapSet(m, k, v)`, `mapDelete(m, k)` | `(map<string,V>, string[, V]) -> map<string,V>` | The write-by-copy forms: a changed copy, the argument is not modified. An existing key keeps its position, a new key is appended. Source `{ ...m, [k]: v }`, `new Map(m).set(k, v)`, `new Map(m).delete(k)`; a literal base folds into one `mapOf` |
-| `mapKeys(m)` | `map<string,V> -> list<string>` | The keys in insertion order. Source `Object.keys(m)`; its count is `length(mapKeys(m))`, and a loop can walk the keys directly (`for (const k of Object.keys(m))`, `Object.keys(m).map(...)`) |
+| `mapKeys(m)` | `map<string,V> -> list<string>` | The keys in insertion order. Source `Object.keys(m)`; its count is `length(mapKeys(m))`, and a loop can walk the keys directly (`for (const k of Object.keys(m))`, `Object.keys(m).map(...)`). A direct loop over a map reference (`for (const k of m)`, `m.map(...)`) lowers to `mapKeys(m)` at the front end (issue #1533 follow-up), so the IR sees one source |
+| `mapValues(m)` | `map<string,V> -> list<V>` | Issue #1533 follow-up: the values in insertion order. Source `Object.values(m)`; its count is `length(mapValues(m))`, and a loop can walk the values directly (`for (const v of Object.values(m))`, `Object.values(m).map(...)`) |
 | `slice(s, start[, end])`, `toFixed(x, decimals)` | string / number forms | ADR-066 item 3; the list form of `slice` is the `listSlice` kind. The string form counts **bytes**, not JavaScript's UTF-16 code units: `s` is the UTF-8 text a generated `std::string` holds, the bounds index into its bytes, and a bound inside a multi-byte character returns the raw bytes (see the clamp note below). In source, `s.slice(a, b)` lowers to this form when the receiver is a string literal, a template, a `+` with a string side, or a name with a declared `string`/`optional<string>` type (a `useState<string>` cell, a prop, an annotated `const`); a declared `list<...>` receiver and every other receiver keep the `listSlice` form, so a slice that lowered as a list slice still does, byte for byte |
 
 **String `slice` bounds clamp, in bytes.** Both bounds clamp into `[0, size]`, and the end clamps
@@ -246,10 +247,11 @@ The `loop` is a field of the node it repeats; the key is that node's `key`:
 ```
 
 - `source` is a list `ref`, or a `listFilter`/`listSlice`/`listSort`/`listMap`/`listConcat`/`unique`
-  whose own list is (recursively) an allowed source, or a `mapKeys(m)` call (issue #1533). A
-  `listFilter`/`listSlice`/`listSort`/`listConcat`/`unique` keeps the element type of its first
-  list part, so its element type is the element type of its innermost `ref`; a `listMap`'s element
-  type is its element expression's type, and `mapKeys`'s is `string`. A `listConcat` whose first
+  whose own list is (recursively) an allowed source, or a `mapKeys(m)`/`mapValues(m)` call (issue
+  #1533). A `listFilter`/`listSlice`/`listSort`/`listConcat`/`unique` keeps the element type of
+  its first list part, so its element type is the element type of its innermost `ref`; a
+  `listMap`'s element type is its element expression's type, `mapKeys`'s is `string`, and
+  `mapValues`'s is the map's value type `V`. A `listConcat` whose first
   part is a literal array has no declared list type to derive and is not a source. Anything else —
   a literal, another call, a conditional, a `binary`, a `recordUpdate`, a `listReduce` — is
   `TESSERA_IR_UNSUPPORTED`. A virtual collection's item template (section 3.5) additionally stays
@@ -400,7 +402,7 @@ Hard errors:
   with children
 - `TextInput`/`TextArea` with children or unsupported props/event payloads
 - dynamic component types, context
-- missing list key or a loop source that is not a list ref or a `filter`/`slice`/`sort`/`map`/spread/Set/`mapKeys` derivation of one; a loop
+- missing list key or a loop source that is not a list ref or a `filter`/`slice`/`sort`/`map`/spread/Set/`mapKeys`/`mapValues` derivation of one; a loop
   `item`/`index` that is empty, dotted or equal (`TESSERA_IR_LOOP`); a virtual collection without an
   `itemTemplate`, an item template without its `loop`, a condition on it, or a derived item-template
   source (`TESSERA_IR_VIRTUAL`)
@@ -449,7 +451,7 @@ text, not a re-parsed model.
 | Construct | Writer | Validator |
 |---|---|---|
 | `condition` | expression object | boolean-valued shape (`TESSERA_IR_CONDITION`) |
-| loop `item`/`index`/`source`/`key` | `loop` object; `index` when present | distinct local names, source is a ref or a `filter`/`slice`/`sort`/`map`/spread/Set/`mapKeys` derivation of one, key required, depth 2 |
+| loop `item`/`index`/`source`/`key` | `loop` object; `index` when present | distinct local names, source is a ref or a `filter`/`slice`/`sort`/`map`/spread/Set/`mapKeys`/`mapValues` derivation of one, key required, depth 2 |
 | `Component` reference | `component`, props, events, slot `children` | target resolves, no `style`, children only when the target declares the `children` prop, no reference cycle (`TESSERA_IR_CYCLE`) |
 | `Slot` | `kind` only (a bare position marker) | at most one per component, only with the `children` prop, no payload, not the root, not in a loop template or slot content (`TESSERA_IR_SLOT`) |
 | `VirtualList`/`VirtualGrid` `itemTemplate` | the template node with its `loop` and `key` | one static template, its loop source is a list ref, its key is required, no `children`/own `loop`, no condition (`TESSERA_IR_VIRTUAL`, `TESSERA_IR_LIST_KEY`) |

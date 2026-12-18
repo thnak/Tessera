@@ -114,6 +114,41 @@ void test_map_keys_loop_source() {
           "the body reads the map entry: " + text);
 }
 
+// Issue #1533: `Object.values(m)` is `mapValues`; a loop over a map reference wraps the source
+// in `mapKeys` (direct iteration walks keys), and `Object.entries` has a named rejection.
+void test_object_values_and_map_loop_sources() {
+    const auto fixture = parse(component_with("    setN(length(Object.values(m)));\n"
+                                              "    for (const v of Object.values(m)) { setN(v); }\n"
+                                              "    for (const k of m) { setN(length(k)); }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(),
+          "Object.values and direct map loops lower: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(contains(text, "\"callee\":\"mapValues\""), "Object.values is mapValues: " + text);
+    check(text.find("forEach v of {\"kind\":\"call\",\"callee\":\"mapValues\"") !=
+              std::string::npos,
+          "a loop over Object.values uses the mapValues source: " + text);
+    check(text.find("forEach k of {\"kind\":\"call\",\"callee\":\"mapKeys\"") != std::string::npos,
+          "a direct loop over a map uses the mapKeys source: " + text);
+    check(text.find("{\"kind\":\"ref\",\"id\":\"state::m\"}") != std::string::npos,
+          "the loop source reads the map state: " + text);
+}
+
+void test_object_entries_keeps_a_named_rejection() {
+    const auto fixture = parse_raw(component_with("    setN(length(Object.entries(m)));\n"));
+    const auto lowered = lower(*fixture);
+    check(!lowered.has_value(), "Object.entries has no pair-list form");
+    check(first_code(lowered) == "TESSERA_IR_UNSUPPORTED",
+          "Object.entries is TESSERA_IR_UNSUPPORTED");
+    const std::string errors = describe_errors(*fixture, lowered);
+    check(errors.find("Object.entries") != std::string::npos &&
+              errors.find("Object.keys") != std::string::npos,
+          "the rejection names Object.entries and the Object.keys alternative: " + errors);
+}
+
 void test_string_literal_union_key() {
     const auto fixture = parse("type Trend = \"up\" | \"down\";\n"
                                "function A() {\n"
@@ -153,6 +188,8 @@ int main() {
     test_literal_base_folds_into_one_map_literal();
     test_in_operator_lowers_to_map_has();
     test_map_keys_loop_source();
+    test_object_values_and_map_loop_sources();
+    test_object_entries_keeps_a_named_rejection();
     test_string_literal_union_key();
     test_unsupported_forms_stay_rejected();
     return finish("lowering map tests");

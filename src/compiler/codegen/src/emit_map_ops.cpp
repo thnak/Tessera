@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 // `map<string,V>` operations (ADR-111 item 4) as C++ over `string_map.hpp`: `mapGet`, `mapHas`,
-// `mapSet`, `mapDelete`, `mapKeys`, and `mapOf` in a position that knows its type. Split from
-// `emit_expr.cpp`, which is near the 500-line limit.
+// `mapSet`, `mapDelete`, `mapKeys`, `mapValues`, and `mapOf` in a position that knows its type.
+// Split from `emit_expr.cpp`, which is near the 500-line limit.
 
 #include "codegen_internal.hpp"
 
@@ -45,7 +45,8 @@ bool is_map_call(const ir::Expr& expr, const ir::Component& component) {
         return false;
     }
     if (expr.id == "mapGet" || expr.id == "mapHas" || expr.id == "mapSet" ||
-        expr.id == "mapDelete" || expr.id == "mapKeys" || expr.id == "mapOf") {
+        expr.id == "mapDelete" || expr.id == "mapKeys" || expr.id == "mapValues" ||
+        expr.id == "mapOf") {
         return true;
     }
     // `set.has(x)` and `map.has(k)` lower to the same `includes` call, because lowering has no
@@ -89,7 +90,7 @@ ExprEmission emit_map_call(const ir::Expr& expr, const ir::Component& component,
     std::size_t arity = 2;
     if (expr.id == "mapSet") {
         arity = 3;
-    } else if (expr.id == "mapKeys") {
+    } else if (expr.id == "mapKeys" || expr.id == "mapValues") {
         arity = 1;
     }
     if (expr.operands.size() != arity) {
@@ -121,6 +122,8 @@ ExprEmission emit_map_call(const ir::Expr& expr, const ir::Component& component,
         text += ".with(" + args[1] + ", " + args[2] + ")";
     } else if (expr.id == "mapDelete") {
         text += ".without(" + args[1] + ")";
+    } else if (expr.id == "mapValues") {
+        text += ".values()";
     } else {
         text += ".keys()";
     }

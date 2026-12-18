@@ -451,7 +451,8 @@ Operator precedence and left associativity follow JavaScript for the operators l
 A list-typed `useState` initial is an array literal (`useState<string[]>([])`, `useState<int[]>([1, 2])`) with literal elements, or (issue #1618) a list-valued expression evaluated once at build: a list reference, `new Set(list)` (`unique`), a spread (`listConcat`), `filter`, `slice`, `sort`, `map`, or a conditional whose two value branches are list-valued expressions (`controlled ? value : defaultValue`). Elements must match the declared type; a `list<Record>` array holds object literals or spread `recordUpdate` elements (ADR-134, ADR-066 item 3), and a `list<Record>` initial may also be a `.map(v => ({ ... }))` whose arrow returns an object literal of the element record; a dynamic, nested or scalar element is `TESSERA_IR_UNSUPPORTED`. A `list<Record>` setter also accepts an array literal whose elements are record object literals, record references or spreads of list expressions (`[...tokens.slice(0, i), { ... }, ...tokens.slice(i + 1)]`), lowered to an `array` or `listConcat`. A top-level constant list is accepted only as a string-literal array const for a `(typeof X)[number]` query (issue #1884).
 A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice`/`sort`/`map` chain, an
 array spread (`listConcat` whose first part is an allowed source), `new Set(list)` (`unique`) or
-`Object.keys(m)` (`mapKeys`) of one, and a `useMemo` inlines to a local so a memoized filter lowers to
+`Object.keys(m)` (`mapKeys`), `Object.values(m)` (`mapValues`) or a map-typed reference itself (`mapKeys`,
+keys) of one, and a `useMemo` inlines to a local so a memoized filter lowers to
 `listFilter`; anything else is rejected.
 
 An object literal is accepted only as: the `style` attribute value (section 10.3), the `props`
@@ -499,7 +500,7 @@ expressions, separated by `;`:
   `KeyEvent` `key` is compared with a W3C key-value string literal (`"Escape"`, `"ArrowDown"`, `" "`,
   a letter). It lowers to the IR action `guard`, and the generated code tests it with
   `tessera::ui::key_is`. A guard on a non-setter call is rejected.
-- No other statements: no loops but `for (const x of <list source>) { ... }` (ADR-111 item 1: one `const` item, a list reference or a `filter`/`slice`/`sort`/`map`/spread/Set/`Object.keys` derivation of one, a body of the same statements as an `if` branch, no index), no declarations beyond `const`, no calls other than setters, `.set`,
+- No other statements: no loops but `for (const x of <list source>) { ... }` (ADR-111 item 1: one `const` item, a list reference, a `filter`/`slice`/`sort`/`map`/spread/Set/`Object.keys`/`Object.values` derivation or a map-typed reference (keys), a body of the same statements as an `if` branch, no index), no declarations beyond `const`, no calls other than setters, `.set`,
   `r.focus()`, `r.blur()`, `e.stopPropagation()`, `focusFirst()`, calls of the component's own callback props (section 9.4) and calls of a handler read from a static context (`nav(href)` / `ctx.navigate(href)`, issue #1612). The front end
   lowers this form to IR and generates C++ for it; no developer member is required, and the designer
   runs it exactly as the generated code would. `startViewTransition(update, options)` accepts only a

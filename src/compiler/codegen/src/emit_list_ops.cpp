@@ -27,7 +27,7 @@ constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "
                                          // ADR-111 item 4: `map<string,V>` lives in
                                          // `string_map.hpp`, which `list_ops.hpp` includes.
                                          "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete",
-                                         "mapKeys",
+                                         "mapKeys", "mapValues",
                                          // Issue #1884: list extrema (`Math.max(...list)`) and
                                          // `/pattern/.test(text)`.
                                          "maxOf", "minOf", "regexTest"};

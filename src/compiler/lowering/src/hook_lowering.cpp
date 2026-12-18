@@ -76,10 +76,12 @@ bool is_list_initial_expression(const ir::Expr& initial) {
         return true;
     }
     if (initial.kind != ir::ExprKind::Call || initial.operands.size() != 1 ||
-        !initial.operands[0] || (initial.id != "unique" && initial.id != "mapKeys")) {
+        !initial.operands[0] ||
+        (initial.id != "unique" && initial.id != "mapKeys" && initial.id != "mapValues")) {
         return false;
     }
-    return initial.id == "mapKeys" || initial.operands[0]->kind == ir::ExprKind::Array ||
+    return initial.id == "mapKeys" || initial.id == "mapValues" ||
+           initial.operands[0]->kind == ir::ExprKind::Array ||
            is_list_initial_expression(*initial.operands[0]);
 }
 

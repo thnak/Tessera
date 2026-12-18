@@ -162,13 +162,24 @@ std::string inferred_text_type_name(const ir::Expr& expr, const ir::Component& c
 std::string expr_ir_type_owned(const ir::Expr& expr, const ir::Component& component,
                                std::span<const ir::RecordType> records,
                                const LocalBindings& locals) {
-    // Issue #1533: a list-preserving source (a derivation, a spread, a Set) and `Object.keys`
-    // keep or name a list type an owning result can carry.
-    if (expr.kind == ir::ExprKind::Call && (expr.id == "mapKeys" || expr.id == "unique") &&
+    // Issue #1533: a list-preserving source (a derivation, a spread, a Set), `Object.keys` and
+    // `Object.values` keep or name a list type an owning result can carry.
+    if (expr.kind == ir::ExprKind::Call && (expr.id == "mapKeys" || expr.id == "mapValues") &&
         !expr.operands.empty() && expr.operands[0]) {
         if (expr.id == "mapKeys") {
             return "list<string>";
         }
+        const std::string_view map = expr_ir_type(*expr.operands[0], component, records, locals);
+        constexpr std::string_view kMap = "map<string,";
+        if (map.size() > kMap.size() + 1 && map.substr(0, kMap.size()) == kMap &&
+            map.back() == '>') {
+            return "list<" + std::string(map.substr(kMap.size(), map.size() - kMap.size() - 1)) +
+                   ">";
+        }
+        return {};
+    }
+    if (expr.kind == ir::ExprKind::Call && expr.id == "unique" && !expr.operands.empty() &&
+        expr.operands[0]) {
         return expr_ir_type_owned(*expr.operands[0], component, records, locals);
     }
     if ((expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||

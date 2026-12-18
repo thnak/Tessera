@@ -385,7 +385,7 @@ void NodeWalker::check_loop(const Node& node, const LocalNames& outer, int loop_
     if (!loop.source || !is_list_source(*loop.source)) {
         context.report("TESSERA_IR_UNSUPPORTED",
                        "a loop source must be a list reference or a `filter`/`slice`/`sort`/`map` "
-                       "chain, a spread, a Set or `Object.keys` of one",
+                       "chain, a spread, a Set or `Object.keys`/`Object.values` of one",
                        node.source);
     } else {
         validate_expr(context, scope, outer, loop.source.get(), node.source);

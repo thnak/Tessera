@@ -68,6 +68,15 @@ void test_map_keys_loop() {
     check(rig.board.key() == "loop-hit", "the loop found the initial `a` entry");
 }
 
+void test_map_values_and_direct_loop() {
+    // Issue #1533: `Object.values(scores)` and a direct `for (const k of scores)` loop (keys).
+    Rig rig;
+    check(rig.click(8), "the Object.values view has a click binding");
+    check(rig.board.key() == "values-ok", "the values loop summed the initial entry");
+    check(rig.click(9), "the direct map loop view has a click binding");
+    check(rig.board.key() == "direct-ok", "the direct loop walked the map's keys");
+}
+
 void test_map_set_has_get_delete() {
     Rig rig;
     check(!rig.board.names().has("k"), "new Map() starts empty");
@@ -84,6 +93,7 @@ void test_map_set_has_get_delete() {
 int main() {
     test_record_update_and_read();
     test_map_keys_loop();
+    test_map_values_and_direct_loop();
     test_map_set_has_get_delete();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

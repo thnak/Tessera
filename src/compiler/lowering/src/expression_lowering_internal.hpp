@@ -70,6 +70,10 @@ struct LoweringState {
 [[nodiscard]] ir::ExprPtr lower_map_get(LoweringState& state, const jsx::Expr& call,
                                         const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_object_keys(LoweringState& state, const jsx::Expr& call);
+[[nodiscard]] ir::ExprPtr lower_object_values(LoweringState& state, const jsx::Expr& call);
+// Issue #1533: a map-typed loop reference (`for (const k of m)`) becomes `mapKeys(m)`.
+[[nodiscard]] ir::ExprPtr wrap_map_loop_source(const jsx::Expr& source_expr, ir::ExprPtr source,
+                                               const NameResolver& names);
 
 // Issue #1610 (ADR-134): `list[i]` and the member chains over it (index_lowering.cpp). The base
 // returns the `[]` node under `expr` (`a[i].b?.c` gives `a[i]` and the path `b.c`), or null when

@@ -291,9 +291,10 @@ bool is_list_source(const Expr& expr) {
         return !expr.operands.empty() && expr.operands[0] != nullptr &&
                is_list_source(*expr.operands[0]);
     case ExprKind::Call:
-        // Issue #1533: `Object.keys(map)` and `new Set(list)` produce lists a loop can walk. The
-        // keys of a map are strings; a Set is the unique list of its source.
-        if (expr.id == "mapKeys") {
+        // Issue #1533: `Object.keys(map)`, `Object.values(map)` and `new Set(list)` produce lists
+        // a loop can walk. The keys of a map are strings; the values keep the map's element type;
+        // a Set is the unique list of its source.
+        if (expr.id == "mapKeys" || expr.id == "mapValues") {
             return expr.operands.size() == 1 && expr.operands[0] != nullptr;
         }
         if (expr.id == "unique") {
@@ -312,7 +313,7 @@ const Expr* list_source_ref(const Expr& expr) {
         if (current->kind == ExprKind::Call) {
             if (current->id != "unique" || current->operands.size() != 1 ||
                 current->operands[0] == nullptr) {
-                return nullptr; // `mapKeys` has no innermost list ref
+                return nullptr; // `mapKeys`/`mapValues` have no innermost list ref
             }
             current = current->operands[0].get();
             continue;

@@ -62,6 +62,16 @@ public:
         return out;
     }
 
+    // `Object.values(m)` (issue #1533): the values in insertion order.
+    [[nodiscard]] std::vector<V> values() const {
+        std::vector<V> out;
+        out.reserve(entries_.size());
+        for (const Entry& entry : entries_) {
+            out.push_back(entry.second);
+        }
+        return out;
+    }
+
     [[nodiscard]] std::size_t size() const {
         return entries_.size();
     }

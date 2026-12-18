@@ -1,7 +1,7 @@
-corpus: 60 file(s)
-front end accepted: 49 (81.7%), 11 rejected
-front end accepted with a component declaration: 49 (81.7%)
-pipeline accepted: 43 (71.7%)
+corpus: 62 file(s)
+front end accepted: 51 (82.3%), 11 rejected
+front end accepted with a component declaration: 51 (82.3%)
+pipeline accepted: 44 (71.0%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -24,8 +24,8 @@ front-end first rejections (code, files):
 
 pipeline rejections (first blocking code, files):
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 4
+  TESSERA_IR_UNSUPPORTED 3
   TESSERA_IR_UNKNOWN_PROP 2
-  TESSERA_IR_UNSUPPORTED 2
   TESSERA_JSX_SUBSET_DOM 2
   TESSERA_IR_BINDING 1
   TESSERA_IR_UNRESOLVED 1
@@ -70,6 +70,7 @@ files:
   accepted react/handlers/handler-for-of.tsx components=1 pipeline=ok
   accepted react/handlers/handler-loop-derived.tsx components=1 pipeline=ok
   accepted react/handlers/handler-loop.tsx components=1 pipeline=ok
+  accepted react/handlers/handler-map-iteration.tsx components=1 pipeline=ok
   rejected react/hooks/hook-order.tsx components=1: TESSERA_REACT_HOOK_ORDER pipeline=TESSERA_REACT_HOOK_ORDER
   accepted react/hooks/map-state.tsx components=1 pipeline=ok
   accepted react/hooks/set-state.tsx components=1 pipeline=ok
@@ -92,6 +93,7 @@ files:
   accepted react/rejected/custom-hook.tsx components=1 pipeline=ok
   rejected react/rejected/dangerous-html.tsx components=1: TESSERA_JSX_SUBSET_DOM pipeline=TESSERA_JSX_SUBSET_DOM
   rejected react/rejected/forward-ref.tsx components=0: TESSERA_JSX_PARSE_MISSING_SEMICOLON TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_MISSING_SEMICOLON
+  accepted react/rejected/object-entries.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
   rejected react/rejected/portal.tsx components=1: TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_UNEXPECTED_TOKEN
   accepted react/rejected/render-prop.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
   rejected react/rejected/spread-props.tsx components=1: TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_UNEXPECTED_TOKEN

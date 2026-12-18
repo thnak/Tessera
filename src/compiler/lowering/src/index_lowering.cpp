@@ -135,6 +135,15 @@ std::string static_type(const ExpressionLoweringContext& context, const ir::Expr
         if (expr.id == "mapKeys") {
             return "list<string>";
         }
+        if (expr.id == "mapValues" && expr.operands.size() == 1 && expr.operands[0]) {
+            const std::string map = static_type(context, *expr.operands[0]);
+            constexpr std::string_view kMap = "map<string,";
+            if (map.size() > kMap.size() + 1 && map.substr(0, kMap.size()) == kMap &&
+                map.back() == '>') {
+                return "list<" + map.substr(kMap.size(), map.size() - kMap.size() - 1) + ">";
+            }
+            return {};
+        }
         if (expr.id == "unique" && !expr.operands.empty() && expr.operands[0]) {
             return static_type(context, *expr.operands[0]);
         }

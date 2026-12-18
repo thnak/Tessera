@@ -193,6 +193,7 @@ bool lower_loop(NodeState& state, const jsx::Expr& expr, std::vector<ir::Node>& 
     if (!source) {
         return false;
     }
+    source = wrap_map_loop_source(*callee.operands[0], std::move(source), state.names);
     if (!ir::is_list_source(*source)) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
                   "a list loop source must be a list name or a derived list (a `filter`/`slice`/"

@@ -88,6 +88,17 @@ std::optional<std::string> loop_source_type(const ir::Component& component,
     if (source.kind == ir::ExprKind::Call && source.id == "mapKeys") {
         return std::string("list<string>");
     }
+    if (source.kind == ir::ExprKind::Call && source.id == "mapValues" &&
+        source.operands.size() == 1 && source.operands[0]) {
+        if (const std::optional<std::string> map =
+                loop_source_type(component, *source.operands[0])) {
+            constexpr std::string_view kMap = "map<string,";
+            if (map->size() > kMap.size() + 1 && map->rfind(kMap, 0) == 0 && map->back() == '>') {
+                return "list<" + map->substr(kMap.size(), map->size() - kMap.size() - 1) + ">";
+            }
+        }
+        return std::nullopt;
+    }
     return std::nullopt;
 }
 
@@ -116,6 +127,17 @@ std::optional<std::string> loop_source_type(const ir::Component& component, cons
             const std::string inferred = expr_ir_type_string(source, component, records, {});
             if (!inferred.empty()) {
                 return inferred;
+            }
+        }
+        return std::nullopt;
+    }
+    if (source.kind == ir::ExprKind::Call && source.id == "mapValues" &&
+        source.operands.size() == 1 && source.operands[0]) {
+        if (const std::optional<std::string> map =
+                loop_source_type(component, *source.operands[0], records)) {
+            constexpr std::string_view kMap = "map<string,";
+            if (map->size() > kMap.size() + 1 && map->rfind(kMap, 0) == 0 && map->back() == '>') {
+                return "list<" + map->substr(kMap.size(), map->size() - kMap.size() - 1) + ">";
             }
         }
         return std::nullopt;

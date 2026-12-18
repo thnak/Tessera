@@ -151,6 +151,46 @@ ir::ExprPtr lower_object_keys(LoweringState& state, const jsx::Expr& call) {
     return map_call("mapKeys", std::move(base), nullptr);
 }
 
+// Issue #1533: `Object.values(m)` is `mapValues(m)`, the values in insertion order.
+ir::ExprPtr lower_object_values(LoweringState& state, const jsx::Expr& call) {
+    ir::ExprPtr base = call.operands.size() == 2 && call.operands[1]
+                           ? lower_expr(state, *call.operands[1])
+                           : nullptr;
+    if (!base) {
+        fail(state, "TESSERA_IR_MALFORMED", "`Object.values` takes one map", call.span);
+        return nullptr;
+    }
+    return map_call("mapValues", std::move(base), nullptr);
+}
+
+// Issue #1533 follow-up: a `for...of` or `.map` over a map-typed reference (`for (const k of m)`)
+// walks its keys, so the loop source becomes `mapKeys(m)`. The front end has no type pass; the
+// declared type of the reference decides, exactly as it does for `m[k]` and `m.has(k)`.
+bool is_map_source_reference(const jsx::Expr& source, const NameResolver& names) {
+    if (source.kind != jsx::ExprKind::Identifier && source.kind != jsx::ExprKind::Member) {
+        return false;
+    }
+    const std::string chain = reference_chain(source);
+    if (chain.empty()) {
+        return false;
+    }
+    const std::optional<std::string> type = names.declared_type(chain);
+    return type && type->rfind("map<string,", 0) == 0;
+}
+
+ir::ExprPtr wrap_map_loop_source(const jsx::Expr& source_expr, ir::ExprPtr source,
+                                 const NameResolver& names) {
+    if (!source) {
+        return nullptr;
+    }
+    if (!is_map_source_reference(source_expr, names)) {
+        return source;
+    }
+    std::vector<ir::ExprPtr> args;
+    args.push_back(std::move(source));
+    return ir::make_call("mapKeys", std::move(args));
+}
+
 // A map-typed `useState` initial: `{}`, `{ "a": 1 }` or `new Map()`, with literal-keyed entries
 // allowed here because the declared type says it is a map.
 ir::ExprPtr lower_map_initial(HookState& state, const jsx::Expr& object,

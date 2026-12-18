@@ -122,6 +122,19 @@ void test_copy_writes() {
           "mapKeys lists the keys in insertion order");
 }
 
+void test_map_values() {
+    // Issue #1533: `Object.values(m)` -> `mapValues(m)`, the values in insertion order.
+    const eval::Scope scope = base_scope();
+    const auto values = eval_expr(*call("mapValues", ref("state::m")), scope);
+    check(values && values->as_list() != nullptr && values->as_list()->size() == 2 &&
+              *(*values->as_list())[0].as_int() == 1 && *(*values->as_list())[1].as_int() == 2,
+          "mapValues lists the values in insertion order");
+    eval::Evaluator evaluator;
+    const auto bad = evaluator.evaluate(*call("mapValues", lit(1)), scope);
+    check(!bad.has_value() && bad.error().code == "TESSERA_IR_EVAL_TYPE",
+          "mapValues of a non-map is a type error");
+}
+
 void test_equality_and_describe() {
     const eval::Value first = map_of({{"a", int_value(1)}, {"b", int_value(2)}});
     const eval::Value same = map_of({{"a", int_value(1)}, {"b", int_value(2)}});
@@ -189,6 +202,7 @@ void test_empty_map_with_seeded_zero() {
 int main() {
     test_literal_and_get();
     test_copy_writes();
+    test_map_values();
     test_equality_and_describe();
     test_loop_sources();
     test_empty_map_with_seeded_zero();

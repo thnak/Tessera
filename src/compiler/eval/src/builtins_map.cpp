@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 // `map<string,V>` operations in the evaluator (ADR-111 item 4, docs/specs/ir-v1-expr.md section
-// 4.2): `mapOf`, `mapGet`, `mapHas`, `mapSet`, `mapDelete` and `mapKeys`, matching the generated
+// 4.2): `mapOf`, `mapGet`, `mapHas`, `mapSet`, `mapDelete`, `mapKeys` and `mapValues`, matching the
+// generated
 // `tessera::ui::StringMap<V>` semantics (insertion order, first position of a repeated key, last
 // value). A map is a value: every write returns a copy. Reads are total, so an absent key reads
 // the zero value of the map's element type when known (`MapValue::zero`), else the zero of the
@@ -149,22 +150,27 @@ std::optional<std::expected<Value, EvalError>> call_map_function(std::string_vie
         }
         return Value::of_map(std::move(copy));
     }
-    if (name == "mapKeys") {
+    if (name == "mapKeys" || name == "mapValues") {
         if (args.size() != 1) {
-            return std::unexpected(EvalError{"TESSERA_IR_EVAL_ARITY", "`mapKeys` takes one map"});
+            return std::unexpected(
+                EvalError{"TESSERA_IR_EVAL_ARITY", "`" + std::string(name) + "` takes one map"});
         }
         const MapValue* map = args[0].as_map();
         if (map == nullptr) {
             return std::unexpected(
-                EvalError{"TESSERA_IR_EVAL_TYPE",
-                          "`mapKeys` needs a map, got " + std::string(type_name(args[0]))});
+                EvalError{"TESSERA_IR_EVAL_TYPE", "`" + std::string(name) + "` needs a map, got " +
+                                                      std::string(type_name(args[0]))});
         }
-        List keys;
-        keys.reserve(map->entries.size());
+        List out;
+        out.reserve(map->entries.size());
         for (const auto& entry : map->entries) {
-            keys.push_back(Value::of_string(entry.first));
+            if (name == "mapKeys") {
+                out.push_back(Value::of_string(entry.first));
+            } else {
+                out.push_back(entry.second);
+            }
         }
-        return Value::of_list(std::move(keys));
+        return Value::of_list(std::move(out));
     }
     return std::nullopt;
 }

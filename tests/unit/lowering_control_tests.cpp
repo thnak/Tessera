@@ -415,6 +415,37 @@ void test_loop_inside_conditional() {
     }
 }
 
+void test_map_render_loop_sources() {
+    // Issue #1533: a render `.map` over a map state walks keys (mapKeys); Object.values(m)
+    // walks the values (mapValues).
+    const auto fixture = parse(
+        component("  const [flags, setFlags] = useState<Record<string, int>>({ \"a\": 1 });\n",
+                  "<View>{flags.map((k) => <Text key={k}>{k}</Text>)}\n"
+                  "  {Object.values(flags).map((v) => <Text key={v}>{v}</Text>)}</View>"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "map render loops lower: " + describe_errors(*fixture, result));
+    if (!result) {
+        return;
+    }
+    const ir::Node& root = result->component.root;
+    check(root.children.size() == 2, "two list templates");
+    if (root.children.size() != 2) {
+        return;
+    }
+    const ir::Node& by_key = root.children[0];
+    const ir::Node& by_value = root.children[1];
+    check(by_key.loop.has_value() &&
+              expr_text(by_key.loop->source.get()).find("\"callee\":\"mapKeys\"") !=
+                  std::string::npos,
+          "a direct map .map source is mapKeys: " +
+              (by_key.loop ? expr_text(by_key.loop->source.get()) : std::string("<none>")));
+    check(by_value.loop.has_value() &&
+              expr_text(by_value.loop->source.get()).find("\"callee\":\"mapValues\"") !=
+                  std::string::npos,
+          "an Object.values .map source is mapValues: " +
+              (by_value.loop ? expr_text(by_value.loop->source.get()) : std::string("<none>")));
+}
+
 void test_text_conditional_stays_a_run() {
     const auto fixture = parse(component("  const [flag, setFlag] = useState(true);\n",
                                          "<View>{flag ? \"a\" : \"b\"}</View>"));
@@ -447,6 +478,7 @@ int main() {
     test_loop_index();
     test_derived_list_source();
     test_render_loop_derived_sources();
+    test_map_render_loop_sources();
     test_nested_loops_depth_two();
     test_ids_across_branches();
     test_handlers_in_branches_are_not_reused();

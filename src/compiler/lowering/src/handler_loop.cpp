@@ -4,7 +4,10 @@
 // body lowers by the `if`-branch rules. Split from handler_control.cpp (file-size limit). Issue
 // #1533 adds the loop jumps and the early return that live in the same bodies.
 
+#include "expression_lowering_internal.hpp"
 #include "handler_control_internal.hpp"
+
+#include <utility>
 
 namespace tessera::compiler::lowering::internal {
 namespace {
@@ -80,6 +83,7 @@ std::optional<ir::Action> lower_for_each_action(HookState& state, const jsx::Exp
     if (state.error || !source) {
         return std::nullopt;
     }
+    source = wrap_map_loop_source(*statement.operands[0], std::move(source), names);
     if (!ir::is_list_source(*source)) {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                   "a handler loop walks a list reference or a derived list (a `filter`/`slice`/"

@@ -27,7 +27,7 @@ constexpr std::string_view kFunctions[] = {
     "formatNumber", "compare", "trim", "toUpperCase", "toLowerCase", "startsWith", "slice",
     "toFixed", "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique",
     // ADR-111 item 4: the `map<string,V>` operations (ir-v1-expr.md section 4.2).
-    "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys",
+    "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys", "mapValues",
     // Issue #1884: list extrema from `Math.max(...list)` / `Math.min(...list)`, and
     // `/pattern/.test(text)`.
     "maxOf", "minOf", "regexTest"};
