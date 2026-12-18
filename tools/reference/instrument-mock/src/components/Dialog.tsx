@@ -5,11 +5,12 @@
 // Drawn as a small device face: chassis gradient, corner screws, an engraved head with an index badge,
 // and the actions in a recessed tray. Parts: `tdialog` (root/backdrop host), `tdialog-header`,
 // `tdialog-index`, `tdialog-title`, `tdialog-close`, `tdialog-body`, `tdialog-actions`.
-// Port note: `<dialog>` has no Tessera alias yet (#1052), and `useRef.current`/`showModal`/`close` is
-// browser DOM (ADR-110: the ref is the node, no `.current`). The port renders the same device face as
-// a `role="dialog"` View while `open` is true; the close button calls `onClose`. The top layer,
-// Escape, backdrop click and focus trap/restore are a conservative substitution (use a Tessera
-// `Overlay` in a real port); the title is the dialog's `aria-label`.
+// Port note: `useRef.current`/`showModal`/`close` is browser DOM (ADR-110: the ref is the node, no
+// `.current`); the imperative show flow is not in the subset (the lowercase `<dialog>` tag lowers
+// onto the library `Dialog` with the controlled `open` prop, #1052). The port renders the same device
+// face as a `role="dialog"` View while `open` is true; the close button calls `onClose`. The top
+// layer, Escape, backdrop click and focus trap/restore are a conservative substitution (use a Tessera
+// `Overlay` or the library `Dialog` in a real port); the title is the dialog's `aria-label`.
 import type { ReactNode } from "react";
 import "./dialog.css";
 

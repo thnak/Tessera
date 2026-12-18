@@ -58,6 +58,12 @@ Form-tag controls (issue #1041, ADR-059 group E): the lowercase tags `input type
 Tokens only, restyled by every theme; the page is `gallery --page tags` (`tags_<theme>` and `tags_rtl`
 goldens, `gallery_tags_runtime` for keyboard and pointer through the real `InputRouter`).
 
+The overlay tag `<dialog>` (#1052) lowers onto the styled library `Dialog` in the modal layer over
+the overlay service (ADR-081): `open` controls it, `aria-label` becomes its `title`, and `onClose`
+reports Escape and Back. The page is `gallery --page dialog` (`dialog_{light,dark,high_contrast}`
+goldens, `gallery_dialog_runtime` through the real `InputRouter`); see
+[`components/Dialog.md`](../specs/components/Dialog.md) section 9.
+
 | Component | Over | Look and contract |
 |---|---|---|
 | `Checkbox`, `Radio` | the `checkbox`/`radio` contract of the primitives (controlled `checked`/`selected`) | `checkbox.css`, `radio.css` (#240) |

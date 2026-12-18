@@ -7,8 +7,8 @@ component: Dialog
 family: Overlay
 tier: 6
 status: current
-implementation: complete, packages/tessera-ui/Dialog.tsx, dialog.css
-verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless test pending registration, see packages/tessera-ui/_registration/Dialog.txt]
+implementation: complete, packages/tessera-ui/Dialog.tsx, dialog.css, plus the `<dialog>` tag lowering
+verified_by: [gallery_wavec_runtime, lowering_tag_controls, gallery_dialog_runtime, gallery_golden_dialog_light, gallery_golden_dialog_dark, gallery_golden_dialog_high_contrast]
 ```
 
 ## 1. Contract at a glance
@@ -100,6 +100,11 @@ padding, shadow; it may not change the layer, the regions or their order.
 
 Composes `View`, `Text`, [Button](Button.md); hooks `useId`. Layer: the modal layer of `OverlayHost`.
 
+The lowercase `<dialog>` tag lowers onto this component (see section 9): `open` is its controlled
+prop, `aria-label` becomes `title` (the accessible name and visible heading), `onClose` is the
+Escape/Back/close callback, and the children are the body. A missing `aria-label` is
+`TESSERA_IR_UNSUPPORTED`; a missing `open` lowers to `false` (closed).
+
 ## 8. Verification map
 
 | Rule | Test | Failure signal |
@@ -107,6 +112,7 @@ Composes `View`, `Text`, [Button](Button.md); hooks `useId`. Layer: the modal la
 | Dismiss props (ADR-100) | `library_menu_select` (Dialog `dismissOnEscape`/`dismissOnOutside` are expressions on the modal Overlay), `lowering_overlay`, `overlay_binding`; `gallery_wavec_runtime` `test_dialog` (Escape disabled and outside press dismisses when set) | flags stay fixed |
 | `flush`, `size`, empty `closeLabel`, footer-less form | `library_menu_select` (box carries the conditional flush class, flushed page lowers), `gallery_wavec_runtime` `test_dialog` (band flush with body at the content edge; header title inset 20px; `tdlg-sm`/`tdlg-md`/`tdlg-lg`; no buttons when both labels are empty) | bleed, inset or size class lost |
 | FR1 to FR6, AR1 to AR5 | `gallery_wavec_runtime` `test_dialog` (closed has no entry; region named by title with `aria-describedby`, level 2 heading and Close/Cancel/Delete order; focus moves in, Tab and Shift+Tab stay inside; Escape closes through `onClose` once; outside press does not dismiss; Close/Cancel/Delete each run their callback once; keyboard opener gets focus back); host half in `overlay_host`, `overlay_dismiss`, `overlay_binding`, `codegen_overlay_runtime` | Base takes a hit, focus escapes, Escape ignored |
+| `<dialog>` tag lowering (#1052) | `lowering_dialog_tag` (component, `open` expression/flag/absent, `aria-label` to `title`, `onClose` handler, rejected `onCancel`/`aria-labelledby`, unnamed and unimported diagnostics), `gallery_dialog_runtime` (`<dialog>` trigger opens the modal layer; focus trap, Escape/Back, outside press, focus restore through the real InputRouter), `gallery_golden_dialog_{light,dark,high_contrast}` (styled open dialog per theme on lavapipe) | Tag maps to a non-modal View, name lost, flags ignored |
 
 ## 9. Current state and JSX-subset limits
 
@@ -121,6 +127,22 @@ Implemented, and run headless (see the runtime run at the end of this section).
   names the inner region.
 - No `aria-modal` prop on `View`; the host's modal root carries it.
 - `flush` is a class on the box, not a layout mode: with it the body's left edge is the box's content edge (border inside), so a leading [DialogHeroHeader](DialogHeroHeader.md) band reaches the edges; header, description and footer regain `--space-5` inline padding. It composes with every `size` and never changes a padded dialog.
+
+**`<dialog>` tag (#1052).** `samples/gallery/DialogPage.tsx` writes the HTML tag rather than the
+component: `<dialog open={open} aria-label="Delete project?" onClose={...}>` lowers to the imported
+library `Dialog` (the fixed rewrite table in `src/schema/src/library_lowering.cpp`). `gallery_dialog_runtime`
+opens it through a View trigger with `role="button"` through the real `InputRouter`, and checks the
+modal layer entry, the region named by the title, focus moving in and staying trapped across Tab and
+Shift+Tab, Escape calling `onClose` once and closing it, an outside press not dismissing it, and focus
+returning to the opener. The gallery captures the open state per theme as
+`tests/golden/gallery/dialog_light.png`, `dialog_dark.png` and `dialog_high_contrast.png`
+(lavapipe, `--page dialog --click dialog-open`). Engine finding (pre-existing in the shared modal
+overlay and the library `Dialog`, not in the tag lowering): the centered overlay's content wrapper is
+shrink-to-fit, so `.tdlg-md`'s `width: 50%` does not resolve against the full layer — an 800x640 host
+lays the region out at about 193 px — and the body height is measured for fewer, wider lines than the
+narrow final paint width wraps to, so a second body child overlaps the first paragraph's last line in
+the goldens. The tag mapping, focus trap and dismissal are unaffected; modal percentage widths and the
+measure/paint height are a separate overlay-layout follow-up.
 
 **Runtime run (`samples/gallery/wavec_runtime_tests.cpp`, the page `wavec`).** Verified over a real `AppHost`, `OverlayHost` and `OverlayService`: closed means no modal entry; open mounts one entry whose region is named by the title with `aria-describedby`, a level 2 heading and the buttons Close, Cancel, Delete in that order; focus moves inside (the frame after the entry mounts, when the window loop's per-frame `sync_focus_trap` sees the trap); Tab and Shift+Tab stay inside; Escape reaches `onClose` and closes; a default press outside does not dismiss; Close, Cancel and Delete each close it and run their own callback once (the page logs which one ran). The page also exercises the size tiers (`tdlg-md` default, `tdlg-sm`, `tdlg-lg` with `flush`), an empty `closeLabel` with no action labels (no buttons, heading and Escape intact), and `dismissOnEscape={false}` with `dismissOnOutside={true}` (Escape does nothing, an outside press runs `onClose` once). Engine finding: a pointer press on a Button's label focuses nothing (the hit target is the non-focusable child `Text`, and the router clears focus instead of focusing the nearest focusable ancestor), so a mouse-opened Dialog has no opener to return focus to; opened from the keyboard, focus returns.
 

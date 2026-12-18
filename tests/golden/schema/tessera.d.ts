@@ -978,6 +978,11 @@ export interface formProps extends ViewProps {
   onSubmit?: () => void;
 }
 
+export interface dialogProps extends ViewProps {
+  open?: boolean;
+  onClose?: () => void;
+}
+
 export interface summaryProps extends ViewProps {
 }
 
@@ -1276,6 +1281,7 @@ declare global {
       meter: meterProps;
       details: detailsProps;
       form: formProps;
+      dialog: dialogProps;
       summary: summaryProps;
       svg: svgProps;
       g: gProps;

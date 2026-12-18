@@ -170,7 +170,7 @@ void test_aliases() {
               schema::find_library_lowering("input", "range") != nullptr &&
               schema::find_library_lowering("input", "radio") != nullptr,
           "progress, meter, details, range and radio lower onto library components");
-    check(schema::library_lowerings().size() == 7, "seven library lowerings");
+    check(schema::library_lowerings().size() == 8, "eight library lowerings");
     for (const schema::LibraryLowering& lowering : schema::library_lowerings()) {
         const schema::AliasRow* row = schema::find_alias(lowering.tag);
         check(row != nullptr && row->status == schema::AliasStatus::Mapped,

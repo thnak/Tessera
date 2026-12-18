@@ -473,6 +473,21 @@ bool lower_component_attributes(NodeState& state, const jsx::JsxNode& element,
     if (info.library != nullptr && info.library->tag == "details") {
         return lower_details_summary(state, element, node);
     }
+    if (info.library != nullptr && info.library->tag == "dialog") {
+        // `aria-label` becomes the Dialog's required `title` (the region's name and visible
+        // heading); without it the dialog would be unnamed. `open` is the only open input; an
+        // absent attribute is the browser's closed default rather than an unset bool.
+        if (node.props.find("title") == node.props.end()) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "a `<dialog>` needs an `aria-label`: the library `Dialog` names its region "
+                      "and draws its heading from `title`",
+                      element.tag_span, "write `aria-label=\"...\"` or use the library `Dialog`");
+            return false;
+        }
+        if (node.props.find("open") == node.props.end()) {
+            node.props["open"] = ir::make_literal(false);
+        }
+    }
     return true;
 }
 

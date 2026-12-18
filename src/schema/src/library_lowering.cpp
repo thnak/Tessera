@@ -94,6 +94,19 @@ constexpr LibraryAttr kFormAttrs[] = {
     {"name", "", "", "a form has no name in V1"},
 };
 
+// `<dialog>` (#1052, ADR-059 group E, ADR-081): the library `Dialog` is a modal surface over the
+// declarative `<Overlay>`; `open` controls it (absent means closed, as in a browser) and `onClose`
+// is the Escape/Back/close report. The library title is the accessible name and the visible
+// heading, so `aria-label` maps to it; the modal layer never dismisses on an outside press.
+constexpr LibraryAttr kDialogAttrs[] = {
+    {"open", "open", "boolean", ""},
+    {"onClose", "onClose", "() => void", ""},
+    {"aria-label", "title", "string", ""},
+    {"onCancel", "", "", "Escape and Back dismiss the modal layer and call `onClose`"},
+    {"aria-labelledby", "", "",
+     "use `aria-label`; the library `Dialog` names its region with `title`"},
+};
+
 #undef TESSERA_INPUT_COMMON_REJECTS
 #undef TESSERA_INPUT_FORM_REJECTS
 
@@ -106,6 +119,7 @@ constexpr LibraryLowering kLowerings[] = {
     {"meter", "", "Meter", "tessera-ui/Meter", rows(kMeterAttrs)},
     {"details", "", "Details", "tessera-ui/Details", rows(kDetailsAttrs)},
     {"form", "", "Form", "tessera-ui/Form", rows(kFormAttrs)},
+    {"dialog", "", "Dialog", "tessera-ui/Dialog", rows(kDialogAttrs)},
 };
 
 } // namespace

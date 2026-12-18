@@ -307,7 +307,10 @@ Tests: ctest `overlay_placement`, `overlay_dismiss`.
   `<Overlay>` element lowers to an `OverlayBinding` over the window's host (the built-in
   `OverlayService`); the `tessera-ui` `Dialog`/`AlertDialog`/`Popover`/`Tooltip`/`Toast`/`Menu`
   components are ordinary TSX over it (Dialog and AlertDialog were completed for issue #1248).
-  `aria-live` announcements need the a11y tree builder to
+  The lowercase `<dialog>` tag lowers onto the library `Dialog` via the library-lowering table
+  (#1052, [`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.8): `open` is the
+  controlled prop, `aria-label` becomes its `title`, and `onClose` reports Escape, Back and the
+  close control. `aria-live` announcements need the a11y tree builder to
   interpret live regions (tracked in the issue that replaces #305).
 - **Unmount hook**: `OverlaySpec::unmount` runs with the content root once, on every path that
   unmounts the entry (close, dismissal, a lost anchor, `close_all`), before the content nodes are

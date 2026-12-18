@@ -64,8 +64,9 @@ commands, so it resolves to a `View` with `role="menu"` (the user-agent sheet st
 all (`popover` is an attribute), so it is `rejected` with that reason, and the attribute family
 (`popover`, `popovertarget`, `popovertargetaction`, `showPopover`, `hidePopover`,
 `togglePopover`) is `TESSERA_JSX_SUBSET_HTML_ATTR` on every element, naming the library `Popover`/
-`Menu` over `<Overlay>`. `dialog` stays `planned` (#1052): the library `Dialog` exists, but the
-`<dialog open>`/imperative-show mapping is its own slice. The overlay library components
+`Menu` over `<Overlay>`. `dialog` moved from `planned` to `mapped` in #1052: `<dialog open>` lowers onto the library
+`Dialog` over the overlay service (ADR-081); the imperative `showModal()`/`close()` calls are not
+in the subset and a port writes the controlled `open` prop. The overlay library components
 (`Menu`, `Popover`, `Dialog` in `packages/tessera-ui`) already route onto the overlay layer
 through the declarative `<Overlay>` element (ADR-081); nothing in this issue adds a widget.
 

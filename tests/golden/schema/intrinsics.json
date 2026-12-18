@@ -1333,6 +1333,40 @@
       "target": "View"
     },
     {
+      "library": [
+        {
+          "attrs": [
+            {
+              "name": "open",
+              "rename": "open"
+            },
+            {
+              "name": "onClose",
+              "rename": "onClose"
+            },
+            {
+              "name": "aria-label",
+              "rename": "title"
+            },
+            {
+              "name": "onCancel",
+              "suggestion": "Escape and Back dismiss the modal layer and call `onClose`"
+            },
+            {
+              "name": "aria-labelledby",
+              "suggestion": "use `aria-label`; the library `Dialog` names its region with `title`"
+            }
+          ],
+          "component": "Dialog",
+          "import": "tessera-ui/Dialog"
+        }
+      ],
+      "note": "lowers onto the library `Dialog` as a modal (ADR-081): `open` controls it, `aria-label` becomes its `title`, `onClose` reports Escape, Back and the close button; a press outside does not dismiss",
+      "status": "mapped",
+      "tag": "dialog",
+      "target": "View"
+    },
+    {
       "note": "only as a child of `details`; a `summary` anywhere else is TESSERA_IR_UNSUPPORTED",
       "status": "mapped",
       "tag": "summary",
@@ -2147,12 +2181,6 @@
       "issue": 1158,
       "status": "planned",
       "tag": "track"
-    },
-    {
-      "alternative": "Overlay service and library components",
-      "issue": 1052,
-      "status": "planned",
-      "tag": "dialog"
     },
     {
       "alternative": "There is no `<popover>` element: `popover` is an attribute; use the library `Popover` component over `<Overlay>` (issue #1210)",

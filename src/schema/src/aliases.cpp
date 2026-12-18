@@ -106,7 +106,6 @@ constexpr std::string_view kSourceNote =
     "TESSERA_JSX_SUBSET_HTML_TAG";
 constexpr std::string_view kAltSvg = "`Path` with `d` and `viewBox`";
 constexpr std::string_view kAltMedia = "`CustomElement`";
-constexpr std::string_view kAltOverlay = "Overlay service and library components";
 constexpr std::string_view kAltPopoverElement =
     "There is no `<popover>` element: `popover` is an attribute; use the library `Popover` "
     "component over `<Overlay>` (issue #1210)";
@@ -336,6 +335,10 @@ constexpr AliasRow kAliases[] = {
     plain("form", "View", AliasStatus::Mapped,
           "lowers onto the library `Form` (`onSubmit` runs after a successful submit); a `button "
           "type=\"submit\"|\"reset\"` inside it submits or resets its controller"),
+    plain("dialog", "View", AliasStatus::Mapped,
+          "lowers onto the library `Dialog` as a modal (ADR-081): `open` controls it, `aria-label` "
+          "becomes its `title`, `onClose` reports Escape, Back and the close button; a press "
+          "outside does not dismiss"),
     plain("summary", "View", AliasStatus::Mapped,
           "only as a child of `details`; a `summary` anywhere else is TESSERA_IR_UNSUPPORTED"),
 
@@ -368,7 +371,6 @@ constexpr AliasRow kAliases[] = {
     {"embed", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"object", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"track", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
-    {"dialog", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1052},
     {"popover",
      "",
      AliasStatus::Rejected,

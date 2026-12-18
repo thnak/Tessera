@@ -112,6 +112,7 @@ set(_gallery_outputs
     ${_gallery_gen}/RadioOptions.g.hpp ${_gallery_gen}/RadioOptions.hpp
     ${_gallery_gen}/RadioOptions.cpp
     ${_gallery_gen}/TagsPage.g.hpp ${_gallery_gen}/TagsPage.hpp ${_gallery_gen}/TagsPage.cpp
+    ${_gallery_gen}/DialogPage.g.hpp ${_gallery_gen}/DialogPage.hpp ${_gallery_gen}/DialogPage.cpp
     ${_gallery_gen}/Range.g.hpp ${_gallery_gen}/Range.hpp ${_gallery_gen}/Range.cpp
     ${_gallery_gen}/ProgressBar.g.hpp ${_gallery_gen}/ProgressBar.hpp
     ${_gallery_gen}/ProgressBar.cpp
@@ -213,6 +214,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_primitives} ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_gen}/src/TagsPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_gen}/src/DialogPage.tsx
     COMMAND ${_gallery_codegen} --write --out ${_gallery_gen}
             --namespace gallery --salt gallery --root ${_gallery_gen}/src
             ${_gallery_gen}/src/Button.tsx ${_gallery_gen}/src/Gallery.tsx
@@ -224,7 +226,7 @@ add_custom_command(
             ${_gallery_gen}/src/ListsPage.tsx ${_gallery_gen}/src/ControlsPage.tsx
             ${_gallery_gen}/src/Switch.tsx ${_gallery_gen}/src/Checkbox.tsx
             ${_gallery_gen}/src/Radio.tsx ${_gallery_gen}/src/RadioGroup.tsx ${_gallery_gen}/src/TablesPage.tsx
-            ${_gallery_gen}/src/TagsPage.tsx ${_gallery_gen}/src/Range.tsx
+            ${_gallery_gen}/src/TagsPage.tsx ${_gallery_gen}/src/DialogPage.tsx ${_gallery_gen}/src/Range.tsx
             ${_gallery_gen}/src/RadioOptions.tsx
             ${_gallery_gen}/src/ProgressBar.tsx ${_gallery_gen}/src/Meter.tsx
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
@@ -244,8 +246,8 @@ add_custom_command(
             ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
             ${_gallery_gen}/src/Chart.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
             ${_gallery_gen}/src/ChartMapsPage.tsx
-    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
-    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
@@ -520,6 +522,20 @@ if (TESSERA_BUILD_TESTS)
     target_compile_features(gallery_tags_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_tags_runtime COMMAND gallery_tags_runtime_tests)
 
+    # The `<dialog>` HTML tag (issue #1052): the generated dialog page lowers the tag onto the
+    # library Dialog in the modal layer over the real OverlayHost and InputRouter; focus trap,
+    # Escape, outside press and focus restore, no GPU.
+    add_executable(gallery_dialog_runtime_tests dialog_runtime_tests.cpp)
+    target_link_libraries(gallery_dialog_runtime_tests PRIVATE gallery_pages gallery_resources)
+    get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
+    target_compile_definitions(gallery_dialog_runtime_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_dialog_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
+        tessera_app_window tessera_style tessera_css_module)
+    target_include_directories(gallery_dialog_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_dialog_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_dialog_runtime COMMAND gallery_dialog_runtime_tests)
+
     # The Settings starter template (issues #240, #527): the generated page, keyboard and pointer
     # through the real InputRouter, no GPU. Building it is also the codegen compile test: the
     # page and every library component it uses go through the CLI and the C++ compiler.
@@ -718,6 +734,13 @@ if (TESSERA_BUILD_TESTS)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
             "tags_${_theme}|--page tags --theme instrument-${_theme_id} --width 640 --height 760")
+    endforeach ()
+    # The dialog tag page (issue #1052): `<dialog>` lowered onto the library Dialog, opened by
+    # its View trigger, per theme on lavapipe.
+    foreach (_theme light dark high_contrast)
+        string(REPLACE "_" "-" _theme_id "${_theme}")
+        list(APPEND _gallery_cases
+            "dialog_${_theme}|--page dialog --theme instrument-${_theme_id} --width 640 --height 480 --click dialog-open")
     endforeach ()
     # The display page (issue #240): Badge, Divider, Card, Avatar, Skeleton and Spinner, per theme,
     # plus the right-to-left mirror on the light theme.

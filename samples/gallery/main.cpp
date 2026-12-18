@@ -18,7 +18,8 @@
 //   --page P           buttons (default), safe-area, form, dash (the parity pages, tools/parity) or
 //                      swatch (every colour token of the theme, issue #280) icons (#530) lists
 //                      (#1006), controls (Switch, Checkbox, Radio; #240), tables (#543) or
-//                      tags (input checkbox/radio/range, progress, meter, details; #1041) or
+//                      tags (input checkbox/radio/range, progress, meter, details; #1041),
+//                      dialog (the `<dialog>` tag over the library Dialog; #1052) or
 //                      widgets (Tabs, IconButton, Link, Chip, Banner, EmptyState; #240),
 //                      inputs (TextField, TextAreaField, List; #240), hotkeys (useHotkeys, #1200),
 //                      display (Badge, Divider, Card, Avatar, Skeleton, Spinner; #240) or
@@ -352,7 +353,8 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
         << "usage: gallery [--capture out.png] [--theme ID] [--density comfortable|compact]\n"
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
-           "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
+           "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|dialog|settings|"
+           "display|"
            "wavea|wavec|waved|wavee|datagrid|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps] "
            "[--device "

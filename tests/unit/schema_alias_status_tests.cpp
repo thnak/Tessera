@@ -138,6 +138,16 @@ int main() {
     }
     check(doc.size() == planned + rejected,
           "section 5 lists exactly the planned and rejected rows");
+    // Issue #1052: `<dialog>` is mapped and lowers onto the library `Dialog`; `form` (#1134) is
+    // mapped and lowers onto the library `Form`.
+    const schema::AliasRow* dialog = schema::find_alias("dialog");
+    check(dialog != nullptr && dialog->status == schema::AliasStatus::Mapped &&
+              dialog->issue == 0 && schema::find_library_lowering("dialog", "") != nullptr,
+          "dialog is mapped and lowers onto the library Dialog (#1052)");
+    const schema::AliasRow* form = schema::find_alias("form");
+    check(form != nullptr && form->status == schema::AliasStatus::Mapped &&
+              schema::find_library_lowering("form", "") != nullptr,
+          "form is mapped and lowers onto the library Form (#1134)");
     check(rejected == 8,
           "iframe, embed, object, script, noscript, template, slot and popover are rejected");
 
