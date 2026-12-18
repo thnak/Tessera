@@ -71,6 +71,9 @@ struct LayoutMotion::Walk {
     // A node whose natural size changed or whose tween is running: the reflow around and inside it
     // already moves what a position slide would, so those slides would play twice.
     bool in_size_motion(const Node& node) const {
+        if (!size_animate) {
+            return false; // low power drops size: a resized node still slides by its origin
+        }
         const auto found = self.entries_.find(node.id());
         if (found == self.entries_.end() || !found->second.has_size) {
             return false;
@@ -183,6 +186,7 @@ struct LayoutMotion::Walk {
             if (!animate && entry.animation != 0) {
                 (void)runtime.stop(entry.animation);
                 entry.animation = 0;
+                self.stopped_.push_back(node.id());
             }
             entry.x = x;
             entry.y = y;
@@ -263,6 +267,7 @@ LayoutMotion::Result LayoutMotion::observe(Node& root, paint::StyleProvider& sty
     }
     const bool play = animate && !snap_;
     snap_ = false;
+    stopped_.clear();
     ++generation_;
     Walk walk{*this, styles, runtime, play, play && size_animate && budget_ != 0, {}};
     walk.visit(root, false);

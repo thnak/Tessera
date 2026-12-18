@@ -16,6 +16,14 @@ std::size_t FramePipeline::observe_layout_motion(Node& root, paint::StyleProvide
                                                  bool animate, bool size_animate) {
     const LayoutMotion::Result result =
         layout_motion_.observe(root, styles, *animations_, animate, size_animate);
+    if (!layout_motion_.stopped().empty()) {
+        // A snap stopped a running slide: its paint sample from the tick above must not outlive it.
+        for (const NodeId id : layout_motion_.stopped()) {
+            current_samples_.erase(id);
+            previous_samples_.erase(id);
+        }
+        interpolated_valid_ = false;
+    }
     if (result.started == 0 && result.size_started == 0) {
         return 0;
     }

@@ -130,6 +130,19 @@ void LayoutMotion::advance(double dt, std::vector<NodeId>& ids) {
     }
 }
 
+bool LayoutMotion::drop_size() {
+    bool dropped = false;
+    for (auto& [id, entry] : entries_) {
+        if (!entry.tweening) {
+            continue;
+        }
+        end_tween(entry);
+        released_.push_back(id);
+        dropped = true;
+    }
+    return dropped;
+}
+
 void LayoutMotion::shaped_ids(std::vector<NodeId>& ids) const {
     for (const auto& [id, entry] : entries_) {
         if (entry.tweening) {
@@ -138,6 +151,9 @@ void LayoutMotion::shaped_ids(std::vector<NodeId>& ids) const {
     }
     for (const auto& [id, declarations] : css_) {
         (void)declarations;
+        ids.push_back(id);
+    }
+    for (const NodeId id : released_) {
         ids.push_back(id);
     }
 }

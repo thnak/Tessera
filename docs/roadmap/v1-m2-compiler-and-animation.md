@@ -182,10 +182,15 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       instant paths and exiting-node scene gates; proof in `tests/golden/codegen/Presence.g.hpp`,
       `tests/unit/codegen_presence_tests.cpp` and `tests/unit/codegen_presence_runtime_tests.cpp`.
       Layout animation (§3.7) is tracked by #1809.
-- [ ] `layout-animation` (FLIP, budgeted size) — [#1809](https://github.com/thnak/Tessera/issues/1809).
-      Slice 1 done: the property and the position (FLIP) slide. Slice 2 done: size tween with
-      bounded relayout, CSS layout-property opt-in, `layoutAnimationMaxNodes`, diagnostics. Open:
-      lavapipe goldens, view-transition-update and hidden-window `snap_next` wiring, a low-power signal.
+- [x] `layout-animation` (FLIP, budgeted size) — [#1809](https://github.com/thnak/Tessera/issues/1809).
+      Property + position (FLIP) slide (slice 1), size tween with bounded relayout, CSS
+      layout-property opt-in, `layoutAnimationMaxNodes` and diagnostics (slice 2), and the
+      remainder: view-transition-update and hidden/occluded-window `snap_next` wiring on the
+      `AppHost` and window-driver paths, the low-power signal (`AppHost::set_low_power` /
+      `WindowHost::set_low_power`, keeping position and dropping size), the lavapipe contact sheet
+      `tests/golden/gpu/layout_animation.png` (`layout_animation_golden_tests`), and the signal /
+      window-driver proofs `layout_animation_signal` and `app_window_layout_motion`. No OS
+      power-state producer sets the signal yet.
 - [x] View-transition compositor — [#1810](https://github.com/thnak/Tessera/issues/1810). Slice 1: capture/compose machinery (cross-fade, wipe, slide), budget/skip/interruption, idle after Finished, null-backend tests. Completed: circle-reveal SDF mask (`view_transition.frag` + `view_transition_pipeline_desc`, degrades without RHI 1.27), window-driver wiring (`WindowHost::start_view_transition`, `src/app/window_view_transition.cpp`, `app_window_view_transition_tests`), lavapipe golden (`tests/golden/gpu/view_transition_compositor.png`).
 - [x] `SharedElement` and the `Navigator` default — [#1811](https://github.com/thnak/Tessera/issues/1811):
       `viewTransitionName`/`SharedElement` lowering, `view-transition-name/fit/clip`, capture,

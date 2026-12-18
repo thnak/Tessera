@@ -613,6 +613,13 @@ tessera_add_test_executable(layout_animation_size_tests TEST layout_animation_si
     SOURCES layout_animation_size_tests.cpp
     LIBS tessera_app tessera_runtime tessera_diagnostics)
 
+# The #1809 remainder signals (element-transitions-v1.md sections 3.6, 3.7 and 6): a view-transition
+# update lands at once, the snap seam for a hidden window, and the low-power signal (position kept,
+# size dropped). ManualClock, no GPU.
+tessera_add_test_executable(layout_animation_signal_tests TEST layout_animation_signal
+    SOURCES layout_animation_signal_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 # Embedded theme asset registration (issue #81, ADR-048): the host loads the generated blob, injects
 # only the active theme's tokens, switches themes and rejects a corrupt blob without losing the
 # current theme. Painting goes through a deterministic CPU sink; no GPU, font or wall clock.

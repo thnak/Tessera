@@ -107,24 +107,34 @@ and `tick_presence`/per-item ticks; keyed lists keep `Exiting_<n>` rows in `list
 `NodePresence` gates hit testing, focus, accessibility, automation (`presence: "exiting"`) and
 `layout="pop"` flow membership; `AppHost` settles presence after style. Proof:
 `tests/golden/codegen/Presence.g.hpp`, `tests/unit/codegen_presence_tests.cpp`,
-`tests/unit/codegen_presence_runtime_tests.cpp`. Section 3.7 layout animation is tracked by #1809; its position (FLIP) half and its size half are implemented (`LayoutMotion` in
-`src/ui/frame/layout_motion.cpp` and `layout_motion_size.cpp`, host glue in `host_presence.cpp`,
-proof `tests/unit/layout_animation_position_tests.cpp` and `layout_animation_size_tests.cpp`). Size
-choices (slice 2): a size tween lasts 200 ms ease-out like a slide; the host lays out every tick with
-the node pinned to the tweened size (`LayoutMotion::shape_style`) and takes a real layout round with
-the pins suspended, so sizes the observer reads are natural and an interruption retargets from the
-size on screen; the relayout goes through the layout engine's retained incremental update, so only
-nodes whose input changed are re-measured, and the budget (`layoutAnimationMaxNodes`) counts the
-nodes of each animating node's parent subtree once per parent (it bounds how many nodes may be
-animating at once; the engine itself is not scoped to the subtree); a position slide is not started
-inside or beside a resizing node; a node whose own width or height a CSS animation or transition
-drives is not tweened; the CSS layout-property list is applied only to `size`/`all` nodes and to
-exiting presence nodes (a node entering through presence is not marked, so it needs `size`), and
-the opt-in diagnostic needs a sheet that declares `layout-animation`; `HostConfig::low_power` drops
-size (no platform signal sets it yet). Slice-1 choices: the move lasts 200 ms (no motion-token table yet), a node with its own `transform` lands at
-once, `snap_next()` is the one seam for resize, DPI, fold and view-transition updates (wired for
-resize and fold; the view-transition update and hidden window do not call it yet), and the property is
-read from stylesheet rules only.
+`tests/unit/codegen_presence_runtime_tests.cpp`. Section 3.7 layout animation (#1809) is
+implemented: `LayoutMotion` in `src/ui/frame/layout_motion.cpp` and `layout_motion_size.cpp` plus
+host glue in `host_presence.cpp`, with proof in `tests/unit/layout_animation_position_tests.cpp`,
+`tests/unit/layout_animation_size_tests.cpp` and `tests/unit/layout_animation_signal_tests.cpp`.
+The position half is a paint-only `translate` slide (200 ms ease-out, retarget from the shown offset);
+the size half is a 200 ms ease-out tween where the host lays out every tick with the node pinned to
+the tweened size (`LayoutMotion::shape_style`) and takes a real layout round with the pins suspended,
+so sizes the observer reads are natural and an interruption retargets from the size on screen; the
+relayout goes through the layout engine's retained incremental update, so only nodes whose input
+changed are re-measured, and the budget (`layoutAnimationMaxNodes`) counts the nodes of each
+animating node's parent subtree once per parent (it bounds how many nodes may be animating at once;
+the engine itself is not scoped to the subtree); a position slide is not started inside or beside a
+resizing node (unless low power has dropped the size half, when the node still slides by its
+origin); a node whose own width or height a CSS animation or transition drives is not tweened; the
+CSS layout-property list is applied only to `size`/`all` nodes and to exiting presence nodes (a node
+entering through presence is not marked, so it needs `size`), and the opt-in diagnostic needs a sheet
+that declares `layout-animation`. `HostConfig::low_power` drops size while keeping position and is
+set at runtime by `AppHost::set_low_power` / `WindowHost::set_low_power`; the view-transition
+environment follows the same flag. `snap_next()` is the one seam for resize, DPI, fold, a
+hidden/occluded/minimized window and a view-transition update: `AppHost` and the window driver call
+it on those edges (`AppHost::snap_layout_motion` is the host seam), so the change lands at once.
+The lavapipe contact sheet `tests/golden/gpu/layout_animation.png` (`layout_animation_golden_tests`)
+pins removal and keyed-reorder FLIPs, size grow/collapse reflow and low power at fixed 50 ms ticks;
+`tests/gpu/app_window_layout_motion_tests.cpp` pins the window-driver hidden/update/low-power seams.
+Other choices: the move lasts 200 ms (no motion-token table yet), a node with its own `transform`
+lands at once, and the property is read from stylesheet rules only. No OS power-state producer sets
+the low-power signal yet (a driver or test calls the setter); the size relayout is not scoped to the
+parent subtree (ADR-143 will replace Yoga).
 
 ### 3.3 Styling states
 

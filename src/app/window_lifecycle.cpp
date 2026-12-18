@@ -327,6 +327,9 @@ void WindowHost::Impl::update_pause_state() {
         return;
     }
     paused_ = next;
+    if (host != nullptr) {
+        host->snap_layout_motion(); // a hidden/occluded window applies layout at once
+    }
     if (next) {
         // Nothing painted since the pause began can be trusted to describe the screen, and the next
         // resume must not trust the pre-pause damage either; the resume edge latches that repaint.

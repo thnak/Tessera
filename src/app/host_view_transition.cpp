@@ -103,6 +103,10 @@ bool AppHost::Impl::begin_view_transition_phase(double dt) {
     update_view_transition_environment();
     const bool pending = view_transition.begin_update(view_transition_time);
     view_transition_began_ = pending;
+    if (pending && pipeline != nullptr) {
+        // A change inside a startViewTransition update lands at once (section 3.7).
+        pipeline->layout_motion().snap_next();
+    }
     if (!pending) {
         // Also ticks while Idle: the controller consumes a skip that ended a composition between
         // frames (resize, hide, abort) into one full-damage frame, then clears it, so the frame

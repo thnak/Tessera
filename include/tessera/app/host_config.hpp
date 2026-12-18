@@ -88,7 +88,8 @@ struct HostConfig {
     // turns size animation off. The default matches RuntimeConfig{}.
     std::uint32_t layout_animation_max_nodes = 64;
     // Low power keeps `layout-animation: position` and drops `size` (element-transitions-v1
-    // section 6). No platform signal sets it yet; a driver or test does.
+    // section 6). A driver calls AppHost::set_low_power / WindowHost::set_low_power when its
+    // platform reports low power; no OS power-state producer exists yet.
     bool low_power = false;
     // Battery-saver/animation skip: presence transitions complete instantly instead of waiting for
     // animations (element-transitions-v1 section 6). Power-save sets it from the runtime config.

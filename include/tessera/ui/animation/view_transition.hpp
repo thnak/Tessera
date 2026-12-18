@@ -184,6 +184,10 @@ public:
     [[nodiscard]] bool needs_tick() const {
         return state_ != ViewTransitionState::Idle || !pending_.empty();
     }
+    // True while a started transition is queued to run its update at the next tick.
+    [[nodiscard]] bool has_pending() const {
+        return !pending_.empty();
+    }
     // True when a skip/abort/finish queued completions that the next tick will deliver.
     [[nodiscard]] bool has_pending_resolutions() const {
         return !resolutions_.empty();

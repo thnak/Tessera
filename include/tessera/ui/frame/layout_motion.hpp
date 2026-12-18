@@ -68,6 +68,17 @@ public:
     void snap_next() noexcept {
         snap_ = true;
     }
+    // True while a one-shot snap is waiting for the next observation (even with no layout round).
+    [[nodiscard]] bool snap_pending() const noexcept {
+        return snap_;
+    }
+    // Low power entered: ends every running size tween where it is (the next layout is natural).
+    // True when any tween was running.
+    bool drop_size();
+    // Ids of slides stopped by the last `observe` (a snap): the pipeline drops their paint samples.
+    [[nodiscard]] const std::vector<NodeId>& stopped() const noexcept {
+        return stopped_;
+    }
 
     void set_diagnostic_sink(void* context, DiagnosticFn fn) noexcept {
         diagnostic_context_ = context;
@@ -181,6 +192,7 @@ private:
     DiagnosticFn diagnostic_ = nullptr;
     void* diagnostic_context_ = nullptr;
     std::vector<Charge> charges_;
+    std::vector<NodeId> stopped_;
     std::vector<NodeId> released_; // pins and overlays that ended this frame
     std::unordered_map<NodeId, std::vector<style::Declaration>> css_;
     std::unordered_map<NodeId, std::vector<style::Declaration>> css_previous_;

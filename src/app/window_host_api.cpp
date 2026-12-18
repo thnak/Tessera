@@ -127,6 +127,13 @@ bool WindowHost::visible() const {
     return impl_->visible();
 }
 
+void WindowHost::set_low_power(bool enabled) {
+    if (impl_ == nullptr || impl_->host == nullptr) {
+        return;
+    }
+    impl_->host->set_low_power(enabled);
+}
+
 void WindowHost::set_caret_active(bool active) {
     impl_->set_caret_active(active);
 }

@@ -409,6 +409,11 @@ public:
     // (which `stats()` and the lifecycle seam already carry).
     [[nodiscard]] bool visible() const;
 
+    // Low power signal (element-transitions-v1 section 6): keeps `layout-animation: position`,
+    // drops size tweens and shapes view transitions as crossfade without shared names. Forwarded
+    // to the AppHost; no OS power-state producer exists yet, so a driver calls this.
+    void set_low_power(bool enabled);
+
     // False when this platform cannot do full-screen at all (no window backend, a display with no
     // EWMH window manager). A UI that would offer a full-screen control hides or disables it,
     // rather than calling set_fullscreen() and hoping.

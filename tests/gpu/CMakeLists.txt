@@ -1445,6 +1445,28 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # Layout-animation lavapipe golden (element-transitions-v1 section 3.7, issue #1809): removal
+    # and keyed-reorder FLIPs, size grow/collapse with sibling reflow, and low power (position kept,
+    # size snapped) at fixed 50 ms ticks. Lavapipe lane only, like the sheets above.
+    add_executable(layout_animation_golden_tests
+        layout_animation_golden_tests.cpp)
+    target_compile_definitions(layout_animation_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_LAYOUT_ANIMATION_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/layout_animation.png")
+    target_link_libraries(layout_animation_golden_tests PRIVATE
+        tessera_app_window tessera_golden tessera_stb)
+    if (UNIX)
+        find_file(TESSERA_LAYOUT_ANIMATION_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_LAYOUT_ANIMATION_LAVAPIPE_ICD)
+            add_test(NAME layout_animation_golden COMMAND layout_animation_golden_tests)
+            set_tests_properties(layout_animation_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_LAYOUT_ANIMATION_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     # Weight-selected faces (issue #973): a 700 label paints with the extra bold face.
     add_executable(app_window_font_weight_tests
         app_window_font_weight_tests.cpp)
@@ -1645,6 +1667,18 @@ if (TARGET tessera_app_window)
     target_link_libraries(app_window_tray_tests PRIVATE tessera_app_window)
     add_test(NAME app_window_tray COMMAND app_window_tray_tests)
     set_tests_properties(app_window_tray PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
+    # The window-driver layout-animation seams (element-transitions-v1 section 3.7, issue #1809):
+    # hidden-window and view-transition-update snap wiring plus the low-power signal on WindowHost.
+    # Skips without a presentation surface.
+    add_executable(app_window_layout_motion_tests
+        app_window_layout_motion_tests.cpp)
+    target_compile_definitions(app_window_layout_motion_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_layout_motion_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_layout_motion COMMAND app_window_layout_motion_tests)
+    set_tests_properties(app_window_layout_motion PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
     # Multi-frame sync: two frames in flight paced by one timeline semaphore on the swapchain path,

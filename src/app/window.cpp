@@ -417,6 +417,9 @@ void WindowHost::Impl::set_visible(bool visible) {
         window->hide();
     }
     hidden_by_app_ = !visible;
+    if (host != nullptr) {
+        host->snap_layout_motion(); // changes while hidden, or a running move, land at once
+    }
     if (visible) {
         // Nothing painted while hidden describes the screen, so the first frame after showing is a
         // full one. `request_full_repaint` also marks the loop dirty, which is what wakes an

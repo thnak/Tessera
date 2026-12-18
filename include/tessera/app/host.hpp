@@ -404,6 +404,14 @@ public:
     void set_reduced_motion(bool reduced);
     [[nodiscard]] bool reduced_motion() const;
 
+    // One-shot: the next layout round lands at once instead of sliding (element-transitions-v1
+    // section 3.7: a hidden/occluded window, a view-transition update). Also cancels running moves.
+    void snap_layout_motion() noexcept;
+    // Low power (section 6): keeps position slides, drops size tweens. A driver calls it when its
+    // platform reports low power; no OS source exists yet.
+    void set_low_power(bool enabled);
+    [[nodiscard]] bool low_power() const;
+
     // Applies a new OS appearance snapshot at run time (issue #187): the reduced-motion flag goes
     // through `set_reduced_motion`, and a changed color scheme re-resolves the stylesheet against
     // the new `prefers-color-scheme` value, which is the same path a theme switch takes (the

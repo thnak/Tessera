@@ -138,6 +138,7 @@ void WindowHost::Impl::ViewTransition::sync_environment(bool visible) {
     }
     env.reduced_motion = owner.motion.reduced();
     env.battery_saver = owner.options.runtime.power_policy == PowerPolicy::PowerSave;
+    env.low_power = owner.host != nullptr && owner.host->low_power();
     env.has_pointer = has_pointer;
     env.pointer_x = pointer_x;
     env.pointer_y = pointer_y;
@@ -153,12 +154,17 @@ void WindowHost::Impl::ViewTransition::tick(double now_seconds, bool visible) {
         return;
     }
     sync_environment(visible);
+    const bool update_pending = controller->has_pending();
     try {
         controller->tick(now_seconds);
     } catch (const std::exception&) {
         // The controller skipped the transition and applied the state changes made before the
         // throwing update; the driver keeps its loop alive (the nearest error boundary is the
         // app's).
+    }
+    if (update_pending && owner.host != nullptr) {
+        // A change inside a startViewTransition update lands at once (section 3.7).
+        owner.host->snap_layout_motion();
     }
     last_now_s = now_seconds;
     if (reporter != nullptr) {

@@ -105,7 +105,7 @@ void AppHost::Impl::observe_layout_motion() {
     motion.bind(sheet);
     motion.set_size_budget(config.layout_animation_max_nodes);
     motion.set_diagnostic_sink(config.logger, &diagnostic_thunk);
-    if (restyle_count == motion_restyle_seen) {
+    if (restyle_count == motion_restyle_seen && !motion.snap_pending()) {
         return; // no layout round since the last pass: nothing can have moved
     }
     motion_restyle_seen = restyle_count;
@@ -118,10 +118,12 @@ void AppHost::Impl::observe_layout_motion() {
 
 void AppHost::Impl::layout_frame_with_motion(HostFrame& frame, bool geometry_work, double dt) {
     motion_round_ran = false;
-    if (geometry_work) {
+    const bool snap_motion =
+        pipeline->layout_motion().snap_pending() && pipeline->layout_motion().shaping();
+    if (geometry_work || snap_motion) {
         suspend_layout_motion();
     }
-    layout_frame(frame, geometry_work);
+    layout_frame(frame, geometry_work || snap_motion);
     focus_out_of_exiting();
     settle_presence(frame);
     motion_round_ran = layout_motion_round(frame, dt);
@@ -152,6 +154,26 @@ bool AppHost::Impl::layout_motion_round(HostFrame& frame, double dt) {
     // The round above was the tweened layout, not a natural one the observer should read.
     motion_restyle_seen = restyle_count;
     return true;
+}
+
+void AppHost::set_low_power(bool enabled) {
+    Impl& state = *impl_;
+    if (state.config.low_power == enabled) {
+        return;
+    }
+    state.config.low_power = enabled;
+    if (enabled && state.pipeline->layout_motion().drop_size()) {
+        state.pipeline->mark_layout_motion_nodes(state.root);
+        state.loop.mark_render_dirty();
+    }
+}
+
+bool AppHost::low_power() const {
+    return impl_->config.low_power;
+}
+
+void AppHost::snap_layout_motion() noexcept {
+    impl_->pipeline->layout_motion().snap_next();
 }
 
 void AppHost::Impl::focus_out_of_exiting() {
