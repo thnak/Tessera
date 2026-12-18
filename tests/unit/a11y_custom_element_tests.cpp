@@ -15,6 +15,7 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace {
@@ -157,7 +158,7 @@ namespace {
 
 bool element_role_wins_over_implied() {
     Fixture fix;
-    auto* root = new ui::Node(901);
+    auto root = std::make_unique<ui::Node>(901);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 902);
     if (!expect(fix.register_on(element_node), "register ok")) {
@@ -186,7 +187,7 @@ bool element_role_wins_over_implied() {
 
 bool explicit_role_beats_element_role() {
     Fixture fix;
-    auto* root = new ui::Node(911);
+    auto root = std::make_unique<ui::Node>(911);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 912);
     if (!expect(fix.register_on(element_node), "register ok")) {
@@ -210,7 +211,7 @@ bool explicit_role_beats_element_role() {
 
 bool name_value_description_precedence() {
     Fixture fix;
-    auto* root = new ui::Node(921);
+    auto root = std::make_unique<ui::Node>(921);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 922);
     if (!expect(fix.register_on(element_node), "register ok")) {
@@ -258,7 +259,7 @@ bool name_value_description_precedence() {
 
 bool presentation_element_skipped() {
     Fixture fix;
-    auto* root = new ui::Node(931);
+    auto root = std::make_unique<ui::Node>(931);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 932);
     if (!expect(fix.register_on(element_node), "register ok")) {
@@ -279,7 +280,7 @@ bool presentation_element_skipped() {
 
 bool truncation_counts_element_text() {
     Fixture fix;
-    auto* root = new ui::Node(941);
+    auto root = std::make_unique<ui::Node>(941);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 942);
     if (!expect(fix.register_on(element_node), "register ok")) {
@@ -301,7 +302,7 @@ bool truncation_counts_element_text() {
 
 bool focusable_focused_states() {
     Fixture fix;
-    auto* root = new ui::Node(951);
+    auto root = std::make_unique<ui::Node>(951);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 952);
     if (!expect(fix.register_on(element_node), "register ok")) {
@@ -324,7 +325,7 @@ bool focusable_focused_states() {
 
 bool parked_disabled_detached_answers() {
     Fixture fix;
-    auto* root = new ui::Node(961);
+    auto root = std::make_unique<ui::Node>(961);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 962);
     if (!expect(fix.register_on(element_node), "register ok")) {
@@ -373,7 +374,7 @@ bool parked_disabled_detached_answers() {
 
 bool plain_nodes_unaffected() {
     Fixture fix;
-    auto* root = new ui::Node(971);
+    auto root = std::make_unique<ui::Node>(971);
     root->set_bounds({0, 0, 400, 400});
     ui::Node& element_node = child(*root, 972);
     ui::Node& plain = child(*root, 973);
