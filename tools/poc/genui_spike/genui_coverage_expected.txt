@@ -214,12 +214,14 @@ Tooltip OK
 TopNav OK
 TopNavFlex OK
 TopNavItem OK
+Tour FAIL GENUI_BUILD
 TransferList OK
 TransferListRow OK
 TransferListSelector OK
 Tree OK
 TreeItem OK
 TreeLeaf OK
+TwoPane OK
 Typeahead OK
 ValidationSummary OK
 VisuallyHidden OK

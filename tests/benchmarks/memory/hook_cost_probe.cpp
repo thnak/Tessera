@@ -112,6 +112,14 @@ template<class T> void measure(const char* name) {
     std::printf("%s_allocs=%zu\n", name, g_allocations);
 }
 
+// One uncounted build, so a process-wide table built on first use (the typed inline-style tables the
+// animated opacity binding reaches) is not charged to the one hook that happens to touch it first.
+template<class T> void warm_up() {
+    tessera::ui::Node parent(1);
+    T component;
+    component.build(parent);
+}
+
 } // namespace
 
 int main() {
@@ -120,6 +128,7 @@ int main() {
     measure<StateString>("StateString");
     measure<StateBool>("StateBool");
     measure<Ref>("Ref");
+    warm_up<Animated>();
     measure<Animated>("Animated");
     measure<Id>("Id");
     return 0;

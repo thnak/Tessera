@@ -369,6 +369,8 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_aria_label = tessera::ui::DirtyMask<8>::of({2, 7});
       // meta binding of node::6 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_className = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::6 `focusGroup` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_focusGroup = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::6 `role` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_role = tessera::ui::DirtyMask<8>::of({7});
       // cond binding of node::3 reads: prop::shortcut.

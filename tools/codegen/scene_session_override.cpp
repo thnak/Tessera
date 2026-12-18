@@ -62,6 +62,7 @@ void PreviewSession::apply_overrides() {
             if (existing.name() == entry.property) {
                 applied.had_original = true;
                 applied.original_typed = existing.is_typed();
+                applied.original_name = existing.name();
                 applied.original = existing.value();
                 applied.original_property = existing.property();
                 applied.original_value = existing.typed();
@@ -89,7 +90,7 @@ void PreviewSession::restore_overrides() {
             if (applied.original_typed) {
                 (void)node->set_inline_style(applied.original_property, applied.original_value);
             } else {
-                (void)node->set_inline_style_text(applied.property, applied.original);
+                (void)node->set_inline_style_text(applied.original_name, applied.original);
             }
         } else {
             (void)node->remove_inline_style(applied.property);

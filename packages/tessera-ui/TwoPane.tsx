@@ -16,10 +16,7 @@
 
 import type { ReactNode } from "react";
 
-export type TwoPaneProps = {
-  first?: ReactNode;
-  second?: ReactNode;
-};
+export type TwoPaneProps = { first?: ReactNode; second?: ReactNode };
 
 export function TwoPane({ first, second }: TwoPaneProps) {
   return (

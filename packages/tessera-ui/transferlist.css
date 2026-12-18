@@ -5,7 +5,7 @@
    moved row is hidden in one column and shown in the other, never recoloured. The row action glyph
    and the column heading say which way a row goes, so no state is colour alone. Theme tokens only. */
 
-.ttl {
+.xfl {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -15,7 +15,7 @@
   color: var(--on-surface);
 }
 
-.ttl-search {
+.xfl-search {
   box-sizing: border-box;
   min-height: var(--control-height);
   padding: 0px var(--control-padding-x);
@@ -29,21 +29,21 @@
   font-size: var(--font-size-body);
 }
 
-.ttl-search:focus-visible {
+.xfl-search:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
-.ttl-columns {
+.xfl-columns {
   display: flex;
   flex-direction: row;
   align-items: stretch;
   gap: var(--space-2);
 }
 
-.ttl-col {
+.xfl-col {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -51,13 +51,13 @@
   gap: var(--space-1);
 }
 
-.ttl-col-head {
+.xfl-col-head {
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
   color: var(--on-surface-muted);
 }
 
-.ttl-list {
+.xfl-list {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -70,14 +70,14 @@
   background-color: var(--surface);
 }
 
-.ttl-actions {
+.xfl-actions {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--space-1);
 }
 
-.ttl-bulk {
+.xfl-bulk {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,12 +92,12 @@
   cursor: pointer;
 }
 
-.ttl-bulk:hover {
+.xfl-bulk:hover {
   background-color: var(--surface-hover);
 }
 
-.ttl-bulk:focus-visible,
-.ttl-row:focus-visible {
+.xfl-bulk:focus-visible,
+.xfl-row:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
@@ -109,7 +109,7 @@ TransferListRow {
   display: contents;
 }
 
-.ttl-row {
+.xfl-row {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -122,31 +122,31 @@ TransferListRow {
   cursor: pointer;
 }
 
-.ttl-row:hover {
+.xfl-row:hover {
   background-color: var(--surface-hover);
 }
 
-.ttl-row:active {
+.xfl-row:active {
   background-color: var(--surface-pressed);
 }
 
-.ttl-row-label {
+.xfl-row-label {
   flex-grow: 1;
   white-space: nowrap;
 }
 
-.ttl-row-action {
+.xfl-row-action {
   color: var(--on-surface-muted);
 }
 
-.ttl-row-reorder {
+.xfl-row-reorder {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: var(--space-1);
 }
 
-.ttl-row-move {
+.xfl-row-move {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -163,48 +163,48 @@ TransferListRow {
   line-height: var(--line-height-label);
 }
 
-.ttl-row-move:hover {
+.xfl-row-move:hover {
   background-color: var(--surface-hover);
 }
 
-.ttl-row-move:focus-visible {
+.xfl-row-move:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
-.ttl-row-move-on {
+.xfl-row-move-on {
   cursor: pointer;
 }
 
-.ttl-row-move-off {
+.xfl-row-move-off {
   opacity: var(--opacity-disabled);
   cursor: default;
 }
 
-.ttl-row.ttl-row-hidden {
+.xfl-row.xfl-row-hidden {
   display: none;
 }
 
-.ttl-row.ttl-row-disabled {
+.xfl-row.xfl-row-disabled {
   opacity: var(--opacity-disabled);
   cursor: default;
 }
 
-.ttl-status {
+.xfl-status {
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
   color: var(--on-surface-muted);
 }
 
-.ttl-footer {
+.xfl-footer {
   display: flex;
   flex-direction: row;
   justify-content: flex-end;
   gap: var(--space-2);
 }
 
-.ttl-disabled .ttl-list {
+.xfl-disabled .xfl-list {
   opacity: var(--opacity-disabled);
 }

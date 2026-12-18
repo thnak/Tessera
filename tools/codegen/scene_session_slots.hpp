@@ -150,6 +150,10 @@ struct PreviewAppliedOverride {
     // A typed original is restored by value (slice 7c: typed declarations own no text); a text
     // original borrows the IR's text.
     bool original_typed = false;
+    // A text declaration borrows its name as well as its value, so a restored text original must
+    // use its own name view: `property` points into the override text that is released right
+    // after the restore.
+    std::string_view original_name;
     std::string_view original;
     tessera::ui::style::PropertyId original_property = tessera::ui::style::PropertyId::Count;
     tessera::ui::style::ComputedValue original_value{};

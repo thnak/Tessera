@@ -50,7 +50,9 @@ Failure check_body(const std::string& body, const rendering::image::ImageLimits&
     }
     const auto probe = rendering::image::probe_image_size(bytes);
     if (!probe.has_value()) {
-        return Failure::bad_format;
+        // A decoder's own dimension cap is a limit, not a malformed body.
+        return probe.error() == rendering::image::ImageError::limit_exceeded ? Failure::limit
+                                                                              : Failure::bad_format;
     }
     const std::uint64_t pixels = std::uint64_t{probe->width} * std::uint64_t{probe->height};
     if (probe->width == 0 || probe->height == 0 || probe->width > limits.max_width ||

@@ -143,7 +143,7 @@ void test_transferlist_reorder() {
           "transferlist: defaultValue seeds the Selected order: " + option_names(f, selected));
     check(option_names(f, available) == "Editor, add",
           "transferlist: Available hides the seeded rows: " + option_names(f, available));
-    check(text_of(f.by_class("ttl-status", group)) == "2 of 3 selected",
+    check(text_of(f.by_class("xfl-status", group)) == "2 of 3 selected",
           "transferlist: the seeded count is announced");
     check(f.page().rolePos() == -1 && f.page().roleCount() == -1,
           "transferlist: no callback ran on build");
@@ -175,7 +175,7 @@ void test_transferlist_reorder() {
     check(f.page().rolePos() == 2, "transferlist: removing Admin reports its position 2");
     check(option_names(f, selected) == "Viewer, remove",
           "transferlist: Admin leaves Selected: " + option_names(f, selected));
-    check(text_of(f.by_class("ttl-status", group)) == "1 of 3 selected",
+    check(text_of(f.by_class("xfl-status", group)) == "1 of 3 selected",
           "transferlist: the count follows the remove");
     check(option_names(f, available) == "Admin, add|Editor, add",
           "transferlist: Admin returns to Available: " + option_names(f, available));
@@ -208,7 +208,7 @@ void test_transferlist_reorder() {
     check(f.page().roleCancel() == 1, "transferlist: Cancel reports");
     check(option_names(f, selected) == "Admin, remove|Viewer, remove",
           "transferlist: Cancel restores the applied order: " + option_names(f, selected));
-    check(text_of(f.by_class("ttl-status", group)) == "2 of 3 selected",
+    check(text_of(f.by_class("xfl-status", group)) == "2 of 3 selected",
           "transferlist: Cancel restores the applied count");
 
     // Search hides non-matching rows and removes the reorder controls.

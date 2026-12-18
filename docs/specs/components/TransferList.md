@@ -63,8 +63,8 @@ Chooses many of a long list while showing what was chosen. Not the in-popup mult
 | AV1 | A theme may restyle columns, rows and buttons; it may not change the move-on-activation rule or the 24 px target. | Interaction is portable. |
 | PR1 | The Available column draws every item once and hides the chosen ones; the Selected column draws the chosen rows once, keyed by their text. | No duplicate row; a reorder moves keyed rows. |
 
-States: hidden row `ttl-row-hidden`, disabled `aria-disabled`/`ttl-disabled`, reorder at an end
-`ttl-row-move-off`. ORD1: `disabled` beats every action.
+States: hidden row `xfl-row-hidden`, disabled `aria-disabled`/`xfl-disabled`, reorder at an end
+`xfl-row-move-off`. ORD1: `disabled` beats every action.
 
 ## 5. Accessibility rules
 
@@ -79,13 +79,13 @@ States: hidden row `ttl-row-hidden`, disabled `aria-disabled`/`ttl-disabled`, re
 
 | Part | Mapping | Notes |
 |---|---|---|
-| `ttl-search` | target | The search input. |
-| `ttl-col`, `ttl-col-head`, `ttl-list` | inherits | A column and its heading. |
-| `ttl-row`, `ttl-row-label`, `ttl-row-action` | delegatesTo TransferListRow | Row and action glyph. |
-| `ttl-row-reorder`, `ttl-row-move` | delegatesTo TransferListRow | Reorder group and Move up/Move down buttons (`ttl-row-move-off` at the ends). |
-| `ttl-bulk` | target | Bulk action buttons. |
-| `ttl-status` | inherits | Live announcement. |
-| `ttl-footer` | delegatesTo Button | Apply and Cancel. |
+| `xfl-search` | target | The search input. |
+| `xfl-col`, `xfl-col-head`, `xfl-list` | inherits | A column and its heading. |
+| `xfl-row`, `xfl-row-label`, `xfl-row-action` | delegatesTo TransferListRow | Row and action glyph. |
+| `xfl-row-reorder`, `xfl-row-move` | delegatesTo TransferListRow | Reorder group and Move up/Move down buttons (`xfl-row-move-off` at the ends). |
+| `xfl-bulk` | target | Bulk action buttons. |
+| `xfl-status` | inherits | Live announcement. |
+| `xfl-footer` | delegatesTo Button | Apply and Cancel. |
 
 Tokens read: `--surface`, `--surface-raised`, `--on-surface`, `--on-surface-muted`, `--border-strong`, `--control-height`, `--radius-md`, `--space-*`, focus tokens.
 

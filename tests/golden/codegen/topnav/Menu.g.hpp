@@ -320,6 +320,8 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_6_aria_label = tessera::ui::DirtyMask<7>::of({3, 6});
       // meta binding of node::6 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_6_className = tessera::ui::DirtyMask<7>::of({6});
+      // meta binding of node::6 `focusGroup` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_6_focusGroup = tessera::ui::DirtyMask<7>::of({6});
       // meta binding of node::6 `role` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_6_role = tessera::ui::DirtyMask<7>::of({6});
       template <class Self>

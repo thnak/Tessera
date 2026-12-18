@@ -71,7 +71,9 @@ export function PowerSearch({
   onChange,
 }: PowerSearchProps) {
   const [tokenLabels, setTokenLabels] = useState<string[]>(defaultValue);
-  const [tokenFields, setTokenFields] = useState<string[]>(defaultValue.map((v) => (v + "").slice(0, 0)));
+  const [tokenFields, setTokenFields] = useState<string[]>(
+    defaultValue.map((v) => (v + "").slice(0, 0))
+  );
   const [tokenOps, setTokenOps] = useState<string[]>(defaultValue.map((v) => (v + "").slice(0, 0)));
   const [tokenValues, setTokenValues] = useState<string[]>(defaultValue);
   const [text, setText] = useState<string>("");
@@ -89,7 +91,8 @@ export function PowerSearch({
   };
   const saveEdit = () => {
     if (!disabled && editValue !== "") {
-      const nextLabel = editField !== "" && editOp !== "" ? `${editField} ${editOp} ${editValue}` : editField !== "" ? `${editField}:${editValue}` : editOp !== "" ? `${editOp} ${editValue}` : editValue;
+      const nextLabel = editField !== "" &&
+        editOp !== "" ? `${editField} ${editOp} ${editValue}` : editField !== "" ? `${editField}:${editValue}` : editOp !== "" ? `${editOp} ${editValue}` : editValue;
       if (editIndex >= 0) {
         onChange(tokenLabels.length);
         setTokenLabels([
@@ -102,11 +105,7 @@ export function PowerSearch({
           editField,
           ...tokenFields.slice(editIndex + 1),
         ]);
-        setTokenOps([
-          ...tokenOps.slice(0, editIndex),
-          editOp,
-          ...tokenOps.slice(editIndex + 1),
-        ]);
+        setTokenOps([...tokenOps.slice(0, editIndex), editOp, ...tokenOps.slice(editIndex + 1)]);
         setTokenValues([
           ...tokenValues.slice(0, editIndex),
           editValue,

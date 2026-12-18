@@ -132,7 +132,7 @@ export function A() {
      R"tsx(export function A() {
   return <Text>{Math.max(1, 2)}</Text>;
 })tsx",
-     "", "compile:TESSERA_IR_UNSUPPORTED"},
+     "", "ok"},
     {"text_join", "string join and map to string",
      R"tsx(import { useState } from "tessera";
 export function A() {

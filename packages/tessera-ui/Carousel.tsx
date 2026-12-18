@@ -68,9 +68,7 @@ export function Carousel({ label, pageCount = 0, children }: CarouselProps) {
           }
           if (pages > 0) {
             const width: double = e.viewportWidth > 0 ? e.viewportWidth : step;
-            const page: int = width > 0
-              ? clamp(toInt(floor(e.offsetX / width)) + 1, 1, pages)
-              : 1;
+            const page: int = width > 0 ? clamp(toInt(floor(e.offsetX / width)) + 1, 1, pages) : 1;
             if (page !== activePage) {
               setActivePage(page);
             }

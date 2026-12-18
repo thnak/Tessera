@@ -3,14 +3,14 @@
 // `TransferListRow`, one row of either column of a `TransferList` (TransferList.tsx,
 // docs/specs/components/TransferList.md). Presentational: `onMove` is called once for an activation
 // (click, Enter or Space, which the engine turns into a click for an `option`) and `hidden` (the
-// other column's rows and the search filter, ADR-100) adds `ttl-row-hidden`, which is
+// other column's rows and the search filter, ADR-100) adds `xfl-row-hidden`, which is
 // `display: none` so the row leaves layout, focus and the accessibility tree. `actionLabel` is the
 // visible hint of what the activation does (`+` in the available column, `-` in the selected one) and
 // `direction` ("add" or "remove") names it for assistive technology: the row's name is
 // "<label>, <direction>". `reorderable` adds Move up and Move down buttons ("Move up <label>" and
 // "Move down <label>"); they stop their click (`e.stopPropagation()`, ADR-100) so a reorder never
 // also removes the row, and the first row's up and the last row's down are disabled. Parts:
-// `ttl-row`, `ttl-row-label`, `ttl-row-action`, `ttl-row-reorder`, `ttl-row-move` from
+// `xfl-row`, `xfl-row-label`, `xfl-row-action`, `xfl-row-reorder`, `xfl-row-move` from
 // `transferlist.css`.
 
 import { ClickEvent } from "tessera";
@@ -49,18 +49,18 @@ export function TransferListRow({
       aria-label={label + ", " + direction}
       aria-selected={false}
       aria-disabled={disabled}
-      className={`ttl-row ${hidden ? "ttl-row-hidden" : "ttl-row-shown"} ${disabled ? "ttl-row-disabled" : "ttl-row-enabled"}`}
+      className={`xfl-row ${hidden ? "xfl-row-hidden" : "xfl-row-shown"} ${disabled ? "xfl-row-disabled" : "xfl-row-enabled"}`}
       onClick={() => !disabled && onMove && onMove()}
     >
-      <Text className="ttl-row-label">{label}</Text>
+      <Text className="xfl-row-label">{label}</Text>
       {reorderable && (
-        <View className="ttl-row-reorder">
+        <View className="xfl-row-reorder">
           <View
             role="button"
             tabIndex={0}
             aria-label={"Move up " + label}
             aria-disabled={disabled || first}
-            className={`ttl-row-move ${disabled || first ? "ttl-row-move-off" : "ttl-row-move-on"}`}
+            className={`xfl-row-move ${disabled || first ? "xfl-row-move-off" : "xfl-row-move-on"}`}
             onClick={(e: ClickEvent) => {
               e.stopPropagation();
               !disabled && !first && onMoveUp && onMoveUp();
@@ -73,7 +73,7 @@ export function TransferListRow({
             tabIndex={0}
             aria-label={"Move down " + label}
             aria-disabled={disabled || last}
-            className={`ttl-row-move ${disabled || last ? "ttl-row-move-off" : "ttl-row-move-on"}`}
+            className={`xfl-row-move ${disabled || last ? "xfl-row-move-off" : "xfl-row-move-on"}`}
             onClick={(e: ClickEvent) => {
               e.stopPropagation();
               !disabled && !last && onMoveDown && onMoveDown();
@@ -83,7 +83,7 @@ export function TransferListRow({
           </View>
         </View>
       )}
-      <Text aria-hidden={true} className="ttl-row-action">{actionLabel}</Text>
+      <Text aria-hidden={true} className="xfl-row-action">{actionLabel}</Text>
     </View>
   );
 }

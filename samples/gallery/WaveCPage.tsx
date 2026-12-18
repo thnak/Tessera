@@ -58,7 +58,13 @@ export function WaveCPage() {
   return (
     <View className="g-page">
       <Text className="g-title">Wave C components</Text>
-      <Button label="Delete project" onPress={() => { setDialogLog("opened"); setDialogOpen(true); }}>
+      <Button
+        label="Delete project"
+        onPress={() => {
+          setDialogLog("opened");
+          setDialogOpen(true);
+        }}
+      >
         <Text>Delete project</Text>
       </Button>
       <Dialog
@@ -82,7 +88,13 @@ export function WaveCPage() {
       >
         <Text>All files in the project are removed.</Text>
       </Dialog>
-      <Button label="Configure" onPress={() => { setDismissLog("opened"); setDismissOpen(true); }}>
+      <Button
+        label="Configure"
+        onPress={() => {
+          setDismissLog("opened");
+          setDismissOpen(true);
+        }}
+      >
         <Text>Configure</Text>
       </Button>
       <Dialog
@@ -103,9 +115,7 @@ export function WaveCPage() {
       >
         <Text>Settings are saved when you choose Done.</Text>
       </Dialog>
-      <Button label="Notice" onPress={() => setCompactOpen(true)}>
-        <Text>Notice</Text>
-      </Button>
+      <Button label="Notice" onPress={() => setCompactOpen(true)}><Text>Notice</Text></Button>
       <Dialog
         open={compactOpen}
         title="Notice"

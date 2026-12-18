@@ -11,7 +11,7 @@
 // (#1091), so `onChange(position)` reports the 1-based position of the row in the column it moved
 // from (its new position for a reorder; 0 for a bulk move) and the caller keeps its own copy.
 // `defaultValue` seeds the chosen and applied lists. The Available column draws every item and hides
-// the chosen ones (`ttl-row-hidden`); the Selected column iterates the chosen list, so a move changes
+// the chosen ones (`xfl-row-hidden`); the Selected column iterates the chosen list, so a move changes
 // a class in Available and adds or removes a row in Selected, and the row's key is its text.
 //
 // Reordering: the selected row carries Move up and Move down buttons that swap it with its neighbour
@@ -22,8 +22,8 @@
 // restores the last applied set and order (`onCancel()`). Without it every move is final. A polite
 // live region announces "<n> of <m> selected" after each move. Accessibility: a `group` named by
 // `label`; each column is a roving `listbox` (one tab stop, arrows, typeahead) of `option` rows.
-// Parts: `ttl`, `ttl-search`, `ttl-columns`, `ttl-col`, `ttl-col-head`, `ttl-list`, `ttl-row-reorder`,
-// `ttl-row-move`, `ttl-actions`, `ttl-status`, `ttl-footer` from `transferlist.css`; rows are
+// Parts: `xfl`, `xfl-search`, `xfl-columns`, `xfl-col`, `xfl-col-head`, `xfl-list`, `xfl-row-reorder`,
+// `xfl-row-move`, `xfl-actions`, `xfl-status`, `xfl-footer` from `transferlist.css`; rows are
 // `TransferListRow`'s.
 
 import { length, TextChangeEvent, useState } from "tessera";
@@ -68,11 +68,11 @@ export function TransferList({
     <View
       role="group"
       aria-label={label}
-      className={`ttl ${disabled ? "ttl-disabled" : "ttl-enabled"}`}
+      className={`xfl ${disabled ? "xfl-disabled" : "xfl-enabled"}`}
     >
       {searchable && (
         <TextInput
-          className="ttl-search"
+          className="xfl-search"
           aria-label={label + " search"}
           value={query}
           placeholder="Search"
@@ -81,15 +81,15 @@ export function TransferList({
           onChange={(e: TextChangeEvent) => setQuery(e.value)}
         />
       )}
-      <View className="ttl-columns">
-        <View className="ttl-col">
-          <Text className="ttl-col-head">{availableLabel}</Text>
+      <View className="xfl-columns">
+        <View className="xfl-col">
+          <Text className="xfl-col-head">{availableLabel}</Text>
           <View
             role="listbox"
             aria-label={availableLabel}
             focusGroup="vertical"
             typeahead
-            className="ttl-list"
+            className="xfl-list"
           >
             {items.map((item, i) => (
               <TransferListRow
@@ -107,13 +107,13 @@ export function TransferList({
             ))}
           </View>
         </View>
-        <View className="ttl-actions">
+        <View className="xfl-actions">
           <View
             role="button"
             tabIndex={0}
             aria-label={"Add all to " + selectedLabel}
             aria-disabled={disabled}
-            className="ttl-bulk"
+            className="xfl-bulk"
             onClick={() => {
               if (!disabled) {
                 setChosen(new Set(items));
@@ -128,7 +128,7 @@ export function TransferList({
             tabIndex={0}
             aria-label={"Remove all from " + selectedLabel}
             aria-disabled={disabled}
-            className="ttl-bulk"
+            className="xfl-bulk"
             onClick={() => {
               if (!disabled) {
                 setChosen(new Set());
@@ -139,14 +139,14 @@ export function TransferList({
             <Text aria-hidden={true}>{"<<"}</Text>
           </View>
         </View>
-        <View className="ttl-col">
-          <Text className="ttl-col-head">{selectedLabel}</Text>
+        <View className="xfl-col">
+          <Text className="xfl-col-head">{selectedLabel}</Text>
           <View
             role="listbox"
             aria-label={selectedLabel}
             focusGroup="vertical"
             typeahead
-            className="ttl-list"
+            className="xfl-list"
           >
             {chosen.map((item, i) => (
               <TransferListRow
@@ -169,12 +169,7 @@ export function TransferList({
                   onChange(i);
                 }}
                 onMoveDown={() => {
-                  setChosen([
-                    ...chosen.slice(0, i),
-                    chosen[i + 1],
-                    item,
-                    ...chosen.slice(i + 2),
-                  ]);
+                  setChosen([...chosen.slice(0, i), chosen[i + 1], item, ...chosen.slice(i + 2)]);
                   onChange(i + 2);
                 }}
                 onMove={() => {
@@ -186,11 +181,11 @@ export function TransferList({
           </View>
         </View>
       </View>
-      <Text aria-live="polite" className="ttl-status">
+      <Text aria-live="polite" className="xfl-status">
         {`${chosen.length} of ${length(items)} selected`}
       </Text>
       {footer && (
-        <View className="ttl-footer">
+        <View className="xfl-footer">
           <Button
             label={cancelLabel}
             variant="secondary"

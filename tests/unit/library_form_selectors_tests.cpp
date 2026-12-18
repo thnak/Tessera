@@ -330,9 +330,9 @@ export function TransferPage() {
             check(row != nullptr && literal_prop(row->root, "role") == "option",
                   "a TransferListRow is an option");
         }
-        check_classes("TransferList.tsx", {"transferlist.css"}, "ttl", {"ttl-enabled"});
-        check_classes("TransferListRow.tsx", {"transferlist.css"}, "ttl",
-                      {"ttl-row-shown", "ttl-row-enabled"});
+        check_classes("TransferList.tsx", {"transferlist.css"}, "xfl", {"xfl-enabled"});
+        check_classes("TransferListRow.tsx", {"transferlist.css"}, "xfl",
+                      {"xfl-row-shown", "xfl-row-enabled"});
     }
     // TransferListSelector: a trigger whose popup holds a footer TransferList.
     {
