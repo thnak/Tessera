@@ -31,6 +31,7 @@
 
 #include "emit_dynamic.hpp"
 #include "emit_flow_figure.hpp"
+#include "emit_markdown.hpp"
 #include "emit_node.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_overlay.hpp"
@@ -122,6 +123,9 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
     if (node.kind == ir::NodeKind::Fragment) {
         emit_fragment_creation(context);
     } else if (!emit_node_self(context)) {
+        return false;
+    }
+    if (node.kind == ir::NodeKind::Markdown && !emit_markdown_node(context)) {
         return false;
     }
     emit_dynamic_group_parent(context);

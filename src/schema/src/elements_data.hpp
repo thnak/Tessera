@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 
 // The single element row table (docs/specs/jsx-intrinsics-v1/README.md section 3). The rows
-// reference the per-spec data arrays in elements_basic_data.hpp, elements_other_data.hpp and
-// elements_virtual_data.hpp, which keeps every file under the 500-line hard limit.
+// reference the per-spec data arrays in elements_basic_data.hpp, elements_other_data.hpp,
+// elements_media_data.hpp, elements_markdown_data.hpp and elements_virtual_data.hpp, which keeps
+// every file under the 500-line hard limit.
 
 #pragma once
 
 #include "elements_basic_data.hpp"
+#include "elements_markdown_data.hpp"
 #include "elements_media_data.hpp"
 #include "elements_other_data.hpp"
 #include "elements_virtual_data.hpp"
@@ -145,6 +147,10 @@ inline constexpr ElementRow kElements[] = {
      kMediaEventsAll,
      {},
      "audio-only player with chrome; sources lower to media_sources"},
+    // Issue #1615: a runtime Markdown document renderer (docs/specs/components/Markdown.md).
+    {"Markdown", "Markdown", ChildrenKind::None, "Markdown", "region", true, true,
+     data::kMarkdownProps, data::kMarkdownEvents, data::kMarkdownConstraints,
+     "runtime CommonMark renderer; onLink passes the pressed link destination"},
 };
 
 constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
@@ -176,8 +182,8 @@ constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
     return true;
 }
 
-static_assert(std::size(kElements) == 18,
-              "the intrinsic list has 18 tags (16 plus Video/AudioPlayer)");
+static_assert(std::size(kElements) == 19,
+              "the intrinsic list has 19 tags (16 plus Video/AudioPlayer/Markdown)");
 
 static_assert(element_rows_are_valid(kElements), "element rows have names and lowering targets");
 

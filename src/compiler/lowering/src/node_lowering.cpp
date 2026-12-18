@@ -279,6 +279,9 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
     if (!lower_attributes(state, element, *info, node)) {
         return std::nullopt;
     }
+    if (info->kind == ir::NodeKind::Markdown && !apply_markdown_node(state, element, node)) {
+        return std::nullopt;
+    }
     if (!check_reserved_class(state, node, element.span)) {
         return std::nullopt;
     }

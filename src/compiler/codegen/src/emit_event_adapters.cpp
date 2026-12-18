@@ -25,6 +25,8 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
             thunk_params = "(void* context, std::size_t index)";
         } else if (adapter.image_load_error) {
             thunk_params = "(void* context)";
+        } else if (adapter.markdown_link) {
+            thunk_params = "(void* context, const std::string& url)";
         }
         writer.open("void " + adapter.function + thunk_params);
         writer.line("auto* component = static_cast<" + std::string(component_name) +
@@ -34,6 +36,9 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
         }
         if (adapter.image_load && adapter.call.find("index") == std::string::npos) {
             writer.line("(void)index; // the handler takes no index");
+        }
+        if (adapter.markdown_link && !adapter.markdown_link_typed) {
+            writer.line("(void)url; // the handler takes no destination");
         }
         writer.line(adapter.call);
         writer.close("");

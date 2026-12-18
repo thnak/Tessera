@@ -75,16 +75,21 @@ bool lower_setter_reference(NodeState& state, const schema::EventRow& event,
                   "`" + event_name(event) + "` has no payload record to pass to a setter", span);
         return false;
     }
-    const schema::TypeRecord* record = schema::find_type_record(event.payload);
-    if (record == nullptr) {
-        fail_node(state, "TESSERA_IR_MALFORMED",
-                  "the schema has no payload record `" + std::string(event.payload) + "`", span);
-        return false;
-    }
     ir::Action action;
     action.kind = ir::ActionKind::Set;
     action.target = setter.state_id;
-    setter_action_value(record, action);
+    if (event.payload == "string") {
+        action.value = ir::make_ref("e");
+    } else {
+        const schema::TypeRecord* record = schema::find_type_record(event.payload);
+        if (record == nullptr) {
+            fail_node(state, "TESSERA_IR_MALFORMED",
+                      "the schema has no payload record `" + std::string(event.payload) + "`",
+                      span);
+            return false;
+        }
+        setter_action_value(record, action);
+    }
     std::vector<ir::Action> actions;
     actions.push_back(std::move(action));
     std::vector<ir::Param> params;

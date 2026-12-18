@@ -50,7 +50,7 @@ bool check_table_names_match_the_ir() {
 bool check_every_kind_is_reachable() {
     // The last enumerator is Canvas (P18), so a table of the right length covers every kind
     // exactly once.
-    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::AudioPlayer) + 1,
+    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Markdown) + 1,
                   "one row per kind") &&
            expect(node_kind_traits(NodeKind::Fragment).name == std::string_view("Fragment"),
                   "Fragment has a row") &&

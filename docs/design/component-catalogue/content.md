@@ -19,7 +19,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `Icon` | core | Glyph | Built — Icon |
 | `Kbd` | core | Shortcut; Key badge | Built — Kbd |
 | `LogStream` | lab | — | Planned |
-| `Markdown` | core | Document; Heading; Paragraph; List; Code block; Blockquote; Table; Divider; Image | Spec — Markdown (blocked, no heterogeneous child list) |
+| `Markdown` | core | Document; Heading; Paragraph; List; Code block; Blockquote; Table; Divider; Image | Built — Markdown (#1615; runtime intrinsic and `MarkdownBinding`) |
 | `MediaPlayer` | lab | Player root; Media element; Control bar; Timeline; Status layer | Planned (post-V1) |
 | `RichTextView` | richtext | — | Planned (post-V1) |
 | `SVGIcon` | lab | — | Planned |

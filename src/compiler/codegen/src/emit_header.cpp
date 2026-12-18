@@ -17,6 +17,7 @@
 #include "emit_image_load.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
+#include "emit_markdown.hpp"
 #include "emit_multi_root.hpp"
 #include "emit_observables.hpp"
 #include "emit_presence.hpp"
@@ -107,6 +108,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // Generated code constructs `PaintData` by value, and `node.hpp` only forward-declares it: emit
     // the include so every generated header is self-sufficient.
     writer.line("#include \"tessera/ui/scene/paint_data.hpp\"");
+    const std::vector<MarkdownSite> markdown_sites = collect_markdown_sites(component.root);
+    emit_markdown_header_include(writer, markdown_sites);
     if (!slot_ctx.empty() || !forwarded_ctx.empty()) {
         writer.line("#include <functional>");
         writer.line("#include <vector>");
@@ -275,6 +278,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("std::uint64_t " + base + "_hash_ = 0;");
         writer.line("bool " + base + "_set_ = false;");
     }
+    emit_markdown_declarations(writer, markdown_sites);
     emit_controlled_fields(writer, controlled_inputs);
     for (const ir::Effect& effect : component.effects) {
         writer.line("// useEffect `" + effect.id +

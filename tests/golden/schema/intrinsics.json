@@ -5554,6 +5554,51 @@
       ],
       "refType": "AudioPlayer",
       "tag": "AudioPlayer"
+    },
+    {
+      "acceptsClassName": true,
+      "acceptsStyle": true,
+      "children": "none",
+      "constraints": [
+        {
+          "code": "TESSERA_JSX_PROP_REQUIRED",
+          "kind": "requires",
+          "note": "a Markdown source is required",
+          "props": [
+            "source"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "name": "onLink",
+          "note": "a link press; called with the destination URL (issue #1615)",
+          "payload": "string"
+        }
+      ],
+      "impliedRole": "region",
+      "irKind": "Markdown",
+      "note": "runtime CommonMark renderer; onLink passes the pressed link destination",
+      "props": [
+        {
+          "lowersTo": "props.source",
+          "name": "source",
+          "note": "Markdown text; parsed once when the value changes (docs/specs/components/Markdown.md)",
+          "required": true,
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "Document",
+          "lowersTo": "props.label",
+          "name": "label",
+          "note": "accessible region name; default \"Document\"",
+          "type": "string",
+          "value": "expr"
+        }
+      ],
+      "refType": "Markdown",
+      "tag": "Markdown"
     }
   ],
   "roleTokens": [

@@ -369,6 +369,11 @@ struct ChildItem {
 
 [[nodiscard]] bool lower_attributes(NodeState& state, const jsx::JsxNode& element,
                                     const ElementInfo& info, ir::Node& node);
+
+// Issue #1615 (`node_markdown.cpp`): require `source`, map `label` to `aria-label` (default
+// "Document") and prefix the host `className` with `tmd`.
+[[nodiscard]] bool apply_markdown_node(NodeState& state, const jsx::JsxNode& element,
+                                       ir::Node& node);
 [[nodiscard]] bool lower_children(NodeState& state, const jsx::JsxNode& element,
                                   const ElementInfo& info, ir::Node& node);
 

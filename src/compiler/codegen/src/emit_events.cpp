@@ -141,14 +141,18 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         const bool image_node = node.kind == ir::NodeKind::Image;
         const bool image_load = image_node && jsx_name == "onLoad";
         const bool image_load_error = image_node && jsx_name == "onError";
-        if ((size_change || image_load || image_load_error) && in_item_template) {
+        const bool markdown_link = node.kind == ir::NodeKind::Markdown && jsx_name == "onLink";
+        if ((size_change || image_load || image_load_error || markdown_link) && in_item_template) {
             return fail(error, "`" + jsx_name +
                                    "` inside a virtual item template is not "
                                    "supported yet (a realized row would need its own observation)");
         }
         const EventTypeMapping* mapping =
-            (size_change || image_load || image_load_error) ? nullptr : find_event_type(jsx_name);
-        if (mapping == nullptr && !size_change && !image_load && !image_load_error) {
+            (size_change || image_load || image_load_error || markdown_link)
+                ? nullptr
+                : find_event_type(jsx_name);
+        if (mapping == nullptr && !size_change && !image_load && !image_load_error &&
+            !markdown_link) {
             return fail(error, "event `" + jsx_name + "` has no scene EventType in this slice");
         }
         const std::vector<ir::Param>* params = nullptr;
@@ -201,10 +205,10 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             return fail(error, "event `" + jsx_name + "` payload record `" + params->front().type +
                                    "` has no C++ record");
         }
-        if (!params->empty() && params->front().type == "string") {
-            return fail(error,
-                        "event `" + jsx_name +
-                            "` handler takes a string, which only a behavior callback passes");
+        if (!params->empty() && params->front().type == "string" && !markdown_link) {
+            return fail(error, "event `" + jsx_name +
+                                   "` handler takes a string, which only a behavior callback and "
+                                   "Markdown `onLink` pass");
         }
         EventAdapter adapter;
         adapter.ordinal = ordinal;
@@ -221,6 +225,20 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
                                     "size.content_width, size.content_height}"
                                   : "tessera::ui::Event{}") +
                            ");";
+            adapters.push_back(std::move(adapter));
+            continue;
+        }
+        if (markdown_link) {
+            if (params->size() > 1 || (!params->empty() && params->front().type != "string")) {
+                return fail(error,
+                            "`onLink` handler takes no parameter or one `string` destination");
+            }
+            adapter.markdown_link = true;
+            adapter.markdown_link_typed = !params->empty();
+            adapter.function = "markdown_link_" + std::to_string(ordinal);
+            adapter.method = method;
+            adapter.call = "component->" + method + "(" +
+                           (adapter.markdown_link_typed ? "url" : "tessera::ui::Event{}") + ");";
             adapters.push_back(std::move(adapter));
             continue;
         }

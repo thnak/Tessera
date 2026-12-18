@@ -94,6 +94,9 @@ std::optional<ir::NodeKind> ir_node_kind(std::string_view ir_kind) {
     if (ir_kind == "AudioPlayer") {
         return ir::NodeKind::AudioPlayer;
     }
+    if (ir_kind == "Markdown") {
+        return ir::NodeKind::Markdown;
+    }
     return std::nullopt;
 }
 

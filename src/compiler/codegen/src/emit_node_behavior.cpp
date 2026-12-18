@@ -84,6 +84,10 @@ bool emit_event_bindings(NodeEmitContext& context) {
             // bind_event: the outcome comes from the paint sink, not a scene Event.
             continue;
         }
+        if (adapter->markdown_link) {
+            // Installed by the MarkdownBinding set_link_callback wiring (issue #1615).
+            continue;
+        }
         context.writer.line(context.variable + "->bind_event(" + adapter->event_type + ", &" +
                             adapter->function + ", this);");
     }

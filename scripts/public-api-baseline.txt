@@ -5528,6 +5528,36 @@ enum include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetchStatus
 alias include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetchDone
 alias include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetcher
 
+header include/tessera/ui/markdown/document.hpp
+struct include/tessera/ui/markdown/document.hpp tessera::ui::markdown::Block
+struct include/tessera/ui/markdown/document.hpp tessera::ui::markdown::Document
+struct include/tessera/ui/markdown/document.hpp tessera::ui::markdown::Inline
+struct include/tessera/ui/markdown/document.hpp tessera::ui::markdown::TableCell
+struct include/tessera/ui/markdown/document.hpp tessera::ui::markdown::TableRow
+enum include/tessera/ui/markdown/document.hpp tessera::ui::markdown::BlockKind
+enum include/tessera/ui/markdown/document.hpp tessera::ui::markdown::InlineKind
+enum include/tessera/ui/markdown/document.hpp tessera::ui::markdown::ListKind
+enum include/tessera/ui/markdown/document.hpp tessera::ui::markdown::TableAlign
+
+header include/tessera/ui/markdown/markdown_binding.hpp
+class include/tessera/ui/markdown/markdown_binding.hpp tessera::ui::Node
+class include/tessera/ui/markdown/markdown_binding.hpp tessera::ui::markdown::MarkdownBinding
+
+header include/tessera/ui/markdown/parser.hpp
+struct include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::Diagnostic
+struct include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::ParseResult
+enum include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::DiagnosticCode
+function include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::parse_markdown
+function include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::to_string
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownBlockNesting
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownBlocks
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownInlineNesting
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownInlines
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownLinkUrlBytes
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownSourceBytes
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownTableColumns
+constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownTableRows
+
 header include/tessera/ui/media/media_fake.hpp
 class include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeMediaProvider
 struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeAbrChange

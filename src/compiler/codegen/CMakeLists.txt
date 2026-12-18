@@ -101,6 +101,8 @@ add_library(tessera_codegen STATIC
     src/emit_image_remote.cpp
     # Image load outcome (#1358, ADR-098): tracker declarations and the flush-time dispatcher.
     src/emit_image_load.cpp
+    # Markdown intrinsic (issue #1615): the per-node binding member and source wiring.
+    src/emit_markdown.cpp
     src/form_binding.cpp
     src/emit_header.cpp
     src/emit_header_members.cpp
@@ -2891,6 +2893,27 @@ if (TESSERA_BUILD_TESTS)
         LIBS tessera_scene tessera_paint tessera_appfw_core
         INCLUDES ${_tessera_image_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
         FEATURES cxx_std_23)
+    # Markdown from TSX, end to end (issue #1615): a dynamic `<Markdown source={state}>`, a static
+    # Markdown document and `onLink`, compiled through the real front end and driven at runtime.
+    add_executable(codegen_markdown_tsx_emit
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_markdown_tsx_emit.cpp)
+    target_link_libraries(codegen_markdown_tsx_emit PRIVATE
+        tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+    set(_tessera_markdown_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_markdown_tsx)
+    add_custom_command(
+        OUTPUT ${_tessera_markdown_tsx_dir}/MarkdownProbe.g.hpp
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_markdown_tsx_dir}
+        COMMAND codegen_markdown_tsx_emit ${_tessera_markdown_tsx_dir}
+        DEPENDS codegen_markdown_tsx_emit
+        VERBATIM)
+    tessera_add_test_executable(codegen_markdown_runtime_tests
+        TEST codegen_markdown_runtime
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_markdown_runtime_tests.cpp
+                ${_tessera_markdown_tsx_dir}/MarkdownProbe.g.hpp
+        LIBS tessera_markdown tessera_scene tessera_paint tessera_appfw_core
+        INCLUDES ${_tessera_markdown_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+        FEATURES cxx_std_23)
+
     # Issue #1159: the SVG element contact sheet from TSX. The build-time emitter runs the real
     # front end (svg rewrite -> Path -> codegen) and writes `SvgSheet.g.hpp` plus its synthesized
     # asset bundle; `svg_elements_golden_tests` in tests/gpu compiles and paints it on lavapipe.

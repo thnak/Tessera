@@ -1,0 +1,82 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Markdown document look (docs/specs/components/Markdown.md): the root and its block parts,
+   delegating the block looks to layout.css, codeblock.css, code.css, blockquote.css, divider.css
+   and table.css. Theme tokens only. */
+
+.tmd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tmd-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tmd .thd-4 {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tmd .thd-5 {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tmd .thd-6 {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tmd-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-4);
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.tmd-list-item {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+}
+
+.tmd-list-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: var(--space-1);
+}
+
+.tmd-marker {
+  flex-shrink: 0;
+  color: var(--on-surface-muted);
+}
+
+.tmd-strong {
+  font-weight: 700;
+}
+
+.tmd-em {
+  font-style: italic;
+}
+
+.tmd-link {
+  color: var(--accent);
+  text-decoration-line: underline;
+}
+
+.tmd-image {
+  flex-shrink: 0;
+}

@@ -9,6 +9,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_dynamic_plan_util.hpp"
 #include "emit_forms.hpp"
+#include "emit_markdown.hpp"
 #include "emit_overlay.hpp"
 #include "emit_stage.hpp"
 #include "emit_static_names.hpp"
@@ -145,6 +146,11 @@ bool collect_metadata(const ir::Node& node, const ir::Component& component,
         // A dynamic Image `src` (#1300 decision 4): applied and scheme-checked at run time.
         if (node.kind == ir::NodeKind::Image &&
             !dynamic_value(MetadataField::ImageSrc, "src", prop("src"))) {
+            return false;
+        }
+        // Issue #1615: a dynamic Markdown source is reparsed by apply_state() only when it changes.
+        if (node.kind == ir::NodeKind::Markdown &&
+            !dynamic_value(MetadataField::MarkdownSource, "source", prop("source"))) {
             return false;
         }
     }
@@ -367,7 +373,14 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
         // assigning in place would mutate the view before the setter can compare it.
         writer.line("std::string previous_" + base + " = std::move(" + base + "_value_);");
         writer.line(base + "_value_ = std::move(next_" + base + ");");
-        emit_metadata_apply(writer, entry.field, entry.name, base + "_node_", base + "_value_");
+        if (entry.field == MetadataField::MarkdownSource) {
+            const std::string member = markdown_member(entry.ordinal);
+            writer.open("if (this->" + member + ")");
+            writer.line("this->" + member + "->set_source(" + base + "_value_);");
+            writer.close("");
+        } else {
+            emit_metadata_apply(writer, entry.field, entry.name, base + "_node_", base + "_value_");
+        }
         --writer.indent;
         writer.close("");
         --writer.indent;

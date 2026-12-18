@@ -80,6 +80,11 @@ enum class NodeKind : std::uint8_t {
     // enumerators keep their numeric values.
     Video,
     AudioPlayer,
+    // Issue #1615 (docs/specs/components/Markdown.md): the runtime Markdown renderer. It is a leaf
+    // box whose `source` prop is parsed once per distinct value and rendered into generated scene
+    // children by the MarkdownBinding; added last like Canvas/Video so existing enumerators keep
+    // their numeric values.
+    Markdown,
 };
 
 std::string_view node_kind_name(NodeKind kind);

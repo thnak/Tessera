@@ -88,6 +88,10 @@ export interface AudioPlayerElement {
   readonly kind: "AudioPlayer";
 }
 
+export interface MarkdownElement {
+  readonly kind: "Markdown";
+}
+
 export interface PointerEvent {
   x: number;
   y: number;
@@ -732,6 +736,13 @@ export interface AudioPlayerProps extends CommonProps {
   onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
+export interface MarkdownProps extends CommonProps {
+  ref?: ElementRef<MarkdownElement>;
+  source: string;
+  label?: string;
+  onLink?: (e: string) => void;
+}
+
 export interface divProps extends ViewProps {
 }
 
@@ -1201,6 +1212,7 @@ declare global {
       Canvas: CanvasProps;
       Video: VideoProps;
       AudioPlayer: AudioPlayerProps;
+      Markdown: MarkdownProps;
       div: divProps;
       section: sectionProps;
       article: articleProps;

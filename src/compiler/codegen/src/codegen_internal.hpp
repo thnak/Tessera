@@ -353,6 +353,7 @@ enum class MetadataField : std::uint8_t {
     Aria,
     Style,
     ImageSrc,
+    MarkdownSource,
 };
 
 struct ControlledInput;

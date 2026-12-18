@@ -11,9 +11,9 @@
 namespace tessera::compiler::ir {
 namespace {
 
-// One row per kind, and `AudioPlayer` last: the table cannot be short or long without failing
+// One row per kind, and `Markdown` last: the table cannot be short or long without failing
 // here.
-static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::AudioPlayer) + 1,
+static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Markdown) + 1,
               "kNodeKindTraits needs exactly one row per NodeKind, in declaration order");
 
 // The names must match `node_kind_name`, which is what the validators print in diagnostics. A
@@ -59,7 +59,10 @@ static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Video)].name ==
               "the Video row");
 static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::AudioPlayer)].name ==
                   std::string_view("AudioPlayer"),
-              "the last row is AudioPlayer");
+              "the AudioPlayer row");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Markdown)].name ==
+                  std::string_view("Markdown"),
+              "the last row is Markdown");
 static_assert(!node_kind_traits(NodeKind::Fragment).has_style,
               "a Fragment owns no node, so it carries no style (ADR-133)");
 
@@ -88,6 +91,7 @@ static_assert(!node_kind_traits(NodeKind::Slot).has_style, "a Slot carries no st
 static_assert(node_kind_traits(NodeKind::TextInput).is_text_input, "a TextInput is a text input");
 static_assert(node_kind_traits(NodeKind::Image).is_leaf, "an Image is a leaf");
 static_assert(node_kind_traits(NodeKind::Canvas).is_leaf, "a Canvas is a leaf");
+static_assert(node_kind_traits(NodeKind::Markdown).is_leaf, "a Markdown renders into one host");
 static_assert(node_kind_traits(NodeKind::Canvas).has_style, "a Canvas takes ordinary box style");
 static_assert(!node_kind_traits(NodeKind::View).is_leaf, "a View may have children");
 

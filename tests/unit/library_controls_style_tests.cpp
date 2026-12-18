@@ -156,6 +156,9 @@ int main() {
         {"timeline.css", {".ttl", ".ttl-item", ".ttl-rail", ".ttl-marker", ".ttl-marker-accent"}},
         {"table.css", {".ttbl", ".ttbl-caption", ".ttbl-row", ".ttbl-row-head", ".ttbl-row-alt"}},
         {"tree.css", {".ttree", ".ttree-node", ".ttree-row", ".ttree-row-on", ".ttree-twisty"}},
+        {"markdown.css",
+         {".tmd ", ".tmd-flow", ".tmd .thd-4", ".tmd-list", ".tmd-list-item", ".tmd-marker",
+          ".tmd-strong", ".tmd-em", ".tmd-link", ".tmd-image"}},
     };
     for (const Sheet& entry : sheets) {
         const std::string name = entry.file;

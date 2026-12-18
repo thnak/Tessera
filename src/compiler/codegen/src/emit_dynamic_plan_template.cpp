@@ -43,6 +43,11 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
                                ") is deferred: a per-item edit controller needs per-item runtime "
                                "storage");
     }
+    if (node.kind == ir::NodeKind::Markdown) {
+        return fail(error, "`Markdown` inside a list template (" + node.id +
+                               ") is deferred until a per-item Markdown binding lands; render the "
+                               "document through a Markdown node outside the list");
+    }
     if (node.condition && current_list < plan.lists.size() && plan.lists[current_list].is_virtual) {
         // A virtual collection recycles item records by absolute index, so per-item presence inside
         // its template needs the presence state machine (element-transitions-v1, post-V1).

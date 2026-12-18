@@ -2836,6 +2836,10 @@ tessera_add_test_executable(lowering_animation_events_tests TEST lowering_animat
     SOURCES lowering_animation_events_tests.cpp
     LIBS tessera_lowering)
 
+tessera_add_test_executable(lowering_markdown_tests TEST lowering_markdown
+    SOURCES lowering_markdown_tests.cpp
+    LIBS tessera_lowering)
+
 tessera_add_test_executable(lowering_gesture_events_tests TEST lowering_gesture_events
     SOURCES lowering_gesture_events_tests.cpp
     LIBS tessera_lowering)
@@ -3528,6 +3532,14 @@ add_test(NAME aria_modal COMMAND aria_modal_tests)
 
 tessera_add_test_executable(schema_tests TEST schema_table
     SOURCES schema_tests.cpp
+    LIBS tessera_schema)
+
+tessera_add_test_executable(schema_markdown_tests TEST schema_markdown
+    SOURCES schema_markdown_tests.cpp
+    LIBS tessera_schema)
+
+tessera_add_test_executable(schema_alias_tests TEST schema_alias
+    SOURCES schema_alias_tests.cpp
     LIBS tessera_schema)
 
 tessera_add_test_executable(schema_types_tests TEST schema_types
@@ -5237,3 +5249,15 @@ tessera_add_test_executable(media_components_preload_tests TEST media_components
 tessera_add_test_executable(media_components_playback_tests TEST media_components_playback
     SOURCES media_components_playback_tests.cpp
     LIBS tessera_media tessera_diagnostics)
+
+# Markdown runtime parser (docs/specs/components/Markdown.md): bounded CommonMark subset and
+# diagnostics.
+tessera_add_test_executable(markdown_parser_tests TEST markdown_parser
+    SOURCES markdown_parser_tests.cpp
+    LIBS tessera_markdown)
+
+# MarkdownBinding: runtime rendering, source memoization, link activation and runtime Image src /
+# load outcome (docs/specs/components/Markdown.md).
+tessera_add_test_executable(markdown_binding_tests TEST markdown_binding
+    SOURCES markdown_binding_tests.cpp
+    LIBS tessera_markdown tessera_scene tessera_paint)

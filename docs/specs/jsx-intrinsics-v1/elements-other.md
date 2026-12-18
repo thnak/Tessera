@@ -1,4 +1,4 @@
-# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, Overlay, CustomElement, Canvas
+# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, Overlay, CustomElement, Canvas, Markdown
 
 Part of [`jsx-intrinsics-v1`](README.md). Notation: README section 2. Common attributes apply as
 stated in [`common-and-events.md`](common-and-events.md) section 1 (its "Not on" column).
@@ -308,3 +308,22 @@ events), because a foreign surface is interactive scene content; the surface own
 any behaviour. Ref: `Canvas`. Codegen emits an ordinary scene node of element kind `Canvas` with
 no paint payload; the app's `CanvasHost` (a `NodePaintHook` + `TickHost`) draws the registered
 surface into the node's paint slot, inside its overflow clip, before its children.
+
+## 7. `Markdown`
+
+IR kind `Markdown`; component spec [`Markdown.md`](../../specs/components/Markdown.md) (issue #1615). A
+leaf box whose runtime parser and `MarkdownBinding` render parsed blocks into scene children under
+the host node; the host carries `tmd` in its class list and `role="region"` (implied).
+
+| Prop / event | Type | Req | Default | Value | IR | Notes |
+|---|---|---|---|---|---|---|
+| `source` | string | yes | - | E | `props.source` | CommonMark-subset text, bounded and parsed once per distinct value; missing is `TESSERA_JSX_PROP_REQUIRED` |
+| `label` | string | no | "Document" | E | `aria-label` | `label` lowers to `aria-label`; an explicit `aria-label` wins |
+| `onLink` | `(url: string) => void` | no | none | H | `events.onLink` | The payload is the bare `string` destination; codegen wires a `MarkdownBinding` link callback, not a scene Event adapter |
+
+Children: none (`TESSERA_IR_UNSUPPORTED`). `className`/`style`/`key`/`id`/`role`/`aria-*`/
+`automationId` follow the common table; an authored `className` is prefixed with `tmd`. Mixed-type
+block children are produced by the runtime binding rather than a JSX `.map` template; a `Markdown`
+inside a list template is rejected by codegen as deferred. Codegen emits the host node, the
+optional `MarkdownBinding` member and the link callback thunk; an unchanged dynamic source is a
+cache hit in `MarkdownBinding::set_source` (no parse, allocation or node churn).

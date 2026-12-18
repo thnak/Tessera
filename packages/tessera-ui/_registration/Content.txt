@@ -8,7 +8,11 @@ AvatarGroup, Blockquote, Citation, CodeBlock, Thumbnail, Timer, Timestamp
     Docs: docs/specs/components/{AvatarGroup,Blockquote,Citation,CodeBlock,Thumbnail,Timer,Timestamp,Markdown}.md.
     Tests: tests/unit/library_content_tests.cpp (ctest library_content), registered at the end of tests/unit/CMakeLists.txt.
     public-api baseline: scripts/public-api-baseline.txt needs --update for the seven components.
-    NOT BUILT: Markdown (spec only; blocked, see docs/specs/components/Markdown.md section 9).
+    Markdown (issue #1615): the runtime intrinsic `Markdown` plus packages/tessera-ui/markdown.css
+    (lib/parser + render binding under include/tessera/ui/markdown and src/ui/markdown). There is no
+    Markdown.tsx component: the generated base owns a MarkdownBinding that parses the source and
+    builds the block children directly in the library looks. Tests: markdown_parser, markdown_binding,
+    lowering_markdown, codegen_markdown_runtime.
 (b) Gallery page "Content":
   import { AvatarGroup } from "tessera-ui/AvatarGroup"; import { Avatar } from "tessera-ui/Avatar";
   <AvatarGroup label="Reviewers" overflow={3}><Avatar label="Ada" initials="AL" /><Avatar label="Grace" initials="GH" /></AvatarGroup>
@@ -30,7 +34,12 @@ AvatarGroup, Blockquote, Citation, CodeBlock, Thumbnail, Timer, Timestamp
   Timer running with startedAt 5 s before the app clock reads 00:05 and 00:06 one tick later; paused it arms no deadline (codegen_clock_tsx_runtime).
   Timestamp: date 20261208 time 1030 showTime reads "8 Dec 2026 10:30"; format iso reads "2026-12-08"; short reads "8 Dec"; date 0 reads the empty label; HoverCard trigger reads the shown words and its card rows carry the full ISO date and time.
   Timestamp relative: 5 min after the stamp reads "5 min ago", then "1 h ago", "2 d ago"; ahead reads "in 25 min"; within a minute "just now"; utcOffset maps local to UTC (codegen_clock_tsx_runtime).
+  Markdown: headings carry role heading and aria-level 1..6; paragraphs are Text; lists are list/listitem with ordered numbers preserved; fenced code has the CodeBlock classes and language, blockquote the Blockquote classes and role group, thematic break the Divider classes, tables row/columnheader/cell; raw HTML stays text; an image without alt is presentation; onLink receives a pressed link's destination; changing source reparses only when the content hash/prefix changes.
 Blockers/notes:
   - Thumbnail takes its picture as `src` (an asset path or an https URL, lazy, #1300); the child slot remains.
   - Timestamp's hover card rows are label + ISO date/time, plus label + relative words in relative mode.
-  - Markdown is blocked on a heterogeneous dynamic child list or a compile-time Markdown lowering.
+  - Markdown's mixed block children are produced by MarkdownBinding at runtime (not a heterogeneous
+    `.map` template): Markdown inside a `.map` list template is deferred with a codegen diagnostic,
+    as is a per-item Markdown binding. No gallery page or lavapipe golden for Markdown yet.
+  - markdown.css delegates heading/layout, code, codeblock, blockquote, divider and table rules to
+    layout.css, code.css, codeblock.css, blockquote.css, divider.css and table.css.
