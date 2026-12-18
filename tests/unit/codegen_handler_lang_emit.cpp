@@ -29,6 +29,8 @@ constexpr const char* kSource =
     "export function Picker() {\n"
     "  const [items, setItems] = useState<string[]>([\"a\", \"b\", \"c\"]);\n"
     "  const [chosen, setChosen] = useState<Set<string>>(new Set());\n"
+    "  const [seeded, setSeeded] = useState<Set<string>>(new Set(items));\n"
+    "  const [more, setMore] = useState<Set<string>>(new Set([...items, \"a\", \"z\"]));\n"
     "  const [count, setCount] = useState<int>(0);\n"
     "  return (\n"
     "    <View>\n"

@@ -69,6 +69,16 @@ void test_array_spread() {
           "[\"z\", ...items, \"y\"] concatenates in source order");
 }
 
+void test_set_state_built_at_run_time() {
+    // Issue #1618: new Set(list) and new Set([...list, ...]) are evaluated when the state is built,
+    // seeded from the list state the component holds (the Record/Map runtime-initial convention).
+    Rig rig;
+    check((rig.picker.seeded() == Strings{"a", "b", "c"}),
+          "new Set(items) starts from the items state");
+    check((rig.picker.more() == Strings{"a", "b", "c", "z"}),
+          "new Set([...items, a, z]) spreads and keeps the first of each member");
+}
+
 void test_loop_over_a_filtered_source() {
     Rig rig;
     rig.click(1); // chosen = {b, a}
@@ -82,6 +92,7 @@ int main() {
     test_for_of_with_if();
     test_set_unique_and_has();
     test_array_spread();
+    test_set_state_built_at_run_time();
     test_loop_over_a_filtered_source();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

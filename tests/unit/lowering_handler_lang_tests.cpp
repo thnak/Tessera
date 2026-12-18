@@ -119,6 +119,66 @@ void test_set_state_is_a_unique_list() {
     check(text.find("\"callee\":\"includes\"") != std::string::npos, "has() is includes()");
 }
 
+void test_set_state_built_at_run_time() {
+    // Issue #1618: the initial of a Set state may be built at run time from a list prop or a
+    // selection, not only from a literal: new Set(list) is unique(list), and spread, filter, slice,
+    // sort and map list expressions lower inside it.
+    const std::string source =
+        "function A({ options, selection }: { options: string[]; selection: string[] }) {\n"
+        "  const [fromOptions, setFromOptions] = useState<Set<string>>(new Set(options));\n"
+        "  const [fromSelection, setFromSelection] = "
+        "useState<Set<string>>(new Set([...selection, \"a\", \"a\"]));\n"
+        "  const [filtered, setFiltered] = "
+        "useState<Set<string>>(new Set(options.filter((o) => o !== \"x\")));\n"
+        "  const [sliced, setSliced] = "
+        "useState<Set<string>>(new Set(options.slice(0, 1)));\n"
+        "  const [sorted, setSorted] = "
+        "useState<Set<string>>(new Set(options.sort()));\n"
+        "  const [mapped, setMapped] = "
+        "useState<Set<string>>(new Set(options.map((o) => o.toLowerCase())));\n"
+        "  const go = () => { setFromOptions(new Set(options)); };\n"
+        "  return <View onClick={go} />;\n"
+        "}\n";
+    const auto fixture = parse(source);
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(),
+          "a runtime Set initial lowers: " + describe_errors(*fixture, lowered));
+    if (lowered) {
+        const std::string text = describe(*lowered);
+        for (const char* name :
+             {"fromOptions", "fromSelection", "filtered", "sliced", "sorted", "mapped"}) {
+            check(text.find(std::string("state state::") + name + " " + name + " list<string>") !=
+                      std::string::npos,
+                  std::string("Set<string> state ") + name + " is list<string>: " + text);
+        }
+        check(text.find("{\"kind\":\"ref\",\"id\":\"prop::options\"}") != std::string::npos,
+              "new Set(options) names the options prop: " + text);
+        check(text.find("{\"kind\":\"ref\",\"id\":\"prop::selection\"}") != std::string::npos,
+              "the spread reads the selection prop: " + text);
+        check(text.find("\"callee\":\"unique\"") != std::string::npos,
+              "new Set(list) is unique(list): " + text);
+        check(text.find("\"kind\":\"listConcat\"") != std::string::npos,
+              "the spread inside new Set is listConcat: " + text);
+        check(text.find("\"kind\":\"listFilter\"") != std::string::npos,
+              "the filter inside new Set is listFilter: " + text);
+        check(text.find("\"kind\":\"listSlice\"") != std::string::npos,
+              "the slice inside new Set is listSlice: " + text);
+        check(text.find("\"kind\":\"listSort\"") != std::string::npos,
+              "the sort inside new Set is listSort: " + text);
+        check(text.find("\"kind\":\"listMap\"") != std::string::npos,
+              "the map inside new Set is listMap: " + text);
+    }
+
+    const auto bad = parse("function A() {\n"
+                           "  const [bad, setBad] = useState<Set<int>>(new Set(1));\n"
+                           "  return <View />;\n"
+                           "}\n");
+    const auto rejected = lower(*bad);
+    check(!rejected.has_value(), "a new Set of a non-list expression is rejected");
+    check(first_code(rejected) == "TESSERA_IR_UNSUPPORTED",
+          "the rejection names the list initial rule (saw `" + first_code(rejected) + "`)");
+}
+
 void test_set_mutators_name_the_supported_form() {
     const auto fixture = parse_raw(component_with("    chosen.add(\"a\");\n"));
     const auto lowered = lower(*fixture);
@@ -144,6 +204,7 @@ int main() {
     test_loop_jumps_lower_to_jump_actions();
     test_array_spread_lowers_to_list_concat();
     test_set_state_is_a_unique_list();
+    test_set_state_built_at_run_time();
     test_set_mutators_name_the_supported_form();
     test_map_with_another_key_type_stays_rejected();
     return finish("lowering handler lang tests");

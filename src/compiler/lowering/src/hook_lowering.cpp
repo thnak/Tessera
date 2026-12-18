@@ -62,19 +62,36 @@ bool literal_matches_element(std::string_view type, const ir::Expr& value) {
     return false;
 }
 
-// A list-typed `useState` initial: an array literal with literal elements (spec 8.4), or a
-// reference (a prop/list name, the only other list-valued IR expression). Anything else has no
-// list-valued IR form, so it is rejected here instead of reaching codegen.
+// A list state initial may be a list reference or a list expression built at run time (#1618):
+// `new Set(selection)` is `unique(selection)` and a spread is `listConcat`.
+bool is_list_initial_expression(const ir::Expr& initial) {
+    if (initial.kind == ir::ExprKind::Ref || initial.kind == ir::ExprKind::ListConcat ||
+        initial.kind == ir::ExprKind::ListFilter || initial.kind == ir::ExprKind::ListSlice ||
+        initial.kind == ir::ExprKind::ListSort || initial.kind == ir::ExprKind::ListMap) {
+        return true;
+    }
+    if (initial.kind != ir::ExprKind::Call || initial.operands.size() != 1 ||
+        !initial.operands[0] || (initial.id != "unique" && initial.id != "mapKeys")) {
+        return false;
+    }
+    return initial.id == "mapKeys" || initial.operands[0]->kind == ir::ExprKind::Array ||
+           is_list_initial_expression(*initial.operands[0]);
+}
+
+// A list-typed `useState` initial: an array literal with literal elements (spec 8.4), a list
+// reference, or a list-valued expression evaluated once at build. Anything else has no list-valued
+// IR form, so it is rejected here instead of reaching codegen.
 bool validate_list_initial(HookState& state, std::string_view type, const ir::Expr& initial,
                            jsx::Span span) {
     const std::string_view element = list_element(type);
-    if (initial.kind == ir::ExprKind::Ref) {
-        return true;
-    }
     if (initial.kind != ir::ExprKind::Array) {
+        if (is_list_initial_expression(initial)) {
+            return true;
+        }
         internal::fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                             "a `list<" + std::string(element) +
-                                ">` state initial must be an array literal or a list reference",
+                                ">` state initial must be an array literal, a list reference or a "
+                                "`new Set(...)` list expression",
                             span, "write `useState<" + std::string(element) + "[]>([])`");
         return false;
     }
