@@ -3,9 +3,10 @@
 // ADR-121 (#1563): a `lazy` component used as a route element is a commitment to build it on its
 // first show (ADR-087 slice 6). Routes lower to `tesseraRoutePattern === "/p" && <X />`, so the
 // route element is an ordinary conditional branch: an eligible instance gets the lazy branch and
-// (`mount="idle"`) the idle hook, while an ineligible one (a layout with slot children, a leaf in
-// a layout's slot content) is TESSERA_LAZY_INELIGIBLE with its reason instead of a silent eager
-// build. `mount="eager"` opts out; without `lazy` the ADR-087 rule stays silent and eager.
+// (`mount="idle"`) the idle hook, including a leaf written directly in a layout's slot content
+// (ADR-121 decision 5), while one that cannot build late (a layout with slot children) is
+// TESSERA_LAZY_INELIGIBLE with its reason instead of a silent eager build. `mount="eager"` opts
+// out; without `lazy` the ADR-087 rule stays silent and eager.
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
@@ -227,16 +228,18 @@ void test_lazy_layout_route_is_ineligible_with_reason() {
     }
 }
 
-// Inside a layout's `{children}` slot the child route branch is slot content, built by its host:
-// the lazy commitment is reported there too (pending-ui-v1 section 7's documented limit).
-void test_lazy_leaf_in_layout_slot_content_is_ineligible() {
+// A leaf route written directly in a layout's `{children}` slot is a slot-host conditional branch
+// of the route component: it is built on its first show like any eligible route element (ADR-121
+// decision 5), and `mount="idle"` pre-builds it from the owner's idle hook. The layout instance
+// itself stays eager above it; the leaf's host attaches inside the callee's Slot parent.
+void test_lazy_leaf_in_layout_slot_content_builds_on_first_show() {
     const std::string nav = std::string(kRoutesImport) +
                             "import { Layout } from \"./Layout\";\n"
                             "const Leaf = lazy(() => import(\"./Leaf\"));\n"
                             "export function Nav() {\n"
                             "  return <Routes>\n"
                             "    <Route path=\"/a\" element={<Layout />}>\n"
-                            "      <Route index element={<Leaf />} />\n"
+                            "      <Route index element={<Leaf mount=\"idle\" />} />\n"
                             "    </Route>\n"
                             "  </Routes>;\n"
                             "}\n";
@@ -244,14 +247,23 @@ void test_lazy_leaf_in_layout_slot_content_is_ineligible() {
     if (!module) {
         return;
     }
+    const ir::Component* nav_component = find_nav(*module);
+    const ir::Node* leaf =
+        nav_component != nullptr ? route_branch(*nav_component, "comp::Leaf") : nullptr;
+    check(leaf != nullptr && leaf->lazy && leaf->mount == "idle",
+          "the lazy leaf route in the layout's slot content is a lazy conditional branch");
     const auto generated = generate(*module);
-    check(!generated.has_value(), "a lazy leaf in slot content is rejected");
-    if (!generated.has_value()) {
-        const std::string& message = generated.error().front();
-        check(contains(message, "TESSERA_LAZY_INELIGIBLE") && contains(message, "slot content") &&
-                  contains(message, "comp::Leaf"),
-              "the diagnostic names the code, the leaf component and slot content");
+    check(generated.has_value(), "a lazy leaf in slot content generates: " +
+                                     (generated ? std::string() : generated.error().front()));
+    if (!generated) {
+        return;
     }
+    const std::string base = file_text(generated, "Nav.g.hpp");
+    check(contains(base, "void build_branch_") && contains(base, "bool idle_build();") &&
+              contains(base, "if (!branch_") && contains(base, "built_) { build_branch_"),
+          "the slot-host lazy leaf has a branch builder, the first-show guard and the idle hook");
+    check(contains(file_text(generated, "Layout.g.hpp"), "slot_parent() const"),
+          "the layout exposes its Slot parent for the caller's slot-content branch walk");
 }
 
 // Without `lazy`, the same ineligible shapes are built eagerly and silently (ADR-087's rule).
@@ -285,7 +297,7 @@ int main() {
     test_lazy_route_elements_build_on_first_show_and_idle();
     test_mount_eager_opts_out_of_lazy_route();
     test_lazy_layout_route_is_ineligible_with_reason();
-    test_lazy_leaf_in_layout_slot_content_is_ineligible();
+    test_lazy_leaf_in_layout_slot_content_builds_on_first_show();
     test_non_lazy_ineligible_route_stays_eager_and_silent();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

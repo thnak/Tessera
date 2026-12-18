@@ -243,6 +243,10 @@ void test_conditional_instance_in_slot() {
     };
     check(frame_texts() == "frame|tail",
           "a hidden conditional instance is absent: " + frame_texts());
+    // The slot-content branch is a lazy branch (ADR-121 decision 5): until its first show its
+    // props are not pushed and its host node is not built.
+    check(shell.child_3().label().empty(),
+          "the unbuilt slot-content branch has no prop pushed yet");
 
     shell.set_open(true);
     shell.update();

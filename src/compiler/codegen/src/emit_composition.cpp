@@ -70,9 +70,55 @@ bool reject_component_cycle(const ir::IrModule& module, std::string& error) {
 namespace {
 
 // One caller-owned slot child. A conditional child is stored in its branch ownership slot (the
-// owner's apply walk attaches it inside the callee's Slot parent, #1171); a list template is built
-// by its apply_list_<n>() and attached by the same walk (#1179); any other child joins the slot
-// vector the callee's build() attaches.
+// owner's apply walk attaches it inside the callee's Slot parent, #1171), unless it is eligible to
+// build on its first show: then its subtree and first prop push go to the caller's
+// `build_branch_<n>()` (ADR-121 decision 5), the same lazy branch a fixed child gets. A list
+// template is built by its apply_list_<n>() and attached by the same walk (#1179); any other child
+// joins the slot vector the callee's build() attaches.
+bool emit_lazy_slot_branch(CppWriter& writer, const ir::Node& child, NodeEmitState& state,
+                           unsigned child_ordinal, std::string& error) {
+    const ComponentInstance* instance = nullptr;
+    if (state.instances != nullptr) {
+        for (const ComponentInstance& candidate : *state.instances) {
+            if (candidate.ordinal == child_ordinal) {
+                instance = &candidate;
+                break;
+            }
+        }
+    }
+    if (instance == nullptr || state.module == nullptr || state.plan == nullptr) {
+        return fail_unsupported(error, "lazy slot branch `" + child.id +
+                                           "` has no collected instance; this is an internal "
+                                           "codegen error");
+    }
+    CppWriter lazy_writer;
+    lazy_writer.indent = writer.indent;
+    if (!emit_instance_props(lazy_writer, state.component, state.module->types, state.plan->dirty,
+                             *instance, true, error)) {
+        return false;
+    }
+    std::string child_variable;
+    if (!emit_node(lazy_writer, child, state, child_variable, error)) {
+        return false;
+    }
+    if (child_variable.empty()) {
+        return fail_unsupported(error, "lazy slot branch `" + child.id +
+                                           "` has no host node to attach; wrap it in an element");
+    }
+    lazy_writer.line("this->" + branch_member(child_ordinal, "owned_") + " = std::move(" +
+                     child_variable + ");");
+    lazy_writer.line("this->" + branch_member(child_ordinal, "built_") + " = true;");
+    const std::string instance_name = "this->" + instance_member(child_ordinal);
+    lazy_writer.line(instance->services ? "if (this->mounted_) { tessera::appfw::mount_child(" +
+                                              instance_name + ", this->mount_context_); }"
+                                        : "if (this->mounted_) { " + instance_name + ".mount(); }");
+    lazy_writer.line("if (this->scheduler_ != nullptr) { " + instance_name +
+                     ".attach_scheduler(*this->scheduler_); }");
+    lazy_writer.line("if (this->mounted_) { " + instance_name + ".update(); }");
+    state.lazy_bodies.emplace_back(child_ordinal, std::move(lazy_writer.text));
+    return true;
+}
+
 bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& state,
                      unsigned host_ordinal, const std::string& slot, const FormFieldBinding* form,
                      bool& first_child, std::string& error) {
@@ -109,6 +155,17 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
         state.next_id = list->subtree_end;
         state.next_var = list->subtree_end;
         return true;
+    }
+    if (kind == DynamicChildKind::Conditional && state.item_out.empty() && state.plan != nullptr &&
+        state.plan->lazy_branch(child_ordinal)) {
+        // A form field is wired into its Form controller at build time, but a Field callee has a
+        // form role and never reaches this path; refuse loudly rather than build it eagerly.
+        if (form != nullptr) {
+            return fail_unsupported(error, "lazy slot branch `" + child.id +
+                                               "` is a form field widget, which its Form wires "
+                                               "at build");
+        }
+        return emit_lazy_slot_branch(writer, child, state, child_ordinal, error);
     }
     std::string child_variable;
     if (instance_root_shape(state.module, child).multi) {

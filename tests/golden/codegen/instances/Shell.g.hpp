@@ -64,8 +64,14 @@ namespace demo {
       std::uint64_t branch_3_hash_ = 0;
       bool branch_3_set_ = false;
       bool branch_3_present_ = false;
+      // Built by build_branch_3() on the first show, not by build().
+      bool branch_3_built_ = false;
       // Dynamic child set of `node::2`.
       tessera::ui::Node* children_parent_2_ = nullptr;
+      // The owner's lifecycle and scheduler, so an item created later joins them.
+      bool mounted_ = false;
+      // The owner's scheduler, so late items and presence transitions join it.
+      tessera::ui::UpdateScheduler* scheduler_ = nullptr;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -106,6 +112,7 @@ namespace demo {
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
       void apply_children_2();
+      void build_branch_3();
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -171,14 +178,6 @@ namespace demo {
       node_2->set_element_kind("Component");
       node_2->set_component_name(tessera::ui::style::kSymbol<"Frame">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
-      // node::3 ("comp::Row" instance, slot children: 0)
-      auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1803ull + node_id_base_));
-      node_3->set_element_kind("Component");
-      node_3->set_component_name(tessera::ui::style::kSymbol<"Row">);
-      std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
-      this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(1803ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
-      this->child_3_.build(*node_3);
-      this->branch_3_owned_ = std::move(node_3);
       // node::4
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1804ull + node_id_base_));
       node_4->set_element_kind("Text");
@@ -194,29 +193,62 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_props() {
+    inline void ShellBase<Self>::build_branch_3() {
       using namespace Shell_detail;
       // comp::Row instance (pre-order index 3) props.
-      if (dirty_.intersects(kDirty_prop_3_label)) {
-        TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("in"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
-          this->child_3_.prop_label_ = "in";
-          this->child_3_.note_dirty(Row::kBit_prop_label_);
-          this->child_3_.schedule_update();
-        }
+      std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
+      prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("in"));
+      if (prop_3_label_hash != child_3_prop_label_hash_) {
+        child_3_prop_label_hash_ = prop_3_label_hash;
+        this->child_3_.prop_label_ = "in";
+        this->child_3_.note_dirty(Row::kBit_prop_label_);
       }
-      if (dirty_.intersects(kDirty_prop_3_notes)) {
-        TESSERA_BINDING_RAN(this, "prop:3:notes");
-        std::uint64_t prop_3_notes_hash = tessera::ui::kEffectHashSeed;
-        prop_3_notes_hash = tessera::ui::effect_hash(prop_3_notes_hash, static_cast<std::int64_t>(0));
-        if (prop_3_notes_hash != child_3_prop_notes_hash_) {
-          child_3_prop_notes_hash_ = prop_3_notes_hash;
-          this->child_3_.prop_notes_ = {};
-          this->child_3_.note_dirty(Row::kBit_prop_notes_);
-          this->child_3_.schedule_update();
+      std::uint64_t prop_3_notes_hash = tessera::ui::kEffectHashSeed;
+      prop_3_notes_hash = tessera::ui::effect_hash(prop_3_notes_hash, static_cast<std::int64_t>(0));
+      if (prop_3_notes_hash != child_3_prop_notes_hash_) {
+        child_3_prop_notes_hash_ = prop_3_notes_hash;
+        this->child_3_.prop_notes_ = {};
+        this->child_3_.note_dirty(Row::kBit_prop_notes_);
+      }
+      // node::3 ("comp::Row" instance, slot children: 0)
+      auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1803ull + node_id_base_));
+      node_3->set_element_kind("Component");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"Row">);
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
+      this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(1803ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_3_.build(*node_3);
+      this->branch_3_owned_ = std::move(node_3);
+      this->branch_3_built_ = true;
+      if (this->mounted_) { this->child_3_.mount(); }
+      if (this->scheduler_ != nullptr) { this->child_3_.attach_scheduler(*this->scheduler_); }
+      if (this->mounted_) { this->child_3_.update(); }
+    }
+    template <class Self>
+    inline void ShellBase<Self>::apply_props() {
+      using namespace Shell_detail;
+      if (branch_3_built_) {
+        // comp::Row instance (pre-order index 3) props.
+        if (dirty_.intersects(kDirty_prop_3_label)) {
+          TESSERA_BINDING_RAN(this, "prop:3:label");
+          std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
+          prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("in"));
+          if (prop_3_label_hash != child_3_prop_label_hash_) {
+            child_3_prop_label_hash_ = prop_3_label_hash;
+            this->child_3_.prop_label_ = "in";
+            this->child_3_.note_dirty(Row::kBit_prop_label_);
+            this->child_3_.schedule_update();
+          }
+        }
+        if (dirty_.intersects(kDirty_prop_3_notes)) {
+          TESSERA_BINDING_RAN(this, "prop:3:notes");
+          std::uint64_t prop_3_notes_hash = tessera::ui::kEffectHashSeed;
+          prop_3_notes_hash = tessera::ui::effect_hash(prop_3_notes_hash, static_cast<std::int64_t>(0));
+          if (prop_3_notes_hash != child_3_prop_notes_hash_) {
+            child_3_prop_notes_hash_ = prop_3_notes_hash;
+            this->child_3_.prop_notes_ = {};
+            this->child_3_.note_dirty(Row::kBit_prop_notes_);
+            this->child_3_.schedule_update();
+          }
         }
       }
     }
@@ -246,6 +278,7 @@ namespace demo {
             branch_3_set_ = true;
             branch_3_present_ = branch_3_show;
             if (branch_3_show) {
+              if (!branch_3_built_) { build_branch_3(); }
               attach_child_at(parent, position, branch_3_owned_, branch_3_node_);
             }
             else {
@@ -264,7 +297,8 @@ namespace demo {
     inline void ShellBase<Self>::mount() {
       using namespace Shell_detail;
       child_2_.mount();
-      child_3_.mount();
+      if (branch_3_built_) { child_3_.mount(); }
+      mounted_ = true;
     }
     template <class Self>
     inline void ShellBase<Self>::update_effects() {
@@ -273,7 +307,8 @@ namespace demo {
     template <class Self>
     inline void ShellBase<Self>::unmount() {
       using namespace Shell_detail;
-      child_3_.unmount();
+      mounted_ = false;
+      if (branch_3_built_) { child_3_.unmount(); }
       child_2_.unmount();
     }
     template <class Self>
@@ -307,13 +342,15 @@ namespace demo {
       };
       scheduler.attach(update_ticket_);
       child_2_.attach_scheduler(scheduler);
-      child_3_.attach_scheduler(scheduler);
+      if (branch_3_built_) { child_3_.attach_scheduler(scheduler); }
+      scheduler_ = &scheduler;
     }
     template <class Self>
     inline void ShellBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Shell_detail;
-      child_3_.detach_scheduler(scheduler);
+      if (branch_3_built_) { child_3_.detach_scheduler(scheduler); }
       child_2_.detach_scheduler(scheduler);
+      scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
     }
     template <class Self>

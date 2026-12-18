@@ -53,7 +53,6 @@ std::string lazy_error(const ir::Node& node, std::string_view reason) {
 bool mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
                         std::vector<ComponentInstance>& instances, std::string& error) {
     for (DynamicGroup& group : plan.groups) {
-        const bool kOwnedElsewhere = group.in_template() || group.slot_host;
         for (DynamicChild& child : group.children) {
             if (child.kind != DynamicChildKind::Conditional || child.node == nullptr) {
                 continue;
@@ -76,9 +75,14 @@ bool mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
                 continue;
             }
             std::string_view reason;
-            if (kOwnedElsewhere) {
-                reason = group.slot_host ? "it is inside slot content, which its host builds"
-                                         : "it is inside a list item, which owns its instances";
+            // A direct slot child outside a list template is an ordinary caller-owned branch and
+            // builds late when its callee is eligible (ADR-121 decision 5); a list item record
+            // has no late branch builder, so slot content inside a template stays eager.
+            if (group.in_template()) {
+                reason = group.slot_host
+                             ? "it is inside slot content of a list item, which its host builds "
+                               "per item"
+                             : "it is inside a list item, which owns its instances";
             }
             const ir::Component* target = find_module_component(module, node.component);
             ComponentInstance* instance = nullptr;
