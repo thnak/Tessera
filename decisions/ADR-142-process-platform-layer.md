@@ -2,8 +2,10 @@
 
 - Status: Accepted (owner, 2026-12-16, issue [#1853](https://github.com/thnak/Tessera/issues/1853)).
   Landing 1 (seam and stub: `platform.hpp`, `loop_client.hpp`, `system_event.hpp`, `platform_desc.hpp`,
-  `event_source.hpp`, the headless `hal::ManualPlatform`) is implemented and nothing in product
-  code calls it yet; landings 2 to 6 are not. Section 6 orders the landings.
+  `event_source.hpp`, the headless `hal::ManualPlatform`) and Landing 2 (the loop switch: Win32,
+  X11, Wayland, Android and Web platforms, `WindowDevice` as `LoopClient`, `WindowHost::run` as a
+  one-window group, removed per-window wait/wake and free `create_window`) have landed on main.
+  Landings 3 to 6 remain; section 6 orders them.
 - Date: 2026-12-16
 - Related: [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize and lifecycle; amended by
   section 8), [ADR-050](ADR-050/README.md) (application framework; answer 3 "one loop and one device",
@@ -29,7 +31,7 @@
 |---|---|---|
 | Event pump and idle wait | `Window::poll_events`, `wait_for_events(timeout)`, `supports_infinite_wait()` | [`window.hpp`](../include/tessera/hal/window.hpp) (500 lines, at the hard limit) |
 | Cross-thread wake | `Window::set_wake_source`/`wake_source`; `hal::WakeSource` (eventfd / Win32 event) | [`wake_source.hpp`](../include/tessera/hal/wake_source.hpp), `src/hal/window/wake_source_*.cpp` |
-| Wait slicing | `wait_for_events_until(window, deadline)` | [`window_wait.hpp`](../include/tessera/hal/window_wait.hpp) |
+| Wait slicing | `wait_for_events_until(window, deadline)` | `window_wait.hpp` |
 | Displays | `Window::displays(span<DisplayInfo>)`, `display_refresh_hz()` | `window.hpp`, `display.hpp`, `src/platform/*/x11_display.cpp`, `window_display_win.cpp`, `window_wayland_output.cpp` |
 | Appearance | `Window::appearance()`; portal/GTK source on Linux, registry on Windows | `appearance.hpp`, `src/platform/linux/appearance_portal.cpp`, `window_appearance_win.cpp` |
 | OS handles | `native_handle()`, `accessibility_host_handle()` | `window.hpp`, [`accessibility_host.cpp`](../src/app/accessibility_host.cpp) |
@@ -179,7 +181,7 @@ primary type per header, [code-style.md](../docs/guides/code-style.md)).
   windows' sources, the wake, timers and registered fds. A platform that cannot express an unbounded
   wait (today Wayland, and stubs) keeps the `kMaxIdleWaitSeconds` clamp and reports it through
   `Platform::supports_infinite_wait()`, so the claim "unbounded on every platform that supports it"
-  stays testable. The slicing of `wait_for_events_until` (50 ms slices, [`window_wait.hpp`](../include/tessera/hal/window_wait.hpp))
+  stays testable. The slicing of `wait_for_events_until` (50 ms slices, `window_wait.hpp`)
   is deleted: the platform waits to the exact deadline with its native timeout.
 - **`wake()` is the only cross-thread call** besides `stop()`. It is the existing `WakeSource`
   contract: idempotent, a burst is one wake, the next tick drains the completion queue on the UI

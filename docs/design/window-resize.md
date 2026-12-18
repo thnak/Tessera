@@ -54,7 +54,7 @@ The B3 seams now have real Windows and Linux/X11 implementations:
 - Event-driven idling exists at the HAL seam: `hal::Window::wait_for_events` (Win32
   `MsgWaitForMultipleObjectsEx` message pump; X11 `poll()` on the connection fd followed by an
   `XPending` drain) and
-  [`include/tessera/hal/window_wait.hpp`](../../include/tessera/hal/window_wait.hpp)'s
+  `include/tessera/hal/window_wait.hpp`'s
   `wait_for_events_until(window, deadline_seconds)`. `runtime::wait_for_next_frame` combines
   that wait with the `FramePacer` deadline. The `batched2d_poc --windowed --frames N` path is the
   end-to-end demo: hidden platform window -> `Swapchain::image_target` render -> present ->

@@ -85,7 +85,7 @@ wait.
 Platforms without an event source (macOS until its backend lands, and Linux configured without
 X11) keep the bounded `wait_until_seconds` fallback that returns `false`.
 
-[`include/tessera/hal/window_wait.hpp`](../../include/tessera/hal/window_wait.hpp) adds
+`include/tessera/hal/window_wait.hpp` adds
 `wait_for_events_until(window, deadline_seconds)`: it slices a finite platform wait so a wakeup
 cannot overshoot `deadline_seconds` and returns `WaitOutcome::Event` as soon as the window reports
 an event, or `WaitOutcome::Deadline` otherwise (a past deadline returns immediately); a non-finite
