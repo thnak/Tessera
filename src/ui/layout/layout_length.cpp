@@ -201,15 +201,10 @@ namespace {
 // The CSS initial value of `width`/`height` is `auto`, and so is an undeclared property: a
 // hand-built style (no defaults attached) has no entry at all, which means the same as `auto`.
 bool is_auto_or_absent(const ComputedStyle& style, style::PropertyId id) {
-    if (const auto typed = style.effective_typed(id)) {
-        if (typed->tag != style::ValueTag::Keyword &&
-            typed->tag != style::ValueTag::InlineKeyword) {
-            return false;
-        }
-        return style.typed_keyword(id) == "auto";
+    if (!style.effective_typed(id).has_value() && style.find(id) == nullptr) {
+        return true;
     }
-    const style::StyleValue value = style.find(id);
-    return value == nullptr || detail::equals_keyword(*value, "auto");
+    return detail::read_keyword(style, id).is("auto");
 }
 
 } // namespace
