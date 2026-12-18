@@ -90,6 +90,24 @@ void operator delete[](void* memory, std::size_t /*size*/) noexcept {
     std::free(memory);
 }
 
+// The nothrow forms are replaced too: libstdc++'s std::stable_sort takes its scratch buffer from
+// `new (std::nothrow)`. Left to the default, that buffer comes from the sanitizer's allocator and
+// is released by the malloc/free delete above, an alloc-dealloc mismatch under ASan (issue #1891).
+void* operator new(std::size_t size, const std::nothrow_t&) noexcept {
+    try {
+        return ::operator new(size);
+    } catch (...) {
+        return nullptr;
+    }
+}
+void* operator new[](std::size_t size, const std::nothrow_t&) noexcept {
+    try {
+        return ::operator new(size);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
 namespace appfw_test {
 
 namespace {
