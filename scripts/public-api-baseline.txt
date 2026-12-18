@@ -3885,6 +3885,7 @@ function include/tessera/ui/behavior/intersection.hpp tessera::ui::behavior::cre
 
 header include/tessera/ui/behavior/menu_aim.hpp
 class include/tessera/ui/behavior/menu_aim.hpp tessera::ui::behavior::MenuAim
+function include/tessera/ui/behavior/menu_aim.hpp tessera::ui::behavior::create_menu_aim
 
 header include/tessera/ui/behavior/menu_aim_arbiter.hpp
 class include/tessera/ui/behavior/menu_aim_arbiter.hpp tessera::ui::behavior::MenuAimArbiter

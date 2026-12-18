@@ -113,7 +113,6 @@ void dispatch_context_menu(Node& target, const InputEvent& input, bool keyboard,
         result.context_menu_target = &target;
     }
 }
-
 Event make_key_event(EventType type, const InputEvent& input) {
     Event event;
     event.type = type;
@@ -123,7 +122,6 @@ Event make_key_event(EventType type, const InputEvent& input) {
     event.repeat = input.repeat;
     return event;
 }
-
 InputDispatchResult dispatch_to_target(Node& target, Event& event) {
     InputDispatchResult result;
     result.type = event.type;
