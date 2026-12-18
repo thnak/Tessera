@@ -32,14 +32,15 @@ constexpr std::uint32_t kH = 32;
 constexpr auto kFormat = rhi::TextureFormat::R8G8B8A8Unorm;
 
 struct Rig {
-    explicit Rig(std::uint64_t pool_bytes = 0)
+    explicit Rig(std::uint64_t pool_bytes = 0, bool circle_clip = true)
         : device(null::create_null_device(rhi::DeviceDesc{})),
           blur(device->create_pipeline(rhi::PipelineDesc{})),
           composite(device->create_pipeline(rhi::PipelineDesc{})),
+          circle(circle_clip ? device->create_pipeline(rhi::PipelineDesc{}) : nullptr),
           glass(*device, gpu::GlassPipelines{blur.get(), composite.get()},
                 gpu::OffscreenTargetPoolConfig{4, pool_bytes, 0}, gpu::GlassLimits{}),
           images(glass.pool()),
-          compositor(glass, images),
+          compositor(glass, images, circle.get()),
           textures(images),
           controller(&textures),
           frame_target(
@@ -82,7 +83,8 @@ struct Rig {
     ViewTransitionFramePlan tick(double now) {
         controller.tick(now);
         reporter.observe(controller, frame);
-        const ViewTransitionFramePlan plan = plan_view_transition_frame(controller, images, 1.0f);
+        const ViewTransitionFramePlan plan = plan_view_transition_frame(
+            controller, images, 1.0f, compositor.circle_clip_supported());
         if (plan.kind == ViewTransitionFrameKind::Idle) {
             return plan;
         }
@@ -122,6 +124,7 @@ struct Rig {
     std::unique_ptr<rhi::Device> device;
     std::unique_ptr<rhi::Pipeline> blur;
     std::unique_ptr<rhi::Pipeline> composite;
+    std::unique_ptr<rhi::Pipeline> circle;
     gpu::GlassCompositor glass;
     gpu::ViewTransitionImages images;
     gpu::ViewTransitionCompositor compositor;
@@ -283,13 +286,31 @@ bool check_capture_failure_ends_with_the_capture_reason() {
                   "reported as a warning");
 }
 
-bool check_circle_reveal_degrades_to_a_crossfade() {
+bool check_circle_reveal_composes_with_the_sdf_clip() {
     Rig rig;
     (void)rig.controller.start([] {}, rig.spec(ViewTransitionEffect::CircleReveal));
     rig.tick(0.0);
     const auto plan = rig.tick(0.05);
+    return expect(!plan.degraded_effect && plan.compose.new_layer.circle_clip,
+                  "the SDF clip pipeline runs circle-reveal un-degraded") &&
+           expect(plan.compose.new_layer.circle_x == static_cast<float>(kW) * 0.5f &&
+                      plan.compose.new_layer.circle_y == static_cast<float>(kH) * 0.5f &&
+                      plan.compose.new_layer.circle_radius > 15.0f &&
+                      plan.compose.new_layer.circle_radius < 20.0f,
+                  "the centre origin and progress-scaled radius reach the layer") &&
+           expect(rig.list().stats().draws == 1,
+                  "one fullscreen SDF composite replaces the two glass layers") &&
+           expect(rig.images.held(), "images stay held while composing");
+}
+
+bool check_circle_reveal_degrades_without_the_sdf_pipeline() {
+    Rig rig(0, /*circle_clip=*/false);
+    (void)rig.controller.start([] {}, rig.spec(ViewTransitionEffect::CircleReveal));
+    rig.tick(0.0);
+    const auto plan = rig.tick(0.05);
     return expect(plan.degraded_effect && !plan.compose.new_layer.circle_clip,
-                  "no SDF mask pass yet: composed as a cross-fade") &&
+                  "no SDF clip pipeline: composed as a cross-fade") &&
+           expect(plan.compose.new_layer.opacity == 0.5f, "the fallback uses the progress") &&
            expect(rig.list().stats().draws == 2, "both layers are still drawn");
 }
 
@@ -305,7 +326,8 @@ bool check_plan_scales_the_pseudo_tree_by_dpi() {
     (void)rig.controller.start([] {}, wipe);
     rig.controller.tick(0.0);
     rig.controller.tick(0.05); // progress 0.5
-    const auto plan = plan_view_transition_frame(rig.controller, rig.images, 2.0f);
+    const auto plan = plan_view_transition_frame(rig.controller, rig.images, 2.0f,
+                                                 rig.compositor.circle_clip_supported());
     return expect(plan.kind == ViewTransitionFrameKind::Compose, "composing") &&
            expect(plan.compose.new_layer.inset_right == 32.0f,
                   "half of the 32 css px window width, as 32 device px at 2x");
@@ -322,7 +344,8 @@ int main() {
     ok = check_interruption_recaptures_the_composed_output() && ok;
     ok = check_resize_dpi_and_hide_skip_and_redraw_directly() && ok;
     ok = check_capture_failure_ends_with_the_capture_reason() && ok;
-    ok = check_circle_reveal_degrades_to_a_crossfade() && ok;
+    ok = check_circle_reveal_composes_with_the_sdf_clip() && ok;
+    ok = check_circle_reveal_degrades_without_the_sdf_pipeline() && ok;
     ok = check_plan_scales_the_pseudo_tree_by_dpi() && ok;
     if (!ok) {
         tessera::testing::err() << "view_transition_host: FAILED\n";

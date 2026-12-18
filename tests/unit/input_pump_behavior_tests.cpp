@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 // The owner seam of the behavior route (issue #1183): `InputPump` reports the accelerator bindings
-// that fired during a pump() and runs the post-dispatch hook once per batch that consumed events,
-// with the router and the fired ids, before the loop is woken.
+// that fired during a pump(), runs the post-dispatch hook once per batch that consumed events, and
+// reports PointerDown/PointerUp positions to the view-transition pointer-origin observer (issue
+// #1810).
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
@@ -47,6 +48,28 @@ ui::InputEvent key_down(std::uint32_t key, ui::Modifier modifiers) {
     event.key = key;
     event.modifiers = modifiers;
     return event;
+}
+
+ui::InputEvent pointer(ui::InputEventType type, float x, float y) {
+    ui::InputEvent event;
+    event.type = type;
+    event.x = x;
+    event.y = y;
+    event.pointer_id = 1;
+    return event;
+}
+
+struct PointerLog {
+    int calls = 0;
+    float last_x = 0.0f;
+    float last_y = 0.0f;
+};
+
+void on_pointer(void* user, const ui::InputEvent& event) {
+    auto& log = *static_cast<PointerLog*>(user);
+    ++log.calls;
+    log.last_x = event.x;
+    log.last_y = event.y;
 }
 
 } // namespace
@@ -121,6 +144,26 @@ int main() {
     check(pump.queue().push(key_down('S', ui::Modifier::Control)), "key queues");
     (void)pump.pump(root, loop);
     check(log.hook_calls == before, "a cleared hook is not called");
+
+    // The view-transition pointer observer sees PointerDown and PointerUp (the position the
+    // `origin: "pointer"` rule reads) and ignores moves and keys.
+    PointerLog pointer_log;
+    pump.set_pointer_observer(&on_pointer, &pointer_log);
+    check(pump.queue().push(pointer(ui::InputEventType::PointerDown, 12.0f, 34.0f)),
+          "pointer down queues");
+    check(pump.queue().push(pointer(ui::InputEventType::PointerMove, 56.0f, 78.0f)),
+          "pointer move queues");
+    check(pump.queue().push(pointer(ui::InputEventType::PointerUp, 90.0f, 91.0f)),
+          "pointer up queues");
+    (void)pump.pump(root, loop);
+    check(pointer_log.calls == 2, "only down and up reach the observer");
+    check(pointer_log.last_x == 90.0f && pointer_log.last_y == 91.0f,
+          "the observer carries the last pointer-up position");
+    pump.set_pointer_observer(nullptr);
+    check(pump.queue().push(pointer(ui::InputEventType::PointerDown, 1.0f, 2.0f)),
+          "pointer down queues after clear");
+    (void)pump.pump(root, loop);
+    check(pointer_log.calls == 2, "a cleared observer is not called");
 
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

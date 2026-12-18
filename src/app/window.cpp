@@ -14,6 +14,7 @@
 #include "tessera/ui/scale/render_target_extent.hpp"
 #include "window_backdrop_request.hpp"
 #include "window_impl.hpp"
+#include "window_view_transition.hpp"
 
 #include <array>
 #include <cmath>
@@ -114,6 +115,9 @@ WindowHost::Impl::Impl(
         window.reset();
         return;
     }
+    // The transition driver exists before the presentation stack: create_presentation builds its
+    // per-generation pool and pipelines.
+    view_transition = std::make_unique<ViewTransition>(*this);
     if (!create_presentation()) {
         release_presentation();
         window.reset();
@@ -196,6 +200,18 @@ WindowHost::Impl::Impl(
     pump.set_context_menu_hook(
         [](void* user, ui::Node&, const ui::InputDispatchResult& result) {
             (void)static_cast<Impl*>(user)->host->handle_context_menu_request(result);
+        },
+        this);
+    // The view-transition `"pointer"` origin rule (view-transitions-v1.md section 3.1): remember
+    // the most recent pointer-down/up position without allocating or blocking.
+    pump.set_pointer_observer(
+        [](void* user, const ui::InputEvent& event) {
+            auto* self = static_cast<Impl*>(user);
+            if (self->view_transition != nullptr) {
+                self->view_transition->has_pointer = true;
+                self->view_transition->pointer_x = event.x;
+                self->view_transition->pointer_y = event.y;
+            }
         },
         this);
     // Overlays see input first: Escape and back dismiss, a press outside closes popovers.

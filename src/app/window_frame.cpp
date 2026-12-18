@@ -21,7 +21,9 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 #include "window_impl.hpp"
+#include "window_paint_target.hpp"
 #include "window_vector.hpp"
+#include "window_view_transition.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -98,8 +100,22 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // which a blended fill cannot restore over old pixels, so both keep the full redraw. In the
     // hybrid mode only such frames go through the frame target.
     const rendering::RedrawPlan& host_plan = host->last_render().redraw_plan;
+    const rhi::Color clear_color =
+        detail::frame_clear_color(translucent_presentation, host->canvas_color());
+    // A composing view transition owns this frame: A and B are composited into the readable
+    // persistent frame target and copied into the acquired image. When that target cannot hold
+    // the previous presented frame, the transition ends with the `capture` skip and the new UI is
+    // painted directly in this frame with full damage.
+    bool view_transition_compose = view_transition != nullptr && view_transition->composing();
+    if (view_transition_compose &&
+        !view_transition->prepare_target(presented, swapchain->format(), clear_color)) {
+        view_transition->abort_capture();
+        view_transition_compose = false;
+        full_repaint = true;
+    }
     const auto partial_candidate = [&] {
-        return !options.runtime.diagnostics_overlay && !translucent_presentation &&
+        return !view_transition_compose && !options.runtime.diagnostics_overlay &&
+               !translucent_presentation &&
                detail::FrameTarget::plan_partial(host_plan, full_repaint) &&
                frame_target.map_plan(host_plan, device_scale, presented);
     };
@@ -113,7 +129,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         options.runtime.frame_target != tessera::FrameTargetMode::Off) {
         adaptive = ui::scale::AdaptiveTargetExtent{presented, scene_extent, false, 1.0f, 1.0f};
     }
-    std::optional<PaintTarget> paint = prepare_paint_target(slot, presented, adaptive, candidate);
+    std::optional<detail::PaintTarget> paint =
+        prepare_paint_target(slot, presented, adaptive, candidate, view_transition_compose);
     if (!paint.has_value()) {
         return FrameResult::Skipped;
     }
@@ -138,8 +155,15 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
             adaptive =
                 ui::scale::adaptive_target_extent(presented, host->adaptive_quality().render_scale);
             frame_target.reset_images(swapchain->image_count());
+            if (view_transition_compose &&
+                !view_transition->prepare_target(presented, swapchain->format(), clear_color)) {
+                view_transition->abort_capture();
+                view_transition_compose = false;
+                full_repaint = true;
+            }
             candidate = partial_candidate();
-            paint = prepare_paint_target(slot, presented, adaptive, candidate);
+            paint =
+                prepare_paint_target(slot, presented, adaptive, candidate, view_transition_compose);
             if (!paint.has_value()) {
                 return FrameResult::Skipped;
             }
@@ -164,8 +188,6 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     rhi::RenderTarget* paint_target = paint->target;
     const rhi::RenderTargetDesc& desc = paint->desc;
     const bool offscreen = paint->offscreen;
-    const rhi::Color clear_color =
-        detail::frame_clear_color(translucent_presentation, host->canvas_color());
     diagnostics::TraceSpan upload_trace(options.trace, "upload", diagnostics::TraceCategory::Rhi,
                                         stats.frames + 1, 0);
     auto commands = device->create_command_list();
@@ -173,68 +195,87 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
     // frame keeps the CPU signal.
     (void)commands->begin_gpu_timestamps(static_cast<std::uint32_t>(slot));
+    // Retirement of transition images follows submitted frames: one rotation per command list.
+    if (view_transition != nullptr && view_transition->glass != nullptr) {
+        view_transition->rotate();
+    }
     // ADR-083 follow-up 2: over a valid frame target a partial plan replays only its regions on
     // top of the previous frame (LoadOp::Load).
-    const bool partial = paint->composite && candidate && frame_target.content_valid();
-    const rendering::RedrawPlan& plan = frame_target.device_plan();
-    if (partial) {
-        rhi::RenderTargetDesc load = desc;
-        load.load_op = rhi::LoadOp::Load;
-        renderer()->begin_damaged(*commands, *paint_target, load, plan);
-    } else {
-        renderer()->begin(*commands, *paint_target, desc);
+    bool partial =
+        !view_transition_compose && paint->composite && candidate && frame_target.content_valid();
+    bool composed_view_transition = false;
+    if (view_transition_compose && paint_target != nullptr && view_transition != nullptr &&
+        view_transition->controller != nullptr) {
+        composed_view_transition =
+            view_transition->record_frame(*commands, *paint_target, desc.format, clear_color);
+        if (!composed_view_transition) {
+            // The transition aborted with `capture`: paint the new UI directly in this frame.
+            partial = false;
+        }
     }
-    // CSS -> target: the device scale composed with the adaptive target/presented factor.
-    // Positions, clip rects and the T1 CSS-sized text quads all take it; at 1.0 it is not applied
-    // at all.
-    const ui::scale::ContentScale transform = apply_frame_transform(*renderer(), adaptive);
-    stats.content_scale_x = transform.x;
-    stats.content_scale_y = transform.y;
-    sink()->begin_text_frame();
-    // The vector raster extent follows this window's scale, which changes with its monitor.
-    sink()->set_vector_device_scale(device_scale);
-    // A presented frame is a full redraw (swapchain images are not preserved); glass limits are the
-    // style sync's.
-    ui::paint::PaintContext context;
-    context.glass.max_blur_radius = options.runtime.glass_max_blur_radius;
-    context.glass.max_backdrop_area = options.runtime.glass_max_backdrop_area;
-    context.text_metrics_source = text()->paint_metrics.get();
-    context.device_scale = device_scale;
-    if (options.runtime.cull_draws && device_scale > 0.0f) {
-        // A presented frame repaints the whole target, but a node whose painted reach misses the
-        // window contributes no pixel to it, so the pass skips it (and, behind a clip, its whole
-        // subtree) without resolving a style: the same rule the frame pipeline applies to a full
-        // redraw (issue #257). Without it a 1000-row scroll list paid for all 3000 nodes on every
-        // frame (issue #1142). The rect is the window in the scene's logical coordinates.
-        context.cull = rhi::Rect{0.0f, 0.0f, static_cast<float>(scene_extent.width) / device_scale,
-                                 static_cast<float>(scene_extent.height) / device_scale};
+    if (!composed_view_transition) {
+        const rendering::RedrawPlan& plan = frame_target.device_plan();
         if (partial) {
-            context.cull = detail::FrameTarget::damage_cull_rect(plan, device_scale);
+            rhi::RenderTargetDesc load = desc;
+            load.load_op = rhi::LoadOp::Load;
+            renderer()->begin_damaged(*commands, *paint_target, load, plan);
+        } else {
+            renderer()->begin(*commands, *paint_target, desc);
         }
-    }
-    context.lcd_text =
-        lcd_pipeline() != nullptr && aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible;
-    std::optional<ui::paint::ClippedPaintSink> clipped;
-    if (partial) {
-        clipped.emplace(*sink(), plan.scissors, device_scale);
-        // A full redraw starts from the pass clear; a partial one keeps the old pixels, so without
-        // a canvas the regions are filled with the same opaque clear color first.
-        if (!host->canvas_color().has_value()) {
-            context.canvas = clear_color;
+        // CSS -> target: the device scale composed with the adaptive target/presented factor.
+        // Positions, clip rects and the T1 CSS-sized text quads all take it; at 1.0 it is not
+        // applied at all.
+        const ui::scale::ContentScale transform = apply_frame_transform(*renderer(), adaptive);
+        stats.content_scale_x = transform.x;
+        stats.content_scale_y = transform.y;
+        sink()->begin_text_frame();
+        // The vector raster extent follows this window's scale, which changes with its monitor.
+        sink()->set_vector_device_scale(device_scale);
+        // A presented frame is a full redraw (swapchain images are not preserved); glass limits are
+        // the style sync's.
+        ui::paint::PaintContext context;
+        context.glass.max_blur_radius = options.runtime.glass_max_blur_radius;
+        context.glass.max_backdrop_area = options.runtime.glass_max_backdrop_area;
+        context.text_metrics_source = text()->paint_metrics.get();
+        context.device_scale = device_scale;
+        if (options.runtime.cull_draws && device_scale > 0.0f) {
+            // A presented frame repaints the whole target, but a node whose painted reach misses
+            // the window contributes no pixel to it, so the pass skips it (and, behind a clip, its
+            // whole subtree) without resolving a style: the same rule the frame pipeline applies to
+            // a full redraw (issue #257). Without it a 1000-row scroll list paid for all 3000 nodes
+            // on every frame (issue #1142). The rect is the window in the scene's logical
+            // coordinates.
+            context.cull =
+                rhi::Rect{0.0f, 0.0f, static_cast<float>(scene_extent.width) / device_scale,
+                          static_cast<float>(scene_extent.height) / device_scale};
+            if (partial) {
+                context.cull = detail::FrameTarget::damage_cull_rect(plan, device_scale);
+            }
         }
+        context.lcd_text = lcd_pipeline() != nullptr &&
+                           aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible;
+        std::optional<ui::paint::ClippedPaintSink> clipped;
+        if (partial) {
+            clipped.emplace(*sink(), plan.scissors, device_scale);
+            // A full redraw starts from the pass clear; a partial one keeps the old pixels, so
+            // without a canvas the regions are filled with the same opaque clear color first.
+            if (!host->canvas_color().has_value()) {
+                context.canvas = clear_color;
+            }
+        }
+        const ui::paint::PaintStats painted =
+            partial ? host->paint_scene(*clipped, context) : host->paint_scene(*sink(), context);
+        stats.painted_nodes = static_cast<std::uint32_t>(painted.nodes);
+        stats.culled_subtrees = static_cast<std::uint32_t>(painted.culled_subtrees);
+        // The last SVG acquire of this frame has happened: submit the queued GPU rasters now, so
+        // they are ahead of the draw list that samples their textures.
+        if (detail::VectorStack* const vectors = vector(); vectors != nullptr) {
+            vectors->flush();
+        }
+        draw_diagnostics_overlay(full_repaint);
+        renderer()->end();
+        observe_offscreen();
     }
-    const ui::paint::PaintStats painted =
-        partial ? host->paint_scene(*clipped, context) : host->paint_scene(*sink(), context);
-    stats.painted_nodes = static_cast<std::uint32_t>(painted.nodes);
-    stats.culled_subtrees = static_cast<std::uint32_t>(painted.culled_subtrees);
-    // The last SVG acquire of this frame has happened: submit the queued GPU rasters now, so they
-    // are ahead of the draw list that samples their textures.
-    if (detail::VectorStack* const vectors = vector(); vectors != nullptr) {
-        vectors->flush();
-    }
-    draw_diagnostics_overlay(full_repaint);
-    renderer()->end();
-    observe_offscreen();
     if (msaa) {
         // A 4x target's multisample image is not a copy/blit source, so the frame is presented
         // through its resolved image instead (RHI 1.3 sampled target): one full-target quad on the

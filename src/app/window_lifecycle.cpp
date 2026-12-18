@@ -13,10 +13,12 @@
 #include "tessera/ui/scene/node.hpp"
 #include "window_cursor.hpp"
 #include "window_impl.hpp"
+#include "window_view_transition.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 
 namespace tessera::app {
 namespace {
@@ -383,9 +385,13 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     pump_input();
     if (paused()) {
         // Input is still drained (the loop must not go deaf while paused) but no frame is begun:
-        // no acquire, no paint, no present, no animation tick.
+        // no acquire, no paint, no present, no animation tick. A running view transition skips
+        // with `hidden` rather than pausing, so a resumed window never shows a stale image.
         ++stats.paused_iterations;
         last_tick_seconds_ = hal::steady_now_seconds();
+        if (view_transition != nullptr && view_transition->due()) {
+            view_transition->tick(view_transition->clock_or_last(), /*visible=*/false);
+        }
         return false;
     }
 
@@ -400,7 +406,9 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         loop->mark_render_dirty();
     }
 
-    if (tick.device_blocked || tick.device_failed || tick.device_recovered || !tick.should_render) {
+    const bool view_transition_due = view_transition != nullptr && view_transition->due();
+    if (tick.device_blocked || tick.device_failed || tick.device_recovered ||
+        (!tick.should_render && !view_transition_due)) {
         // Nothing to paint (run() owns recovery); a settled scene gets run()'s idle pool trim.
         trim_idle_offscreen(hal::steady_now_seconds());
         return false;
@@ -414,6 +422,9 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
     call_frame_tick_hook(caret_now_seconds()); // behavior deadlines, once per frame (#1376)
+    if (view_transition_due) {
+        view_transition->tick(view_transition->now_seconds(dt), !paused());
+    }
     const HostFrame frame = host->begin_frame(dt, tick.alpha);
     apply_initial_auto_focus();
     tick_accessibility(&frame.tick);
@@ -422,6 +433,9 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         // into a phantom render request, and present nothing.
         host->end_frame();
         loop->clear_render_dirty();
+        if (view_transition != nullptr && view_transition->needs_frames()) {
+            loop->mark_render_dirty();
+        }
         return false;
     }
 
@@ -451,6 +465,9 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     apply_present_cap(hal::steady_now_seconds());
     host->end_frame();
     loop->clear_render_dirty();
+    if (view_transition != nullptr && view_transition->needs_frames()) {
+        loop->mark_render_dirty();
+    }
     settle_stale_present();
     return stats.presented > presented;
 }

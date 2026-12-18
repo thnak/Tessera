@@ -2321,6 +2321,7 @@ constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::k
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBlendCompositeShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kGlassBlurShaderId
+constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kViewTransitionShaderId
 
 header include/tessera/rendering/gpu/surface_renderer.hpp
 class include/tessera/rendering/gpu/surface_renderer.hpp tessera::rendering::SurfaceRenderer
@@ -2347,6 +2348,7 @@ header include/tessera/rendering/gpu/view_transition_compose.hpp
 class include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionCompositor
 struct include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionComposePlan
 struct include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionLayer
+struct include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionShaderPushConstants
 enum include/tessera/rendering/gpu/view_transition_compose.hpp tessera::rendering::gpu::ViewTransitionComposeStatus
 
 header include/tessera/rendering/gpu/view_transition_images.hpp
@@ -2707,6 +2709,9 @@ constant include/tessera/rendering/vulkan/path_raster_pipeline.hpp tessera::rend
 
 header include/tessera/rendering/vulkan/storage_probe_pipeline.hpp
 function include/tessera/rendering/vulkan/storage_probe_pipeline.hpp tessera::rendering::vulkan::storage_probe_pipeline_desc
+
+header include/tessera/rendering/vulkan/view_transition_pipeline.hpp
+function include/tessera/rendering/vulkan/view_transition_pipeline.hpp tessera::rendering::vulkan::view_transition_pipeline_desc
 
 header include/tessera/rendering/vulkan/vulkan_device.hpp
 struct include/tessera/rendering/vulkan/vulkan_device.hpp tessera::rendering::vulkan::TextureCreateTimings

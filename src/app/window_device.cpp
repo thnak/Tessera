@@ -306,6 +306,15 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
         release_presentation();
         return false;
     }
+    // The window-wide view-transition SDF composite (issue #1810): optional like blend_composite.
+    // A device without the second sampled target refuses it, and circle-reveal then degrades to a
+    // cross-fade at the host instead of failing the window.
+    try {
+        view_transition_pipeline_ =
+            device_->create_pipeline(rendering::vulkan::view_transition_pipeline_desc(format));
+    } catch (const std::exception&) {
+        view_transition_pipeline_.reset();
+    }
     white_ = detail::create_white(*device_);
     if (white_ == nullptr) {
         release_presentation();
@@ -390,6 +399,7 @@ void WindowDevice::release_presentation() {
     glass_blend_pipeline_.reset();
     glass_blur_pipeline_.reset();
     glass_composite_pipeline_.reset();
+    view_transition_pipeline_.reset();
     format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     has_format_ = false;
     presentation_sample_count_ = 1;

@@ -30,5 +30,11 @@ inline constexpr std::string_view kBatched2dArrayShaderId = "batched2d_array";
 // WebGPU source because no other backend declares a second sampled set yet (RHI 1.27), so those
 // backends composite blended layers as `normal`. The value is the manifest name.
 inline constexpr std::string_view kBlendCompositeShaderId = "blend_composite";
+// Window-wide view-transition composite (docs/specs/view-transitions-v1.md sections 5-6, issue
+// #1810): reads the old and new root images through the second sampled target set and applies the
+// clip-path SDF mask (circle-reveal) while compositing. Vulkan-only by contract like
+// blend_composite: no other backend declares a second sampled set yet, so those backends degrade
+// circle-reveal to a cross-fade (counted). The value is the manifest name.
+inline constexpr std::string_view kViewTransitionShaderId = "view_transition";
 
 } // namespace tessera::rendering::gpu

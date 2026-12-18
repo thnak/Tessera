@@ -18,6 +18,7 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/blend_composite_pipeline.hpp"
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
+#include "tessera/rendering/vulkan/view_transition_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"

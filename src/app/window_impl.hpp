@@ -40,6 +40,7 @@
 #include "window_internal.hpp"
 #include "window_notices.hpp"
 #include "window_overlay.hpp"
+#include "window_paint_target.hpp"
 #include "window_text_input_rect.hpp"
 #include "window_text_input_surrounding.hpp"
 
@@ -224,24 +225,11 @@ struct WindowHost::Impl {
     [[nodiscard]] bool ensure_scaled_target(std::size_t frame_slot, rhi::Extent2D extent,
                                             std::uint32_t sample_count = 1);
 
-    // The target this frame paints into. One decision covers every reason a frame does not paint
-    // straight into the acquired swapchain image: an adaptive render-scale downgrade (rendered
-    // smaller and resampled), a glass frame (the backdrop copy needs a readable target), the S8 4x
-    // presentation (resolved and sampled), and the ADR-083 frame target (painted, then copied).
-    // `target` stays null for the direct path; the caller fills it with the acquired image. Nullopt
-    // means the frame cannot be painted this attempt (a 4x allocation failed): the caller reports
-    // a skipped frame before acquiring an image instead of starting a mismatched pass.
-    struct PaintTarget {
-        rhi::RenderTarget* target = nullptr;
-        rhi::RenderTargetDesc desc;
-        bool offscreen = false;
-        bool msaa = false;
-        bool scaled = false;
-        bool composite = false; // painted into frame_target, then copied into the image (ADR-083)
-    };
-    [[nodiscard]] std::optional<PaintTarget>
+    // The target this frame paints into: see window_paint_target.hpp for the decision it records.
+    [[nodiscard]] std::optional<detail::PaintTarget>
     prepare_paint_target(std::size_t frame_slot, const rhi::Extent2D& presented,
-                         const ui::scale::AdaptiveTargetExtent& adaptive, bool partial_candidate);
+                         const ui::scale::AdaptiveTargetExtent& adaptive, bool partial_candidate,
+                         bool view_transition_compose = false);
 
     // --- GPU frame-time signal (docs/design/performance.md section 6.1) ----------------------
     // The device probe's answer, the pending interval of a completed submission and the selection
@@ -277,6 +265,11 @@ struct WindowHost::Impl {
     // True while a glyph scale step is still in flight (window_idle_park.cpp): the settled
     // park must not sleep through its landing. Seen by the settled join as a zero wait.
     [[nodiscard]] bool scale_step_pending() const noexcept;
+
+    // --- view transitions (issue #1810; window_view_transition.cpp) --------------------------
+    // The driver lives in its own private header (window_view_transition.hpp) to keep this
+    // definition inside the file-size budget.
+    struct ViewTransition;
 
     // --- device-loss recovery (window_recovery.cpp) -----------------------------------------
     // Creates the swapchain, 2D pipeline, renderer, text stack and sink on `device` at the window's
@@ -472,6 +465,11 @@ struct WindowHost::Impl {
     // Last frame time shared by run() and pump_once(), so a resume gets a normal dt instead of the
     // whole pause duration (and paused iterations refresh it).
     double last_tick_seconds_ = 0.0;
+
+    // View transitions (issue #1810): created before the presentation stack so it can be torn
+    // down with the swapchain generation, and declared here so its GPU objects go before the
+    // swapchain, frame target and logger it borrows.
+    std::unique_ptr<ViewTransition> view_transition;
 
     // The lifecycle seam (ADR-050 section 1 rule 1). Layer 0 forwards the transitions it already
     // folds into the pause state above; the layer above owns what an app state is. Borrowed, may be

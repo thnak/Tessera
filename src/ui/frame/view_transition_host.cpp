@@ -27,6 +27,11 @@ ViewTransitionLayer to_layer(const ViewTransitionImageStyle& style, float scale)
         layer.inset_left = style.inset_left * scale;
     }
     layer.circle_clip = style.clip == ViewTransitionClipKind::Circle;
+    if (layer.circle_clip) {
+        layer.circle_x = style.circle_x * scale;
+        layer.circle_y = style.circle_y * scale;
+        layer.circle_radius = style.circle_r * scale;
+    }
     return layer;
 }
 
@@ -34,7 +39,8 @@ ViewTransitionLayer to_layer(const ViewTransitionImageStyle& style, float scale)
 
 ViewTransitionFramePlan
 plan_view_transition_frame(const animation::ViewTransitionController& controller,
-                           const rendering::gpu::ViewTransitionImages& images, float dpi_scale) {
+                           const rendering::gpu::ViewTransitionImages& images, float dpi_scale,
+                           bool circle_clip_supported) {
     ViewTransitionFramePlan plan;
     if (controller.state() != animation::ViewTransitionState::Composing) {
         if (controller.full_damage()) {
@@ -50,9 +56,12 @@ plan_view_transition_frame(const animation::ViewTransitionController& controller
     // Both images are opaque window images: the old one is the base at full opacity and the new
     // one is composed over it, which is the cross-fade's lerp and every other effect as is.
     plan.compose.opaque_base = true;
-    if (plan.compose.new_layer.circle_clip) {
+    if ((plan.compose.new_layer.circle_clip || plan.compose.old_layer.circle_clip) &&
+        !circle_clip_supported) {
+        // No SDF clip pipeline can run the circle: compose as a cross-fade with the same progress.
         plan.degraded_effect = true;
         plan.compose.new_layer.circle_clip = false;
+        plan.compose.old_layer.circle_clip = false;
         plan.compose.new_layer.opacity = tree.vars.progress;
         plan.compose.old_layer.opacity = 1.0f;
     }

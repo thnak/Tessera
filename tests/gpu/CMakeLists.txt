@@ -1025,6 +1025,31 @@ if (TARGET tessera_rhi_vulkan)
         endif()
     endif()
 
+    # The built-in view-transition compositor golden (docs/specs/view-transitions-v1.md sections
+    # 6 and 12, issue #1810): crossfade, circle-reveal (SDF clip), wipe and slide at fixed progress
+    # on a software Vulkan device, against tests/golden/gpu/view_transition_compositor.png. The
+    # binary builds wherever the Vulkan backend does; the ctest entry is registered on the
+    # lavapipe lane only (UNIX, a lavapipe manifest present), and the test itself skips on a
+    # hardware device.
+    add_executable(view_transition_golden_tests
+        batched2d/view_transition_golden_tests.cpp)
+    target_compile_definitions(view_transition_golden_tests PRIVATE
+        TESSERA_VIEW_TRANSITION_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/view_transition_compositor.png")
+    target_link_libraries(view_transition_golden_tests PRIVATE
+        tessera_gpu tessera_animation tessera_harness_image tessera_rhi_vulkan)
+    if (UNIX)
+        find_file(TESSERA_VT_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_VT_LAVAPIPE_ICD)
+            add_test(NAME view_transition_golden COMMAND view_transition_golden_tests)
+            set_tests_properties(view_transition_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_VT_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
+    endif()
+
     # The rounded CPU twin against the renderer, hard and anti-aliased edges (issue #617). Skips
     # without a software Vulkan device.
     add_executable(rounded_twin_gpu_tests
@@ -1707,6 +1732,18 @@ if (TARGET tessera_app_window)
         TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
     target_link_libraries(app_window_frame_target_tests PRIVATE tessera_app_window)
     add_test(NAME app_window_frame_target COMMAND app_window_frame_target_tests)
+
+    # The view-transition compositor on the real window path (issue #1810): circle-reveal SDF
+    # frames, zero presents after Finished, budget/hidden/capture skips. Skips without a
+    # presentation surface.
+    add_executable(app_window_view_transition_tests
+        app_window_view_transition_tests.cpp)
+    target_compile_definitions(app_window_view_transition_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_view_transition_tests PRIVATE tessera_app_window tessera_diagnostics tessera_runtime)
+    add_test(NAME app_window_view_transition COMMAND app_window_view_transition_tests)
+    set_tests_properties(app_window_view_transition PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
     # ADR-083 measurement gate on the window path (follow-up 8): GPU and CPU frame time per scene and
     # frameTarget mode. A tool, not a test.
     add_executable(app_window_frame_target_measure

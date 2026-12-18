@@ -49,16 +49,19 @@ struct ViewTransitionFramePlan {
     ViewTransitionFrameKind kind = ViewTransitionFrameKind::Idle;
     // First composed frame: copy the last presented frame into A before anything clears it.
     bool capture_old = false;
-    // circle-reveal has no SDF mask pass yet, so it is composed as a cross-fade with the same
-    // progress; the diagnostics count it.
+    // No SDF clip pipeline could run the circle reveal, so it is composed as a cross-fade with the
+    // same progress; the diagnostics count it.
     bool degraded_effect = false;
     rendering::gpu::ViewTransitionComposePlan compose;
 };
 
-// Reads the controller's pseudo tree (CSS px) into a device-pixel compose plan. Pure.
+// Reads the controller's pseudo tree (CSS px) into a device-pixel compose plan. Pure. When a layer
+// asks for a circle clip and `circle_clip_supported` is false, the plan degrades to a cross-fade
+// with the same progress (`degraded_effect` = true) instead of guessing a mask.
 ViewTransitionFramePlan
 plan_view_transition_frame(const animation::ViewTransitionController& controller,
-                           const rendering::gpu::ViewTransitionImages& images, float dpi_scale);
+                           const rendering::gpu::ViewTransitionImages& images, float dpi_scale,
+                           bool circle_clip_supported = false);
 
 // Records step 1 when the plan asks for it. A capture that cannot run ends the transition with
 // `Capture` (the new UI is drawn directly) and returns false.

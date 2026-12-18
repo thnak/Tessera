@@ -29,14 +29,15 @@ constexpr std::uint32_t kH = 32;
 constexpr auto kFormat = rhi::TextureFormat::R8G8B8A8Unorm;
 
 struct Rig {
-    explicit Rig(std::uint64_t pool_bytes = 0)
+    explicit Rig(std::uint64_t pool_bytes = 0, bool circle_clip = true)
         : device(null::create_null_device(rhi::DeviceDesc{})),
           blur(device->create_pipeline(rhi::PipelineDesc{})),
           composite(device->create_pipeline(rhi::PipelineDesc{})),
+          circle(circle_clip ? device->create_pipeline(rhi::PipelineDesc{}) : nullptr),
           glass(*device, gpu::GlassPipelines{blur.get(), composite.get()},
                 gpu::OffscreenTargetPoolConfig{4, pool_bytes, 0}, gpu::GlassLimits{}),
           images(glass.pool()),
-          compositor(glass, images),
+          compositor(glass, images, circle.get()),
           frame_target(
               device->create_render_target(rhi::RenderTargetDesc{rhi::Extent2D{kW, kH}, kFormat})) {
     }
@@ -83,6 +84,7 @@ struct Rig {
     std::unique_ptr<rhi::Device> device;
     std::unique_ptr<rhi::Pipeline> blur;
     std::unique_ptr<rhi::Pipeline> composite;
+    std::unique_ptr<rhi::Pipeline> circle;
     gpu::GlassCompositor glass;
     gpu::ViewTransitionImages images;
     gpu::ViewTransitionCompositor compositor;
@@ -237,19 +239,109 @@ bool check_circle_clip_and_size_mismatch_record_nothing() {
     if (!expect(ready_rig(rig), "rig ready")) {
         return false;
     }
-    gpu::ViewTransitionComposePlan circle;
-    circle.new_layer.circle_clip = true;
-    const auto unsupported = rig.compositor.compose(rig.frame_context(), circle);
-
     auto small =
         rig.device->create_render_target(rhi::RenderTargetDesc{rhi::Extent2D{kW / 2, kH}, kFormat});
     auto ctx = rig.frame_context();
     ctx.target = small.get();
     const auto mismatch = rig.compositor.compose(ctx, {});
-    return expect(unsupported == ViewTransitionComposeStatus::UnsupportedClip,
-                  "a circle clip is reported, not guessed") &&
-           expect(mismatch == ViewTransitionComposeStatus::Unavailable, "size mismatch") &&
+    return expect(mismatch == ViewTransitionComposeStatus::Unavailable, "size mismatch") &&
            expect(rig.list().stats().draws == 0 && rig.reopened == 0, "nothing recorded");
+}
+
+bool check_circle_clip_without_a_pipeline_is_unsupported() {
+    Rig rig(/*pool_bytes=*/0, /*circle_clip=*/false);
+    if (!expect(ready_rig(rig), "rig ready")) {
+        return false;
+    }
+    gpu::ViewTransitionComposePlan plan;
+    plan.new_layer.circle_clip = true;
+    plan.new_layer.circle_x = 32.0f;
+    plan.new_layer.circle_y = 16.0f;
+    plan.new_layer.circle_radius = 10.0f;
+    return expect(!rig.compositor.circle_clip_supported(), "no SDF clip pipeline") &&
+           expect(rig.compositor.compose(rig.frame_context(), plan) ==
+                      ViewTransitionComposeStatus::UnsupportedClip,
+                  "a circle clip is reported, not guessed") &&
+           expect(rig.list().stats().draws == 0 && rig.reopened == 0, "nothing recorded");
+}
+
+bool check_circle_clip_records_the_sdf_composite() {
+    Rig rig;
+    if (!expect(rig.compositor.circle_clip_supported(), "null device supports the SDF clip") ||
+        !expect(ready_rig(rig), "rig ready")) {
+        return false;
+    }
+    gpu::ViewTransitionComposePlan plan;
+    plan.old_layer.z_index = 1;
+    plan.new_layer.z_index = 2;
+    plan.new_layer.circle_clip = true;
+    plan.new_layer.circle_x = 32.0f;
+    plan.new_layer.circle_y = 16.0f;
+    plan.new_layer.circle_radius = 12.0f;
+    const auto status = rig.compositor.compose(rig.frame_context(), plan);
+    const auto& stats = rig.list().stats();
+    const auto& order = stats.command_order;
+    const std::size_t tail = order.size() >= 6 ? order.size() - 6 : 0;
+    const auto kind_at = [&](std::size_t index) {
+        return index < order.size() ? order[index] : null::NullCommandKind::Submit;
+    };
+    return expect(status == ViewTransitionComposeStatus::Composed, "composed") &&
+           expect(stats.draws == 1 && stats.vertices == 3, "one fullscreen draw for both layers") &&
+           expect(stats.sampled_target_binds == 2 && stats.sampled_targets.size() == 2 &&
+                      stats.sampled_targets[0].slot == 0 && stats.sampled_targets[1].slot == 1,
+                  "old and new are bound as sampled targets at slots 0 and 1") &&
+           expect(rig.reopened == 1, "the broken frame pass is reopened once") &&
+           expect(order.size() >= 6 && kind_at(tail) == null::NullCommandKind::BindPipeline &&
+                      kind_at(tail + 1) == null::NullCommandKind::BindSampledTarget &&
+                      kind_at(tail + 2) == null::NullCommandKind::BindSampledTarget &&
+                      kind_at(tail + 3) == null::NullCommandKind::BeginRenderPass &&
+                      kind_at(tail + 4) == null::NullCommandKind::BindPipeline &&
+                      kind_at(tail + 5) == null::NullCommandKind::Draw,
+                  "pipeline and both sampled binds precede the render pass") &&
+           expect(rig.compositor.layer_draws() == 1 && rig.compositor.composes() == 1, "counters");
+}
+
+bool check_shader_constants_pack_and_fold_the_opaque_base() {
+    gpu::ViewTransitionComposePlan plan;
+    plan.old_layer.opacity = 0.25f;
+    plan.old_layer.translate_x = -4.0f;
+    plan.old_layer.translate_y = 3.0f;
+    plan.old_layer.z_index = 1;
+    plan.new_layer.opacity = 2.0f;
+    plan.new_layer.translate_x = 0.0f / 0.0f;
+    plan.new_layer.circle_clip = true;
+    plan.new_layer.circle_x = 32.0f;
+    plan.new_layer.circle_y = 16.0f;
+    plan.new_layer.circle_radius = -5.0f;
+    plan.new_layer.z_index = 2;
+    const auto pc = gpu::ViewTransitionCompositor::shader_constants({kW, kH}, plan);
+    const bool packed =
+        expect(pc.extent_flags[0] == kW && pc.extent_flags[1] == kH, "extent packs") &&
+        expect(pc.old_style[0] == 1.0f && pc.old_style[1] == -4.0f && pc.old_style[2] == 3.0f &&
+                   pc.old_style[3] == 0.0f,
+               "the lower layer's opacity is folded to 1 by opaque_base") &&
+        expect(pc.new_style[0] == 1.0f && pc.new_style[1] == 0.0f && pc.new_style[3] == 1.0f,
+               "new style clamps opacity, sanitizes NaN and packs the circle clip") &&
+        expect(pc.new_circle[0] == 32.0f && pc.new_circle[1] == 16.0f && pc.new_circle[2] == 0.0f &&
+                   pc.new_circle[3] == 2.0f,
+               "circle packs centre, clamped radius and z-order");
+
+    // When the new image is the lower layer, the fold follows z-order instead of the old/new slots,
+    // and the inset clip wins the kind when its edges are non-zero.
+    gpu::ViewTransitionComposePlan swapped;
+    swapped.opaque_base = false;
+    swapped.old_layer.z_index = 2;
+    swapped.old_layer.opacity = 0.5f;
+    swapped.old_layer.inset_top = 1.0f;
+    swapped.new_layer.z_index = 1;
+    swapped.new_layer.opacity = 0.75f;
+    const auto swapped_pc = gpu::ViewTransitionCompositor::shader_constants({kW, kH}, swapped);
+    return packed &&
+           expect(swapped_pc.old_style[0] == 0.5f && swapped_pc.old_style[3] == 2.0f &&
+                      swapped_pc.old_inset[0] == 1.0f,
+                  "opaque_base off keeps both opacities and packs an inset clip") &&
+           expect(swapped_pc.new_style[0] == 0.75f && swapped_pc.new_style[3] == 0.0f,
+                  "the new layer keeps its opacity");
 }
 
 bool check_release_retires_behind_the_frames_in_flight() {
@@ -293,6 +385,9 @@ int main() {
     ok = check_slide_translates_and_clips_to_the_window() && ok;
     ok = check_invisible_layers_still_reopen_the_pass() && ok;
     ok = check_circle_clip_and_size_mismatch_record_nothing() && ok;
+    ok = check_circle_clip_without_a_pipeline_is_unsupported() && ok;
+    ok = check_circle_clip_records_the_sdf_composite() && ok;
+    ok = check_shader_constants_pack_and_fold_the_opaque_base() && ok;
     ok = check_release_retires_behind_the_frames_in_flight() && ok;
     ok = check_release_complete_frees_at_once() && ok;
     if (!ok) {

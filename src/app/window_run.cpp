@@ -14,6 +14,7 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window_wait.hpp"
 #include "window_impl.hpp"
+#include "window_view_transition.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -145,6 +146,9 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             // Drop the paused wall time so the first frame after resume gets a normal dt instead
             // of the whole pause duration.
             last_tick_seconds_ = hal::steady_now_seconds();
+            if (view_transition != nullptr && view_transition->due()) {
+                view_transition->tick(view_transition->clock_or_last(), /*visible=*/false);
+            }
             // A paused window does not tick the caret, so its flip must not join the park: a
             // pending flip whose deadline already passed would ask for no park and spin.
             idle(idle_wait_settled_seconds(pacer->ready(last_tick_seconds_),
@@ -215,6 +219,9 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
         const double dt = now - last_tick_seconds_;
         last_tick_seconds_ = now;
         heap_trim_policy.note_busy(now);
+        if (view_transition != nullptr && view_transition->due()) {
+            view_transition->tick(view_transition->now_seconds(dt), !paused());
+        }
         const HostFrame frame = host->begin_frame(dt, tick.alpha);
         apply_initial_auto_focus();
         tick_accessibility(&frame.tick);
@@ -225,6 +232,9 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             // is the only caller allowed to paint an unchanged scene.
             host->end_frame();
             loop->clear_render_dirty();
+            if (view_transition != nullptr && view_transition->needs_frames()) {
+                loop->mark_render_dirty();
+            }
             ++stats.idle_waits;
             const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
             const double caret_wait = caret_wait_seconds();
@@ -260,6 +270,9 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
         apply_present_cap(hal::steady_now_seconds());
         host->end_frame();
         loop->clear_render_dirty();
+        if (view_transition != nullptr && view_transition->needs_frames()) {
+            loop->mark_render_dirty();
+        }
         settle_stale_present();
         if (force_frames && stats.frames >= max_frames) {
             break;
@@ -354,6 +367,9 @@ void WindowHost::Impl::live_resize_frame_body() {
     if (event_count > 0 || live_retry_) {
         loop->mark_render_dirty();
     }
+    if (view_transition != nullptr && view_transition->needs_frames()) {
+        loop->mark_render_dirty();
+    }
     const runtime::RuntimeTick tick = loop->tick();
     if (!tick.should_render) {
         return;
@@ -380,6 +396,9 @@ void WindowHost::Impl::live_resize_frame_body() {
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
     heap_trim_policy.note_busy(now);
+    if (view_transition != nullptr && view_transition->due()) {
+        view_transition->tick(view_transition->now_seconds(dt), !paused());
+    }
     const HostFrame frame = host->begin_frame(dt, tick.alpha);
     const FrameResult live_outcome = render_and_present(true);
     poll_gpu_allocation_failure();
@@ -393,6 +412,9 @@ void WindowHost::Impl::live_resize_frame_body() {
     pacer->present(hal::steady_now_seconds());
     host->end_frame();
     loop->clear_render_dirty();
+    if (view_transition != nullptr && view_transition->needs_frames()) {
+        loop->mark_render_dirty();
+    }
     settle_stale_present();
 }
 

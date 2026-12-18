@@ -9,6 +9,7 @@
 #include "tessera/diagnostics/offscreen_pressure.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "window_impl.hpp"
+#include "window_view_transition.hpp"
 
 #include <algorithm>
 
@@ -53,6 +54,9 @@ void WindowHost::Impl::observe_offscreen() {
 }
 
 void WindowHost::Impl::trim_idle_offscreen(double now_seconds) {
+    if (view_transition != nullptr) {
+        view_transition->trim();
+    }
     rendering::gpu::Batched2DRenderer* const batched = renderer();
     if (batched == nullptr || group == nullptr || group->window_count() != 1 ||
         stats.offscreen_bytes == 0 ||

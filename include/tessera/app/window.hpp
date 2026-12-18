@@ -18,6 +18,7 @@
 #include "tessera/runtime/config.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/ui/accessibility/snapshot_provider.hpp"
+#include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
@@ -109,6 +110,11 @@ struct WindowOptions {
     // 12). Null keeps the HAL monotonic clock; tests inject a ManualClock so blink phases are
     // deterministic. It is the caret tick clock only: frame dt and pacing stay on the system clock.
     runtime::Clock* clock = nullptr;
+    // Borrowed deterministic simulation clock for view-transition progress (docs/specs/
+    // view-transitions-v1.md sections 4 and 12). Null integrates each frame's dt on the host's own
+    // simulation timeline; tests inject a ManualClock so progress is fixed per frame. Independent
+    // of the caret clock above.
+    runtime::Clock* view_transition_clock = nullptr;
     // The project's `runtime` object (docs/specs/runtime-config-v1.md). Consumed in this slice:
     // `animationInterpolation` (pipeline paint interpolation), `pauseWhenOccluded`
     // (occluded/minimized pause) and the adaptive-quality keys `adaptiveQuality`, `powerPolicy`,
@@ -327,6 +333,18 @@ public:
     // no input was dispatched. Null clears it; do so before `user` dies.
     using FrameTickHook = void (*)(void* user, double now_s);
     void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
+
+    // Starts a window-wide view transition (docs/specs/view-transitions-v1.md, issue #1810): queues
+    // `update` to run at the next tick boundary, captures the previous presented frame into the old
+    // image, renders the committed new UI offscreen and composites both through the built-in
+    // effect. The update must commit the new UI; `finished` resolves at a tick boundary after the
+    // last composed frame is presented (or when the transition is skipped). The previous frame
+    // must have been painted into the window's readable frame target (frameTarget `always`, or a
+    // partial frame); otherwise the transition ends with the `capture` skip and the new UI is
+    // drawn directly. Without a usable presentation the returned handle is inert.
+    ui::animation::ViewTransitionHandle
+    start_view_transition(std::function<void()> update,
+                          const ui::animation::ViewTransitionSpec& spec = {});
 
     // The window title (`useDocumentTitle`, dom-substitutes-v1.md section 9). `title()` is what the
     // host last set, starting at `WindowOptions::title`; `set_title` forwards to the platform

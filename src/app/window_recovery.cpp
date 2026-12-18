@@ -13,6 +13,7 @@
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
 #include "window_impl.hpp"
+#include "window_view_transition.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -122,6 +123,11 @@ bool WindowHost::Impl::create_presentation() {
     // recovery calls this again, which is why the policy is not applied from the constructor
     // instead.
     apply_aa_policy(metrics);
+    // The view-transition driver is per presentation generation: its pool and composite pipeline
+    // are bound to the swapchain format and device generation, so it is rebuilt with them.
+    if (view_transition != nullptr) {
+        view_transition->init();
+    }
     return true;
 }
 
@@ -138,6 +144,9 @@ void WindowHost::Impl::release_presentation() {
     // cleared by `WindowDevice::release_presentation` itself before it resets the stack.
     if (host != nullptr) {
         host->set_selection_metrics(nullptr);
+    }
+    if (view_transition != nullptr) {
+        view_transition->release();
     }
     scaled_targets.reset(false);
     frame_target.reset(false, false, 0);

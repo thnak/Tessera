@@ -129,6 +129,15 @@ public:
         input_filter_ = filter;
         input_filter_user_ = user;
     }
+
+    // A hook that sees every PointerDown and PointerUp before dispatch, carrying the logical
+    // pointer position (the view-transition `"pointer"` origin rule, view-transitions-v1.md section
+    // 3.1). `nullptr` clears it. It runs synchronously on the pumping thread and must not block.
+    using PointerObserver = void (*)(void* user, const InputEvent& event);
+    void set_pointer_observer(PointerObserver observer, void* user = nullptr) {
+        pointer_observer_ = observer;
+        pointer_observer_user_ = user;
+    }
     [[nodiscard]] GestureArena& gesture_arena() {
         return gesture_arena_;
     }
@@ -227,6 +236,8 @@ private:
     bool gestures_enabled_ = false;
     InputFilter input_filter_ = nullptr;
     void* input_filter_user_ = nullptr;
+    PointerObserver pointer_observer_ = nullptr;
+    void* pointer_observer_user_ = nullptr;
     PostDispatchHook post_dispatch_ = nullptr;
     void* post_dispatch_user_ = nullptr;
     std::array<BindingId, kMaxFiredPerPump> fired_{};

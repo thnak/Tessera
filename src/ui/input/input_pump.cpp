@@ -63,6 +63,10 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
     sampler_.sample(queue_, config_.max_events_per_tick);
     for (const InputEvent& event : sampler_.events()) {
         ++stats.consumed;
+        if (pointer_observer_ != nullptr && (event.type == InputEventType::PointerDown ||
+                                             event.type == InputEventType::PointerUp)) {
+            pointer_observer_(pointer_observer_user_, event);
+        }
         if (input_filter_ != nullptr && input_filter_(input_filter_user_, root, event)) {
             // Swallowed before dispatch: it counts as handled, and the arena never sees it.
             ++stats.dispatched;

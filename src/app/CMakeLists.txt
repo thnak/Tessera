@@ -207,6 +207,9 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # The frame path: acquire, paint, present, and the swapchain pacing sample. Split out of
         # window.cpp when the multi-window refactor pushed it past its size budget.
         window_frame.cpp
+        # Window-wide view transitions (issue #1810): the driver's controller/compositor wiring,
+        # the readable frame target compose and the captured old image.
+        window_view_transition.cpp
         # The blocking run loop: the paced per-window half of the group's shared tick.
         window_run.cpp
         # The public WindowHost forwarding surface (issue #1251): split out of window.cpp when
@@ -272,7 +275,9 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         tessera_scale
         tessera_text
         tessera_text_edit
-        tessera_text_render)
+        tessera_text_render
+        # The view-transition host (issue #1810): controller/compositor glue and the frame plan.
+        tessera_view_transition_host)
     # Network images (#1300): the device's lazy `NetImageHost` and the platform transport.
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_net_image)
 

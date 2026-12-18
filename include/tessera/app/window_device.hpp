@@ -273,6 +273,12 @@ public:
     [[nodiscard]] rhi::Pipeline* glass_composite_pipeline() noexcept {
         return glass_composite_pipeline_.get();
     }
+    // The optional view-transition SDF composite pipeline (issue #1810, RHI 1.27 second sampled
+    // set); null when the device cannot create it, in which case circle-reveal degrades to a
+    // cross-fade at the host.
+    [[nodiscard]] rhi::Pipeline* view_transition_pipeline() noexcept {
+        return view_transition_pipeline_.get();
+    }
     [[nodiscard]] rhi::Texture* white() noexcept {
         return white_.get();
     }
@@ -427,6 +433,7 @@ private:
     std::unique_ptr<rhi::Pipeline> glass_mask_xor_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_blend_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_composite_pipeline_;
+    std::unique_ptr<rhi::Pipeline> view_transition_pipeline_;
     std::unique_ptr<rhi::Texture> white_;
     std::unique_ptr<rendering::gpu::Batched2DRenderer> renderer_;
     std::unique_ptr<detail::TextStack> text_;

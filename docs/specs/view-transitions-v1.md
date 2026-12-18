@@ -1,7 +1,8 @@
 # View transitions v1 (window-wide UI transitions)
 
-Status: specified; the state machine, the pseudo-tree model and the capture/compose machinery
-(cross-fade, wipe, slide) are implemented, circle-reveal's SDF mask and the renderer wiring are not
+Status: specified; the state machine, the pseudo-tree model, the capture/compose machinery for all
+four built-in effects (cross-fade, circle-reveal's SDF mask, wipe, slide), the window-driver wiring
+and the lavapipe golden are implemented
 ([ADR-035](../../decisions/ADR-035-view-transitions.md) is Accepted; tracked by #1314; see section 14). Scope: built-in effects and CSS keyframe effects are in "V1" (the first
 release scope, see the [glossary](../reference/glossary.md); its Big Step range is an open
 decision); shader effects are "V1.1" (the first release after V1; no date is set).
@@ -404,11 +405,18 @@ caller-supplied simulation time (a `ManualClock` in the tests):
 | Reduced-motion `crossfade` (at most 120 ms) | done |
 | `suppress_style_transitions()` flag during Updating | exposed; the style pipeline does not read it yet |
 | Texture capture of A and B at display size times DPR, charged to the offscreen pool and retired by frame rotation (`gpu::ViewTransitionImages`, `ViewTransitionTextures` seam via `GpuViewTransitionTextures`) | done; no fence or device-idle wait; a pool byte cap refusing the images is a `budget` skip |
-| Compose pass for `crossfade`, `wipe` (inset scissor), `slide` (translated origin) on the isolated-layer composite (`gpu::ViewTransitionCompositor`, `ui::frame::plan_view_transition_frame`) | done at command level on the null backend; no new RHI call, pipeline or shader. Both images are opaque, so the cross-fade draws the old image opaque and the new one at `progress` (the web's `plus-lighter`) |
-| `circle-reveal` SDF clip mask | not implemented: composed as a cross-fade with the same progress (`degraded_effect`), counted by the plan | Owner decision 2026-12-16: keep degrading to a cross-fade (with the diagnostic) until the mask pass exists; do not skip the transition.
+| Compose pass for `crossfade`, `wipe` (inset scissor), `slide` (translated origin) on the isolated-layer composite (`gpu::ViewTransitionCompositor`, `ui::frame::plan_view_transition_frame`) | done at command level on the null backend and on Vulkan; both images are opaque, so the cross-fade draws the old image opaque and the new one at `progress` (the web's `plus-lighter`) |
+| `circle-reveal` SDF clip mask | done: one fullscreen pass of `view_transition.frag` (`second_sampled`, RHI 1.27) computes the signed distance to the circle (and inset) analytically with a one-pixel edge; `view_transition_pipeline_desc` is optional, and without the capability the plan degrades to a cross-fade with the same progress (`degraded_effect`) |
 | Skip rules at the compositor (resize, DPI, hidden, capture failure), interruption (new images, old image = last composed frame), `viewTransitionMaxMb` skip with the `TESSERA_VIEW_TRANSITION_SKIPPED` record, zero work after Finished | done (`ViewTransitionReporter`); fold-posture change arrives as a window-size change, so it is the `resize` skip |
-| Renderer wiring (the window driver calling capture / render B / compose each frame), lavapipe goldens | not implemented; goldens need a Linux run |
+| Renderer wiring (the window driver calling capture / render B / compose each frame), lavapipe goldens | done: `WindowHost::start_view_transition` drives a per-window controller/compositor on the readable persistent frame target (`src/app/window_view_transition.cpp`); `view_transition_golden_tests` pins the four-effect contact sheet at `tests/golden/gpu/view_transition_compositor.png`, and `app_window_view_transition_tests` runs circle-reveal frames, zero presents after Finished, and the budget/hidden/capture skips on a window |
 | Parsing developer `::view-transition-*` rules and `@keyframes` overrides, CSS `clip-path` subset | not implemented; only the built-in effects exist |
 | Shader effects, `ui/effects.json`, DSL lowering and Tier-1 rule, goldens, headless tests, diagnostics records | not implemented |
 
-Compositor requirements (owner-accepted 2026-12-16): the frame target the window driver gives the compositor must be readable (non-presentable, single-sample, matching extent and format); otherwise the transition ends with the `capture` skip and the new UI is drawn directly. An interruption briefly holds two image pairs against the `viewTransitionMaxMb` cap; that is accepted.
+Compositor requirements (owner-accepted 2026-12-16): the frame target the window driver gives the
+compositor must be readable (non-presentable, single-sample, matching extent and format); otherwise
+the transition ends with the `capture` skip and the new UI is drawn directly. An interruption briefly
+holds two image pairs against the `viewTransitionMaxMb` cap; that is accepted. The window driver
+uses the persistent frame target (`runtime.frameTarget` `always`, or a frame the hybrid mode painted
+through it) as that readable target and captures the old image from it when it still holds the
+previous presented frame; a deterministic test can inject a `ManualClock` through
+`WindowOptions::view_transition_clock`.

@@ -104,6 +104,12 @@ tessera_add_spv_c(glass_blur.frag TESSERA_GLASS_BLUR_FRAG_SPV)
 # sampled set yet, so those backends composite blended layers as `normal` (counted).
 tessera_add_spv_c(blend_composite.frag TESSERA_BLEND_COMPOSITE_FRAG_SPV)
 
+# Window-wide view-transition composite (docs/specs/view-transitions-v1.md sections 5-6, issue
+# #1810): the fullscreen clip-path SDF pass reading the old and new root images through the second
+# sampled target set (RHI 1.27). Vulkan-only like blend_composite; embedded by
+# view_transition_pipeline_desc().
+tessera_add_spv_c(view_transition.frag TESSERA_VIEW_TRANSITION_FRAG_SPV)
+
 # Storage-buffer conformance probe (RHI 1.12, ADR-068 slice 1): a fragment stage that reads one
 # read-only storage buffer and writes what it found, so the conformance suite can prove
 # bind_storage_buffer reaches the shader on a real device. Pairs with fullscreen.vert.
@@ -139,6 +145,7 @@ add_custom_target(tessera_batched2d_shaders
             ${TESSERA_BATCHED2D_ARRAY_FRAG_SPV}
             ${TESSERA_GLASS_BLUR_FRAG_SPV}
             ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
+            ${TESSERA_VIEW_TRANSITION_FRAG_SPV}
             ${TESSERA_STORAGE_PROBE_FRAG_SPV}
             ${TESSERA_DRAW3D_PROBE_VERT_SPV} ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
             ${TESSERA_PATH_RASTER_SPV})
@@ -172,6 +179,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/batched2d_pipeline.cpp
     src/glass_blur_pipeline.cpp
     src/blend_composite_pipeline.cpp
+    src/view_transition_pipeline.cpp
     src/storage_probe_pipeline.cpp
     src/draw3d_probe_pipeline.cpp
     src/path_raster_pipeline.cpp
@@ -186,6 +194,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     ${TESSERA_DRAW3D_PROBE_VERT_SPV}
     ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
     ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
+    ${TESSERA_VIEW_TRANSITION_FRAG_SPV}
     ${TESSERA_STORAGE_PROBE_FRAG_SPV}
     ${PROJECT_SOURCE_DIR}/third_party/volk/volk.c)
 

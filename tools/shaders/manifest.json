@@ -103,6 +103,35 @@
       ]
     },
     {
+      "name": "view_transition",
+      "kind": "element",
+      "stages": ["vertex", "fragment"],
+      "entry": { "vertex": "main", "fragment": "main" },
+      "sources": {
+        "vulkan": ["fullscreen.vert", "view_transition.frag"]
+      },
+      "vertexLayout": [],
+      "bindings": [
+        { "group": 0, "binding": 0, "type": "sampled_texture", "name": "u_old" },
+        { "group": 2, "binding": 0, "type": "sampled_texture", "name": "u_new" }
+      ],
+      "pushConstants": {
+        "size": 112,
+        "fields": [
+          { "name": "extent_flags", "type": "float4", "offset": 0 },
+          { "name": "old_style", "type": "float4", "offset": 16 },
+          { "name": "old_circle", "type": "float4", "offset": 32 },
+          { "name": "old_inset", "type": "float4", "offset": 48 },
+          { "name": "new_style", "type": "float4", "offset": 64 },
+          { "name": "new_circle", "type": "float4", "offset": 80 },
+          { "name": "new_inset", "type": "float4", "offset": 96 }
+        ]
+      },
+      "tests": [
+        { "name": "view_transition_smoke" }
+      ]
+    },
+    {
       "name": "batched2d_lcd",
       "kind": "element",
       "stages": ["vertex", "fragment"],

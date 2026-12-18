@@ -1,0 +1,376 @@
+// SPDX-License-Identifier: MIT
+//
+// The view-transition compositor on the real window path (docs/specs/view-transitions-v1.md
+// sections 4, 6, 8 and 9; issue #1810): a hidden window with the persistent readable frame target
+// drives the window-wide transition through WindowHost::pump_once and a ManualClock:
+//
+//  1. circle-reveal: at progress 0 the old image fills the window, at 0.5 the centre shows the new
+//     image and a corner still the old image (the SDF clip), at 1.0 the new image fills it;
+//  2. after Finished the loop presents nothing and the images are released, so a static window
+//     stays at zero presents;
+//  3. a zero `viewTransitionMaxMb` skips with `budget` and a Warn record, still applying the state
+//     change and drawing the new UI directly;
+//  4. hiding the window skips with `hidden` (never pause) and resuming draws the new UI directly;
+//  5. without a readable frame target the transition ends with `capture` and the new UI is drawn
+//     directly.
+//
+// Skips when the platform has no window backend or no presentation surface (and the lavapipe lane
+// runs it under a virtual display, like the other app-window tests).
+
+#include "tessera/app/window.hpp"
+#include "tessera/diagnostics/log.hpp"
+#include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/property_id.hpp"
+
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+
+#ifndef TESSERA_TEST_FONT
+#error "TESSERA_TEST_FONT must point at the repository test font"
+#endif
+
+namespace {
+
+using tessera::FrameTargetMode;
+using tessera::app::CapturedFrame;
+using tessera::app::WindowHost;
+using tessera::app::WindowOptions;
+using tessera::ui::Node;
+using tessera::ui::animation::ViewTransitionEffect;
+using tessera::ui::animation::ViewTransitionSkipReason;
+using tessera::ui::animation::ViewTransitionSpec;
+using tessera::ui::style::compile_stylesheet;
+
+constexpr std::uint32_t kW = 64;
+constexpr std::uint32_t kH = 48;
+constexpr std::uint32_t kMaxPumps = 200;
+
+bool expect(bool condition, const char* message) {
+    if (!condition) {
+        tessera::testing::err() << "app_window_view_transition: " << message << "\n";
+    }
+    return condition;
+}
+
+std::array<std::uint8_t, 4> pixel_at(const CapturedFrame& frame, std::uint32_t x, std::uint32_t y) {
+    const std::size_t index = (static_cast<std::size_t>(y) * frame.width + x) * 4U;
+    return {frame.rgba[index], frame.rgba[index + 1], frame.rgba[index + 2], frame.rgba[index + 3]};
+}
+
+std::array<std::uint8_t, 4> center_pixel(const CapturedFrame& frame) {
+    return pixel_at(frame, frame.width / 2, frame.height / 2);
+}
+
+std::array<std::uint8_t, 4> corner_pixel(const CapturedFrame& frame) {
+    return pixel_at(frame, 2, 2);
+}
+
+std::string hex_color(std::array<std::uint8_t, 4> pixel) {
+    static constexpr char kHex[] = "0123456789abcdef";
+    std::string out;
+    for (std::size_t i = 0; i < pixel.size(); ++i) {
+        out.push_back(kHex[pixel[i] >> 4]);
+        out.push_back(kHex[pixel[i] & 0x0f]);
+    }
+    return out;
+}
+
+bool pump_until_present(WindowHost& host, std::uint32_t before, const char* message) {
+    for (std::uint32_t attempt = 0; attempt < kMaxPumps; ++attempt) {
+        (void)host.pump_once();
+        if (host.stats().presented > before) {
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return expect(false, message);
+}
+
+WindowOptions base_options(tessera::runtime::Clock* transition_clock) {
+    WindowOptions options;
+    options.title = "Tessera view transition";
+    options.width = kW;
+    options.height = kH;
+    options.visible = false;
+    options.font_path = TESSERA_TEST_FONT;
+    options.runtime.frame_target = FrameTargetMode::Always;
+    // Deterministic: the adaptive-quality controller's effect flip latches an unrelated full
+    // repaint on the next tick, which would break the zero-presents-after-Finished assertion.
+    options.runtime.adaptive_quality = false;
+    options.view_transition_clock = transition_clock;
+    return options;
+}
+
+ViewTransitionSpec linear_spec(ViewTransitionEffect effect, float duration_ms) {
+    ViewTransitionSpec spec;
+    spec.effect = effect;
+    spec.duration_ms = duration_ms;
+    spec.easing = tessera::ui::animation::Easing{};
+    return spec;
+}
+
+void style_old_root(Node& root) {
+    root.set_element_kind("View");
+    root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#ff0000");
+}
+
+// 1 and 2: the circle-reveal SDF mask frames, the finished transition and same-offset presents.
+bool check_circle_reveal_frames_and_zero_presents_after_finish() {
+    Node root(1);
+    style_old_root(root);
+    tessera::runtime::ManualClock clock(0.0);
+    WindowHost host(root, compile_stylesheet("View { width: 64px; height: 48px; }"),
+                    base_options(&clock));
+    if (!host.available()) {
+        tessera::testing::out() << "app_window_view_transition: skipped (no window backend)\n";
+        return true;
+    }
+    const std::uint32_t initial_presents = host.stats().presented;
+    if (!pump_until_present(host, initial_presents, "the initial frame presented")) {
+        return false;
+    }
+    const auto old_frame = host.capture_frame_target();
+    if (!expect(old_frame.has_value() && old_frame->width == kW && old_frame->height == kH,
+                "the readable frame target holds the old UI")) {
+        return false;
+    }
+    const auto old_corner = corner_pixel(*old_frame);
+    const auto old_center = center_pixel(*old_frame);
+
+    int applied = 0;
+    auto handle = host.start_view_transition(
+        [&root, &applied] {
+            root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#0000ff");
+            ++applied;
+        },
+        linear_spec(ViewTransitionEffect::CircleReveal, 1000.0f));
+
+    // Frame 1 at progress 0: capture the old UI, update, render B, compose a zero-radius circle.
+    std::uint32_t before = host.stats().presented;
+    if (!pump_until_present(host, before, "the first composed frame presented")) {
+        return false;
+    }
+    if (!expect(applied == 1 && handle.ready.resolved() && !handle.finished.resolved(),
+                "the update ran and ready resolved; finished waits")) {
+        return false;
+    }
+    const auto at_zero = host.capture_frame_target();
+    if (!expect(at_zero.has_value() && center_pixel(*at_zero) == old_center,
+                "at progress 0 only the old image shows")) {
+        return false;
+    }
+
+    // Frame 2 at progress 0.5: the centre is the new UI, the corner still the old UI.
+    clock.advance(0.5);
+    before = host.stats().presented;
+    if (!pump_until_present(host, before, "the mid-progress frame presented")) {
+        return false;
+    }
+    const auto at_half = host.capture_frame_target();
+    if (!expect(at_half.has_value(), "the mid-progress frame is readable")) {
+        return false;
+    }
+    const auto mid_center = center_pixel(*at_half);
+    const auto mid_corner = corner_pixel(*at_half);
+    if (!expect(mid_center != old_center,
+                "at progress 0.5 the circle centre shows the new image") ||
+        !expect(mid_corner == old_corner, "at progress 0.5 the corner still shows the old image")) {
+        tessera::testing::err() << "app_window_view_transition: pixels old_center="
+                                << hex_color(old_center) << " mid_center=" << hex_color(mid_center)
+                                << " old_corner=" << hex_color(old_corner)
+                                << " mid_corner=" << hex_color(mid_corner) << "\n";
+        return false;
+    }
+
+    // Frame 3 at progress 1: the new image fills the window.
+    clock.advance(0.5);
+    before = host.stats().presented;
+    if (!pump_until_present(host, before, "the last composed frame presented")) {
+        return false;
+    }
+    const auto full_new = host.capture_frame_target();
+    if (!expect(full_new.has_value() && center_pixel(*full_new) == mid_center &&
+                    corner_pixel(*full_new) == mid_center,
+                "at progress 1 the new image covers the window")) {
+        return false;
+    }
+
+    // The next tick finishes: no present, the completion resolves, and the loop stays idle.
+    clock.advance(0.1);
+    const std::uint32_t presents_at_end = host.stats().presented;
+    (void)host.pump_once();
+    const bool finished = handle.finished.resolved() &&
+                          handle.finished.reason() == ViewTransitionSkipReason::None &&
+                          handle.ready.resolved();
+    if (!expect(finished, "finished resolved normally at the tick after the last frame") ||
+        !expect(host.stats().presented == presents_at_end, "the finishing tick presents nothing")) {
+        return false;
+    }
+    for (int frame = 0; frame < 3; ++frame) {
+        clock.advance(0.1);
+        (void)host.pump_once();
+    }
+    return expect(host.stats().presented == presents_at_end,
+                  "zero presents after Finished: a static window stays idle");
+}
+
+// 3: `viewTransitionMaxMb = 0` skips with the budget reason and a Warn diagnostic.
+bool check_budget_skip_and_diagnostic() {
+    Node root(1);
+    style_old_root(root);
+    tessera::runtime::ManualClock clock(0.0);
+    WindowOptions options = base_options(&clock);
+    options.runtime.view_transition_max_mb = 0;
+    tessera::diagnostics::Logger logger;
+    tessera::diagnostics::MemoryLogSink sink;
+    logger.set_config(tessera::diagnostics::LogConfig{
+        tessera::diagnostics::LogLevel::Debug, tessera::diagnostics::all_categories(), true});
+    logger.add_sink(sink);
+    options.logger = &logger;
+    WindowHost host(root, compile_stylesheet("View { width: 64px; height: 48px; }"), options);
+    if (!host.available()) {
+        return true;
+    }
+    const std::uint32_t initial = host.stats().presented;
+    if (!pump_until_present(host, initial, "the initial budget frame presented")) {
+        return false;
+    }
+    const auto old_frame = host.capture_frame_target();
+    if (!expect(old_frame.has_value(), "old frame readable")) {
+        return false;
+    }
+    const auto old_center = center_pixel(*old_frame);
+
+    int applied = 0;
+    auto handle = host.start_view_transition(
+        [&root, &applied] {
+            root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#00ff00");
+            ++applied;
+        },
+        linear_spec(ViewTransitionEffect::Crossfade, 1000.0f));
+    const std::uint32_t before = host.stats().presented;
+    if (!pump_until_present(host, before, "the updated UI presented directly after the skip")) {
+        return false;
+    }
+    const auto new_frame = host.capture_frame_target();
+    bool logged = false;
+    for (const auto& record : sink.records()) {
+        if (record.message.find("TESSERA_VIEW_TRANSITION_SKIPPED") != std::string::npos &&
+            record.message.find("reason=budget") != std::string::npos &&
+            record.level == tessera::diagnostics::LogLevel::Warn) {
+            logged = true;
+        }
+    }
+    return expect(applied == 1 && handle.finished.resolved() &&
+                      handle.finished.reason() == ViewTransitionSkipReason::Budget,
+                  "the update ran and the skip reason is budget") &&
+           expect(new_frame.has_value() && center_pixel(*new_frame) != old_center,
+                  "the new UI was drawn directly") &&
+           expect(logged, "a Warn record names the budget skip");
+}
+
+// 4: hiding the window ends a composing transition with `hidden`, not a pause.
+bool check_hidden_skip_and_resume_redraw() {
+    Node root(1);
+    style_old_root(root);
+    tessera::runtime::ManualClock clock(0.0);
+    WindowHost host(root, compile_stylesheet("View { width: 64px; height: 48px; }"),
+                    base_options(&clock));
+    if (!host.available()) {
+        return true;
+    }
+    const std::uint32_t initial = host.stats().presented;
+    if (!pump_until_present(host, initial, "the initial hidden frame presented")) {
+        return false;
+    }
+    const auto old_frame = host.capture_frame_target();
+    if (!expect(old_frame.has_value(), "old frame readable")) {
+        return false;
+    }
+    const auto old_center = center_pixel(*old_frame);
+    auto handle = host.start_view_transition(
+        [&root] {
+            root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#00ffff");
+        },
+        linear_spec(ViewTransitionEffect::CircleReveal, 1000.0f));
+    std::uint32_t before = host.stats().presented;
+    if (!pump_until_present(host, before, "the composing frame presented")) {
+        return false;
+    }
+
+    host.set_visible(false);
+    before = host.stats().presented;
+    clock.advance(0.5);
+    (void)host.pump_once();
+    if (!expect(handle.finished.resolved() &&
+                    handle.finished.reason() == ViewTransitionSkipReason::Hidden,
+                "hiding the window skips with hidden") ||
+        !expect(host.stats().presented == before, "the hidden window presents nothing")) {
+        return false;
+    }
+
+    host.set_visible(true);
+    if (!pump_until_present(host, before, "resume drew the new UI directly")) {
+        return false;
+    }
+    const auto resumed = host.capture_frame_target();
+    return expect(resumed.has_value() && center_pixel(*resumed) != old_center,
+                  "resume shows the committed new UI, never the stale image");
+}
+
+// 5: without a readable frame target the transition ends with `capture` and draws directly.
+bool check_capture_skip_without_a_readable_target() {
+    Node root(1);
+    style_old_root(root);
+    tessera::runtime::ManualClock clock(0.0);
+    WindowOptions options = base_options(&clock);
+    options.runtime.frame_target = FrameTargetMode::Off;
+    WindowHost host(root, compile_stylesheet("View { width: 64px; height: 48px; }"), options);
+    if (!host.available()) {
+        return true;
+    }
+    const std::uint32_t initial = host.stats().presented;
+    if (!pump_until_present(host, initial, "the initial direct frame presented")) {
+        return false;
+    }
+    int applied = 0;
+    auto handle = host.start_view_transition(
+        [&root, &applied] {
+            root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#00ff00");
+            ++applied;
+        },
+        linear_spec(ViewTransitionEffect::Crossfade, 1000.0f));
+    const std::uint32_t before = host.stats().presented;
+    if (!pump_until_present(host, before, "the new UI drew directly after the capture skip")) {
+        return false;
+    }
+    return expect(applied == 1 && handle.finished.resolved() &&
+                      handle.finished.reason() == ViewTransitionSkipReason::Capture,
+                  "no readable frame target ends the transition with capture");
+}
+
+} // namespace
+
+int main() {
+    bool ok = true;
+    ok = check_circle_reveal_frames_and_zero_presents_after_finish() && ok;
+    ok = check_budget_skip_and_diagnostic() && ok;
+    ok = check_hidden_skip_and_resume_redraw() && ok;
+    ok = check_capture_skip_without_a_readable_target() && ok;
+    if (!ok) {
+        tessera::testing::err() << "app_window_view_transition: FAILED\n";
+        return 1;
+    }
+    tessera::testing::out() << "app_window_view_transition: ok\n";
+    return 0;
+}

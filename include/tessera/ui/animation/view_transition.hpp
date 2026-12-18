@@ -125,6 +125,10 @@ public:
     [[nodiscard]] bool needs_tick() const {
         return state_ != ViewTransitionState::Idle || !pending_.empty();
     }
+    // True when a skip/abort/finish queued completions that the next tick will deliver.
+    [[nodiscard]] bool has_pending_resolutions() const {
+        return !resolutions_.empty();
+    }
     // True during the update function: CSS transitions and animations must not start for the
     // style recalculation this call causes (spec section 4, step 2).
     [[nodiscard]] bool suppress_style_transitions() const {

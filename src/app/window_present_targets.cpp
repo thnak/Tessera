@@ -7,6 +7,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "window_impl.hpp"
+#include "window_paint_target.hpp"
 
 namespace tessera::app {
 
@@ -26,16 +27,34 @@ bool WindowHost::Impl::ensure_scaled_target(std::size_t frame_slot, rhi::Extent2
     return target != nullptr;
 }
 
-std::optional<WindowHost::Impl::PaintTarget>
+std::optional<detail::PaintTarget>
 WindowHost::Impl::prepare_paint_target(std::size_t frame_slot, const rhi::Extent2D& presented,
                                        const ui::scale::AdaptiveTargetExtent& adaptive,
-                                       bool partial_candidate) {
+                                       bool partial_candidate, bool view_transition_compose) {
     if (swapchain == nullptr || device == nullptr) {
         return std::nullopt;
     }
     const rhi::Color clear_color =
         detail::frame_clear_color(translucent_presentation, host->canvas_color());
-    PaintTarget choice;
+    detail::PaintTarget choice;
+    if (view_transition_compose) {
+        // A composed transition frame owns the readable persistent target prepared by
+        // ViewTransition::prepare_target(): the new UI goes to image B and the effect composites
+        // A and B into this target, which the tail then copies into the acquired image.
+        bool no_frame_in_flight = true;
+        for (const auto& list : in_flight) {
+            no_frame_in_flight = no_frame_in_flight && (list == nullptr || list->is_complete());
+        }
+        frame_target.collect(no_frame_in_flight);
+        choice.target = frame_target.get();
+        if (choice.target == nullptr) {
+            return std::nullopt;
+        }
+        choice.desc =
+            detail::target_desc(choice.target->extent(), swapchain->format(), clear_color, 1);
+        choice.composite = true;
+        return choice;
+    }
     choice.msaa = presentation_sample_count_ > 1;
 
     // Adaptive render scale (docs/design/performance.md section 6, step 2): the scene renders into

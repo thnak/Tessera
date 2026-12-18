@@ -186,7 +186,7 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       Slice 1 done: the property and the position (FLIP) slide. Slice 2 done: size tween with
       bounded relayout, CSS layout-property opt-in, `layoutAnimationMaxNodes`, diagnostics. Open:
       lavapipe goldens, view-transition-update and hidden-window `snap_next` wiring, a low-power signal.
-- [ ] View-transition compositor — [#1810](https://github.com/thnak/Tessera/issues/1810). Slice 1 done: capture/compose machinery (cross-fade, wipe, slide), budget/skip/interruption, idle after Finished, null-backend tests. Open: circle-reveal SDF mask, window-driver wiring, lavapipe goldens.
+- [x] View-transition compositor — [#1810](https://github.com/thnak/Tessera/issues/1810). Slice 1: capture/compose machinery (cross-fade, wipe, slide), budget/skip/interruption, idle after Finished, null-backend tests. Completed: circle-reveal SDF mask (`view_transition.frag` + `view_transition_pipeline_desc`, degrades without RHI 1.27), window-driver wiring (`WindowHost::start_view_transition`, `src/app/window_view_transition.cpp`, `app_window_view_transition_tests`), lavapipe golden (`tests/golden/gpu/view_transition_compositor.png`).
 - [ ] `SharedElement` and the `Navigator` default — [#1811](https://github.com/thnak/Tessera/issues/1811).
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).
 

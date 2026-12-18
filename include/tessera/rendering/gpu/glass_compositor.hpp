@@ -73,6 +73,12 @@ public:
     // True when compose() can run: both pipelines and a pool are configured.
     [[nodiscard]] bool supported() const;
 
+    // The device the compositor and its pool were created on (borrowed, non-null for the
+    // compositor's lifetime); consumer pipelines check capabilities through it.
+    [[nodiscard]] rhi::Device& device() const {
+        return *device_;
+    }
+
     // Plans and records one node's backdrop. Returns false without recording anything when the
     // effect cannot run this frame - a pass-through sigma, a frame target that cannot be read (a
     // swapchain image is not a copy source), or the bounded pool having no free target - so the
