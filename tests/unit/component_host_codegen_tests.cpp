@@ -52,8 +52,9 @@ void test_plain_host_carries_no_display() {
         return;
     }
     const std::string page = generated("App.g.hpp", to_module(*lowered));
-    check(page.find("->set_component_name(\"Card\");") != std::string::npos,
-          "the instance host is typed with its component name");
+    check(page.find("->set_component_name(tessera::ui::style::kSymbol<\"Card\">);") !=
+              std::string::npos,
+          "the instance host is typed with its component-name symbol");
     check(page.find("set_inline_style_text(\"display\"") == std::string::npos,
           "a plain host relies on the cascade's display: contents default (ADR-136)");
 }

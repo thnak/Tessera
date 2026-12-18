@@ -218,7 +218,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     writer.line("#include <vector>");
     writer.line("");
-    emit_static_names_block(writer, ns, component); // ADR-120: literal names as constants
+    emit_static_names_block(writer, module, component); // ADR-120: literal names as constants
     writer.open("namespace " + ns);
     writer.open("namespace gen");
     writer.line("// " + component.id + " (" + component.name + ").");

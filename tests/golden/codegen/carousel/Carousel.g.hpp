@@ -46,7 +46,8 @@ namespace carousel_demo::gen::static_names_Carousel {
   inline constexpr std::array<tessera::ui::style::Symbol, 2> kTokens10 = {tessera::ui::style::kSymbol<"tcar-nav">, tessera::ui::style::kSymbol<"tcar-nav-prev">};
   inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens11 = {tessera::ui::style::kSymbol<"tcar-nav">, tessera::ui::style::kSymbol<"tcar-nav-prev">, tessera::ui::style::kSymbol<"tcar-nav-disabled">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens12 = {tessera::ui::style::kSymbol<"tcar-scroll">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 13> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 14> kSymbols = {{
+    {"PageControl", tessera::ui::style::kSymbol<"PageControl">},
     {"items", tessera::ui::style::kSymbol<"items">},
     {"tcar", tessera::ui::style::kSymbol<"tcar">},
     {"tcar-dots", tessera::ui::style::kSymbol<"tcar-dots">},
@@ -498,7 +499,7 @@ namespace carousel_demo {
       // node::10 ("comp::PageControl" instance, slot children: 0)
       auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12907275796464373031ull + node_id_base_));
       node_10->set_element_kind("Component");
-      node_10->set_component_name("PageControl");
+      node_10->set_component_name(tessera::ui::style::kSymbol<"PageControl">);
       node_10->set_automation_id(12907275796464373031ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_10;
       this->child_10_.node_id_base_ = static_cast<tessera::ui::NodeId>(12907275796464373031ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "emit_multi_root.hpp"
 #include "emit_node_support.hpp"
 #include "emit_static_names.hpp"
 #include "tessera/compiler/spelling.hpp"
@@ -54,9 +55,22 @@ std::vector<std::string> tokens_of(std::string_view text) {
     return tokens;
 }
 
-void collect(const ir::Node& node, bool in_template, std::set<std::string>& classes,
-             std::set<std::string>& ids, std::set<std::string>& tags) {
+void collect(const ir::IrModule& module, const ir::Node& node, bool in_template,
+             std::set<std::string>& classes, std::set<std::string>& ids,
+             std::set<std::string>& tags, std::set<std::string>& components) {
     in_template = in_template || node.loop.has_value();
+    if (node.kind == ir::NodeKind::Component && !instance_root_shape(&module, node).multi) {
+        // A multi-root instance has no host node and never calls `set_component_name` (ADR-133),
+        // so its component name is not a name of this component's table.
+        for (const ir::Component& target : module.components) {
+            if (target.id == node.component) {
+                if (static_id_text(target.name)) {
+                    components.emplace(target.name);
+                }
+                break;
+            }
+        }
+    }
     if (node.kind != ir::NodeKind::Component && node.kind != ir::NodeKind::Slot) {
         if (const auto it = node.props.find("className"); it != node.props.end()) {
             const auto text = literal_string(it->second.get());
@@ -95,13 +109,13 @@ void collect(const ir::Node& node, bool in_template, std::set<std::string>& clas
         }
     }
     for (const ir::Node& child : node.children) {
-        collect(child, in_template, classes, ids, tags);
+        collect(module, child, in_template, classes, ids, tags, components);
     }
     if (node.fallback) {
-        collect(*node.fallback, in_template, classes, ids, tags);
+        collect(module, *node.fallback, in_template, classes, ids, tags, components);
     }
     if (node.item_template) {
-        collect(*node.item_template, true, classes, ids, tags);
+        collect(module, *node.item_template, true, classes, ids, tags, components);
     }
 }
 
@@ -255,14 +269,16 @@ std::uint32_t static_class_hash(std::string_view text) {
     return kStaticBit | fnv1a31(text, kClassSeed);
 }
 
-StaticNames collect_static_names(const ir::Component& component) {
+StaticNames collect_static_names(const ir::IrModule& module, const ir::Component& component) {
     std::set<std::string> classes;
     std::set<std::string> ids;
     std::set<std::string> tags;
-    collect(component.root, false, classes, ids, tags);
+    std::set<std::string> components;
+    collect(module, component.root, false, classes, ids, tags, components);
     return StaticNames{std::vector<std::string>(classes.begin(), classes.end()),
                        std::vector<std::string>(ids.begin(), ids.end()),
-                       std::vector<std::string>(tags.begin(), tags.end())};
+                       std::vector<std::string>(tags.begin(), tags.end()),
+                       std::vector<std::string>(components.begin(), components.end())};
 }
 
 std::string static_name_collision(const ir::IrModule& module) {
@@ -279,7 +295,7 @@ std::string static_name_collision(const ir::IrModule& module) {
         return {};
     };
     for (const ir::Component& component : module.components) {
-        const StaticNames names = collect_static_names(component);
+        const StaticNames names = collect_static_names(module, component);
         for (const std::string& text : names.class_lists) {
             if (auto error = claim(class_owner, static_class_hash(text), text, "class list");
                 !error.empty()) {
@@ -305,21 +321,29 @@ std::string static_name_collision(const ir::IrModule& module) {
                 return error;
             }
         }
+        for (const std::string& name : names.components) {
+            if (auto error = claim(symbol_owner, static_symbol_hash(name), name, "component name");
+                !error.empty()) {
+                return error;
+            }
+        }
     }
     return {};
 }
 
-void emit_static_names_block(CppWriter& writer, std::string_view module_name,
+void emit_static_names_block(CppWriter& writer, const ir::IrModule& module,
                              const ir::Component& component) {
-    const StaticNames names = collect_static_names(component);
+    const StaticNames names = collect_static_names(module, component);
     if (names.empty()) {
         return;
     }
+    const std::string_view module_name = module.name;
     const std::string_view component_name = component.name;
-    // Every symbol the component holds: each class or part token, each id and each tag, sorted and
-    // unique.
+    // Every symbol the component holds: each class or part token, each id, each tag and each
+    // component name it instantiates, sorted and unique.
     std::set<std::string> symbol_names(names.ids.begin(), names.ids.end());
     symbol_names.insert(names.tags.begin(), names.tags.end());
+    symbol_names.insert(names.components.begin(), names.components.end());
     for (const std::string& text : names.class_lists) {
         for (std::string& token : tokens_of(text)) {
             symbol_names.insert(std::move(token));

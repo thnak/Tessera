@@ -22,8 +22,24 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of LineChartDemo (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace line_chart_demo::gen::static_names_LineChartDemo {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 4> kSymbols = {{
+    {"AreaChart", tessera::ui::style::kSymbol<"AreaChart">},
+    {"Bar", tessera::ui::style::kSymbol<"Bar">},
+    {"BarChart", tessera::ui::style::kSymbol<"BarChart">},
+    {"LineChart", tessera::ui::style::kSymbol<"LineChart">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace line_chart_demo::gen::static_names_LineChartDemo
 
 namespace line_chart_demo {
   namespace gen {
@@ -172,7 +188,7 @@ namespace line_chart_demo {
       // node::2 ("comp::LineChart" instance, slot children: 0)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12925308702464765379ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("LineChart");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"LineChart">);
       node_2->set_automation_id(12925308702464765379ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(12925308702464765379ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -181,7 +197,7 @@ namespace line_chart_demo {
       // node::3 ("comp::LineChart" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(18193667816737675144ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("LineChart");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"LineChart">);
       node_3->set_automation_id(18193667816737675144ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(18193667816737675144ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -190,7 +206,7 @@ namespace line_chart_demo {
       // node::4 ("comp::AreaChart" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(15356447487876611199ull + node_id_base_));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("AreaChart");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"AreaChart">);
       node_4->set_automation_id(15356447487876611199ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_4;
       this->child_4_.node_id_base_ = static_cast<tessera::ui::NodeId>(15356447487876611199ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -199,13 +215,13 @@ namespace line_chart_demo {
       // node::5 ("comp::BarChart" instance, slot children: 1)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16419681053308325135ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("BarChart");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"BarChart">);
       node_5->set_automation_id(16419681053308325135ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       // node::6 ("comp::Bar" instance, slot children: 0)
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14926415430112426680ull + node_id_base_));
       node_6->set_element_kind("Component");
-      node_6->set_component_name("Bar");
+      node_6->set_component_name(tessera::ui::style::kSymbol<"Bar">);
       node_6->set_automation_id(14926415430112426680ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6;
       this->child_6_.node_id_base_ = static_cast<tessera::ui::NodeId>(14926415430112426680ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

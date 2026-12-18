@@ -24,8 +24,23 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Shell (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace behavior_forward::gen::static_names_Shell {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 3> kSymbols = {{
+    {"Button", tessera::ui::style::kSymbol<"Button">},
+    {"Keys", tessera::ui::style::kSymbol<"Keys">},
+    {"Rows", tessera::ui::style::kSymbol<"Rows">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace behavior_forward::gen::static_names_Shell
 
 namespace behavior_forward {
   namespace gen {
@@ -134,7 +149,7 @@ namespace behavior_forward {
       // node::2 ("comp::Button" instance, slot children: 1)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7134246639887250146ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Button");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Button">);
       node_2->set_automation_id(7134246639887250146ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       // node::3
@@ -151,7 +166,7 @@ namespace behavior_forward {
       // node::4 ("comp::Keys" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16930328624442586334ull + node_id_base_));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("Keys");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"Keys">);
       node_4->set_automation_id(16930328624442586334ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_4;
       this->child_4_.node_id_base_ = static_cast<tessera::ui::NodeId>(16930328624442586334ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -160,7 +175,7 @@ namespace behavior_forward {
       // node::5 ("comp::Rows" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11085565965444753297ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("Rows");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"Rows">);
       node_5->set_automation_id(11085565965444753297ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(11085565965444753297ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

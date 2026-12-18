@@ -22,8 +22,21 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of ButtonDemo (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace button_demo::gen::static_names_ButtonDemo {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"Button", tessera::ui::style::kSymbol<"Button">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace button_demo::gen::static_names_ButtonDemo
 
 namespace button_demo {
   namespace gen {
@@ -176,7 +189,7 @@ namespace button_demo {
       // node::2 ("comp::Button" instance, slot children: 1)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17375278176829878501ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Button");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Button">);
       node_2->set_automation_id(17375278176829878501ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       // node::3
@@ -193,7 +206,7 @@ namespace button_demo {
       // node::4 ("comp::Button" instance, slot children: 1)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16511378178320244767ull + node_id_base_));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("Button");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"Button">);
       node_4->set_automation_id(16511378178320244767ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_4;
       // node::5
@@ -210,7 +223,7 @@ namespace button_demo {
       // node::6 ("comp::Button" instance, slot children: 1)
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11838183623928592169ull + node_id_base_));
       node_6->set_element_kind("Component");
-      node_6->set_component_name("Button");
+      node_6->set_component_name(tessera::ui::style::kSymbol<"Button">);
       node_6->set_automation_id(11838183623928592169ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6;
       // node::7
@@ -227,7 +240,7 @@ namespace button_demo {
       // node::8 ("comp::Button" instance, slot children: 1)
       auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17602300053559611415ull + node_id_base_));
       node_8->set_element_kind("Component");
-      node_8->set_component_name("Button");
+      node_8->set_component_name(tessera::ui::style::kSymbol<"Button">);
       node_8->set_automation_id(17602300053559611415ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_8;
       // node::9

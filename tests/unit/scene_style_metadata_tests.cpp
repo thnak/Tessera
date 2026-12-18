@@ -75,6 +75,8 @@ Text { font-size: 14px; }
     if (!expect(button_view != nullptr, "button has a style view") ||
         !expect(label_view != nullptr, "label has a style view") ||
         !expect(symbols().name(button_view->tag) == "Button", "tag comes from element_kind") ||
+        !expect(button_view->tag == symbols().find("Button"),
+                "capture's kind-symbol cache agrees with the symbol table") ||
         !expect(symbols().name(button_view->id) == "go", "id comes from element_id") ||
         !expect(button_view->classes.size() == 2, "class_name splits on runs of whitespace") ||
         !expect(symbols().name(button_view->classes[0]) == "primary" &&
@@ -148,6 +150,26 @@ Text { font-size: 14px; }
         const auto wide_sheet = compile_stylesheet(R"(Button.l { color: red; })");
         if (!expect(value_of(second.compute(wide_sheet, wide), "color") == "rgb(255, 0, 0)",
                     "last token still matches a class selector")) {
+            return 5;
+        }
+    }
+
+    // A custom element kind resolves through the same process-wide cache (ADR-086 slice 86b): the
+    // cached symbol is the one `symbols().intern(kind name)` gives, not a static-only guess.
+    {
+        Node kind_root(12);
+        kind_root.set_element_kind("View");
+        auto custom_ptr = std::make_unique<Node>(13);
+        Node& custom = kind_root.add_child(std::move(custom_ptr));
+        custom.set_element_kind("Gauge-86b");
+        SceneStyleTree kind_tree(kind_root);
+        const auto* custom_view = kind_tree.view(custom);
+        const auto cached = symbols().find("Gauge-86b");
+        if (!expect(custom_view != nullptr && cached != tessera::ui::style::Symbol::None &&
+                        custom_view->tag == cached,
+                    "a custom element kind's cached symbol matches intern") ||
+            !expect(SceneStyleTree(kind_root).view(custom)->tag == cached,
+                    "a second capture answers the same cached symbol")) {
             return 5;
         }
     }

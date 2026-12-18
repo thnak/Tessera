@@ -23,9 +23,22 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Page (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace demo::gen::static_names_Page {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"Row", tessera::ui::style::kSymbol<"Row">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace demo::gen::static_names_Page
 
 namespace demo {
   namespace gen {
@@ -296,7 +309,7 @@ namespace demo {
       // node::5 ("comp::Row" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2105ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("Row");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"Row">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(2105ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_5_.build(*node_5);
@@ -585,7 +598,7 @@ namespace demo {
       // node::4 ("comp::Row" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2104ull + node_id_base_ + tessera_id_slot * kItemIdStride));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("Row");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"Row">);
       node_4->set_automation_id(2104ull);
       tessera_out.child_4 = std::make_unique<Row>();
       tessera_out.child_4->prop_label_ = entry;

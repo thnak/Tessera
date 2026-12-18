@@ -113,7 +113,10 @@ Ownership: identifiers (element id, class list, `part` list, component name, ali
 handles** ([ADR-086](../../decisions/ADR-086-symbols-not-strings.md)): a node stores a four-byte
 `Symbol` or `ClassList`, the text overloads intern once (the path of the interpreter, hot reload and
 hand-written scenes), and generated code passes build-time constants (`kSymbol<"h1">`,
-`kClassList<"label">`, ADR-120) that allocate nothing. The text getters return table-owned views. Every
+`kClassList<"label">`, ADR-120) that allocate nothing; a component instance host passes
+`kSymbol<"Card">`, installed with the caller's static names. `SceneStyleTree::fill_view` caches the
+symbol of each element kind by its id, so capture never hashes a kind name per node. The text
+getters return table-owned views. Every
 other metadata string (role, `aria-*` values, text inline styles) is a **borrowed `std::string_view`**;
 `Node` copies nothing, so the caller keeps the storage alive for as long as the node is inspected. A typed inline-style declaration (ADR-085 slice 7b) stores its `PropertyId` and `ComputedValue`
 instead and owns no text. Generated code passes string literals (static storage), and dynamic metadata needs a runtime interning API (not in this slice).

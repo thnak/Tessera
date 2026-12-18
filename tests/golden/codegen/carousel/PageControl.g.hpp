@@ -30,7 +30,8 @@
 #include <type_traits>
 namespace carousel_demo::gen::static_names_PageControl {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"tpc">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"PageControlDot", tessera::ui::style::kSymbol<"PageControlDot">},
     {"tpc", tessera::ui::style::kSymbol<"tpc">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -465,7 +466,7 @@ namespace carousel_demo {
       // node::2 ("comp::PageControlDot" instance, slot children: 0)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(13541231890419549382ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("PageControlDot");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_2->set_automation_id(13541231890419549382ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(13541231890419549382ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -515,7 +516,7 @@ namespace carousel_demo {
       // node::3 ("comp::PageControlDot" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16319654099978562508ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("PageControlDot");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_3->set_automation_id(16319654099978562508ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(16319654099978562508ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -567,7 +568,7 @@ namespace carousel_demo {
       // node::4 ("comp::PageControlDot" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12199587304234062541ull + node_id_base_));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("PageControlDot");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_4->set_automation_id(12199587304234062541ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_4;
       this->child_4_.node_id_base_ = static_cast<tessera::ui::NodeId>(12199587304234062541ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -619,7 +620,7 @@ namespace carousel_demo {
       // node::5 ("comp::PageControlDot" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17784257470240219895ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("PageControlDot");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_5->set_automation_id(17784257470240219895ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(17784257470240219895ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -671,7 +672,7 @@ namespace carousel_demo {
       // node::6 ("comp::PageControlDot" instance, slot children: 0)
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(13574444951036396981ull + node_id_base_));
       node_6->set_element_kind("Component");
-      node_6->set_component_name("PageControlDot");
+      node_6->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_6->set_automation_id(13574444951036396981ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6;
       this->child_6_.node_id_base_ = static_cast<tessera::ui::NodeId>(13574444951036396981ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -723,7 +724,7 @@ namespace carousel_demo {
       // node::7 ("comp::PageControlDot" instance, slot children: 0)
       auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1767688593318075881ull + node_id_base_));
       node_7->set_element_kind("Component");
-      node_7->set_component_name("PageControlDot");
+      node_7->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_7->set_automation_id(1767688593318075881ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_7;
       this->child_7_.node_id_base_ = static_cast<tessera::ui::NodeId>(1767688593318075881ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -775,7 +776,7 @@ namespace carousel_demo {
       // node::8 ("comp::PageControlDot" instance, slot children: 0)
       auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(10988147550142956631ull + node_id_base_));
       node_8->set_element_kind("Component");
-      node_8->set_component_name("PageControlDot");
+      node_8->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_8->set_automation_id(10988147550142956631ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_8;
       this->child_8_.node_id_base_ = static_cast<tessera::ui::NodeId>(10988147550142956631ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -827,7 +828,7 @@ namespace carousel_demo {
       // node::9 ("comp::PageControlDot" instance, slot children: 0)
       auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11237292005062099507ull + node_id_base_));
       node_9->set_element_kind("Component");
-      node_9->set_component_name("PageControlDot");
+      node_9->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_9->set_automation_id(11237292005062099507ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_9;
       this->child_9_.node_id_base_ = static_cast<tessera::ui::NodeId>(11237292005062099507ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -879,7 +880,7 @@ namespace carousel_demo {
       // node::10 ("comp::PageControlDot" instance, slot children: 0)
       auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17088755150261281470ull + node_id_base_));
       node_10->set_element_kind("Component");
-      node_10->set_component_name("PageControlDot");
+      node_10->set_component_name(tessera::ui::style::kSymbol<"PageControlDot">);
       node_10->set_automation_id(17088755150261281470ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_10;
       this->child_10_.node_id_base_ = static_cast<tessera::ui::NodeId>(17088755150261281470ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

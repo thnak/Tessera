@@ -33,7 +33,9 @@ namespace line_chart_demo::gen::static_names_AreaChart {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens1 = {tessera::ui::style::kSymbol<"tchart-body">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens2 = {tessera::ui::style::kSymbol<"tchart-plot">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens3 = {tessera::ui::style::kSymbol<"tchart-surface">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 4> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 6> kSymbols = {{
+    {"ChartAxisY", tessera::ui::style::kSymbol<"ChartAxisY">},
+    {"ChartGrid", tessera::ui::style::kSymbol<"ChartGrid">},
     {"tareachart", tessera::ui::style::kSymbol<"tareachart">},
     {"tchart-body", tessera::ui::style::kSymbol<"tchart-body">},
     {"tchart-plot", tessera::ui::style::kSymbol<"tchart-plot">},
@@ -213,7 +215,7 @@ namespace line_chart_demo {
       // node::3 ("comp::ChartAxisY" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11910313525288162397ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("ChartAxisY");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"ChartAxisY">);
       node_3->set_automation_id(11910313525288162397ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(11910313525288162397ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -227,7 +229,7 @@ namespace line_chart_demo {
       // node::5 ("comp::ChartGrid" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(8953003415951286879ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("ChartGrid");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"ChartGrid">);
       node_5->set_automation_id(8953003415951286879ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(8953003415951286879ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

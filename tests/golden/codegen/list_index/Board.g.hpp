@@ -32,7 +32,9 @@
 #include <type_traits>
 namespace list_index::gen::static_names_Board {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"board">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 3> kSymbols = {{
+    {"Picker", tessera::ui::style::kSymbol<"Picker">},
+    {"Rows", tessera::ui::style::kSymbol<"Rows">},
     {"board", tessera::ui::style::kSymbol<"board">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -211,7 +213,7 @@ namespace list_index {
       // node::4 ("comp::Rows" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16028695944969122857ull + node_id_base_));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("Rows");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"Rows">);
       node_4->set_automation_id(16028695944969122857ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_4;
       this->child_4_.node_id_base_ = static_cast<tessera::ui::NodeId>(16028695944969122857ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -220,7 +222,7 @@ namespace list_index {
       // node::5 ("comp::Rows" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11265801873438213055ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("Rows");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"Rows">);
       node_5->set_automation_id(11265801873438213055ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(11265801873438213055ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -229,7 +231,7 @@ namespace list_index {
       // node::6 ("comp::Picker" instance, slot children: 2)
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(15068586071762592445ull + node_id_base_));
       node_6->set_element_kind("Component");
-      node_6->set_component_name("Picker");
+      node_6->set_component_name(tessera::ui::style::kSymbol<"Picker">);
       node_6->set_automation_id(15068586071762592445ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6;
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6_panels;

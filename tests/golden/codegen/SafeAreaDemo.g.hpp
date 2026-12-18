@@ -28,7 +28,8 @@
 #include <type_traits>
 namespace safe_area_demo::gen::static_names_SafeAreaDemo {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"fill">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"SafeArea", tessera::ui::style::kSymbol<"SafeArea">},
     {"fill", tessera::ui::style::kSymbol<"fill">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -113,7 +114,7 @@ namespace safe_area_demo {
       // node::2 ("comp::SafeArea" instance, slot children: 1)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11475480421747090470ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("SafeArea");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"SafeArea">);
       node_2->set_automation_id(11475480421747090470ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       // node::3

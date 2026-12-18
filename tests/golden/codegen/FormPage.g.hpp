@@ -41,7 +41,9 @@
 #include <type_traits>
 namespace demo::gen::static_names_FormPage {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"form-page">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 3> kSymbols = {{
+    {"Field", tessera::ui::style::kSymbol<"Field">},
+    {"Form", tessera::ui::style::kSymbol<"Form">},
     {"form-page", tessera::ui::style::kSymbol<"form-page">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -403,12 +405,12 @@ namespace demo {
       // node::2 ("comp::Form" instance, slot children: 6)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(502ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Form");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Form">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       // node::3 ("comp::Field" instance, slot children: 1)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(503ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("Field");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"Field">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       // node::4
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(504ull + node_id_base_));
@@ -426,7 +428,7 @@ namespace demo {
       // node::5 ("comp::Field" instance, slot children: 1)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(505ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("Field");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"Field">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       // node::6
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(506ull + node_id_base_));
@@ -444,7 +446,7 @@ namespace demo {
       // node::13 ("comp::Field" instance, slot children: 1)
       auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(513ull + node_id_base_));
       node_7->set_element_kind("Component");
-      node_7->set_component_name("Field");
+      node_7->set_component_name(tessera::ui::style::kSymbol<"Field">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_7;
       // node::14
       auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(514ull + node_id_base_));

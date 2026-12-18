@@ -44,7 +44,8 @@ namespace multi_root::gen::static_names_Host {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens3 = {tessera::ui::style::kSymbol<"row">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens4 = {tessera::ui::style::kSymbol<"rows">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens5 = {tessera::ui::style::kSymbol<"slot-tail">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 6> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 7> kSymbols = {{
+    {"Box", tessera::ui::style::kSymbol<"Box">},
     {"after", tessera::ui::style::kSymbol<"after">},
     {"before", tessera::ui::style::kSymbol<"before">},
     {"host", tessera::ui::style::kSymbol<"host">},
@@ -397,7 +398,7 @@ namespace multi_root {
       // node::6 ("comp::Box" instance, slot children: 2)
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1000953357144220881ull + node_id_base_));
       node_6->set_element_kind("Component");
-      node_6->set_component_name("Box");
+      node_6->set_component_name(tessera::ui::style::kSymbol<"Box">);
       node_6->set_automation_id(1000953357144220881ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6;
       // node::7 is a multi-root instance: its roots join the slot

@@ -43,7 +43,9 @@ namespace scrollspy_demo::gen::static_names_ScrollSpy {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens1 = {tessera::ui::style::kSymbol<"tspy-content">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens2 = {tessera::ui::style::kSymbol<"tspy-nav">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens3 = {tessera::ui::style::kSymbol<"tspy-view">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 4> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 6> kSymbols = {{
+    {"Outline", tessera::ui::style::kSymbol<"Outline">},
+    {"OutlineItem", tessera::ui::style::kSymbol<"OutlineItem">},
     {"tspy", tessera::ui::style::kSymbol<"tspy">},
     {"tspy-content", tessera::ui::style::kSymbol<"tspy-content">},
     {"tspy-nav", tessera::ui::style::kSymbol<"tspy-nav">},
@@ -365,7 +367,7 @@ namespace scrollspy_demo {
       // node::3 ("comp::Outline" instance, slot children: 1)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12585436440789799887ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("Outline");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"Outline">);
       node_3->set_automation_id(12585436440789799887ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       // node::4 is a list template in slot content: apply_list_4() attaches its items inside the callee
@@ -467,7 +469,7 @@ namespace scrollspy_demo {
       // node::4 ("comp::OutlineItem" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11542982155446595760ull + node_id_base_ + tessera_id_slot * kItemIdStride));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("OutlineItem");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"OutlineItem">);
       node_4->set_automation_id(11542982155446595760ull);
       tessera_out.child_4 = std::make_unique<OutlineItem>();
       tessera_out.child_4->prop_label_ = tessera::ui::list_at(prop_sectionLabels_, static_cast<int>(tessera_index));

@@ -29,7 +29,8 @@
 #include <type_traits>
 namespace demo::gen::static_names_FieldPage {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"field-page">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"Field", tessera::ui::style::kSymbol<"Field">},
     {"field-page", tessera::ui::style::kSymbol<"field-page">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -175,7 +176,7 @@ namespace demo {
       // node::3 ("comp::Field" instance, slot children: 1)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(403ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("Field");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"Field">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       // node::4
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(404ull + node_id_base_));

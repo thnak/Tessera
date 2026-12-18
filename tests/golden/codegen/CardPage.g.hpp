@@ -28,7 +28,8 @@
 #include <type_traits>
 namespace compose::gen::static_names_CardPage {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"page">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"Card", tessera::ui::style::kSymbol<"Card">},
     {"page", tessera::ui::style::kSymbol<"page">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -136,7 +137,7 @@ namespace compose {
       // node::2 ("comp::Card" instance, slot children: 3)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(202ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Card");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Card">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       // node::3
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(203ull + node_id_base_));

@@ -20,6 +20,7 @@
 #include "emit_slot_list.hpp"
 #include "emit_slots.hpp"
 #include "emit_stage.hpp"
+#include "emit_static_names.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -232,7 +233,12 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         writer.line(variable + "->set_element_kind(\"Component\");");
         // The component name types the host for selector matching: the host side of a `::part()`
         // selector names the component (`Button::part(label)`, stylesheet-v1 section 6.3).
-        writer.line(variable + "->set_component_name(\"" + target->name + "\");");
+        // A component identifier is a build-time symbol (ADR-086 slice 86b), installed with the
+        // caller's names; an over-long name keeps the string setter, which truncates it.
+        writer.line(variable + "->set_component_name(" +
+                    (static_id_text(target->name) ? static_symbol_expr(target->name)
+                                                  : literal_text(ir::LiteralValue{target->name})) +
+                    ");");
         // ADR-136: the host is `display: contents` by default in the cascade; a size-observing
         // root needs no exemption (the observer reads the root's own box).
     }

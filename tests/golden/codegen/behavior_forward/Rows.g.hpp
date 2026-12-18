@@ -26,9 +26,22 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Rows (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace behavior_forward::gen::static_names_Rows {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"Button", tessera::ui::style::kSymbol<"Button">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace behavior_forward::gen::static_names_Rows
 
 namespace behavior_forward {
   namespace gen {
@@ -229,7 +242,7 @@ namespace behavior_forward {
       // node::2 ("comp::Button" instance, slot children: 1)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9913533637627907313ull + node_id_base_ + tessera_id_slot * kItemIdStride));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Button");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Button">);
       node_2->set_automation_id(9913533637627907313ull);
       tessera_out.child_2 = std::make_unique<Button>();
       tessera_out.child_2->prop_label_ = label;

@@ -225,7 +225,7 @@ Checked against `main` on 2026-12-16; the ADR text above was written before most
 | 1. `SymbolTable`, built-in vocabulary | Done in part: `SymbolTable`, `ClassListTable`, process-wide tables (#1367). Built-in constants come from the ADR-120 content hash, not a canonical list; `TESSERA_RETAIN_NAMES` is not built (see Resolved questions) |
 | 2. Generator symbol pass, blob section | Done by a different route: ADR-120 (content-hash ids, `emit_static_names`, constexpr tables). The blob keeps strings and is design-time only, so it gets no symbol section |
 | 3. Selectors and `StyleNode` on symbols | Done (#1367): tag, alias tag, id, classes, part list |
-| 4. `NodeMetadata` on symbols | Class and id done (#1367, ADR-120); `NodeIdentity` is 40 bytes. Element tag, part list and component name: slice 86a (this track); role and aria names remain |
+| 4. `NodeMetadata` on symbols | Class and id done (#1367, ADR-120); `NodeIdentity` is 40 bytes. Element tag, part list and component name done: slice 86a (#1879), component-name constants in generated instance hosts and the element-kind symbol cache in capture: slice 86b. Role and aria names remain |
 | 5. Aria keys and flag bits | Not started |
 | 6. Names-stripped lane, `tessera symbols` | `tessera symbols` / crash symbol map exist (`src/diagnostics/crash_symbols*`); the lane does not |
 | 7. Empty allowlists | Not started; `scripts/check_hot_path_strings.py` does not exist yet (slice 0) |

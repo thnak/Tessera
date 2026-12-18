@@ -28,7 +28,8 @@
 #include <type_traits>
 namespace demo::gen::static_names_ChartRecordPage {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"page">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"Chart", tessera::ui::style::kSymbol<"Chart">},
     {"page", tessera::ui::style::kSymbol<"page">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -145,7 +146,7 @@ namespace demo {
       // node::2 ("comp::Chart" instance, slot children: 0)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2u + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Chart");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Chart">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(2u + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_2_.build(*node_2);
@@ -153,7 +154,7 @@ namespace demo {
       // node::3 ("comp::Chart" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3u + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("Chart");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"Chart">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(3u + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_3_.build(*node_3);

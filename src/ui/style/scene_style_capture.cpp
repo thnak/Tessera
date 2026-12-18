@@ -9,6 +9,8 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <algorithm>
+#include <array>
+#include <atomic>
 #include <cstddef>
 #include <span>
 #include <string>
@@ -16,6 +18,31 @@
 #include <utility>
 
 namespace tessera::ui::style {
+namespace {
+
+// Element kinds are a small closed id space (the builtins plus the bounded dynamic table), so the
+// symbol each kind's name interns to is cached by id once. Capture then reads a four-byte symbol
+// instead of hashing the kind name for every node on every build or restyle (ADR-086 slice 86b).
+constexpr std::size_t kElementKindSymbols = kBuiltinElementKinds + ElementKind::kMaxDynamic + 1;
+std::array<std::atomic<Symbol>, kElementKindSymbols> g_element_kind_symbols{};
+
+Symbol element_kind_symbol(ElementKind kind) noexcept {
+    const auto id = static_cast<std::size_t>(kind.id());
+    if (id >= kElementKindSymbols) {
+        return Symbol::None;
+    }
+    if (const Symbol cached = g_element_kind_symbols[id].load(std::memory_order_acquire);
+        cached != Symbol::None) {
+        return cached;
+    }
+    const Symbol symbol = symbols().intern(kind.name());
+    if (symbol != Symbol::None) {
+        g_element_kind_symbols[id].store(symbol, std::memory_order_release);
+    }
+    return symbol;
+}
+
+} // namespace
 
 SceneStyleTree::SceneStyleTree(const Node& root)
     : structure_epoch_(scene_structure_epoch()) {
@@ -30,7 +57,7 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     // can name it (`Button::part(label)`, stylesheet-v1 section 6.3).
     const Symbol component = node.component_symbol();
     view.component_host = component != Symbol::None;
-    view.tag = view.component_host ? component : symbols().intern(node.element_kind());
+    view.tag = view.component_host ? component : element_kind_symbol(node.element_kind());
     view.alias_tag = node.element_tag_symbol();
     view.id = node.element_id_symbol();
     view.part_list = node.part_list();

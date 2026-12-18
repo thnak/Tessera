@@ -31,7 +31,10 @@
 #include <type_traits>
 namespace slots::gen::static_names_Page {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"page">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 4> kSymbols = {{
+    {"Shell", tessera::ui::style::kSymbol<"Shell">},
+    {"Switcher", tessera::ui::style::kSymbol<"Switcher">},
+    {"Wrap", tessera::ui::style::kSymbol<"Wrap">},
     {"page", tessera::ui::style::kSymbol<"page">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -278,7 +281,7 @@ namespace slots {
       // node::2 ("comp::Shell" instance, slot children: 4)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17838005129931359391ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Shell");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Shell">);
       node_2->set_automation_id(17838005129931359391ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2_header;
@@ -320,7 +323,7 @@ namespace slots {
       // node::7 ("comp::Switcher" instance, slot children: 3)
       auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(18134325790142048366ull + node_id_base_));
       node_7->set_element_kind("Component");
-      node_7->set_component_name("Switcher");
+      node_7->set_component_name(tessera::ui::style::kSymbol<"Switcher">);
       node_7->set_automation_id(18134325790142048366ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_7;
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_7_panels;
@@ -352,7 +355,7 @@ namespace slots {
       // node::11 ("comp::Wrap" instance, slot children: 3)
       auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2326367761862417244ull + node_id_base_));
       node_11->set_element_kind("Component");
-      node_11->set_component_name("Wrap");
+      node_11->set_component_name(tessera::ui::style::kSymbol<"Wrap">);
       node_11->set_automation_id(2326367761862417244ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_11;
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_11_title;

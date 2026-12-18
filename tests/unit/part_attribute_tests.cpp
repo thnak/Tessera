@@ -122,8 +122,11 @@ void test_component_host_carries_its_name() {
     }
     ir::IrModule module = to_module(*lowered);
     const std::string page = generated("App.g.hpp", module);
-    check(page.find("->set_component_name(\"Card\");") != std::string::npos,
-          "the instance host is typed with its component name");
+    check(page.find("->set_component_name(tessera::ui::style::kSymbol<\"Card\">);") !=
+              std::string::npos,
+          "the instance host is typed with its component-name symbol");
+    check(page.find("{\"Card\", tessera::ui::style::kSymbol<\"Card\">}") != std::string::npos,
+          "the callee's component name is installed with the caller's static names");
     const std::string card = generated("Card.g.hpp", module);
     check(card.find("->set_part(tessera::ui::style::kClassList<\"label\">);") != std::string::npos,
           "the component's inner element declares its part");

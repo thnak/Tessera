@@ -47,7 +47,11 @@ namespace topnav_demo::gen::static_names_TopNav {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens3 = {tessera::ui::style::kSymbol<"ttn-product">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens4 = {tessera::ui::style::kSymbol<"ttn-product-icon">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens5 = {tessera::ui::style::kSymbol<"ttn-product-name">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 6> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 10> kSymbols = {{
+    {"Icon", tessera::ui::style::kSymbol<"Icon">},
+    {"Menu", tessera::ui::style::kSymbol<"Menu">},
+    {"MenuItem", tessera::ui::style::kSymbol<"MenuItem">},
+    {"TopNavItem", tessera::ui::style::kSymbol<"TopNavItem">},
     {"ttn", tessera::ui::style::kSymbol<"ttn">},
     {"ttn-items", tessera::ui::style::kSymbol<"ttn-items">},
     {"ttn-measure", tessera::ui::style::kSymbol<"ttn-measure">},
@@ -519,7 +523,7 @@ namespace topnav_demo {
       // node::4 ("comp::Icon" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2430344070146271398ull + node_id_base_));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("Icon");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"Icon">);
       node_4->set_automation_id(2430344070146271398ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_4;
       this->child_4_.node_id_base_ = static_cast<tessera::ui::NodeId>(2430344070146271398ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -562,7 +566,7 @@ namespace topnav_demo {
       // node::11 ("comp::Menu" instance, slot children: 1)
       auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(13011098601068526476ull + node_id_base_));
       node_11->set_element_kind("Component");
-      node_11->set_component_name("Menu");
+      node_11->set_component_name(tessera::ui::style::kSymbol<"Menu">);
       node_11->set_automation_id(13011098601068526476ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_11;
       // node::12 is a list template in slot content: apply_list_12() attaches its items inside the callee
@@ -895,7 +899,7 @@ namespace topnav_demo {
       // node::10 ("comp::TopNavItem" instance, slot children: 0)
       auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(15435670969283921296ull + node_id_base_ + tessera_id_slot * kItemIdStride));
       node_10->set_element_kind("Component");
-      node_10->set_component_name("TopNavItem");
+      node_10->set_component_name(tessera::ui::style::kSymbol<"TopNavItem">);
       node_10->set_automation_id(15435670969283921296ull);
       tessera_out.child_10 = std::make_unique<TopNavItem>();
       tessera_out.child_10->prop_label_ = name;
@@ -1109,7 +1113,7 @@ namespace topnav_demo {
       // node::12 ("comp::MenuItem" instance, slot children: 0)
       auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14869320854421080802ull + node_id_base_ + tessera_id_slot * kItemIdStride));
       node_12->set_element_kind("Component");
-      node_12->set_component_name("MenuItem");
+      node_12->set_component_name(tessera::ui::style::kSymbol<"MenuItem">);
       node_12->set_automation_id(14869320854421080802ull);
       tessera_out.child_12 = std::make_unique<MenuItem>();
       tessera_out.child_12->prop_label_ = name;

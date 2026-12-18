@@ -20,8 +20,21 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of WatchPage (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace watch::gen::static_names_WatchPage {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"Watcher", tessera::ui::style::kSymbol<"Watcher">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace watch::gen::static_names_WatchPage
 
 namespace watch {
   namespace gen {
@@ -123,7 +136,7 @@ namespace watch {
       // node::2 ("comp::Watcher" instance, slot children: 0)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(402ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("Watcher");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"Watcher">);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(402ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_2_.build(*node_2);

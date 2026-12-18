@@ -29,7 +29,8 @@
 #include <type_traits>
 namespace icon_demo::gen::static_names_Icon {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"ticon-box">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"IconGlyph", tessera::ui::style::kSymbol<"IconGlyph">},
     {"ticon-box", tessera::ui::style::kSymbol<"ticon-box">},
   }};
   inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
@@ -250,7 +251,7 @@ namespace icon_demo {
       // node::3 ("comp::IconGlyph" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9004582980913160698ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("IconGlyph");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"IconGlyph">);
       node_3->set_automation_id(9004582980913160698ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(9004582980913160698ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -267,7 +268,7 @@ namespace icon_demo {
       // node::5 ("comp::IconGlyph" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2619804820358278732ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("IconGlyph");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"IconGlyph">);
       node_5->set_automation_id(2619804820358278732ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(2619804820358278732ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

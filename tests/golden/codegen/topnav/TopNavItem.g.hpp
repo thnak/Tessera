@@ -39,7 +39,8 @@ namespace topnav_demo::gen::static_names_TopNavItem {
   inline constexpr std::array<tessera::ui::style::Symbol, 4> kTokens7 = {tessera::ui::style::kSymbol<"ttni">, tessera::ui::style::kSymbol<"ttni-on">, tessera::ui::style::kSymbol<"ttni-enabled">, tessera::ui::style::kSymbol<"ttni-shown">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens8 = {tessera::ui::style::kSymbol<"ttni-icon">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens9 = {tessera::ui::style::kSymbol<"ttni-label">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 9> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 10> kSymbols = {{
+    {"Icon", tessera::ui::style::kSymbol<"Icon">},
     {"ttni", tessera::ui::style::kSymbol<"ttni">},
     {"ttni-disabled", tessera::ui::style::kSymbol<"ttni-disabled">},
     {"ttni-enabled", tessera::ui::style::kSymbol<"ttni-enabled">},
@@ -298,7 +299,7 @@ namespace topnav_demo {
       // node::3 ("comp::Icon" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1383234955843445945ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("Icon");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"Icon">);
       node_3->set_automation_id(1383234955843445945ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(1383234955843445945ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

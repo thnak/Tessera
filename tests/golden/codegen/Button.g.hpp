@@ -35,7 +35,8 @@ namespace button_demo::gen::static_names_Button {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"tbtn-content">};
   inline constexpr std::array<tessera::ui::style::Symbol, 2> kTokens1 = {tessera::ui::style::kSymbol<"tbtn-content">, tessera::ui::style::kSymbol<"tbtn-content-hidden">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens2 = {tessera::ui::style::kSymbol<"tbtn-spinner">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 3> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 4> kSymbols = {{
+    {"Spinner", tessera::ui::style::kSymbol<"Spinner">},
     {"tbtn-content", tessera::ui::style::kSymbol<"tbtn-content">},
     {"tbtn-content-hidden", tessera::ui::style::kSymbol<"tbtn-content-hidden">},
     {"tbtn-spinner", tessera::ui::style::kSymbol<"tbtn-spinner">},
@@ -370,7 +371,7 @@ namespace button_demo {
       // node::5 ("comp::Spinner" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9415728899444060479ull + node_id_base_));
       node_5->set_element_kind("Component");
-      node_5->set_component_name("Spinner");
+      node_5->set_component_name(tessera::ui::style::kSymbol<"Spinner">);
       node_5->set_automation_id(9415728899444060479ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(9415728899444060479ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

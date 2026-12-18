@@ -22,8 +22,21 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of BottomSheetSwitcherPage (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace bottomsheet_switcher_demo::gen::static_names_BottomSheetSwitcherPage {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"BottomSheetSwitcher", tessera::ui::style::kSymbol<"BottomSheetSwitcher">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace bottomsheet_switcher_demo::gen::static_names_BottomSheetSwitcherPage
 
 namespace bottomsheet_switcher_demo {
   namespace gen {
@@ -217,7 +230,7 @@ namespace bottomsheet_switcher_demo {
       // node::6 ("comp::BottomSheetSwitcher" instance, slot children: 2)
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14089539156293520402ull + node_id_base_));
       node_6->set_element_kind("Component");
-      node_6->set_component_name("BottomSheetSwitcher");
+      node_6->set_component_name(tessera::ui::style::kSymbol<"BottomSheetSwitcher">);
       node_6->set_automation_id(14089539156293520402ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6;
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6_panels;

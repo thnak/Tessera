@@ -22,15 +22,19 @@ struct StaticNames {
     std::vector<std::string> ids;
     // Literal alias tags (`tag`), sorted and unique.
     std::vector<std::string> tags;
+    // Component instance hosts' component names, sorted and unique.
+    std::vector<std::string> components;
 
     [[nodiscard]] bool empty() const {
-        return class_lists.empty() && ids.empty() && tags.empty();
+        return class_lists.empty() && ids.empty() && tags.empty() && components.empty();
     }
 };
 
 // The literal `className`, `part`, `id` and `tag` values of the element nodes of `component` that
-// the emitter writes as constants. The same rule decides both sides: `static_class_text`.
-[[nodiscard]] StaticNames collect_static_names(const ir::Component& component);
+// the emitter writes as constants, plus the component names its instance hosts set. The same rule
+// decides both sides: `static_class_text`, `static_id_text`.
+[[nodiscard]] StaticNames collect_static_names(const ir::IrModule& module,
+                                               const ir::Component& component);
 
 // True when `text` is written as a build-time handle: non-blank and within the node's metadata cap
 // (a longer value is truncated by the string setter, so it keeps the string path and its result).
@@ -63,7 +67,7 @@ closed_class_choice(const ir::Expr& expr, const ir::Component& component, std::s
 // Writes the namespace block (constants, tokens, tables and the installing variable) for a
 // component with `names`, at global scope before the component's namespace opens.
 // Collects the component's names itself and writes nothing when it has none.
-void emit_static_names_block(CppWriter& writer, std::string_view module_name,
+void emit_static_names_block(CppWriter& writer, const ir::IrModule& module,
                              const ir::Component& component);
 
 } // namespace tessera::compiler::codegen::internal

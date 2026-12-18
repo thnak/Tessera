@@ -22,9 +22,22 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of PinDemo (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace pininput_demo::gen::static_names_PinDemo {
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"PinInput", tessera::ui::style::kSymbol<"PinInput">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 0> kClassLists{};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace pininput_demo::gen::static_names_PinDemo
 
 namespace pininput_demo {
   namespace gen {
@@ -199,7 +212,7 @@ namespace pininput_demo {
       // node::2 ("comp::PinInput" instance, slot children: 0)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3708768856823630492ull + node_id_base_));
       node_2->set_element_kind("Component");
-      node_2->set_component_name("PinInput");
+      node_2->set_component_name(tessera::ui::style::kSymbol<"PinInput">);
       node_2->set_automation_id(3708768856823630492ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(3708768856823630492ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -208,7 +221,7 @@ namespace pininput_demo {
       // node::3 ("comp::PinInput" instance, slot children: 0)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5615740995268671693ull + node_id_base_));
       node_3->set_element_kind("Component");
-      node_3->set_component_name("PinInput");
+      node_3->set_component_name(tessera::ui::style::kSymbol<"PinInput">);
       node_3->set_automation_id(5615740995268671693ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(5615740995268671693ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
@@ -217,7 +230,7 @@ namespace pininput_demo {
       // node::4 ("comp::PinInput" instance, slot children: 0)
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11600857420420437751ull + node_id_base_));
       node_4->set_element_kind("Component");
-      node_4->set_component_name("PinInput");
+      node_4->set_component_name(tessera::ui::style::kSymbol<"PinInput">);
       node_4->set_automation_id(11600857420420437751ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_4;
       this->child_4_.node_id_base_ = static_cast<tessera::ui::NodeId>(11600857420420437751ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
