@@ -81,6 +81,16 @@ std::optional<fs::path> resolve_inside_root(const ProjectIdentity& identity,
     return target;
 }
 
+bool is_package_source(const ProjectIdentity& identity, std::string_view path) {
+    for (const PackageRootSpec& package : identity.packages) {
+        if (path.size() > package.root.size() && path.starts_with(package.root) &&
+            path[package.root.size()] == '/') {
+            return true;
+        }
+    }
+    return false;
+}
+
 std::optional<std::string> import_target(std::string_view from_file, std::string_view specifier,
                                          const ProjectIdentity& identity) {
     if (specifier == "tessera" || specifier == "react") {

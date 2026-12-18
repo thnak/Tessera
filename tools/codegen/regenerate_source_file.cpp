@@ -71,6 +71,12 @@ bool finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
                 const services::ServicesManifest* services, std::set<std::size_t>& visiting,
                 std::size_t depth, std::size_t& too_deep) {
     SourceFile& file = *sources[index];
+    // The hook allowlist governs the app's own sources; package sources are library code compiled
+    // into the app, so an imported component's implementation hooks are not project calls (#1843).
+    jsx::FrontEndOptions file_options = options;
+    if (internal::is_package_source(identity, file.path)) {
+        file_options.allowed_hooks = nullptr;
+    }
     // A finished file (a shared import reached again) and a file already on the walk (a cycle)
     // finish without recursing, so neither is charged against the depth budget.
     if (file.finished() || !visiting.insert(index).second) {
@@ -115,7 +121,7 @@ bool finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
             }
         }
         if (!namespaces.empty()) {
-            jsx::FrontEndOptions seeded = options;
+            jsx::FrontEndOptions seeded = file_options;
             seeded.imported_namespaces = &namespaces;
             file.reparse(identity.limits, seeded);
         }
@@ -126,7 +132,7 @@ bool finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
             }
         }
     }
-    file.finish(identity.limits, options, services);
+    file.finish(identity.limits, file_options, services);
     return true;
 }
 

@@ -161,6 +161,11 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
 // Relative specifiers resolve against the importing file, bare ones against the package roots, and
 // `"tessera"`/`"react"` never name a file. Nullopt means "not a project file"; lowering reports a
 // specifier that does not resolve.
+// True when `path` (project-relative POSIX) lies under a declared `packages` root. Package sources
+// are library code compiled into the app: `ui.hooks.allowed` governs the app's own sources, so an
+// imported library component does not have to have its implementation hooks allowlisted (#1843).
+[[nodiscard]] bool is_package_source(const ProjectIdentity& identity, std::string_view path);
+
 std::optional<std::string> import_target(std::string_view from_file, std::string_view specifier,
                                          const ProjectIdentity& identity);
 

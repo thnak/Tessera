@@ -116,7 +116,7 @@ void accepts(std::string_view config, std::string_view what) {
 }
 
 void test_codegen_namespace() {
-    constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory"})";
+    constexpr std::string_view kHeader = R"({"schemaVersion":3,"app":{"namespace":"factory"})";
     // A namespace fragment cannot inject a declaration or close the namespace block.
     rejects(std::string(kHeader) + R"(,"codegen":{"namespace":"factory::gen} int x; //"}})",
             "codegen.namespace", "a codegen.namespace with an injected statement");
@@ -133,7 +133,7 @@ void test_codegen_namespace() {
 }
 
 void test_locale_tags() {
-    constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory"})";
+    constexpr std::string_view kHeader = R"({"schemaVersion":3,"app":{"namespace":"factory"})";
     // The default and fallback tags are pseudolocales in generated C++ and file names: a quote or
     // a separator must be rejected as a locale tag, exactly as `locales[]` entries are. Without a
     // `locales` array the default becomes the sole locale, so the injected value reaches the
@@ -155,7 +155,7 @@ void test_locale_tags() {
 // decode-capability table; a typo must fail the run instead of silently leaving the project with an
 // unknown target.
 void test_targets() {
-    constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory",)";
+    constexpr std::string_view kHeader = R"({"schemaVersion":3,"app":{"namespace":"factory",)";
     rejects(std::string(kHeader) + R"("targets":["macos"]}})", "`app.targets` entry `macos`",
             "an unsupported app.targets entry");
     rejects(std::string(kHeader) + R"("targets":[]}})", "at least one target",
@@ -167,7 +167,7 @@ void test_targets() {
 }
 
 void test_limit_ceiling() {
-    constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory"})";
+    constexpr std::string_view kHeader = R"({"schemaVersion":3,"app":{"namespace":"factory"})";
     // #1504: a nesting depth that would recurse past the stack is refused at read time.
     rejects(std::string(kHeader) + R"(,"ui":{"limits":{"maxNestingDepth":100000000}}})",
             "maxNestingDepth", "an unbounded maxNestingDepth");
@@ -196,7 +196,7 @@ void test_limit_ceiling() {
 // `TESSERA_REACT_HOOK_NOT_ALLOWED`: an error under `strict` (default), a warning when false, and
 // absent `ui.hooks` leaves the project unrestricted. A malformed block is a config error.
 void test_hook_allowlist() {
-    constexpr std::string_view kHeader = R"({"schemaVersion":1,"app":{"namespace":"factory"})";
+    constexpr std::string_view kHeader = R"({"schemaVersion":3,"app":{"namespace":"factory"})";
     rejects(std::string(kHeader) + R"(,"ui":{"hooks":5}})", "`ui.hooks` must be an object",
             "a non-object ui.hooks");
     rejects(std::string(kHeader) + R"(,"ui":{"hooks":{"allowed":"useState"}}})",
@@ -240,6 +240,31 @@ void test_hook_allowlist() {
     check(allowed.exit_code == 0 &&
               !contains(messages_of(allowed), "TESSERA_REACT_HOOK_NOT_ALLOWED"),
           "an allowed hook reports no HOOK_NOT_ALLOWED: " + messages_of(allowed));
+
+    // Package sources are library code compiled into the app; the project allowlist governs the
+    // app's own files, so importing a component whose implementation uses a hook outside the list
+    // must still compile (#1843).
+    {
+        const fs::path dir = work / "hooks-package";
+        fs::remove_all(dir, ignored);
+        Fixture fixture{dir, dir, 0, {}};
+        fixture.configure(std::string(kHeader) +
+                          R"(,"packages":[{"name":"lib","root":"packages/lib"}],)"
+                          R"("ui":{"hooks":{"allowed":["useState"],"strict":true}}})");
+        write_file(fixture.project / "ui" / "App.tsx",
+                   "import { Widget } from \"lib/Widget\";\n"
+                   "export function App() { return <Widget />; }\n");
+        write_file(fixture.project / "packages" / "lib" / "Widget.tsx",
+                   "export function Widget() {\n"
+                   "  const [n, setN] = useState<int>(0);\n"
+                   "  return <View />;\n"
+                   "}\n");
+        const cli::Outcome outcome = fixture.run();
+        check(outcome.exit_code == 0 &&
+                  !contains(messages_of(outcome), "TESSERA_REACT_HOOK_NOT_ALLOWED"),
+              "a package source is exempt from the project hook allowlist: " +
+                  messages_of(outcome));
+    }
 }
 
 // #1477: the image header copies each asset name into a C++ literal, so a name with a quote or a
@@ -266,7 +291,7 @@ void test_symlink_escape() {
     const fs::path outside = work / "outside";
     fs::create_directories(outside);
     write_file(outside / "Secret.tsx", "export function Secret() { return <View />; }\n");
-    write_file(project / "tessera.json", R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+    write_file(project / "tessera.json", R"({"schemaVersion":3,"app":{"namespace":"factory"}})");
 
     // A symlinked input is refused before it is read.
     fs::create_symlink(outside / "Secret.tsx", project / "ui" / "App.tsx", ignored);
