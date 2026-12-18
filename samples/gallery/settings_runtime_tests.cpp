@@ -128,6 +128,31 @@ ui::InputEvent pointer(ui::InputEventType type, float x, float y) {
     return event;
 }
 
+bool has_class(const ui::Node& node, std::string_view name) {
+    std::string_view rest = node.class_name();
+    while (!rest.empty()) {
+        const std::size_t end = rest.find(' ');
+        const std::string_view token = rest.substr(0, end);
+        if (token == name) {
+            return true;
+        }
+        rest = end == std::string_view::npos ? std::string_view{} : rest.substr(end + 1);
+    }
+    return false;
+}
+
+void walk(ui::Node& node, std::vector<ui::Node*>& out) {
+    out.push_back(&node);
+    for (const auto& child : node.children()) {
+        walk(*child, out);
+    }
+}
+
+std::size_t count_class(const std::vector<ui::Node*>& nodes, std::string_view name) {
+    return static_cast<std::size_t>(std::count_if(
+        nodes.begin(), nodes.end(), [&](const ui::Node* node) { return has_class(*node, name); }));
+}
+
 // Controls in page order: switches 0-1 (email, push), checkbox 2 (digest), radios 3-4 (Comfortable,
 // Compact), switch 5 (reduce motion), summary 6 (Advanced), checkbox 7 (diagnostics), button 8
 // (Save).
@@ -229,6 +254,32 @@ int main() {
     check(aria(f.at(kEmail), "aria-label") == "Email notifications", "the label is the name");
     check(aria(*f.bars[0], "aria-valuenow") == "62" && aria(*f.bars[0], "aria-valuemax") == "100",
           "storage exposes 62 of 100");
+
+    // The page is built from the stage-1 library components (#1063), not the replaced fake View
+    // classes: one Card, seven Stacks, five Headings, five Dividers and the footer Spacer.
+    std::vector<ui::Node*> nodes;
+    walk(f.root, nodes);
+    check(count_class(nodes, "tcard") == 1, "the page sits in one Card");
+    check(count_class(nodes, "tstk") == 7, "seven Stacks arrange the sections and footer");
+    check(count_class(nodes, "thd") == 5, "five Headings title the sections");
+    check(count_class(nodes, "tdiv") == 5, "five Dividers separate the sections");
+    check(count_class(nodes, "tspc") == 1, "one Spacer pushes the Save button to the end");
+    std::string levels;
+    for (const ui::Node* node : nodes) {
+        if (has_class(*node, "thd")) {
+            check(node->role() == "heading", "a Settings Heading is a heading");
+            levels += aria(*node, "aria-level");
+        }
+        if (has_class(*node, "tdiv")) {
+            check(node->role() == "presentation" && aria(*node, "aria-hidden") == "true",
+                  "a Settings Divider is hidden presentation");
+        }
+        if (has_class(*node, "tspc")) {
+            check(node->role() == "presentation", "the Spacer is presentation");
+            check(!node->focusable(), "the Spacer is not focusable");
+        }
+    }
+    check(levels == "12222", "the Settings headings outline: " + levels);
 
     // The Profile section's display name is the library TextField (issue #1064): one focusable
     // textbox named by its label, outside the nine toggle/button controls above.

@@ -13,6 +13,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -115,8 +116,8 @@ int main() {
         {"list.css", {".tlst ", ".tli ", ".tli-on", ".tli-off"}},
         {"layout.css",
          {".thd ", ".thd-1", ".thd-2", ".thd-3", ".tspc", ".tstk-column", ".tstk-row",
-          ".tstk-gap-sm", ".tstk-gap-md", ".tstk-gap-lg", ".tstk-align-center", "Spacer,",
-          "Stack {"},
+          ".tstk-gap-none", ".tstk-gap-sm", ".tstk-gap-md", ".tstk-gap-lg", ".tstk-align-center",
+          "Spacer,", "Stack {"},
          6},
         {"visually-hidden.css", {".tvh "}, 0},
         {"badge.css", {".tbdg ", ".tbdg-accent", ".tbdg-success", ".tbdg-warning", ".tbdg-danger"}},
@@ -239,6 +240,26 @@ int main() {
                   std::string(entry.file) + " reads " + token);
         }
     }
+
+    // The ProgressBar and Meter tracks fill their container (#1167): the styled wrapper and the
+    // track both carry width 100% down the chain, never a fixed 240 px track.
+    const std::string progress_css = read_file(std::string(TESSERA_LIBRARY_DIR) + "/progress.css");
+    auto rule_has = [](const std::string& css, std::string_view selector, std::string_view needle) {
+        const std::size_t at = css.find(selector);
+        if (at == std::string::npos) {
+            return false;
+        }
+        const std::size_t end = css.find('}', at);
+        return end != std::string::npos &&
+               css.substr(at, end - at).find(needle) != std::string::npos;
+    };
+    check(rule_has(progress_css, ".tprg,", "width: 100%;"),
+          "progress.css: the ProgressBar wrapper fills its container");
+    check(rule_has(progress_css, ".tprg-track,", "width: 100%;"),
+          "progress.css: the ProgressBar track fills its wrapper");
+    check(rule_has(progress_css, ".tmtr {", "width: 100%;"),
+          "progress.css: the Meter wrapper fills its container");
+    check(progress_css.find("240px") == std::string::npos, "progress.css: no fixed track width");
 
     // The settings rows and fields keep their text inside their boxes: Switch/Radio rows take the
     // full control height (not the compact toolbar height), and a text field clips its own text so

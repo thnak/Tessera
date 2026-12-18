@@ -4375,6 +4375,17 @@ target_compile_definitions(library_number_grid_tests PRIVATE
     TESSERA_NUMBER_INPUT_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/number-input.css")
 add_test(NAME library_number_grid COMMAND library_number_grid_tests)
 
+# Issue #1063 (docs/specs/components/{Heading,Divider,Spacer,Card,Stack}.md): the stage-1
+# foundations and layout components lower, declare their props with defaults, validate and generate
+# C++, their sheets style their classes, and the Settings starter consumes them without the old
+# fake View classes. The ProgressBar fluid-width note (#1167) is checked here too.
+add_executable(library_stage1_tests library_stage1_tests.cpp)
+target_link_libraries(library_stage1_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_stage1_tests PRIVATE
+    TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
+    TESSERA_SETTINGS_PAGE="${PROJECT_SOURCE_DIR}/samples/settings/SettingsPage.tsx")
+add_test(NAME library_stage1 COMMAND library_stage1_tests)
+
 # Issue #240: the Switch, Checkbox and Radio stylesheets compile, read only theme tokens and name no
 # color literal.
 tessera_add_test_executable(library_controls_style_tests TEST library_controls_style
