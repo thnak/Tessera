@@ -14,7 +14,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/behavior/instance.hpp"
-#include "tessera/ui/behavior/registry.hpp"
+#include "tessera/ui/behavior/clipboard_read.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
@@ -1701,7 +1701,7 @@ namespace pininput_demo {
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       args_beh_clip_.clear();
       args_beh_clip_.push_back(tessera::ui::behavior::make_arg(state_pasteActive_));
-      this->beh_clip_.attach_untargeted("clipboard_read", services, tessera::ui::behavior::ArgsView{args_beh_clip_});
+      this->beh_clip_.attach_untargeted(&tessera::ui::behavior::create_clipboard_read, services, tessera::ui::behavior::ArgsView{args_beh_clip_});
     }
     template <class Self>
     inline void PinInputBase<Self>::refresh_behaviors() {

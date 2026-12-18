@@ -118,4 +118,8 @@ void Overflow::measure() {
     outputs_[1].boolean = count < total;
 }
 
+std::unique_ptr<Behavior> create_overflow() {
+    return std::make_unique<Overflow>();
+}
+
 } // namespace tessera::ui::behavior

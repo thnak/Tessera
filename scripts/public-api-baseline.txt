@@ -3808,6 +3808,7 @@ function include/tessera/ui/automation/snapshot_json.hpp tessera::ui::automation
 
 header include/tessera/ui/behavior/announce.hpp
 class include/tessera/ui/behavior/announce.hpp tessera::ui::behavior::Announce
+function include/tessera/ui/behavior/announce.hpp tessera::ui::behavior::create_announce
 
 header include/tessera/ui/behavior/behavior.hpp
 class include/tessera/ui/behavior/behavior.hpp tessera::hal::Clipboard
@@ -3828,29 +3829,36 @@ function include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::make_ha
 header include/tessera/ui/behavior/clipboard_copy.hpp
 class include/tessera/ui/behavior/clipboard_copy.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/clipboard_copy.hpp tessera::ui::behavior::ClipboardCopy
+function include/tessera/ui/behavior/clipboard_copy.hpp tessera::ui::behavior::create_clipboard_copy
 
 header include/tessera/ui/behavior/clipboard_read.hpp
 class include/tessera/ui/behavior/clipboard_read.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::ClipboardRead
+function include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::create_clipboard_read
 
 header include/tessera/ui/behavior/deferred_value.hpp
 class include/tessera/ui/behavior/deferred_value.hpp tessera::ui::behavior::DeferredValue
+function include/tessera/ui/behavior/deferred_value.hpp tessera::ui::behavior::create_deferred_value
 
 header include/tessera/ui/behavior/document_title.hpp
 class include/tessera/ui/behavior/document_title.hpp tessera::ui::behavior::DocumentTitle
+function include/tessera/ui/behavior/document_title.hpp tessera::ui::behavior::create_document_title
 
 header include/tessera/ui/behavior/element_size.hpp
 class include/tessera/ui/behavior/element_size.hpp tessera::ui::behavior::ElementSize
 class include/tessera/ui/behavior/element_size.hpp tessera::ui::layout::LayoutReadModel
+function include/tessera/ui/behavior/element_size.hpp tessera::ui::behavior::create_element_size
 
 header include/tessera/ui/behavior/focus_trap.hpp
 class include/tessera/ui/behavior/focus_trap.hpp tessera::ui::behavior::FocusTrap
+function include/tessera/ui/behavior/focus_trap.hpp tessera::ui::behavior::create_focus_trap
 
 header include/tessera/ui/behavior/host_services.hpp
 function include/tessera/ui/behavior/host_services.hpp tessera::ui::behavior::make_services
 
 header include/tessera/ui/behavior/hotkeys.hpp
 class include/tessera/ui/behavior/hotkeys.hpp tessera::ui::behavior::Hotkeys
+function include/tessera/ui/behavior/hotkeys.hpp tessera::ui::behavior::create_hotkeys
 
 header include/tessera/ui/behavior/instance.hpp
 class include/tessera/ui/behavior/instance.hpp tessera::ui::behavior::Instance
@@ -3858,16 +3866,20 @@ function include/tessera/ui/behavior/instance.hpp tessera::ui::behavior::hash_ar
 
 header include/tessera/ui/behavior/interactive_role.hpp
 class include/tessera/ui/behavior/interactive_role.hpp tessera::ui::behavior::InteractiveRole
+function include/tessera/ui/behavior/interactive_role.hpp tessera::ui::behavior::create_interactive_role
 
 header include/tessera/ui/behavior/intersection.hpp
 class include/tessera/ui/behavior/intersection.hpp tessera::ui::behavior::Intersection
+function include/tessera/ui/behavior/intersection.hpp tessera::ui::behavior::create_intersection
 
 header include/tessera/ui/behavior/overflow.hpp
 class include/tessera/ui/behavior/overflow.hpp tessera::ui::behavior::Overflow
 class include/tessera/ui/behavior/overflow.hpp tessera::ui::layout::LayoutReadModel
+function include/tessera/ui/behavior/overflow.hpp tessera::ui::behavior::create_overflow
 
 header include/tessera/ui/behavior/press_feedback.hpp
 class include/tessera/ui/behavior/press_feedback.hpp tessera::ui::behavior::PressFeedback
+function include/tessera/ui/behavior/press_feedback.hpp tessera::ui::behavior::create_press_feedback
 
 header include/tessera/ui/behavior/registry.hpp
 struct include/tessera/ui/behavior/registry.hpp tessera::ui::behavior::Registration
@@ -3877,16 +3889,20 @@ function include/tessera/ui/behavior/registry.hpp tessera::ui::behavior::registr
 
 header include/tessera/ui/behavior/roving_focus.hpp
 class include/tessera/ui/behavior/roving_focus.hpp tessera::ui::behavior::RovingFocus
+function include/tessera/ui/behavior/roving_focus.hpp tessera::ui::behavior::create_roving_focus
 
 header include/tessera/ui/behavior/scroll_lock.hpp
 class include/tessera/ui/behavior/scroll_lock.hpp tessera::ui::behavior::ScrollLock
+function include/tessera/ui/behavior/scroll_lock.hpp tessera::ui::behavior::create_scroll_lock
 
 header include/tessera/ui/behavior/transition.hpp
 class include/tessera/ui/behavior/transition.hpp tessera::ui::behavior::Transition
+function include/tessera/ui/behavior/transition.hpp tessera::ui::behavior::create_transition
 
 header include/tessera/ui/behavior/window_event.hpp
 class include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::WindowEvent
 enum include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::WindowEventKind
+function include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::create_window_event
 function include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::window_event_binding
 constant include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::kWindowEventBindingBase
 

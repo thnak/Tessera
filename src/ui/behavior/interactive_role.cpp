@@ -73,4 +73,8 @@ void InteractiveRole::apply(bool interactive) {
     outputs_[0].boolean = interactive && has_interactive_ancestor(*target_);
 }
 
+std::unique_ptr<Behavior> create_interactive_role() {
+    return std::make_unique<InteractiveRole>();
+}
+
 } // namespace tessera::ui::behavior

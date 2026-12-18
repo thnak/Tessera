@@ -67,4 +67,8 @@ void WindowEvent::apply(const ArgsView& args) {
         handler != nullptr && handler->kind == ArgValue::Kind::Handler ? handler->handler : 0;
 }
 
+std::unique_ptr<Behavior> create_window_event() {
+    return std::make_unique<WindowEvent>();
+}
+
 } // namespace tessera::ui::behavior

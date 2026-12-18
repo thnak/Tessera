@@ -20,6 +20,12 @@ namespace tessera::compiler::codegen::internal {
 // True when the component reads at least one environment value, so the base needs the surface.
 [[nodiscard]] bool has_environment(const ir::Component& component);
 
+// Checks that every environment entry names a provider the engine provides (`theme`,
+// `breakpoint`, `reduced_motion`, `media_query`, `id`, or a static `context:<Name>`). An unknown
+// provider would generate a field no host ever pushes, so it is refused at generation time with
+// TESSERA_HOOK_PROVIDER_MISSING (#1559).
+[[nodiscard]] bool check_environment_providers(const ir::Component& component, std::string& error);
+
 // The private fields and the public setter/accessor declarations.
 void emit_environment_declarations(CppWriter& writer, const ir::Component& component,
                                    const ir::IrModule& module);

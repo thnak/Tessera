@@ -141,4 +141,8 @@ void ScrollLock::apply(bool active) {
     outputs_[0].boolean = held_;
 }
 
+std::unique_ptr<Behavior> create_scroll_lock() {
+    return std::make_unique<ScrollLock>();
+}
+
 } // namespace tessera::ui::behavior

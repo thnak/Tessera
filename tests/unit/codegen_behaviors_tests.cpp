@@ -159,9 +159,10 @@ void test_generated_surface() {
           "the owner refreshes the outputs after a dispatch");
     check(contains(header, "void detach_behaviors();"),
           "the owner detaches the behaviors before the tree goes away");
-    // The attach body names the registry entry and the target ref.
-    check(contains(header, "beh_press_.attach(\"press_feedback\""),
-          "the attach call names the engine registry entry");
+    // The attach body passes the one behavior's factory and its target ref, so the generated
+    // binary links only that behavior (#1559) and an unknown provider is a compile-time error.
+    check(contains(header, "beh_press_.attach(&tessera::ui::behavior::create_press_feedback"),
+          "the attach call passes the engine behavior's factory");
     check(contains(header, "targets_beh_press_"), "the attach call passes the target nodes");
     check(contains(header, "tessera::ui::behavior::make_services(router);"),
           "the services are the router's plus the host's (layout, window title)");
@@ -181,9 +182,13 @@ void test_generated_surface() {
     check(contains(header, "beh_press_pressed() const"), "an output has a read accessor");
     check(contains(header, "beh_press_hovered() const"), "every output has a read accessor");
     check(contains(header, "beh_press_focused() const"), "every output has a read accessor");
-    // The includes the surface needs.
+    // The includes the surface needs: the instance, only the behavior it uses, and the router.
     check(contains(header, "#include \"tessera/ui/behavior/instance.hpp\""),
           "the base includes the behavior instance");
+    check(contains(header, "#include \"tessera/ui/behavior/press_feedback.hpp\""),
+          "the base includes the behavior factory header it attaches");
+    check(!contains(header, "#include \"tessera/ui/behavior/registry.hpp\""),
+          "the base does not include the registry that would pull every behavior");
     check(contains(header, "#include \"tessera/ui/scene/input_dispatch.hpp\""),
           "the base includes the router it attaches through");
 }

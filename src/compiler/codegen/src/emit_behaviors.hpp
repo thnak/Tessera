@@ -49,10 +49,6 @@ namespace tessera::compiler::codegen::internal {
 // the change (pending-ui-v1.md section 6).
 [[nodiscard]] std::vector<std::string> deferred_accessor_calls(const ir::Component& component);
 
-// The engine headers the component's behaviors need, unique and sorted, in the `#include "..."`
-// spelling (no quotes). Empty without behaviors.
-[[nodiscard]] std::vector<std::string> behavior_headers(const ir::Component& component);
-
 // Emits the private behavior slots: one `Instance` per behavior, named from its id. Emits nothing
 // for a component without behaviors.
 [[nodiscard]] bool emit_behavior_fields(CppWriter& writer, const ir::Component& component,

@@ -16,6 +16,22 @@ bool has_environment(const ir::Component& component) {
     return !component.environment.empty();
 }
 
+bool check_environment_providers(const ir::Component& component, std::string& error) {
+    for (const ir::Environment& env : component.environment) {
+        const bool is_context = env.provider.rfind("context:", 0) == 0 && env.provider.size() > 8;
+        const bool known = env.provider == "theme" || env.provider == "breakpoint" ||
+                           env.provider == "reduced_motion" || env.provider == "media_query" ||
+                           env.provider == "id";
+        if (!is_context && !known) {
+            error = "TESSERA_HOOK_PROVIDER_MISSING: environment `" + env.id + "` of component `" +
+                    component.name + "` names provider `" + env.provider +
+                    "`, which the engine does not provide";
+            return false;
+        }
+    }
+    return true;
+}
+
 std::string environment_cpp_type(const ir::Environment& env,
                                  std::span<const ir::RecordType> records) {
     // A `media_query` provider returns a boolean (does the query match this window?) and so does

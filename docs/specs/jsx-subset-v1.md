@@ -376,7 +376,9 @@ component that reads it as updated, exactly as for a state change
 value only through the setter of a `writable` hook; the setter is used like a state setter in handlers
 of section 9.2 and in `startViewTransition` update functions, and lowers to a write of `env::<name>`.
 Other environment values are read-only. `useId` (section 7) is the one provider the host never pushes:
-the generated base derives it from the instance identity.
+the generated base derives it from the instance identity. The engine provides `theme`, `breakpoint`,
+`reduced_motion`, `media_query`, `id` and `context:<Ctx>`; any other provider is a codegen error
+(`TESSERA_HOOK_PROVIDER_MISSING`, issue #1559), never a silently defaulted value.
 
 V1 library hooks (the full contents of the V1 manifest):
 

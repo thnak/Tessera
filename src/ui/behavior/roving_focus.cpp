@@ -124,4 +124,8 @@ int RovingFocus::active_index() const {
     return -1;
 }
 
+std::unique_ptr<Behavior> create_roving_focus() {
+    return std::make_unique<RovingFocus>();
+}
+
 } // namespace tessera::ui::behavior

@@ -54,4 +54,8 @@ void ElementSize::measure() {
     outputs_[1].number = static_cast<double>(box->border_box.height);
 }
 
+std::unique_ptr<Behavior> create_element_size() {
+    return std::make_unique<ElementSize>();
+}
+
 } // namespace tessera::ui::behavior

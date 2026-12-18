@@ -13,7 +13,8 @@
 #include "tessera/ui/scene/node_ids.hpp"
 #include "Spinner.hpp"
 #include "tessera/ui/behavior/instance.hpp"
-#include "tessera/ui/behavior/registry.hpp"
+#include "tessera/ui/behavior/announce.hpp"
+#include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
@@ -673,11 +674,11 @@ namespace behavior_forward {
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_surface_};
       args_beh_press_.clear();
       args_beh_press_.push_back(tessera::ui::behavior::make_arg((prop_disabled_ || prop_loading_)));
-      this->beh_press_.attach("press_feedback", tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
+      this->beh_press_.attach(&tessera::ui::behavior::create_press_feedback, tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
       args_beh_useAnnounce_2_.clear();
       args_beh_useAnnounce_2_.push_back(tessera::ui::behavior::make_arg(((prop_loading_ && (!state_wasLoading_)) ? ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " loading"; return tessera_text; }()) : (((!prop_loading_) && state_wasLoading_) ? ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " ready"; return tessera_text; }()) : ""))));
       args_beh_useAnnounce_2_.push_back(tessera::ui::behavior::make_arg("polite"));
-      this->beh_useAnnounce_2_.attach_untargeted("announce", services, tessera::ui::behavior::ArgsView{args_beh_useAnnounce_2_});
+      this->beh_useAnnounce_2_.attach_untargeted(&tessera::ui::behavior::create_announce, services, tessera::ui::behavior::ArgsView{args_beh_useAnnounce_2_});
     }
     template <class Self>
     inline void ButtonBase<Self>::refresh_behaviors() {

@@ -14,7 +14,7 @@
 #include "PageControl.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/behavior/instance.hpp"
-#include "tessera/ui/behavior/registry.hpp"
+#include "tessera/ui/behavior/element_size.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
@@ -962,7 +962,7 @@ namespace carousel_demo {
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_viewport_{ref_scrollerRef_};
       args_beh_viewport_.clear();
-      this->beh_viewport_.attach("element_size", tessera::ui::behavior::Targets{targets_beh_viewport_}, services, tessera::ui::behavior::ArgsView{args_beh_viewport_});
+      this->beh_viewport_.attach(&tessera::ui::behavior::create_element_size, tessera::ui::behavior::Targets{targets_beh_viewport_}, services, tessera::ui::behavior::ArgsView{args_beh_viewport_});
     }
     template <class Self>
     inline void CarouselBase<Self>::refresh_behaviors() {

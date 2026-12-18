@@ -77,4 +77,8 @@ void ClipboardCopy::tick(double now_s) {
     outputs_[1].boolean = false;
 }
 
+std::unique_ptr<Behavior> create_clipboard_copy() {
+    return std::make_unique<ClipboardCopy>();
+}
+
 } // namespace tessera::ui::behavior

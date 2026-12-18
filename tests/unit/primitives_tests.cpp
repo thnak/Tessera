@@ -302,8 +302,9 @@ void expect_behavior(Primitive& primitive, const std::string& name, const std::s
                  name + " names the engine behavior");
     }
     const std::string source = generates(primitive, name);
-    check(source.find("attach(\"" + behavior + "\"") != std::string::npos,
-          name + " attaches the registry behavior");
+    check(source.find("attach(&tessera::ui::behavior::create_" + behavior + ",") !=
+              std::string::npos,
+          name + " attaches the behavior through its factory");
     check(needle.empty() || source.find(needle) != std::string::npos,
           name + " passes its option: " + needle);
 }

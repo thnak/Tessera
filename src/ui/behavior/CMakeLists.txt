@@ -10,6 +10,7 @@ add_library(tessera_behavior STATIC
     focus_trap.cpp
     hotkeys.cpp
     instance.cpp
+    instance_named.cpp
     intersection.cpp
     interactive_role.cpp
     overflow.cpp

@@ -239,6 +239,51 @@ if (TARGET tessera_codegen_cli AND NOT CMAKE_CROSSCOMPILING)
     endif()
 endif()
 
+# Engine link audit (issue #1559, docs/design/hook-cost-ledger.md section 4): the symbol tables of
+# a no-hook generated component linked against the scene engine only, and of a one-behavior
+# component linked against the scene and behavior engines. `scripts/check_hook_link.py` asserts the
+# no-hook binary links no behavior symbol and the press binary links only press_feedback, not the
+# other behavior translation units or the name registry. The CLI runs on the host, so a
+# cross-compiling build skips it, as hook_cost_probe does.
+if (TARGET tessera_codegen_cli AND NOT CMAKE_CROSSCOMPILING)
+    set(_hook_link_fixtures ${PROJECT_SOURCE_DIR}/tests/fixtures/hook_link)
+    set(_hook_link_dir ${CMAKE_CURRENT_BINARY_DIR}/hook_link)
+    set(_hook_link_headers)
+    foreach(_hook_link_name Plain Press)
+        add_custom_command(
+            OUTPUT ${_hook_link_dir}/${_hook_link_name}.g.hpp
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_hook_link_dir}
+            COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+                    --out ${_hook_link_dir} --namespace hook_link
+                    ${_hook_link_fixtures}/${_hook_link_name}.tsx
+            DEPENDS tessera_codegen_cli ${_hook_link_fixtures}/${_hook_link_name}.tsx
+            COMMENT "Generating the hook link probe component ${_hook_link_name}"
+            VERBATIM)
+        list(APPEND _hook_link_headers ${_hook_link_dir}/${_hook_link_name}.g.hpp)
+    endforeach()
+
+    add_executable(hook_link_plain_probe hook_link_probe_plain.cpp ${_hook_link_headers})
+    target_include_directories(hook_link_plain_probe PRIVATE ${_hook_link_dir})
+    target_link_libraries(hook_link_plain_probe PRIVATE tessera_scene)
+    target_compile_features(hook_link_plain_probe PRIVATE cxx_std_23)
+
+    add_executable(hook_link_press_probe hook_link_probe_press.cpp ${_hook_link_headers})
+    target_include_directories(hook_link_press_probe PRIVATE ${_hook_link_dir})
+    target_link_libraries(hook_link_press_probe PRIVATE tessera_scene tessera_behavior)
+    target_compile_features(hook_link_press_probe PRIVATE cxx_std_23)
+
+    if (Python3_EXECUTABLE AND UNIX AND NOT APPLE AND CMAKE_NM)
+        add_test(
+            NAME hook_link
+            COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/scripts/check_hook_link.py"
+                --check
+                --build-dir "${PROJECT_BINARY_DIR}"
+                --nm "${CMAKE_NM}")
+        set_tests_properties(hook_link PROPERTIES LABELS uninstrumented_baseline)
+    endif()
+endif()
+
 # list_churn_probe (Campaign Phase 1, audit P2/issue #1450): the allocation cost of one keyed-list
 # sync at 1 000/10 000 rows on four shapes (no-op, park-restore, fresh-restore, one-changed). The
 # reconciled counts are deterministic and asserted in the probe; the wall times are trend-only and

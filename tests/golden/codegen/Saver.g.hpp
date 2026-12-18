@@ -11,7 +11,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/behavior/instance.hpp"
-#include "tessera/ui/behavior/registry.hpp"
+#include "tessera/ui/behavior/hotkeys.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
@@ -173,7 +173,7 @@ namespace saver {
       args_beh_keys_.push_back(tessera::ui::behavior::make_arg(false));
       args_beh_keys_.push_back(tessera::ui::behavior::make_arg(false));
       args_beh_keys_.push_back(tessera::ui::behavior::make_handler_arg(1));
-      this->beh_keys_.attach_untargeted("hotkeys", services, tessera::ui::behavior::ArgsView{args_beh_keys_});
+      this->beh_keys_.attach_untargeted(&tessera::ui::behavior::create_hotkeys, services, tessera::ui::behavior::ArgsView{args_beh_keys_});
     }
     template <class Self>
     inline void SaverBase<Self>::refresh_behaviors() {

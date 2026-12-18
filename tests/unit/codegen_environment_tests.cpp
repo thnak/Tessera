@@ -332,6 +332,19 @@ void test_reduced_motion_surface() {
     check(!contains(header, "MediaQueryMatcher"), "the flag needs no query matcher");
 }
 
+// Issue #1559: an environment entry whose provider the engine does not provide is refused at
+// generation time (TESSERA_HOOK_PROVIDER_MISSING) instead of generating a field no host pushes.
+void test_unknown_provider_is_rejected() {
+    ir::IrModule module = make_module();
+    module.components[0].environment[0].provider = "no_such_provider";
+    const auto result = codegen::generate(module);
+    check(!result.has_value(), "an unknown environment provider fails generation");
+    const std::string error = first_error(result);
+    check(contains(error, "TESSERA_HOOK_PROVIDER_MISSING"),
+          "the unknown environment provider is named: " + error);
+    check(contains(error, "no_such_provider"), "the diagnostic names the provider");
+}
+
 } // namespace
 
 int main() {
@@ -341,6 +354,7 @@ int main() {
     test_no_surface_without_a_hook();
     test_media_query_surface();
     test_reduced_motion_surface();
+    test_unknown_provider_is_rejected();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

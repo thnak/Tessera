@@ -61,11 +61,28 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
   are what every generated component carries (dirty mask, update ticket and node pointers; the
   update ticket grew by one presence callback pointer in ADR-139). The rows above are differences over it,
   so a component that uses no hook adds 0 bytes and 0 allocations by construction (`Plain` is the zero row).
-- **Engine link audit (one data point).** `hook_cost_probe` links all seven probe components and no behavior hook.
-  `nm` finds **0 defined symbols** in `tessera::ui::behavior` in it (54 in `tessera::ui::animation`, which the
-  `Animated` probe uses), so the behavior engine and its registry are not pulled in by components that call no behavior
-  hook. Not verified: a `Plain`-only binary (the `Animated` probe masks the animation row), the app-level link of a
-  real project, and `--gc-sections` effect.
+- **Engine link audit (issue #1559, 2026-12-18).** Two minimal probes in `tests/benchmarks/memory/CMakeLists.txt`
+  are checked by `scripts/check_hook_link.py` (CTest `hook_link`) with `nm -C --defined-only`:
+  - `hook_link_plain_probe` is a generated component with no hook, linked against `tessera_scene` only. Its symbol
+    table has **0** `tessera::ui::behavior::` symbols: no behavior engine, no registry and no behavior
+    translation unit is pulled in. (The earlier `hook_cost_probe` data point still holds: 0 behavior symbols there,
+    while its `Animated` probe pulls `tessera::ui::animation`.)
+  - `hook_link_press_probe` is a generated component calling `usePressFeedback`, linked against `tessera_scene` and
+    `tessera_behavior`. Its symbol table defines `tessera::ui::behavior::PressFeedback::*` and
+    `create_press_feedback()`, and **no other behavior's factory**, no `create_behavior()` and no
+    `tessera::ui::behavior::registry()`; the string-view `Instance::attach` overloads are absent too. This is what
+    the fix below buys; before it, every generated attach named the behavior in a string and went through the
+    registry's constexpr table of factories, whose function pointers pulled all sixteen behavior translation units
+    and `registry.cpp` into any binary using one behavior.
+
+  The fix is at translation-unit granularity, not section garbage collection: codegen emits the one behavior header
+  and passes that behavior's `create_<behavior>()` factory pointer to `Instance::attach` / `attach_untargeted`
+  (`include/tessera/ui/behavior/<name>.hpp`, `src/compiler/codegen/src/emit_behavior_providers.cpp`). The name
+  registry stays for the preview session and name-based callers, in its own path (`registry.cpp`,
+  `instance_named.cpp`), so a generated component never references it. The repository's build conventions do not
+  use `-ffunction-sections`/`--gc-sections`, and measured here they are not needed: the static archive already
+  yields only the referenced behavior TU. Not measured: a full app-level link (many components/behaviors) and
+  `--gc-sections` effect.
 
 ## 5. Not done, and why
 
@@ -73,8 +90,8 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
 |---|---|
 | 1. Per-hook ledger and gate | Done for the hooks that compile without a developer member or a host (above); the rest are `unmeasured` rows with reasons |
 | 1b. Unmeasured hooks | `useEffect`, `useLayoutEffect` (need a `bind::` member, so a scaffolded developer class per fixture), `useReducer` (a reducer declaration), the 16 manifest behavior hooks (an `Instance` plus an argument vector per use, needs a target ref) and the 6 environment-kind hooks (need a host environment in the probe). Next slice |
-| 2. Engine link audit | One data point above; a minimal-app map file and `--gc-sections` are not measured |
-| 3. Provider check at compile time | Not started. `useService` against `ui/services.json` and behavior targets already report errors (`TESSERA_BEHAVIOR_TARGET_UNUSED`); a hook whose provider is absent from the app manifest has no general check, and the used-hook set is not yet in `tessera-variant.json` (ADR-119) |
+| 2. Engine link audit | Done for the minimal no-hook and one-behavior binaries (`hook_link`); per-behavior factories replace registry calls in generated code. A full app-level link and `--gc-sections` are not measured |
+| 3. Provider check at compile time | Partial: codegen rejects a behavior not in the engine registry (`TESSERA_BEHAVIOR_UNKNOWN`) and an environment provider the engine does not provide (`TESSERA_HOOK_PROVIDER_MISSING`), and `hook_provider_manifest` pins the manifest/registry/codegen contract. The project-manifest allowlist (`ui.hooks.allowed`, `TESSERA_REACT_HOOK_NOT_ALLOWED`) and the used-hook set in `tessera-variant.json` are not implemented yet |
 | 4. Dead-hook elimination in IR | Not started |
 | 5. Rare per-node state in a side table | Not started; the node side of the byte ledger is [node-footprint.md](node-footprint.md) section 6 |
 

@@ -20,7 +20,7 @@
 #include "TopNavItem.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/ui/behavior/instance.hpp"
-#include "tessera/ui/behavior/registry.hpp"
+#include "tessera/ui/behavior/overflow.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
@@ -1437,7 +1437,7 @@ namespace topnav_demo {
       args_beh_overflow_.clear();
       args_beh_overflow_.push_back(tessera::ui::behavior::make_arg(prop_moreReserved_));
       args_beh_overflow_.push_back(tessera::ui::behavior::make_arg(prop_moreGap_));
-      this->beh_overflow_.attach("overflow", tessera::ui::behavior::Targets{targets_beh_overflow_}, services, tessera::ui::behavior::ArgsView{args_beh_overflow_});
+      this->beh_overflow_.attach(&tessera::ui::behavior::create_overflow, tessera::ui::behavior::Targets{targets_beh_overflow_}, services, tessera::ui::behavior::ArgsView{args_beh_overflow_});
     }
     template <class Self>
     inline void TopNavBase<Self>::refresh_behaviors() {

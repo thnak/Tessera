@@ -3,6 +3,7 @@
 #include "emit_behavior_callbacks.hpp"
 #include "emit_behavior_options.hpp"
 #include "emit_behavior_outputs.hpp"
+#include "emit_behavior_providers.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_events.hpp"
 #include "emit_suspense.hpp"
@@ -53,13 +54,6 @@ bool emit_deferred_accessor(CppWriter& writer, const ir::Component& component,
                 held + ");");
     writer.line("}");
     return true;
-}
-
-// The engine header a behavior's registry name lives in. The registry is one header, so this is the
-// same for every behavior; it is a function so a future per-behavior header needs no call-site
-// change.
-std::string behavior_header(const ir::Behavior& /*behavior*/) {
-    return "tessera/ui/behavior/registry.hpp";
 }
 
 } // namespace
@@ -117,18 +111,6 @@ bool uses_behaviors(const ir::Component& component) {
         }
     }
     return false;
-}
-
-std::vector<std::string> behavior_headers(const ir::Component& component) {
-    std::vector<std::string> headers;
-    for (const ir::Behavior& behavior : component.behaviors) {
-        if (!model_backed_behavior(behavior)) {
-            headers.push_back(behavior_header(behavior));
-        }
-    }
-    std::sort(headers.begin(), headers.end());
-    headers.erase(std::unique(headers.begin(), headers.end()), headers.end());
-    return headers;
 }
 
 bool emit_behavior_fields(CppWriter& writer, const ir::Component& component, std::string& error) {
@@ -296,6 +278,13 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         if (model_backed_behavior(behavior)) {
             continue;
         }
+        const BehaviorProvider* provider = find_behavior_provider(behavior.behavior);
+        if (provider == nullptr) {
+            error = "TESSERA_BEHAVIOR_UNKNOWN: behavior `" + behavior.id + "` names `" +
+                    behavior.behavior + "`, which is not an engine behavior";
+            return false;
+        }
+        const std::string factory = "&" + std::string(provider->factory);
         const std::string member = behavior_member(behavior);
         // A behavior with no target (`useHotkeys`) has no node to wait for: it attaches at once,
         // which `Instance::attach` refuses on purpose for a behavior that declared targets and got
@@ -321,12 +310,12 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
             return false;
         }
         if (targetless) {
-            writer.line("this->" + member + ".attach_untargeted(\"" + behavior.behavior +
-                        "\", services, tessera::ui::behavior::ArgsView{args_" + member + "});");
+            writer.line("this->" + member + ".attach_untargeted(" + factory +
+                        ", services, tessera::ui::behavior::ArgsView{args_" + member + "});");
             continue;
         }
-        writer.line("this->" + member + ".attach(\"" + behavior.behavior +
-                    "\", tessera::ui::behavior::Targets{targets_" + member +
+        writer.line("this->" + member + ".attach(" + factory +
+                    ", tessera::ui::behavior::Targets{targets_" + member +
                     "}, services, tessera::ui::behavior::ArgsView{args_" + member + "});");
     }
     for (const ComponentInstance* instance : forwarded) {

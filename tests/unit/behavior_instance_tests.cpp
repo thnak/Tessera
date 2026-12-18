@@ -115,6 +115,31 @@ bool test_unknown_behavior_does_not_attach() {
            expect(instance.outputs().empty(), "an unattached instance has no outputs");
 }
 
+// The pay-for-use factory overload (#1559): the generated base passes the factory of the one
+// behavior it uses, and the instance builds it without a registry lookup. A null factory and an
+// empty target set still report failure rather than attaching anything.
+bool test_factory_attach() {
+    Scene scene;
+    Instance instance;
+    std::array<Node*, 1> nodes{scene.button};
+    auto* null_factory =
+        static_cast<std::unique_ptr<tessera::ui::behavior::Behavior> (*)()>(nullptr);
+    bool ok =
+        expect(!instance.attach(null_factory, Targets{nodes}, Services{&scene.router}, ArgsView{}),
+               "a null factory does not attach");
+    ok = expect(!instance.attach(&tessera::ui::behavior::create_press_feedback, Targets{},
+                                 Services{&scene.router}, ArgsView{}),
+                "an empty target set does not attach through the factory") &&
+         ok;
+    ok = expect(instance.attach(&tessera::ui::behavior::create_press_feedback, Targets{nodes},
+                                Services{&scene.router}, ArgsView{}) &&
+                    instance.attached() && instance.outputs().size() == 3,
+                "the factory attaches the named behavior") &&
+         ok;
+    instance.detach();
+    return expect(!instance.attached(), "detach releases the factory-built behavior") && ok;
+}
+
 // The spec's rule: a behavior attaches only when every target holds a node.
 bool test_partial_targets_do_not_attach() {
     Scene scene;
@@ -253,6 +278,7 @@ bool test_untargeted_attach() {
 int main() {
     bool ok = test_hash_distinguishes_values();
     ok = test_unknown_behavior_does_not_attach() && ok;
+    ok = test_factory_attach() && ok;
     ok = test_partial_targets_do_not_attach() && ok;
     ok = test_outputs_follow_the_scene() && ok;
     ok = test_unchanged_update_is_skipped() && ok;

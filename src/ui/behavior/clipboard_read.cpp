@@ -77,4 +77,8 @@ void ClipboardRead::publish() {
     outputs_[2].boolean = failed_;
 }
 
+std::unique_ptr<Behavior> create_clipboard_read() {
+    return std::make_unique<ClipboardRead>();
+}
+
 } // namespace tessera::ui::behavior

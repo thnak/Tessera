@@ -56,4 +56,8 @@ private:
     std::uint32_t handler_ = 0;
 };
 
+// The factory this behavior's generated hook attaches (issue #1559): one symbol per
+// behavior, so generated code that uses this behavior links only this behavior.
+[[nodiscard]] std::unique_ptr<Behavior> create_window_event();
+
 } // namespace tessera::ui::behavior

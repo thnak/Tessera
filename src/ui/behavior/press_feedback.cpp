@@ -95,4 +95,8 @@ void PressFeedback::refresh() {
     outputs_[2].boolean = state.focused;
 }
 
+std::unique_ptr<Behavior> create_press_feedback() {
+    return std::make_unique<PressFeedback>();
+}
+
 } // namespace tessera::ui::behavior

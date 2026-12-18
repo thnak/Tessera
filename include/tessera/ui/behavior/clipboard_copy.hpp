@@ -64,4 +64,8 @@ private:
     std::array<OutputValue, kOutputCount> outputs_{};
 };
 
+// The factory this behavior's generated hook attaches (issue #1559): one symbol per
+// behavior, so generated code that uses this behavior links only this behavior.
+[[nodiscard]] std::unique_ptr<Behavior> create_clipboard_copy();
+
 } // namespace tessera::ui::behavior

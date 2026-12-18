@@ -4,7 +4,6 @@
 
 #include "tessera/ui/behavior/behavior.hpp"
 #include "tessera/ui/behavior/host_services.hpp"
-#include "tessera/ui/behavior/registry.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -55,7 +54,9 @@ public:
     // user ever runs the app) or when a target is not attached yet, in which case nothing is built
     // and a later `attach` may still succeed.
     //
-    // `behavior` is the IR's `Behavior::behavior` field, the engine registry name.
+    // `behavior` is the IR's `Behavior::behavior` field, the engine registry name. The name-based
+    // overloads live in `instance_named.cpp`, so a generated component that attaches through the
+    // factory overload below does not link the registry or any behavior it does not use (#1559).
     bool attach(std::string_view behavior, const Targets& targets, const Services& services,
                 const ArgsView& args);
 
@@ -66,6 +67,15 @@ public:
     // targets calls this one, so the two cases cannot be confused. Returns false when the registry
     // has no such behavior.
     bool attach_untargeted(std::string_view behavior, const Services& services,
+                           const ArgsView& args);
+
+    // The pay-for-use form (#1559): the generated base passes the factory of the one behavior it
+    // named, so the binary links that behavior's translation unit and no other. The factory is
+    // called only after the target preconditions hold; a null factory (or a factory that returns
+    // null) returns false like an unknown registry name.
+    bool attach(std::unique_ptr<Behavior> (*factory)(), const Targets& targets,
+                const Services& services, const ArgsView& args);
+    bool attach_untargeted(std::unique_ptr<Behavior> (*factory)(), const Services& services,
                            const ArgsView& args);
 
     // Forwards to the engine behavior only when the hash of `args` differs from the last attach or

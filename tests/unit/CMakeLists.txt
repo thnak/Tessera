@@ -2770,6 +2770,14 @@ tessera_add_test_executable(hook_expansion_tests TEST hook_expansion
     SOURCES hook_expansion_tests.cpp
     LIBS tessera_lowering)
 
+# Issue #1559: the hook provider contract across the built-in manifest, the engine behavior
+# registry and codegen's provider table.
+tessera_add_test_executable(hook_provider_manifest_tests
+    TEST hook_provider_manifest
+    SOURCES hook_provider_manifest_tests.cpp
+    LIBS tessera_codegen tessera_react_rules tessera_behavior
+    DEFS TESSERA_HOOKS_MANIFEST="${PROJECT_SOURCE_DIR}/src/compiler/analyzer/hooks-manifest.json")
+
 tessera_add_test_executable(lowering_behaviors_tests TEST lowering_behaviors
     SOURCES lowering_behaviors_tests.cpp
     LIBS tessera_lowering)

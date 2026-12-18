@@ -169,7 +169,7 @@ All are errors. New codes are registered in `diagnostic_registry.hpp` with a fix
 | `TESSERA_BEHAVIOR_TARGET_KIND` | A target ref's element type is not allowed by the manifest for that position |
 | `TESSERA_BEHAVIOR_TARGET_UNUSED` | A target ref is not attached to any element of the component's output |
 | `TESSERA_BEHAVIOR_DUPLICATE` | Two calls of an exclusive hook share their first target |
-| `TESSERA_BEHAVIOR_UNKNOWN` | The manifest names a behavior the registry lacks (build tooling, not a source error) |
+| `TESSERA_BEHAVIOR_UNKNOWN` | Generated code names a behavior the engine registry lacks; reported by codegen at generation time (build tooling, not a source error) |
 
 ## 8. Runtime contract
 
@@ -298,6 +298,12 @@ owners call the triple on the root component through `tessera/ui/scene/behavior_
 | `tessera::testing::TestApp` | `mount(component)` attaches to the app's router and every pumped input refreshes and dispatches |
 | the preview session | its own slot list (section 10) |
 
+The generated base includes only the header of each behavior it uses and attaches it through
+`tessera::ui::behavior::create_<behavior>` (issue #1559): the per-behavior factory lives in that
+behavior's translation unit, so a component using one behavior links only that translation unit,
+not the name registry or the other behaviors (`hook_link`). The name-based overloads are kept for
+preview and tests and live in their own translation unit.
+
 A consumer of a generated base that uses a behavior hook (directly or through a library component)
 links `tessera_behavior`; `tessera_app_window` and `tessera_testing` already do.
 
@@ -361,7 +367,7 @@ the machinery's.
 | Section | Rule | Test |
 |---|---|---|
 | 3 | the manifest parses a `behavior` entry with its provider, options and outputs | `hook_manifest` |
-| 3 | the manifest and the engine registry agree on every provider name | `behavior_registry` |
+| 3 | the manifest, the engine registry and codegen's provider table agree on every provider name | `hook_provider_manifest` |
 | 4 | a `ref` argument must name a `useRef` binding | `lowering_behaviors` |
 | 4 | an `options` argument must be one object literal | `lowering_behaviors` |
 | 4 | an unknown option key is `TESSERA_REACT_HOOK_ARG` | `lowering_behaviors` |
@@ -378,7 +384,7 @@ the machinery's.
 | 8 | a behavior may not invoke a callback | `codegen_behaviors_runtime` |
 | 9 | the generated base declares `attach_behaviors`/`refresh_behaviors`/`detach_behaviors`, and they recurse into nested components | `codegen_behaviors`, `codegen_nested_behaviors_runtime` |
 | 9 | attach is a separate call, not part of `build()` | `codegen_behaviors` |
-| 9 | the attach call names the registry entry and the target nodes | `codegen_behaviors` |
+| 9 | the attach call names the behavior's factory and the target nodes, and includes only that behavior's header | `codegen_behaviors`, `hook_link` |
 | 9 | an output has a read accessor | `codegen_behaviors` |
 | 9 | the generated base compiles and runs against the real engine | `codegen_behaviors_runtime` |
 | 9 | the hosts attach, refresh and detach the root through the pump hook; `InputPump` reports fired accelerators | `input_pump_behavior`, `app_window_behavior` |

@@ -11,7 +11,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/behavior/instance.hpp"
-#include "tessera/ui/behavior/registry.hpp"
+#include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
@@ -243,7 +243,7 @@ namespace pressable {
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_target_};
       args_beh_press_.clear();
-      this->beh_press_.attach("press_feedback", tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
+      this->beh_press_.attach(&tessera::ui::behavior::create_press_feedback, tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
     }
     template <class Self>
     inline void PressableBase<Self>::refresh_behaviors() {

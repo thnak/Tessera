@@ -106,4 +106,8 @@ void Intersection::measure() {
     outputs_[0].boolean = outputs_[1].number > 0.0 && outputs_[1].number >= threshold_;
 }
 
+std::unique_ptr<Behavior> create_intersection() {
+    return std::make_unique<Intersection>();
+}
+
 } // namespace tessera::ui::behavior

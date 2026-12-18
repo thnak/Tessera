@@ -73,4 +73,8 @@ void Announce::apply(std::string_view message, accessibility::LiveChannel channe
     outputs_[0].boolean = queued;
 }
 
+std::unique_ptr<Behavior> create_announce() {
+    return std::make_unique<Announce>();
+}
+
 } // namespace tessera::ui::behavior

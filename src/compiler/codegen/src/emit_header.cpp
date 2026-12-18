@@ -6,6 +6,7 @@
 #include "emit_async_effects.hpp"
 #include "emit_base.hpp"
 #include "emit_behavior_options.hpp"
+#include "emit_behavior_providers.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_controlled.hpp"
 #include "emit_dirty.hpp"
@@ -160,7 +161,9 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // registry and the router it attaches through; a component without them includes nothing.
     if (uses_behaviors(component)) {
         writer.line("#include \"tessera/ui/behavior/instance.hpp\"");
-        writer.line("#include \"tessera/ui/behavior/registry.hpp\"");
+        for (const std::string& header : behavior_headers(component)) {
+            writer.line("#include \"" + header + "\"");
+        }
         writer.line("#include \"tessera/ui/scene/input_dispatch.hpp\"");
     } else if (has_behavior_seam(component, instances)) {
         // Only nested components use behaviors: the owner forwards the seam, needing the router.

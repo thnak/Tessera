@@ -34,4 +34,8 @@ void Transition::apply(const ArgsView& args) {
         pending != nullptr && pending->kind == ArgValue::Kind::Bool && pending->boolean;
 }
 
+std::unique_ptr<Behavior> create_transition() {
+    return std::make_unique<Transition>();
+}
+
 } // namespace tessera::ui::behavior

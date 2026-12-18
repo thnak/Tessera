@@ -13,6 +13,7 @@
 #include "emit_async_effects.hpp"
 #include "emit_base.hpp"
 #include "emit_behavior_options.hpp"
+#include "emit_behavior_providers.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_controlled.hpp"
 #include "emit_dirty.hpp"
@@ -383,6 +384,10 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
                     std::vector<GeneratedFile>& files, std::string& error, CodegenOptions options) {
     if (component.name.empty()) {
         return fail(error, "a component has no name");
+    }
+    if (!check_behavior_providers(component, error) ||
+        !check_environment_providers(component, error)) {
+        return false;
     }
     const std::vector<const ir::Binding*> owned = component_bindings(component, module.bindings);
     // Component composition first: it validates the instance forms and is needed by both files.

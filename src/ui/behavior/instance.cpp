@@ -92,8 +92,8 @@ Instance::~Instance() {
     detach();
 }
 
-bool Instance::attach(std::string_view behavior, const Targets& targets, const Services& services,
-                      const ArgsView& args) {
+bool Instance::attach(std::unique_ptr<Behavior> (*factory)(), const Targets& targets,
+                      const Services& services, const ArgsView& args) {
     // A behavior attaches only when every target holds a node (spec section 8). Attaching to a
     // partial target set would let a two-target behavior read a null node.
     if (!targets.all_attached() || targets.nodes.empty()) {
@@ -102,7 +102,10 @@ bool Instance::attach(std::string_view behavior, const Targets& targets, const S
     // Re-attaching replaces the previous instance rather than stacking a second one: a rebuild that
     // reuses the slot must not leave the old behavior registered.
     detach();
-    behavior_ = create_behavior(behavior);
+    if (factory == nullptr) {
+        return false;
+    }
+    behavior_ = factory();
     if (!behavior_) {
         return false;
     }
@@ -112,10 +115,13 @@ bool Instance::attach(std::string_view behavior, const Targets& targets, const S
     return true;
 }
 
-bool Instance::attach_untargeted(std::string_view behavior, const Services& services,
+bool Instance::attach_untargeted(std::unique_ptr<Behavior> (*factory)(), const Services& services,
                                  const ArgsView& args) {
     detach();
-    behavior_ = create_behavior(behavior);
+    if (factory == nullptr) {
+        return false;
+    }
+    behavior_ = factory();
     if (!behavior_) {
         return false;
     }

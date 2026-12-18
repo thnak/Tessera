@@ -291,4 +291,8 @@ bool Hotkeys::text_input_focused() const {
     return kind == ElementKind::TextInput || kind == ElementKind::TextArea;
 }
 
+std::unique_ptr<Behavior> create_hotkeys() {
+    return std::make_unique<Hotkeys>();
+}
+
 } // namespace tessera::ui::behavior

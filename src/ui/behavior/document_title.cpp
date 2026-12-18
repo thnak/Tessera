@@ -62,4 +62,8 @@ void DocumentTitle::apply(const ArgsView& args) {
     applied_ = true;
 }
 
+std::unique_ptr<Behavior> create_document_title() {
+    return std::make_unique<DocumentTitle>();
+}
+
 } // namespace tessera::ui::behavior

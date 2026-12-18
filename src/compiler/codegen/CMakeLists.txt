@@ -83,6 +83,7 @@ add_library(tessera_codegen STATIC
     src/emit_payload_fields.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
+    src/emit_behavior_providers.cpp
     src/emit_behavior_options.cpp
     src/emit_behavior_outputs.cpp
     src/emit_behaviors.cpp

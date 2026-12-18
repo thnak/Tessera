@@ -68,4 +68,8 @@ void FocusTrap::apply(bool active) {
     outputs_[0].boolean = active;
 }
 
+std::unique_ptr<Behavior> create_focus_trap() {
+    return std::make_unique<FocusTrap>();
+}
+
 } // namespace tessera::ui::behavior

@@ -59,4 +59,8 @@ void DeferredValue::apply(const ArgsView& args) {
     }
 }
 
+std::unique_ptr<Behavior> create_deferred_value() {
+    return std::make_unique<DeferredValue>();
+}
+
 } // namespace tessera::ui::behavior
