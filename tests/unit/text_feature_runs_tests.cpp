@@ -7,6 +7,7 @@
 // files.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/text/text_feature_runs.hpp"
@@ -189,6 +190,23 @@ void test_alias_resolution_does_not_poison_the_cache() {
           "the table-resolved features are not stored in the style-only derived cache");
 }
 
+void test_feature_runs_intern_overflow_surfaces() {
+    const FontFeaturesId zero = zero_feature();
+    const auto before = tessera::ui::perf::snapshot();
+    TextFeatureRunsId last;
+    for (std::uint32_t i = 0; i < kMaxInternedTextFeatureRuns + 1; ++i) {
+        const std::uint32_t begin = 100000U + i * 2U;
+        const std::array<TextFeatureRun, 1> run{TextFeatureRun{begin, begin + 1U, zero}};
+        last = intern_text_feature_runs(run);
+    }
+    const auto moved = tessera::ui::perf::delta(before, tessera::ui::perf::snapshot());
+    check(last.value == 0, "a feature-run table past the cap falls back to paragraph features");
+    check(
+        moved[static_cast<std::size_t>(tessera::ui::perf::Counter::TextFeatureRunsInternDropped)] >=
+            1,
+        "an overflowed feature-run intern surfaces through the perf counter");
+}
+
 } // namespace
 
 int main() {
@@ -197,5 +215,7 @@ int main() {
     test_plain_text_is_unchanged();
     test_measure_cache_isolates_the_table();
     test_alias_resolution_does_not_poison_the_cache();
+    // Last: it fills the feature-run intern table on purpose.
+    test_feature_runs_intern_overflow_surfaces();
     return failures == 0 ? 0 : 1;
 }

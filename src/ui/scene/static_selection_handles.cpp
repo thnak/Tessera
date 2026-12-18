@@ -48,7 +48,7 @@ SelectionTarget target_at_offset(const BridgeState& state, const Node& node, std
     target.selectable = node.text_selection_allowed();
     target.user_select = node.user_select();
     target.caret = std::min(offset, target.text.size());
-    target.style = text::text_style_from(style_of(state, node));
+    target.style = text::text_style_from(style_of(state, node), font_feature_values_of(state));
     if (const std::optional<PaintData>& data = node.paint_data(); data.has_value()) {
         target.constraints.wrap = data->wrap == PaintWrap::Wrap;
     }
@@ -62,8 +62,9 @@ SelectionTarget target_at_offset(const BridgeState& state, const Node& node, std
 
 // The grab dot's box in world coordinates, through the same caret geometry paint draws with.
 bool handle_box(const BridgeState& state, Node& node, std::size_t offset, rhi::Rect& out) {
-    const std::optional<paint::CaretBox> caret = paint::text_field_caret_box(
-        node, style_of(state, node), node.world_bounds(), offset, metrics_of(state), 1.0f);
+    const std::optional<paint::CaretBox> caret =
+        paint::text_field_caret_box(node, style_of(state, node), node.world_bounds(), offset,
+                                    metrics_of(state), 1.0f, font_feature_values_of(state));
     if (!caret.has_value()) {
         return false;
     }
@@ -83,8 +84,9 @@ float distance_sq(const rhi::Rect& box, float x, float y) {
 // the finger's x without requiring it to stay inside the glyph box.
 std::optional<std::size_t> caret_at_point(const BridgeState& state, const Node& node, float x,
                                           float y) {
-    const std::optional<text::TextHit> hit = paint::text_node_hit(
-        node, style_of(state, node), node.world_bounds(), x, y, metrics_of(state));
+    const std::optional<text::TextHit> hit =
+        paint::text_node_hit(node, style_of(state, node), node.world_bounds(), x, y,
+                             metrics_of(state), font_feature_values_of(state));
     if (!hit.has_value()) {
         return std::nullopt;
     }

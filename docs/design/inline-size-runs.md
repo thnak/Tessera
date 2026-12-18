@@ -42,7 +42,10 @@ are measured and drawn at a fraction of the paragraph size.
   them. `TextStyle` carries `feature_runs` beside `size_runs`, both are in every measure cache key, and
   the paragraph's own resolved features ride `LayoutInput::text_features` because layout has no
   stylesheet pointer (the input builder resolves them against the sheet's `@font-feature-values`
-  table). Details in [`text.md`](text.md) section 3.
+  table). The same `StyleProvider::font_feature_values()` table resolves named alternates for list
+  markers, field/caret geometry and static selection; overflow past the 256-entry intern tables is
+  counted by the `perf` `FontFeatureInternDropped`, `TextFeatureRunsInternDropped` and
+  `TextSizeRunsInternDropped` counters. Details in [`text.md`](text.md) section 3.
 
 Tests: `tests/unit/text_size_runs_tests.cpp` (`text_size_runs`), `test_shrunk_span` in
 `tests/unit/paint_text_span_tests.cpp`, `tests/unit/text_span_layout_tests.cpp` (the app layout

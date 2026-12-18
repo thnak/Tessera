@@ -92,8 +92,9 @@ const style::ComputedStyle& style_of_here(const BridgeState& state, const Node& 
 std::optional<std::size_t> caret_at_here(BridgeState& state, const Node& node, float x, float y) {
     const rhi::Rect bounds = node.world_bounds();
     const paint::PaintTextMetricsSource* const metrics = metrics_of(state);
-    const std::optional<text::TextHit> hit =
-        paint::text_node_hit(node, style_of_here(state, node), bounds, x, y, metrics);
+    const auto* const feature_values = font_feature_values_of(state);
+    const std::optional<text::TextHit> hit = paint::text_node_hit(
+        node, style_of_here(state, node), bounds, x, y, metrics, feature_values);
     if (!hit.has_value()) {
         return std::nullopt;
     }
@@ -109,7 +110,7 @@ SelectionTarget target_for_here(BridgeState& state, const Node& node, float x, f
     target.selectable = node.text_selection_allowed();
     target.user_select = node.user_select();
     target.caret = caret_at_here(state, node, x, y);
-    target.style = text::text_style_from(style_of_here(state, node));
+    target.style = text::text_style_from(style_of_here(state, node), font_feature_values_of(state));
     target.constraints.wrap = node.paint_data()->wrap == PaintWrap::Wrap;
     target.constraints.max_width = std::max(0.0f, node.world_bounds().width);
     if (const paint::PaintTextMetricsSource* const metrics = metrics_of(state);

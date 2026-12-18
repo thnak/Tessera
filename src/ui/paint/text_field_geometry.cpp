@@ -40,14 +40,15 @@ struct FieldGeometry {
 // sideways, so static text resolves with it false and its lines stay at the painted origin.
 std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyle& style,
                                      const rhi::Rect& rect, const PaintTextMetricsSource& source,
-                                     bool scrolling) {
+                                     bool scrolling,
+                                     const style::FontFeatureValuesTable* feature_values) {
     const std::optional<PaintData>& data = node.paint_data();
     if (!data || data->kind != PaintKind::Text) {
         return std::nullopt;
     }
     FieldGeometry geometry;
     geometry.data = &*data;
-    geometry.style = text::text_style_from(style);
+    geometry.style = text::text_style_from(style, feature_values);
     if (data->text_style().font_size > 0.0f) {
         geometry.style.font_size = data->text_style().font_size;
     }
@@ -164,10 +165,12 @@ text::TextHit hit_line(const FieldGeometry& field, const LineBox& line, float x,
 std::optional<CaretBox> text_field_caret_box(const Node& node, const style::ComputedStyle& style,
                                              const rhi::Rect& rect, std::size_t byte_offset,
                                              const PaintTextMetricsSource* source,
-                                             float device_scale) {
+                                             float device_scale,
+                                             const style::FontFeatureValuesTable* feature_values) {
     const StubPaintTextMetrics stub;
     const PaintTextMetricsSource& metrics = source != nullptr ? *source : stub;
-    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics, true);
+    const std::optional<FieldGeometry> field =
+        resolve(node, style, rect, metrics, true, feature_values);
     if (!field) {
         return std::nullopt;
     }
@@ -188,10 +191,12 @@ std::optional<CaretBox> text_field_caret_box(const Node& node, const style::Comp
 
 std::optional<text::TextHit> text_field_hit(const Node& node, const style::ComputedStyle& style,
                                             const rhi::Rect& rect, float x, float y,
-                                            const PaintTextMetricsSource* source) {
+                                            const PaintTextMetricsSource* source,
+                                            const style::FontFeatureValuesTable* feature_values) {
     const StubPaintTextMetrics stub;
     const PaintTextMetricsSource& metrics = source != nullptr ? *source : stub;
-    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics, true);
+    const std::optional<FieldGeometry> field =
+        resolve(node, style, rect, metrics, true, feature_values);
     if (!field) {
         return std::nullopt;
     }
@@ -210,13 +215,15 @@ std::optional<text::TextHit> text_field_hit(const Node& node, const style::Compu
 
 std::optional<text::TextHit> text_node_hit(const Node& node, const style::ComputedStyle& style,
                                            const rhi::Rect& rect, float x, float y,
-                                           const PaintTextMetricsSource* source) {
+                                           const PaintTextMetricsSource* source,
+                                           const style::FontFeatureValuesTable* feature_values) {
     const StubPaintTextMetrics stub;
     const PaintTextMetricsSource& metrics = source != nullptr ? *source : stub;
     // Static text never scrolls sideways, so the editable window stays off; everything else -
     // padding, wrap, vertical centring, per-line alignment, baseline shift - is the one shared
     // resolution, which is what makes a centred label hit the glyph paint drew there.
-    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics, false);
+    const std::optional<FieldGeometry> field =
+        resolve(node, style, rect, metrics, false, feature_values);
     if (!field) {
         return std::nullopt;
     }

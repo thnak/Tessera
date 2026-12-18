@@ -124,6 +124,14 @@ struct BridgeState {
 // because rebuilds replace the object. Null when no host lent one. Shared by the bridge TUs.
 [[nodiscard]] paint::StyleProvider* styles_of(const BridgeState& state);
 
+// The sheet's `@font-feature-values` table through the same provider (issue #1011): null when no
+// provider is lent, so geometry matches paint's named `font-variant-alternates` resolution.
+[[nodiscard]] inline const style::FontFeatureValuesTable*
+font_feature_values_of(const BridgeState& state) {
+    const paint::StyleProvider* const styles = styles_of(state);
+    return styles != nullptr ? styles->font_feature_values() : nullptr;
+}
+
 // The lent paint metrics source through its slot (BridgeState::metrics_slot), re-read on every
 // hit: the window driver replaces the text stack across device generations, so the value the
 // slot held at bridge build time is not the value a later press may read. Null when no host lent

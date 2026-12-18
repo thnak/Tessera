@@ -6,6 +6,7 @@
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/text/hit_test.hpp"
 
 #include <cstddef>
@@ -41,19 +42,22 @@ inline constexpr float kSelectionHandleTouchRadius = 22.0f;
 // All three return nothing when the node carries no text payload or has no room for text.
 
 // `byte_offset` is clamped to the text. The box is in `rect`'s coordinates: `x`/`y` the caret's
-// top-left, `width` its painted thickness at `device_scale`, `height` its line's height.
+// top-left, `width` its painted thickness at `device_scale`, `height` its line's height. The
+// optional `feature_values` table resolves a named `font-variant-alternates` argument exactly as
+// the paint pass did (issue #1011); null leaves names unresolved.
 [[nodiscard]] std::optional<CaretBox>
 text_field_caret_box(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                      std::size_t byte_offset, const PaintTextMetricsSource* source,
-                     float device_scale);
+                     float device_scale,
+                     const style::FontFeatureValuesTable* feature_values = nullptr);
 
 // The caret position (grapheme-cluster boundary) nearest to `(x, y)`, in `rect`'s coordinates. A
 // point above or below the text snaps to the first or last line, one left or right of it to that
 // line's ends, which is what a drag that leaves the field needs.
-[[nodiscard]] std::optional<text::TextHit> text_field_hit(const Node& node,
-                                                          const style::ComputedStyle& style,
-                                                          const rhi::Rect& rect, float x, float y,
-                                                          const PaintTextMetricsSource* source);
+[[nodiscard]] std::optional<text::TextHit>
+text_field_hit(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect, float x,
+               float y, const PaintTextMetricsSource* source,
+               const style::FontFeatureValuesTable* feature_values = nullptr);
 
 // The same point-to-caret hit for static text (issue #1326 slice 2): the identical content-box
 // resolution as `text_field_hit` - padding, wrap, vertical centring, per-line alignment and
@@ -61,9 +65,9 @@ text_field_caret_box(const Node& node, const style::ComputedStyle& style, const 
 // scrolls. A centred label therefore hits the glyph paint actually drew under the point, and a
 // caller feeding a selection controller gets byte offsets in the node's text with no second
 // derivation of the alignment math.
-[[nodiscard]] std::optional<text::TextHit> text_node_hit(const Node& node,
-                                                         const style::ComputedStyle& style,
-                                                         const rhi::Rect& rect, float x, float y,
-                                                         const PaintTextMetricsSource* source);
+[[nodiscard]] std::optional<text::TextHit>
+text_node_hit(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect, float x,
+              float y, const PaintTextMetricsSource* source,
+              const style::FontFeatureValuesTable* feature_values = nullptr);
 
 } // namespace tessera::ui::paint

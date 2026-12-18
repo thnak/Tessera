@@ -7,10 +7,54 @@
 #include "paint_text_decoration_test_util.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/text_field_geometry.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/text/font_features.hpp"
+#include "tessera/ui/text/text_layout.hpp"
 
 namespace {
 
 using namespace paint_decoration_test;
+using tessera::ui::text::FontFeatures;
+using tessera::ui::text::FontFeaturesId;
+using tessera::ui::text::TextConstraints;
+using tessera::ui::text::TextLayout;
+
+bool has_feature(FontFeaturesId id, const char (&tag)[5]) {
+    const FontFeatures features = tessera::ui::text::resolve_font_features(id);
+    const std::uint32_t wanted =
+        tessera::ui::text::font_feature_tag(tag[0], tag[1], tag[2], tag[3]);
+    for (std::size_t i = 0; i < features.count; ++i) {
+        if (features.items[i].tag == wanted && features.items[i].value != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+float feature_advance(std::string_view text, const TextStyle& style, const void*) {
+    // 4 px per byte when `salt` resolved, 8 px otherwise, so the alias changes the hit geometry.
+    return static_cast<float>(text.size()) * (has_feature(style.features, "salt") ? 4.0f : 8.0f);
+}
+
+// Deterministic metrics source whose advances depend on the resolved OpenType features; layout
+// uses the same per-feature advance so line boxes and hit tests agree.
+class FeatureMetrics final : public tessera::ui::paint::PaintTextMetricsSource {
+public:
+    [[nodiscard]] std::uint32_t id() const override {
+        return 91;
+    }
+    [[nodiscard]] FontMetrics metrics(const TextStyle& style) const override {
+        return StubFontMetricsProvider{}.metrics(style);
+    }
+    [[nodiscard]] float advance(std::string_view text, const TextStyle& style) const override {
+        return feature_advance(text, style, nullptr);
+    }
+    [[nodiscard]] TextLayout layout(std::string_view text, const TextStyle& style,
+                                    const TextConstraints& constraints) const override {
+        return tessera::ui::text::layout_text_measured(text, style, metrics(style), constraints,
+                                                       &feature_advance, nullptr);
+    }
+};
 
 // Issue #1101: an empty field paints its placeholder at half alpha; a value or a composition
 // replaces it.
@@ -130,6 +174,48 @@ bool test_single_line_scroll_window() {
     return ok;
 }
 
+// Issue #1011: the field geometry resolves a named `font-variant-alternates` against the sheet's
+// `@font-feature-values` table, so caret boxes and hits agree with the painted advance.
+bool test_alias_table_reaches_field_geometry() {
+    Node node(1);
+    node.set_element_kind("TextInput");
+    node.set_bounds({0, 0, 200, 24});
+    PaintData data = text_payload("abcde");
+    data.decoration_mut() = decoration(5);
+    node.set_paint_data(std::move(data));
+    const ComputedStyle field_style = styled({{"font-size", "16px"},
+                                              {"color", "white"},
+                                              {"font-family", "Fancy"},
+                                              {"font-variant-alternates", "stylistic(fancy)"}});
+    tessera::ui::style::FontFeatureValuesTable table;
+    table.insert("Fancy", tessera::ui::style::FontFeatureValuesKind::Stylistic, "fancy", {2});
+    FeatureMetrics metrics;
+    bool ok = true;
+    const auto plain_hit =
+        tessera::ui::paint::text_field_hit(node, field_style, node.bounds(), 9.0f, 5.0f, &metrics);
+    ok = expect(plain_hit && plain_hit->byte_offset == 1,
+                "without the table the name selects nothing (8 px per byte)") &&
+         ok;
+    const auto resolved_hit = tessera::ui::paint::text_field_hit(node, field_style, node.bounds(),
+                                                                 9.0f, 5.0f, &metrics, &table);
+    ok = expect(resolved_hit && resolved_hit->byte_offset == 2,
+                "with the table salt resolves and the hit advances at 4 px per byte") &&
+         ok;
+    const auto node_hit = tessera::ui::paint::text_node_hit(node, field_style, node.bounds(), 9.0f,
+                                                            5.0f, &metrics, &table);
+    ok = expect(node_hit && node_hit->byte_offset == 2, "text_node_hit resolves the same table") &&
+         ok;
+    const auto plain_caret = tessera::ui::paint::text_field_caret_box(
+        node, field_style, node.bounds(), 2, &metrics, 1.0f);
+    const auto resolved_caret = tessera::ui::paint::text_field_caret_box(
+        node, field_style, node.bounds(), 2, &metrics, 1.0f, &table);
+    ok = expect(plain_caret && plain_caret->x == 16.0f && resolved_caret &&
+                    resolved_caret->x == 8.0f,
+                "the caret box follows the table-resolved advance") &&
+         ok;
+    return ok;
+}
+
 bool test_computed_text_align() {
     Node node(1);
     node.set_bounds({10, 20, 200, 40});
@@ -152,6 +238,7 @@ int main() {
     bool ok = true;
     ok = test_placeholder() && ok;
     ok = test_single_line_scroll_window() && ok;
+    ok = test_alias_table_reaches_field_geometry() && ok;
     ok = test_computed_text_align() && ok;
     if (!ok) {
         tessera::testing::err() << "paint_text_decoration_extra: failed\n";

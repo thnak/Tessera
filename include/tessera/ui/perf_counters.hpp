@@ -62,6 +62,12 @@ namespace tessera::ui::perf {
 //                         the cache's local Stats; mirrors TextMeasureCache::Stats exactly)
 //   SinkShapeHit/Miss     the paint sink's glyph-shape TextRequestCache: find() hits and misses
 //                         (a miss shapes and inserts); one bump per drawn text run
+//   FontFeatureInternDropped  a new FontFeatures list fell back to "no features" because the
+//                         256-entry intern table was full (issues #998, #1011)
+//   TextFeatureRunsInternDropped  a new per-span feature-run table fell back to the paragraph's
+//                         features because its 256-entry intern table was full (issue #1031)
+//   TextSizeRunsInternDropped  a new per-span font-size run table fell back to the paragraph's
+//                         size for the same reason (issue #1004)
 enum class Counter : std::uint8_t {
     StyleTreeRebuild,
     StyleNodesResolved,
@@ -106,6 +112,9 @@ enum class Counter : std::uint8_t {
     ElementEvent,
     ElementRender,
     ElementDetach,
+    FontFeatureInternDropped,
+    TextFeatureRunsInternDropped,
+    TextSizeRunsInternDropped,
     Count,
 };
 
@@ -152,6 +161,9 @@ inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
     "element_event",
     "element_render",
     "element_detach",
+    "font_feature_intern_dropped",
+    "text_feature_runs_intern_dropped",
+    "text_size_runs_intern_dropped",
 };
 
 using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;

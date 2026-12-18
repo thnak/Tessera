@@ -9,6 +9,8 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/text/font_features.hpp"
 
 #include <initializer_list>
 #include <map>
@@ -95,12 +97,31 @@ public:
         return found == marker_content_.end() ? std::nullopt
                                               : std::optional<std::string>(found->second);
     }
+    void set_feature_values(style::FontFeatureValuesTable table) {
+        feature_values_ = std::move(table);
+    }
+    const style::FontFeatureValuesTable* font_feature_values() const override {
+        return feature_values_.empty() ? nullptr : &feature_values_;
+    }
 
 private:
     std::map<NodeId, style::ComputedStyle> styles_;
     std::map<NodeId, style::ComputedStyle> markers_;
     std::map<NodeId, std::string> marker_content_;
+    style::FontFeatureValuesTable feature_values_;
 };
+
+std::uint32_t feature_value(tessera::ui::text::FontFeaturesId id, const char (&tag)[5]) {
+    const tessera::ui::text::FontFeatures features = tessera::ui::text::resolve_font_features(id);
+    const std::uint32_t wanted =
+        tessera::ui::text::font_feature_tag(tag[0], tag[1], tag[2], tag[3]);
+    for (std::size_t i = 0; i < features.count; ++i) {
+        if (features.items[i].tag == wanted) {
+            return features.items[i].value;
+        }
+    }
+    return 0xFFFFFFFFU;
+}
 
 class Recorder final : public PaintSink {
 public:
@@ -118,10 +139,12 @@ public:
     void draw_text(const TextDraw& run) override {
         texts.emplace_back(std::string(run.text), run.rect);
         text_colors.push_back(run.color);
+        text_features.push_back(run.features);
     }
     std::vector<std::tuple<char, Rect, Color>> shapes;
     std::vector<std::pair<std::string, Rect>> texts;
     std::vector<Color> text_colors;
+    std::vector<tessera::ui::text::FontFeaturesId> text_features;
 };
 
 // A list View (200x100 at 0,0) holding three items of 20px; the second one is not a list item when
@@ -237,6 +260,26 @@ void test_marker_pseudo_element() {
     }
 }
 
+void test_marker_alias_features() {
+    // Issue #1011: an outside marker resolves its named `font-variant-alternates` argument
+    // against the provider's `@font-feature-values` table.
+    List list = make_list("decimal");
+    style::FontFeatureValuesTable table;
+    table.insert("Fancy", style::FontFeatureValuesKind::Stylistic, "fancy", {2});
+    list.styles.set_feature_values(std::move(table));
+    for (NodeId id = 2; id <= 4; ++id) {
+        list.styles.set(id, {{"font-size", "16"},
+                             {"color", "#000000"},
+                             {"list-style-type", "decimal"},
+                             {"font-family", "Fancy"},
+                             {"font-variant-alternates", "stylistic(fancy)"}});
+    }
+    Recorder sink;
+    tessera::ui::paint::paint_scene(*list.root, list.styles, sink, PaintContext{});
+    expect(sink.texts.size() == 3 && feature_value(sink.text_features[0], "salt") == 2,
+           "the painted outside marker carries the table-resolved feature");
+}
+
 void test_display_list_item() {
     // `display: list-item` generates a marker without the listitem role (issue #1005).
     List list;
@@ -269,6 +312,7 @@ void test_display_list_item() {
 
 int main() {
     test_marker_pseudo_element();
+    test_marker_alias_features();
     test_numbering_attributes();
     test_display_list_item();
     if (failures != 0) {

@@ -82,7 +82,7 @@ std::optional<InsideMarker> inside_marker(const Node& text, StyleProvider& style
     marker.image = std::move(image);
     marker.type = *type;
     marker.ordinal = detail::list_item_number(*item).value;
-    marker.text_style = text::text_style_from(marker.item_style);
+    marker.text_style = text::text_style_from(marker.item_style, styles.font_feature_values());
     if (!marker.image.empty()) {
         // The layout cannot know whether the asset loads, so it reserves the image's box; a marker
         // that falls back to its type is drawn right-aligned inside it.

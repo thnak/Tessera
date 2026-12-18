@@ -22,7 +22,10 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
+#include "tessera/ui/text/text_layout.hpp"
 
 #include <cstddef>
 #include <map>
@@ -70,9 +73,16 @@ public:
         const auto found = styles_.find(node.id());
         return found == styles_.end() ? ComputedStyle{} : found->second;
     }
+    void set_feature_values(tessera::ui::style::FontFeatureValuesTable table) {
+        feature_values_ = std::move(table);
+    }
+    const tessera::ui::style::FontFeatureValuesTable* font_feature_values() const override {
+        return feature_values_.empty() ? nullptr : &feature_values_;
+    }
 
 private:
     std::map<NodeId, ComputedStyle> styles_;
+    tessera::ui::style::FontFeatureValuesTable feature_values_;
 };
 
 ComputedStyle styled(std::initializer_list<std::pair<const char*, const char*>> values) {
@@ -120,6 +130,43 @@ public:
     }
 };
 
+bool has_feature(tessera::ui::text::FontFeaturesId id, const char (&tag)[5]) {
+    using namespace tessera::ui::text;
+    const FontFeatures features = resolve_font_features(id);
+    const std::uint32_t wanted = font_feature_tag(tag[0], tag[1], tag[2], tag[3]);
+    for (std::size_t i = 0; i < features.count; ++i) {
+        if (features.items[i].tag == wanted && features.items[i].value != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+float alias_advance(std::string_view text, const TextStyle& style, const void*) {
+    // 4 px per byte when `salt` resolved through the table, 8 px otherwise.
+    return static_cast<float>(text.size()) * (has_feature(style.features, "salt") ? 4.0f : 8.0f);
+}
+
+// Feature-dependent metrics source: its advances change when the style's named alternate
+// resolves against the sheet's `@font-feature-values` table.
+class AliasMetrics final : public PaintTextMetricsSource {
+public:
+    [[nodiscard]] std::uint32_t id() const override {
+        return 78;
+    }
+    [[nodiscard]] FontMetrics metrics(const TextStyle& style) const override {
+        return tessera::ui::text::StubFontMetricsProvider{}.metrics(style);
+    }
+    [[nodiscard]] float advance(std::string_view text, const TextStyle& style) const override {
+        return alias_advance(text, style, nullptr);
+    }
+    [[nodiscard]] TextLayout layout(std::string_view text, const TextStyle& style,
+                                    const TextConstraints& constraints) const override {
+        return tessera::ui::text::layout_text_measured(text, style, metrics(style), constraints,
+                                                       &alias_advance, nullptr);
+    }
+};
+
 // Bridge-level fixture: the bridge reads styles and metrics through stable slots, so a test
 // can lend, clear and replace the metrics source without rebuilding the bridge - the window
 // driver's device-generation dance in miniature.
@@ -132,6 +179,7 @@ struct Fixture {
     const PaintTextMetricsSource* metrics_slot = nullptr;
     tessera::hal::MemoryClipboard clipboard;
     WideMetrics wide;
+    AliasMetrics alias;
     StaticSelectionBridge bridge{};
     InputRouter router;
 
@@ -243,6 +291,25 @@ bool test_lent_metrics_change_caret_offsets() {
     return ok;
 }
 
+// Issue #1011: the bridge's hit geometry resolves a named `font-variant-alternates` through the
+// provider's `@font-feature-values` table, so a press lands on the byte paint actually drew.
+bool test_alias_table_changes_caret_offsets() {
+    Fixture fixture;
+    fixture.metrics_slot = &fixture.alias;
+    fixture.styles.set(2, styled({{"font-size", "16px"},
+                                  {"font-family", "Fancy"},
+                                  {"font-variant-alternates", "stylistic(fancy)"}}));
+    const std::size_t plain = fixture.press_caret(9.0f, 1.0);
+    bool ok = expect(plain == 1, "without the table the name selects nothing (8 px per byte)");
+    tessera::ui::style::FontFeatureValuesTable table;
+    table.insert("Fancy", tessera::ui::style::FontFeatureValuesKind::Stylistic, "fancy", {2});
+    fixture.styles.set_feature_values(std::move(table));
+    const std::size_t resolved = fixture.press_caret(9.0f, 3.0);
+    ok = expect(resolved == 2, "with the table the alias resolves and the hit moves past byte 1") &&
+         ok;
+    return ok;
+}
+
 // Host-level fixture: the real `AppHost::set_selection_metrics` seam the window driver calls,
 // with `attach_input_router` installing the bridge over the slot. The label is a static Text
 // node with explicit bounds (no layout pass needed - the bridge hit-tests world bounds).
@@ -324,6 +391,7 @@ bool test_host_lend_changes_caret_offsets() {
 int main() {
     bool ok = true;
     ok = test_lent_metrics_change_caret_offsets() && ok;
+    ok = test_alias_table_changes_caret_offsets() && ok;
     ok = test_host_lend_changes_caret_offsets() && ok;
     if (!ok) {
         tessera::testing::err() << "static_selection_metrics: failed\n";

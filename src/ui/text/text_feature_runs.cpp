@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_feature_runs.hpp"
 
 #include <algorithm>
@@ -46,6 +47,7 @@ TextFeatureRunsId intern_text_feature_runs(std::span<const TextFeatureRun> runs)
         }
     }
     if (shared.tables.size() >= kMaxInternedTextFeatureRuns) {
+        perf::bump(perf::Counter::TextFeatureRunsInternDropped);
         return {};
     }
     shared.tables.push_back(std::move(kept));

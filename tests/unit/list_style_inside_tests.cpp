@@ -7,6 +7,8 @@
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 
@@ -55,10 +57,29 @@ public:
         const auto found = styles_.find(node.id());
         return found == styles_.end() ? style::ComputedStyle{} : found->second;
     }
+    void set_feature_values(style::FontFeatureValuesTable table) {
+        feature_values_ = std::move(table);
+    }
+    const style::FontFeatureValuesTable* font_feature_values() const override {
+        return feature_values_.empty() ? nullptr : &feature_values_;
+    }
 
 private:
     std::map<NodeId, style::ComputedStyle> styles_;
+    style::FontFeatureValuesTable feature_values_;
 };
+
+std::uint32_t feature_value(tessera::ui::text::FontFeaturesId id, const char (&tag)[5]) {
+    const tessera::ui::text::FontFeatures features = tessera::ui::text::resolve_font_features(id);
+    const std::uint32_t wanted =
+        tessera::ui::text::font_feature_tag(tag[0], tag[1], tag[2], tag[3]);
+    for (std::size_t i = 0; i < features.count; ++i) {
+        if (features.items[i].tag == wanted) {
+            return features.items[i].value;
+        }
+    }
+    return 0xFFFFFFFFU;
+}
 
 class Recorder final : public PaintSink {
 public:
@@ -75,9 +96,11 @@ public:
     void pop_clip() override {}
     void draw_text(const TextDraw& run) override {
         texts.emplace_back(std::string(run.text), run.rect);
+        features.push_back(run.features);
     }
     std::vector<std::tuple<char, Rect, Color>> shapes;
     std::vector<std::pair<std::string, Rect>> texts;
+    std::vector<tessera::ui::text::FontFeaturesId> features;
 };
 
 // --- list-style-position: inside (docs/design/list-style-inside.md) ---
@@ -195,6 +218,28 @@ void test_inside_marker() {
                "the host item of the first Text");
         expect(tessera::ui::paint::marker_host_item(*list.second) == nullptr,
                "no host item for a later Text");
+    }
+    {
+        // Issue #1011: a marker's named `font-variant-alternates` resolves through the sheet's
+        // `@font-feature-values` table in both the reserver and the painter.
+        InsideItem list = make_inside("decimal");
+        style::FontFeatureValuesTable table;
+        table.insert("Fancy", style::FontFeatureValuesKind::Stylistic, "fancy", {2});
+        list.styles.set_feature_values(std::move(table));
+        list.styles.set(1, {{"font-size", "16"},
+                            {"color", "#000000"},
+                            {"list-style-type", "decimal"},
+                            {"list-style-position", "inside"},
+                            {"font-family", "Fancy"},
+                            {"font-variant-alternates", "stylistic(fancy)"}});
+        const auto marker =
+            tessera::ui::paint::inside_marker(*list.first, list.styles, nullptr, nullptr);
+        expect(marker && feature_value(marker->text_style.features, "salt") == 2,
+               "inside_marker resolves the alias against the provider table");
+        Recorder sink;
+        tessera::ui::paint::paint_scene(*list.item, list.styles, sink, PaintContext{});
+        expect(sink.features.size() == 3 && feature_value(sink.features[0], "salt") == 2,
+               "the painted inside marker carries the resolved feature");
     }
 }
 

@@ -7,6 +7,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/text/font_face.hpp"
@@ -298,16 +299,28 @@ void test_alternates() {
               joined(shorthand).find("font-variant-alternates=styleset(1, 2) historical-forms;") !=
                   std::string::npos,
           "the shorthand carries functional alternates: " + joined(shorthand));
+    const auto alternates = expand("font-variant", "swash(4) character-variant(7) styleset(1, 20)");
+    check(alternates.diagnostics.empty() &&
+              joined(alternates)
+                      .find("font-variant-alternates=swash(4) character-variant(7) "
+                            "styleset(1, 20);") != std::string::npos,
+          "the shorthand carries swash, character-variant and styleset functions: " +
+              joined(alternates));
     check(expand("font-variant", "swash(1) swash(2)").declarations.empty(),
           "a conflicting shorthand alternates drops it whole");
 }
 
 void test_intern_overflow_counter() {
     const std::uint64_t before = font_features_intern_dropped();
+    const auto before_perf = tessera::ui::perf::snapshot();
     FontFeatures unique;
     unique.set(font_feature_tag('s', 's', '1', '9'), 123456U);
     check(intern_font_features(unique).value == 0 && font_features_intern_dropped() == before + 1,
           "a dropped intern is counted");
+    const auto moved = tessera::ui::perf::delta(before_perf, tessera::ui::perf::snapshot());
+    check(moved[static_cast<std::size_t>(tessera::ui::perf::Counter::FontFeatureInternDropped)] ==
+              1,
+          "a dropped intern surfaces through the perf counter");
 }
 
 class CountingMeasurer final : public TextMeasurer {

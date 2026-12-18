@@ -27,9 +27,9 @@ focused_caret_rect(const ui::Node* focused, ui::paint::StyleProvider& styles,
     if (!data || data->kind != ui::PaintKind::Text || !data->decoration()) {
         return std::nullopt;
     }
-    const auto box =
-        ui::paint::text_field_caret_box(*focused, styles.resolve(*focused), focused->world_bounds(),
-                                        anchor_offset(*data->decoration()), metrics, device_scale);
+    const auto box = ui::paint::text_field_caret_box(
+        *focused, styles.resolve(*focused), focused->world_bounds(),
+        anchor_offset(*data->decoration()), metrics, device_scale, styles.font_feature_values());
     if (!box) {
         return std::nullopt;
     }

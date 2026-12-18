@@ -123,8 +123,9 @@ bool is_candidate(const Node& node) {
 std::optional<std::size_t> caret_at(BridgeState& state, const Node& node, float x, float y) {
     const rhi::Rect bounds = node.world_bounds();
     const paint::PaintTextMetricsSource* const metrics = metrics_of(state);
+    const auto* const feature_values = font_feature_values_of(state);
     const std::optional<text::TextHit> hit =
-        paint::text_node_hit(node, style_of(state, node), bounds, x, y, metrics);
+        paint::text_node_hit(node, style_of(state, node), bounds, x, y, metrics, feature_values);
     if (!hit.has_value()) {
         return std::nullopt;
     }
@@ -140,10 +141,9 @@ SelectionTarget target_for(BridgeState& state, const Node& node, float x, float 
     target.selectable = node.text_selection_allowed();
     target.user_select = node.user_select();
     target.caret = caret_at(state, node, x, y);
-    // The controller only reads style/constraints/metrics when no caret was resolved above;
-    // with one resolved they are inert, and supplying the painted ones keeps the fallback honest
-    // for a caller that clears `caret`.
-    target.style = text::text_style_from(style_of(state, node));
+    // The controller only reads style/constraints/metrics when no caret was resolved above; with
+    // one resolved they are inert, and the painted ones keep the fallback honest.
+    target.style = text::text_style_from(style_of(state, node), font_feature_values_of(state));
     target.constraints.wrap = node.paint_data()->wrap == PaintWrap::Wrap;
     target.constraints.max_width = std::max(0.0f, node.world_bounds().width);
     if (const paint::PaintTextMetricsSource* const metrics = metrics_of(state);

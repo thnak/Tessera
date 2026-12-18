@@ -191,7 +191,9 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
         return;
     }
 
-    const text::TextStyle text_style = text::text_style_from(marker);
+    const style::FontFeatureValuesTable* feature_values =
+        context.styles != nullptr ? context.styles->font_feature_values() : nullptr;
+    const text::TextStyle text_style = text::text_style_from(marker, feature_values);
     StubPaintTextMetrics stub_source;
     const PaintTextMetricsSource* metrics_source =
         context.text_metrics_source != nullptr ? context.text_metrics_source : &stub_source;

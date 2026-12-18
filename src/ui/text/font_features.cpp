@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/style/font_variant.hpp"
 #include "tessera/ui/style/font_variant_alternates.hpp"
@@ -214,6 +215,7 @@ FontFeaturesId intern_font_features(const FontFeatures& features) {
     }
     if (table.lists.size() >= kMaxInternedFontFeatures) {
         dropped_count().fetch_add(1, std::memory_order_relaxed);
+        perf::bump(perf::Counter::FontFeatureInternDropped);
         return {};
     }
     table.lists.push_back(features);

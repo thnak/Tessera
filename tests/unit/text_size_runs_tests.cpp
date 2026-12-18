@@ -5,6 +5,7 @@
 // run changing where a line breaks. Deterministic: the stub advance only.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -85,11 +86,28 @@ void test_runs_change_the_break() {
           "the wrapped second line is measured at the span size");
 }
 
+void test_size_runs_intern_overflow_surfaces() {
+    const auto before = tessera::ui::perf::snapshot();
+    TextSizeRunsId last;
+    for (std::uint32_t i = 0; i < kMaxInternedTextSizeRuns + 1; ++i) {
+        const std::uint32_t begin = 100000U + i * 2U;
+        const std::array<TextSizeRun, 1> run{TextSizeRun{begin, begin + 1U, 0.5f}};
+        last = intern_text_size_runs(run);
+    }
+    const auto moved = tessera::ui::perf::delta(before, tessera::ui::perf::snapshot());
+    check(last.value == 0, "a size-run table past the cap falls back to the paragraph size");
+    check(moved[static_cast<std::size_t>(tessera::ui::perf::Counter::TextSizeRunsInternDropped)] >=
+              1,
+          "an overflowed size-run intern surfaces through the perf counter");
+}
+
 } // namespace
 
 int main() {
     test_intern_table();
     test_width_follows_runs();
     test_runs_change_the_break();
+    // Last: it fills the size-run intern table on purpose.
+    test_size_runs_intern_overflow_surfaces();
     return failures == 0 ? 0 : 1;
 }
