@@ -51,6 +51,13 @@ Acceptance: a real app ships and passes validation layers and golden tests in CI
       byte-identical on a rerun with the same name. `generate`/`build`/`run` and the prebuilt
       toolchain are deliberately out of scope: the last needs a release archive and a CI decision.
       Evidence: `tools/codegen/new_project*.cpp`, `src/harness/cli.cpp`.
+- [x] #1846: consume Tessera from other projects — an installed CMake package with exported
+      `Tessera::` targets/components, `tessera_add_app()` / `tessera_add_component_library()` running
+      the TSX compiler through `tessera_codegen --amalgamate`, FetchContent with subproject defaults,
+      a vcpkg overlay port (`ports/tessera`) and a Conan recipe (`conanfile.py`) with the compiler as
+      a host tool. Evidence: `cmake/tessera_sdk.cmake`, `cmake/TesseraApp.cmake`,
+      `cmake/TesseraConfig.cmake.in`, `tests/consume/minimal/`, `scripts/check_consume.py`,
+      `.github/workflows/consume.yml`, `docs/guides/consume.md`.
 - [x] #196: navigation app-framework module. Route/back/deep-link/restore, each with a
       verbatim assertion: an unknown route is `NotFound` and records nothing, an empty-stack
       back is `Empty` and never underflows, a cold deep link seeds the root then pushes

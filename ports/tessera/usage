@@ -1,0 +1,13 @@
+# Tessera is consumed through its CMake package config (issue #1846):
+
+find_package(Tessera CONFIG REQUIRED COMPONENTS app element_scene)
+
+# Use the installed TSX compiler at build time and link the static framework:
+tessera_add_app(my_app
+    ENTRY ui/App.tsx
+    NAMESPACE my_app
+    SOURCES src/main.cpp src/App.cpp
+    LIBRARIES Tessera::app Tessera::element_scene)
+
+# Or link any exported target directly: Tessera::app, Tessera::app_window, Tessera::scene, ...
+target_link_libraries(my_app PRIVATE Tessera::app_window)

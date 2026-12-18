@@ -155,6 +155,11 @@ selects the same static MSVC runtime (ADR-012) before adding the framework, whic
 `CMakeLists.txt` does. A project that does not gets a configure-time error naming the line to add,
 not LNK2038 at the end of the build.
 
+Route A (an installed CMake package) is now produced by `cmake --install <build> --prefix <dir>` and
+found by `find_package(Tessera CONFIG COMPONENTS ...)`; FetchContent, a vcpkg overlay port and a
+Conan recipe are supported too, with `tessera_add_app()` wiring the TSX compiler and generated
+sources. See [`consume.md`](consume.md).
+
 The rest of the designed workflow is still the target contract, not runnable:
 
 ```bash

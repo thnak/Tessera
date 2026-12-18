@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: MIT
+
+# Consume lanes (issue #1846): a minimal external app built four ways on Linux and Windows —
+# installed CMake package, FetchContent, vcpkg overlay port and Conan recipe. The first two run
+# scripts/check_consume.py; the package-manager routes run scripts/ci/consume_alternatives.py with
+# the real tools. All four configure a GPU-free Tessera package (Vulkan/ThorVG off) to stay inside
+# the runner budget; the consumer only exercises tessera_add_app() and the generated component.
+
+name: Consume
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'decisions/**'
+      - '**/*.md'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'decisions/**'
+      - '**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  consume:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: MSVC developer environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+
+      - name: Install toolchain (CMake, Ninja, ccache, Conan)
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y cmake ninja-build build-essential ccache python3 python3-pip git curl \
+              libx11-dev libcurl4-openssl-dev
+            python3 -m pip install --user "conan==2.10.0"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          else
+            command -v ninja >/dev/null || choco install ninja --no-progress -y
+            python -m pip install "conan==2.10.0"
+          fi
+
+      - uses: ./.github/actions/ccache
+        with:
+          name: consume-${{ matrix.os }}
+
+      - name: Installed package + FetchContent proof
+        shell: bash
+        run: |
+          py=python; command -v "$py" >/dev/null || py=python3
+          "$py" -B scripts/check_consume.py --jobs 4
+
+      - name: Install vcpkg (if the runner has none)
+        shell: bash
+        run: |
+          if [[ -n "${VCPKG_ROOT:-}" && ( -x "$VCPKG_ROOT/vcpkg" || -x "$VCPKG_ROOT/vcpkg.exe" ) ]]; then
+            echo "using preinstalled vcpkg at $VCPKG_ROOT"
+          else
+            git clone --depth 1 https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+            if [[ "$RUNNER_OS" == "Windows" ]]; then
+              "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
+            else
+              "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+            fi
+            echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          fi
+
+      - name: vcpkg overlay port
+        shell: bash
+        run: |
+          py=python; command -v "$py" >/dev/null || py=python3
+          "$py" -B scripts/ci/consume_alternatives.py vcpkg \
+            --source "$GITHUB_WORKSPACE" --work "$RUNNER_TEMP/consume-vcpkg" --jobs 4
+
+      - name: Conan recipe
+        shell: bash
+        run: |
+          py=python; command -v "$py" >/dev/null || py=python3
+          "$py" -B scripts/ci/consume_alternatives.py conan \
+            --source "$GITHUB_WORKSPACE" --work "$RUNNER_TEMP/consume-conan" --jobs 4

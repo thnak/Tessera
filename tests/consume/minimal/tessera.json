@@ -1,0 +1,31 @@
+{
+  "$schema": "https://tessera.dev/schema/project-v1.json",
+  "schemaVersion": 2,
+  "app": {
+    "name": "consume_minimal",
+    "displayName": "Consume Minimal",
+    "version": "0.1.0",
+    "id": "com.example.consume_minimal",
+    "entry": "ui/App.tsx",
+    "namespace": "minimal",
+    "targets": ["windows", "linux"],
+    "renderer": "vulkan"
+  },
+  "ui": {
+    "sourceDirs": ["ui"],
+    "include": ["**/*.tsx"],
+    "hooks": {
+      "allowed": [],
+      "strict": true
+    }
+  },
+  "codegen": {
+    "outDir": "generated",
+    "namespace": "minimal::gen",
+    "deterministic": true
+  },
+  "runtime": {
+    "fixedTimestepHz": 60,
+    "renderOnDemand": true
+  }
+}

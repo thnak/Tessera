@@ -1,0 +1,11 @@
+{
+  "name": "tessera",
+  "version-string": "0.0.1",
+  "description": "Tessera: cross-platform C++ UI framework with a TSX-to-native compiler",
+  "homepage": "https://github.com/thnak/Tessera",
+  "license": "MIT",
+  "supports": "!uwp & !wasm32",
+  "dependencies": [
+    { "name": "vcpkg-cmake", "host": true }
+  ]
+}

@@ -4,9 +4,11 @@ This guide covers how a developer creates, configures, generates, and builds a T
 project. The schema reference is [`docs/specs/project-config-v1.md`](../specs/project-config-v1.md).
 
 Status: partly implemented. **`tessera new` ships** (issue #77, first slice): it scaffolds a project
-from the `blank`, `counter` or `settings` template, refuses a non-empty directory, and downloads nothing. The
-remaining commands below (`generate`, `dev`, `build`, `run`, `doctor`, `add`, `migrate`) and the
-prebuilt-toolchain route are still the target contract — see
+from the `blank`, `counter` or `settings` template, refuses a non-empty directory, and downloads nothing.
+The remaining commands below (`generate`, `dev`, `build`, `run`, `doctor`, `add`, `migrate`) are still
+the target contract; the framework can now be consumed as an installed CMake package, through
+FetchContent, a vcpkg overlay port or a Conan recipe (issue #1846, [`consume.md`](consume.md), with
+`tessera_add_app()` running the TSX compiler for a project) — see
 [getting-started.md, section 5](getting-started.md#5-starting-an-app-tessera-new-and-the-target-workflow).
 V1 means the first release scope described in [AGENTS.md, Big Steps](../../AGENTS.md#big-steps-group-work-dont-micro-step) (compiler work is Big Step C).
 

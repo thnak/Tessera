@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: MIT */
+.app {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background-color: #0b1220;
+  color: #e2e8f0;
+}
+
+.app-title {
+  font-size: 20px;
+  margin-bottom: 12px;
+}

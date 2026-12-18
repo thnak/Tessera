@@ -9,6 +9,8 @@ Status: target for Big Step F (production breadth; see [AGENTS.md, Big Steps](..
 - Keep system components dynamic: Vulkan loader and ICDs (installable client drivers, the GPU drivers), OS frameworks, glibc (unless the Linux build uses musl, which is an open question, see section 12).
 - Ship assets (fonts/images/themes) and notices alongside the executable or embedded.
 - No plugin ABI (binary interface for third-party native modules) or hot-loadable native modules in V1.
+- Consuming the framework from another project (installed CMake package, FetchContent, vcpkg overlay
+  port, Conan recipe) is documented in [`consume.md`](consume.md) (issue #1846).
 
 ## 2. Build
 

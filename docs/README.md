@@ -355,6 +355,7 @@ This page is the map and reading order for the framework.
 ## 5. Guides
 
 - [`guides/getting-started.md`](guides/getting-started.md) — build, run tests/demos, troubleshoot
+- [`guides/consume.md`](guides/consume.md) — consume Tessera from another project: CMake package + components, FetchContent, vcpkg overlay port, Conan recipe, `tessera_add_app()`
 - [`guides/project-generator.md`](guides/project-generator.md) — create/configure/build a project; name, icon and id of an app (replacing the default icon): [`guides/app-identity.md`](guides/app-identity.md)
 - [`guides/developer-workflow.md`](guides/developer-workflow.md) — generated base vs developer
   class, `bind::` members, regeneration
