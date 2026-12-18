@@ -45,6 +45,7 @@ add_library(tessera_ir STATIC
     src/validate_captures.cpp
     src/validate_record.cpp
     src/validate_record_value.cpp
+    src/validate_record_positions.cpp
     src/validate_record_path.cpp
     src/validate_resource.cpp
     src/validate_mutation.cpp

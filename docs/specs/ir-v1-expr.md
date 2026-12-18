@@ -169,18 +169,20 @@ Adding a function to this table is a change to this specification and to the eva
   [`jsx-subset-v1.md`](jsx-subset-v1.md) section 8.3 is unchanged) — a record literal is the plain
   form. A `recordUpdate` (issue #1533) is the spread form and is accepted in the same record
   positions: the base supplies the omitted members, and the written fields follow the same member
-  rules.
+  rules. That includes an element of a `list<Record>` value (a `useState` initial, a field, or a
+  `list<Record>` prop argument): each element is a `record` or a `recordUpdate` of the element record.
 - **Where a record value is allowed.** Only a `useState` initial of a record type, a prop default of
   a record type, a field of another record value, or (ADR-103, below) a record-typed prop of a Component node. A record
   value anywhere else (a binary operand, a condition, a template part, an event payload) is `TESSERA_IR_RECORD_VALUE` and only its members
-  take part. A `list<Record>` `useState` initial is an `array` of `record` values of the element record
-  (ADR-134), each validated like a record initial; a `listIndex` fallback is a record-value position too.
+  take part. A `list<Record>` `useState` initial is an `array` of `record` or `recordUpdate` values
+  of the element record (ADR-134), each validated like a record initial; a `listIndex` fallback is a
+  record-value position too.
 - **Component props (ADR-103).** A prop of a Component node whose callee declares it as a record, a
   `list<Record>` or an `optional<Record>` is a fourth record-value position. The value is a `record` of exactly
   the declared record (an `array` of them for a list), validated like a prop default but with the caller's
   scope and loop names, since a field may be a pure expression of the caller. A record value on any other prop
-  is still `TESSERA_IR_RECORD_VALUE`. A field of a `list<Record>` member holds an `array` of `record` values
-  of the element record. The lowering knows the callee's type from a project-wide table of declared props, so
+  is still `TESSERA_IR_RECORD_VALUE`. A field of a `list<Record>` member holds an `array` of `record` or
+  `recordUpdate` values of the element record. The lowering knows the callee's type from a project-wide table of declared props, so
   the callee may be in another file.
 - **Dotted members.** A dotted `ref` into a declared record must name a member the record has
   (`TESSERA_IR_UNRESOLVED` otherwise), through any `optional<T>` wrapper; a `list<T>` member is not

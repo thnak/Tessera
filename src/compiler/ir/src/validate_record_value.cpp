@@ -75,7 +75,9 @@ bool value_matches(const ValidationContext& context, const Expr& value, std::str
         const bool record_element = is_record_name(context, *element);
         for (const ExprPtr& item : value.operands) {
             if (record_element) {
-                if (!item || item->kind != ExprKind::Record || item->type != *element) {
+                if (!item ||
+                    (item->kind != ExprKind::Record && item->kind != ExprKind::RecordUpdate) ||
+                    item->type != *element) {
                     return false;
                 }
                 continue;
@@ -112,7 +114,8 @@ bool supported_field_value(const Expr& value) {
         // `Image sources`) an array of record values of that element record. Anything else is the
         // unsupported-form rule rather than a value/type mismatch.
         for (const ExprPtr& item : value.operands) {
-            if (!item || (item->kind != ExprKind::Literal && item->kind != ExprKind::Record)) {
+            if (!item || (item->kind != ExprKind::Literal && item->kind != ExprKind::Record &&
+                          item->kind != ExprKind::RecordUpdate)) {
                 return false;
             }
         }
@@ -139,8 +142,8 @@ bool supported_field_value(const Expr& value) {
         // Issue #1612: a handler member's value is a compile-time handler reference.
         return true;
     case ExprKind::RecordUpdate:
-        // A record update is a whole-record value, never one field's value.
-        return false;
+        // ADR-066 item 3: the spread form is accepted in every record position, fields included.
+        return true;
     }
     return false;
 }
@@ -331,6 +334,10 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
             validate_record_expr(context, scope, locals, *field.value, &member->type, where);
             continue;
         }
+        if (field.value->kind == ExprKind::RecordUpdate) {
+            validate_record_update_expr(context, scope, locals, *field.value, &member->type, where);
+            continue;
+        }
         if (field.value->kind == ExprKind::Array) {
             // An array of literals of the element type, or of record values of the element
             // record (ADR-103). The element check keeps a `list<Slide>` from holding a `Size`.
@@ -375,98 +382,6 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
                            where);
         }
     }
-}
-
-void validate_record_position(ValidationContext& context, const ComponentScope& scope,
-                              const Expr* expr, const std::string& declared_type,
-                              const SourceSpan& where) {
-    if (expr == nullptr) {
-        return;
-    }
-    // A `list<Record>`/`optional<Record>` position takes an ordinary expression (an array, a list
-    // ref, a null); only a bare record-typed position requires a record value (issue #834).
-    const bool wrapper = innermost_type(declared_type) != std::string_view(declared_type);
-    // Issue #1610: an array of object literals for a `list<Record>` holds element record values.
-    const std::optional<std::string_view> element = unwrap(declared_type, "list<");
-    if (element && expr->kind == ExprKind::Array && find_declared_type(context, *element)) {
-        const std::string element_type(*element);
-        for (const ExprPtr& item : expr->operands) {
-            if (item && item->kind == ExprKind::Record) {
-                validate_record_expr(context, scope, {}, *item, &element_type, where);
-            } else {
-                validate_expr(context, scope, {}, item.get(), where);
-            }
-        }
-        return;
-    }
-    if (wrapper) {
-        validate_expr(context, scope, {}, expr, where);
-        return;
-    }
-    // Only a project record has a value form (`record` or spread `recordUpdate`): a framework
-    // payload's values come from the runtime, so a payload position takes any ordinary expression.
-    if (find_declared_type(context, innermost_type(declared_type)) != nullptr) {
-        if (expr->kind != ExprKind::Record && expr->kind != ExprKind::RecordUpdate) {
-            context.report("TESSERA_IR_RECORD_VALUE",
-                           "an initial value of record type `" + declared_type +
-                               "` must be a record value",
-                           where);
-            return;
-        }
-        validate_record_expr(context, scope, {}, *expr, &declared_type, where);
-        return;
-    }
-    // Not a record position: a record value here is not one of the three places section 4.3 allows.
-    validate_expr(context, scope, {}, expr, where);
-}
-
-bool validate_record_prop_value(ValidationContext& context, const ComponentScope& scope,
-                                const LocalNames& locals, const Expr& expr,
-                                const std::string& declared_type, const SourceSpan& where) {
-    const std::string_view inner = innermost_type(declared_type);
-    if (find_declared_type(context, inner) == nullptr) {
-        return false;
-    }
-    const std::string inner_type(inner);
-    if (unwrap(declared_type, "list<").has_value()) {
-        if (expr.kind != ExprKind::Array) {
-            validate_expr(context, scope, locals, &expr, where);
-            return true;
-        }
-        for (const ExprPtr& item : expr.operands) {
-            if (item && item->kind == ExprKind::Record) {
-                validate_record_expr(context, scope, locals, *item, &inner_type, where);
-            } else {
-                context.report("TESSERA_IR_RECORD_VALUE",
-                               "every element of a `" + declared_type + "` prop is a `" +
-                                   inner_type + "` record value",
-                               where);
-            }
-        }
-        return true;
-    }
-    if (expr.kind == ExprKind::Record) {
-        validate_record_expr(context, scope, locals, expr, &declared_type, where);
-        return true;
-    }
-    validate_expr(context, scope, locals, &expr, where);
-    return true;
-}
-
-bool validate_component_record_prop(ValidationContext& context, const ComponentScope& scope,
-                                    const LocalNames& locals, const Node& node,
-                                    const std::string& name, const Expr& value) {
-    const auto target = context.components.find(node.component);
-    if (target == context.components.end()) {
-        return false;
-    }
-    for (const auto& prop : target->second->props) {
-        if (prop.name == name) {
-            return validate_record_prop_value(context, scope, locals, value, prop.type,
-                                              node.source);
-        }
-    }
-    return false;
 }
 
 } // namespace tessera::compiler::ir

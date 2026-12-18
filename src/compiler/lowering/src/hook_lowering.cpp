@@ -95,10 +95,14 @@ bool validate_list_initial(HookState& state, std::string_view type, const ir::Ex
                             span, "write `useState<" + std::string(element) + "[]>([])`");
         return false;
     }
-    // Issue #1610: an array of record values of the element record (lowered from object literals).
+    // Issue #1610: an array of record values of the element record (lowered from object literals or
+    // spread record updates, which are the same record position, ADR-066 item 3).
     if (!initial.operands.empty() &&
         std::all_of(initial.operands.begin(), initial.operands.end(), [&](const ir::ExprPtr& item) {
-            return item && item->kind == ir::ExprKind::Record && item->type == element;
+            return item &&
+                   (item->kind == ir::ExprKind::Record ||
+                    item->kind == ir::ExprKind::RecordUpdate) &&
+                   item->type == element;
         })) {
         return true;
     }
@@ -214,11 +218,12 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
                                                internal::list_element_of(type).value_or(""));
                element != nullptr && call.operands[1]->kind == jsx::ExprKind::Array) {
         // Issue #1610: `useState<Row[]>([{...}, {...}])` is an array of record values, each lowered
-        // against the element record like a single record initial.
+        // against the element record like a single record initial (including a spread update's
+        // base, resolved by the component's names).
         std::vector<ir::ExprPtr> rows;
         for (const jsx::ExprPtr& item : call.operands[1]->operands) {
             internal::RecordLoweringState record_state{state.context.source_map, state.context.file,
-                                                       std::nullopt};
+                                                       std::nullopt, nullptr, &names};
             ir::ExprPtr row = item && item->kind == jsx::ExprKind::Object
                                   ? internal::lower_record_value(record_state, *item, *element,
                                                                  *state.context.records)

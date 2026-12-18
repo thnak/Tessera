@@ -341,11 +341,58 @@ void test_image_sources_record_array() {
         std::string(kRecordValue));
 }
 
+// ADR-066 item 3: the spread `recordUpdate` form is accepted in every record position (state
+// initial, nested record field, prop argument), still checked against the position's record type
+// and with its base reference resolved.
+void test_record_update_positions() {
+    expect_record(
+        "a record update as a state initial",
+        [](auto& m) {
+            std::vector<ir::RecordField> fields;
+            fields.push_back({"w", ir::make_literal(std::int64_t{3})});
+            m.components[0].state[0].initial =
+                ir::make_record_update("Size", "prop::size", std::move(fields));
+        },
+        "");
+    expect_record(
+        "a record update as a nested record field",
+        [](auto& m) {
+            std::vector<ir::RecordField> fields;
+            fields.push_back({"color", ir::make_literal(std::string("#fff"))});
+            fields.push_back({"sizes", ir::make_array({})});
+            std::vector<ir::RecordField> padding;
+            padding.push_back({"w", ir::make_literal(std::int64_t{7})});
+            fields.push_back(
+                {"padding", ir::make_record_update("Size", "prop::size", std::move(padding))});
+            m.components[0].props[1].default_value = ir::make_record("Style", std::move(fields));
+        },
+        "");
+    expect_record(
+        "a record update of the wrong record in a record position",
+        [](auto& m) {
+            std::vector<ir::RecordField> fields;
+            fields.push_back({"color", ir::make_literal(std::string("#fff"))});
+            m.components[0].state[0].initial =
+                ir::make_record_update("Style", "prop::size", std::move(fields));
+        },
+        std::string(kRecordValue));
+    expect_record(
+        "a record update with an unresolved base",
+        [](auto& m) {
+            std::vector<ir::RecordField> fields;
+            fields.push_back({"w", ir::make_literal(std::int64_t{3})});
+            m.components[0].state[0].initial =
+                ir::make_record_update("Size", "state::missing", std::move(fields));
+        },
+        std::string(kUnresolved));
+}
+
 int main() {
     test_image_sources_record_array();
     test_record_value_positions();
     test_record_field_rules();
     test_record_dynamic_field_values();
     test_dotted_reference_members();
+    test_record_update_positions();
     return finish("ir record value validator tests");
 }

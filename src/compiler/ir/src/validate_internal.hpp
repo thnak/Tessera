@@ -195,6 +195,11 @@ void validate_type_names(ValidationContext& context, std::string_view type, cons
 void validate_record_expr(ValidationContext& context, const ComponentScope& scope,
                           const LocalNames& locals, const Expr& expr, const std::string* expected,
                           const SourceSpan& where);
+// ADR-066 item 3: a spread `recordUpdate` expression in a record position. Checks the type/base
+// shape, that the base reference resolves, then the fields against `expected` like a record value.
+void validate_record_update_expr(ValidationContext& context, const ComponentScope& scope,
+                                 const LocalNames& locals, const Expr& expr,
+                                 const std::string* expected, const SourceSpan& where);
 // Section 4.3: an initial-value position (a `useState` initial or a prop default) of
 // `declared_type`. A record-typed position requires a record value of exactly that record; any
 // other position runs the ordinary expression rules, which reject a record value there.

@@ -301,6 +301,35 @@ void test_validator_rejects_wrong_record() {
            "the validator rejects a record of the wrong type: " + codes);
 }
 
+// ADR-066 item 3 / ADR-134: a `list<Record>` prop argument may hold a spread record update
+// (`{ ...row, name: "B" }`). Lowering already emits the `recordUpdate` for the element; the
+// validator accepts it in the list's record-value position like a plain record value.
+void test_record_list_prop_accepts_record_update() {
+    Project project;
+    const auto lowered = lower_page(
+        project, "import { Chart } from \"./Chart\";\n"
+                 "import { useState } from \"tessera\";\n"
+                 "export function Page() {\n"
+                 "  const [row, setRow] = useState<Series>({ name: \"A\", data: [1] });\n"
+                 "  return <View><Chart label=\"x\" series={[{ ...row, name: \"B\" }]} /></View>;\n"
+                 "}\n");
+    expect(lowered.ok(),
+           "a spread record in a list prop lowers: " + lowered.code + " " + lowered.message);
+    if (!lowered.ok()) {
+        return;
+    }
+    const ir::Component* page = find_component(*lowered.module, "Page");
+    const ir::Node* node = page != nullptr ? chart_node(*page) : nullptr;
+    const auto series = node != nullptr ? node->props.find("series") : node->props.end();
+    expect(series != node->props.end() && series->second &&
+               series->second->kind == ir::ExprKind::Array &&
+               series->second->operands.size() == 1 && series->second->operands[0] &&
+               series->second->operands[0]->kind == ir::ExprKind::RecordUpdate,
+           "the element is a record update");
+    const std::string codes = validation_codes(*lowered.module);
+    expect(codes.empty(), "the record update in a record list prop validates: " + codes);
+}
+
 } // namespace
 
 int main() {
@@ -310,6 +339,7 @@ int main() {
     test_scalar_prop_rejects_an_object();
     test_deterministic();
     test_validator_rejects_wrong_record();
+    test_record_list_prop_accepts_record_update();
     if (g_failures != 0) {
         tessera::testing::err() << "lowering_record_prop: " << g_failures << " failure(s)\n";
         return 1;

@@ -274,6 +274,42 @@ void test_fixture_validates() {
                                    (diagnostics.empty() ? std::string() : diagnostics[0].message));
 }
 
+void test_record_list_initial_spread() {
+    auto module =
+        lower_one("type Row = { label: string; hint: string };\n"
+                  "function A() {\n"
+                  "  const [row, setRow] = useState<Row>({ label: \"a\", hint: \"h\" });\n"
+                  "  const [rows, setRows] = useState<Row[]>([{ ...row, label: \"b\" }]);\n"
+                  "  return <Text>{rows[0].label}</Text>;\n"
+                  "}\n");
+    if (!module) {
+        return;
+    }
+    {
+        const ir::Component* a = find_component(*module, "A");
+        check(a != nullptr && a->state.size() >= 2, "both states lower");
+        if (a == nullptr || a->state.size() < 2) {
+            return;
+        }
+        const ir::Expr* initial = a->state[1].initial.get();
+        check(initial != nullptr && initial->kind == ir::ExprKind::Array &&
+                  initial->operands.size() == 1 && initial->operands[0] &&
+                  initial->operands[0]->kind == ir::ExprKind::RecordUpdate &&
+                  initial->operands[0]->type == "Row" && initial->operands[0]->id == "state::row",
+              "a record list state initial accepts a spread record update");
+    }
+    ir::IrModule validated;
+    validated.name = module->name;
+    validated.types = module->types;
+    validated.components = std::move(module->components);
+    validated.bindings = std::move(module->bindings);
+    check(ids::assign_identity(validated, "list-index-spread").has_value(), "identity assigns");
+    const auto diagnostics = ir::validate(validated);
+    check(diagnostics.empty(),
+          "the record list state initial validates: " +
+              (diagnostics.empty() ? std::string() : diagnostics.front().message));
+}
+
 } // namespace
 
 int main() {
@@ -283,5 +319,6 @@ int main() {
     test_slot_length();
     test_rejections();
     test_fixture_validates();
+    test_record_list_initial_spread();
     return finish("lowering list index tests");
 }

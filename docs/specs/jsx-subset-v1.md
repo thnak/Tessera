@@ -448,7 +448,7 @@ Operator precedence and left associativity follow JavaScript for the operators l
 
 ### 8.3 Array and object literals
 
-A list-typed `useState` initial is an array literal (`useState<string[]>([])`, `useState<int[]>([1, 2])`) with literal elements, or (issue #1618) a list-valued expression evaluated once at build: a list reference, `new Set(list)` (`unique`), a spread (`listConcat`), `filter`, `slice`, `sort` or `map`. Elements must match the declared type; a dynamic, nested, record or scalar initial is `TESSERA_IR_UNSUPPORTED`. A top-level constant list is accepted only as a string-literal array const for a `(typeof X)[number]` query (issue #1884).
+A list-typed `useState` initial is an array literal (`useState<string[]>([])`, `useState<int[]>([1, 2])`) with literal elements, or (issue #1618) a list-valued expression evaluated once at build: a list reference, `new Set(list)` (`unique`), a spread (`listConcat`), `filter`, `slice`, `sort` or `map`. Elements must match the declared type; a `list<Record>` array holds object literals or spread `recordUpdate` elements (ADR-134, ADR-066 item 3), while a dynamic, nested or scalar element is `TESSERA_IR_UNSUPPORTED`. A top-level constant list is accepted only as a string-literal array const for a `(typeof X)[number]` query (issue #1884).
 A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice`/`sort` of one, and
 a `useMemo` inlines to a local so a memoized filter lowers to `listFilter`; anything else is rejected.
 

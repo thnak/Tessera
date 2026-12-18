@@ -349,16 +349,7 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
     case ExprKind::RecordUpdate:
         // ADR-066 item 3: `{ ...record, field: value }`. The base is a ref id, so it must resolve;
         // the fields are checked against the record type like a record value's.
-        if (expr->type.empty() || expr->id.empty()) {
-            context.report("TESSERA_IR_MALFORMED",
-                           "a record update needs a type and a base reference", where);
-            break;
-        }
-        if (!reference_resolves(scope, locals, expr->id)) {
-            context.report("TESSERA_IR_UNRESOLVED",
-                           "record update base `" + expr->id + "` does not resolve", where);
-        }
-        validate_record_expr(context, scope, locals, *expr, nullptr, where);
+        validate_record_update_expr(context, scope, locals, *expr, nullptr, where);
         break;
     }
 }
