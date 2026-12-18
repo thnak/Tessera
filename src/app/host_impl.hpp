@@ -417,6 +417,12 @@ struct AppHost::Impl {
     // into the sample `end_frame` records. Reset by the record, so a frame that never painted
     // reports 0 rather than the previous frame's paint.
     double last_paint_ms = 0.0;
+    // Render-driver stages stamped by `observe_render_stages()` (issue #1855) for the frame
+    // `end_frame()` records; begin_frame and the record reset them so an unpainted or skipped frame
+    // reports 0. Record includes command-list creation through the last recorded command; submit
+    // is the asynchronous RHI submit call on the UI thread.
+    double last_record_ms = 0.0;
+    double last_submit_ms = 0.0;
     // The opt-in allocation hook (Phase 1): a cumulative count a counting-operator-new binary
     // exports, read once per recorded frame and differenced against `allocations_reported_`.
     // Null leaves `allocations` at 0, which is the production default: no binary installs one.

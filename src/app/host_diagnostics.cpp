@@ -23,7 +23,10 @@ void AppHost::Impl::record_frame_diagnostics() {
     sample.style_ms = last_style_ms;
     sample.layout_ms = last_layout_ms;
     sample.paint_ms = last_paint_ms;
-    sample.frame_ms = last_style_ms + last_layout_ms + last_paint_ms;
+    sample.record_ms = last_record_ms;
+    sample.submit_ms = last_submit_ms;
+    sample.frame_ms =
+        last_style_ms + last_layout_ms + last_paint_ms + last_record_ms + last_submit_ms;
     if (allocation_counter_ != nullptr) {
         const std::size_t allocations = allocation_counter_(allocation_counter_user_);
         sample.allocations =
@@ -32,6 +35,8 @@ void AppHost::Impl::record_frame_diagnostics() {
     }
     frame_diagnostics.record(sample);
     last_paint_ms = 0.0;
+    last_record_ms = 0.0;
+    last_submit_ms = 0.0;
 }
 
 } // namespace tessera::app

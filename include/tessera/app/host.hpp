@@ -218,6 +218,9 @@ public:
     void observe_frame_time_sample(double cpu_frame_time_ms,
                                    std::optional<double> gpu_frame_time_ms);
 
+    // Window-driver UI-thread record/submit ms for the next end_frame (issue #1855; host_impl.hpp).
+    void observe_render_stages(double record_ms, double submit_ms);
+
     // The adaptive-quality decision in force (full quality until a policy actually changes it).
     [[nodiscard]] const runtime::AdaptiveQualitySample& adaptive_quality() const;
 

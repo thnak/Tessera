@@ -17,8 +17,10 @@
 #include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -193,8 +195,35 @@ Text { font-size: 16px; color: #e2e8f0; }
             !expect(diag.last().paint_ms >= 4.0, "the paint bracket reads its advance") ||
             !expect(diag.last().frame_ms ==
                         diag.last().style_ms + diag.last().layout_ms + diag.last().paint_ms,
-                    "the stage durations compose into the frame total")) {
+                    "the stage durations compose into the frame total") ||
+            !expect(diag.last().record_ms == 0.0 && diag.last().submit_ms == 0.0,
+                    "a headless frame leaves the window-driver stages at zero")) {
             return 42;
+        }
+        // Render stages from the window driver (issue #1855): observe_render_stages() stamps the
+        // pair for the frame end_frame records, composes into frame_ms, reaches the cumulative
+        // counters, and a bad value is stored as 0. The next begin_frame resets the pair.
+        (void)diag_host.begin_frame(1.0 / 60.0);
+        diag_host.observe_render_stages(1.5, 2.25);
+        diag_host.end_frame();
+        if (!expect(diag.frames() == 3 && diag.last().record_ms == 1.5 &&
+                        diag.last().submit_ms == 2.25,
+                    "the window-driver record and submit stages are recorded") ||
+            !expect(diag.last().frame_ms == diag.last().style_ms + diag.last().layout_ms +
+                                                diag.last().paint_ms + 1.5 + 2.25,
+                    "frame_ms includes the record and submit stages") ||
+            !expect(diag.total_record_ms() == 1.5 && diag.total_submit_ms() == 2.25,
+                    "record and submit accumulate in the totals")) {
+            return 45;
+        }
+        (void)diag_host.begin_frame(1.0 / 60.0);
+        diag_host.observe_render_stages(-1.0, std::numeric_limits<double>::quiet_NaN());
+        diag_host.end_frame();
+        if (!expect(diag.last().record_ms == 0.0 && diag.last().submit_ms == 0.0,
+                    "invalid record/submit timings are stored as zero") ||
+            !expect(diag.total_record_ms() == 1.5 && diag.total_submit_ms() == 2.25,
+                    "invalid timings do not move the totals")) {
+            return 46;
         }
         const auto second_delta =
             tessera::ui::perf::delta(perf_after_first, tessera::ui::perf::snapshot());

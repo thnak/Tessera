@@ -192,7 +192,7 @@ int main(int argc, char** argv) {
     tessera::app::WindowOptions options;
     options.title = "Notes";
     notes::TraceClock trace_clock;
-    tessera::diagnostics::TraceRecorder trace(4096);
+    tessera::diagnostics::TraceRecorder trace(16384);
     const bool trace_enabled = !trace_file.empty();
     if (trace_enabled) {
         trace.set_clock(&trace_clock);
@@ -210,7 +210,8 @@ int main(int argc, char** argv) {
             std::cerr << "notes: cannot write trace " << trace_file << "\n";
             return false;
         }
-        std::cout << "notes: trace " << trace_file << " (" << trace.size() << " events)\n";
+        std::cout << "notes: trace " << trace_file << " (" << trace.size() << " events, "
+                  << trace.dropped() << " dropped)\n";
         return true;
     };
     caret_seam.install(options);

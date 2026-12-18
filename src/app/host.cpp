@@ -321,6 +321,10 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
                                              state.frame_diagnostics.frames() + 1, 0);
     // Production stage bracket (Phase 1): the style/layout split below, on the loop's clock.
     const ui::frame::FrameStageTimer frame_timer(state.loop.stage_clock());
+    // A new frame clears any render-driver stages a previous failed attempt stamped; the window
+    // driver sets this frame's pair through observe_render_stages() before end_frame().
+    state.last_record_ms = 0.0;
+    state.last_submit_ms = 0.0;
     // Overlay opens and closes land on the frame boundary, before anything reads the tree.
     if (state.overlay_host) {
         state.overlay_host->flush();

@@ -21,7 +21,9 @@ branches on a duration; the brackets only write fields.
 | `FrameDiagnosticsSample::layout_ms` | same | the layout pass → `finish_frame` return (includes the damage derivation) |
 | `FrameRender::damage_ms` | `FramePipeline::finish_frame` | the whole damage stage inside `finish_frame` |
 | `FrameRender::paint_ms` → sample `paint_ms` | `FramePipeline::paint_frame` overloads; `AppHost::paint_scene` | context build + one paint pass |
-| `FrameDiagnosticsSample::frame_ms` | `AppHost::Impl::record_frame_diagnostics` | `style_ms + layout_ms + paint_ms` |
+| `FrameDiagnosticsSample::record_ms` | `WindowHost::Impl::render_and_present` → `AppHost::observe_render_stages` | command-list creation through the last recorded command on the UI thread |
+| `FrameDiagnosticsSample::submit_ms` | same | the `submit_async()` call on the UI thread |
+| `FrameDiagnosticsSample::frame_ms` | `AppHost::Impl::record_frame_diagnostics` | `style_ms + layout_ms + paint_ms + record_ms + submit_ms` |
 
 The pipeline's clock is installed by the host from its `RuntimeLoop`
 (`RuntimeLoop::stage_clock()`), so a windowed `SteadyClock` host records
@@ -30,7 +32,10 @@ constructed pipeline keeps a null clock and every duration stays 0.
 
 Composition invariant, by construction: `style_ms + layout_ms <= frame
 total` on a real clock (the layout half contains `damage_ms`), and
-`style + layout + paint == frame_ms` exactly in the recorded sample.
+`style + layout + paint + record + submit == frame_ms` exactly in the recorded sample. The
+window driver stamps `record_ms`/`submit_ms` with its steady clock in
+`WindowHost::Impl::render_and_present` (issue #1855); headless `AppHost` frames and a skipped
+frame leave both 0.
 
 ## The per-frame record
 
@@ -41,10 +46,10 @@ drivers follow `begin_frame -> paint -> end_frame`
 (`window_run.cpp`, `window_lifecycle.cpp`, `web_driver.cpp`), and the
 paint half is stamped by whichever paint path ran (`AppHost::paint` or
 `AppHost::paint_scene`). The sample carries `steps = 1`, the damage rects,
-scissors and full-redraw flag from `last_render`, and the four durations
+scissors and full-redraw flag from `last_render`, and the stage durations
 above. `FrameCounters`/`FrameDiagnostics` accumulate totals:
-`total_style_ms`, `total_layout_ms`, `total_paint_ms`, `total_frame_ms`,
-`total_dependency_walk_visits`.
+`total_style_ms`, `total_layout_ms`, `total_paint_ms`, `total_record_ms`,
+`total_submit_ms`, `total_frame_ms`, `total_dependency_walk_visits`.
 
 ## Frame budget gauges
 
@@ -107,7 +112,9 @@ With `TESSERA_ENABLE_TRACING=ON`, the same production stages emit scoped CPU zon
 | `style` | `AppHost::Impl::restyle_and_layout` | selector/restyle and sync halves |
 | `layout` | same, around `run_layout_pass` | nested inside the frame zone |
 | `paint` | `FramePipeline::paint_frame`, `AppHost::paint_scene` | context build + paint |
-| `upload` | `WindowHost::Impl::render_and_present` | command recording through submit |
+| `upload` | `WindowHost::Impl::render_and_present` | outer zone: command recording through submit |
+| `record` | same, nested in `upload` | command-list creation through the last recorded command (issue #1855) |
+| `submit` | same, nested in `upload` | the `submit_async()` call (issue #1855) |
 | `present` | same, around `swapchain->present` | CPU wait of the present call |
 | `service.start` / `service.stop` | `ServiceRunner` bridge coroutine | spans the service task |
 | `stage.build` / `stage.update` / `stage.render` | `build_stage`, `StageScene::update`, `render_tier0` | Stage zones |

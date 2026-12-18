@@ -15,6 +15,7 @@
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/diagnostics/trace.hpp"
+#include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
@@ -190,6 +191,12 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     const bool offscreen = paint->offscreen;
     diagnostics::TraceSpan upload_trace(options.trace, "upload", diagnostics::TraceCategory::Rhi,
                                         stats.frames + 1, 0);
+    // UI-thread record stage (issue #1855): command-list creation through the last recorded
+    // command. The trace span and the millisecond timer read the same steady clock as the frame
+    // observation below, so the measured split matches the driver's CPU frame time.
+    const double record_start_s = hal::steady_now_seconds();
+    diagnostics::TraceSpan record_trace(options.trace, "record", diagnostics::TraceCategory::Rhi,
+                                        stats.frames + 1, 0);
     auto commands = device->create_command_list();
     // Arm the GPU timestamp pair before the first command is recorded. A false return (the probe
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
@@ -313,9 +320,19 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     if (paint->scaled) {
         ++stats.scaled_frames;
     }
-    commands->submit_async();
+    record_trace.end();
+    const double submit_start_s = hal::steady_now_seconds();
+    const double record_ms = (submit_start_s - record_start_s) * 1000.0;
+    double submit_ms = 0.0;
+    {
+        diagnostics::TraceSpan submit_trace(options.trace, "submit",
+                                            diagnostics::TraceCategory::Rhi, stats.frames + 1, 0);
+        commands->submit_async();
+        submit_ms = (hal::steady_now_seconds() - submit_start_s) * 1000.0;
+    }
     in_flight[slot] = std::move(commands);
     upload_trace.end();
+    host->observe_render_stages(record_ms, submit_ms);
     slot = (slot + 1) % detail::kFramesInFlight;
     ++stats.frames;
     if (detail::VectorStack* const vectors = vector(); vectors != nullptr) {

@@ -6,6 +6,7 @@
 #include "host_impl.hpp"
 #include "tessera/app/host.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -14,6 +15,11 @@ namespace tessera::app {
 
 void AppHost::observe_frame_time_ms(double frame_time_ms) {
     observe_frame_time_sample(frame_time_ms, std::nullopt);
+}
+
+void AppHost::observe_render_stages(double record_ms, double submit_ms) {
+    impl_->last_record_ms = std::isfinite(record_ms) && record_ms > 0.0 ? record_ms : 0.0;
+    impl_->last_submit_ms = std::isfinite(submit_ms) && submit_ms > 0.0 ? submit_ms : 0.0;
 }
 
 void AppHost::observe_frame_time_sample(double cpu_frame_time_ms,

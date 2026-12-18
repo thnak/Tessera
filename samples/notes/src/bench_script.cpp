@@ -94,11 +94,24 @@ void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, Ap
     const tessera::app::WindowFrameStats start = stats;
     std::vector<double> gpu;
     std::vector<double> cpu;
+    std::vector<double> style;
+    std::vector<double> layout;
+    std::vector<double> paint;
+    std::vector<double> record;
+    std::vector<double> submit;
     for (std::uint32_t measured = 0; measured < options.frames; ++measured) {
         const double spent = present_one(host, scene_root, scheduler, root, scene, frame++);
         if (spent >= 0.0) {
             cpu.push_back(spent);
             gpu.push_back(stats.last_gpu_frame_time_ms);
+            // UI-thread stage split recorded by AppHost::end_frame (issue #1855): style, layout,
+            // paint, command-list record and asynchronous submit.
+            const auto& stages = host.host().frame_diagnostics().last();
+            style.push_back(stages.style_ms);
+            layout.push_back(stages.layout_ms);
+            paint.push_back(stages.paint_ms);
+            record.push_back(stages.record_ms);
+            submit.push_back(stages.submit_ms);
         }
     }
     std::printf("%-8s %-6s gpu_p50=%.3f gpu_p95=%.3f cpu_p50=%.3f presented=%zu/%u target=%u "
@@ -110,6 +123,12 @@ void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, Ap
                 stats.frame_target_damage_copies - start.frame_target_damage_copies,
                 static_cast<int>(stats.frame_target_retention),
                 stats.full_repaints - start.full_repaints);
+    std::printf("%-8s %-6s stage_p50_ms style=%.3f layout=%.3f paint=%.3f record=%.3f submit=%.3f "
+                "stage_p95_ms style=%.3f layout=%.3f paint=%.3f record=%.3f submit=%.3f\n",
+                options.mode_label.c_str(), std::string(scene).c_str(), percentile(style, 0.5),
+                percentile(layout, 0.5), percentile(paint, 0.5), percentile(record, 0.5),
+                percentile(submit, 0.5), percentile(style, 0.95), percentile(layout, 0.95),
+                percentile(paint, 0.95), percentile(record, 0.95), percentile(submit, 0.95));
     std::fflush(stdout);
 }
 

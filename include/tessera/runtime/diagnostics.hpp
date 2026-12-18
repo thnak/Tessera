@@ -79,6 +79,12 @@ public:
     [[nodiscard]] double total_paint_ms() const {
         return counters_.total_paint_ms();
     }
+    [[nodiscard]] double total_record_ms() const {
+        return counters_.total_record_ms();
+    }
+    [[nodiscard]] double total_submit_ms() const {
+        return counters_.total_submit_ms();
+    }
     [[nodiscard]] double total_frame_ms() const {
         return counters_.total_frame_ms();
     }
