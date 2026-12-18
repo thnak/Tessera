@@ -92,7 +92,16 @@ void FakeCaptureDevice::remove_device(std::string_view device_id) {
 }
 
 void FakeCaptureDevice::script_devices_changed() {
-    pending_events_.push_back(CaptureEvent{CaptureEventKind::DevicesChanged});
+    pending_events_.push_back(CaptureEvent{CaptureEventKind::DevicesChanged, {}});
+}
+
+void FakeCaptureDevice::script_resumed() {
+    pending_events_.push_back(CaptureEvent{CaptureEventKind::Resumed, open_config_.device_id});
+}
+
+void FakeCaptureDevice::script_recording_stop(std::string reason) {
+    pending_recording_stop_ = true;
+    pending_recording_stop_reason_ = std::move(reason);
 }
 
 void FakeCaptureDevice::script_interruption_at(std::uint64_t sequence) {
@@ -115,6 +124,10 @@ void FakeCaptureDevice::fail_next_open(CaptureError error) {
     next_open_error_ = std::move(error);
 }
 
+void FakeCaptureDevice::fail_next_recording(CaptureError error) {
+    next_recording_error_ = std::move(error);
+}
+
 void FakeCaptureDevice::set_open_delay_seconds(double seconds) noexcept {
     open_delay_seconds_ = std::max(seconds, 0.0);
 }
@@ -133,16 +146,18 @@ std::optional<FrameMeta> FakeCaptureDevice::poll_frame(std::span<std::uint8_t> o
 }
 
 std::optional<FrameMeta> FakeCaptureDevice::next_frame(std::span<std::uint8_t> out) {
-    if (!streaming_) {
+    if (!streaming_ || open_config_.kind == CaptureDeviceKind::Microphone) {
         return std::nullopt;
     }
     if (loss_at_.has_value() && sequence_ >= *loss_at_) {
         streaming_ = false;
-        pending_events_.push_back(CaptureEvent{CaptureEventKind::DeviceLost});
+        pending_events_.push_back(
+            CaptureEvent{CaptureEventKind::DeviceLost, open_config_.device_id});
         return std::nullopt;
     }
     if (interrupt_at_.has_value() && sequence_ >= *interrupt_at_) {
-        pending_events_.push_back(CaptureEvent{CaptureEventKind::Interrupted});
+        pending_events_.push_back(
+            CaptureEvent{CaptureEventKind::Interrupted, open_config_.device_id});
         interrupt_at_.reset();
         return std::nullopt;
     }
@@ -163,15 +178,30 @@ std::optional<FrameMeta> FakeCaptureDevice::next_frame(std::span<std::uint8_t> o
 }
 
 std::expected<std::vector<DeviceInfo>, CaptureError>
-FakeCaptureDevice::list_devices(bool with_labels) {
+FakeCaptureDevice::list_devices_filter(std::optional<CaptureDeviceKind> kind, bool with_labels) {
     calls_.push_back(FakeCaptureCall{FakeCaptureCallKind::ListDevices, {}});
-    std::vector<DeviceInfo> snapshot = devices_;
-    if (!with_labels) {
-        for (DeviceInfo& info : snapshot) {
+    std::vector<DeviceInfo> snapshot;
+    snapshot.reserve(devices_.size());
+    for (DeviceInfo info : devices_) {
+        if (kind.has_value() && info.kind != *kind) {
+            continue;
+        }
+        if (!with_labels) {
             info.label.clear(); // section 3 rule 1: never fabricate a name
         }
+        snapshot.push_back(std::move(info));
     }
     return snapshot;
+}
+
+std::expected<std::vector<DeviceInfo>, CaptureError>
+FakeCaptureDevice::list_devices(bool with_labels) {
+    return list_devices_filter(CaptureDeviceKind::Camera, with_labels);
+}
+
+std::expected<std::vector<DeviceInfo>, CaptureError>
+FakeCaptureDevice::list_devices(CaptureDeviceKind kind, bool with_labels) {
+    return list_devices_filter(kind, with_labels);
 }
 
 bool FakeCaptureDevice::start(const CaptureOpenConfig& config, FrameSink sink,
@@ -230,13 +260,44 @@ void FakeCaptureDevice::capture_still(
 
 bool FakeCaptureDevice::start_recording(
     std::function<void(std::expected<RecordingResult, CaptureError>)> on_done) {
-    calls_.push_back(FakeCaptureCall{FakeCaptureCallKind::StartRecording, open_config_.device_id});
+    return start_recording(RecordingConfig{}, std::move(on_done));
+}
+
+bool FakeCaptureDevice::supports_recording(const RecordingConfig& config) const noexcept {
     if (!recording_supported_) {
+        return false;
+    }
+    if (config.include_video) {
+        return open_config_.kind == CaptureDeviceKind::Camera &&
+               config.container == kRecordingContainerMp4;
+    }
+    if (!config.include_audio) {
+        return false;
+    }
+    return open_config_.kind == CaptureDeviceKind::Microphone &&
+           config.container == kRecordingContainerM4a;
+}
+
+bool FakeCaptureDevice::start_recording(
+    const RecordingConfig& config,
+    std::function<void(std::expected<RecordingResult, CaptureError>)> on_done) {
+    calls_.push_back(FakeCaptureCall{FakeCaptureCallKind::StartRecording, open_config_.device_id});
+    if (!supports_recording(config)) {
         auto done = std::move(on_done);
         (void)completions_->post(runtime::CompletionPriority::Visible, [done]() mutable {
             done(std::unexpected(
                 CaptureError{CaptureErrorKind::UnsupportedFormat, "recording unsupported"}));
         });
+        return false;
+    }
+    if (next_recording_error_.has_value()) {
+        CaptureError error = std::move(*next_recording_error_);
+        next_recording_error_.reset();
+        auto done = std::move(on_done);
+        (void)completions_->post(runtime::CompletionPriority::Visible,
+                                 [done, error = std::move(error)]() mutable {
+                                     done(std::unexpected(std::move(error)));
+                                 });
         return false;
     }
     recording_ = true;
@@ -245,8 +306,7 @@ bool FakeCaptureDevice::start_recording(
     return true;
 }
 
-void FakeCaptureDevice::stop_recording() {
-    calls_.push_back(FakeCaptureCall{FakeCaptureCallKind::StopRecording, open_config_.device_id});
+void FakeCaptureDevice::finish_recording(std::string_view reason) {
     if (!recording_) {
         return;
     }
@@ -254,8 +314,10 @@ void FakeCaptureDevice::stop_recording() {
     RecordingResult result;
     result.duration_ms =
         static_cast<std::uint64_t>((clock_->now_seconds() - recording_started_at_) * 1000.0);
-    result.bytes = frames_delivered_ * 1024;
-    result.stop_reason = "stop";
+    // Deterministic byte count: at least one block for any non-zero recording, plus recorded
+    // frames and elapsed time, so a zero-frame audio take still reports bytes written.
+    result.bytes = frames_delivered_ * 1024 + result.duration_ms * 64 + 1024;
+    result.stop_reason = std::string(reason);
     if (recording_done_.has_value()) {
         auto done = std::move(*recording_done_);
         recording_done_.reset();
@@ -264,7 +326,22 @@ void FakeCaptureDevice::stop_recording() {
     }
 }
 
+void FakeCaptureDevice::stop_recording() {
+    calls_.push_back(FakeCaptureCall{FakeCaptureCallKind::StopRecording, open_config_.device_id});
+    finish_recording("stop");
+}
+
+void FakeCaptureDevice::set_rotation(std::uint32_t rotation) noexcept {
+    open_config_.rotation = rotation;
+}
+
 std::optional<CaptureEvent> FakeCaptureDevice::poll_event() {
+    if (pending_recording_stop_ && recording_) {
+        pending_recording_stop_ = false;
+        std::string reason = std::move(pending_recording_stop_reason_);
+        pending_recording_stop_reason_.clear();
+        finish_recording(reason);
+    }
     if (pending_open_.has_value() && clock_->now_seconds() >= pending_open_->due_seconds) {
         PendingOpen pending = std::move(*pending_open_);
         pending_open_.reset();

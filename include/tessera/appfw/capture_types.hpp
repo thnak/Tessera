@@ -83,6 +83,24 @@ struct CaptureError {
 
 // --- devices (media-capture-v1 section 3) ------------------------------------------------------
 
+// The closed capture device set (spec section 3): one camera or one microphone per session. The
+// kind is part of the device identity, so a camera and a microphone never share an id namespace
+// and the permission gate knows which permission (`camera` or `microphone`) an operation needs.
+enum class CaptureDeviceKind : std::uint8_t {
+    Camera,
+    Microphone,
+};
+
+[[nodiscard]] constexpr std::string_view capture_device_kind_name(CaptureDeviceKind kind) noexcept {
+    switch (kind) {
+    case CaptureDeviceKind::Camera:
+        return "camera";
+    case CaptureDeviceKind::Microphone:
+        return "microphone";
+    }
+    return "unknown";
+}
+
 enum class Facing : std::uint8_t {
     Front,
     Back,
@@ -109,6 +127,9 @@ struct DeviceInfo {
     std::string label;
     Facing facing = Facing::Unknown;
     bool is_default = false;
+    // Appended so existing aggregate initialisers keep their meaning; microphones report Unknown
+    // facing.
+    CaptureDeviceKind kind = CaptureDeviceKind::Camera;
 
     [[nodiscard]] friend bool operator==(const DeviceInfo&, const DeviceInfo&) = default;
 };

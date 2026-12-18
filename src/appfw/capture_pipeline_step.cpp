@@ -184,6 +184,12 @@ void CapturePipelineService::Impl::on_backend_event(CaptureEvent event) {
     case CaptureEventKind::DevicesChanged:
         refresh_devices_impl();
         break;
+    case CaptureEventKind::Resumed:
+        // The interruption ended; the app decides whether to reopen (no implicit resume).
+        break;
+    case CaptureEventKind::Backgrounded:
+        apply_close();
+        break;
     }
 }
 

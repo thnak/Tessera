@@ -254,10 +254,14 @@ class include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureBackend
 class include/tessera/appfw/capture_backend.hpp tessera::appfw::FramePool
 struct include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureEvent
 struct include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureOpenConfig
+struct include/tessera/appfw/capture_backend.hpp tessera::appfw::RecordingConfig
 struct include/tessera/appfw/capture_backend.hpp tessera::appfw::RecordingResult
 struct include/tessera/appfw/capture_backend.hpp tessera::appfw::StillResult
 enum include/tessera/appfw/capture_backend.hpp tessera::appfw::CaptureEventKind
 alias include/tessera/appfw/capture_backend.hpp tessera::appfw::FrameSink
+function include/tessera/appfw/capture_backend.hpp tessera::appfw::capture_event_kind_name
+constant include/tessera/appfw/capture_backend.hpp tessera::appfw::kRecordingContainerM4a
+constant include/tessera/appfw/capture_backend.hpp tessera::appfw::kRecordingContainerMp4
 
 header include/tessera/appfw/capture_fake.hpp
 class include/tessera/appfw/capture_fake.hpp tessera::appfw::FakeCaptureDevice
@@ -298,10 +302,12 @@ struct include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureMetrics
 struct include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureState
 struct include/tessera/appfw/capture_types.hpp tessera::appfw::DeviceInfo
 struct include/tessera/appfw/capture_types.hpp tessera::appfw::FrameMeta
+enum include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureDeviceKind
 enum include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureErrorKind
 enum include/tessera/appfw/capture_types.hpp tessera::appfw::CaptureStateKind
 enum include/tessera/appfw/capture_types.hpp tessera::appfw::Facing
 enum include/tessera/appfw/capture_types.hpp tessera::appfw::StageKind
+function include/tessera/appfw/capture_types.hpp tessera::appfw::capture_device_kind_name
 function include/tessera/appfw/capture_types.hpp tessera::appfw::capture_error_name
 function include/tessera/appfw/capture_types.hpp tessera::appfw::capture_state_name
 function include/tessera/appfw/capture_types.hpp tessera::appfw::facing_name
@@ -484,6 +490,11 @@ struct include/tessera/appfw/live_transport.hpp tessera::appfw::LiveEndpoint
 
 header include/tessera/appfw/live_typed.hpp
 class include/tessera/appfw/live_typed.hpp tessera::appfw::LiveTypedTopic
+
+header include/tessera/appfw/media_capture_service.hpp
+class include/tessera/appfw/media_capture_service.hpp tessera::appfw::MediaCaptureService
+struct include/tessera/appfw/media_capture_service.hpp tessera::appfw::MediaCaptureConfig
+struct include/tessera/appfw/media_capture_service.hpp tessera::appfw::detail::MediaCaptureServiceImpl
 
 header include/tessera/appfw/memory_admission.hpp
 class include/tessera/appfw/memory_admission.hpp tessera::appfw::AdmissionToken

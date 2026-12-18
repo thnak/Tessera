@@ -69,4 +69,4 @@ scheduling rules (farming protocol, priority tracks) stay in [`AGENTS.md`](../..
       unsupported platform reports one `TESSERA_WINDOW_CURSOR_UNSUPPORTED`. Contract in
       `docs/specs/window-chrome-v1.md` §8.5; tests `window_cursor`, `window_cursor_fake`,
       `window_win32`, `window_x11`, `interaction_style`.
-- [ ] #455: Media capture: `media-capture-v1` spec (camera, microphone, recording) with a fake device; after #451.
+- [x] #455: Media capture: `media-capture-v1` spec (camera, microphone, recording) with a fake device — `docs/specs/media-capture-v1.md`, `include/tessera/appfw/media_capture_service.hpp` + `src/appfw/media_capture_service.cpp`/`media_capture_service_state.cpp`, `include/tessera/appfw/capture_backend.hpp` + `capture_fake.hpp`/`src/appfw/capture_fake.cpp` (`FakeCaptureDevice`, device kinds/selection, recording options), tests `appfw_media_capture` + `appfw_capture`; real OS back ends and `CameraPreview` node are follow-up.

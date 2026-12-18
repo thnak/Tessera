@@ -520,7 +520,9 @@ add_library(tessera_appfw_capture STATIC
     capture_pipeline_thread.cpp
     capture_pool.cpp
     capture_pressure_host.cpp
-    capture_stage.cpp)
+    capture_stage.cpp
+    media_capture_service.cpp
+    media_capture_service_state.cpp)
 
 target_include_directories(tessera_appfw_capture PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -1054,6 +1056,20 @@ if (TESSERA_BUILD_TESTS)
         tessera_appfw_capture tessera_appfw_permission tessera_scene tessera_runtime)
     tessera_allow_allocator_override(appfw_capture_tests)
     add_test(NAME appfw_capture COMMAND appfw_capture_tests)
+
+    # The MediaCaptureService suite (issue #455; docs/specs/media-capture-v1.md): permission
+    # refusal as a value, device enumeration/selection, preview lifecycle, still/recording output,
+    # interruption/device-loss/storage-full/background failure paths. Deterministic under
+    # ManualClock with FakeCaptureDevice, FakePermissionBackend and a hand-drained CompletionQueue.
+    add_executable(appfw_media_capture_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/media_capture_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/media_capture_service_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/media_capture_failure_tests.cpp)
+    target_include_directories(appfw_media_capture_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_media_capture_tests PRIVATE
+        tessera_appfw_capture tessera_appfw_permission tessera_scene tessera_runtime)
+    add_test(NAME appfw_media_capture COMMAND appfw_media_capture_tests)
 
     # Heavy-memory suite (docs/specs/heavy-memory-v1.md sections 4, 5, 7, 9): budget
     # reserve/release/refuse-as-value, counters exactness, peak, zero-budget semantics, pressure

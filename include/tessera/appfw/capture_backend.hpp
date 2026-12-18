@@ -29,6 +29,7 @@
 #include "tessera/appfw/capture_types.hpp"
 #include "tessera/runtime/async.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -38,6 +39,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tessera::appfw {
@@ -55,6 +57,9 @@ struct CaptureOpenConfig {
     std::uint32_t format = kFormatRgba8;
     std::uint32_t rotation = 0;
     bool mirror = false; // preview mirror (front camera); capture stays unmirrored by default
+    // Appended: camera is the default so every existing aggregate keeps its meaning. A microphone
+    // session has no video frames (the microphone stream is samples + metering, spec section 6).
+    CaptureDeviceKind kind = CaptureDeviceKind::Camera;
 
     [[nodiscard]] friend bool operator==(const CaptureOpenConfig&,
                                          const CaptureOpenConfig&) = default;
@@ -62,9 +67,11 @@ struct CaptureOpenConfig {
 
 // The outcome of a still capture (media-capture-v1 section 5), simplified to the CPU path: the
 // bytes are the encoded still (the fake writes its pattern; a real back end writes JPEG). The
-// storage-scope path rule lives in the storage module - the pipeline resolves the destination
-// there; the back end only produces bytes.
+// storage-scope path rule lives in the storage module - the service resolves the destination
+// there and records it in `path`; the back end only produces bytes.
 struct StillResult {
+    // Appended storage-module scoped location chosen by the service (empty for a bare back end).
+    std::string path;
     std::vector<std::uint8_t> bytes;
     int width = 0;
     int height = 0;
@@ -76,12 +83,29 @@ struct StillResult {
 struct RecordingResult {
     std::uint64_t duration_ms = 0;
     std::uint64_t bytes = 0;
-    // Why the recording stopped: "stop", "interrupted", "device_lost", "storage_full"
-    // (media-capture-v1 sections 7 and 9). A stop by any reason other than an explicit stop()
-    // still resolves with the bytes written so far.
+    // Why the recording stopped: "stop", "interrupted", "device_lost", "storage_full",
+    // "backgrounded" (media-capture-v1 sections 7 and 9). A stop by any reason other than an
+    // explicit stop() still resolves with the bytes written so far.
     std::string stop_reason;
+    // Appended storage-module scoped location chosen by the service (section 7).
+    std::string path;
 
     [[nodiscard]] friend bool operator==(const RecordingResult&, const RecordingResult&) = default;
+};
+
+// Recording request options (media-capture-v1 section 7). The container is MP4 (H.264 + AAC)
+// for video and M4A for audio-only; a back end that cannot encode the pair reports
+// `unsupported_format` at start. The destination is always chosen by the service - there is no
+// caller-supplied path field.
+inline constexpr std::string_view kRecordingContainerMp4 = "mp4";
+inline constexpr std::string_view kRecordingContainerM4a = "m4a";
+
+struct RecordingConfig {
+    std::string container = std::string(kRecordingContainerMp4);
+    bool include_video = true;
+    bool include_audio = false;
+
+    [[nodiscard]] friend bool operator==(const RecordingConfig&, const RecordingConfig&) = default;
 };
 
 // The frame sink the pipeline installs. `sequence` is the back end's own counter; the pipeline
@@ -89,16 +113,39 @@ struct RecordingResult {
 // was dropped (ring full under DropNewest) so the back end can count it.
 using FrameSink = std::function<bool(FrameMeta meta, std::span<const std::uint8_t> pixels)>;
 
-// Normalized device events (media-capture-v1 section 9). These are values, never errors thrown
-// across a thread boundary.
+// Normalized device events (media-capture-v1 section 9; os-events-v1.md section 2.6). These are
+// values, never errors thrown across a thread boundary. `Resumed` tells the app the interruption
+// ended (it decides whether to restart); `Backgrounded` reports a session released because the
+// app left the foreground (section 8).
 enum class CaptureEventKind : std::uint8_t {
     Interrupted,
     DeviceLost,
     DevicesChanged,
+    Resumed,
+    Backgrounded,
 };
+
+[[nodiscard]] constexpr std::string_view capture_event_kind_name(CaptureEventKind kind) noexcept {
+    switch (kind) {
+    case CaptureEventKind::Interrupted:
+        return "interrupted";
+    case CaptureEventKind::DeviceLost:
+        return "device_lost";
+    case CaptureEventKind::DevicesChanged:
+        return "devices_changed";
+    case CaptureEventKind::Resumed:
+        return "resumed";
+    case CaptureEventKind::Backgrounded:
+        return "backgrounded";
+    }
+    return "unknown";
+}
 
 struct CaptureEvent {
     CaptureEventKind kind = CaptureEventKind::Interrupted;
+    // The device the event applies to; empty for a device-list change that is not tied to one
+    // session.
+    std::string device_id;
 
     [[nodiscard]] friend bool operator==(const CaptureEvent&, const CaptureEvent&) = default;
 };
@@ -118,6 +165,19 @@ public:
     // labels", which the pipeline turns on from PermissionService::status().
     [[nodiscard]] virtual std::expected<std::vector<DeviceInfo>, CaptureError>
     list_devices(bool with_labels) = 0;
+
+    // Kind-filtered enumeration (spec section 3). A back end that keeps one flat list gets the
+    // filtering default; one that enumerates per subsystem (V4L2 vs PipeWire/AAudio) overrides it
+    // and records one call per kind.
+    [[nodiscard]] virtual std::expected<std::vector<DeviceInfo>, CaptureError>
+    list_devices(CaptureDeviceKind kind, bool with_labels) {
+        auto all = list_devices(with_labels);
+        if (!all.has_value()) {
+            return all;
+        }
+        std::erase_if(*all, [kind](const DeviceInfo& info) { return info.kind != kind; });
+        return all;
+    }
 
     // Opens the device. Returns at once; the outcome arrives through `on_done` posted on the
     // completion queue. False means the back end refused synchronously (unsupported format is
@@ -141,7 +201,26 @@ public:
     // (explicit, interrupted, device lost or storage full), with the result so far.
     virtual bool
     start_recording(std::function<void(std::expected<RecordingResult, CaptureError>)> on_done) = 0;
+    // The option-aware recording entry (spec section 7). A back end that ignores containers may
+    // inherit this forwarding default; one that maps a native encoder overrides it.
+    virtual bool
+    start_recording(const RecordingConfig& config,
+                    std::function<void(std::expected<RecordingResult, CaptureError>)> on_done) {
+        (void)config;
+        return start_recording(std::move(on_done));
+    }
     virtual void stop_recording() = 0;
+    // True when the back end can encode this recording pair (container + media). Checked before
+    // start, so `unsupported_format` is a refusal at start and never after minutes of capture
+    // (spec section 7).
+    [[nodiscard]] virtual bool supports_recording(const RecordingConfig& config) const noexcept {
+        (void)config;
+        return supports_recording();
+    }
+    // Re-applies the display rotation for the open session without reopening it (spec section 4).
+    virtual void set_rotation(std::uint32_t rotation) noexcept {
+        (void)rotation;
+    }
 
     // Level metering (media-capture-v1 section 6): normalized peak/RMS in [0,1], coalesced to
     // the newest value. A silent device reports 0, not an error.

@@ -94,10 +94,17 @@ public:
     // instead of a frame. `script_device_loss_at` similarly reports loss and stops streaming.
     void script_interruption_at(std::uint64_t sequence);
     void script_device_loss_at(std::uint64_t sequence);
+    // Reports that the interruption ended on the next `poll_event()`.
+    void script_resumed();
+    // The back end finalizes an active recording on the next `poll_event()` with this stop reason
+    // ("storage_full" for a full destination, or any other normalized reason).
+    void script_recording_stop(std::string reason);
     void set_mic_level(double level) noexcept;
     void set_recording_supported(bool supported) noexcept;
     // Makes the next `start` fail with the given error (posted through on_done, never thrown).
     void fail_next_open(CaptureError error);
+    // Makes the next `start_recording` fail with the given error (posted through on_done).
+    void fail_next_recording(CaptureError error);
     // Delays `start`'s completion by this many seconds on the injected clock (0 = next drain).
     void set_open_delay_seconds(double seconds) noexcept;
 
@@ -125,6 +132,9 @@ public:
     [[nodiscard]] bool streaming() const noexcept override {
         return streaming_;
     }
+    [[nodiscard]] bool recording() const noexcept {
+        return recording_;
+    }
     [[nodiscard]] const CaptureOpenConfig& open_config() const noexcept {
         return open_config_;
     }
@@ -135,6 +145,8 @@ public:
     }
     [[nodiscard]] std::expected<std::vector<DeviceInfo>, CaptureError>
     list_devices(bool with_labels) override;
+    [[nodiscard]] std::expected<std::vector<DeviceInfo>, CaptureError>
+    list_devices(CaptureDeviceKind kind, bool with_labels) override;
     bool start(const CaptureOpenConfig& config, FrameSink sink,
                std::function<void(CaptureEvent)> on_event,
                std::function<void(std::expected<void, CaptureError>)> on_done) override;
@@ -143,12 +155,17 @@ public:
     capture_still(std::function<void(std::expected<StillResult, CaptureError>)> on_done) override;
     bool start_recording(
         std::function<void(std::expected<RecordingResult, CaptureError>)> on_done) override;
+    bool start_recording(
+        const RecordingConfig& config,
+        std::function<void(std::expected<RecordingResult, CaptureError>)> on_done) override;
     void stop_recording() override;
-    [[nodiscard]] double mic_level() const noexcept override {
-        return mic_level_;
-    }
     [[nodiscard]] bool supports_recording() const noexcept override {
         return recording_supported_;
+    }
+    [[nodiscard]] bool supports_recording(const RecordingConfig& config) const noexcept override;
+    void set_rotation(std::uint32_t rotation) noexcept override;
+    [[nodiscard]] double mic_level() const noexcept override {
+        return mic_level_;
     }
     [[nodiscard]] std::optional<CaptureEvent> poll_event() override;
     [[nodiscard]] std::optional<FrameMeta> poll_frame(std::span<std::uint8_t> out) override;
@@ -163,6 +180,10 @@ private:
         std::optional<CaptureError> error;
     };
 
+    void finish_recording(std::string_view reason);
+    [[nodiscard]] std::expected<std::vector<DeviceInfo>, CaptureError>
+    list_devices_filter(std::optional<CaptureDeviceKind> kind, bool with_labels);
+
     runtime::Clock* clock_ = nullptr;
     runtime::CompletionQueue* completions_ = nullptr;
     std::vector<DeviceInfo> devices_;
@@ -170,6 +191,7 @@ private:
     std::vector<CaptureEvent> pending_events_;
     std::optional<PendingOpen> pending_open_;
     std::optional<CaptureError> next_open_error_;
+    std::optional<CaptureError> next_recording_error_;
     CaptureOpenConfig open_config_;
     FrameSink sink_;
     std::function<void(CaptureEvent)> event_sink_;
@@ -182,6 +204,8 @@ private:
     bool recording_supported_ = true;
     bool streaming_ = false;
     bool recording_ = false;
+    bool pending_recording_stop_ = false;
+    std::string pending_recording_stop_reason_;
     double recording_started_at_ = 0.0;
     std::optional<std::function<void(std::expected<RecordingResult, CaptureError>)>>
         recording_done_;

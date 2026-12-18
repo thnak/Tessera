@@ -222,14 +222,7 @@ modal dismissal consumes it), else **unhandled**. `AppHost::last_back_dispatch()
 `unhandled_back_count()` report which, so a desktop host ignores `Unhandled` and a mobile host closes
 the app, discarding saved state. Repeated Back on an empty stack stays `Unhandled`.
 
-Saved state: `appfw::SavedStateRecorder` captures registered components' `ui::StateSnapshot` at
-`Suspend` into an `appfw::SavedStateRecord`; a relaunch after process death calls
-`SavedStateRecord::restore`, which applies the P4 rule (same component id, same cell name, same value
-kind) and leaves everything else at its initializer. A hot resume never reads the record.
-`appfw::lifecycle_signal_for(OsEventType, ...)` maps the events above onto the app state machine.
-Named fixtures: `make_back_pop_back_exit_script`, `make_home_resume_script`,
-`make_power_cycle_script`, `make_process_death_script`. Evidence: `tests/unit/system_buttons_tests.cpp`
-(ctest `system_buttons`).
+Saved state: `appfw::SavedStateRecorder` captures registered components' `ui::StateSnapshot` at `Suspend` into an `appfw::SavedStateRecord`; a relaunch after process death calls `SavedStateRecord::restore`, which applies the P4 rule (same component id, same cell name, same value kind) and leaves everything else at its initializer. A hot resume never reads the record. `appfw::lifecycle_signal_for(OsEventType, ...)` maps the events above onto the app state machine. Named fixtures: `make_back_pop_back_exit_script`, `make_home_resume_script`, `make_power_cycle_script`, `make_process_death_script`. Evidence: `tests/unit/system_buttons_tests.cpp` (ctest `system_buttons`).
 
 ### 2.4 Notification events
 
@@ -250,6 +243,10 @@ Named fixtures: `make_back_pop_back_exit_script`, `make_home_resume_script`,
 | macOS/iOS | `DISPATCH_SOURCE_TYPE_MEMORYPRESSURE` | `WARN` | — | `CRITICAL` |
 
 A source with no finer signal reports the level it can honestly name (Windows low-memory is High; an unknown value is Advisory). V1 targets Windows and Linux; the pure decodes for all four sources are in `include/tessera/hal/memory_pressure.hpp` (the platform event pump supplies the raw signal) and the Android and Apple rows are documented for the post-V1 backends.
+
+### 2.6 Media capture events (issue #455)
+
+`CaptureInterrupted` (device id), `CaptureResumed` (device id), `CaptureDeviceLost` (device id), `CaptureDevicesChanged` (none) and `CaptureBackgrounded` (device id) ride this path ([`media-capture-v1.md`](media-capture-v1.md) section 9.1) through `MediaCaptureService::set_event_handler`: the normalized value is `CaptureEvent`/`CaptureEventKind` in `capture_backend.hpp`. They are values, never OS callbacks: interruption pauses the session and finalizes a recording, resumption leaves the restart decision to the app, device loss closes the session with `device_lost` to pending calls, and backgrounding releases the hardware. No second event path exists.
 
 ## 3. Event ordering and delivery
 
