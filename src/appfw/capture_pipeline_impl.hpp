@@ -232,6 +232,24 @@ struct CapturePipelineService::Impl {
         }
         work_cv.notify_all();
     }
+    // True when a command or a queued frame is waiting for a step. Each queue is read under
+    // its own mutex: the thread loop's condition predicate must not read `commands`/`ring_count`
+    // unsynchronised against `enqueue`/`on_frame` (issue #1891).
+    [[nodiscard]] bool has_work() const {
+        {
+            std::lock_guard lock(command_mutex);
+            if (!commands.empty()) {
+                return true;
+            }
+        }
+        {
+            std::lock_guard lock(ring_mutex);
+            if (ring_count > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     std::unique_ptr<CaptureBackend> backend;
     std::unique_ptr<CaptureStage> stage;

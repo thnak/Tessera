@@ -19,6 +19,7 @@
 #include "capture_test_support.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -26,8 +27,11 @@
 
 namespace {
 
-std::size_t g_allocation_count = 0;
-std::size_t g_allocated_bytes = 0;
+// Atomics: the global operator new/delete are shared by every thread in the binary (the capture
+// suite's threaded path starts threads before this TU's measured window), so the counting
+// replacement must not race on plain counters under TSan (issue #1891).
+std::atomic<std::size_t> g_allocation_count{0};
+std::atomic<std::size_t> g_allocated_bytes{0};
 
 struct HeapWindow {
     std::size_t allocations = 0;
@@ -35,14 +39,15 @@ struct HeapWindow {
 };
 
 [[nodiscard]] HeapWindow heap_window() noexcept {
-    return HeapWindow{g_allocation_count, g_allocated_bytes};
+    return HeapWindow{g_allocation_count.load(std::memory_order_relaxed),
+                      g_allocated_bytes.load(std::memory_order_relaxed)};
 }
 
 } // namespace
 
 void* operator new(std::size_t size) {
-    ++g_allocation_count;
-    g_allocated_bytes += size;
+    g_allocation_count.fetch_add(1, std::memory_order_relaxed);
+    g_allocated_bytes.fetch_add(size, std::memory_order_relaxed);
     if (void* const memory = std::malloc(size == 0 ? 1 : size)) {
         return memory;
     }
@@ -50,8 +55,8 @@ void* operator new(std::size_t size) {
 }
 
 void* operator new(std::size_t size, std::align_val_t alignment) {
-    ++g_allocation_count;
-    g_allocated_bytes += size;
+    g_allocation_count.fetch_add(1, std::memory_order_relaxed);
+    g_allocated_bytes.fetch_add(size, std::memory_order_relaxed);
     return tessera::detail::aligned_allocate(size, alignment);
 }
 
@@ -81,6 +86,24 @@ void operator delete(void* memory, std::size_t /*size*/) noexcept {
 
 void operator delete[](void* memory, std::size_t /*size*/) noexcept {
     std::free(memory);
+}
+
+// The nothrow forms are replaced too: libstdc++'s std::stable_sort takes its scratch buffer from
+// `new (std::nothrow)`. Left to the default, that buffer comes from the sanitizer's allocator and
+// is released by the malloc/free delete above, an alloc-dealloc mismatch under ASan (issue #1891).
+void* operator new(std::size_t size, const std::nothrow_t&) noexcept {
+    try {
+        return ::operator new(size);
+    } catch (...) {
+        return nullptr;
+    }
+}
+void* operator new[](std::size_t size, const std::nothrow_t&) noexcept {
+    try {
+        return ::operator new(size);
+    } catch (...) {
+        return nullptr;
+    }
 }
 
 namespace capture_test {

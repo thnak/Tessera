@@ -34,8 +34,7 @@ void CapturePipelineService::Impl::thread_loop() {
                 progress_registration->set_expecting_progress(false);
             }
             work_cv.wait_for(lock, std::chrono::milliseconds(2), [this] {
-                return thread_stop_requested.load(std::memory_order_acquire) || !commands.empty() ||
-                       ring_count > 0;
+                return thread_stop_requested.load(std::memory_order_acquire) || has_work();
             });
             if (progress_registration != nullptr) {
                 progress_registration->set_expecting_progress(true);

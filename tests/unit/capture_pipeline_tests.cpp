@@ -229,19 +229,25 @@ void threaded_path_processes_frames() {
     note_case("thread: the compute thread processes frames (hang-guard timeout only)");
     Fixture fixture;
     fixture.open_ready("cam-back");
+    // The compute thread and the hand-driven fixture must not touch the pipeline or the
+    // ManualClock at the same time (issue #1891): advance the clock before the thread starts,
+    // and after requesting stop wait for the loop to actually leave thread_running() before the
+    // caller's close/drain runs its own step_once. `metrics()` is UI-thread-owned, so readiness
+    // is read from the atomic `ring_pushed()` counter instead.
+    fixture.clock.advance(0.30);
     auto running = std::async(std::launch::async, [&fixture]() {
         fixture.svc().start_thread();
-        fixture.clock.advance(0.30);
         fixture.svc().open("cam-back", 4, 3, 30);
-        // The thread applies commands and polls; wait (bounded) for frames_out to move.
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
         while (std::chrono::steady_clock::now() < deadline) {
-            if (fixture.svc().metrics().get().frames_out > 0 || fixture.svc().ring_pushed() > 0) {
+            if (fixture.svc().ring_pushed() > 0) {
                 break;
             }
         }
         fixture.svc().request_thread_stop();
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        while (fixture.svc().thread_running() && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::yield();
+        }
         return fixture.svc().ring_pushed();
     });
     const auto status = running.wait_for(std::chrono::seconds(10));
@@ -249,6 +255,7 @@ void threaded_path_processes_frames() {
     if (status == std::future_status::ready) {
         expect(running.get() > 0, "the compute thread delivered frames");
     }
+    expect(!fixture.svc().thread_running(), "the compute thread stopped before the drain");
     fixture.close_and_drain();
     expect(fixture.pool().outstanding() == 0, "the threaded drain leaves no lease");
 }
