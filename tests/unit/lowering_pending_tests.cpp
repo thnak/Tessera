@@ -2,8 +2,9 @@
 
 // Slice 1 of issue #656 (ADR-067, docs/specs/pending-ui-v1.md): the front end of pending UI. A
 // <Suspense fallback={...}> element lowers to the IR Suspense node, lazy(() => import(...)) is
-// identity, and useTransition() lowers to a transition-marked setter action plus a read-only
-// isPending value. The IR is checked by the validator and against a golden JSON file.
+// lazy initialization, never code loading, and useTransition() lowers to a transition-marked setter
+// action plus a read-only isPending value. The IR is checked by the validator and against a golden
+// JSON file.
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
@@ -109,14 +110,14 @@ void test_suspense_and_lazy() {
     check(root.children.size() == 1, "one guarded child");
     if (root.children.size() == 1) {
         check_eq(std::string(ir::node_kind_name(root.children[0].kind)), "Component",
-                 "lazy is identity: the child is the component itself");
+                 "lazy is lazy init: the child is the component itself");
         check_eq(root.children[0].component, "comp::Chart", "the lazy component's id");
         check(root.children[0].lazy, "an instance of a lazy binding carries the lazy commitment");
     }
     check(root.props.empty() && root.events.empty(), "a Suspense carries no props or events");
 }
 
-void test_lazy_outside_suspense_is_identity() {
+void test_lazy_outside_suspense_lowers_as_an_ordinary_component() {
     Project project;
     project.add(parse_file("ui/Chart.tsx", std::string(kChart)));
     project.add(parse_file("ui/App.tsx",
@@ -334,7 +335,7 @@ void test_golden() {
 
 int main() {
     test_suspense_and_lazy();
-    test_lazy_outside_suspense_is_identity();
+    test_lazy_outside_suspense_lowers_as_an_ordinary_component();
     test_lazy_commitment_on_conditional_branch();
     test_transition_lowering();
     test_no_pending_syntax_writes_no_pending_fields();

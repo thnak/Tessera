@@ -4698,6 +4698,11 @@ tessera_add_test_executable(shim_router_guards_tests TEST shim_router_guards
     SOURCES shim_router_guards_tests.cpp
     LIBS tessera_lowering tessera_ir_eval)
 
+# ADR-121 (#1563): lazy route elements build on first show, idle hint and ineligibility diagnostic.
+tessera_add_test_executable(shim_router_lazy_tests TEST shim_router_lazy
+    SOURCES shim_router_lazy_tests.cpp
+    LIBS tessera_lowering tessera_codegen tessera_ir_ids)
+
 # `useTimeout`, `useInterval` and `useDebouncedValue` sugar over the timer effects (ADR-104, issue #1526).
 tessera_add_test_executable(shim_timer_sugar_tests TEST shim_timer_sugar
     SOURCES shim_timer_sugar_tests.cpp
