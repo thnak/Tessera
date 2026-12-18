@@ -25,6 +25,10 @@ using record_detail::is_primitive_type;
 using record_detail::is_record_name;
 using record_detail::unwrap;
 
+bool starts_with_local(std::string_view text, std::string_view prefix) {
+    return text.rfind(prefix, 0) == 0;
+}
+
 // True when the literal `value` satisfies the scalar `type` (section 4.1 conversions apply: an
 // `int` literal converts to `float` exactly, never the reverse).
 bool scalar_literal_matches(const Expr& value, std::string_view type) {
@@ -130,6 +134,9 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::ListReduce:
     case ExprKind::Message:
         return true;
+    case ExprKind::HandlerRef:
+        // Issue #1612: a handler member's value is a compile-time handler reference.
+        return true;
     case ExprKind::RecordUpdate:
         // A record update is a whole-record value, never one field's value.
         return false;
@@ -159,6 +166,75 @@ std::optional<std::string> literal_type(const Expr& value) {
 }
 
 } // namespace
+
+void validate_handler_ref(ValidationContext& context, const ComponentScope& scope, const Expr& expr,
+                          const std::string& expected_type, const SourceSpan& where) {
+    if (expr.kind != ExprKind::HandlerRef) {
+        context.report("TESSERA_IR_TYPE", "a handler value must be a declared handler identifier",
+                       where);
+        return;
+    }
+    const std::optional<HandlerTypeInfo> wanted = parse_handler_type(expected_type);
+    if (!wanted) {
+        context.report("TESSERA_IR_MALFORMED",
+                       "handler reference expects a handler type, got `" + expected_type + "`",
+                       where);
+        return;
+    }
+    std::vector<Param> params;
+    bool returns_void = true;
+    bool async = false;
+    if (starts_with_local(expr.id, "handler::")) {
+        const Handler* handler = nullptr;
+        if (scope.component != nullptr) {
+            for (const Handler& candidate : scope.component->handlers) {
+                if (candidate.id == expr.id) {
+                    handler = &candidate;
+                    break;
+                }
+            }
+        }
+        if (handler == nullptr) {
+            context.report("TESSERA_IR_UNRESOLVED",
+                           "handler reference `" + expr.id + "` is not a handler of this component",
+                           where);
+            return;
+        }
+        params = handler->params;
+        async = handler->async;
+    } else if (starts_with_local(expr.id, "bind::")) {
+        const auto found = context.bindings.find(expr.id);
+        if (found == context.bindings.end() ||
+            (scope.component != nullptr && found->second->component != scope.component->id)) {
+            context.report("TESSERA_IR_UNRESOLVED",
+                           "handler reference `" + expr.id + "` is not a binding of this component",
+                           where);
+            return;
+        }
+        context.used_bindings.insert(expr.id);
+        params = found->second->params;
+        returns_void = found->second->return_type.empty();
+    } else {
+        context.report("TESSERA_IR_UNRESOLVED",
+                       "handler reference `" + expr.id + "` is not a handler or binding id", where);
+        return;
+    }
+    if (async || !returns_void || params.size() != wanted->params.size()) {
+        context.report(
+            "TESSERA_IR_TYPE",
+            "handler `" + expr.id + "` does not have the signature `" + expected_type + "`", where);
+        return;
+    }
+    for (std::size_t i = 0; i < params.size(); ++i) {
+        if (params[i].type != wanted->params[i]) {
+            context.report("TESSERA_IR_TYPE",
+                           "handler `" + expr.id + "` does not have the signature `" +
+                               expected_type + "`",
+                           where);
+            return;
+        }
+    }
+}
 
 void validate_record_expr(ValidationContext& context, const ComponentScope& scope,
                           const LocalNames& locals, const Expr& expr, const std::string* expected,
@@ -223,6 +299,14 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
                            where);
             continue;
         }
+        if (is_handler_type(member->type)) {
+            const bool null_value = field.value->kind == ExprKind::Literal &&
+                                    std::holds_alternative<Null>(field.value->literal);
+            if (!null_value) {
+                validate_handler_ref(context, scope, *field.value, member->type, where);
+            }
+            continue;
+        }
         if (!supported_field_value(*field.value)) {
             context.report("TESSERA_IR_UNSUPPORTED",
                            "field `" + field.name + "` of record `" + expr.type +
@@ -283,7 +367,7 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
         if (expr.kind == ExprKind::RecordUpdate) {
             continue;
         }
-        if (!member.optional && seen.count(member.name) == 0) {
+        if (!member.optional && !is_handler_type(member.type) && seen.count(member.name) == 0) {
             context.report("TESSERA_IR_RECORD_VALUE",
                            "record `" + expr.type + "` is missing the required member `" +
                                member.name + "`",

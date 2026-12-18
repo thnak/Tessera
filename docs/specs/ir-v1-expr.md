@@ -32,6 +32,7 @@ V1 expressions are pure and statically analyzable:
 | `listReduce` | `{ "kind": "listReduce", "acc": "sum", "item": "row", "list": Expr, "initial": Expr, "value": Expr }` | `list.reduce((acc, item) => <value>, init)` (issue #1533): a left fold whose result is `value`'s type; an empty list yields `initial`. The initial argument is required (no JS no-init overload), and there is no index binding (the IR carries two binding fields, so a three-parameter arrow is rejected at lowering) |
 | `message` | `{ "kind": "message", "id": "orders.count", "args": [{ "name": "count", "value": Expr }] }` | catalog message read (issue #1046, [`message-format.md`](../design/message-format.md)); the result is a string that depends on the locale epoch. `id` is non-empty, argument names are distinct one-word names, values are expressions. Additive and optional, `irVersion` stays `1`. The pure evaluator formats it through an installed resolver and otherwise yields the visible id; codegen emits a `LocaleService::message` read when the component binds the locale service and its epoch observable (the i18n shim does) |
 | `recordUpdate` | `{ "kind": "recordUpdate", "type": "Size", "base": "state::size", "fields": [{ "name": "w", "value": Expr }] }` | `{ ...record, field: value }` (ADR-066 item 3, ADR-051); an omitted member keeps the base's value |
+| `handlerRef` | `{ "kind": "handlerRef", "id": "handler::1", "type": "handler<string>" }` | a declared handler carried by a static-context provider (issue #1612); resolved at compile time to a provider thunk, never a run-time function value. Valid only as a provider value or a handler-typed record member |
 
 Rejected: member access on arbitrary objects, indexing anything but a list (`listIndex`) or a map (`mapGet`), assignments,
 function expressions, `await`, `yield`, `new`, dynamic imports, and any call with side effects.
@@ -68,6 +69,13 @@ evaluator budget step, so a budget spent mid-fold refuses the whole value and no
 names its base by ref id and writes only the members it changes, so the result keeps the record's
 member order and an omitted member keeps the base's value. The evaluator and the generated C++
 (`tessera/ui/scene/list_ops.hpp`) share one definition of each rule.
+
+**`handlerRef` (additive).** A static context whose value is a handler (`handler` or
+`handler<T1,...>`) or a record with handler members carries a `handlerRef` naming a declared handler
+or binding of the providing component. The validator checks the handler's signature against the
+context type; generated code passes a provider pointer and a static thunk into the generated base
+(no `std::function`) and calls it through a `callContext` action. `irVersion` stays `1`; a module
+without a handler context is byte-identical.
 
 ### 4.1 Numeric semantics
 
@@ -470,6 +478,7 @@ note above).
 | Style token | property id/value or stylesheet class reference |
 | Record type | one aggregate `struct` per declared record in the per-module `<module>_types.hpp`, members in declaration order with an `optional` member as `std::optional<T>`; included by each generated component header that names a record (ADR-051 section 5 and its implementation note) |
 | `record` value | designated aggregate initialization `Size{.w = 1, .h = 2}`, as a prop field default and as a state initial |
+| Handler context | a generated carrier struct in `<module>_types.hpp` holding the context data plus each handler's provider `void*` and static thunk; a `callContext` action tests the thunk and calls it (issue #1612) |
 
 A record type and a `record` value are emitted as above (ADR-051 slice 4). The struct lives in one
 per-module `<module>_types.hpp` rather than in the first using component's header, because ADR-040

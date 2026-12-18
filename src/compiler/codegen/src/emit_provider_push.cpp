@@ -21,6 +21,7 @@
 // own `set_forwarded_` call, one hop per level. The nearest provider still wins because delivery
 // stops at a component that provides the context over its own slot (see `subtree_consumes`).
 
+#include "context_handlers.hpp"
 #include "emit_environment.hpp"
 #include "emit_props.hpp"
 #include "emit_slots.hpp"
@@ -268,7 +269,8 @@ std::vector<SlotContext> slot_contexts(const ir::Component& owner, const ir::IrM
             for (const ir::Environment& env : candidate.environment) {
                 if (env.provider == "context:" + context) {
                     found.push_back({context, node, environment_cpp_type(env, module.types),
-                                     env.argument.kind == ir::ExprKind::Record});
+                                     env.argument.kind == ir::ExprKind::Record ||
+                                         env_has_context_handlers(env, module.types)});
                     matched = true;
                     break;
                 }
@@ -312,17 +314,28 @@ void emit_slot_context_declarations(CppWriter& writer, const std::vector<SlotCon
     emit_forwarded_declarations(writer, forwarded);
 }
 bool emit_slot_context_definitions(CppWriter& writer, const ir::Component& owner,
+                                   const ir::IrModule& module,
                                    const std::vector<SlotContext>& contexts, std::string& error) {
+    const std::vector<ContextHandlerInfo> infos = module_context_handler_infos(module);
     for (const SlotContext& context : contexts) {
-        const ExprEmission value = emit_initializer_expr(*context.provider->provider_value, owner);
-        if (!value.error.empty()) {
-            error = "the value of provider `" + context.context + "`: " + value.error;
-            return false;
-        }
+        const ContextHandlerInfo* info = find_context_handler_info(infos, context.context);
         const std::string sink = "std::function<void(const " + context.cpp_type + "&)>";
         writer.open("void " + owner.name + "::on_slot_context_" + context.context + "(" + sink +
                     " sink)");
-        writer.line("const " + context.cpp_type + " value = " + value.text + ";");
+        if (info != nullptr) {
+            if (!emit_context_carrier_value(writer, owner, module, *info, *context.provider,
+                                            "value", error)) {
+                return false;
+            }
+        } else {
+            const ExprEmission value =
+                emit_initializer_expr(*context.provider->provider_value, owner);
+            if (!value.error.empty()) {
+                error = "the value of provider `" + context.context + "`: " + value.error;
+                return false;
+            }
+            writer.line("const " + context.cpp_type + " value = " + value.text + ";");
+        }
         writer.line("sink(value);");
         writer.line(sinks_member(context.context) + ".push_back(std::move(sink));");
         writer.close("");
@@ -332,15 +345,26 @@ bool emit_slot_context_definitions(CppWriter& writer, const ir::Component& owner
 }
 
 void emit_slot_context_pushes(CppWriter& writer, const ir::Component& owner,
-                              const std::vector<SlotContext>& contexts, std::string& error) {
+                              const ir::IrModule& module, const std::vector<SlotContext>& contexts,
+                              std::string& error) {
+    const std::vector<ContextHandlerInfo> infos = module_context_handler_infos(module);
     for (const SlotContext& context : contexts) {
-        const ExprEmission value = emit_initializer_expr(*context.provider->provider_value, owner);
-        if (!value.error.empty()) {
-            error = "the value of provider `" + context.context + "`: " + value.error;
-            return;
-        }
+        const ContextHandlerInfo* info = find_context_handler_info(infos, context.context);
         writer.open("");
-        writer.line("const " + context.cpp_type + " slot_value = " + value.text + ";");
+        if (info != nullptr) {
+            if (!emit_context_carrier_value(writer, owner, module, *info, *context.provider,
+                                            "slot_value", error)) {
+                return;
+            }
+        } else {
+            const ExprEmission value =
+                emit_initializer_expr(*context.provider->provider_value, owner);
+            if (!value.error.empty()) {
+                error = "the value of provider `" + context.context + "`: " + value.error;
+                return;
+            }
+            writer.line("const " + context.cpp_type + " slot_value = " + value.text + ";");
+        }
         writer.line("for (const auto& sink : " + sinks_member(context.context) + ") {");
         writer.line("  sink(slot_value);");
         writer.line("}");
@@ -429,14 +453,27 @@ bool emit_provider_pushes(CppWriter& writer, const ir::Component& owner, const i
                 // *different* module is the walk's TESSERA_REACT_CONTEXT_DYNAMIC case.
                 continue;
             }
+            writer.line("// context `" + context + "` -> " + instance.component_id +
+                        " instance (pre-order index " + std::to_string(instance.ordinal) + ").");
+            const std::optional<ContextHandlerInfo> handler_info =
+                context_handler_info_for_env(env, module.types);
+            if (handler_info) {
+                const std::string variable =
+                    "context_value_" + std::to_string(instance.ordinal) + "_" + env.name;
+                if (!emit_context_carrier_value(writer, owner, module, *handler_info,
+                                                *provided_node->second, variable, error)) {
+                    return false;
+                }
+                writer.line("this->" + instance_member(instance.ordinal) + ".set_environment_" +
+                            env.name + "(" + variable + ");");
+                continue;
+            }
             const ExprEmission value =
                 emit_initializer_expr(*provided_node->second->provider_value, owner);
             if (!value.error.empty()) {
                 error = "the value of provider `" + context + "`: " + value.error;
                 return false;
             }
-            writer.line("// context `" + context + "` -> " + instance.component_id +
-                        " instance (pre-order index " + std::to_string(instance.ordinal) + ").");
             writer.line("this->" + instance_member(instance.ordinal) + ".set_environment_" +
                         env.name + "(" + value.text + ");");
         }

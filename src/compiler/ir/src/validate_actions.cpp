@@ -20,6 +20,10 @@
 namespace tessera::compiler::ir {
 namespace {
 
+using record_detail::find_declared_type;
+using record_detail::find_member;
+using record_detail::innermost_type;
+
 bool starts_with(std::string_view text, std::string_view prefix) {
     return text.substr(0, prefix.size()) == prefix;
 }
@@ -412,6 +416,10 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             for (const ExprPtr& arg : action.args) {
                 require_expr(context, scope, locals, arg.get(), where, "a mutate argument");
             }
+            continue;
+        }
+        if (action.kind == ActionKind::CallContext) {
+            validate_call_context(context, scope, visible, action, where);
             continue;
         }
         if (action.kind == ActionKind::CallProp) {

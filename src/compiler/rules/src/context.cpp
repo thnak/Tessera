@@ -18,6 +18,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace tessera::compiler::rules {
 
@@ -29,20 +30,70 @@ namespace {
 
 constexpr std::string_view kForm = "TESSERA_REACT_CONTEXT_FORM";
 
-// A `createContext` call's declared type argument (`Theme`), or nullopt: V1 accepts only the
-// explicitly typed form, because the IR type has to be written on the environment and an inferred
-// `createContext({ accent: "blue" })` gives the IR nothing to write.
-std::optional<std::string> declared_type_argument(const Expr& call) {
-    if (call.type_args.size() != 1 || call.type_args[0] == nullptr) {
-        return std::nullopt;
-    }
-    const jsx::TypeNode& type = *call.type_args[0];
-    // A name is the only accepted spelling: a record alias (`Theme`), or a primitive (`string`).
-    // An inline object type has no name to put in the IR.
+std::optional<std::string> handler_param_type(const jsx::TypeNode& type) {
     if (type.kind != jsx::TypeKind::Name || !type.children.empty() || type.text.empty()) {
         return std::nullopt;
     }
-    return type.text;
+    if (type.text == "string") {
+        return std::string("string");
+    }
+    if (type.text == "boolean" || type.text == "bool") {
+        return std::string("bool");
+    }
+    if (type.text == "int") {
+        return std::string("int");
+    }
+    if (type.text == "float") {
+        return std::string("float");
+    }
+    if (type.text == "double") {
+        return std::string("double");
+    }
+    return std::nullopt;
+}
+
+// Issue #1612: a function type argument (`(href: string) => void`) spells a handler-valued
+// context. Only a void return and scalar/string parameters are accepted.
+std::optional<std::string> context_handler_type(const jsx::TypeNode& type, DiagnosticSink& sink,
+                                                jsx::Span span) {
+    if (type.kind != jsx::TypeKind::Function || type.children.empty() ||
+        type.param_names.size() + 1 != type.children.size()) {
+        return std::nullopt;
+    }
+    const jsx::TypeNode& result = *type.children.back();
+    if (result.kind != jsx::TypeKind::Name || !result.children.empty() || result.text != "void") {
+        sink.report(kForm, jsx::Severity::Error, "a handler-valued context must return `void`",
+                    span, "write `createContext<(value: string) => void>(null)`", std::nullopt);
+        return std::nullopt;
+    }
+    std::vector<std::string> params;
+    for (std::size_t i = 0; i + 1 < type.children.size(); ++i) {
+        if (!type.children[i]) {
+            return std::nullopt;
+        }
+        std::optional<std::string> param = handler_param_type(*type.children[i]);
+        if (!param) {
+            sink.report(kForm, jsx::Severity::Error,
+                        "a handler context parameter must be `int`, `float`, `double`, `bool` or "
+                        "`string`",
+                        type.children[i]->span, "use scalar or string handler parameters",
+                        std::nullopt);
+            return std::nullopt;
+        }
+        params.push_back(std::move(*param));
+    }
+    std::string out = "handler";
+    if (!params.empty()) {
+        out = "handler<";
+        for (std::size_t i = 0; i < params.size(); ++i) {
+            if (i != 0) {
+                out += ',';
+            }
+            out += params[i];
+        }
+        out += '>';
+    }
+    return out;
 }
 
 // The IR type of the context value: the written name for a primitive, or a record name the module
@@ -104,22 +155,38 @@ void check_module_contexts(const jsx::Module& module, AnalyzedModule& out,
                    "write `const Ctx = createContext<Type>(default);`");
             continue;
         }
-        const std::optional<std::string> written = declared_type_argument(*call);
-        if (!written) {
+        if (call->type_args.size() != 1 || call->type_args[0] == nullptr) {
             reject("`createContext` needs its value type as an explicit argument",
                    "write `createContext<Type>(default);` — the IR carries the type, so an "
                    "inferred one has nothing to name it");
             continue;
         }
-        const std::optional<std::string> ir_type =
-            context_ir_type(module, *written, sink, item.span);
+        const jsx::TypeNode& type_arg = *call->type_args[0];
+        std::optional<std::string> ir_type;
+        std::string written;
+        if (type_arg.kind == jsx::TypeKind::Function) {
+            ir_type = context_handler_type(type_arg, sink, item.span);
+            if (!ir_type) {
+                continue;
+            }
+            written = *ir_type;
+        } else if (type_arg.kind == jsx::TypeKind::Name && type_arg.children.empty() &&
+                   !type_arg.text.empty()) {
+            written = type_arg.text;
+            ir_type = context_ir_type(module, written, sink, item.span);
+        } else {
+            reject("`createContext` needs a named or handler type as its value type",
+                   "write `createContext<Theme>(default)` or "
+                   "`createContext<(href: string) => void>(null)`");
+            continue;
+        }
         if (!ir_type) {
             continue; // the type diagnostic is already reported
         }
         ContextInfo info;
         info.item = index;
         info.name = item.name;
-        info.type = *written;
+        info.type = written;
         info.ir_type = *ir_type;
         info.default_value = call->operands[1].get();
         info.span = item.span;

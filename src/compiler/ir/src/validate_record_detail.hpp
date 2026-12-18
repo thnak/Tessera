@@ -7,6 +7,7 @@
 // one internal header so `validate_record.cpp` (type table) and `validate_record_value.cpp` (record
 // values and dotted refs) agree byte-for-byte on what a type or field form is.
 
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "validate_internal.hpp"
 
 #include <cmath>

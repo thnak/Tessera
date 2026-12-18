@@ -429,7 +429,7 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
     if (!emit_provider_pushes(writer, owner, module, provided, instances, error)) {
         return false;
     }
-    emit_slot_context_pushes(writer, owner, slot_contexts(owner, module), error);
+    emit_slot_context_pushes(writer, owner, module, slot_contexts(owner, module), error);
     emit_forwarded_context_pushes(writer, owner, module, instances,
                                   forwarded_contexts(owner, module, instances));
     if (!error.empty()) {

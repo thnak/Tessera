@@ -8,6 +8,7 @@
 #include "tessera/compiler/jsx/source_map.hpp"
 #include "tessera/compiler/jsx/type_ast.hpp"
 #include "tessera/compiler/lowering/expression_lowering.hpp"
+#include "tessera/compiler/lowering/hook_lowering.hpp"
 #include "tessera/compiler/lowering/type_alias.hpp"
 
 #include <expected>
@@ -82,6 +83,10 @@ struct RecordLoweringState {
     // Resolves only an update's base, for a position whose fields stay literal. Null falls back
     // to `names`.
     const NameResolver* base_names = nullptr;
+    // Issue #1612: the component's handlers, so a handler-typed record member can resolve a
+    // declared handler identifier to its IR id; null in positions (such as a createContext
+    // default) where no handler of the component exists.
+    const LoweredHooks* hooks = nullptr;
 };
 
 // Lowers an object literal in a declared record's position to an `ir::Record` (section 4.3). Fields

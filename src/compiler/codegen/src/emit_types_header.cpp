@@ -24,8 +24,10 @@
 //   - a field-wise FNV-1a `hash_value(const R&)` over the shared `tessera::ui::effect_hash`
 //     helpers, used by the prop hash guards and the per-item content pass. It allocates nothing.
 
+#include "context_handlers.hpp"
 #include "emit_record_hash.hpp"
 #include "emit_types_header.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 
 #include <optional>
 #include <set>
@@ -122,6 +124,9 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
         writer.line("// Record `" + record.name + "` (" + record.id + ").");
         writer.open("struct " + record.name);
         for (const ir::RecordMember& member : record.members) {
+            if (ir::is_handler_type(member.type)) {
+                continue;
+            }
             const std::optional<std::string> type = record_member_type(member, module);
             if (!type) {
                 error = "TESSERA_CODEGEN_UNSUPPORTED: member `" + member.name + "` of record `" +
@@ -138,6 +143,10 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
         writer.line("bool operator==(const " + record.name + "&) const = default;");
         writer.close(";");
         writer.line("");
+    }
+    // Issue #1612: static context carriers for handler-valued contexts.
+    if (!emit_context_handler_carriers(writer, module, error)) {
+        return false;
     }
     // The field-wise hash, one overload per record, after every struct is complete so a nested
     // record's own `hash_value` is visible. A `list`/`optional` member recurses through the same
@@ -166,6 +175,10 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
 }
 
 bool uses_record_types(const ir::Component& component, const ir::IrModule& module) {
+    if (module_has_context_handlers(module)) {
+        // Handler contexts carry generated carrier structs in the same header.
+        return true;
+    }
     for (const ir::Prop& prop : component.props) {
         if (find_record_type(module, innermost_record_name(prop.type)) != nullptr) {
             return true;

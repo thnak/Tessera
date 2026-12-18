@@ -13,6 +13,7 @@
 #include "codegen_internal.hpp"
 #include "emit_expr_calls.hpp"
 #include "emit_resources.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "value_ops.hpp"
 
 #include <cstddef>
@@ -366,10 +367,14 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         // against the generated struct. A record value only reaches an initializer position
         // (section 4.3).
         std::string text = expr.type + "{";
+        bool first_field = true;
         for (std::size_t i = 0; i < expr.fields.size(); ++i) {
             const ir::RecordField& field = expr.fields[i];
             if (!field.value) {
                 return fail("record `" + expr.type + "` field `" + field.name + "` has no value");
+            }
+            if (field.value->kind == ir::ExprKind::HandlerRef) {
+                continue; // issue #1612: carrier assembly sets handler thunks separately
             }
             ExprEmission value = emit_initializer_expr(*field.value, component, records);
             if (!value.error.empty()) {
@@ -393,14 +398,17 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                     }
                 }
             }
-            if (i != 0) {
+            if (!first_field) {
                 text += ", ";
             }
+            first_field = false;
             text += "." + field.name + " = " + value.text;
         }
         text += "}";
         return ExprEmission{std::move(text), {}};
     }
+    case ir::ExprKind::HandlerRef:
+        return fail("a handler reference is only valid as a context provider value");
     }
     return fail("unsupported expression kind");
 }

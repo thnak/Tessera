@@ -129,7 +129,11 @@ enum class ActionKind : std::uint8_t {
     // a value stays the preview body's final return and never reaches this kind. Generated C++
     // jumps to the handler trailer label so the post-body work (effect flush, schedule) still
     // runs exactly once, which an early C++ `return;` would skip.
-    Return
+    Return,
+    // Issue #1612: call a handler carried by a static context (`nav(href)` or `ctx.nav(href)`).
+    // `target` is `env::<name>` or `env::<name>.<field>` and `args` the pure argument expressions
+    // in signature order. The handler is resolved at compile time; no function value is stored.
+    CallContext
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

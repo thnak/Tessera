@@ -22,6 +22,7 @@ set(_tessera_lowering_core_sources
     src/event_lowering.cpp
     src/expression_lowering.cpp
     src/handler_actions.cpp
+    src/context_handler_lowering.cpp
     src/handler_chain.cpp
     src/handler_join.cpp
     src/handler_animated.cpp
@@ -55,6 +56,7 @@ set(_tessera_lowering_core_sources
     src/optimize_stage.cpp
     src/node_children_items.cpp
     src/node_lowering.cpp
+    src/node_provider_handler.cpp
     src/presence_lowering.cpp
     src/observable_lowering.cpp
     src/project_path.cpp

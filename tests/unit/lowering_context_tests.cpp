@@ -199,6 +199,178 @@ void test_nested_provider_shadows_the_outer_one() {
     check(result.has_value(), first_message(result));
 }
 
+// Issue #1612: a static context whose value is a declared handler.
+void test_direct_handler_context() {
+    constexpr std::string_view text =
+        "import { createContext, useContext, useState } from \"react\";\n"
+        "const NavContext = createContext<(href: string) => void>(null);\n"
+        "function LinkButton({ href }: { href: string }) {\n"
+        "  const navigate = useContext(NavContext);\n"
+        "  return <Button onClick={() => navigate(href)}><Text>go</Text></Button>;\n"
+        "}\n"
+        "export function NavHost({ href }: { href: string }) {\n"
+        "  const [last, setLast] = useState<string>(\"\");\n"
+        "  const go = (path: string) => setLast(path);\n"
+        "  return (\n"
+        "    <NavContext.Provider value={go}>\n"
+        "      <LinkButton href={href} />\n"
+        "    </NavContext.Provider>\n"
+        "  );\n"
+        "}\n";
+    Project project;
+    project.add(parse_file("ui/nav.tsx", std::string(text)));
+    const lowering::ModuleLoweringResult result = project.lower("nav");
+    check(result.has_value(), "a direct handler context lowers: " + first_message(result));
+    if (!result) {
+        return;
+    }
+    const ir::Component* consumer = find_component(*result, "LinkButton");
+    check(consumer != nullptr, "the consumer component lowers");
+    if (consumer != nullptr) {
+        bool found_env = false;
+        for (const ir::Environment& env : consumer->environment) {
+            if (env.provider == "context:NavContext") {
+                found_env = true;
+                check(env.type == "handler<string>", "the environment type is the handler type");
+                check(env.argument.kind == ir::ExprKind::Literal &&
+                          std::holds_alternative<ir::Null>(env.argument.literal),
+                      "the default is null");
+            }
+        }
+        check(found_env, "the useContext call becomes a handler environment");
+        bool found_call = false;
+        for (const ir::Handler& handler : consumer->handlers) {
+            for (const ir::Action& action : handler.actions) {
+                if (action.kind == ir::ActionKind::CallContext &&
+                    action.target == "env::navigate" && action.args.size() == 1) {
+                    found_call = true;
+                }
+            }
+        }
+        check(found_call, "calling the context handler lowers to a callContext action");
+    }
+    const ir::Component* provider = find_component(*result, "NavHost");
+    check(provider != nullptr, "the provider component lowers");
+    if (provider != nullptr) {
+        const std::function<const ir::Node*(const ir::Node&)> find =
+            [&](const ir::Node& node) -> const ir::Node* {
+            if (node.provider == "NavContext") {
+                return &node;
+            }
+            for (const ir::Node& child : node.children) {
+                if (const ir::Node* hit = find(child)) {
+                    return hit;
+                }
+            }
+            return nullptr;
+        };
+        const ir::Node* node = find(provider->root);
+        check(node != nullptr && node->provider_value != nullptr &&
+                  node->provider_value->kind == ir::ExprKind::HandlerRef &&
+                  node->provider_value->id == "handler::1" &&
+                  node->provider_value->type == "handler<string>",
+              "the provider value is a compile-time reference to the declared handler");
+    }
+}
+
+// Issue #1612: a record-valued context holding a handler plus data.
+void test_record_handler_context() {
+    constexpr std::string_view text =
+        "import { createContext, useContext, useState } from \"react\";\n"
+        "type Nav = { label: string; navigate: (href: string) => void };\n"
+        "const NavContext = createContext<Nav>({ label: \"go\" });\n"
+        "function LinkButton({ href }: { href: string }) {\n"
+        "  const nav = useContext(NavContext);\n"
+        "  return (\n"
+        "    <Button onClick={() => nav.navigate(href)}>\n"
+        "      <Text>{nav.label}</Text>\n"
+        "    </Button>\n"
+        "  );\n"
+        "}\n"
+        "export function NavHost({ href }: { href: string }) {\n"
+        "  const [last, setLast] = useState<string>(\"\");\n"
+        "  const go = (path: string) => setLast(path);\n"
+        "  return (\n"
+        "    <NavContext.Provider value={{ label: \"route\", navigate: go }}>\n"
+        "      <LinkButton href={href} />\n"
+        "    </NavContext.Provider>\n"
+        "  );\n"
+        "}\n";
+    Project project;
+    project.add(parse_file("ui/navrecord.tsx", std::string(text)));
+    const lowering::ModuleLoweringResult result = project.lower("navrecord");
+    check(result.has_value(), "a record handler context lowers: " + first_message(result));
+    if (!result) {
+        return;
+    }
+    const ir::Component* consumer = find_component(*result, "LinkButton");
+    if (consumer != nullptr) {
+        bool found_call = false;
+        for (const ir::Handler& handler : consumer->handlers) {
+            for (const ir::Action& action : handler.actions) {
+                if (action.kind == ir::ActionKind::CallContext &&
+                    action.target == "env::nav.navigate" && action.args.size() == 1) {
+                    found_call = true;
+                }
+            }
+        }
+        check(found_call, "a record handler member call lowers to a callContext action");
+    }
+    const ir::Component* provider = find_component(*result, "NavHost");
+    if (provider != nullptr) {
+        const std::function<const ir::Node*(const ir::Node&)> find =
+            [&](const ir::Node& node) -> const ir::Node* {
+            if (node.provider == "NavContext") {
+                return &node;
+            }
+            for (const ir::Node& child : node.children) {
+                if (const ir::Node* hit = find(child)) {
+                    return hit;
+                }
+            }
+            return nullptr;
+        };
+        const ir::Node* node = find(provider->root);
+        check(node != nullptr && node->provider_value != nullptr &&
+                  node->provider_value->kind == ir::ExprKind::Record,
+              "the record provider value lowers to a record value");
+    }
+}
+
+void test_handler_context_rejections() {
+    const auto rejected = [](std::string_view text, std::string_view what) {
+        Project project;
+        project.add(parse_file("ui/handler-reject.tsx", std::string(text)));
+        const lowering::ModuleLoweringResult result = project.lower("handler_reject");
+        check(!result.has_value(), std::string(what) + " is rejected");
+        if (!result) {
+            check(first_code(result) == "TESSERA_IR_UNSUPPORTED",
+                  std::string(what) + " is TESSERA_IR_UNSUPPORTED, got " + first_code(result));
+        }
+    };
+    rejected("import { createContext } from \"react\";\n"
+             "const NavContext = createContext<(href: string) => void>(null);\n"
+             "export function Host({ onNavigate }: { onNavigate: (href: string) => void }) {\n"
+             "  return <NavContext.Provider value={onNavigate}><View/></NavContext.Provider>;\n"
+             "}\n",
+             "a callback prop used as a handler context value");
+    rejected("import { createContext, useState } from \"react\";\n"
+             "const NavContext = createContext<(href: string) => void>(null);\n"
+             "export function Host() {\n"
+             "  const [n, setN] = useState<int>(0);\n"
+             "  const go = (value: int) => setN(value);\n"
+             "  return <NavContext.Provider value={go}><View/></NavContext.Provider>;\n"
+             "}\n",
+             "a handler with the wrong signature");
+    rejected("import { createContext, useContext } from \"react\";\n"
+             "const NavContext = createContext<(href: string) => void>(null);\n"
+             "export function Link() {\n"
+             "  const navigate = useContext(NavContext);\n"
+             "  return <Button onClick={() => navigate()}><Text>go</Text></Button>;\n"
+             "}\n",
+             "a handler context call with the wrong arity");
+}
+
 } // namespace
 
 int main() {
@@ -209,6 +381,9 @@ int main() {
     test_provider_of_unknown_context_is_rejected();
     test_consumer_without_provider_keeps_the_default();
     test_nested_provider_shadows_the_outer_one();
+    test_direct_handler_context();
+    test_record_handler_context();
+    test_handler_context_rejections();
     if (failures == 0) {
         tessera::testing::out() << "lowering context tests passed\n";
     }

@@ -2,6 +2,7 @@
 
 // Expression, action, type and span checks (docs/specs/ir-v1.md sections 4, 8 and 9).
 
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "validate_internal.hpp"
 #include "validate_list_expr.hpp"
 #include "validate_record_detail.hpp"
@@ -49,6 +50,9 @@ bool valid_type(std::string_view type) {
     }
     if (contains(kPrimitiveTypes, type) || is_numeric_type(type) ||
         !scalar_callback_payload(type).empty()) {
+        return true;
+    }
+    if (is_handler_type(type)) {
         return true;
     }
     for (const std::string_view wrapper : {"list<", "optional<"}) {
@@ -323,6 +327,14 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         }
         break;
     }
+    case ExprKind::HandlerRef:
+        // Issue #1612: a handler reference is a provider value only; the provider and record value
+        // checks validate it against the context's handler type.
+        context.report("TESSERA_IR_UNSUPPORTED",
+                       "a handler reference is only valid as a context provider value or a "
+                       "handler field of a record value",
+                       where);
+        break;
     case ExprKind::RecordUpdate:
         // ADR-066 item 3: `{ ...record, field: value }`. The base is a ref id, so it must resolve;
         // the fields are checked against the record type like a record value's.

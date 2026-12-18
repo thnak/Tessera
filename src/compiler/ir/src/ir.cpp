@@ -231,6 +231,13 @@ ExprPtr make_list_map(ExprPtr list, std::string item, std::string index, ExprPtr
     return expr;
 }
 
+ExprPtr make_handler_ref(std::string id, std::string type) {
+    auto expr = make_expr(ExprKind::HandlerRef);
+    expr->id = std::move(id);
+    expr->type = std::move(type);
+    return expr;
+}
+
 ExprPtr make_list_reduce(ExprPtr list, std::string acc, std::string item, ExprPtr initial,
                          ExprPtr value) {
     auto expr = make_expr(ExprKind::ListReduce);

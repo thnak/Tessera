@@ -7,10 +7,12 @@
 
 #include "expression_lowering_internal.hpp"
 #include "hook_lowering_internal.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::lowering::internal {
 namespace {
@@ -87,9 +89,12 @@ std::optional<std::string> lower_written_type(const jsx::TypeNode& type) {
         }
         return std::nullopt;
     }
+    case jsx::TypeKind::Function:
+        // A function type is a handler value only in a context record member (issue #1612); every
+        // other position keeps the callback forms of prop_records.cpp or stays unsupported.
+        return std::nullopt;
     case jsx::TypeKind::Object:
     case jsx::TypeKind::Intersection:
-    case jsx::TypeKind::Function:
         // An inline structural type needs a declared record name from the type table (slice 4).
         return std::nullopt;
     }
@@ -110,7 +115,30 @@ std::optional<std::string> lower_return_type(const jsx::TypePtr& type) {
 // form of jsx-subset-v1.md section 5; what it cannot express for a record is the `children` slot
 // and a function type, which the record table rejects at the member's own span.
 std::optional<std::string> lower_written_value_type(const jsx::TypeNode& type) {
-    return lower_written_type(type);
+    if (type.kind != jsx::TypeKind::Function) {
+        return lower_written_type(type);
+    }
+    // Issue #1612: a record member written as a function type carries a handler value:
+    // `() => void` is `handler`, `(href: string) => void` is `handler<string>`.
+    if (type.children.empty() || type.param_names.size() + 1 != type.children.size()) {
+        return std::nullopt;
+    }
+    const jsx::TypeNode& result = *type.children.back();
+    if (result.kind != jsx::TypeKind::Name || !result.children.empty() || result.text != "void") {
+        return std::nullopt;
+    }
+    std::vector<std::string> params;
+    for (std::size_t i = 0; i + 1 < type.children.size(); ++i) {
+        if (!type.children[i]) {
+            return std::nullopt;
+        }
+        const std::optional<std::string> param = lower_written_type(*type.children[i]);
+        if (!param || !ir::is_handler_param_type(*param)) {
+            return std::nullopt;
+        }
+        params.push_back(*param);
+    }
+    return ir::make_handler_type(params);
 }
 
 std::optional<std::string> initial_literal_type(const jsx::Expr& expr) {

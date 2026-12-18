@@ -2,6 +2,7 @@
 
 // Node tree checks (docs/specs/ir-v1.md sections 3, 3.1, 3.2, 3.3, 3.4, 5 and 5.1).
 
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "tessera/compiler/ir/node_kind_traits.hpp"
 #include "validate_internal.hpp"
 
@@ -147,6 +148,23 @@ void NodeWalker::check_shape(const Node& node) {
         if (node.provider_value == nullptr) {
             context.report("TESSERA_IR_MALFORMED", "a provider needs its `value` expression",
                            node.source);
+        } else if (node.provider_value->kind == ExprKind::HandlerRef ||
+                   (node.provider_value->kind == ExprKind::Literal &&
+                    std::holds_alternative<Null>(node.provider_value->literal))) {
+            // Issue #1612: a direct handler context carries a compile-time handler reference (or
+            // null for the no-op handler). The consumer's environment names the context type; the
+            // handler reference also carries the spelling, so a provider component with no consumer
+            // in the same file still validates.
+            std::string expected = node.provider_value->type;
+            if (provider_types != nullptr) {
+                if (const auto found = provider_types->find(node.provider);
+                    found != provider_types->end() && is_handler_type(found->second)) {
+                    expected = found->second;
+                }
+            }
+            if (node.provider_value->kind == ExprKind::HandlerRef) {
+                validate_handler_ref(context, scope, *node.provider_value, expected, node.source);
+            }
         } else {
             validate_expr(context, scope, LocalNames{}, node.provider_value.get(), node.source,
                           true);

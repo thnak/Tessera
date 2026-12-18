@@ -1,6 +1,6 @@
 # LinkProvider
 
-**Blocked: callback-valued context.** A provider that lets an app route every [Link](../../design/component-catalogue/utility.md) through its own navigation (a router call, a deep link, an external-browser policy) without passing a handler to each link.
+**Blocked: component not built.** A provider that lets an app route every [Link](../../design/component-catalogue/utility.md) through its own navigation (a router call, a deep link, an external-browser policy) without passing a handler to each link. Static contexts can now carry a declared handler or a record holding one (issue #1612); the component still needs its callback prop bound to a provider value and `Link`/`Breadcrumb` reading the context.
 
 ```text
 ---
@@ -8,7 +8,7 @@ component: LinkProvider
 family: Utility
 tier: 0
 status: draft
-implementation: none (blocked: a static context cannot carry a handler, and `Link` does not read a context)
+implementation: none (blocked: the callback prop provider value and `Link` reading the context; compiler handler contexts landed with #1612)
 verified_by: [none]
 ---
 ```
@@ -76,11 +76,11 @@ Apps with a router want one place to decide how a link navigates. React does thi
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR3, ORD1, AR1 | Evidence gap: not implemented (blocked) | n/a | n/a |
+| FR1 to FR3, ORD1, AR1 | Evidence gap: not implemented (component pending; handler-context compiler support is covered by the lowering/codegen tests of #1612) | n/a | n/a |
 
 ## 9. Current state
 
-Not built. **Missing capability:** a `createContext` whose value is a handler (static contexts carry data records, ADR-066 item 5, `TESSERA_REACT_CONTEXT_DYNAMIC` for anything not resolvable at compile time), plus `Link` reading it. Interim: pass `onFollow` per Link, or route through the `router-shim`.
+Not built. **Compiler support landed** (issue #1612): a static context can carry a declared handler (`createContext<(href: string) => void>(null)`) or a record holding one; the provider names a declared handler or `null`, the consumer calls it (`nav(href)` / `ctx.navigate(href)`), and the generated base passes a static thunk (no `std::function`), including through slot content and intermediates. **Still missing:** binding the `onNavigate` callback prop as a provider handler (a callback prop is not a declared handler value) and `Link`/`Breadcrumb` reading the context, plus the `external` policy. Interim: pass `onFollow` per Link, or route through the `router-shim`.
 
 ## 10. Decisions and open questions
 

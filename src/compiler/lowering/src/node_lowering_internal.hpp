@@ -85,6 +85,15 @@ void fail_node(NodeState& state, std::string_view code, std::string_view message
 // Lowers one pure expression with the component's names (slice 5 + the analysis symbol table).
 [[nodiscard]] ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr,
                                                 bool frame_functions = false);
+// Issue #1612: the provider value of a direct handler-valued context (node_provider_handler.cpp).
+[[nodiscard]] bool lower_provider_handler_value(NodeState& state,
+                                                const rules::ContextInfo& declared,
+                                                const jsx::Expr& value, jsx::Span span,
+                                                ir::Node& node);
+// The record-valued provider's object literal, including handler-typed members (issue #1612).
+[[nodiscard]] bool lower_provider_record_value(NodeState& state, const ir::RecordType& record,
+                                               const jsx::Expr& value, std::string_view tag,
+                                               jsx::Span span, ir::Node& node);
 
 // The intrinsic row and IR kind of a JSX element, or null after reporting why it cannot be lowered
 // in this slice (component reference, custom element, no alias mapping, unknown tag).

@@ -17,6 +17,7 @@
 #include "expression_lowering_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 
 #include <cstddef>
@@ -80,6 +81,22 @@ const ir::RecordMember* find_member(const ir::RecordType& record, std::string_vi
         }
     }
     return nullptr;
+}
+
+// Issue #1612: a handler-typed member takes a declared handler of the same signature, resolved
+// at compile time. `null` or an omitted field leaves the carrier's handler unset (a no-op).
+bool handler_shape_matches(std::string_view handler_type, const HandlerShape& shape) {
+    const std::optional<ir::HandlerTypeInfo> parsed = ir::parse_handler_type(handler_type);
+    if (!parsed || !shape.returns_void || shape.async ||
+        shape.params.size() != parsed->params.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < shape.params.size(); ++i) {
+        if (shape.params[i].type != parsed->params[i]) {
+            return false;
+        }
+    }
+    return true;
 }
 
 // A literal field value: `lower_literal` applies the int/float rule of jsx-subset-v1.md section 5
@@ -251,6 +268,12 @@ ir::ExprPtr lower_record_update(RecordLoweringState& state, const jsx::Expr& obj
         // field) is a pure expression of the member type. Without this the literal path reported
         // a misleading `TESSERA_IR_LITERAL` at the spread. Literal fields keep their exact
         // lowering, so existing record-update output is unchanged.
+        if (ir::is_handler_type(member->type)) {
+            fail_record(state, kUnsupported,
+                        "a handler field `" + property.key + "` is not written by a record update",
+                        property.key_span);
+            return nullptr;
+        }
         ir::ExprPtr value;
         if (is_literal_field_value(*property.value)) {
             value = lower_field_value(state, *property.value, *member, record.name, records);
@@ -363,8 +386,10 @@ ir::ExprPtr lower_record_value(RecordLoweringState& state, const jsx::Expr& obje
                 break;
             }
         }
+        const bool handler_member = ir::is_handler_type(member.type);
         if (property == nullptr) {
-            if (member.optional) {
+            // Issue #1612: a handler member omitted (or written null) is the no-op handler.
+            if (member.optional || handler_member) {
                 continue; // an optional member is omitted and stays empty in the aggregate
             }
             fail_record(state, kRecordValue,
@@ -378,6 +403,42 @@ ir::ExprPtr lower_record_value(RecordLoweringState& state, const jsx::Expr& obje
                         "field `" + member.name + "` of record `" + record.name + "` has no value",
                         property->key_span);
             return nullptr;
+        }
+        if (handler_member) {
+            if (property->value->kind == jsx::ExprKind::Null) {
+                continue;
+            }
+            if (property->value->kind != jsx::ExprKind::Identifier) {
+                fail_record(state, kRecordValue,
+                            "field `" + member.name + "` of record `" + record.name +
+                                "` is a handler, so its value names a declared handler or is null",
+                            property->value->span);
+                return nullptr;
+            }
+            const std::optional<HandlerShape> shape =
+                state.hooks == nullptr ? std::nullopt
+                                       : state.hooks->handler_shape_by_name(property->value->text);
+            if (!shape) {
+                fail_record(state, kUnsupported,
+                            state.hooks == nullptr
+                                ? "the default of record `" + record.name +
+                                      "` cannot name a handler; omit the field or write null"
+                                : "`" + property->value->text +
+                                      "` is not a declared handler of this component",
+                            property->value->span);
+                return nullptr;
+            }
+            if (!handler_shape_matches(member.type, *shape)) {
+                fail_record(state, kRecordValue,
+                            "handler `" + property->value->text +
+                                "` does not have the signature `" + member.type + "` of field `" +
+                                member.name + "`",
+                            property->value->span);
+                return nullptr;
+            }
+            fields.push_back(
+                ir::RecordField{member.name, ir::make_handler_ref(shape->id, member.type)});
+            continue;
         }
         // A shorthand (`{ top }`) parses as an Identifier value: a reference to a local, which the
         // resolver inlines or rejects. A literal, a nested record and an array of literals are the

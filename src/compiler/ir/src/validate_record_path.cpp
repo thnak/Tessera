@@ -51,6 +51,15 @@ void walk_record_path(ValidationContext& context, std::string_view id, std::stri
                            where);
             return;
         }
+        if (is_handler_type(member->type)) {
+            // Issue #1612: a context handler is called through a callContext action, never read as
+            // a value.
+            context.report("TESSERA_IR_MALFORMED",
+                           "`" + std::string(id) + "` reads handler `" + std::string(segment) +
+                               "` of `" + current + "`; call it instead of reading it",
+                           where);
+            return;
+        }
         context.used_types.insert(current);
         if (next == std::string_view::npos) {
             return;
@@ -92,6 +101,14 @@ void validate_reference_member(ValidationContext& context, const ComponentScope&
         return;
     }
     if (dot == std::string_view::npos) {
+        const auto declared = scope.declared_types.find(std::string(id));
+        if (declared != scope.declared_types.end() && is_handler_type(declared->second)) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "`" + std::string(id) +
+                               "` is a handler context; call it instead of "
+                               "reading it as a value",
+                           where);
+        }
         return;
     }
     const auto declared = scope.declared_types.find(std::string(id.substr(0, dot)));

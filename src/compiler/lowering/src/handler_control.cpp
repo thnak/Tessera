@@ -118,6 +118,13 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         return std::nullopt;
     }
     const jsx::Expr& callee = *statement.operands[0];
+    // Issue #1612: a call through a handler-carrying static context is matched before the other
+    // receiver forms, since a record context's handler field is an ordinary member call.
+    if (std::optional<ir::Action> context_call =
+            lower_context_handler_call(state, statement, callee, names);
+        context_call || state.error) {
+        return context_call;
+    }
     // A service method is matched first: its name may be `focus` or `set`, and the receiver's
     // symbol kind, not the method name, says which form this is.
     if (callee.kind == jsx::ExprKind::Member && callee.operands.size() == 1 && callee.operands[0] &&

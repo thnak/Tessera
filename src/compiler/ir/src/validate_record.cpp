@@ -27,6 +27,9 @@ constexpr std::string_view kTypePrefix = "type::";
 // directly or inside a list/optional wrapper.
 void check_member_type(ValidationContext& context, const RecordMember& member,
                        const SourceSpan& where) {
+    if (is_handler_type(member.type)) {
+        return; // issue #1612: a handler field is carried by a static context, not a data value
+    }
     const std::string_view inner = innermost_type(member.type);
     if (inner == "callback" || inner == "children" || inner == "element" ||
         !scalar_callback_payload(inner).empty()) {
@@ -84,6 +87,9 @@ std::string describe_cycle(const std::vector<std::string>& path) {
 
 void validate_type_names(ValidationContext& context, std::string_view type, const SourceSpan& where,
                          bool mark_used) {
+    if (is_handler_type(type)) {
+        return;
+    }
     const std::string_view name = innermost_type(type);
     if (!scalar_callback_payload(name).empty()) {
         return;

@@ -3,6 +3,7 @@
 // Entry point and deterministic writer of the first C++ codegen slice.
 
 #include "codegen_internal.hpp"
+#include "context_handlers.hpp"
 #include "emit_static_names.hpp"
 #include "emit_store.hpp"
 #include "emit_types_header.hpp"
@@ -163,7 +164,7 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
     // ADR-051 slice 4: the module's record aggregates, in one per-module header (see
     // `emit_types_header.hpp` for why this is not a component header). A module without records
     // emits nothing here, which is what keeps every existing golden byte-identical.
-    if (!module.types.empty()) {
+    if (!module.types.empty() || internal::module_has_context_handlers(module)) {
         GeneratedFile types;
         std::string types_error;
         if (!internal::emit_types_header(module, types, types_error)) {

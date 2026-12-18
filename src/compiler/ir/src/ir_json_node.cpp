@@ -185,6 +185,14 @@ JsonValue expr_to_json(const Expr* expr) {
         json.set("initial", expr_to_json(operand(*expr, 1)));
         json.set("value", expr_to_json(operand(*expr, 2)));
         break;
+    case ExprKind::HandlerRef:
+        // Issue #1612: a declared handler carried by a static context provider.
+        json.set("kind", JsonValue::string("handlerRef"));
+        json.set("id", JsonValue::string(expr->id));
+        if (!expr->type.empty()) {
+            json.set("type", JsonValue::string(expr->type));
+        }
+        break;
     case ExprKind::ListIndex:
         // Issue #1610 (ADR-134): `list[i]`. `field` is the optional member path read from the
         // element, `fallback` the value of an index outside the list.

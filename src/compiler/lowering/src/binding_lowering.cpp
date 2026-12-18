@@ -7,6 +7,7 @@
 #include "expression_lowering_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 #include "tessera/compiler/jsx/hook_manifest.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
@@ -346,7 +347,19 @@ void lower_context_use(HookState& state, std::size_t index, LoweredHooks& out,
     // The `createContext` default: the value a consumer reads when no ancestor provider resolves.
     // A record-typed default is an object literal that lowers to an `ir::Record` — the same rule a
     // prop default follows (ADR-051 slice 3) — and a primitive default is an ordinary expression.
-    if (declared->default_value != nullptr) {
+    if (declared->default_value != nullptr && ir::is_handler_type(declared->ir_type)) {
+        // Issue #1612: a handler-valued context has no run-time default handler. `null` leaves the
+        // carrier's handler unset; a consumer under no provider then calls nothing.
+        if (declared->default_value->kind != jsx::ExprKind::Null) {
+            fail_hook(state, "TESSERA_IR_RECORD_VALUE",
+                      "the default of handler context `" + declared->name + "` must be null",
+                      declared->span,
+                      "write `createContext<() => void>(null)` or provide a handler from a "
+                      "`Provider`");
+            return;
+        }
+        env.argument = std::move(*ir::make_literal(ir::Null{}));
+    } else if (declared->default_value != nullptr) {
         const ir::RecordType* record = nullptr;
         if (context.records != nullptr) {
             if (const std::optional<std::string_view> name =

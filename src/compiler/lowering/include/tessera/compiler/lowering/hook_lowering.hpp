@@ -150,6 +150,14 @@ struct NamedHandler {
     HandlerRef ref;
 };
 
+// Issue #1612: the declared handler a context value names, resolved to its IR id and signature.
+struct HandlerShape {
+    std::string id;
+    std::vector<ir::Param> params;
+    bool returns_void = true;
+    bool async = false;
+};
+
 // The IR data of one component's hooks and bindings. Everything is in the order
 // docs/specs/ir-v1.md section 11 requires: declarations in source order, `bindings` sorted by id.
 struct LoweredHooks {
@@ -191,6 +199,9 @@ struct LoweredHooks {
     [[nodiscard]] const NamedRef* find_animated(std::string_view name) const;
     [[nodiscard]] const NamedSetter* find_setter(std::string_view name) const;
     [[nodiscard]] const HandlerRef* find_handler(std::string_view name) const;
+    // Issue #1612: resolve a declared handler by component name or IR id to its signature.
+    [[nodiscard]] std::optional<HandlerShape> handler_shape_by_name(std::string_view name) const;
+    [[nodiscard]] std::optional<HandlerShape> handler_shape(std::string_view id) const;
 
     // Fills the `target` of the ref declared as `name` after slice 7 has assigned the node id.
     // False when no `useRef` with that name was lowered.

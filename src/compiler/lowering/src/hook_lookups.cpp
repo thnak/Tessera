@@ -42,6 +42,25 @@ const HandlerRef* LoweredHooks::find_handler(std::string_view name) const {
     return found == handler_index.end() ? nullptr : &found->ref;
 }
 
+std::optional<HandlerShape> LoweredHooks::handler_shape(std::string_view id) const {
+    for (const ir::Handler& handler : handlers) {
+        if (handler.id == id) {
+            return HandlerShape{handler.id, handler.params, true, handler.async};
+        }
+    }
+    for (const ir::Binding& binding : bindings) {
+        if (binding.id == id) {
+            return HandlerShape{binding.id, binding.params, binding.return_type.empty(), false};
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<HandlerShape> LoweredHooks::handler_shape_by_name(std::string_view name) const {
+    const HandlerRef* ref = find_handler(name);
+    return ref == nullptr ? std::nullopt : handler_shape(ref->id);
+}
+
 bool LoweredHooks::set_ref_target(std::string_view name, std::string node_id) {
     const NamedRef* named = find_ref(name);
     if (named == nullptr) {

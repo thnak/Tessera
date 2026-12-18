@@ -122,6 +122,8 @@ std::string static_type(const ExpressionLoweringContext& context, const ir::Expr
         return expr.operands.size() > 1 && expr.operands[1]
                    ? static_type(context, *expr.operands[1])
                    : std::string();
+    case ir::ExprKind::HandlerRef:
+        return {};
     case ir::ExprKind::ListIndex: {
         const std::string list = expr.operands.empty() || !expr.operands[0]
                                      ? std::string()

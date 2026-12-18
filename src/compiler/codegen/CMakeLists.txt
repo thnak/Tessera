@@ -65,6 +65,7 @@ add_library(tessera_codegen STATIC
     # `environment` hook values (docs/specs/jsx-subset-v1.md section 7.1, issue #692): the fields,
     # the host-facing setters and the accessors for `useBreakpoint`/`useTheme`.
     src/emit_environment.cpp
+    src/context_handlers.cpp
     src/emit_layout_observe.cpp
     src/emit_schedule.cpp
     src/emit_observables.cpp
@@ -1679,6 +1680,42 @@ if (TESSERA_BUILD_TESTS)
                     INCLUDES ${_tessera_scalar_callback_dir} ${_tessera_codegen_base_dev_dir}/scalar_callback
                     FEATURES cxx_std_23)
 
+                # #1612: a static context carrying a declared handler, end to end through a
+                # generated provider and consumer.
+                add_executable(codegen_context_handler_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_context_handler_emit.cpp)
+                target_include_directories(codegen_context_handler_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_context_handler_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_context_handler_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_context_handler)
+                add_custom_command(
+                    OUTPUT ${_tessera_context_handler_dir}/NavLink.g.hpp
+                           ${_tessera_context_handler_dir}/NavHost.g.hpp
+                           ${_tessera_context_handler_dir}/RecordLink.g.hpp
+                           ${_tessera_context_handler_dir}/RecordHost.g.hpp
+                           ${_tessera_context_handler_dir}/NavLayout.g.hpp
+                           ${_tessera_context_handler_dir}/SlotHost.g.hpp
+                           ${_tessera_context_handler_dir}/context_handler_types.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_context_handler_dir}
+                    COMMAND codegen_context_handler_emit ${_tessera_context_handler_dir}
+                    DEPENDS codegen_context_handler_emit
+                    VERBATIM)
+                tessera_add_test_executable(codegen_context_handler_runtime_tests
+                    TEST codegen_context_handler_runtime
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_context_handler_runtime_tests.cpp
+                            ${_tessera_context_handler_dir}/NavLink.g.hpp
+                            ${_tessera_context_handler_dir}/NavHost.g.hpp
+                            ${_tessera_context_handler_dir}/RecordLink.g.hpp
+                            ${_tessera_context_handler_dir}/RecordHost.g.hpp
+                            ${_tessera_context_handler_dir}/NavLayout.g.hpp
+                            ${_tessera_context_handler_dir}/SlotHost.g.hpp
+                            ${_tessera_context_handler_dir}/context_handler_types.hpp
+                    LIBS tessera_scene
+                    INCLUDES ${_tessera_context_handler_dir} ${_tessera_codegen_base_dev_dir}/context_handler
+                    FEATURES cxx_std_23)
+
                 # #1728: event-typed callback props (`(e: PointerEvent) => void`) end to end
                 # through a generated parent.
                 add_executable(codegen_event_callback_emit
@@ -2587,6 +2624,12 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(codegen_context_tests
         TEST codegen_context
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_context_tests.cpp
+        LIBS tessera_codegen)
+
+    # Issue #1612: static contexts carrying a declared handler (direct and record member).
+    tessera_add_test_executable(codegen_context_handler_tests
+        TEST codegen_context_handler
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_context_handler_tests.cpp
         LIBS tessera_codegen)
 
     # Behavior hook codegen (docs/specs/behavior-hooks-v1.md section 9, issue #641): a component

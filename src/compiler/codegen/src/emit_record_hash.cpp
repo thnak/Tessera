@@ -8,6 +8,7 @@
 
 #include "emit_record_hash.hpp"
 #include "emit_types_header.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstddef>
@@ -94,6 +95,9 @@ bool emit_record_hash_definition(CppWriter& writer, const ir::RecordType& record
     writer.open("inline std::uint64_t hash_value(const " + record.name + "& value)");
     writer.line("std::uint64_t hash = tessera::ui::kEffectHashSeed;");
     for (const ir::RecordMember& member : record.members) {
+        if (ir::is_handler_type(member.type)) {
+            continue;
+        }
         const std::string type = member.optional ? "optional<" + member.type + ">" : member.type;
         std::string member_error;
         if (!emit_value_hash(writer, type, "value." + member.name, module, 0, member_error)) {

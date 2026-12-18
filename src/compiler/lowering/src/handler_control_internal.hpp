@@ -132,6 +132,13 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
                                                           const jsx::Expr& arrow,
                                                           ComponentNames& names);
 
+// Issue #1612: `nav(href)` / `ctx.navigate(href)` on a handler-carrying static context. Defined in
+// handler_actions.cpp.
+[[nodiscard]] std::optional<ir::Action> lower_context_handler_call(HookState& state,
+                                                                   const jsx::Expr& call,
+                                                                   const jsx::Expr& callee,
+                                                                   ComponentNames& names);
+
 // Issue #1705: `condition ? call(...) : call(...)` as one `If` action — the conditional statement
 // whose two arms are each a single call of the forms `lower_call_action` accepts, guarded by
 // `condition`. A `!`-negated single call (`!guard && call(...)`) is the same action with the

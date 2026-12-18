@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "context_handlers.hpp"
 #include "emit_environment.hpp"
+#include "emit_types_header.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -27,6 +30,11 @@ std::string environment_cpp_type(const ir::Environment& env,
     // name a declared record (`Theme`); the generated field is that struct. A primitive context
     // keeps the primitive's C++ form.
     if (env.provider.rfind("context:", 0) == 0) {
+        // Issue #1612: a handler-carrying context is carried as its generated carrier struct,
+        // defined in `<module>_types.hpp`.
+        if (context_type_has_handlers(env.type, records)) {
+            return context_carrier_name(env.provider.substr(8));
+        }
         if (const std::optional<std::string> cpp = cpp_type(env.type, records)) {
             return *cpp;
         }
@@ -41,8 +49,56 @@ namespace {
 // the `createContext` value as its argument, and the generated field starts at it â€” the owner's
 // decision that a consumer with no ancestor provider falls back to the default. A record emits as
 // designated aggregate initialization (`Theme{.accent = "blue"}`), a literal as `{value}`.
-bool context_initial_value(const ir::Environment& env, std::span<const ir::RecordType>,
+bool context_initial_value(const ir::Environment& env, std::span<const ir::RecordType> records,
                            std::string& out, std::string& error) {
+    if (env_has_context_handlers(env, records)) {
+        const std::optional<ContextHandlerInfo> info = context_handler_info_for_env(env, records);
+        if (!info) {
+            error = "the context `" + env.name + "` has no resolvable handler carrier";
+            return false;
+        }
+        if (info->direct || env.argument.kind != ir::ExprKind::Record) {
+            out = "{}";
+            return true;
+        }
+        const ir::RecordType* record = nullptr;
+        for (const ir::RecordType& candidate : records) {
+            if (candidate.name == info->data_record) {
+                record = &candidate;
+                break;
+            }
+        }
+        if (record == nullptr) {
+            out = "{}";
+            return true;
+        }
+        const ir::Component empty;
+        std::string initializer;
+        for (const ir::RecordMember& member : record->members) {
+            if (ir::is_handler_type(member.type)) {
+                continue;
+            }
+            const ir::RecordField* field = nullptr;
+            for (const ir::RecordField& candidate : env.argument.fields) {
+                if (candidate.name == member.name) {
+                    field = &candidate;
+                    break;
+                }
+            }
+            if (field == nullptr || !field->value) {
+                continue;
+            }
+            const ExprEmission value = emit_initializer_expr(*field->value, empty, records);
+            if (!value.error.empty()) {
+                error = "the default of context `" + env.name + "`: " + value.error;
+                return false;
+            }
+            initializer += std::string(initializer.empty() ? "" : ", ") + "." + member.name +
+                           " = " + value.text;
+        }
+        out = info->carrier_type + "{" + initializer + "}";
+        return true;
+    }
     if (env.argument.kind == ir::ExprKind::Literal) {
         if (const auto* text = std::get_if<std::string>(&env.argument.literal)) {
             out = "\"" + *text + "\"";
@@ -279,7 +335,8 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
             // The gate is dropped for a record (no generated equality in this slice, ADR-051
             // section 5), kept for a primitive: the value is a pure function of the provider's
             // own state, so an unchanged re-push costs nothing.
-            const bool record = env.argument.kind == ir::ExprKind::Record;
+            const bool record = env.argument.kind == ir::ExprKind::Record ||
+                                env_has_context_handlers(env, module.types);
             writer.open("void " + component.name + "::set_environment_" + env.name + "(" +
                         environment_cpp_type(env, module.types) + " value)");
             if (!record) {

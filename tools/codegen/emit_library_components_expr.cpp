@@ -209,6 +209,9 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
         }
         out = "ir::make_array(" + out + ")";
         return true;
+    case ir::ExprKind::HandlerRef:
+        error = "a handler reference has no generated IR-source form (issue #1612)";
+        return false;
     case ir::ExprKind::Record:
         // A record value (ADR-051 section 4.3) has no generated C++ form in this slice, so the IR
         // source emitter rejects it rather than writing something codegen cannot consume.

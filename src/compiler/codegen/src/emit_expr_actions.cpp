@@ -11,6 +11,7 @@
 
 #include "binding_reads.hpp"
 #include "codegen_internal.hpp"
+#include "context_handlers.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_dirty.hpp"
 #include "emit_events.hpp"
@@ -139,6 +140,9 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
     }
     if (action.kind == ir::ActionKind::CallProp) {
         return emit_call_prop(action, component, params, body, error);
+    }
+    if (action.kind == ir::ActionKind::CallContext) {
+        return emit_call_context(action, component, params, records, body, error);
     }
     // ADR-100: the handler records the request; the event adapter that called it ends the
     // dispatch once it returns (emit_events.cpp), because a typed payload parameter no longer

@@ -113,6 +113,10 @@ void validate_on_complete(ValidationContext& context, const ComponentScope& scop
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,
                       const SourceSpan& where);
+// Issue #1612: one `callContext` action (validate_call_context.cpp).
+void validate_call_context(ValidationContext& context, const ComponentScope& scope,
+                           const LocalNames& visible, const Action& action,
+                           const SourceSpan& where);
 void validate_type(ValidationContext& context, const std::string& type, const SourceSpan& where);
 // Issue #1196: a node event that binds a handler with `captures` must sit in list templates that
 // declare each captured loop name (`locals`), else `TESSERA_IR_UNRESOLVED`.
@@ -154,6 +158,10 @@ void validate_fragment_node(ValidationContext& context, const Node& node, bool i
 // ADR-081: the structural rules of one `Overlay` node (validate_overlay.cpp).
 void validate_overlay_node(ValidationContext& context, const ComponentScope& scope,
                            const Node& node, int loop_depth, bool is_root);
+// Issue #1612: validate a `handlerRef` expression against the context handler type spelling it
+// supplies. Resolves the declared handler/binding in the component and checks its signature.
+void validate_handler_ref(ValidationContext& context, const ComponentScope& scope, const Expr& expr,
+                          const std::string& expected_type, const SourceSpan& where);
 // ADR-066 item 5 (issue #802): `provider_types` maps a context name to the type its environment
 // entries declare, so a provider node's value is validated as a record value when the context is
 // record-typed. Empty for the plain walk.

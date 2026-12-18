@@ -10,7 +10,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 |---|---|---|---|
 | `InternationalizationProvider` | core | Provider boundary | Spec — InternationalizationProvider (blocked: i18n runtime) |
 | `Layer` | core | — | Built — Layer host |
-| `LinkProvider` | core | — | Spec — LinkProvider (blocked: callback context) |
+| `LinkProvider` | core | — | Spec — LinkProvider (blocked: callback prop value and Link reading the context; compiler handler contexts landed #1612) |
 | `MediaTheme` | core | — | Built — MediaTheme |
 | `SyntaxTheme` | core | — | Built — SyntaxTheme |
 | `Theme` | core | — | Built — Theme scope |

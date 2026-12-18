@@ -222,6 +222,9 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         return eval_list_concat(expr, scope, depth);
     case ir::ExprKind::Message: // the installed resolver, else the visible id (issues #1046, #1105)
         return eval_message(expr, scope, depth);
+    case ir::ExprKind::HandlerRef:
+        return fail("TESSERA_IR_EVAL_UNSUPPORTED",
+                    "a handler reference is resolved at compile time, not evaluated");
     case ir::ExprKind::RecordUpdate: {
         // ADR-066 item 3: `{ ...record, field: value }`. The base is copied and the written fields
         // replace their members, so the result keeps the record's member order.

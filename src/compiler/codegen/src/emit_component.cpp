@@ -9,6 +9,7 @@
 // two-space indent; LF only. Nothing depends on clang-format or the wall clock.
 
 #include "codegen_internal.hpp"
+#include "context_handlers.hpp"
 #include "emit_async_effects.hpp"
 #include "emit_base.hpp"
 #include "emit_behavior_options.hpp"
@@ -191,6 +192,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     append_form_button_adapters(forms, adapters);
+    if (!emit_context_provider_thunks(writer, component, module, bindings, error)) {
+        return false;
+    }
     emit_event_adapters(writer, component.name, adapters);
     emit_item_capture_adapters(writer, component.name, adapters);
     emit_controlled_adapters(writer, component.name, controlled_inputs);
@@ -342,7 +346,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     if (!emit_environment_definitions(writer, component, module, plan.dirty, error)) {
         return false;
     }
-    if (!emit_slot_context_definitions(writer, component, slot_contexts(component, module),
+    if (!emit_slot_context_definitions(writer, component, module, slot_contexts(component, module),
                                        error) ||
         !emit_forwarded_context_definitions(writer, component,
                                             forwarded_contexts(component, module, instances))) {

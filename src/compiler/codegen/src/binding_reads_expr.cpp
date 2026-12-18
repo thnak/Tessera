@@ -369,6 +369,7 @@ void ReadCollector::add(const ir::Expr* expr) {
     }
     switch (expr->kind) {
     case ir::ExprKind::Literal:
+    case ir::ExprKind::HandlerRef: // issue #1612: a compile-time handler reference reads no value
         return;
     case ir::ExprKind::Ref:
         add_ref_id(expr->id);

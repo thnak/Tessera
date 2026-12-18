@@ -98,6 +98,10 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
             // the prop really is a callback and the argument fits it.
             return true;
         }
+        // Issue #1612: calling a handler held by a static context (`navigate(href)`).
+        if (symbol != nullptr && symbol->kind == SymbolKind::Environment) {
+            return true;
+        }
         return symbol != nullptr && symbol->kind == SymbolKind::StateSetter;
     }
     // Before the animated `.set` form so a service method named `set` is not shadowed. ADR-050 3.1
@@ -128,6 +132,13 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         !callee.operands.empty() && callee.operands[0]->kind == ExprKind::Identifier) {
         const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
         return symbol != nullptr && symbol->kind == SymbolKind::Ref;
+    }
+    // Issue #1612: calling a handler field of a record-valued static context
+    // (`ctx.navigate(href)`).
+    if (callee.kind == ExprKind::Member && callee.operands.size() == 1 &&
+        !callee.operands.empty() && callee.operands[0]->kind == ExprKind::Identifier) {
+        const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
+        return symbol != nullptr && symbol->kind == SymbolKind::Environment;
     }
     return false;
 }

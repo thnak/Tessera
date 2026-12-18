@@ -148,10 +148,12 @@ struct ForwardedContext {
 void emit_slot_context_declarations(CppWriter& writer, const std::vector<SlotContext>& contexts,
                                     const std::vector<ForwardedContext>& forwarded);
 [[nodiscard]] bool emit_slot_context_definitions(CppWriter& writer, const ir::Component& owner,
+                                                 const ir::IrModule& module,
                                                  const std::vector<SlotContext>& contexts,
                                                  std::string& error);
 void emit_slot_context_pushes(CppWriter& writer, const ir::Component& owner,
-                              const std::vector<SlotContext>& contexts, std::string& error);
+                              const ir::IrModule& module, const std::vector<SlotContext>& contexts,
+                              std::string& error);
 [[nodiscard]] bool
 emit_forwarded_context_definitions(CppWriter& writer, const ir::Component& owner,
                                    const std::vector<ForwardedContext>& forwarded);

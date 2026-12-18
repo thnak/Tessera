@@ -61,6 +61,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "continue";
         } else if (action.kind == ActionKind::Return) {
             kind = "return";
+        } else if (action.kind == ActionKind::CallContext) {
+            kind = "callContext";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -108,6 +110,20 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
                     json.set("callback", JsonValue::string(action.callback));
                 }
             }
+            if (action.guard) {
+                json.set("guard", expr_to_json(action.guard.get()));
+            }
+            list.push(std::move(json));
+            continue;
+        }
+        // Issue #1612: a context-handler call names its environment target and pure arguments.
+        if (action.kind == ActionKind::CallContext) {
+            json.set("target", JsonValue::string(action.target));
+            JsonValue args = JsonValue::array();
+            for (const ExprPtr& arg : action.args) {
+                args.push(expr_to_json(arg.get()));
+            }
+            json.set("args", std::move(args));
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }

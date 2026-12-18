@@ -5,6 +5,7 @@
 
 #include "node_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "tessera/compiler/ir/handler_type.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "windowing.hpp"
 
@@ -226,31 +227,14 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
             }
         }
         if (record != nullptr) {
-            if (value->expr->kind != jsx::ExprKind::Object) {
-                fail_node(state, "TESSERA_IR_RECORD_VALUE",
-                          "the `value` of a `<" + element.tag + ">` provider is type `" +
-                              record->name + "`, so it must be an object literal",
-                          value->span);
+            if (!lower_provider_record_value(state, *record, *value->expr, element.tag, value->span,
+                                             node)) {
                 return std::nullopt;
             }
-            // The names resolver turns a shorthand field (`{ accent }`) into the dotted IR id it
-            // reads (`prop::accent`), exactly as a record-typed prop default does.
-            RecordLoweringState record_state{state.context.source_map, state.context.file,
-                                             std::nullopt, &state.names};
-            ir::ExprPtr lowered =
-                lower_record_value(record_state, *value->expr, *record, *state.context.records);
-            if (!lowered) {
-                if (!state.error && record_state.error) {
-                    state.error = std::move(record_state.error);
-                }
-                if (!state.error) {
-                    fail_node(state, "TESSERA_IR_RECORD_VALUE",
-                              "the `value` of a `<" + element.tag + ">` provider does not lower",
-                              value->span);
-                }
+        } else if (declared != nullptr && ir::is_handler_type(declared->ir_type)) {
+            if (!lower_provider_handler_value(state, *declared, *value->expr, value->span, node)) {
                 return std::nullopt;
             }
-            node.provider_value = std::move(lowered);
         } else {
             ir::ExprPtr lowered = lower_node_expression(state, *value->expr);
             if (!lowered) {

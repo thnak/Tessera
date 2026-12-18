@@ -75,6 +75,10 @@ enum class ExprKind : std::uint8_t {
     // parameter is rejected at lowering. The result is the fold expression's type; an empty list
     // yields the initial value. The initial argument is required (no JS no-init overload).
     ListReduce,
+    // Issue #1612: a declared handler carried by a static context provider. `id` is the handler's
+    // IR id (`handler::N` or `bind::<id>`) and `type` the context's `handler` type spelling. It
+    // is a compile-time reference, never a run-time function value.
+    HandlerRef,
 };
 
 struct Null {};
@@ -169,6 +173,10 @@ ExprPtr make_list_reduce(ExprPtr list, std::string acc, std::string item, ExprPt
 
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);
+
+// Issue #1612: a declared handler reference carried by a context provider; `type` is the context
+// handler type spelling.
+ExprPtr make_handler_ref(std::string id, std::string type);
 
 TemplatePart text_part(std::string text);
 TemplatePart expr_part(ExprPtr expr);
