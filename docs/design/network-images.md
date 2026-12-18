@@ -68,7 +68,9 @@ exists.
 A response becomes bytes only after three checks, in this order: the body cap
 (`max_response_bytes`, enforced by the transport, `too_large`); the signature (PNG, JPEG or WebP by
 magic bytes, never `Content-Type`, `bad_format`); the declared dimensions from a header probe against
-`ImageLimits` (`limit`). A status other than 200 is `http_status`.
+`ImageLimits` (`limit`). A status other than 200 is `http_status`. The signature/probe path is the
+built-in provider of the open image decoder registry ([`image-decoders.md`](image-decoders.md));
+decode itself still goes through `ImageDecodeCache` and re-applies the framework limits.
 
 ## 5. Caches and bounds
 

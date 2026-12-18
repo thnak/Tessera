@@ -1229,6 +1229,7 @@ function include/tessera/compiler/image_capabilities.hpp tessera::compiler::find
 function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_ascii_iequals
 function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_format_decodable
 function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_media_type_of
+function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_target_decoders_from_runtime
 function include/tessera/compiler/image_capabilities.hpp tessera::compiler::image_target_known
 
 header include/tessera/compiler/spelling.hpp
@@ -2349,9 +2350,30 @@ enum include/tessera/rendering/gpu/view_transition_compose.hpp tessera::renderin
 header include/tessera/rendering/gpu/view_transition_images.hpp
 class include/tessera/rendering/gpu/view_transition_images.hpp tessera::rendering::gpu::ViewTransitionImages
 
+header include/tessera/rendering/image/image_animation.hpp
+class include/tessera/rendering/image/image_animation.hpp tessera::rendering::image::ImageAnimationPlayer
+
 header include/tessera/rendering/image/image_decode_cache.hpp
 class include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCache
 struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCacheConfig
+
+header include/tessera/rendering/image/image_decoder.hpp
+class include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::IImageDecoder
+struct include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::FrameSequence
+struct include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::ImageDecoderCapabilities
+struct include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::ImageFrame
+struct include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::ImageInfo
+struct include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::ImageInput
+struct include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::ImageSignature
+function include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::image_signature_prefix
+function include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::image_signature_riff
+function include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::make_image_signature
+function include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::make_stb_image_decoder
+
+header include/tessera/rendering/image/image_decoder_registry.hpp
+class include/tessera/rendering/image/image_decoder_registry.hpp tessera::rendering::image::ImageDecoderRegistry
+struct include/tessera/rendering/image/image_decoder_registry.hpp tessera::rendering::image::ImageRegistryCapabilities
+function include/tessera/rendering/image/image_decoder_registry.hpp tessera::rendering::image::builtin_image_decoder_registry
 
 header include/tessera/rendering/image/image_loader.hpp
 struct include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::DecodedImage
@@ -2363,6 +2385,15 @@ function include/tessera/rendering/image/image_loader.hpp tessera::rendering::im
 function include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::detect_format
 function include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::format_name
 function include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::probe_image_size
+
+header include/tessera/rendering/image/image_metadata.hpp
+struct include/tessera/rendering/image/image_metadata.hpp tessera::rendering::image::ImageMetadata
+enum include/tessera/rendering/image/image_metadata.hpp tessera::rendering::image::ImageOrientation
+function include/tessera/rendering/image/image_metadata.hpp tessera::rendering::image::apply_icc_to_srgb
+function include/tessera/rendering/image/image_metadata.hpp tessera::rendering::image::apply_orientation
+function include/tessera/rendering/image/image_metadata.hpp tessera::rendering::image::extract_icc_profile
+function include/tessera/rendering/image/image_metadata.hpp tessera::rendering::image::orientation_swaps_axes
+function include/tessera/rendering/image/image_metadata.hpp tessera::rendering::image::read_image_metadata
 
 header include/tessera/rendering/image/image_resize.hpp
 struct include/tessera/rendering/image/image_resize.hpp tessera::rendering::image::DecodeTarget
@@ -2792,6 +2823,12 @@ header include/tessera/runtime/frame_pacer.hpp
 class include/tessera/runtime/frame_pacer.hpp tessera::runtime::FramePacer
 struct include/tessera/runtime/frame_pacer.hpp tessera::runtime::FramePacerConfig
 struct include/tessera/runtime/frame_pacer.hpp tessera::runtime::PaceDecision
+
+header include/tessera/runtime/frame_scheduler.hpp
+class include/tessera/runtime/frame_scheduler.hpp tessera::runtime::Clock
+class include/tessera/runtime/frame_scheduler.hpp tessera::runtime::FrameScheduler
+enum include/tessera/runtime/frame_scheduler.hpp tessera::runtime::FramePlayState
+enum include/tessera/runtime/frame_scheduler.hpp tessera::runtime::FrameScheduleError
 
 header include/tessera/runtime/frame_time_source.hpp
 struct include/tessera/runtime/frame_time_source.hpp tessera::runtime::FrameTimeSample

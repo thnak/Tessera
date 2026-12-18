@@ -60,7 +60,8 @@ chosen by the assistant as starting points and are to be re-measured on target d
 An `Image` source may be an `https://` URL (#1300); the scheme decides, and `http:`, `file:` and
 `data:` are rejected. Network bytes pass the same section 2.1 checks before they are accepted, in
 the order body cap (`max_response_bytes`), signature, declared dimensions, and then decode through
-the same `ImageDecodeCache` as an embedded asset. Their encoded bytes are cached in memory (unheld
+the same `ImageDecodeCache` as an embedded asset. Signatures are claimed by the open decoder registry
+([`image-decoders.md`](image-decoders.md)); the built-in provider still claims PNG/JPEG/WebP. Their encoded bytes are cached in memory (unheld
 URLs, LRU, 16 MiB) and on disk in the app's cache directory (LRU, 64 MiB, revalidated with
 `ETag`/`Last-Modified`, `no-store` honoured), and the placeholder of section 2 is the `placeholder`
 prop. The pieces, the bounds and the failure handling are [`network-images.md`](network-images.md).
@@ -96,6 +97,13 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   file decodes its first frame composed on the canvas and then goes through the box filter.
   libwebp keeps its SIMD paths, which are written to be bit-exact with its C code. Limits are
   judged on the encoded size before any pixel is allocated.
+- **Registry and metadata:** decoding goes through the open `IImageDecoder` registry
+  ([`image-decoders.md`](image-decoders.md)): the framework calls `probe()` first, applies
+  `ImageLimits` to declared dimensions, then re-applies limits and raster consistency to the
+  provider output. Animated sequences additionally cap `max_frames` and `max_sequence_bytes`;
+  EXIF orientation and embedded matrix/TRC ICC -> sRGB conversion are explicit stages applied after
+  the provider (HDR gain-map presence is reported, tone mapping deferred). Animation playback uses
+  the shared `runtime::FrameScheduler` under `ManualClock`, not a media session.
 - **Wiring:** the Batched2D sink asks `image_decode_target(draw, device_scale)` for the target: the
   raster extent the draw will upload (explicit extents, else content box x scale), bucketed.
   `PaintImageStyle::decode_original` (`Image decodeSize="original"`) selects the source-size

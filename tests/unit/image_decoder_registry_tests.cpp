@@ -4,6 +4,7 @@
 // probe-then-limits enforced by the framework for any provider (including a fake one that lies),
 // deterministic registration, and capability reporting.
 
+#include "tessera/compiler/image_capabilities.hpp"
 #include "tessera/rendering/image/image_decoder_registry.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -44,7 +45,11 @@ class FakeDecoder final : public image::IImageDecoder {
 public:
     FakeDecoder(std::uint32_t width, std::uint32_t height, Behavior behavior = Behavior::ok,
                 bool animated = false, bool hdr = false)
-        : width_(width), height_(height), behavior_(behavior), animated_(animated), hdr_(hdr) {}
+        : width_(width),
+          height_(height),
+          behavior_(behavior),
+          animated_(animated),
+          hdr_(hdr) {}
 
     [[nodiscard]] image::ImageDecoderCapabilities capabilities() const override {
         image::ImageDecoderCapabilities caps;
@@ -109,12 +114,15 @@ bool default_registry_and_capabilities() {
     image::ImageDecoderRegistry registry;
     bool ok = expect(registry.decoder_count() == 1U, "built-in provider is registered by default");
     const image::ImageRegistryCapabilities caps = registry.capabilities();
-    ok = expect(caps.png && caps.jpeg && caps.webp, "built-in capabilities include PNG/JPEG/WebP") &&
+    ok =
+        expect(caps.png && caps.jpeg && caps.webp, "built-in capabilities include PNG/JPEG/WebP") &&
+        ok;
+    ok = expect(caps.animated && !caps.hdr, "capabilities report animation true and HDR false") &&
          ok;
-    ok = expect(caps.animated && !caps.hdr, "capabilities report animation true and HDR false") && ok;
     ok = expect(caps.decoders == 1U, "capability snapshot counts the provider") && ok;
     const std::array<std::uint8_t, 8> png = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
-    ok = expect(registry.find_decoder(png) != nullptr, "PNG signature resolves to a provider") && ok;
+    ok =
+        expect(registry.find_decoder(png) != nullptr, "PNG signature resolves to a provider") && ok;
     const std::vector<std::uint8_t> unknown = {'G', 'I', 'F', '8', '9', 'a'};
     ok = expect(registry.find_decoder(unknown) == nullptr,
                 "an unclaimed signature has no provider") &&
@@ -126,6 +134,21 @@ bool default_registry_and_capabilities() {
          ok;
     ok = expect(empty.decode(png).error() == image::ImageError::unsupported_format,
                 "an unclaimed signature decodes as unsupported_format") &&
+         ok;
+
+    // Runtime capability feeds the build-time per-target table (#1359, #1791 slice 6): the live
+    // registry report maps onto the compiler's V1 rows without flags drifting.
+    for (const std::string_view target : {"linux", "windows"}) {
+        const auto row = tessera::compiler::image_target_decoders_from_runtime(target, caps);
+        const auto* table_row = tessera::compiler::find_image_target_decoders(target);
+        ok = expect(table_row != nullptr && row == *table_row,
+                    "runtime capabilities match the compiler's per-target row") &&
+             ok;
+    }
+    ok = expect(
+             tessera::compiler::image_target_decoders_from_runtime("windows", empty.capabilities())
+                     .png == false,
+             "an empty runtime registry reports no PNG decodability") &&
          ok;
     return ok;
 }
@@ -140,13 +163,16 @@ bool registration_rules() {
         [[nodiscard]] image::ImageDecoderCapabilities capabilities() const override {
             image::ImageDecoderCapabilities caps;
             caps.signature_count = 1U;
-            caps.signatures[0] = image::image_signature_prefix(
-                std::string_view("\x89PNG\r\n\x1a\n", 8U));
+            caps.signatures[0] =
+                image::image_signature_prefix(std::string_view("\x89PNG\r\n\x1a\n", 8U));
             return caps;
         }
         [[nodiscard]] std::expected<image::ImageInfo, image::ImageError>
         probe(std::span<const std::uint8_t>) const override {
-            return image::ImageInfo{1, 1};
+            image::ImageInfo info;
+            info.width = 1;
+            info.height = 1;
+            return info;
         }
         [[nodiscard]] std::expected<image::DecodedImage, image::ImageError>
         decode(const image::ImageInput&, const image::DecodeTarget&,
@@ -157,14 +183,16 @@ bool registration_rules() {
     ok = expect(!registry.register_decoder(std::make_unique<PngClaim>()),
                 "a duplicate signature claim is rejected") &&
          ok;
-    ok = expect(registry.register_decoder(std::make_unique<FakeDecoder>(2, 2, Behavior::ok, false, true)),
+    ok = expect(registry.register_decoder(
+                    std::make_unique<FakeDecoder>(2, 2, Behavior::ok, false, true)),
                 "a fresh claim registers") &&
          ok;
     ok = expect(!registry.register_decoder(std::make_unique<FakeDecoder>(2, 2)),
                 "a second claim on the same signature is rejected") &&
          ok;
     ok = expect(registry.decoder_count() == 2U, "rejected claims leave the count unchanged") && ok;
-    ok = expect(registry.capabilities().hdr, "a provider's HDR flag reaches the capability report") &&
+    ok = expect(registry.capabilities().hdr,
+                "a provider's HDR flag reaches the capability report") &&
          ok;
     return ok;
 }
@@ -255,10 +283,9 @@ bool cancellation() {
     runtime::CancellationSource source;
     source.cancel();
     const std::vector<std::uint8_t> bytes = fake_input();
-    const bool ok =
-        expect(registry.decode(bytes, {}, {}, source.token()).error() ==
-                   image::ImageError::cancelled,
-               "a cancelled token is rejected as cancelled");
+    const bool ok = expect(registry.decode(bytes, {}, {}, source.token()).error() ==
+                               image::ImageError::cancelled,
+                           "a cancelled token is rejected as cancelled");
     return expect(raw->decode_calls == 0U, "cancelled decode never calls the provider") && ok;
 }
 

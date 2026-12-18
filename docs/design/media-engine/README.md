@@ -10,6 +10,7 @@ The normative component contract stays in `../../specs/media-components-v1.md` (
 - [`deployment-capabilities.md`](deployment-capabilities.md) — deployment profiles and capability discovery
 - [`codecs-streaming.md`](codecs-streaming.md) — codec providers, streaming, ABR
 - [`processing-ml.md`](processing-ml.md) — processing graph, ML runtime, service-registry compliance
+- [`frame-processors.md`](frame-processors.md) — shared still-image/video frame-processor contract (#1791 slice 5)
 - [`playback-execution.md`](playback-execution.md) — `PlaybackExecutionPolicy`: decoder, graph, renderer, resources
 - [`resources-rendering.md`](resources-rendering.md) — resource governor, rendering, A/V sync
 - [`deployment-plugins.md`](deployment-plugins.md) — plugin ABI, licensing, failure handling, security, module structure

@@ -301,7 +301,7 @@ This page is the map and reading order for the framework.
 - [`design/designer.md`](design/designer.md) — Wasm/WebGPU preview, IPC (inter-process communication), hot reload
 - [`design/threading-and-memory.md`](design/threading-and-memory.md) — threads, ownership,
   allocators, GPU memory, shutdown; [`design/std-function-audit.md`](design/std-function-audit.md) — `std::function` hot/cold (#707); [`design/memory-pressure.md`](design/memory-pressure.md) — eviction order, OOM retry (#705)
-- [`design/resources.md`](design/resources.md) — assets, caches, uploads, lifetime, hot reload; [`design/network-images.md`](design/network-images.md) — `https://` Image sources: fetch, memory/disk cache, revalidation, cancellation (#1300); [`design/cache-decisions.md`](design/cache-decisions.md) — shaped-run/pipeline caches measured, not built (#706)
+- [`design/resources.md`](design/resources.md) — assets, caches, uploads, lifetime, hot reload; [`design/network-images.md`](design/network-images.md) — `https://` Image sources: fetch, memory/disk cache, revalidation, cancellation (#1300); [`design/image-decoders.md`](design/image-decoders.md) — open image decoder registry, framework limits, EXIF/ICC stages, animated sequences and the shared frame scheduler (#1791); [`design/cache-decisions.md`](design/cache-decisions.md) — shaped-run/pipeline caches measured, not built (#706)
 - [`design/services/README.md`](design/services/README.md) — services docs index: the common service
   contract, i18n (internationalization), navigation, storage, and the platform modules
 - [`design/services/common-contract.md`](design/services/common-contract.md) — section 1: the
@@ -350,7 +350,7 @@ This page is the map and reading order for the framework.
   assets, notices, SBOM (software bill of materials), release
 - [`design/component-library.md`](design/component-library.md) — tokens, accessible primitives, data grid, packaging, roadmap; [`library-farm-plan.md`](design/library-farm-plan.md) build order and parity gate; [`v1-widget-set.md`](design/v1-widget-set.md) V1 widget set decision note (#527); [`design/component-catalogue/`](design/component-catalogue/README.md) the Astryx component list and per-component named anatomy, mapped to Tessera (ADR-064)
 - [`design/media-and-export.md`](design/media-and-export.md) — video/audio seams, printing, PDF,
-  image/vector export; [`design/media-engine/`](design/media-engine/README.md) — engine design (independent `SourceSelectionPolicy` vs `PlaybackExecutionPolicy`)
+  image/vector export; [`design/media-engine/`](design/media-engine/README.md) — engine design (independent `SourceSelectionPolicy` vs `PlaybackExecutionPolicy`), including the shared frame-processor contract in [`frame-processors.md`](design/media-engine/frame-processors.md)
 
 ## 5. Guides
 

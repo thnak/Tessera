@@ -27,11 +27,30 @@ struct ImageTargetDecoders {
     bool png = false;
     bool jpeg = false;
     bool webp = false;
+    bool animated = false;
+    bool hdr = false;
+
+    [[nodiscard]] constexpr bool operator==(const ImageTargetDecoders&) const noexcept = default;
 };
 
+// Maps a live runtime decoder-registry capability report (`ImageRegistryCapabilities` from
+// `tessera/rendering/image/image_decoder_registry.hpp`, #1791 slice 6) into the per-target row
+// shape. Build-time tooling that assembles a platform decoder set (for example WIC or ImageIO
+// add-ons) converts its registry snapshot instead of editing the static baseline; the tests
+// assert the default runtime registry matches `kImageTargetDecoders` for every V1 target.
+// The template duck-types the report's png/jpeg/webp/animated/hdr booleans so this portable
+// compiler header stays independent of the rendering/runtime headers.
+template<typename RuntimeCapabilities>
+[[nodiscard]] constexpr ImageTargetDecoders
+image_target_decoders_from_runtime(std::string_view target,
+                                   const RuntimeCapabilities& runtime) noexcept {
+    return ImageTargetDecoders{target,       runtime.png,      runtime.jpeg,
+                               runtime.webp, runtime.animated, runtime.hdr};
+}
+
 inline constexpr ImageTargetDecoders kImageTargetDecoders[] = {
-    {"linux", true, true, true},
-    {"windows", true, true, true},
+    {"linux", true, true, true, true, false},
+    {"windows", true, true, true, true, false},
 };
 
 // The decoder row of `target`, or null when the target is not in the table (including empty, the
