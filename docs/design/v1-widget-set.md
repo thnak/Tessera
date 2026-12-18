@@ -23,11 +23,11 @@ comparison set shows, and one screen a stranger can build is the evidence the ar
 |---|---|---|
 | Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer, VisuallyHidden built** (#1063, #240; #1063 complete); Text stays an intrinsic |
 | Actions | Button, IconButton, Link | **Button, IconButton and Link built** |
-| Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox, Switch, TextField (TextInput) and TextAreaField (TextArea) built** (section 8); Select blocked (section 4) |
-| Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063 complete); ScrollView not built |
+| Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox, Switch, TextField (TextInput) and TextAreaField (TextArea) built** (section 8; focus/blur forwarding #1083); Select blocked (section 4) |
+| Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063 complete); the scroll container is `ScrollableArea` (#1407, the `ScrollView` slot) |
 | Feedback | Spinner, Progress, Badge, EmptyState | **Spinner, Badge, EmptyState built**, Progress is `ProgressBar` (Chip and Banner, V1.1 under the fallback, are built too) |
-| Overlay | Tooltip | not built (the overlay host landed in #302) |
-| Media / data | Image, List | **List built** (static rows, section 8); Image not built |
+| Overlay | Tooltip | **Tooltip built** (ADR-081; `Tooltip.tsx`, `tooltip.css`, `gallery_wavec_runtime` `test_tooltip`) |
+| Media / data | Image, List | **List built** (static rows, section 8); **Image is the intrinsic `<Image>`** (asset or `https://` `src`, `srcSet`/`sizes`, placeholder, lazy, load events; `Thumbnail` frames it) |
 
 Already carried by earlier work and not counted above: Field, Form, SafeArea, Icon (stage 0).
 
@@ -44,9 +44,9 @@ fallback they ship as available components that are not part of the V1 exit gate
 Ordered by dependency, within [library-farm-plan.md](library-farm-plan.md) phases:
 
 1. Controlled toggles: Switch, Checkbox, RadioGroup (**done**, this slice).
-2. Foundations and layout: Text, Heading, Divider, Spacer, VisuallyHidden, Stack, Card, ScrollView (done except Text stays intrinsic and ScrollView is unbuilt).
+2. Foundations and layout: Text, Heading, Divider, Spacer, VisuallyHidden, Stack, Card, ScrollView (**done**; Text stays intrinsic and the scroll container is built as `ScrollableArea`, #1407).
 3. Actions: IconButton, Link (**done**, with Tabs, Chip and Banner, section 7). Inputs on the existing primitives: TextInput, TextArea (**done**, section 8).
-4. Feedback: Spinner, Progress, Badge, EmptyState. Media and data: Image, List. Tooltip.
+4. Feedback: Spinner, Progress, Badge, EmptyState (**done**). Media and data: Image, List (**done**; Image is the intrinsic `<Image>`). Tooltip (**done**, ADR-081).
 5. Select, once its popup is decided (section 4).
 6. The Settings starter template (**started**: [`samples/settings`](../../samples/settings/README.md), `gallery --page settings`, goldens `settings_*`; its gap list is the README's), assembled from the above (option C's artifact). It is built
    incrementally as soon as step 2 exists, so the set is measured, not guessed.
@@ -60,7 +60,7 @@ definition of done and the parity page from the farm plan.
 |---|---|---|
 | 1 | Option C (template defines the set) or option B (the 23-component list) as the V1 contract | The issue asks the owner; scope changes of V1 are an ADR amendment, not a silent spec edit. |
 | 2 | The ADR-032 amendment text and the `AGENTS.md` library line, once 1 is answered | They must name the set; edited after the owner picks, in the same PR as the template. |
-| 3 | Whether Grid stays in V1 | Waits on the scroll and Grid decision of #214. |
+| 3 | ~~Whether Grid stays in V1~~ | Resolved: Grid stays in V1 (#214); Grid is built (#1430). |
 | 4 | Select's popup model: a dedicated listbox on the overlay host, or the native menu where one exists | Needs the non-modal focus and surface rules of #305 first. Select is the one V1 input not started for that reason. |
 | 5 | Whether a Radio group is V1 or V1.1 | It is built; the question is only whether it gates the exit. |
 
@@ -119,8 +119,8 @@ definition of done and the parity page from the farm plan.
   one border color per box.
 - Gallery: the `display` page, goldens per theme and right-to-left
   (`tests/golden/gallery/display_*.png`), `gallery_display_runtime` (roles, names, hidden boxes) and
-  `library_controls_style` (tokens, rules). Not done: the Chrome parity twin for this page, and
-  `Tabs` and `TextArea` polish (still open under #240).
+  `library_controls_style` (tokens, rules). Chrome twin: `tools/parity/display.html` (#1083).
+  `Tabs` polish landed (#1077) and the field polish is in section 8 (#1083).
 
 ### Foundations slice (#240, tag m5-lib5)
 
@@ -137,8 +137,12 @@ definition of done and the parity page from the farm plan.
   `library_stage1`, `library_controls_style` and `gallery_settings_runtime` / `gallery_foundations_runtime`.
 - Gallery: the `foundations` page, goldens per theme and right-to-left
   (`tests/golden/gallery/foundations_*.png`), `gallery_foundations_runtime` (heading levels, kept
-  text, class parts) and `library_controls_style`. Not done: ScrollView, Image, List, TextInput
-  inside `Field`, TextArea polish and Tooltip (ADR-081); the Chrome parity twin landed (#1371).
+  text, class parts) and `library_controls_style`. Spacer is on the page and in the twin
+  since #1083. Not done: TextInput inside `Field`, blocked on the `onValidate` payload rule
+  (#1064/#1091). ScrollView is covered by `ScrollableArea` (#1407), Image is the intrinsic `<Image>`,
+  List is built (section 8), TextArea polish landed (#1083), Tooltip is built, and the Chrome twins
+  are `tools/parity/foundations.html` (#1371; Spacer, #1083) and `tools/parity/display.html`
+  (#1083).
 
 ## 6. Select: decision note (#1035)
 
@@ -197,9 +201,11 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   `TextInput` and `TextArea` are reserved by the schema, so the library components are `TextField` and
   `TextAreaField`.
 - Contract: a required accessible `label`, `defaultValue`, `helper`, `error`, `required`, `disabled`,
-  `rows` (TextAreaField) and a payload-free `onChange`. `TextField` also forwards a payload-free
-  `onSubmit`, dispatched on Enter (issue #1246): the field is single-line, so Enter submits rather
-  than inserting a line break, and the editor's last free event slot carries it. The field keeps its
+  `rows` (TextAreaField), `onFocus`/`onBlur` and a payload-free `onChange`. `TextField` also forwards
+  a payload-free `onSubmit`, dispatched on Enter (issue #1246): the field is single-line, so Enter
+  submits rather than inserting a line break, and the editor's last free event slot carries it.
+  `onFocus`/`onBlur` are bound on the root `ttf` box instead (issue #1083): `Focus`/`Blur` bindings
+  bubble from the input, so the editor's event slots stay free for `onChange` and `onSubmit`. The field keeps its
   text in its own state, because a string is not a callback payload
   ([#1091](https://github.com/thnak/Tessera/issues/1091)).
   A disabled field is `aria-disabled`, so the runtime skips it. A non-empty `error` is rendered as text
@@ -207,23 +213,31 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
 - Not composed on `Field`: its required `onValidate` payload prop cannot be supplied outside a `Form`
   (#1064). Both compose `FieldLabel` and `FieldStatus` instead (#1386), whose lines land directly in
   the field container (ADR-133), so the label, helper and error tree is the one `Field` builds.
-- Engine (the one change): the generated editor of a `TextArea` is now told it is multi-line
-  (`set_multiline(true)`), so Enter inserts a line break. Found and filed
-  ([#1090](https://github.com/thnak/Tessera/issues/1090)): the generated editor now applies `readOnly`
-  (see [text-editing-v1.md](../specs/text-editing-v1.md) section 12.1), but `placeholder` is still not
-  painted, and a controlled field has one free event slot (six go to the text runtime, one to
-  `TextChange`), so `onFocus` and `onBlur` are still not forwarded by the library components
-  (`onSubmit` now uses that last slot on the single-line `TextField`) and the focus ring is
-  `:focus-visible` on the input.
+- Engine (the changes): the generated editor of a `TextArea` is told it is multi-line
+  (`set_multiline(true)`), so Enter inserts a line break; `readOnly` reaches the editor
+  ([#1090](https://github.com/thnak/Tessera/issues/1090)); `rows` applies an inline `min-height`
+  ([#1252](https://github.com/thnak/Tessera/issues/1252)); and `placeholder` is painted at half
+  alpha while empty ([#1101](https://github.com/thnak/Tessera/issues/1101)). A controlled field has
+  one free event slot (six go to the text runtime, one to `TextChange`), which `onSubmit` uses on
+  the single-line `TextField`; the library fields forward `onFocus`/`onBlur` on the root box, so the
+  input keeps only its own slots, and the focus ring is `:focus-visible` on the input.
 - `List` is a named `list`, `ListItem` a `listitem` with a visual `selected` highlight (an accent edge
-  and a raised surface). It is not a control and has no roving focus or virtualization: those wait for
-  ScrollView ([#214](https://github.com/thnak/Tessera/issues/214)) and the listbox model of Select.
+  and a raised surface). It is not a control and has no roving focus or virtualization: roving focus
+  waits for the listbox model of Select ([#305](https://github.com/thnak/Tessera/issues/305)) and
+  virtualization is the VirtualList engine's.
 - Gallery: the `inputs` page with goldens per theme and right-to-left
   (`tests/golden/gallery/inputs_*.png`) and `gallery_inputs_runtime`, a headless test through the real
   `InputRouter` (typing, the field's buffer, the caller's `onChange`, Enter in a text area, roles and
   names).
-- Not done: PasswordInput, SearchInput, NumberInput, parity twins (`tools/parity`), ScrollView,
-  Image and Tooltip (still open under #1083). The Spacer grow host fix landed (#1083).
+- Specs: [List](../specs/components/List.md), [ListItem](../specs/components/ListItem.md),
+  [TextField](../specs/components/TextField.md) and
+  [TextAreaField](../specs/components/TextAreaField.md) (#1083).
+- Not done: PasswordInput, SearchInput and NumberInput (V1.1 under the fallback), an inputs parity
+  twin, a controlled `value`/string callback payload
+  ([#1091](https://github.com/thnak/Tessera/issues/1091)) and `Field` composition
+  ([#1064](https://github.com/thnak/Tessera/issues/1064)). Spacer's host fix (#1083), `ScrollView` as
+  `ScrollableArea` (#1407), the intrinsic Image, Tooltip (ADR-081) and the field focus/blur polish
+  (#1083) are done.
 
 ## 9. Coverage of the ADR-064 catalogue (2026-12-01)
 
@@ -235,7 +249,7 @@ by name may exist under another one.
 |---|---|---|
 | 0 infrastructure | VisuallyHidden; theme scope ([theme-scoping.md](theme-scoping.md)); `useFocusTrap` | Layer host for library overlays, size context |
 | 1 primitives | Heading, Icon, Stack, Divider, Spinner, Badge, StatusDot, ScrollableArea, Card, Link, Kbd, Code (Text is a built-in tag) | `useScrollableArea` (not a separate hook: the engine owns the thumb, see [components/ScrollableArea.md](../specs/components/ScrollableArea.md)) |
-| 2 overlay base | none | Tooltip, Popover (#1059, #305) |
+| 2 overlay base | Tooltip, Popover (`Tooltip.tsx`, `Popover.tsx`) | |
 | 3 controls | Button, IconButton, Indicator, Checkbox, CheckboxList, RadioGroup/RadioOptions, Switch, ProgressBar | |
 | 4 field stack | Field, TextField, TextAreaField, Form, FieldLabel, FieldStatus (multi-root components, [ADR-133](../../decisions/ADR-133-multi-root-components.md); the three fields compose them and keep their trees and the `field-label`/`field-status` parts) | |
 | 5 collections | List, ListItem, Item (`row` form, [spec](../specs/components/Item.md)) | Selector (#1035), DropdownMenu |
@@ -245,7 +259,7 @@ Beyond the catalogue: Avatar, Chip, Meter, Range, Skeleton, Sparkline, Details, 
 Code and the
 chart set. Component specs under `docs/specs/components/` exist for the built components (Button, Icon,
 Heading, Divider, Spacer, Card, Stack, StatusDot, Indicator, CheckboxList, ScrollableArea, Item,
-Dialog, AlertDialog) plus draft ones ahead of their implementation (Selector,
+TextField, TextAreaField, List, ListItem, Tooltip, Dialog, AlertDialog) plus draft ones ahead of their implementation (Selector,
 DropdownMenu, Toast, Lottie) — the design contract a component is tested against
 once it lands. The twelve core behavior hooks have specs and are closed
 (#624-#635); the hooks that need an engine feature (`useAnimator`, ...) are not

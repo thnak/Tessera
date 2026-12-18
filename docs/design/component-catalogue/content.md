@@ -31,3 +31,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `Timestamp` | core | Formatted text; Hover card; Hover card row; Copy button | Built — Timestamp (one-row tooltip; no relative time) |
 | `Token` | core | Icon; Label; End content; Remove button | Built — Chip |
 | `WeightedSVGIcon` | lab | — | Planned |
+
+`Image` is the intrinsic `<Image>` element, not a wrapper component
+([`elements-other.md`](../../specs/jsx-intrinsics-v1/elements-other.md) section 1); `Thumbnail`
+frames it and `Avatar` owns its initials/photo look.

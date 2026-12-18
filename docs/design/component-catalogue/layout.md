@@ -24,3 +24,4 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `TwoPane` | core | Two panes; Hinge gap | Built — [TwoPane](../../specs/components/TwoPane.md) |
 
 `Spacer` is a Tessera addition beyond the catalogue ([spec](../../specs/components/Spacer.md)).
+`ScrollableArea` fills the V1 widget set's `ScrollView` slot (issue #1083).

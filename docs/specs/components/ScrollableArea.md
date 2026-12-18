@@ -111,9 +111,11 @@ needs a horizontal or two-axis box uses `<Scroll axis="x">` directly.
 ## 9. Current state
 
 `packages/tessera-ui/ScrollableArea.tsx` and `scrollable-area.css` implement the wrapper: a vertical
-`Scroll` box with a `content` part a theme reaches through `::part(content)`. The engine's overlay
-scrollbar (#1274) is what draws and drives the thumb. `library_scrollable_area` lowers the TSX,
-assigns identity, validates, generates C++, and checks the `content` part and the sheet.
+`Scroll` box with a `content` part a theme reaches through `::part(content)`. This is the V1 widget
+set's scroll container (the `ScrollView` slot of [v1-widget-set.md](../../design/v1-widget-set.md)
+section 2). The engine's overlay scrollbar (#1274) is what draws and drives the thumb.
+`library_scrollable_area` lowers the TSX, assigns identity, validates, generates C++, and checks the
+`content` part and the sheet.
 
 Gaps against sections 3 to 6:
 

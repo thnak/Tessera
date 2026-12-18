@@ -102,6 +102,9 @@ pass `onClick` through; a plain `View` has no `disabled` prop.
 | Media | Image, Avatar (1); Carousel (2); QRCode (3); ImageViewer with zoom/pan (4); Video, AudioPlayer, Lottie (5); CameraPreview, QRScanner, PDFViewer, Map (6) |
 | Motion and transitions | AnimatePresence (enter/exit), ViewTransition, SharedElement (2); PullToRefresh, InfiniteScroll, Sortable (drag and drop) (3) |
 
+- `ScrollView` in the layout group is built as the tier-1 `ScrollableArea` (#1407); `Image` is the
+  intrinsic `<Image>` element (asset/network `src`, responsive sources, placeholder, load events),
+  not a TSX wrapper, and `Thumbnail`/`Avatar` carry the media looks.
 - DataGrid builds on `VirtualGrid` (see [`virtualization-v1`](../specs/virtualization-v1.md)), selection, sorting, column resize/reorder, keyboard nav.
 - Forms use [`forms-and-validation-v1`](../specs/forms-and-validation-v1.md); overlays use
   [`overlays-and-layers-v1`](../specs/overlays-and-layers-v1.md).

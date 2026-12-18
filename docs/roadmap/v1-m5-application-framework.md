@@ -234,6 +234,14 @@ there, application-framework issues stay here.
     consumes them and the `settings_*` goldens replace the fake View classes; ProgressBar fills its
     container (#1167). Evidence: `library_stage1`, `library_controls_style`,
     `gallery_settings_runtime`, `gallery_foundations_runtime`, `gallery_display_runtime`.
+  - [x] #1083: Stage-1 remainder after foundations — Spacer on the foundations page and in the
+    Chrome twin, the display Chrome twin (`tools/parity/display.html`), field `onFocus`/`onBlur`
+    forwarding on the root box, and component specs for `List`/`ListItem`/`TextField`/`TextAreaField`;
+    `Tooltip` (ADR-081), `List`, the intrinsic `Image` and `ScrollView` as `ScrollableArea` (#1407)
+    are built. Evidence: `gallery_foundations_runtime`, `gallery_display_runtime`,
+    `gallery_inputs_runtime`, `library_field_focus`, parity `--page foundations` / `--page display`,
+    `docs/specs/components/{List,ListItem,TextField,TextAreaField}.md`. Remaining: TextInput inside
+    `Field` (blocked on #1064/#1091) and the inputs parity twin.
 - [x] #223: `SafeArea` (safe-area-v1): inset arithmetic, host-resolved padding or margin with per-edge easing, the library component and gallery page. Evidence: `packages/tessera-ui/SafeArea.tsx`, `include/tessera/hal/safe_area.hpp`, `src/app/safe_area_state.cpp`, ctest `safe_area`, `app_safe_area`, `library_safe_area_*`, `gallery_golden_safe_area_*`.
   - [x] #301 (part): component defaults (AppBar/BottomNavigation `tsafe` tokens; window-anchored overlays placed in the host safe viewport), `TwoPane` foldable layout (`packages/tessera-ui/TwoPane.tsx`, `two-pane.css`, ctest `library_two_pane_runtime`), focused-field scroll on keyboard growth (`src/app/host_scroll.cpp`, ctest `app_safe_area`), list/length props for `SafeArea` (`library_safe_area_lowering`, golden codegen). Remaining on #301: platform insets animation curve and Android/iOS fill of `ime_insets`/`gesture_insets`/`fold` (blocked on platform backends); TwoPane gallery page/golden and a `TwoPane` opt-out placement flag are open. Stages 2 to 6
       (including `LiveCapsule`, #224) follow V1.

@@ -6,8 +6,8 @@
 // `list.css`, theme tokens only.
 //
 // Accessibility: `role="list"` named by `label`; each `ListItem` is a `listitem`, so a screen
-// reader announces the position and the count. Selection, roving focus and virtualization wait for
-// the ScrollView decision (#214); a list taller than its parent grows.
+// reader announces the position and the count. Roving focus waits for the Select listbox model
+// (#305) and virtualization is the VirtualList engine's; a list taller than its parent grows.
 
 import { Children } from "tessera";
 
