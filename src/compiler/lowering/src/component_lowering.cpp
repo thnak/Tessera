@@ -12,6 +12,7 @@
 #include "form_prevent_default_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "node_lowering_internal.hpp"
+#include "spread_lowering.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <memory>
@@ -328,28 +329,10 @@ bool apply_literal(NodeState& state, std::string_view name, ir::ExprPtr value, j
 }
 
 bool lower_spread(NodeState& state, const jsx::JsxAttribute& attribute, ir::Node& node) {
-    if (!attribute.expr) {
-        fail_node(state, "TESSERA_IR_MALFORMED", "a spread attribute has no expression",
-                  attribute.span);
-        return false;
-    }
-    if (attribute.expr->kind != jsx::ExprKind::Object) {
-        fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                  "a spread of the props parameter needs the props type and is slice 4/9",
-                  attribute.span, "spread an object literal");
-        return false;
-    }
-    for (const jsx::ObjectProperty& property : attribute.expr->properties) {
-        if (!property.value) {
-            fail_node(state, "TESSERA_IR_MALFORMED", "a spread property has no value",
-                      property.key_span);
-            return false;
-        }
-        if (!apply_expression(state, property.key, *property.value, property.key_span, node)) {
-            return false;
-        }
-    }
-    return true;
+    return expand_spread_fields(
+        state, attribute, [&](std::string_view field, const jsx::Expr& value, jsx::Span span) {
+            return apply_expression(state, field, value, span, node);
+        });
 }
 
 } // namespace

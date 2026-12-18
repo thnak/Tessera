@@ -315,7 +315,7 @@ What the slice lowers:
 |---|---|
 | Intrinsic element (`View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `ErrorBoundary`; `VirtualList`/`VirtualGrid` are slice 8) | `Node` with `kind` from the schema, `source` = element span, `id` = `node::N` |
 | `a="x"` / `a={expr}` / `flag` | literal / lowered `Expr` / literal `true`; a later attribute or spread entry wins (spec 10.2); the schema `literal` value class rejects a non-literal |
-| `{...obj}` object-literal spread | each key lowers as if written in place; spreading the props parameter needs the props type (slice 4/9) |
+| `{...src}` spread | an object literal, the props parameter or a record-typed reference (`type X = {...}`, loop item included) expands to one attribute per member, each lowered like a written attribute; a non-record source is `TESSERA_IR_RECORD_VALUE` |
 | `className` | `props.className` (string or expression) |
 | `style={{...}}` | `style` map: camelCase keys become kebab-case, a number becomes `"<n>px"` for the `length` kind and stays unitless for `number`; unknown names are `TESSERA_IR_UNKNOWN_PROP`; the property kinds come from `tessera_schema`'s style table |
 | `id`, `role`, `aria-*` | `props.<name>` (hyphens kept); `automationId` becomes the node field, string literal only |

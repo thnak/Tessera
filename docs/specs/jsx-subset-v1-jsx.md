@@ -46,9 +46,9 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   rejected elsewhere unless the element is a direct list item.
 - Unknown attributes on an intrinsic are errors (`TESSERA_JSX_SUBSET_UNKNOWN_PROP`). Attributes of a
   project or library component are checked against that component's props type.
-- Spread (`{...src}`): allowed only when `src` is the current component's props name or an object
-  literal, so that the set of keys is known at compile time. The front end expands the spread in
-  attribute order; a later attribute overrides an earlier one with the same name.
+- Spread (`{...src}`, issue #1884): allowed for the props name, an object literal or an identifier/
+  member reference with a declared record type (a prop, state, loop item or member chain); each
+  member expands like a written attribute (later wins). Non-record is `TESSERA_IR_RECORD_VALUE`; a CSS module map is `TESSERA_JSX_SUBSET_SPREAD`.
 - `dangerouslySetInnerHTML` and any attribute whose name is not an identifier (for example
   `data-x`, `xlink:href`) are rejected.
 

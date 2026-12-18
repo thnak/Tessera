@@ -10,6 +10,20 @@
 namespace tessera::compiler::jsx {
 namespace {
 
+bool is_reference_spread(const Expr& source) {
+    return source.kind == ExprKind::Identifier || source.kind == ExprKind::Member;
+}
+
+const Expr* spread_base_name(const Expr& source) {
+    if (source.kind == ExprKind::Identifier) {
+        return &source;
+    }
+    if (source.kind == ExprKind::Member && !source.operands.empty() && source.operands[0]) {
+        return spread_base_name(*source.operands[0]);
+    }
+    return nullptr;
+}
+
 bool is_rejected_array_method(std::string_view name) {
     // ADR-066 item 3 removed `filter` and `slice` from this list: both are pure and total, so they
     // lower to the `listFilter` and `listSlice` IR kinds. Issue #1625 removed `sort`, which lowers
@@ -160,19 +174,32 @@ void Parser::check_call_rules(const Expr& call) {
 
 void Parser::check_attribute_rules(const JsxAttribute& attribute) {
     if (attribute.kind == JsxAttrKind::Spread) {
-        // Spread is allowed for the component's props object or an object literal, so the keys
-        // are known at compile time (spec 10.2). Outside a component there is no props name.
+        // Issue #1884: spread is allowed for the props parameter, an object literal, or an
+        // identifier/member reference that lowering resolves to a record type; a CSS module's
+        // class map is never a record and stays refused here (spec 10.2). Outside a component
+        // there is no props name and the rule is not applied.
         if (!in_component_) {
             return;
         }
         const Expr& source = *attribute.expr;
         const bool props = source.kind == ExprKind::Identifier && source.text == props_name_;
+        const bool reference = is_reference_spread(source);
+        const Expr* base = reference ? spread_base_name(source) : nullptr;
+        const bool css_module = base != nullptr && css_module_names_.contains(base->text);
         const bool forms_spread = forms_hook_seen_ && (source.kind == ExprKind::Call ||
                                                        source.kind == ExprKind::Identifier);
-        if (!props && source.kind != ExprKind::Object && !forms_spread) {
+        if (css_module) {
             report("TESSERA_JSX_SUBSET_SPREAD",
-                   "spread is only allowed for the props parameter or an object literal",
-                   attribute.span, "spread `props` or write the attributes out");
+                   "spread is only allowed for the props parameter, an object literal or a "
+                   "record reference",
+                   attribute.span, "write the class read out, for example `styles.card`");
+        } else if (!props && source.kind != ExprKind::Object && !reference && !forms_spread) {
+            report("TESSERA_JSX_SUBSET_SPREAD",
+                   "spread is only allowed for the props parameter, an object literal or a "
+                   "record reference",
+                   attribute.span,
+                   "spread `props`, an object literal, or a value of a declared "
+                   "record type");
         }
         return;
     }

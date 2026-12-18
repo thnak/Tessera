@@ -164,6 +164,12 @@ ComponentNames::ComponentNames(const rules::ComponentAnalysis& analysis) {
 }
 
 void ComponentNames::add_local(std::string name) {
+    local_types_.push_back({name, {}});
+    locals_.push_back(std::move(name));
+}
+
+void ComponentNames::add_local(std::string name, std::string type) {
+    local_types_.push_back({name, std::move(type)});
     locals_.push_back(std::move(name));
 }
 
@@ -185,6 +191,7 @@ void ComponentNames::add_const_local(std::string name, const jsx::Expr* initiali
 void ComponentNames::truncate_locals(std::size_t count) {
     if (count < locals_.size()) {
         locals_.resize(count);
+        local_types_.resize(count);
     }
 }
 
@@ -330,6 +337,11 @@ std::optional<std::string> ComponentNames::declared_type(std::string_view source
     // its type is not declared here, so the answer is the caller's fallback (the same rule
     // `local_binding` follows). A dotted chain of a shadowed base is shadowed too.
     const std::string_view base = source_name.substr(0, source_name.find('.'));
+    for (const TypedName& typed : local_types_) {
+        if (typed.name == source_name && !typed.type.empty()) {
+            return typed.type;
+        }
+    }
     for (const std::string& local : locals_) {
         if (local == base) {
             return std::nullopt;

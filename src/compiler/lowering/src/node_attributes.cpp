@@ -5,6 +5,7 @@
 // intrinsic prop and event vocabulary of the shared schema table.
 
 #include "node_lowering_internal.hpp"
+#include "spread_lowering.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -359,33 +360,14 @@ bool apply_literal_attribute(NodeState& state, const ElementInfo& element, std::
     return false;
 }
 
-// `{...expr}`: only an object literal has a statically known key set; a spread of the props
-// parameter needs the props type of slice 4/9.
+// `{...expr}`: the helper expands an object literal, the props parameter or a record reference
+// into fields, each applied like a written attribute (issue #1884).
 bool lower_spread(NodeState& state, const ElementInfo& element, const jsx::JsxAttribute& attribute,
                   ir::Node& node) {
-    if (!attribute.expr) {
-        fail_node(state, "TESSERA_IR_MALFORMED", "a spread attribute has no expression",
-                  attribute.span);
-        return false;
-    }
-    if (attribute.expr->kind != jsx::ExprKind::Object) {
-        fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                  "a spread of the props parameter needs the props type and is slice 4/9",
-                  attribute.span, "spread an object literal");
-        return false;
-    }
-    for (const jsx::ObjectProperty& property : attribute.expr->properties) {
-        if (!property.value) {
-            fail_node(state, "TESSERA_IR_MALFORMED", "a spread property has no value",
-                      property.key_span);
-            return false;
-        }
-        if (!apply_expression_attribute(state, element, property.key, *property.value,
-                                        property.key_span, node)) {
-            return false;
-        }
-    }
-    return true;
+    return expand_spread_fields(
+        state, attribute, [&](std::string_view field, const jsx::Expr& value, jsx::Span span) {
+            return apply_expression_attribute(state, element, field, value, span, node);
+        });
 }
 
 bool lower_attribute(NodeState& state, const ElementInfo& element,

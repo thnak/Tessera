@@ -69,6 +69,17 @@ void test_component_props_spread() {
     check_eq(first_code(result), "TESSERA_IR_UNSUPPORTED", "the code");
 }
 
+void test_spread_non_record_source() {
+    const auto fixture = parse_file(
+        "ui/App.tsx", "type AppProps = { label: string };\n" + std::string(kCard) +
+                          "function App(props: AppProps) { return <Card {...props.label} />; }\n");
+    const auto result = lowering::lower_module(fixture->module_source(), "m");
+    check(!result.has_value(), "spread of a non-record value is rejected");
+    check_eq(first_code(result), "TESSERA_IR_RECORD_VALUE", "the code");
+    check(first_message(result).find("record") != std::string::npos,
+          "the diagnostic asks for a record type");
+}
+
 void test_duplicate_component_names() {
     auto first = parse_file("ui/A.tsx", std::string(kCard));
     auto second = parse_file("ui/B.tsx", std::string(kCard));
@@ -193,6 +204,7 @@ int main() {
     test_component_in_attribute_position();
     test_component_callback_forms();
     test_component_props_spread();
+    test_spread_non_record_source();
     test_children_slot_rejections();
     test_duplicate_component_names();
     test_import_failures();

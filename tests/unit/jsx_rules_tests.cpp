@@ -98,13 +98,14 @@ void test_spread_rules() {
     };
     check(in_component("{...props}").ok(), "spreading the props parameter");
     check(in_component("{...{ a: 1 }}").ok(), "spreading an object literal");
-    check_eq(codes(in_component("{...other}")), "TESSERA_JSX_SUBSET_SPREAD;", "another name");
-    check_eq(codes(in_component("{...props.rest}")), "TESSERA_JSX_SUBSET_SPREAD;", "a member");
+    check(in_component("{...other}").ok(),
+          "an identifier is syntactically allowed; lowering resolves its record type");
+    check(in_component("{...props.rest}").ok(),
+          "a member chain is syntactically allowed; lowering resolves its record type");
     check_eq(codes(in_component("{...f()}")), "TESSERA_JSX_SUBSET_SPREAD;", "a call");
 
     const auto destructured = parse_module("function A({ a }: P) { return <B {...a}/>; }\n");
-    check_eq(codes(destructured), "TESSERA_JSX_SUBSET_SPREAD;",
-             "destructured props have no props object to spread");
+    check(destructured.ok(), "a destructured prop identifier can be spread when it is a record");
 
     check_eq(codes(parse_jsx_element("<B {...anything}/>")), "",
              "outside a component the rule has no props name and is not applied");

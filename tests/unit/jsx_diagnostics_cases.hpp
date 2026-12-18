@@ -215,7 +215,7 @@ inline const std::vector<Case> kCases = {
     // ADR-066 item 1 accepts `??` and `?.`, so the fixture uses `**`, which stays rejected.
     fixture("TESSERA_JSX_SUBSET_OPERATOR", "subset-operator", Entry::kExpression, "a ** b", 2, 2),
     fixture("TESSERA_JSX_SUBSET_SPREAD", "subset-spread", Entry::kModule,
-            "function A(props: P) { return <B {...other}/>; }\n", 33, 10),
+            "function A(props: P) { return <B {...f()}/>; }\n", 33, 8),
     fixture("TESSERA_JSX_SUBSET_STATEMENT", "subset-statement", Entry::kExpression, "if", 0, 2),
     fixture("TESSERA_JSX_SUBSET_STYLE_DYNAMIC", "subset-style-dynamic", Entry::kJsx,
             "<A style={s}/>", 3, 9),

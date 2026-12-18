@@ -357,6 +357,7 @@ private:
     std::size_t loop_depth_ = 0;
     bool in_component_ = false; // inside a component body: enables the props-spread rule
     std::string props_name_;    // name of the props parameter, empty when destructured
+    std::set<std::string> css_module_names_; // `import styles from "./x.module.css"` bindings
     // A `useForm(...)` statement was parsed: the forms shim (ADR-107) consumes `{...register("x")}`
     // and `{...field}` spreads, so the spread rule lets them through; shim_forms.cpp refuses any it
     // left behind.

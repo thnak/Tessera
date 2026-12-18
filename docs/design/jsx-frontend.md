@@ -165,7 +165,8 @@ contain `const` declarations and expression statements before the one `return`.
 - **Array methods.** Calls of `.filter`, `.reduce`, `.sort`, `.push` and the other methods of
   spec section 12 are rejected by name; `.set` or `.toString` are not.
 - **Attributes.** `style` must be an inline object literal with identifier keys. Spread inside a
-  component is accepted only for the props parameter or an object literal; outside a
+  component is accepted for the props parameter, an object literal or an identifier/member reference
+  (the lowering resolves a record type); a CSS module class map is refused with SPREAD. Outside a
   component there is no props name and spread is not checked.
 
 Tests (all deterministic, no clock or random ids): `jsx_lexer`, `jsx_type`, `jsx_module`,

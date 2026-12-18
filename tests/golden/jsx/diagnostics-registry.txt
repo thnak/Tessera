@@ -44,7 +44,7 @@ TESSERA_JSX_SUBSET_LOOSE_EQUALITY	subset-loose-equality	loose equality is not su
 TESSERA_JSX_SUBSET_MEMBER	subset-member	a list index is a whole number
 TESSERA_JSX_SUBSET_MUTATION	subset-mutation	assignment `=` is not supported
 TESSERA_JSX_SUBSET_OPERATOR	subset-operator	`**` is not supported
-TESSERA_JSX_SUBSET_SPREAD	subset-spread	spread is only allowed for the props parameter or an object literal
+TESSERA_JSX_SUBSET_SPREAD	subset-spread	spread is only allowed for the props parameter, an object literal or a record reference
 TESSERA_JSX_SUBSET_STATEMENT	subset-statement	`if` is not supported
 TESSERA_JSX_SUBSET_STYLE_DYNAMIC	subset-style-dynamic	`style` must be an inline object literal
 TESSERA_JSX_SUBSET_SVG	subset-svg	the `transform` of an SVG element must be a list of translate/scale/rotate/skew/matrix functions

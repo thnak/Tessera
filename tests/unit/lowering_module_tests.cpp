@@ -239,6 +239,101 @@ void test_component_props_events_ref_and_automation_id() {
     }
 }
 
+// Issue #1884: `{...record}` spreads a statically known record into attributes. A loop item takes
+// its record type from the list source, the props parameter spreads its declared props, and a
+// prop member chain walks the record table. The expanded fields lower as ordinary attributes.
+void test_spread_record_attributes() {
+    {
+        const auto fixture = parse_file(
+            "ui/App.tsx",
+            "type Row = { label: string; disabled?: bool };\n"
+            "function Card(props: P) { return <View />; }\n"
+            "type Props = { rows: Row[] };\n"
+            "function App({ rows }: Props) {\n"
+            "  return <View>{rows.map((row) => <Card key={row.label} {...row} />)}</View>;\n"
+            "}\n");
+        const auto result = lowering::lower_module(fixture->module_source(), "m");
+        check(result.has_value(), "a loop item record spread lowers: " + first_message(result));
+        if (result) {
+            const ir::Component* app = find_component(*result, "App");
+            check(app != nullptr && app->root.children.size() == 1, "the loop template is present");
+            if (app != nullptr && app->root.children.size() == 1) {
+                const ir::Node& card = app->root.children[0];
+                check(card.loop.has_value() && expr_text(card.loop->source.get()) ==
+                                                   "{\"kind\":\"ref\",\"id\":\"prop::rows\"}",
+                      "the loop source is the list prop");
+                check_eq(expr_text(card.props.at("label").get()),
+                         "{\"kind\":\"ref\",\"id\":\"row.label\"}",
+                         "the spread field reads the loop item member");
+                check_eq(expr_text(card.props.at("disabled").get()),
+                         "{\"kind\":\"ref\",\"id\":\"row.disabled\"}",
+                         "the optional field spreads too");
+                check_eq(expr_text(card.key.get()), "{\"kind\":\"ref\",\"id\":\"row.label\"}",
+                         "the written key stays");
+            }
+        }
+    }
+    {
+        const auto fixture = parse_file(
+            "ui/App.tsx",
+            "type Row = { id: string };\n"
+            "type Props = { rows: Row[] };\n"
+            "function App({ rows }: Props) {\n"
+            "  return <View>{rows.map((row) => <View key={row.id} {...row} />)}</View>;\n"
+            "}\n");
+        const auto result = lowering::lower_module(fixture->module_source(), "m");
+        check(result.has_value(), "an intrinsic record spread lowers: " + first_message(result));
+        if (result) {
+            const ir::Component* app = find_component(*result, "App");
+            check(app != nullptr && app->root.children.size() == 1, "the intrinsic template");
+            if (app != nullptr && app->root.children.size() == 1) {
+                const ir::Node& view = app->root.children[0];
+                check_eq(expr_text(view.props.at("id").get()),
+                         "{\"kind\":\"ref\",\"id\":\"row.id\"}",
+                         "the intrinsic prop comes from the record field");
+            }
+        }
+    }
+    {
+        const auto fixture = parse_file(
+            "ui/App.tsx", "type CardProps = { title: string; count: int };\n"
+                          "function Card(props: P) { return <View />; }\n"
+                          "function App(props: CardProps) { return <Card {...props} />; }\n");
+        const auto result = lowering::lower_module(fixture->module_source(), "m");
+        check(result.has_value(), "a props parameter spread lowers: " + first_message(result));
+        if (result) {
+            const ir::Component* app = find_component(*result, "App");
+            check(app != nullptr, "App is present");
+            if (app != nullptr) {
+                check_eq(expr_text(app->root.props.at("title").get()),
+                         "{\"kind\":\"ref\",\"id\":\"prop::title\"}",
+                         "a declared prop spreads by name");
+                check_eq(expr_text(app->root.props.at("count").get()),
+                         "{\"kind\":\"ref\",\"id\":\"prop::count\"}",
+                         "the second declared prop spreads");
+            }
+        }
+    }
+    {
+        const auto fixture = parse_file(
+            "ui/App.tsx", "type Row = { label: string };\n"
+                          "type AppProps = { row: Row };\n"
+                          "function Card(props: P) { return <View />; }\n"
+                          "function App(props: AppProps) { return <Card {...props.row} />; }\n");
+        const auto result = lowering::lower_module(fixture->module_source(), "m");
+        check(result.has_value(), "a props member record spread lowers: " + first_message(result));
+        if (result) {
+            const ir::Component* app = find_component(*result, "App");
+            check(app != nullptr, "App is present");
+            if (app != nullptr) {
+                check_eq(expr_text(app->root.props.at("label").get()),
+                         "{\"kind\":\"ref\",\"id\":\"prop::row.label\"}",
+                         "the spread field walks the record prop");
+            }
+        }
+    }
+}
+
 void test_component_as_error_boundary_fallback() {
     const auto fixture = parse_file(
         "ui/App.tsx", "function Card(props: P) { return <View />; }\n"
@@ -388,6 +483,7 @@ int main() {
     test_mount_and_activity();
     test_recursive_and_mutually_recursive_components();
     test_component_props_events_ref_and_automation_id();
+    test_spread_record_attributes();
     test_component_as_error_boundary_fallback();
     test_project_imports_and_ordering();
     test_module_source_preconditions();

@@ -8,7 +8,10 @@
 // `key` expression of the element. Node ids are assigned in source order for every branch at
 // lowering time, whether or not the branch is taken at run time (deterministic ids).
 
+#include "expression_lowering_internal.hpp"
 #include "node_lowering_internal.hpp"
+#include "record_internal.hpp"
+#include "spread_lowering.hpp"
 
 #include <optional>
 #include <string>
@@ -198,10 +201,24 @@ bool lower_loop(NodeState& state, const jsx::Expr& expr, std::vector<ir::Node>& 
         return false;
     }
     // The template sees the item (and index) as locals; they shadow outer names (decision 8).
+    // The item's declared type comes from the list source, so a spread of it knows the record.
+    std::string list_type = static_type(node_expression_context(state), *source);
+    if (list_type.empty() && (callee.operands[0]->kind == jsx::ExprKind::Identifier ||
+                              callee.operands[0]->kind == jsx::ExprKind::Member)) {
+        if (const std::optional<std::string> declared =
+                declared_reference_type(state, reference_chain(*callee.operands[0]))) {
+            list_type = *declared;
+        }
+    }
+    const std::optional<std::string_view> item_type = list_element_of(list_type);
     const std::size_t mark = state.names.local_count();
-    state.names.add_local(callback.params[0]);
+    if (item_type) {
+        state.names.add_local(callback.params[0], std::string(*item_type));
+    } else {
+        state.names.add_local(callback.params[0]);
+    }
     if (callback.params.size() == 2) {
-        state.names.add_local(callback.params[1]);
+        state.names.add_local(callback.params[1], "int");
     }
     ++state.loop_depth;
     std::optional<ir::Node> template_node = make_node(state, *body.jsx);

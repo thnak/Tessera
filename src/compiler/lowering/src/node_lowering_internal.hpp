@@ -4,6 +4,7 @@
 
 #include "tessera/compiler/ir/optimize/pipeline.hpp"
 #include "tessera/compiler/lowering/component_names.hpp"
+#include "tessera/compiler/lowering/expression_lowering.hpp"
 #include "tessera/compiler/lowering/hook_lowering.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
@@ -82,6 +83,9 @@ void fail_node(NodeState& state, std::string_view code, std::string_view message
 // The next `node::N` id.
 [[nodiscard]] std::string next_node_id(NodeState& state);
 
+// The expression lowering context for a component node: its names, declared props, states and
+// record table (used by static_type and index dispatch).
+[[nodiscard]] ExpressionLoweringContext node_expression_context(const NodeState& state);
 // Lowers one pure expression with the component's names (slice 5 + the analysis symbol table).
 [[nodiscard]] ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr,
                                                 bool frame_functions = false);

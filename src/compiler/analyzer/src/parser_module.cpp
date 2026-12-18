@@ -70,6 +70,9 @@ std::unique_ptr<Module> Parser::parse_module_root() {
         item.span = Span{start, prev_end_ > start ? prev_end_ - start : 0};
         check_item_comments(item, sink_.error_count() == errors_before);
         item.valid = sink_.error_count() == errors_before;
+        if (!item.css_module_binding.empty()) {
+            css_module_names_.insert(item.css_module_binding);
+        }
         if (item.kind == ItemKind::Component && ++components > limits_.max_components) {
             report("TESSERA_JSX_LIMIT_COMPONENTS",
                    "file has more than " + std::to_string(limits_.max_components) + " components",

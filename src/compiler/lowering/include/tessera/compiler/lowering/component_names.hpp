@@ -45,6 +45,9 @@ public:
     // Adds a name that resolves to itself. Handler parameters are action locals, and they shadow
     // declarations of the same name.
     void add_local(std::string name);
+    // Issue #1884: a local whose declared IR type is known (a `.map` item and index, from the list
+    // source), so a spread or member read can name its record members.
+    void add_local(std::string name, std::string type);
 
     // ADR-066 item 4: binds a case body's state-parameter spelling (`s`) to the reducer cell's IR
     // id (`state::state`). The alias is checked before `entries_`, so — exactly as a JS parameter
@@ -110,6 +113,10 @@ private:
         const jsx::Expr* initializer = nullptr;
         std::string field;
     };
+    struct TypedName {
+        std::string name;
+        std::string type;
+    };
 
     // Records the local `name` of `statement` in `const_locals_`, if the statement gives it an
     // initializer to inline.
@@ -119,8 +126,9 @@ private:
     // State-parameter aliases (`s` -> `state::state`), checked before `entries_` (and inside the
     // dotted fallback below) so the parameter shadows a same-spelled component binding.
     std::vector<Entry> state_aliases_;
-    std::vector<std::string> locals_; // checked first
-    std::string props_param_;         // the non-destructured parameter, or empty
+    std::vector<std::string> locals_;    // checked first
+    std::vector<TypedName> local_types_; // parallel to locals_; type empty when unknown
+    std::string props_param_;            // the non-destructured parameter, or empty
     // One entry per behavior hook call that returns outputs: the local name the call was bound to
     // (`press`) and the output names it returns, in manifest order. A reference `press.pressed`
     // resolves to `beh::press.pressed` (behavior-hooks-v1.md section 6). A bare-statement call has
@@ -138,10 +146,6 @@ private:
     // The declared IR type of a state cell or an annotated `const` local, in declaration order.
     // Kept apart from `entries_` (and from `resolve`) because a type is not an id; `declared_type`
     // is its only reader.
-    struct TypedName {
-        std::string name;
-        std::string type;
-    };
     std::vector<TypedName> typed_names_;
     // The declared props the caller supplied with `set_declared_props`: name and IR type.
     std::vector<TypedName> declared_props_;
