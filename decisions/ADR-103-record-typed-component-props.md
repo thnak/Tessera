@@ -1,14 +1,17 @@
 # ADR-103: Record-typed component props (object literals on a component reference)
 
-- Status: **Accepted** (implemented 2026-12-08; the owner's ask was the typed `options` prop of `<Chart>` and the
-  data-series props of the companion charts)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: compiler
+- Issues: none
+- Evidence: [lowering_record_prop_tests.cpp](../tests/unit/lowering_record_prop_tests.cpp) and the record-prop codegen implement record-typed component props.
 - Related: [ADR-051](ADR-051-ir-record-types-and-record-values.md) (IR record types and record values, which this
   builds on), [ADR-066](ADR-066-react-core-additions-for-v1.md) (dynamic record fields, record update),
   [ADR-056](ADR-056-update-dependency-masks-and-scheduled-children.md) (per-leaf dirty bits), [ADR-040](ADR-040-generated-base-and-developer-class.md)
   (generated base and developer class), [ir-v1-expr.md](../docs/specs/ir-v1-expr.md) section 4.3,
   [jsx-subset-v1.md](../docs/specs/jsx-subset-v1.md) section 8.3, [component-model-v1.md](../docs/specs/component-model-v1.md)
   section 3, [chart-options-api.md](../docs/design/chart-options-api.md), [chart-companion-types.md](../docs/design/chart-companion-types.md)
+- History: **Accepted** (implemented 2026-12-08; the owner's ask was the typed `options` prop of `<Chart>` and the data-series props of the companion charts)
 
 ## Context
 

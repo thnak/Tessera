@@ -1,12 +1,14 @@
 # ADR-095: A keyed list parks the rows it removes and revives them when the key returns
 
-- Status: Accepted (the owner chose this direction on 2026-12-07)
+- Status: Implemented
 - Date: 2026-12-07
-- Amends: [`compiler-node-state.md`](../docs/design/compiler-node-state.md) section 3 (a removed key no
-  longer drops its record at once)
+- Area: runtime
+- Issues: #1450
+- Evidence: [emit_list.cpp](../src/compiler/codegen/src/emit_list.cpp) and the keyed-list park/revive tests implement parked removed rows (#1450).
 - Related: [ADR-080](ADR-080-conditional-instance-keeps-state.md) (keep-alive branches),
   [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (dormant subtrees), [ADR-089](ADR-089-structure-journal.md),
   issue #1450
+- History: Accepted (the owner chose this direction on 2026-12-07)
 
 ## Context
 

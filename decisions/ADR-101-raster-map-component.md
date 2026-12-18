@@ -1,12 +1,16 @@
-# ADR-098: A raster Map component over a tile-source seam, with no bundled tiles and no network in the engine
+# ADR-101: A raster Map component over a tile-source seam, with no bundled tiles and no network in the engine
 
-- Status: **Accepted** (owner decision 2026-12-08: raster map first, vector tiles and 3D later)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: media
+- Issues: none
+- Evidence: [map_raster.cpp](../src/ui/map/map_raster.cpp) and [chart_map_raster_tests.cpp](../tests/unit/chart_map_raster_tests.cpp) implement the raster Map component and tile-source seam.
 - Related: [map component design](../docs/design/map-component.md), [Map spec](../docs/specs/components/Map.md),
   [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering), [ADR-021](ADR-021-async-runtime.md) (async runtime),
   [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class),
   [ADR-012](ADR-012-static-linking.md) (static linking), [ADR-064](ADR-064-astryx-style-component-system.md) (component system),
   [chart options API](../docs/design/chart-options-api.md) (the surface-box pattern), [ADR-052](ADR-052-networking-platform-stacks.md) (networking; the app's fetcher belongs there), [dependencies](../docs/specs/dependencies.md) (no new dependency)
+- History: **Accepted** (owner decision 2026-12-08: raster map first, vector tiles and 3D later)
 
 ## Context
 

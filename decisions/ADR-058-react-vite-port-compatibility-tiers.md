@@ -1,9 +1,10 @@
 # ADR-058: Porting a React + Vite project: four compatibility classes, and a typing budget
 
-- Status: Proposed (2026-11-19). The direction (port with small, mostly type-level edits) is the
-  owner's; the classes, the typing rules and the order of work below need the owner's answers in
-  "Questions for the owner" before they become Accepted.
+- Status: Accepted
 - Date: 2026-11-19
+- Area: compiler
+- Issues: none
+- Evidence: Accepted direction with the port checker implemented in [port_check.cpp](../tools/port-check/port_check.cpp) and [port_check_tests.cpp](../tools/port-check/port_check_tests.cpp); the remaining owner questions are listed in the ADR.
 - Related: [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own front end, React-like not
   React-identical), [ADR-039](ADR-039-lowercase-html-tags-accepted.md) (lowercase tags),
   [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries; the no-JS-runtime rule
@@ -18,6 +19,7 @@
 - Terms: **port** = take an existing React + Vite + TypeScript project and make it compile as a
   Tessera project. **Subset** = the TSX Tessera accepts. **Shim package** = a package that keeps a
   popular npm package's import specifier and API surface but is implemented natively (section 2).
+- History: Proposed (2026-11-19). The direction (port with small, mostly type-level edits) is the owner's; the classes, the typing rules and the order of work below need the owner's answers in "Questions for the owner" before they become Accepted.
 
 ## Context
 

@@ -1,16 +1,10 @@
 # ADR-066: React core additions for V1
 
-- Status: Proposed (2026-11-20). Owner direction: "agreed" to the V1 proposals of
-  [`react-core-coverage.md`](../docs/reference/react-core-coverage.md). That table is the detailed
-  record; this ADR is the decision that fixes the set, the order and the IR changes it needs. The L
-  rows are in [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md), custom hooks in
-  [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md).
-  **Stays Proposed on purpose** (owner direction 2026-11-22): the set and the order are expected to
-  move as V1 ports real code, so locking them now would make every later correction an amendment.
-  The steps #651 to #654 therefore land while this ADR is Proposed, under the "Proposed on purpose"
-  rule of [`AGENTS.md`](../AGENTS.md#farming-protocol); each landing amends this ADR with what it
-  measured, and the owner moves it to Accepted when the set has stopped moving.
+- Status: Proposed
 - Date: 2026-11-20
+- Area: compiler
+- Issues: #651, #654
+- Evidence: Proposed on purpose (owner direction 2026-11-22); the landed steps are recorded in [react-core-coverage.md](../docs/reference/react-core-coverage.md) and [v1-m2-compiler-and-animation.md](../docs/roadmap/v1-m2-compiler-and-animation.md).
 - Related: [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (amended: items on rejected hooks
   and syntax), [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (typing rules and ports),
   [ADR-051](ADR-051-ir-record-types-and-record-values.md) (records),
@@ -18,6 +12,7 @@
   [`react-compat.md`](../docs/specs/jsx-intrinsics-v1/react-compat.md).
 - Terms: an **addition** is a React form the V1 front end accepts after this ADR. A **cheap acceptance**
   changes only the parser or a rule; a **lowering addition** changes how a form lowers to IR.
+- History: Proposed (2026-11-20). Owner direction: "agreed" to the V1 proposals of [`react-core-coverage.md`](../docs/reference/react-core-coverage.md). That table is the detailed record; this ADR is the decision that fixes the set, the order and the IR changes it needs. The L rows are in [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md), custom hooks in [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md). **Stays Proposed on purpose** (owner direction 2026-11-22): the set and the order are expected to move as V1 ports real code, so locking them now would make every later correction an amendment. The steps #651 to #654 therefore land while this ADR is Proposed, under the "Proposed on purpose" rule of [`AGENTS.md`](../AGENTS.md#farming-protocol); each landing amends this ADR with what it measured, and the owner moves it to Accepted when the set has stopped moving.
 
 ## Context
 

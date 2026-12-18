@@ -1,17 +1,17 @@
 # ADR-042: A declarative JSX startup surface with a framework-provided loading screen
 
-- Status: Accepted (2026-11-11; owner kept the member-tag carve-out and made the implicit App a permanent warning).
+- Status: Accepted
 - Date: 2026-11-11
+- Area: app-framework
+- Issues: none
+- Evidence: Accepted startup-surface contract; [startup-api-v1.md](../docs/specs/startup-api-v1.md) is the normative spec and startup JSX lowering/loading-screen work is tracked in roadmap M1.
 - Related: [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own JSX/TSX front end),
   [ADR-039](ADR-039-lowercase-html-tags-accepted.md) (precedent: a narrow, data-driven exception to
   a closed tag rule), [`startup-api-v1.md`](../docs/specs/startup-api-v1.md) (normative contract),
   [`jsx-subset-v1-jsx.md`](../docs/specs/jsx-subset-v1-jsx.md) (member-tag rule amended),
   [ADR-014](ADR-014-project-config-format.md) (`tessera.json` and the C++ API),
   [ADR-024](ADR-024-native-first-boundaries.md) (no runtime JS).
-- Amends: [`jsx-subset-v1-jsx.md`](../docs/specs/jsx-subset-v1-jsx.md) section 10.1 (member tags) as
-  an explicit exception; [`jsx-subset-v1-jsx.md`](../docs/specs/jsx-subset-v1-jsx.md) section 11
-  (startup elements are not intrinsics); [`docs/specs/project-config-v1.md`](../docs/specs/project-config-v1.md)
-  `loading` (precedence note).
+- History: Accepted (2026-11-11; owner kept the member-tag carve-out and made the implicit App a permanent warning).
 
 ## Context
 

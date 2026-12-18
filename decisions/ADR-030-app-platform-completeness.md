@@ -2,6 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-11-07
+- Area: app-framework
+- Issues: none
+- Evidence: Accepted completeness scope; navigation, restore, shell, i18n, accessibility and data modules exist (for example [navigation_router_service.cpp](../src/appfw/navigation_router_service.cpp), [i18n_catalog.cpp](../src/appfw/i18n_catalog.cpp)), with host wiring gaps tracked in the gap register.
 - Related: [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize, display scale, and lifecycle), [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics and profiling), [ADR-023](ADR-023-os-event-normalization-and-foldables.md) (OS event normalization and foldables), [ADR-026](ADR-026-deep-links-and-external-activation.md) (deep links and external activation), [ADR-029](ADR-029-interaction-completeness.md) (interaction completeness)
 
 ## Context

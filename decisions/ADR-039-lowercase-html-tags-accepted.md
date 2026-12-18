@@ -1,14 +1,17 @@
 # ADR-039: Lowercase HTML tags are accepted as aliases of the intrinsic elements
 
-- Status: Accepted. Decisions 3 and 4 and two rejected alternatives are amended by
-  [ADR-059](ADR-059-html-tags-supported-not-rejected.md) (2026-11-19); the rest is unchanged
+- Status: Implemented
 - Date: 2026-11-09
+- Area: compiler
+- Issues: none
+- Evidence: [aliases.cpp](../src/schema/src/aliases.cpp) accepts lowercase HTML tags as aliases; decisions 3 and 4 are amended by ADR-059.
 - Reverses: the rule "no lowercase HTML tag aliases" recorded in
   [`jsx-subset-v1.md`](../docs/specs/jsx-subset-v1.md) sections 10.1, 12 and 18 (a project-owner
   decision of the first version of that spec; it was not an ADR).
 - Related: [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own JSX/TSX front end;
   React-like model), [`jsx-intrinsics-v1`](../docs/specs/jsx-intrinsics-v1/README.md) (the mapping
   table, normative).
+- History: Accepted. Decisions 3 and 4 and two rejected alternatives are amended by [ADR-059](ADR-059-html-tags-supported-not-rejected.md) (2026-11-19); the rest is unchanged
 
 ## Context
 

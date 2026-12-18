@@ -1,7 +1,10 @@
 # ADR-018: Dirty rendering, frame pacing, and display refresh
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-11-07
+- Area: runtime
+- Issues: none
+- Evidence: [frame_pacer.cpp](../src/runtime/frame_pacer.cpp), [dirty_pass.cpp](../src/ui/scene/dirty_pass.cpp) and [frame_pipeline.cpp](../src/ui/frame/frame_pipeline.cpp) implement dirty rendering, pacing and damage.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests), [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop)
 
 ## Context

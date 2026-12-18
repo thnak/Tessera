@@ -1,7 +1,10 @@
 # ADR-026: Deep links and external activation
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: platform
+- Issues: none
+- Evidence: [navigation_deep_link.cpp](../src/appfw/navigation_deep_link.cpp) and [shell_url.cpp](../src/appfw/shell_url.cpp) implement deep links and external activation.
 - Related: [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize, display scale, and lifecycle), [ADR-023](ADR-023-os-event-normalization-and-foldables.md) (OS event normalization and foldables), [ADR-025](ADR-025-error-boundaries.md) (error boundaries)
 
 ## Context

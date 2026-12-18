@@ -1,12 +1,11 @@
 # ADR-035: View transitions (global UI transitions)
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-08
-- Related (number: subject): ADR-011: shader authoring; ADR-019: power-aware runtime; ADR-021:
-  async runtime, UI thread never blocks; ADR-024: no JS/React runtime in production; ADR-028:
-  custom native elements and build-time shaders; ADR-034: interaction animation and overscroll.
-  Terms (view transition, old image, skip, tick boundary) are defined in
-  [`view-transitions-v1.md`](../docs/specs/view-transitions-v1.md) section 0.1.
+- Area: animation
+- Issues: none
+- Evidence: [view_transition.cpp](../src/ui/animation/view_transition.cpp) and [view_transition_compose.cpp](../src/rendering/gpu/view_transition_compose.cpp) implement the view-transition pipeline.
+- Related: [ADR-011](ADR-011-shader-authoring-and-cross-compilation.md) (shader authoring), [ADR-019](ADR-019-power-aware-runtime.md) (power-aware runtime), [ADR-021](ADR-021-async-runtime.md) (async runtime), [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries), [ADR-028](ADR-028-custom-native-elements.md) (custom native elements), [ADR-034](ADR-034-interaction-and-overscroll-animation.md) (interaction animation and overscroll), [view-transitions-v1.md](../docs/specs/view-transitions-v1.md) (terms)
 
 ## Context
 

@@ -1,10 +1,11 @@
 # ADR-037: Self-contained Wasm designer engine with picker and style editing
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-08
-- Related (number: subject): ADR-002: WebGPU (Dawn) for the Wasm designer, separate from Vulkan;
-  ADR-007: neutral IR; ADR-008: protected regions; ADR-012: static linking; ADR-022: structured
-  diagnostics; ADR-024: no JS/React runtime in production; ADR-036: own JSX/TSX front end.
+- Area: design-time
+- Issues: none
+- Evidence: [evaluator.cpp](../src/compiler/eval/src/evaluator.cpp) and the Wasm preview host in [designer/web](../designer/web/index.html) implement the self-contained designer engine.
+- Related: [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for Wasm), [ADR-007](ADR-007-compiler-ir.md) (neutral IR), [ADR-008](ADR-008-protected-regions-and-manifest.md) (protected regions), [ADR-012](ADR-012-static-linking.md) (static linking), [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics), [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries), [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own JSX/TSX front end)
 - Terms: **Wasm** = WebAssembly. **Front end**, **IR**, **live view**: see ADR-036. **Evaluator**
   = the component of the Wasm engine that executes IR directly (no C++ generation). **Picker** =
   selecting a component or node by clicking it in the preview. **Override layer** = a set of

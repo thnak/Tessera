@@ -33,7 +33,8 @@ This page is the map and reading order for the framework.
 
 ## 2. Decisions
 
-[`../decisions/README.md`](../decisions/README.md) is the ADR index. The list below covers [ADR-005](../decisions/ADR-005-yoga-layout-adapter.md) to [ADR-009](../decisions/ADR-009-deterministic-headless-golden-tests.md) and [ADR-016](../decisions/ADR-016-stylesheet-engine.md) to [ADR-037](../decisions/ADR-037-self-contained-wasm-designer.md) (layout, text, compiler, goldens, runtime, app-level, and design-time ADRs). [ADR-001](../decisions/ADR-001-vulkan-1-3-baseline.md) to [ADR-004](../decisions/ADR-004-buy-vector-path-rasterization.md) (rendering baseline) and [ADR-010](../decisions/ADR-010-macos-via-moltenvk-deferred.md) to [ADR-015](../decisions/ADR-015-code-style-build-cache.md) (macOS, shader authoring, static linking, license, project config, code style) appear only in the index:
+[`../decisions/README.md`](../decisions/README.md) is the generated ADR index and metadata schema
+(the status audit, supersede/amend links and evidence live there; the `decisions` gate validates them). The list below covers [ADR-005](../decisions/ADR-005-yoga-layout-adapter.md) to [ADR-009](../decisions/ADR-009-deterministic-headless-golden-tests.md) and [ADR-016](../decisions/ADR-016-stylesheet-engine.md) to [ADR-037](../decisions/ADR-037-self-contained-wasm-designer.md) (layout, text, compiler, goldens, runtime, app-level, and design-time ADRs). [ADR-001](../decisions/ADR-001-vulkan-1-3-baseline.md) to [ADR-004](../decisions/ADR-004-buy-vector-path-rasterization.md) (rendering baseline) and [ADR-010](../decisions/ADR-010-macos-via-moltenvk-deferred.md) to [ADR-015](../decisions/ADR-015-code-style-build-cache.md) (macOS, shader authoring, static linking, license, project config, code style) appear only in the index:
 
 - [ADR-005](../decisions/ADR-005-yoga-layout-adapter.md) — Yoga Flexbox + small Grid subset
 - [ADR-006](../decisions/ADR-006-text-stack.md) — FreeType/HarfBuzz/SheenBidi/ICU
@@ -66,7 +67,7 @@ This page is the map and reading order for the framework.
 - [ADR-039](../decisions/ADR-039-lowercase-html-tags-accepted.md) — lowercase HTML tags accepted as intrinsic aliases
 - [ADR-050](../decisions/ADR-050/README.md) — application-framework layer (lifecycle, services
   resolved at mount, `useService<Interface>()`, task scopes, app state, native render surfaces);
-  proposed. A folder of ten parts (context, layers/lifecycle, provisioning, service lifecycle,
+  implemented. A folder of ten parts (context, layers/lifecycle, provisioning, service lifecycle,
   background work/app state, native surfaces, modules/tiers, consequences, roadmap, appendix),
   indexed by its own [`README.md`](../decisions/ADR-050/README.md)
 - [ADR-051](../decisions/ADR-051-ir-record-types-and-record-values.md) — IR record types and record values (accepted; object-literal prop defaults, #158)

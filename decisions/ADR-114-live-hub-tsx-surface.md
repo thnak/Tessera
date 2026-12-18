@@ -1,11 +1,15 @@
 # ADR-114: The TSX surface of the live connection (`LiveHub`), typed topics, and the style-port follow-ups of ADR-113
 
-- Status: **Proposed** (2026-12-09). Issues #1535 (live) and #1534 (style).
+- Status: Implemented
 - Date: 2026-12-09
+- Area: app-framework
+- Issues: #1534, #1535
+- Evidence: [live_hub.cpp](../src/appfw/live_hub.cpp), [live_hub.hpp](../include/tessera/appfw/live_hub.hpp) and [codegen_live_tsx_runtime_tests.cpp](../tests/unit/codegen_live_tsx_runtime_tests.cpp) implement the LiveHub TSX surface.
 - Related: [ADR-112](ADR-112-live-service.md) (the engine this exposes), [ADR-113](ADR-113-dynamic-style-values-via-custom-properties.md),
   [ADR-050](ADR-050/README.md) (`useService`, `useObservable`, `Observable`), [ADR-108](ADR-108-typed-data-layer-runtime.md)
   (`QueryClient`), [ADR-064](ADR-064-astryx-style-component-system.md) (theme tokens),
   [live-v1](../docs/specs/live-v1.md) section 8, [services manifest](../docs/specs/services-manifest-v1.md)
+- History: **Proposed** (2026-12-09). Issues #1535 (live) and #1534 (style).
 
 ## Context
 

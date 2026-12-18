@@ -1,7 +1,10 @@
 # ADR-029: Interaction completeness: text editing, scrolling, overlays, forms
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: components
+- Issues: none
+- Evidence: [edit_controller.cpp](../src/ui/text/edit_controller.cpp), the gesture/overlay modules and [form_session.cpp](../src/ui/forms/form_session.cpp) cover text editing, scrolling, overlays and forms.
 - Related: [ADR-007](ADR-007-compiler-ir.md) (compiler intermediate representation), [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing), [ADR-025](ADR-025-error-boundaries.md) (error boundaries)
 
 ## Context

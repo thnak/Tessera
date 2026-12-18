@@ -1,8 +1,10 @@
 # ADR-048: Precompiled stylesheets embedded as versioned blobs, with a defined cascade order
 
-- Status: Accepted (2026-11-13, owner); amended by [ADR-141](ADR-141-css-import-scoped-sheets-isolation.md)
-  (2026-12-15): `@import` is inlined at build time, and sheets may attach to subtrees
+- Status: Implemented
 - Date: 2026-11-12
+- Area: styling
+- Issues: #78, #80, #81
+- Evidence: [compiled_stylesheet.cpp](../src/ui/style/compiled_stylesheet.cpp) and the blob serializer/loader embed precompiled stylesheets in import-graph order.
 - Resolves: the open question "build-time precompilation format: binary AST vs generated C++
   tables" in [`stylesheet-v1.md`](../docs/specs/stylesheet-v1.md) section 17.
 - Related: [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (determinism),
@@ -17,6 +19,7 @@
 - Terms: **prepared stylesheet** = the media-independent compiled form defined in Decision item 2.
   **Blob** = the serialized bytes of one prepared stylesheet. **Import graph** = the graph of TSX
   modules and CSS files reachable from the app root through `import` statements.
+- History: Accepted (2026-11-13, owner); amended by [ADR-141](ADR-141-css-import-scoped-sheets-isolation.md) (2026-12-15): `@import` is inlined at build time, and sheets may attach to subtrees
 
 ## Context
 

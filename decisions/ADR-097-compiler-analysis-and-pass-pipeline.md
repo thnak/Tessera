@@ -1,7 +1,10 @@
 # ADR-097: A named analysis and pass pipeline between IR validation and codegen
 
-- Status: **Proposed** (the owner agreed to the structure on 2026-12-07; slices 0 and 1 are implemented, see Implementation notes)
+- Status: Accepted
 - Date: 2026-12-07
+- Area: compiler
+- Issues: none
+- Evidence: Accepted (slices 0 and 1 implemented): [pipeline.hpp](../src/compiler/ir/include/tessera/compiler/ir/optimize/pipeline.hpp) and [optimize_windowing.cpp](../src/compiler/ir/src/optimize_windowing.cpp) implement the pass pipeline and its first pass.
 - Related: [compiler optimizations inventory](../docs/design/compiler-optimizations.md),
   [compiler.md](../docs/design/compiler.md), [ir-v1.md](../docs/specs/ir-v1.md),
   [compiler diagnostics](../docs/specs/compiler-diagnostics-v1.md), [ADR-056](ADR-056-update-dependency-masks-and-scheduled-children.md) (dirty masks),
@@ -9,6 +12,7 @@
   [ADR-085](ADR-085-typed-style-values.md), [ADR-086](ADR-086-symbols-not-strings.md),
   [ADR-087](ADR-087-dormant-subtrees-and-windowing.md), [ADR-088](ADR-088-build-time-style-resolution.md),
   [ADR-095](ADR-095-park-removed-list-rows.md), [native GPU comparison](../docs/design/perf-native-gpu/README.md)
+- History: **Proposed** (the owner agreed to the structure on 2026-12-07; slices 0 and 1 are implemented, see Implementation notes)
 
 ## Context
 

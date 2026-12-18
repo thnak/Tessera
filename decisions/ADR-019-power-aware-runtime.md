@@ -1,7 +1,10 @@
 # ADR-019: Power-aware runtime defaults; no full-load game loop
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-11-07
+- Area: runtime
+- Issues: none
+- Evidence: [idle_policy.hpp](../include/tessera/app/idle_policy.hpp), [adaptive_quality.cpp](../src/runtime/adaptive_quality.cpp) and the present-only-on-damage driver implement the power-aware defaults.
 - Related: [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests), [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing)
 
 ## Context

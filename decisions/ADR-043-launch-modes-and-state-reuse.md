@@ -1,7 +1,10 @@
 # ADR-043: Launch modes and state reuse
 
-- Status: Accepted (2026-11-11; owner selected a bounded activation queue, encrypted snapshots and stale-while-revalidate hot resume).
+- Status: Accepted
 - Date: 2026-11-11
+- Area: app-framework
+- Issues: #6
+- Evidence: Accepted launch/state-reuse contract; [saved_state.cpp](../src/appfw/saved_state.cpp) and [startup-api-v1.md](../docs/specs/startup-api-v1.md) hold the snapshot/restore and activation rules.
 - Related: [`startup-api-v1.md`](../docs/specs/startup-api-v1.md) (normative behavior and matrix),
   [`state-restoration-v1.md`](../docs/specs/state-restoration-v1.md) (snapshot, restore order),
   [`deep-linking-v1.md`](../docs/specs/deep-linking-v1.md) (activation event/routing),
@@ -11,6 +14,7 @@
   (lifecycle), [ADR-021](ADR-021-async-runtime.md) (async/no blocking),
   [ADR-042](ADR-042-jsx-startup-surface.md) (startup surface).
 - Documents: [`os-events-v1.md`](../docs/specs/os-events-v1.md) (normalized lifecycle events).
+- History: Accepted (2026-11-11; owner selected a bounded activation queue, encrypted snapshots and stale-while-revalidate hot resume).
 
 ## Context
 

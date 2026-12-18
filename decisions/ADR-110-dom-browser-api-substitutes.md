@@ -1,12 +1,16 @@
 # ADR-110: Typed substitutes for DOM and browser APIs
 
-- Status: **Proposed** (slice 1 implemented; the owner confirms the open points in the spec)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: compiler
+- Issues: #1527
+- Evidence: [window_event.cpp](../src/ui/behavior/window_event.cpp), [intersection.cpp](../src/ui/behavior/intersection.cpp) and the other behavior hooks implement the DOM substitutes (with [useStorage](ADR-118-persisted-state-use-storage.md)).
 - Related: issue #1527, [ADR-041](ADR-041-layout-observation.md) (layout observation),
   [ADR-024](ADR-024-native-first-boundaries.md) (no JS runtime), [ADR-064](ADR-064-astryx-style-component-system.md) (behavior
   hooks), [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md), [ADR-090](ADR-090-no-imperative-animation-apis.md)
   (the precedent: a rejected browser API names its replacement), [dom-substitutes-v1.md](../docs/specs/dom-substitutes-v1.md),
   [jsx-subset-v1-jsx.md](../docs/specs/jsx-subset-v1-jsx.md) section 12, [platform-shell-v1.md](../docs/specs/platform-shell-v1.md)
+- History: **Proposed** (slice 1 implemented; the owner confirms the open points in the spec)
 
 ## Context
 

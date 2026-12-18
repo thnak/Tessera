@@ -1,10 +1,14 @@
 # ADR-105: Router guards, query params and Navigate: a blocker on the controller, a query on the entry, navigate-on-mount as a component
 
-- Status: **Accepted** (issues #1528 and #1529; the owner confirms the open points under "Decision 6")
+- Status: Implemented
 - Date: 2026-12-08
+- Area: app-framework
+- Issues: #1528, #1529
+- Evidence: [navigation_guard.cpp](../src/appfw/navigation_guard.cpp) and [appfw_navigation_guard_tests.cpp](../tests/unit/appfw_navigation_guard_tests.cpp) implement router guards, query and Navigate.
 - Related: [navigation spec](../docs/specs/navigation-v1.md) section 4, [router shim spec](../docs/specs/router-shim-v1.md) sections 4.4 to 4.6,
   [ADR-050](ADR-050) (services, termination vote), [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (class B shims),
   [ADR-075](ADR-075-fetch-shim-and-query-layer.md), [ADR-040](ADR-040-generated-base-and-developer-class.md)
+- History: **Accepted** (issues #1528 and #1529; the owner confirms the open points under "Decision 6")
 
 ## Context
 

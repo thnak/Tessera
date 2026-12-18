@@ -1,9 +1,10 @@
 # ADR-129: OpenAPI to typed services at build time (no runtime spec parsing)
 
-- Status: Proposed (2026-12-10). Implements item 2 of
-  [ADR-108](ADR-108-typed-data-layer-runtime.md) "Remaining slices" (issue slice 3); the form and
-  the mapping are in [`openapi-services-v1`](../docs/specs/openapi-services-v1.md).
+- Status: Proposed
 - Date: 2026-12-10
+- Area: app-framework
+- Issues: none
+- Evidence: Proposed; [openapi-services-v1.md](../docs/specs/openapi-services-v1.md) holds the mapping/spec decisions and the generator is not built.
 - Related: [ADR-108](ADR-108-typed-data-layer-runtime.md) (typed data runtime this generates
   against), [ADR-075](ADR-075-fetch-shim-and-query-layer.md) (one `HttpService`, generated
   decoders), [ADR-050](ADR-050/README.md) (`useService<T>()`, service provisioning),
@@ -21,6 +22,7 @@
 - Terms: a **spec** is one local OpenAPI 3.x document. A **generated service** is the C++ concrete
   class, record structs and decoder/encoder emitted from it. The **manifest** is `ui/services.json`.
   The **seam** is `tessera::appfw::HttpService`.
+- History: Proposed (2026-12-10). Implements item 2 of [ADR-108](ADR-108-typed-data-layer-runtime.md) "Remaining slices" (issue slice 3); the form and the mapping are in [`openapi-services-v1`](../docs/specs/openapi-services-v1.md).
 
 ## Context
 

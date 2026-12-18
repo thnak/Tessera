@@ -2,7 +2,8 @@
 
 # Documentation-only changes skip the build lanes (windows, linux, webgpu use paths-ignore for the
 # same paths). This lane runs every repository gate (links, anchors, docs index, fences, sizes, ADRs,
-# dependency rows, license bundle, SBOM, pins). It needs no compiler, so it is cheap.
+# ADR metadata/relations and generated index, dependency rows, license bundle, SBOM, pins). It needs
+# no compiler, so it is cheap.
 
 name: Docs
 

@@ -1,9 +1,11 @@
 # ADR-057: Vector paths — ThorVG on by default, with a measured exit to an in-house rasterizer
 
-- Status: Accepted (2026-11-18, owner). Amends [ADR-004](ADR-004-buy-vector-path-rasterization.md)
-  decision 1 (the "do not write it in V1" rule now has a named exit condition) and the
-  `TESSERA_ENABLE_THORVG` default in [`dependencies.md`](../docs/specs/dependencies.md).
+- Status: Implemented
 - Date: 2026-11-18
+- Area: rendering
+- Issues: #530, #531
+- Amends: ADR-004
+- Evidence: [path_rasterizer.cpp](../src/rendering/path/path_rasterizer.cpp) and `TESSERA_ENABLE_THORVG` implement the default-on ThorVG path with the named exit.
 - Related: [ADR-004](ADR-004-buy-vector-path-rasterization.md) (buy vector path rasterization),
   [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI and batched 2D renderer),
   [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic goldens),
@@ -11,6 +13,7 @@
   [`thorvg-spike/`](../docs/design/thorvg-spike/README.md) (the P1 spike and its measurements),
   [`library-farm-plan.md`](../docs/design/library-farm-plan.md) (the component and chart plan this
   unblocks), issues #530 (`Icon`) and #531 (chart drawing model)
+- History: Accepted (2026-11-18, owner). Amends [ADR-004](ADR-004-buy-vector-path-rasterization.md) decision 1 (the "do not write it in V1" rule now has a named exit condition) and the `TESSERA_ENABLE_THORVG` default in [`dependencies.md`](../docs/specs/dependencies.md).
 
 ## Context
 

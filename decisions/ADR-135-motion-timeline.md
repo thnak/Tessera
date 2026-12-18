@@ -1,8 +1,12 @@
 # ADR-135: A declarative motion timeline for animated figures
 
-- Status: Proposed (direction chosen; the timeline core, motion path, player and TSX surface are not implemented)
+- Status: Implemented
 - Date: 2026-12-11
+- Area: animation
+- Issues: none
+- Evidence: [timeline.cpp](../src/ui/animation/timeline.cpp), [motion_path.cpp](../src/ui/animation/motion_path.cpp), [timeline_player.cpp](../src/ui/animation/timeline_player.cpp) and the flow-figure hosts implement the motion timeline and its slices.
 - Related: [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (fixed-step runtime), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing), [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries), [ADR-028](ADR-028-custom-native-elements.md) (custom native elements), [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own JSX front end), [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class), [ADR-090](ADR-090-no-imperative-animation-apis.md) (no imperative animation APIs)
+- History: Proposed (direction chosen; the timeline core, motion path, player and TSX surface are not implemented)
 
 ## Context
 

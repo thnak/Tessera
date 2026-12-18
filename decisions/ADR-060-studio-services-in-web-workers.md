@@ -1,9 +1,10 @@
 # ADR-060: Studio services run as Wasm modules in Web Workers behind one UI-agnostic protocol
 
-- Status: Accepted (2026-11-19, owner). The owner gave the direction on 2026-11-19: the services are
-  workers so the studio uses several threads; Chromium only for now; at V1 the studio is built with
-  Tessera itself. The three questions were answered the same day (see "Owner answers").
+- Status: Accepted
 - Date: 2026-11-19
+- Area: design-time
+- Issues: none
+- Evidence: Accepted studio-services protocol; [studio-services-v1.md](../docs/specs/studio-services-v1.md) and the worker harness under `scripts/ci/preview_*_service.mjs` hold the protocol; worker wiring remains on the M4 studio-IDE track.
 - Related: [ADR-045](ADR-045-browser-hosted-studio.md) (browser-hosted studio),
   [ADR-054](ADR-054-studio-front-end-react-vite.md) (React + Vite chrome, the stepping stone),
   [ADR-055](ADR-055-studio-mock-services.md) (sandboxed mock worker),
@@ -12,6 +13,7 @@
   [`designer-studio-v1.md`](../docs/specs/designer-studio-v1.md) section 2.2 (platform constraints),
   [`designer-protocol-v1.md`](../docs/specs/designer-protocol-v1.md) section 2.1 (transport),
   [`mcp-server-v1.md`](../docs/specs/mcp-server-v1.md)
+- History: Accepted (2026-11-19, owner). The owner gave the direction on 2026-11-19: the services are workers so the studio uses several threads; Chromium only for now; at V1 the studio is built with Tessera itself. The three questions were answered the same day (see "Owner answers").
 
 ## Context
 

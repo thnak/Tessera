@@ -1,7 +1,10 @@
 # ADR-112: `LiveService`: a live connection with topic observables, reconnect, polling fallback and query invalidation; an opt-in cookie jar
 
-- Status: Proposed (2026-12-08). Issue #1535.
+- Status: Accepted
 - Date: 2026-12-08
+- Area: app-framework
+- Issues: #1535
+- Evidence: Accepted with owner decisions recorded; [live_service.cpp](../src/appfw/live_service.cpp), [live_codec.cpp](../src/appfw/live_codec.cpp) and [appfw_live_service_tests.cpp](../tests/unit/appfw_live_service_tests.cpp) implement the core; WebSocket/TLS back ends remain unbuilt.
 - Related: [ADR-052](ADR-052-networking-platform-stacks.md) (WebSocket was "a separate interface later";
   no implicit cookie jar), [ADR-108](ADR-108-typed-data-layer-runtime.md) (`QueryClient`),
   [ADR-104](ADR-104-timers-and-async-in-effects.md) (timers on the `TimerQueue`),
@@ -9,6 +12,7 @@
   [live-v1](../docs/specs/live-v1.md) (the normative API of this ADR)
 - Terms: a **topic** is a named server-to-client message stream; a **dialect** is the wire format over
   one text-framed connection; a **resync** is the invalidation of every mapped query after a reconnect.
+- History: Proposed (2026-12-08). Issue #1535.
 
 ## Context
 

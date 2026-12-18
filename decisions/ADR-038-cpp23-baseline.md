@@ -1,9 +1,11 @@
 # ADR-038: C++23 language baseline
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-08
-- Supersedes: item 1 of [ADR-015](ADR-015-code-style-build-cache.md) (code style and build cache),
-  which set the language standard to C++20.
+- Area: governance
+- Issues: none
+- Amends: ADR-015
+- Evidence: [CMakeLists.txt](../CMakeLists.txt) sets the C++23 language baseline (item 1 of ADR-015 amended).
 - Related: [ADR-025](ADR-025-error-boundaries.md) (error boundaries and exception isolation),
   [ADR-012](ADR-012-static-linking.md) (static linking).
 

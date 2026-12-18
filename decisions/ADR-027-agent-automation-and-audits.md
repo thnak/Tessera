@@ -1,7 +1,10 @@
 # ADR-027: Numeric automation IDs, headless harness, and Lighthouse-style audits
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: tooling
+- Issues: none
+- Evidence: [id.cpp](../src/ui/automation/id.cpp), [engine_host.cpp](../src/harness/engine_host.cpp) and [latency_audit.cpp](../src/harness/latency_audit.cpp) implement automation ids, the headless harness and audits.
 - Related: [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests), [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop), [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics and profiling), [ADR-025](ADR-025-error-boundaries.md) (error boundaries)
 
 ## Context

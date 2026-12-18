@@ -1,10 +1,14 @@
 # ADR-076: Per-fragment gradients, RHI 1.20
 
-- Status: **Accepted** (owner-approved big slice, 2026-11-27)
+- Status: Implemented
 - Date: 2026-11-27
-- Amends: [ADR-068](ADR-068-clip-state-in-a-storage-buffer.md) (the frame record buffer grows a gradient area)
+- Area: rendering
+- Issues: #617
+- Amends: ADR-068
+- Evidence: [batched2d_gradient.cpp](../src/rendering/gpu/batched2d_gradient.cpp) and the RHI 1.20 gradient capability implement per-fragment gradients.
 - Related: [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), issue #617,
   [gradients.md](../docs/design/gpu/gradients.md), [rhi.md](../docs/design/gpu/rhi.md)
+- History: **Accepted** (owner-approved big slice, 2026-11-27)
 
 ## Context
 

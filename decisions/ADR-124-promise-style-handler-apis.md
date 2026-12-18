@@ -1,9 +1,10 @@
 # ADR-124: Promise-style handler APIs in TSX and the lifetime Tessera manages for them
 
-- Status: **Proposed** (2026-12-09). Owner decision behind it: these JS APIs are accepted only through an ADR that states the
-  behavior Tessera manages; nothing is left implicit.
+- Status: Accepted
 - Date: 2026-12-09
-- Issue: [#1571](https://github.com/thnak/Tessera/issues/1571) (slices and tests, section "Implementation slices")
+- Area: compiler
+- Issues: #1567, #1571
+- Evidence: Accepted with owner decisions recorded; slices 0-6 landed in the analyzer/IR/lowering/codegen and [async design](../docs/design/async.md) covers the lifetime model, with `fetch` chains and remaining slices open.
 - Related: [ADR-075](ADR-075-fetch-shim-and-query-layer.md) (the `fetch` shim; the `.then`/`.catch` chain is the V1 surface),
   [ADR-104](ADR-104-timers-and-async-in-effects.md) (`useAsyncEffect`, `AsyncEffectHost`), [ADR-111](ADR-111-handler-language-gaps.md)
   (handler language gaps), [ADR-115](ADR-115-use-mutation.md) (`useMutation`), [ADR-021](ADR-021-async-runtime.md) (async runtime),
@@ -13,6 +14,7 @@
   ADR-122 (genui sandbox, PR #1567, not yet on main), [async design](../docs/design/async.md),
   [async-data-v1](../docs/specs/async-data-v1.md), [resource-lifecycle-v1](../docs/specs/resource-lifecycle-v1.md),
   [jsx-subset-v1-jsx](../docs/specs/jsx-subset-v1-jsx.md) section 12.2
+- History: **Proposed** (2026-12-09). Owner decision behind it: these JS APIs are accepted only through an ADR that states the behavior Tessera manages; nothing is left implicit.
 
 ## Context
 

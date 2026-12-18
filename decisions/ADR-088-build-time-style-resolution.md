@@ -1,11 +1,11 @@
 # ADR-088: Style resolved at build time for statically known structure
 
-- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
-  here is implemented; the owner decides after the numbers are in.
+- Status: Proposed
 - Date: 2026-12-02
-- Amends: [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (the build pre-resolves the
-  cascade as well as parsing the sheet), [ADR-016](ADR-016-stylesheet-engine.md) (the dynamic engine
-  remains the fallback and the design-time engine).
+- Area: styling
+- Issues: #711, #735, #1281, #1285
+- Amends: ADR-016, ADR-048
+- Evidence: Proposed, gated on measurement; slice 1 is the analysis tool, slice 2 is not built (see the ADR implementation notes and [performance.md](../docs/design/performance.md)).
 - Related: [ADR-085](ADR-085-typed-style-values.md) (the baked data is typed),
   [ADR-086](ADR-086-symbols-not-strings.md) (the analysis runs over symbols),
   [ADR-089](ADR-089-structure-journal.md), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md),
@@ -19,6 +19,7 @@
   one combination of the dynamic inputs it depends on. The **environment** is the inputs the cascade
   reads that the template does not fix: colour scheme, theme tokens, viewport and container size,
   reduced motion, locale direction.
+- History: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing here is implemented; the owner decides after the numbers are in.
 
 ## Context
 

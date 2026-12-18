@@ -1,7 +1,10 @@
 # ADR-115: `useMutation` from TSX: a keyed-invalidating write through a service method, state cells for pending and error, a provider seam over `Mutation`
 
-- Status: Proposed (2026-12-09). Issue #1525 (the `useMutation` slice of [ADR-108](ADR-108-typed-data-layer-runtime.md)).
+- Status: Implemented
 - Date: 2026-12-09
+- Area: app-framework
+- Issues: #1525
+- Evidence: [mutation_lowering.cpp](../src/compiler/lowering/src/mutation_lowering.cpp), [mutation.cpp](../src/compiler/rules/src/mutation.cpp) and [appfw_data_layer_mutation_tests.cpp](../tests/unit/appfw_data_layer_mutation_tests.cpp) implement `useMutation`.
 - Related: [ADR-075](ADR-075-fetch-shim-and-query-layer.md) (section 3 named the form),
   [ADR-108](ADR-108-typed-data-layer-runtime.md) (`Mutation`, `QueryClient`), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md)
   (`useResource`, the pattern this follows), [ADR-050](ADR-050/README.md) (services),
@@ -9,6 +12,7 @@
   [query-v1](../docs/specs/query-v1.md) section 3, [ir-v1](../docs/specs/ir-v1.md) (`mutations`, `mutate`)
 - Terms: a **mutation** is a write through a declared service method; a **provider** is a service that
   implements `mutate`/`invalidate` for generated components (the way a `ResourceProvider` serves reads).
+- History: Proposed (2026-12-09). Issue #1525 (the `useMutation` slice of [ADR-108](ADR-108-typed-data-layer-runtime.md)).
 
 ## Context
 

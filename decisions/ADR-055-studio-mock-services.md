@@ -1,7 +1,11 @@
 # ADR-055: Design-time mock services are TypeScript project files run in a sandboxed studio worker
 
-- Status: Accepted (2026-11-16, owner chose option B: "về các đề xuất tôi chọn B")
+- Status: Implemented
 - Date: 2026-11-16
+- Area: design-time
+- Issues: #177, #375, #391, #392, #396, #406
+- Amends: ADR-045
+- Evidence: [host.js](../designer/web/mock/host.js) and [transpile.js](../designer/web/mock/transpile.js) implement the sandboxed `*.mock.ts` mock-service worker (design-time only).
 - Related: [ADR-054](ADR-054-studio-front-end-react-vite.md) (studio stack; its open questions 2 and 3
   are resolved here), [ADR-045](ADR-045-browser-hosted-studio.md) (browser-hosted studio; decision 7 is
   narrowed here, decisions 1-6 stand), [ADR-050 section 3.1 item 6](ADR-050/service-provisioning.md)
@@ -10,6 +14,7 @@
   [ADR-021](ADR-021-async-runtime.md) (async runtime), [ADR-046](ADR-046-web-target-for-demos.md) (web
   target), `docs/design/services/` (the service set, post-V1), GitHub issues #391, #406, #392, #396,
   #177 (AF5), #375
+- History: Accepted (2026-11-16, owner chose option B: "về các đề xuất tôi chọn B")
 
 ## Context
 

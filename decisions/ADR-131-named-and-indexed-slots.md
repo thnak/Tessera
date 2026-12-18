@@ -1,7 +1,10 @@
 # ADR-131: Named and indexed slots: element props, `{name}`, `{list[i]}` and slot forwarding
 
-- Status: **Accepted**
+- Status: Implemented
 - Date: 2026-12-11
+- Area: compiler
+- Issues: #1609
+- Evidence: [lowering_named_slots_tests.cpp](../tests/unit/lowering_named_slots_tests.cpp), [slot_index_tests.cpp](../tests/unit/slot_index_tests.cpp) and the slot codegen implement named and indexed slots.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base), [ADR-047](ADR-047-component-library-layers-and-design-language.md) (component library), [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (React port tiers), [ADR-066](ADR-066-react-core-additions-for-v1.md) (React core coverage), [ADR-080](ADR-080-conditional-instance-keeps-state.md) (a hidden conditional instance keeps its state), [component-model-v1](../docs/specs/component-model-v1.md) section 3, [ir-v1](../docs/specs/ir-v1.md) section 3.4, [ir-v1-slots](../docs/specs/ir-v1-slots.md), [jsx-subset-v1](../docs/specs/jsx-subset-v1-jsx.md) section 10.4, issue [#1609](https://github.com/thnak/Tessera/issues/1609)
 - Terms: a **slot** is a position in a callee's tree that the caller fills with nodes it owns; **slot content** is those nodes; **forwarding** is a component placing its own slot inside the slot content of another component; **V1** and **golden** are in the [glossary](../docs/reference/glossary.md).
 

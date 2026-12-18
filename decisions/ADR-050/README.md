@@ -1,8 +1,10 @@
 # ADR-050: Application-framework layer above the UI runtime (lifecycle, services, task scopes, app state, native render surfaces)
 
-- Status: Accepted (2026-11-12, owner; revised the same day with the owner decisions below)
+- Status: Implemented
 - Date: 2026-11-12
-- Amended by: [ADR-142](../ADR-142-process-platform-layer.md) (2026-12-16): answer 3 (one loop and one device) is completed by a process-level platform layer that owns the loop; a window-less app is the same loop with zero windows.
+- Area: app-framework
+- Issues: #83
+- Evidence: [application.cpp](../../src/appfw/application.cpp), [task_scope.cpp](../../src/appfw/task_scope.cpp) and the other app-framework modules implement AF1-AF8, all checked in [v1-m5-application-framework.md](../../docs/roadmap/v1-m5-application-framework.md).
 - File name: this decision is a folder, `decisions/ADR-050/README.md` plus the linked parts;
   the former single file `ADR-050-opt-in-app-framework-layer.md` reached the 600-line hard
   limit. The slug is unchanged, so `ADR-050-opt-in-app-framework-layer` still names this ADR;
@@ -30,6 +32,7 @@
   creates the services and windows (the app's `main()` or the generated entry). **Task scope** = an
   owner of a group of tasks that can cancel them and knows when they have all finished.
   **Resolve** = turning a service id into a typed pointer.
+- History: Accepted (2026-11-12, owner; revised the same day with the owner decisions below)
 
 This ADR is a folder because the decision reached the 600-line hard limit. The section bodies
 live in the parts below; every heading keeps its original number, level and order, so a

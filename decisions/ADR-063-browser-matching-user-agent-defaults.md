@@ -1,13 +1,14 @@
 # ADR-063: Default styles reproduce the browser's look as far as possible; exceptions are named
 
-- Status: Accepted (2026-11-20, owner): "default style have to match browser behavior to avoid confuse
-  and comparison", and "recreate the browser look as much as possible except when impossible". Supersedes
-  [`react-compat.md`](../docs/specs/jsx-intrinsics-v1/react-compat.md) decision 12 (alias defaults as an
-  opt-in `tessera-html-defaults.css`) and the "UA stylesheet parity" non-goal of `stylesheet-v1.md`.
+- Status: Implemented
 - Date: 2026-11-20
+- Area: styling
+- Issues: #602
+- Evidence: [cascade.cpp](../src/ui/style/cascade.cpp) and the user-agent stylesheet tests implement browser-matching default styles.
 - Related: [`stylesheet-v1.md`](../docs/specs/stylesheet-v1.md) sections 3 and 7.1,
   [ADR-047](ADR-047-component-library-layers-and-design-language.md) (library CSS in `@layer tessera-ui`),
   [`studio-page.md`](../docs/design/studio-page.md), issue #602
+- History: Accepted (2026-11-20, owner): "default style have to match browser behavior to avoid confuse and comparison", and "recreate the browser look as much as possible except when impossible". Supersedes [`react-compat.md`](../docs/specs/jsx-intrinsics-v1/react-compat.md) decision 12 (alias defaults as an opt-in `tessera-html-defaults.css`) and the "UA stylesheet parity" non-goal of `stylesheet-v1.md`.
 
 ## Context
 

@@ -1,7 +1,10 @@
 # ADR-134: List indexing and record lists as prop arguments
 
-- Status: **Accepted**
+- Status: Implemented
 - Date: 2026-12-11
+- Area: compiler
+- Issues: #1610
+- Evidence: [index_lowering.cpp](../src/compiler/lowering/src/index_lowering.cpp), [codegen_list_index_tests.cpp](../tests/unit/codegen_list_index_tests.cpp) and [ir_eval_list_index_tests.cpp](../tests/unit/ir_eval_list_index_tests.cpp) implement list indexing.
 - Related: [ADR-051](ADR-051-ir-record-types-and-record-values.md) (record values), [ADR-066](ADR-066-react-core-additions-for-v1.md) (optional chaining, list methods),
   [ADR-103](ADR-103-record-typed-component-props.md) (record-typed props), [ADR-111](ADR-111-handler-language-gaps.md) (map reads, keyed collections),
   [ADR-131](ADR-131-named-and-indexed-slots.md) (indexed slots, `panels.length`), [ADR-132](ADR-132-list-sort-in-tsx.md) (list sort, expression scopes),

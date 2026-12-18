@@ -1,13 +1,15 @@
 # ADR-104: Timers and async work inside `useEffect`
 
-- Status: **Accepted** for timers (implemented); async effects **implemented in a constrained form**
-  (`await sleep(ms)`, awaiting an `async` manifest service method, `try/catch/finally`, the `useEffect(() => { void
-  run(); async function run() { ... } })` spelling and an `onError` callback; see "Implemented slice" 1-3)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: runtime
+- Issues: #1524, #1526
+- Evidence: [async_effect_host.cpp](../src/appfw/async_effect_host.cpp), [timer_host.cpp](../src/appfw/timer_host.cpp) and [forms_async_tests.cpp](../tests/unit/forms_async_tests.cpp) implement timers and async effects.
 - Related: [ADR-050](ADR-050/README.md) (`TaskScope`, the timer wake source), [ADR-090](ADR-090-no-imperative-animation-apis.md)
   (no imperative animation), [ADR-069](ADR-069-awaitable-declares-no-resume.md), [ADR-021](ADR-021-async-runtime.md)
   (never block the UI thread), [async.md](../docs/design/async.md), [jsx-subset-v1-jsx.md](../docs/specs/jsx-subset-v1-jsx.md)
   section 12.1, [ir-v1.md](../docs/specs/ir-v1.md) sections 2 and 2.1, issues #1524 and #1526
+- History: **Accepted** for timers (implemented); async effects **implemented in a constrained form** (`await sleep(ms)`, awaiting an `async` manifest service method, `try/catch/finally`, the `useEffect(() => { void run(); async function run() { ... } })` spelling and an `onError` callback; see "Implemented slice" 1-3)
 
 ## Context
 

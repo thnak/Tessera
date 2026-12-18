@@ -2,6 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-11-07
+- Area: app-framework
+- Issues: none
+- Evidence: Accepted gap-resolution register; the resolutions and deferrals live in [app-completeness-gap-resolutions-v1.md](../docs/architecture/app-completeness-gap-resolutions-v1.md).
 - Related: [ADR-029](ADR-029-interaction-completeness.md) (interaction completeness), [ADR-030](ADR-030-app-platform-completeness.md) (app-platform completeness), [ADR-031](ADR-031-production-tooling-and-distribution.md) (production tooling and distribution), [ADR-032](ADR-032-bundled-component-library.md) (bundled component library)
 
 ## Context

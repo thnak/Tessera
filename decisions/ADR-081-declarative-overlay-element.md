@@ -1,13 +1,15 @@
 # ADR-081: Overlays open from TSX through a declarative `<Overlay>` element anchored by a `ref`
 
-- Status: Accepted (owner, 2026-12-08). The compiler slice is implemented: IR node, analyzer rules,
-  codegen over an ownership slot and the preview (see Follow-up). It added an IR node and a primitive
-  element (touches ADR-036's closed IR and the "no portals" line of component-model-v1).
+- Status: Implemented
 - Date: 2026-11-28
+- Area: compiler
+- Issues: #305, #1035, #1048, #1059
+- Evidence: [overlay.hpp](../include/tessera/ui/overlay/overlay.hpp), [codegen_overlay_emit.cpp](../tests/unit/codegen_overlay_emit.cpp) and the overlay lowering implement `<Overlay>`.
 - Related: [overlay-lowering.md](../docs/design/overlay-lowering.md),
   [overlays-and-layers-v1](../docs/specs/overlays-and-layers-v1.md),
   [ADR-029](ADR-029-interaction-completeness.md), [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md),
   [ADR-080](ADR-080-conditional-instance-keeps-state.md). Issues: #1048, #1059 (from #305, #1035).
+- History: Accepted (owner, 2026-12-08). The compiler slice is implemented: IR node, analyzer rules, codegen over an ownership slot and the preview (see Follow-up). It added an IR node and a primitive element (touches ADR-036's closed IR and the "no portals" line of component-model-v1).
 
 ## Context
 

@@ -1,7 +1,10 @@
 # ADR-092: Structured image sources for `<picture>`
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-12-05
+- Area: media
+- Issues: #1299
+- Evidence: [node_image_sources.cpp](../src/compiler/lowering/src/node_image_sources.cpp), [validate_image_sources.cpp](../src/compiler/ir/src/validate_image_sources.cpp) and [image_source_tests.cpp](../tests/unit/image_source_tests.cpp) implement structured `<picture>` sources.
 - Related: [ADR-051](ADR-051-ir-record-types-and-record-values.md) (IR record values),
   [ADR-059](ADR-059-html-tags-supported-not-rejected.md) (HTML tag support),
   [`ir-v1.md`](../docs/specs/ir-v1.md) sections 3 and 4.3,

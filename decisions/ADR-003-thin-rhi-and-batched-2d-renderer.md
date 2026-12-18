@@ -1,7 +1,10 @@
 # ADR-003: Thin RHI plus a batched 2D renderer
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: rendering
+- Issues: none
+- Evidence: [version.hpp](../include/tessera/rendering/rhi/version.hpp) and [batched2d_flush.cpp](../src/rendering/gpu/batched2d_flush.cpp) are the thin RHI seam and batched 2D flush.
 - Related: [ADR-001](ADR-001-vulkan-1-3-baseline.md) (Vulkan 1.3 baseline), [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for WebAssembly), [ADR-004](ADR-004-buy-vector-path-rasterization.md) (vector path rasterization), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests)
 
 ## Context

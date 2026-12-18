@@ -1,7 +1,10 @@
 # ADR-090: No imperative browser timing or animation API
 
-- Status: Accepted
-- Date: 2026-12-05 (decided by the owner during the animation API audit)
+- Status: Implemented
+- Date: 2026-12-05
+- Area: animation
+- Issues: #604, #1313, #1314, #1315, #1316
+- Evidence: [emit_environment.cpp](../src/compiler/codegen/src/emit_environment.cpp) and the analyzer rules reject imperative timing APIs while `useReducedMotion()` is a V1 hook.
 - Related: [ADR-019](ADR-019-power-aware-runtime.md) (static UI idles with zero presents),
   [ADR-024](ADR-024-native-first-boundaries.md) (no JS/React runtime in production),
   [ADR-028](ADR-028-custom-native-elements.md) (custom native elements),

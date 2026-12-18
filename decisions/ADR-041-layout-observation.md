@@ -1,7 +1,10 @@
 # ADR-041: Layout observation, a layout read model, and container queries second
 
-- Status: Accepted (owner accepted all seven recommendations in the design note, 2026-11-11)
+- Status: Implemented
 - Date: 2026-11-11
+- Area: layout
+- Issues: none
+- Evidence: [container_query_tracker.cpp](../src/ui/layout/container_query_tracker.cpp) and [layout_observer_tests.cpp](../tests/unit/layout_observer_tests.cpp) implement layout observation and container queries.
 - Revises: the open-questions register entry `design/window-resize.md#4` ("no
   public `onResize`/`ResizeObserver` until container queries ship"). [ADR-020](ADR-020-window-resize-and-lifecycle.md)
   itself is not superseded: its section 1 stays in force.
@@ -12,6 +15,7 @@
   authoritative), [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (React-like model),
   [ADR-037](ADR-037-self-contained-wasm-designer.md) (Wasm designer). Design note:
   [`layout-observation.md`](../docs/design/layout-observation.md).
+- History: Accepted (owner accepted all seven recommendations in the design note, 2026-11-11)
 
 ## Context
 

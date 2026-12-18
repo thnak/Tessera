@@ -1,13 +1,11 @@
 # ADR-085: Typed style values and property ids, parsed at prepare time and in generated code
 
-- Status: **Accepted** (owner, 2026-12-15, [ADR-141](ADR-141-css-import-scoped-sheets-isolation.md)
-  section 5): every longhand is typed before V1 and the storage deferral below is withdrawn; the
-  measurement gate becomes a regression check. Originally: Proposed, gated on measurement (see
-  [Measurement gate](#measurement-gate)).
+- Status: Implemented
 - Date: 2026-12-02
-- Amends: [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (the prepared stylesheet and its
-  blob carry typed declarations, not only text), [ADR-016](ADR-016-stylesheet-engine.md) (computed
-  values are typed).
+- Area: styling
+- Issues: #701, #711, #731, #732, #735, #1281
+- Amends: ADR-016, ADR-048
+- Evidence: [cascade_typed_readers.cpp](../src/ui/style/cascade_typed_readers.cpp) and [computed_style_text.cpp](../src/ui/style/computed_style_text.cpp) implement typed style values and property ids (#1871 complete).
 - Related: [ADR-089](ADR-089-structure-journal.md) (the structural cost this does not address),
   [ADR-086](ADR-086-symbols-not-strings.md) (identifiers as symbols; this ADR's property ids are the
   style half of it), issues #711, #735 slices E and F, #731, #732, #701,
@@ -17,6 +15,7 @@
   media-independent form `prepare` produces and the blob serializes. A **hole** is a part of a value
   that is only known at computed-value time: `var()`, a relative unit, `calc()`, `currentcolor`,
   `env()`. A **typed value** is a value parsed into a small tagged record instead of text.
+- History: **Accepted** (owner, 2026-12-15, [ADR-141](ADR-141-css-import-scoped-sheets-isolation.md) section 5): every longhand is typed before V1 and the storage deferral below is withdrawn; the measurement gate becomes a regression check. Originally: Proposed, gated on measurement (see [Measurement gate](#measurement-gate)).
 
 ## Context
 

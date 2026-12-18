@@ -1,8 +1,10 @@
 # ADR-119: Platform and hardware capabilities: compile-time platform and backend, detect-once runtime hardware dispatch, one capability registry, per-ISA build options, variant manifest
 
-- Status: Proposed (2026-12-09). First slices implemented in the same change; what is not built is
-  marked **Planned** below.
+- Status: Accepted
 - Date: 2026-12-09
+- Area: platform
+- Issues: none
+- Evidence: Accepted (first slices implemented, planned items listed in the ADR): [platform_caps.hpp](../include/tessera/platform/platform_caps.hpp), [capability_requirement.hpp](../include/tessera/platform/capability_requirement.hpp) and the platform sources implement capability detection/dispatch; owner confirmations remain listed.
 - Related: [ADR-019](ADR-019-power-aware-runtime.md) (dynamic power state, kept apart from this
   registry), [ADR-020](ADR-020-window-resize-and-lifecycle.md) (HAL: UI code sees metrics, never
   handles), [ADR-050](ADR-050/README.md) (services, `TestApp`), [ADR-049](ADR-049-backend-extensibility.md)
@@ -14,6 +16,7 @@
   AVX2); **portable** is the reference tier every kernel has; a **variant** is one build of the engine
   (one OS, one architecture, one set of backends and tiers); the **registry** is
   `tessera::platform::PlatformCaps`.
+- History: Proposed (2026-12-09). First slices implemented in the same change; what is not built is marked **Planned** below.
 
 ## Context
 

@@ -1,7 +1,10 @@
 # ADR-136: A component host is `display: contents` by default
 
-- Status: **Accepted**
+- Status: Implemented
 - Date: 2026-12-13
+- Area: styling
+- Issues: #1237
+- Evidence: [component_host_codegen_tests.cpp](../tests/unit/component_host_codegen_tests.cpp) and the style cascade implement the `display: contents` component host default.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base), [ADR-047](ADR-047-component-library-layers-and-design-language.md) (component parts), [ADR-063](ADR-063-browser-matching-user-agent-defaults.md) (user-agent defaults), [ADR-133](ADR-133-multi-root-components.md) (hostless instances), [stylesheet-v1](../docs/specs/stylesheet-v1.md) section 7, issue [#1237](https://github.com/thnak/Tessera/issues/1237)
 
 ## Context

@@ -1,7 +1,10 @@
 # ADR-074: Stylesheet environment: W3C names where they exist, `--tessera-` names where they do not
 
-- Status: Proposed (2026-11-25).
+- Status: Implemented
 - Date: 2026-11-25
+- Area: styling
+- Issues: none
+- Evidence: [style_environment.cpp](../src/ui/style/style_environment.cpp) and [window_environment.cpp](../src/ui/style/window_environment.cpp) implement the standard env(), `--tessera-` variables and fold media features.
 - Related: [ADR-073](ADR-073-window-presets-in-project-config.md) (simulated fold posture and hinge
   angle in window presets; its section 5 is the reason this ADR exists),
   [ADR-023](ADR-023-os-event-normalization-and-foldables.md) (`FoldInfo`),
@@ -14,6 +17,7 @@
   of the logical regions a separating fold divides the viewport into. A **discrete** value changes
   rarely and may affect layout; a **continuous** value changes every frame while a user moves a
   device and may only affect painting.
+- History: Proposed (2026-11-25).
 
 ## Context
 

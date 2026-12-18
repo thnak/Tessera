@@ -1,10 +1,11 @@
 # ADR-143: A formatting-context layer for layout: one `LayoutContext` interface, native flex and block replacing Yoga, grid and table as contexts, grid lanes as the proof
 
-- Status: Accepted (owner, 2026-12-16: the five decisions in section 2 are the owner's, recorded on
-  [#1851](https://github.com/thnak/Tessera/issues/1851); the owner also confirmed the integration
-  branch reading of section 9 item 5 and that Yoga removal is its own PR right after the swap, and
-  chose the `display: grid-lanes` spelling. Nothing here is implemented yet.)
+- Status: Accepted
 - Date: 2026-12-16
+- Area: layout
+- Issues: #1840, #1851, #1853, #1854
+- Supersedes: ADR-005, ADR-096
+- Evidence: Accepted (owner, 2026-12-16); slice 1 parity corpus landed ([layout-parity-corpus.md](../docs/design/layout-parity-corpus.md)), slices 2-8 are pending on the integration branch.
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga for Flexbox, a small Grid subset; its
   Yoga half is superseded by this ADR once slice 8 lands),
   [ADR-096](ADR-096-yoga-maintained-fork.md) (the Yoga fork and its patches 1 to 17; superseded by
@@ -22,6 +23,7 @@
   [#1840](https://github.com/thnak/Tessera/issues/1840). Order of the structural refactors:
   [AGENTS.md, Implementation priority](../AGENTS.md#implementation-priority) item 3 (platform layer
   #1853, frame graph #1854, then this one).
+- History: Accepted (owner, 2026-12-16: the five decisions in section 2 are the owner's, recorded on [#1851](https://github.com/thnak/Tessera/issues/1851); the owner also confirmed the integration branch reading of section 9 item 5 and that Yoga removal is its own PR right after the swap, and chose the `display: grid-lanes` spelling. Nothing here is implemented yet.)
 
 ## 1. Context
 

@@ -1,8 +1,11 @@
 # ADR-054: The studio front end is a React 19 + Vite application over the static Wasm host page
 
-- Status: Accepted (2026-11-16, owner: "React 19 + Vite"; the studio is a real product — the place to
-  design, review and test UI against mock services, not a preview demo)
+- Status: Implemented
 - Date: 2026-11-16
+- Area: design-time
+- Issues: #171, #375, #387, #390, #391, #392, #395, #406, #408
+- Amends: ADR-045
+- Evidence: [package.json](../designer/web/package.json) and [index.html](../designer/web/index.html) are the React 19 + Vite studio front end over the static Wasm host page.
 - Related: [ADR-045](ADR-045-browser-hosted-studio.md) (browser-hosted studio; page as host, static
   Pages artifact, HTML/CSS studio chrome — its page-stack wording is amended here, its decisions
   stand), [ADR-037](ADR-037-self-contained-wasm-designer.md) (self-contained Wasm viewer),
@@ -12,6 +15,7 @@
   [ADR-055](ADR-055-studio-mock-services.md) (design-time mock services, which resolves questions 2 and
   3 below), [tools/wiki/README.md](../tools/wiki/README.md) (in-repo React 19 + Vite precedent), GitHub
   issues #392, #391, #387-#390, #395, #408, #171, #375, #406
+- History: Accepted (2026-11-16, owner: "React 19 + Vite"; the studio is a real product — the place to design, review and test UI against mock services, not a preview demo)
 
 ## Context
 

@@ -1,12 +1,11 @@
 # ADR-072: RHI 1.17, copy a buffer into a texture inside a command list
 
-- Status: **Accepted** for slices 1-2 (2026-11-24, owner decision, with the defaults proposed here:
-  fixed 256-byte pitch, Staging sources allowed, two capabilities). Slices 1-2 (the header, the null
-  backend, the Vulkan backend, tests) are implemented and the RHI is at 1.17; slices 3-4 (WebGPU,
-  Metal) remain proposed.
+- Status: Implemented
 - Date: 2026-11-24
-- Amends: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (the RHI surface grows by one
-  command and one capability).
+- Area: rendering
+- Issues: #683
+- Amends: ADR-003
+- Evidence: [vulkan_buffer_texture_copy.cpp](../src/rendering/backend/vulkan/src/vulkan_buffer_texture_copy.cpp) implements slices 1-2 (RHI 1.17); WebGPU/Metal slices remain proposed.
 - Related: [ADR-071](ADR-071-gpu-compute-tile-rasterizer.md) (the consumer; its spike is why this is
   needed), [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning, conformance, tiers),
   [ADR-068](ADR-068-clip-state-in-a-storage-buffer.md) (storage buffers), issue #683,
@@ -14,6 +13,7 @@
 - Terms: a **device-local buffer** is a `BufferUsage::Storage` buffer with `gpu_read_write` (RHI
   1.16): the shader writes it and the host cannot map it. A **texture handoff** is making bytes a
   shader produced into a buffer sampleable as a `Texture` without the CPU touching them.
+- History: **Accepted** for slices 1-2 (2026-11-24, owner decision, with the defaults proposed here: fixed 256-byte pitch, Staging sources allowed, two capabilities). Slices 1-2 (the header, the null backend, the Vulkan backend, tests) are implemented and the RHI is at 1.17; slices 3-4 (WebGPU, Metal) remain proposed.
 
 ## Context
 

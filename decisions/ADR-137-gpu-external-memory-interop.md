@@ -1,10 +1,10 @@
 # ADR-137: Vendor-neutral GPU external memory and semaphore interop in the RHI; vendor compute stays in developer services
 
-- Status: Proposed (owner review pending, 2026-12-14). Written to be reviewed alongside
-  [ADR-102](ADR-102-compute-and-device-dataflow-services.md), Accepted 2026-12-14 after S1/S2 landed;
-  this ADR builds on it and remains Proposed pending owner review. Nothing is
-  implemented.
+- Status: Proposed
 - Date: 2026-12-14
+- Area: rendering
+- Issues: none
+- Evidence: Proposed pending owner review; nothing is implemented, the RHI extension contract is in the ADR and [compute-dataflow.md](../docs/design/compute-dataflow.md).
 - Related: [ADR-102](ADR-102-compute-and-device-dataflow-services.md) (device/compute services;
   section 5 there is the sketch this ADR makes normative-ready),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning, conformance, tiers),
@@ -24,6 +24,7 @@
   an external producer's handle). **External handle** = the opaque value struct of Decision 3.
   **External semaphore** = a GPU synchronization object whose signal/wait crosses the API boundary.
   **Epoch** = one device lifetime, from creation to loss; handles are valid only inside theirs.
+- History: Proposed (owner review pending, 2026-12-14). Written to be reviewed alongside [ADR-102](ADR-102-compute-and-device-dataflow-services.md), Accepted 2026-12-14 after S1/S2 landed; this ADR builds on it and remains Proposed pending owner review. Nothing is implemented.
 
 ## Context
 

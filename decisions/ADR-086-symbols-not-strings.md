@@ -1,14 +1,11 @@
 # ADR-086: Identifiers are symbols, not strings, in the production runtime
 
-- Status: **Accepted** (owner, 2026-12-16; the measurement gate is waived, tracked in
-  [#1346](https://github.com/thnak/Tessera/pull/1346), ordered slices in
-  [#1873](https://github.com/thnak/Tessera/issues/1873)). Partly implemented: slices 86a-86f
-  landed; see [Implementation state](#implementation-state). The former gate is kept as
-  [regression checks](#regression-checks-gate-waived), not as a go/no-go.
+- Status: Accepted
 - Date: 2026-12-02
-- Amends: [ADR-024](ADR-024-native-first-boundaries.md) (no production bridges: the production
-  runtime also carries no name lookups it does not need), [ADR-040](ADR-040-generated-base-and-developer-class.md)
-  (the generated base passes symbols, not names, to the scene).
+- Area: runtime
+- Issues: #701, #733, #735, #1346, #1873
+- Amends: ADR-024, ADR-040
+- Evidence: Accepted (owner, 2026-12-16; slices 86a-86f landed, ordered slices open in #1873): [element_kind.cpp](../src/ui/scene/element_kind.cpp), [aria_key.hpp](../include/tessera/ui/scene/aria_key.hpp) and [symbol_table_tests.cpp](../tests/unit/symbol_table_tests.cpp) cover the runtime symbols-not-strings state; the hot-path string allowlist is empty for paint, layout and frame.
 - Related: [ADR-085](ADR-085-typed-style-values.md) (typed style values and property ids; the value
   half of this ADR), [ADR-089](ADR-089-structure-journal.md), issues #735, #733 (per-frame
   re-parse), #701, [compiled-stylesheet-v1.md](../docs/specs/compiled-stylesheet-v1.md),
@@ -19,6 +16,7 @@
   animation or keyframes name. **User text** is content a person reads or supplies: labels, messages,
   URLs, file paths, catalog strings, data from a service. The **boundary** is where a name enters the
   runtime: a stylesheet load, a generated call, a setter, a theme or catalog load.
+- History: **Accepted** (owner, 2026-12-16; the measurement gate is waived, tracked in [#1346](https://github.com/thnak/Tessera/pull/1346), ordered slices in [#1873](https://github.com/thnak/Tessera/issues/1873)). Partly implemented: slices 86a-86f landed; see [Implementation state](#implementation-state). The former gate is kept as [regression checks](#regression-checks-gate-waived), not as a go/no-go.
 
 ## Context
 

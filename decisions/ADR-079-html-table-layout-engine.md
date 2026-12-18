@@ -1,8 +1,10 @@
 # ADR-079: HTML tables are a carrier-based layout engine over the grid seam
 
-- Status: Accepted (2026-11-28), implementing [ADR-059](ADR-059-html-tags-supported-not-rejected.md)
-  group D (owner answer 3: tables are implemented completely, with no approximate first slice).
+- Status: Implemented
 - Date: 2026-11-28
+- Area: layout
+- Issues: #543
+- Evidence: [table_layout_tests.cpp](../tests/unit/table_layout_tests.cpp) and the table engine in `src/ui/layout/` implement HTML tables as a carrier over the grid seam.
 - Related: [ADR-059](ADR-059-html-tags-supported-not-rejected.md) (section 2 requires a recorded
   decision for carrier versus node kind), [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga adapter),
   [ADR-039](ADR-039-lowercase-html-tags-accepted.md) (lowercase tags are aliases),
@@ -11,6 +13,7 @@
 - Terms: a **carrier** is an existing intrinsic (`View`) that a tag lowers to, with an injected
   `role` and a user-agent style, as `ul` and `li` do. A **node kind** would be a new intrinsic with its
   own scene element.
+- History: Accepted (2026-11-28), implementing [ADR-059](ADR-059-html-tags-supported-not-rejected.md) group D (owner answer 3: tables are implemented completely, with no approximate first slice).
 
 ## Context
 

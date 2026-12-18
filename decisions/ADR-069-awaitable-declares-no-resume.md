@@ -1,7 +1,10 @@
 # ADR-069: An awaitable declares when its frame will never resume
 
-- Status: Accepted (2026-11-22).
+- Status: Implemented
 - Date: 2026-11-22
+- Area: runtime
+- Issues: #753, #770
+- Evidence: [task.cpp](../src/runtime/task.cpp) implements the awaitable lifetime / abandoned-task release in the coroutine runtime.
 - Related: [ADR-021](ADR-021-async-runtime.md) (async runtime), [ADR-050](ADR-050/README.md) (app
   framework layer), issue #770 (the leak this fixes), issue #753 (the sanitizer run that found it),
   [docs/design/async.md](../docs/design/async.md) (implemented coroutine subset),
@@ -11,6 +14,7 @@
   **continuation** is the task that awaits another task and is resumed when it finishes. An
   **abandoned pair** is a driver task and the child it awaits when the owner has given up on both. A
   **parked** frame is one suspended on an awaitable that will never resume it.
+- History: Accepted (2026-11-22).
 
 ## Context
 

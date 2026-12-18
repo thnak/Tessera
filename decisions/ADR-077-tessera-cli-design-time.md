@@ -1,8 +1,10 @@
 # ADR-077: One `tessera` command for design time: verbs over the existing drivers, a native `watch` loop, no second engine
 
-- Status: Proposed (2026-11-28). Written from the CLI survey requested by the owner ("we have Wasm for
-  design time, what about the CLI"); the owner Accepts.
+- Status: Proposed
 - Date: 2026-11-28
+- Area: tooling
+- Issues: none
+- Evidence: Proposed CLI surface; the existing drivers (`tessera new`, `tessera_codegen`, `tessera_port_check`) live under [tools/codegen/main.cpp](../tools/codegen/main.cpp) and the unified command is pending acceptance.
 - Related: [ADR-045](ADR-045-browser-hosted-studio.md) (browser studio and the stdio MCP adapter),
   [ADR-061](ADR-061-compiler-owned-formatter.md) (`tessera fmt`),
   [ADR-060](ADR-060-studio-services-in-web-workers.md), [ADR-024](ADR-024-native-first-boundaries.md),
@@ -12,6 +14,7 @@
   [`docs/guides/project-generator.md`](../docs/guides/project-generator.md)
 - Terms: a **driver** is the in-process function a tool calls (`diagnose_source`, the IR writer, `scene_prepare`,
   `scene_frame`, the harness script runner). A **verb** is a subcommand of one `tessera` executable.
+- History: Proposed (2026-11-28). Written from the CLI survey requested by the owner ("we have Wasm for design time, what about the CLI"); the owner Accepts.
 
 ## Context
 

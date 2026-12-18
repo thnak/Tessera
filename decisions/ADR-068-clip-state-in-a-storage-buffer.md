@@ -1,9 +1,10 @@
 # ADR-068: Clip state in a storage buffer: arbitrary clip shapes for `clip-path`
 
-- Status: Accepted (2026-11-22). Owner direction: Tessera is pre-alpha, so the renderer is refactored
-  to fit the requirement instead of patched around its current limits. The three open questions were
-  answered by the owner on 2026-11-22 and are recorded in the Follow-up section.
+- Status: Implemented
 - Date: 2026-11-20
+- Area: rendering
+- Issues: #615, #617, #618
+- Evidence: [batched2d_clip.cpp](../src/rendering/gpu/batched2d_clip.cpp) implements clip state in the storage buffer for arbitrary clip shapes.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI, batched 2D renderer),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning, conformance, tiers),
   [ADR-053](ADR-053-native-metal-backend.md) (Metal backend), [ADR-004](ADR-004-buy-vector-path-rasterization.md)
@@ -15,6 +16,7 @@
   record** is one entry describing one clip shape. A **clip set** is the folded list of clip records
   active for a batch (today's `ClipStateTable::State`). **SDF** is a signed distance function evaluated
   per fragment.
+- History: Accepted (2026-11-22). Owner direction: Tessera is pre-alpha, so the renderer is refactored to fit the requirement instead of patched around its current limits. The three open questions were answered by the owner on 2026-11-22 and are recorded in the Follow-up section.
 
 ## Context
 

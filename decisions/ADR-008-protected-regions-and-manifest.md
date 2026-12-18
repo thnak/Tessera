@@ -1,13 +1,13 @@
 # ADR-008: Protected regions, binding manifest, and idempotent merging
 
-- Status: Superseded by [ADR-040](ADR-040-generated-base-and-developer-class.md) (2026-11-11). The
-  region merge path, the merger library and the `[DEVELOPER_LOGIC_*]` markers are gone from the
-  code; the one path is a generated `<Component>.g.hpp` base plus a developer-owned class.
+- Status: Superseded
 - Date: 2026-11-07
+- Area: compiler
+- Issues: none
+- Superseded-by: ADR-040
+- Evidence: Superseded by [ADR-040](ADR-040-generated-base-and-developer-class.md); the merger and protected-region path were removed in the one-path migration (#219).
 - Related: [ADR-007](ADR-007-compiler-ir.md) (compiler intermediate representation)
-- Evidence: `tessera_merger` + `merger_poc` (a proof-of-concept merger library and command-line tool
-  built in Phase 0, retired with the ADR-040 migration); unit and CLI (command-line interface) tests
-  verified idempotency while it existed.
+- History: Superseded by [ADR-040](ADR-040-generated-base-and-developer-class.md) (2026-11-11). The region merge path, the merger library and the `[DEVELOPER_LOGIC_*]` markers are gone from the code; the one path is a generated `<Component>.g.hpp` base plus a developer-owned class.
 
 ## Context
 

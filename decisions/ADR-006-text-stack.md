@@ -1,7 +1,10 @@
 # ADR-006: Text stack — FreeType, HarfBuzz, SheenBidi, ICU
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: rendering
+- Issues: none
+- Evidence: [CMakeLists.txt](../src/ui/text/CMakeLists.txt) builds the FreeType, HarfBuzz, SheenBidi and ICU text stack.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga layout adapter), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests)
 
 ## Context

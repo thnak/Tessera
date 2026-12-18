@@ -1,9 +1,12 @@
 # ADR-117: Map chart family surface, records and sample pack
 
-Status: accepted (2026-12-09)
-Issue: #1536. Design: [`docs/design/chart-map-family.md`](../docs/design/chart-map-family.md). Builds on
-[ADR-101](ADR-101-raster-map-component.md) (the raster map foundation) and [ADR-103](ADR-103-record-typed-component-props.md)
-(record-typed props).
+- Status: Implemented
+- Date: 2026-12-09
+- Area: components
+- Issues: #1536
+- Evidence: [chart_map_scene.cpp](../src/ui/chart/chart_map_scene.cpp) and [chart_map_raster_tests.cpp](../tests/unit/chart_map_raster_tests.cpp) implement the map chart family over ChartSurface.
+- Related: [ADR-101](ADR-101-raster-map-component.md) (raster map foundation), [ADR-103](ADR-103-record-typed-component-props.md) (record-typed props), [chart-map-family.md](../docs/design/chart-map-family.md) (design)
+- History: accepted (2026-12-09)
 
 ## Context
 

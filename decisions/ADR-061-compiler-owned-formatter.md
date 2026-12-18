@@ -1,8 +1,10 @@
 # ADR-061: The compiler owns formatting: one canonical printer, `tessera fmt`
 
-- Status: Accepted (2026-11-19, owner). The owner asked for a proposal (decision D8 of the
-  studio-as-IDE survey) and accepted it with all four proposals as written (see "Owner answers").
+- Status: Implemented
 - Date: 2026-11-19
+- Area: compiler
+- Issues: none
+- Evidence: [format.cpp](../src/compiler/format/format.cpp) and the `tessera_fmt` CLI implement slice 1 of the canonical TSX/CSS/JSON formatter; range formatting and `fmt --check` remain open.
 - Related: [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own front end),
   [ADR-024](ADR-024-native-first-boundaries.md) (no JS runtime in production),
   [ADR-060](ADR-060-studio-services-in-web-workers.md) (the format worker),
@@ -11,6 +13,7 @@
   [`jsx-subset-v1.md`](../docs/specs/jsx-subset-v1.md),
   [`docs/guides/code-style.md`](../docs/guides/code-style.md) (C++ only; this ADR is about TSX, CSS
   and project files)
+- History: Accepted (2026-11-19, owner). The owner asked for a proposal (decision D8 of the studio-as-IDE survey) and accepted it with all four proposals as written (see "Owner answers").
 
 ## Context
 

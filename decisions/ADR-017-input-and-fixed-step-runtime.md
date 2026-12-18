@@ -1,7 +1,10 @@
 # ADR-017: Input handler and fixed-step runtime loop
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-11-07
+- Area: runtime
+- Issues: none
+- Evidence: [fixed_step.cpp](../src/runtime/fixed_step.cpp) and [input_dispatch.cpp](../src/ui/scene/input_dispatch.cpp) implement the fixed-step loop and normalized input dispatch.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests), [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing)
 
 ## Context

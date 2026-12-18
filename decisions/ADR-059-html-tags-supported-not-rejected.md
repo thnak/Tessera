@@ -1,16 +1,18 @@
 # ADR-059: HTML tags are supported or approximated, not rejected
 
-- Status: Accepted (2026-11-19, owner). Amends [ADR-039](ADR-039-lowercase-html-tags-accepted.md)
-  decisions 3 and 4 and two of its rejected alternatives ("Map every HTML tag", "Add UA default
-  styles"). The owner asked for this direction and answered the four questions on 2026-11-19 (see
-  "Owner answers"). ADR-039 stays in force for everything it already maps.
+- Status: Implemented
 - Date: 2026-11-19
+- Area: compiler
+- Issues: none
+- Amends: ADR-039
+- Evidence: [aliases.cpp](../src/schema/src/aliases.cpp) and [html-aliases.md](../docs/specs/jsx-intrinsics-v1/html-aliases.md) implement the supported/approximated HTML tag table (amending ADR-039).
 - Related: [ADR-039](ADR-039-lowercase-html-tags-accepted.md) (lowercase tags are aliases),
   [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own front end, React-like),
   [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (port classes, `port-check`),
   [`html-aliases.md`](../docs/specs/jsx-intrinsics-v1/html-aliases.md) (the normative tag table),
   [`stylesheet-property-status-v1.md`](../docs/specs/stylesheet-property-status-v1.md),
   [`react-compat.md`](../docs/specs/jsx-intrinsics-v1/react-compat.md)
+- History: Accepted (2026-11-19, owner). Amends [ADR-039](ADR-039-lowercase-html-tags-accepted.md) decisions 3 and 4 and two of its rejected alternatives ("Map every HTML tag", "Add UA default styles"). The owner asked for this direction and answered the four questions on 2026-11-19 (see "Owner answers"). ADR-039 stays in force for everything it already maps.
 
 ## Context
 

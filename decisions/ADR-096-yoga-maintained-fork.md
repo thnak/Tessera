@@ -1,11 +1,16 @@
 # ADR-096: Yoga is a maintained fork inside the repository
 
-- Status: **Proposed** (the owner asked for this on 2026-12-07; the directory move in section 5 is not decided here)
+- Status: Superseded
 - Date: 2026-12-07
+- Area: layout
+- Issues: none
+- Superseded-by: ADR-143
+- Evidence: Superseded by [ADR-143](ADR-143-layout-formatting-contexts.md); the fork bookkeeping exists in [UPSTREAM.md](../third_party/yoga/UPSTREAM.md) and [PATCHES.md](../third_party/yoga/PATCHES.md) until slice 8 removes Yoga.
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga layout adapter), [ADR-095](ADR-095-park-removed-list-rows.md),
   [ADR-087](ADR-087-dormant-subtrees-and-windowing.md), [dependencies.md](../docs/specs/dependencies.md),
   [`third_party/yoga/UPSTREAM.md`](../third_party/yoga/UPSTREAM.md),
   [`third_party/yoga/PATCHES.md`](../third_party/yoga/PATCHES.md), [native GPU comparison](../docs/design/perf-native-gpu/README.md)
+- History: **Proposed** (the owner asked for this on 2026-12-07; the directory move in section 5 is not decided here)
 
 ## Context
 

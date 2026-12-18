@@ -1,11 +1,10 @@
 # ADR-067: Pending UI: `useResource`, `Suspense`, transitions, deferred values and `lazy`
 
-- Status: Accepted (2026-11-28). Owner direction: the "L" rows of
-  [`react-core-coverage.md`](../docs/reference/react-core-coverage.md) are done early, because the
-  farm protocol of `AGENTS.md` can exhaust the roadmap sooner than planned and a larger codebase is
-  harder to change. The model below is the proposal to review; it builds on what exists and adds no
-  concurrent renderer.
+- Status: Implemented
 - Date: 2026-11-20
+- Area: app-framework
+- Issues: none
+- Evidence: [pending_resource_tests.cpp](../tests/unit/pending_resource_tests.cpp), [codegen_pending_resource_runtime_tests.cpp](../tests/unit/codegen_pending_resource_runtime_tests.cpp) and `useResource` lowering implement pending UI.
 - Related: [`async-data-v1.md`](../docs/specs/async-data-v1.md) (the `Resource<T>` model, implemented
   in `src/runtime/data_store*.cpp`), [ADR-021](ADR-021-async-runtime.md) (async runtime),
   [ADR-121](ADR-121-lazy-is-lazy-init.md) (`lazy` is lazy initialization, never code loading),
@@ -17,6 +16,7 @@
   `Loading`, `Refreshing`, `Success`, `Error`, `Stale`). A **suspending read** is a read of a resource
   that has no data yet. A **boundary** is a `Suspense` element. A **transition** is a state change
   whose UI effect is allowed to wait for pending resources while the old UI stays visible.
+- History: Accepted (2026-11-28). Owner direction: the "L" rows of [`react-core-coverage.md`](../docs/reference/react-core-coverage.md) are done early, because the farm protocol of `AGENTS.md` can exhaust the roadmap sooner than planned and a larger codebase is harder to change. The model below is the proposal to review; it builds on what exists and adds no concurrent renderer.
 
 ## Context
 

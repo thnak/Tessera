@@ -1,10 +1,14 @@
 # ADR-084: Windows gets a native Direct3D 12 backend (Tier 3 first)
 
-- Status: Accepted (2026-12-03, owner: "thử triển khai DirectX backend, chọn D3D12 trước")
+- Status: Implemented
 - Date: 2026-12-03
+- Area: rendering
+- Issues: none
+- Evidence: [d3d12_device.cpp](../src/rendering/backend/d3d12/src/d3d12_device.cpp) and [d3d12-backend.md](../docs/design/gpu/d3d12-backend.md) implement the opt-in Tier 3 Direct3D 12 backend.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning, shader chain, tiers),
   [ADR-053](ADR-053-native-metal-backend.md) (the same recipe for Metal)
+- History: Accepted (2026-12-03, owner: "thử triển khai DirectX backend, chọn D3D12 trước")
 
 ## Context
 

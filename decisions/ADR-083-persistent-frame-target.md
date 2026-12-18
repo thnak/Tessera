@@ -1,12 +1,11 @@
 # ADR-083: Persistent frame target, composited into the swapchain
 
-- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
-  here is implemented; the owner decides after the numbers are in.
-- Date: 2026-11-30 (revised 2026-12-01: hybrid full-redraw path, damage-only composite, prior art,
-  present mode and VRR, live-resize races, per-frame path planner, compute)
-- Amends: [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (a window's presented frame may be
-  a partial redraw), [ADR-020](ADR-020-window-resize-and-lifecycle.md) (the swapchain is a
-  presentation resource only).
+- Status: Implemented
+- Date: 2026-11-30
+- Area: rendering
+- Issues: #1253, #1269, #1270
+- Amends: ADR-018, ADR-020
+- Evidence: [frame_target.cpp](../src/app/frame_target.cpp) and the `runtime.frameTarget` config implement the persistent frame target (`hybrid` default, direct-path `off` switch); measurements are recorded in [performance.md](../docs/design/performance.md).
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), issues #1253, #1270 and PR #1269
   (oversized MAILBOX swapchain), [dirty-rendering.md](../docs/design/dirty-rendering.md) section 6,
@@ -17,6 +16,7 @@
   the next. **Composite** is the copy from the frame target into the acquired swapchain image. The
   **direct path** paints into the swapchain image, as every window does by default today. The
   **image age** of a swapchain image is the number of frames since this window last wrote it.
+- History: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing here is implemented; the owner decides after the numbers are in.
 
 ## Context
 

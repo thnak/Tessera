@@ -13,6 +13,7 @@ Gate order:
   4. sbom            sbom.spdx.json is up to date (adds --check)
   5. action-pins     every remote GitHub Action is pinned to a full commit SHA
   6. docs            relative links/anchors, docs index, fences, sizes, ADRs
+  6b. decisions      ADR metadata, supersede/amend relations, cycles, generated index/graph (#1856)
   7. source-size     C++ files within the 500-line hard limit (ratchet baseline, #327)
   7b. hot-path-strings  hot-path string operations stay within the allowlist ratchet (ADR-086)
   8. enum-size       every enum class names an explicit base type (issue #734)
@@ -93,6 +94,12 @@ BASE_GATES: List[Gate] = [
         "every remote GitHub Action in .github/ is pinned to a full commit SHA",
     ),
     Gate("docs", "check_docs.py", (), "links, anchors, docs index, fences, sizes, ADRs, RHI header changes"),
+    Gate(
+        "decisions",
+        "check_decisions.py",
+        (),
+        "ADR metadata, supersede/amend relations, cycles, generated index/graph (issue #1856)",
+    ),
     Gate(
         "source-size",
         "check_source_size.py",

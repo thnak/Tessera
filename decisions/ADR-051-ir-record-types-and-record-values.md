@@ -1,11 +1,15 @@
 # ADR-051: IR record types and record values (object-literal defaults)
 
-- Status: Accepted (2026-11-13, owner)
+- Status: Implemented
 - Date: 2026-11-13
+- Area: compiler
+- Issues: #158
+- Evidence: [expr.hpp](../src/compiler/ir/include/tessera/compiler/ir/expr.hpp) and [ir_record_value_tests.cpp](../tests/unit/ir_record_value_tests.cpp) implement IR record types and record values.
 - Related: [`ir-v1.md`](../docs/specs/ir-v1.md) (sections 2, 4, 9, 11, 12),
   [`jsx-subset-v1.md`](../docs/specs/jsx-subset-v1.md) (sections 5, 8.5),
   [`jsx-ir-lowering.md`](../docs/design/jsx-ir-lowering.md) (decision 8),
   [`versioning-v1.md`](../docs/specs/versioning-v1.md), GitHub issue #158 (blocked on this ADR)
+- History: Accepted (2026-11-13, owner)
 
 ## Context
 

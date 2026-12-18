@@ -1,7 +1,10 @@
 # ADR-014: Project configuration is a versioned `tessera.json` plus a C++ API
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: governance
+- Issues: none
+- Evidence: [project-config-v1.md](../docs/specs/project-config-v1.md) defines the versioned `tessera.json` schema; the generators consume it.
 - Related: [ADR-007](ADR-007-compiler-ir.md) (compiler intermediate representation), [ADR-008](ADR-008-protected-regions-and-manifest.md) (protected regions and binding manifest), [ADR-012](ADR-012-static-linking.md) (static linking), [ADR-013](ADR-013-project-license-mit.md) (MIT license)
 
 ## Context

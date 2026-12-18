@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Date: 2026-12-07
+- Area: runtime
+- Issues: none
+- Evidence: Proposed design with the prototype header in [node_builder.hpp](../include/tessera/ui/scene/node_builder.hpp) and [node_builder_tests.cpp](../tests/unit/node_builder_tests.cpp); no production path or API commitment yet.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base, one path only),
   [ADR-050](ADR-050/README.md) (layers; hand-written `main()` stays supported),
   [ADR-024](ADR-024-native-first-boundaries.md) (no JS/React runtime in production),

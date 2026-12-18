@@ -1,10 +1,13 @@
 # ADR-126: Stage, a tiered 3D scene component with a declarative three.js-style TSX API
 
-- Status: **Proposed**, with the owner decisions of 2026-12-10 recorded below (issue #1580: the name Stage, a general component, Tier 0 plus capability tiers, Viewer3D stays separate; the 12 design questions are decided in "Owner decisions")
+- Status: Proposed
 - Date: 2026-12-10
-- Issue: [#1580](https://github.com/thnak/Tessera/issues/1580)
+- Area: rendering
+- Issues: #1580
+- Evidence: Proposed with the 2026-12-10 owner decisions recorded; the CPU-only scene core and catalog/element builder are in [src/stage](../src/stage/stage_elements.json) and [stage design](../docs/design/stage/README.md), later slices planned.
 - Related: [ADR-099](ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md) (Viewer3D and the additive RHI 3D extension, reused), [ADR-119](ADR-119-platform-and-hardware-capabilities.md) (capability dispatch), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (dormancy and parking), [ADR-083](ADR-083-persistent-frame-target.md) (frame target and offscreen composition), [ADR-090](ADR-090-no-imperative-animation-apis.md) (no imperative timing API, amended here for Stage only), [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI sandbox), [ADR-124](ADR-124-promise-style-handler-apis.md) (handler lifetimes), [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class), [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), [ADR-028](ADR-028-custom-native-elements.md), [ADR-019](ADR-019-power-aware-runtime.md), [ADR-009](ADR-009-deterministic-headless-golden-tests.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md), [system design](../docs/design/stage/README.md), [viewer3d design](../docs/design/viewer3d.md), [custom-elements-v1](../docs/specs/custom-elements-v1.md) section 7, [ir-v1](../docs/specs/ir-v1.md), [jsx-subset-v1](../docs/specs/jsx-subset-v1.md), [dependencies](../docs/specs/dependencies.md)
 - Terms: a **Stage** is one 3D scene shown inside an ordinary 2D box; a **tier** is a fidelity level of the Stage renderer (not the ISA tier of ADR-119, which is a kernel variant); **PBR** is physically based rendering; **IBL** is image-based lighting (an environment image as the light source); **MSAA** is multisample anti-aliasing; a **handle** is a generation-checked index naming a scene object; the **RHI** is the render hardware interface; a **golden** is a deterministic reference image.
+- History: **Proposed**, with the owner decisions of 2026-12-10 recorded below (issue #1580: the name Stage, a general component, Tier 0 plus capability tiers, Viewer3D stays separate; the 12 design questions are decided in "Owner decisions")
 
 ## Context
 

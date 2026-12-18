@@ -1,11 +1,10 @@
 # ADR-139: Element transitions in V1: `AnimatePresence` and `SharedElement` lower from TSX, commit state first, animate paint only, and stay bounded
 
-- Status: Accepted (owner, 2026-12-15). Previously proposed (2026-12-15; owner review pending). It records the owner decisions of
-  2026-11-13 in [`element-transitions-v1.md`](../docs/specs/element-transitions-v1.md) section 12,
-  which that spec said would get an ADR once its open questions were answered, and the owner
-  decision of 2026-12-15 (#1794) that the feature is **V1**. Nothing is implemented beyond the
-  view-transition state machine and pseudo-tree model it builds on.
+- Status: Accepted
 - Date: 2026-12-15
+- Area: animation
+- Issues: #1794
+- Evidence: Accepted (owner, 2026-12-15); only the existing view-transition state machine is reused ([view_transition.cpp](../src/ui/animation/view_transition.cpp)); the Element transition lowering/runtime work is pending.
 - Related: [ADR-035](ADR-035-view-transitions.md) (view transitions; "state commits first"),
   [ADR-019](ADR-019-power-aware-runtime.md) (idle afterwards),
   [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics),
@@ -19,6 +18,7 @@
   [animation runtime](../docs/design/animation-runtime/README.md), issue #1794
 - Terms: as in `element-transitions-v1.md` (presence, exiting node, shared element, name, group,
   snapshot, FLIP).
+- History: Accepted (owner, 2026-12-15). Previously proposed (2026-12-15; owner review pending). It records the owner decisions of 2026-11-13 in [`element-transitions-v1.md`](../docs/specs/element-transitions-v1.md) section 12, which that spec said would get an ADR once its open questions were answered, and the owner decision of 2026-12-15 (#1794) that the feature is **V1**. Nothing is implemented beyond the view-transition state machine and pseudo-tree model it builds on.
 
 ## Context
 

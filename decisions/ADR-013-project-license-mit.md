@@ -1,9 +1,11 @@
 # ADR-013: Project license is MIT
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: governance
+- Issues: none
+- Evidence: [LICENSE](../LICENSE) is MIT and [check_dependencies.py](../scripts/check_dependencies.py) enforces the permissive dependency allowlist.
 - Related: [ADR-012](ADR-012-static-linking.md) (static linking)
-- Supersedes: the "decision pending" note in [`docs/specs/dependencies.md`](../docs/specs/dependencies.md)
 
 ## Context
 

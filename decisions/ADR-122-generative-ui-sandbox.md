@@ -1,14 +1,15 @@
 # ADR-122: Generative UI: a sandbox that evaluates model-written TSX
 
-- Status: **Proposed** (issue #1566; the first slice is owner approved 2026-12-09: TSX, not a JSON spec).
-  Decisions 2, 7 and 10 are amended by [ADR-140](ADR-140-tsx-interpreter-tier.md) section 9 (Accepted,
-  2026-12-15): the sandbox runs the interpreted-tier superset under the untrusted profile, and compiled
-  components come from a registry
+- Status: Proposed
 - Date: 2026-12-09
+- Area: design-time
+- Issues: #1566
+- Evidence: Proposed with the first slice owner-approved; [genui-spike.md](../docs/design/genui-spike.md) records the spike and [ADR-140](ADR-140-tsx-interpreter-tier.md) amends the sandbox choices.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md), ADR-050 services (`decisions/ADR-050/`),
   [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md), [ADR-110](ADR-110-dom-browser-api-substitutes.md),
   [ADR-121](ADR-121-lazy-is-lazy-init.md), [compiler-wasm design](../docs/design/compiler-wasm.md) section 7,
   [IR spec](../docs/specs/ir-v1.md), [jsx-subset spec](../docs/specs/jsx-subset-v1.md)
+- History: **Proposed** (issue #1566; the first slice is owner approved 2026-12-09: TSX, not a JSON spec). Decisions 2, 7 and 10 are amended by [ADR-140](ADR-140-tsx-interpreter-tier.md) section 9 (Accepted, 2026-12-15): the sandbox runs the interpreted-tier superset under the untrusted profile, and compiled components come from a registry
 
 ## Context
 

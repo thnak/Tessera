@@ -1,10 +1,11 @@
 # ADR-089: A structure journal replaces the process-wide structure epoch
 
-- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
-  here is implemented; the owner decides after the numbers are in.
+- Status: Proposed
 - Date: 2026-12-02
-- Amends: [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (a structural change is a dirty
-  domain of its own, scoped to the parent that changed).
+- Area: runtime
+- Issues: #701, #711, #731, #732, #735, #1281
+- Amends: ADR-018
+- Evidence: Proposed, gated on measurement; nothing is implemented, the baseline and slices are recorded in [performance.md](../docs/design/performance.md).
 - Related: issues #711, #735 (the scoped passes this builds on; closed), #731, #732, #701 (storage
   and allocation sweeps; closed), PR #1281 (`samples/guibench`, the acceptance scene),
   [dirty-rendering.md](../docs/design/dirty-rendering.md),
@@ -15,6 +16,7 @@
   **structural change** is a node being inserted, removed or moved. A **whole walk** is a pass that
   visits every node of the scene. The **journal** is the per-frame record of structural changes this
   ADR proposes.
+- History: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing here is implemented; the owner decides after the numbers are in.
 
 ## Context
 

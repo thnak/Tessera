@@ -1,13 +1,11 @@
 # ADR-064: The first-party UI library follows Astryx's system design: catalogue, anatomy, theme model and behavior hooks
 
-- Status: Proposed (2026-11-20); **item 6 (theme model) Accepted 2026-11-26** by the owner on the
-  evidence of spike #662 (#688), which unblocks the behavior-hook work that waited on it. The other
-  items stay Proposed. The direction is the owner's: "the mock should be a Tessera demo, not
-  first-party; Astryx's system design is better; no port, copy the catalogue and the anatomy of
-  components and themes", and "those hooks are very valuable". The details below are the proposal to
-  review. Amends [ADR-047](ADR-047-component-library-layers-and-design-language.md) item 5 (the default
-  design language) and refines items 2, 3, 4 and 7. Nothing else in ADR-047 changes.
+- Status: Proposed
 - Date: 2026-11-20
+- Area: components
+- Issues: #612, #618, #622, #662, #688
+- Amends: ADR-047
+- Evidence: Proposed with item 6 (theme model) accepted; [theme_source.cpp](../src/ui/style/theme_source_build.cpp) and [behavior_registry_tests.cpp](../tests/unit/behavior_registry_tests.cpp) cover the landed item 6, while the catalogue and behavior-hook items remain proposed.
 - Related: [ADR-047](ADR-047-component-library-layers-and-design-language.md),
   [ADR-063](ADR-063-browser-matching-user-agent-defaults.md) (UA defaults, library CSS in
   `@layer tessera-ui`), [ADR-016](ADR-016-stylesheet-engine.md), [ADR-024](ADR-024-native-first-boundaries.md)
@@ -19,6 +17,7 @@
   (`background-surface`, `text-primary`), not for its value. **Target** = one painted part of a
   component that a theme can style. **Hook** = a behavior function a component or an application calls
   for state, focus, keyboard or accessibility; in Tessera it is a contract implemented by the engine.
+- History: Proposed (2026-11-20); **item 6 (theme model) Accepted 2026-11-26** by the owner on the evidence of spike #662 (#688), which unblocks the behavior-hook work that waited on it. The other items stay Proposed. The direction is the owner's: "the mock should be a Tessera demo, not first-party; Astryx's system design is better; no port, copy the catalogue and the anatomy of components and themes", and "those hooks are very valuable". The details below are the proposal to review. Amends [ADR-047](ADR-047-component-library-layers-and-design-language.md) item 5 (the default design language) and refines items 2, 3, 4 and 7. Nothing else in ADR-047 changes.
 
 ## Context
 

@@ -1,10 +1,12 @@
 # ADR-025: Error boundaries and exception isolation
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: runtime
+- Issues: none
+- Amends: ADR-007
+- Evidence: [boundary.cpp](../src/ui/boundary/boundary.cpp) implements the typed error boundary and exception isolation.
 - Related: [ADR-007](ADR-007-compiler-ir.md) (compiler intermediate representation), [ADR-021](ADR-021-async-runtime.md) (async runtime), [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics and profiling), [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries)
-- Supersedes: the "no error boundaries" [V1](../docs/reference/glossary.md) limit in [ADR-007](ADR-007-compiler-ir.md) and the text in
-  [`docs/specs/component-model-v1.md`](../docs/specs/component-model-v1.md) that rejected error boundaries.
 
 ## Context
 

@@ -1,11 +1,10 @@
 # ADR-128: Pure project helper modules by compile-time inlining
 
-- Status: **Proposed**. The direction is the owner's (a React + Vite port should not have to
-  hand-inline its own `utils/format.ts`); the form, the purity rules, the diagnostics and the
-  limits below are the proposal to review. This is the "own ADR" that
-  [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) section 4 requires, and it refines
-  item 5 of that ADR's order of work.
+- Status: Proposed
 - Date: 2026-12-10
+- Area: compiler
+- Issues: none
+- Evidence: Proposed; the purity/helper-module rules await a spike (the evidence and open questions are in the ADR, with the port-helper guide at [tsx-port-helpers.md](../docs/guides/tsx-port-helpers.md)).
 - Related: [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (port classes; section 4
   asks for this ADR), [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md) (the expansion
   pass reused here), [ADR-066](ADR-066-react-core-additions-for-v1.md) (the measured helper
@@ -20,6 +19,7 @@
   project writes and this ADR makes callable; a **helper module** is a file that declares one or
   more; **inlining** is replacing a call by the helper's normalized body with the arguments
   substituted; a **call site** is one call of a helper in a pure expression.
+- History: **Proposed**. The direction is the owner's (a React + Vite port should not have to hand-inline its own `utils/format.ts`); the form, the purity rules, the diagnostics and the limits below are the proposal to review. This is the "own ADR" that [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) section 4 requires, and it refines item 5 of that ADR's order of work.
 
 ## Context
 

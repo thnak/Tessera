@@ -1,8 +1,12 @@
 # ADR-004: Buy vector path rasterization (ThorVG or Skia Graphite), do not write it in V1
 
-- Status: Accepted (direction); concrete backend chosen after a [Big Step B](../AGENTS.md#big-steps-group-work-dont-micro-step) (core renderer) spike
+- Status: Implemented
 - Date: 2026-11-07
+- Area: rendering
+- Issues: none
+- Evidence: [path_rasterizer.cpp](../src/rendering/path/path_rasterizer.cpp) integrates the bought ThorVG path path; ADR-057 and ADR-071 amend the exit conditions.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests)
+- History: Accepted (direction); concrete backend chosen after a [Big Step B](../AGENTS.md#big-steps-group-work-dont-micro-step) (core renderer) spike
 
 ## Context
 

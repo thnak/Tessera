@@ -1,7 +1,10 @@
 # ADR-091: In-app drag and drop is Tessera-native; the OS is used only at the edge
 
 - Status: Accepted
-- Date: 2026-12-05 (owner survey on #1324)
+- Date: 2026-12-05
+- Area: runtime
+- Issues: #1312, #1319, #1320, #1324, #1328
+- Evidence: Accepted drag-and-drop contract; [scroll-and-gestures-v1.md](../docs/specs/scroll-and-gestures-v1.md) section 5 and the platform-shell spec define it; the in-app drag layer and gesture props remain to be built (issue #1328).
 - Related: [ADR-090](ADR-090-no-imperative-animation-apis.md), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md),
   [ADR-019](ADR-019-power-aware-runtime.md), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md),
   [platform-shell-v1.md](../docs/specs/platform-shell-v1.md) section 3,

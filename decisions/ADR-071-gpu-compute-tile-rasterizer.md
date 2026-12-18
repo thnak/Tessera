@@ -1,20 +1,17 @@
 # ADR-071: A GPU compute tile rasterizer for vector paths
 
-- Status: **Accepted with conditions** (2026-11-26, owner decision). Conditions: browser WebGPU numbers
-  (recorded 2026-11-27 in Chrome, see "WebGPU numbers (Dawn)", Chrome subsection; the dense scene missed
-  the line until the plain-view fix, 4.3 ms after) and the comparison tolerance against ThorVG is defined before #685 ships; the CPU
-  raster stays the fallback for icon-sized and weak-GPU cases. Proposed on 2026-11-24. The spike
-  (`tools/poc/compute_raster`, #683) and the production pieces have landed; the evidence table below
-  holds the measurements and lists what is still open (the alternatives, the
-  tolerance against ThorVG).
+- Status: Accepted
 - Date: 2026-11-24
-- Amends: [ADR-057](ADR-057-vector-paths-thorvg-default-and-exit.md) (its section 3 **Cost** trigger
-  fires for the large-raster use case) and [ADR-004](ADR-004-buy-vector-path-rasterization.md).
+- Area: rendering
+- Issues: #681, #683, #685, #697
+- Amends: ADR-004, ADR-057
+- Evidence: Accepted with conditions; [gpu_path_rasterizer.cpp](../src/rendering/path/gpu_path_rasterizer.cpp) and the compute-rasterizer spike land the production pieces, with the ThorVG comparison tolerance still the named open condition.
 - Related: issue #683, #681 and #697 (the upload measurements),
   [ADR-068](ADR-068-clip-state-in-a-storage-buffer.md) (RHI storage buffers), `tests/gpu/batched2d/cpu_to_gpu_4k_measure.cpp`.
 - Terms: a **tile rasterizer** splits the target into small tiles, lists the path segments that touch
   each tile, and computes each pixel's coverage inside its own tile; **exact-area coverage** is the
   analytic fraction of a pixel a path covers, with no sampling.
+- History: **Accepted with conditions** (2026-11-26, owner decision). Conditions: browser WebGPU numbers (recorded 2026-11-27 in Chrome, see "WebGPU numbers (Dawn)", Chrome subsection; the dense scene missed the line until the plain-view fix, 4.3 ms after) and the comparison tolerance against ThorVG is defined before #685 ships; the CPU raster stays the fallback for icon-sized and weak-GPU cases. Proposed on 2026-11-24. The spike (`tools/poc/compute_raster`, #683) and the production pieces have landed; the evidence table below holds the measurements and lists what is still open (the alternatives, the tolerance against ThorVG).
 
 ## Context
 

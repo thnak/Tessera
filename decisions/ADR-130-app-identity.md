@@ -1,7 +1,10 @@
 # ADR-130: App identity: display name, icon, id, publisher, description and categories in `app`, platform files generated from them
 
-- Status: **Accepted**
+- Status: Implemented
 - Date: 2026-12-10
+- Area: tooling
+- Issues: none
+- Evidence: [app identity spec](../docs/specs/app-identity-v1.md) and the `tessera_identity` tooling generate the Windows/Linux/web/macOS/Android files from `app` fields; [project-config-v1.md](../docs/specs/project-config-v1.md) adds the schema.
 - Related: [ADR-014](ADR-014-project-config-format.md) (project config format), [ADR-031](ADR-031-production-tooling-and-distribution.md) (production tooling and distribution), [ADR-044](ADR-044-system-window-chrome-in-v1.md) (window chrome; the window title), [ADR-057](ADR-057-vector-paths-thorvg-default-and-exit.md) (the SVG path seam used to render the icon), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic output), [ADR-012](ADR-012-static-linking.md) (no new dependency), [spec](../docs/specs/app-identity-v1.md), [guide](../docs/guides/app-identity.md)
 - Terms: the **app id** is the reverse-DNS name that identifies an app to an OS, a store or a browser; the **master** is the one SVG every icon size is rendered from; **golden** and **V1** are in the [glossary](../docs/reference/glossary.md).
 

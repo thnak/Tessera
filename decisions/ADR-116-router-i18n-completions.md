@@ -1,10 +1,14 @@
 # ADR-116: Router and i18n completions: keyed blockers, typed query, unload guard, context/ordinal keys and the catalog commands
 
-- Status: **Proposed** (issues #1528, #1529 and #1530; the choices under "Decision 6" are for the owner to confirm)
+- Status: Implemented
 - Date: 2026-12-09
+- Area: app-framework
+- Issues: #1528, #1529, #1530
+- Evidence: [appfw_navigation_guard_tests.cpp](../tests/unit/appfw_navigation_guard_tests.cpp), [shim_router_guards_tests.cpp](../tests/unit/shim_router_guards_tests.cpp) and [codegen_catalog_cli_tests.cpp](../tests/unit/codegen_catalog_cli_tests.cpp) cover the router/i18n completions.
 - Related: [ADR-105](ADR-105-router-guards-and-query.md), [ADR-106](ADR-106-i18n-shim-namespaces-typed-keys-defaults.md),
   [router shim spec](../docs/specs/router-shim-v1.md) sections 4.4 and 4.5,
   [store and i18n shims spec](../docs/specs/store-i18n-shims-v1.md) sections 4.3 to 4.5, [ADR-050](ADR-050) (termination vote)
+- History: **Proposed** (issues #1528, #1529 and #1530; the choices under "Decision 6" are for the owner to confirm)
 
 ## Context
 

@@ -1,8 +1,10 @@
 # ADR-132: List sort in TSX expressions
 
-- Status: **Proposed**. The three forms and their semantics are the proposal to review; the
-  project owner asked for sort support (issue [#1625](https://github.com/thnak/Tessera/issues/1625)).
+- Status: Implemented
 - Date: 2026-12-11
+- Area: compiler
+- Issues: #1625
+- Evidence: [method_lowering.cpp](../src/compiler/lowering/src/method_lowering.cpp), [emit_list_sort.cpp](../src/compiler/codegen/src/emit_list_sort.cpp), [list_ops.hpp](../include/tessera/ui/scene/list_ops.hpp) and [lowering_list_ops_tests.cpp](../tests/unit/lowering_list_ops_tests.cpp) implement `listSort` and its three forms.
 - Related: [ADR-066](ADR-066-react-core-additions-for-v1.md) (filter/slice and the pure methods),
   [ADR-111](ADR-111-handler-language-gaps.md) (list concat, membership, unique),
   [ADR-024](ADR-024-native-first-boundaries.md) (no JS runtime, no function values),
@@ -11,6 +13,7 @@
   [`jsx-subset-v1-jsx.md`](../docs/specs/jsx-subset-v1-jsx.md) section 10.5,
   [`ir-v1-expr.md`](../docs/specs/ir-v1-expr.md) sections 2, 4 and 5,
   [`react-core-coverage.md`](../docs/reference/react-core-coverage.md)
+- History: **Proposed**. The three forms and their semantics are the proposal to review; the project owner asked for sort support (issue [#1625](https://github.com/thnak/Tessera/issues/1625)).
 
 ## Context
 

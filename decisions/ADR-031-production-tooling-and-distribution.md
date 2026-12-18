@@ -2,6 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-11-07
+- Area: tooling
+- Issues: none
+- Evidence: Accepted production-tooling scope; [crash_report.cpp](../src/diagnostics/crash_report.cpp) and packaging/gates cover crash capture, signing and distribution specs in [updates-and-distribution-v1.md](../docs/specs/updates-and-distribution-v1.md).
 - Related: [ADR-012](ADR-012-static-linking.md) (static linking), [ADR-013](ADR-013-project-license-mit.md) (MIT license), [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics and profiling), [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries), [ADR-027](ADR-027-agent-automation-and-audits.md) (agent automation and audits)
 
 ## Context

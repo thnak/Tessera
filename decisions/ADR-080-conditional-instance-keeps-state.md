@@ -1,13 +1,15 @@
 # ADR-080: A conditional component instance keeps its state (keep-alive branch slots)
 
-- Status: Proposed (2026-11-28). Owner-gated: it makes an already normative sentence of
-  element-transitions-v1 section 3.2 say what the engine does. The behavior below is already
-  implemented and tested; accepting this ADR changes no code.
+- Status: Proposed
 - Date: 2026-11-28
+- Area: compiler
+- Issues: #231, #283
+- Evidence: Proposed (owner-gated): the keep-alive conditional behavior is already implemented and tested in [codegen_instances_runtime_tests.cpp](../tests/unit/codegen_instances_runtime_tests.cpp); accepting the ADR changes no code.
 - Related: [element-transitions-v1](../docs/specs/element-transitions-v1.md) section 3.2,
   [compiler-node-state.md](../docs/design/compiler-node-state.md) section 2,
   [compiler.md](../docs/design/compiler.md) (React-like, not React-identical),
   [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md). Issue: #283 (found while landing #231).
+- History: Proposed (2026-11-28). Owner-gated: it makes an already normative sentence of element-transitions-v1 section 3.2 say what the engine does. The behavior below is already implemented and tested; accepting this ADR changes no code.
 
 ## Context
 

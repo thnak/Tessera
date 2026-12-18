@@ -1,10 +1,14 @@
 # ADR-106: The i18n shim gains namespaces, literal-union keys, default values and an i18next catalog import
 
-- Status: **Proposed** (issue #1530; decisions below for the owner to confirm)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: app-framework
+- Issues: #1530
+- Evidence: [shim_i18n_ns_tests.cpp](../tests/unit/shim_i18n_ns_tests.cpp), [i18next_import.cpp](../src/compiler/analyzer/src/i18next_import.cpp) and the i18n shim implement namespaces, typed keys, defaults and import.
 - Related: [store and i18n shims spec](../docs/specs/store-i18n-shims-v1.md) (sections 4.3, 4.4),
   [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md), [i18n spec](../docs/specs/i18n-v1.md),
   [message format](../docs/design/message-format.md)
+- History: **Proposed** (issue #1530; decisions below for the owner to confirm)
 
 ## Context
 

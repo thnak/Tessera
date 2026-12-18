@@ -115,7 +115,10 @@ The authoritative rules are in [AGENTS.md](AGENTS.md#documentation-rules) and
 - **Size:** target 400 lines, hard limit **600 lines**. A larger topic becomes a folder with a
   `README.md` index and linked parts (for example `docs/design/gpu/`).
 - Update [docs/README.md](docs/README.md) for every add/move/rename, and
-  [decisions/README.md](decisions/README.md) for every ADR.
+  [decisions/README.md](decisions/README.md) for every ADR: keep the ADR metadata block
+  (Status/Date/Area/Issues/Evidence and relations) current, then run
+  `python3 -B scripts/gen_adr_index.py --write` and `python3 -B scripts/check_decisions.py`.
+  ADR metadata may be updated in place; decision text changes only through a new ADR.
 - Use relative links; keep headings stable; no orphan docs; code fences must balance.
 - Keep one normative source per rule. Design docs explain and link to the spec instead of
   copying it.

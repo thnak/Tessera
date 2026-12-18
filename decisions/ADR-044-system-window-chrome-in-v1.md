@@ -1,9 +1,11 @@
 # ADR-044: Window chrome policy in V1: system by default, Windows client-side title bar opt-in
 
-Status: Accepted; Windows implementation landed 2026-12 ([window-chrome-v1.md](../docs/specs/window-chrome-v1.md)
-section 14 lists what is built, verified and deferred). Revised 2026-11-11 after owner review; the original text deferred all client-side
-decorations, and the owner chose to ship a Windows custom title bar early and to make the app shell
-framework-owned.
+- Status: Implemented
+- Date: 2026-11-11
+- Area: platform
+- Issues: none
+- Evidence: [window_chrome_model.cpp](../src/app/window_chrome_model.cpp), [window_chrome_win.cpp](../src/platform/windows/window_chrome_win.cpp) and [window-chrome-v1.md](../docs/specs/window-chrome-v1.md) implement the Windows opt-in title bar and system-chrome default.
+- History: Accepted; Windows implementation landed 2026-12 ([window-chrome-v1.md](../docs/specs/window-chrome-v1.md) section 14 lists what is built, verified and deferred). Revised 2026-11-11 after owner review; the original text deferred all client-side decorations, and the owner chose to ship a Windows custom title bar early and to make the app shell framework-owned.
 
 ## Context
 

@@ -1,7 +1,10 @@
 # ADR-093: Developer-authored native subtree for a component of known anatomy
 
-- Status: Accepted
-- Date: 2026-12-06 (open points settled the same day)
+- Status: Implemented
+- Date: 2026-12-06
+- Area: rendering
+- Issues: #1298, #1393
+- Evidence: [context.hpp](../include/tessera/element/context.hpp) and the `src/element/` custom-element runtime implement the developer-authored native subtree.
 - Related: [ADR-028](ADR-028-custom-native-elements.md) (custom native elements),
   [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class),
   [ADR-047](ADR-047-component-library-layers-and-design-language.md) (item 3: parts), [ADR-086](ADR-086-symbols-not-strings.md) (symbols),

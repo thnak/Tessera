@@ -1,7 +1,10 @@
 # ADR-098: Deferred image load events (`Image onLoad` / `onError`)
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-12-08
+- Area: media
+- Issues: #1358
+- Evidence: [image_load.cpp](../src/ui/paint/image_load.cpp), [emit_image_load.cpp](../src/compiler/codegen/src/emit_image_load.cpp) and [image_load_tests.cpp](../tests/unit/image_load_tests.cpp) implement deferred `Image onLoad`/`onError`.
 - Related: [ADR-092](ADR-092-structured-image-sources.md) (structured image sources, the same
   `Image` payload), [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base,
   `flush_update`), [ADR-056](ADR-056-update-dependency-masks-and-scheduled-children.md) (dirty

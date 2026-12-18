@@ -1,9 +1,10 @@
-# ADR-100: Device and compute apps are C++ services with bounded dataflow; frames reach the UI as handles, never as TSX values
+# ADR-102: Device and compute apps are C++ services with bounded dataflow; frames reach the UI as handles, never as TSX values
 
-- Status: Accepted (2026-12-14, owner-approved processing order). Promoted from Proposed
-  once slices S1 (compute primitives) and S2 (capture pipeline skeleton with fake device)
-  landed green; slices S2b-S9 remain future work under this decision.
+- Status: Accepted
 - Date: 2026-12-08
+- Area: runtime
+- Issues: none
+- Evidence: Accepted (S1/S2 landed, S2b-S9 future): [capture_pipeline.cpp](../src/appfw/capture_pipeline.cpp) and the device/compute service modules implement the first dataflow slices.
 - Related: [ADR-050](ADR-050/README.md) (services, task scopes, observables, native surfaces),
   [ADR-028](ADR-028-custom-native-elements.md) (custom elements, no runtime shader compilation),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), [ADR-082](ADR-082-add-on-packages-and-extension-api.md) (add-ons),
@@ -16,6 +17,7 @@
   stages. **Ring** = a bounded single-producer single-consumer queue with a declared drop policy. **Handle** = a
   reference-counted, move-cheap name for pixels (CPU or GPU) held in C++; TSX holds only its scalar id.
   **Stage** = one compute step behind the service seam, implemented by the CPU reference, the RHI, or a user library.
+- History: Accepted (2026-12-14, owner-approved processing order). Promoted from Proposed once slices S1 (compute primitives) and S2 (capture pipeline skeleton with fake device) landed green; slices S2b-S9 remain future work under this decision.
 
 ## Context
 

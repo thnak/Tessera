@@ -1,12 +1,11 @@
 # ADR-087: Dormant subtrees and automatically windowed lists
 
-- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Slices 0, 1 and 6
-  are implemented (see Implementation notes); windowing (slice 4) is specified by Amendment 1 and not
-  built; the owner decides after the numbers are in.
+- Status: Proposed
 - Date: 2026-12-02
-- Amends: [ADR-080](ADR-080-conditional-instance-keeps-state.md) (a kept-alive branch also keeps its
-  retained caches, so showing it again is not a rebuild), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md)
-  (a node can be dormant: outside every pass until woken). Slice 1 is amended by [ADR-125](ADR-125-born-parked-rows.md) (a row never laid out parks before it is styled; placeholder sizes; scroll anchoring on a wake).
+- Area: runtime
+- Issues: #735, #1281, #1285
+- Amends: ADR-018, ADR-080
+- Evidence: Proposed, gated on measurement; slices 0/1/6 are implemented (for example [dormancy.cpp](../src/ui/frame/dormancy.cpp) and [dormancy_shape.cpp](../src/ui/frame/dormancy_shape.cpp)), windowing slice 4 remains unbuilt.
 - Related: [UI virtualization v1](../docs/specs/virtualization-v1.md) (the data-source model this
   reuses), [ADR-089](ADR-089-structure-journal.md) (structural changes), [ADR-088](ADR-088-build-time-style-resolution.md),
   [ADR-085](ADR-085-typed-style-values.md), issues #735, #1285, PR #1281 (`samples/guibench`),
@@ -17,6 +16,7 @@
   paint, hit testing or the accessibility tree; it keeps a cached size. A subtree is **woken** when it
   stops being dormant. **Windowing** is realizing only the items of a list near the viewport. The
   **live count** is the number of nodes the per-frame passes visit.
+- History: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Slices 0, 1 and 6 are implemented (see Implementation notes); windowing (slice 4) is specified by Amendment 1 and not built; the owner decides after the numbers are in.
 
 ## Context
 

@@ -1,12 +1,15 @@
 # ADR-125: Rows that start outside the window are born parked
 
-- Status: **Implemented**, owner review of the two choices in [Open for the owner](#open-for-the-owner) pending
+- Status: Implemented
 - Date: 2026-12-09
-- Amends: [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (slice 1: when a `content-visibility` node parks, what size it
-  keeps, what a wake does to the scroll offset)
+- Area: runtime
+- Issues: none
+- Amends: ADR-087
+- Evidence: [dormancy_shape.cpp](../src/ui/frame/dormancy_shape.cpp) and [born-parked-rows.md](../docs/design/born-parked-rows.md) implement born-parked rows; owner review of the two choices is pending.
 - Related: [ADR-095](ADR-095-park-removed-list-rows.md), [ADR-121](ADR-121-lazy-is-lazy-init.md),
   [ADR-123](ADR-123-interaction-cost-independent-of-off-screen-rows.md), [ADR-096](ADR-096-yoga-maintained-fork.md),
   [born-parked-rows.md](../docs/design/born-parked-rows.md), [node-footprint.md](../docs/design/node-footprint.md) section 6 item 1
+- History: **Implemented**, owner review of the two choices in [Open for the owner](#open-for-the-owner) pending
 
 ## Context
 

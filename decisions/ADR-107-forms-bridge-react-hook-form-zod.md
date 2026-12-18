@@ -1,7 +1,10 @@
 # ADR-107: react-hook-form and zod bridge for forms
 
-- Status: Accepted
-- Date: 2026-12-08 (amended 2026-12-09: the lowering and the codemod, section "Amendment")
+- Status: Implemented
+- Date: 2026-12-08
+- Area: app-framework
+- Issues: #1532
+- Evidence: [form_session.cpp](../src/ui/forms/form_session.cpp), [schema_import.cpp](../src/ui/forms/schema_import.cpp) and [forms_codemod_tests.cpp](../tests/unit/forms_codemod_tests.cpp) implement the forms bridge.
 - Related: [forms-and-validation-v1.md](../docs/specs/forms-and-validation-v1.md) section 10,
   [ADR-029](ADR-029-interaction-completeness.md), [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md),
   [ADR-075](ADR-075-fetch-shim-and-query-layer.md), issue #1532

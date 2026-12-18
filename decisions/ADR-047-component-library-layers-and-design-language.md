@@ -1,9 +1,11 @@
 # ADR-047: Component library layers, theme versioning, design language and coverage
 
-- Status: Accepted (2026-11-11); item 5 (default design language) is amended by [ADR-064](ADR-064-astryx-style-component-system.md), which also refines items 2, 3, 4 and 7
+- Status: Implemented
 - Date: 2026-11-11
-- Amends: [ADR-032](ADR-032-bundled-component-library.md) items 1, 2, 3 and 6, and the catalog and
-  roadmap in [`component-library.md`](../docs/design/component-library.md) sections 3 and 8.
+- Area: components
+- Issues: #70
+- Amends: ADR-032
+- Evidence: [theme_versions-v1.md](../docs/specs/theme-versions-v1.md) and [theme_source.cpp](../src/ui/style/theme_source_build.cpp) implement library layers and theme versioning; item 5 is amended by ADR-064.
 - Related: [ADR-004](ADR-004-buy-vector-path-rasterization.md) (vector paths),
   [ADR-014](ADR-014-project-config-format.md) (project config),
   [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine),
@@ -17,6 +19,7 @@
   plus default structure and styles from design tokens. **Part** = a named inner element of a
   styled component that stylesheets can target. **Eject** = copying a component's source into the
   application so the application owns it.
+- History: Accepted (2026-11-11); item 5 (default design language) is amended by [ADR-064](ADR-064-astryx-style-component-system.md), which also refines items 2, 3, 4 and 7
 
 ## Context
 

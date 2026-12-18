@@ -1,11 +1,11 @@
 # ADR-065: Custom hooks are accepted in V1 by compile-time inlining
 
-- Status: Proposed (2026-11-20). The direction is the owner's: "bring custom hooks into V1; the core
-  features of React must be kept". The rules below are the proposal to review. Amends
-  [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) item 3 (hooks written by app developers
-  are rejected) and answers question 3 of [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md)
-  for custom hooks only; `useContext` and `useReducer` stay with ADR-058.
+- Status: Proposed
 - Date: 2026-11-20
+- Area: compiler
+- Issues: none
+- Amends: ADR-036
+- Evidence: Proposed (the expansion pass and diagnostics landed: [hook_expansion.cpp](../src/compiler/analyzer/src/hook_expansion.cpp) and [custom-hooks-v1.md](../docs/specs/custom-hooks-v1.md)); the ADR itself stays Proposed per the roadmap.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base),
   [ADR-064](ADR-064-astryx-style-component-system.md) (behavior hooks, library component system),
   [`custom-hooks-v1.md`](../docs/specs/custom-hooks-v1.md) (the specification),
@@ -14,6 +14,7 @@
   uppercase letter and whose body is hook calls, declarations and one `return`. **Inlining** is the
   compile-time replacement of a call by the statements of the hook, spliced into the calling component
   at the call position. A **call site** is one call of a custom hook inside a component.
+- History: Proposed (2026-11-20). The direction is the owner's: "bring custom hooks into V1; the core features of React must be kept". The rules below are the proposal to review. Amends [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) item 3 (hooks written by app developers are rejected) and answers question 3 of [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) for custom hooks only; `useContext` and `useReducer` stay with ADR-058.
 
 ## Context
 

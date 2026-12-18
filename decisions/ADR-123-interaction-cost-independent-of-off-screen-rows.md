@@ -1,7 +1,10 @@
 # ADR-123: Interaction cost does not depend on the rows outside the scrollport
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-12-09
+- Area: runtime
+- Issues: none
+- Evidence: [perf-scale-with-rows.md](../docs/design/perf-scale-with-rows.md) and the widened hit-test/index paths implement interaction cost independent of off-screen rows.
 - Related: [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (parked rows),
   [ADR-089](ADR-089-structure-journal.md) (the journal), [ADR-095](ADR-095-park-removed-list-rows.md),
   [perf-scale-with-rows.md](../docs/design/perf-scale-with-rows.md) (measurements)

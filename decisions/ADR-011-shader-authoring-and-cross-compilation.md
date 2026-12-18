@@ -1,8 +1,12 @@
 # ADR-011: Shader authoring and cross-compilation (Vulkan SPIR-V + WebGPU WGSL)
 
-- Status: Proposed (GLSL to SPIR-V shaders are used from Big Step B1; the Slang/Tint spike is in [Big Step D](../AGENTS.md#big-steps-group-work-dont-micro-step))
+- Status: Implemented
 - Date: 2026-11-07
+- Area: rendering
+- Issues: none
+- Evidence: [TesseraShaderCross.cmake](../cmake/TesseraShaderCross.cmake) and [shader_manifest.cpp](../src/schema/src/shader_manifest.cpp) implement the GLSL/SPIR-V + WGSL shader set, manifest and cross-compile path; ADR-049 adds the non-Vulkan sources.
 - Related: [ADR-001](ADR-001-vulkan-1-3-baseline.md) (Vulkan 1.3 baseline), [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for WebAssembly), [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer)
+- History: Proposed (GLSL to SPIR-V shaders are used from Big Step B1; the Slang/Tint spike is in [Big Step D](../AGENTS.md#big-steps-group-work-dont-micro-step))
 
 ## Context
 

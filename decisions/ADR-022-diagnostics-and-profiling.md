@@ -1,7 +1,10 @@
 # ADR-022: Structured diagnostics, tracing, and profiling
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-11-07
+- Area: runtime
+- Issues: none
+- Evidence: [diagnostics.cpp](../src/runtime/diagnostics.cpp) and the [diagnostics](../src/diagnostics/log.cpp) logger/metrics/crash modules implement structured diagnostics.
 - Related: [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing), [ADR-019](ADR-019-power-aware-runtime.md) (power-aware runtime defaults), [ADR-021](ADR-021-async-runtime.md) (async runtime)
 
 ## Context

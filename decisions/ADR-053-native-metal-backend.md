@@ -1,12 +1,17 @@
 # ADR-053: macOS and iOS use a native Metal backend (supersedes ADR-010 items 2, 3 and 5)
 
-- Status: Accepted (2026-11-13, owner: "chúng ta sẽ thêm Metal")
+- Status: Implemented
 - Date: 2026-11-13
+- Area: rendering
+- Issues: #188
+- Supersedes: ADR-010
+- Evidence: [metal_device.mm](../src/rendering/backend/metal/src/metal_device.mm) and [gpu_conformance](../tests/gpu/CMakeLists.txt) implement the native Metal backend described in [metal/README.md](../src/rendering/backend/metal/README.md).
 - Related: [ADR-010](ADR-010-macos-via-moltenvk-deferred.md) (superseded in part),
   [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI),
   [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (goldens),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning, shader chain, tiers),
   GitHub issue #188
+- History: Accepted (2026-11-13, owner: "chúng ta sẽ thêm Metal")
 
 ## Context
 

@@ -1,8 +1,12 @@
 # ADR-007: A neutral IR between JSX and C++ codegen
 
-- Status: Accepted (the "no error boundaries" [V1](../docs/reference/glossary.md) limit is superseded by [ADR-025](ADR-025-error-boundaries.md) (error boundaries))
+- Status: Implemented
 - Date: 2026-11-07
+- Area: compiler
+- Issues: none
+- Evidence: [ir CMakeLists.txt](../src/compiler/ir/CMakeLists.txt) and [ir-v1.md](../docs/specs/ir-v1.md) are the neutral IR.
 - Related: [ADR-008](ADR-008-protected-regions-and-manifest.md) (protected regions and binding manifest), [ADR-025](ADR-025-error-boundaries.md)
+- History: Accepted (the "no error boundaries" [V1](../docs/reference/glossary.md) limit is superseded by [ADR-025](ADR-025-error-boundaries.md) (error boundaries))
 
 ## Context
 

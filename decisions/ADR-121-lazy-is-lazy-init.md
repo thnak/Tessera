@@ -1,17 +1,15 @@
 # ADR-121: `lazy` is lazy initialization, never code loading
 
-- Status: **Accepted** (owner, 2026-12-09; issue #1563). Decisions 1 and 2 are implemented (the `lazy`
-  mark on the IR node and `TESSERA_LAZY_INELIGIBLE` on every ineligible conditional shape, bare element
-  branches included since #1563's diagnostic slice) and the route-level spelling of decision 3
-  (`mount="idle"` on the route element) is tested; the docs describing `lazy` say lazy init, never code
-  loading. Decision 4 (per-route static data) remains open: ADR-120 tables still install at start-up
-  and ADR-120 slice 2 is not built. Decision 5's layout-slot case is reported, not built late; decisions
-  6 to 9 (lazy images and measurement) remain open.
+- Status: Accepted
 - Date: 2026-12-09
+- Area: compiler
+- Issues: #1563
+- Evidence: Accepted (decisions 1-3 implemented, decisions 4-9 open): [emit_lazy_branches.cpp](../src/compiler/codegen/src/emit_lazy_branches.cpp) and [codegen_lazy_tests.cpp](../tests/unit/codegen_lazy_tests.cpp) implement lazy initialization.
 - Related: [ADR-118](ADR-118-persisted-state-use-storage.md) (`useIntersection`), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
   slice 6, [ADR-080](ADR-080-conditional-instance-keeps-state.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md),
   [pending UI spec](../docs/specs/pending-ui-v1.md) section 7, [router shim spec](../docs/specs/router-shim-v1.md),
   [compiler node state](../docs/design/compiler-node-state.md) section 2.1
+- History: **Accepted** (owner, 2026-12-09; issue #1563). Decisions 1 and 2 are implemented (the `lazy` mark on the IR node and `TESSERA_LAZY_INELIGIBLE` on every ineligible conditional shape, bare element branches included since #1563's diagnostic slice) and the route-level spelling of decision 3 (`mount="idle"` on the route element) is tested; the docs describing `lazy` say lazy init, never code loading. Decision 4 (per-route static data) remains open: ADR-120 tables still install at start-up and ADR-120 slice 2 is not built. Decision 5's layout-slot case is reported, not built late; decisions 6 to 9 (lazy images and measurement) remain open.
 
 ## Context
 

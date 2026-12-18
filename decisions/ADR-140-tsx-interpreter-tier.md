@@ -1,10 +1,11 @@
 # ADR-140: A TSX interpreter tier: the evaluator becomes an opt-in production runtime that runs a superset of the compiled TSX subset, hosts compiled components, and serves generative UI, server widgets, plugins and hot reload under two trust profiles
 
-- Status: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the
-  in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist;
-  sections 1, 2 and 5 are implemented (#1796, #1802); everything in sections 3 to 8 that goes beyond
-  them is not implemented.
+- Status: Accepted
 - Date: 2026-12-15
+- Area: compiler
+- Issues: #1796, #1802
+- Amends: ADR-024, ADR-122
+- Evidence: Accepted (owner, 2026-12-15); sections 1, 2 and 5 are implemented (#1796, #1802) in [evaluator.cpp](../src/compiler/eval/src/evaluator.cpp) and [eval_bench.cpp](../tools/poc/genui_spike/eval_bench.cpp); sections 3-8 are pending.
 - Related: [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI; amended by section 9),
   [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries; items 1 and 2 amended by
   section 9), [ADR-082](ADR-082-add-on-packages-and-extension-api.md) (add-ons; tier 3 UI slots),
@@ -24,6 +25,7 @@
   library feature the interpreted tier accepts and the compiled tier does not. **Host** = the app
   object that owns interpreted units (`GenUiHost` of ADR-122 is one). **Unit** = one interpreted
   source with its imports, compiled to shared immutable IR.
+- History: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). The evaluator, the in-process pipeline and the sandbox prototype of [ADR-122](ADR-122-generative-ui-sandbox.md) exist; sections 1, 2 and 5 are implemented (#1796, #1802); everything in sections 3 to 8 that goes beyond them is not implemented.
 
 ## Context
 

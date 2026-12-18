@@ -534,7 +534,10 @@ live in one place and are linked, not copied.
 - **Size:** target 400 lines, hard limit **600 lines**. A topic over 600 lines becomes a folder
   with a `README.md` index and linked parts (see [`docs/design/gpu/`](docs/design/gpu/README.md)).
 - **Index:** every new, moved, or renamed doc updates [`docs/README.md`](docs/README.md); every
-  new ADR updates [`decisions/README.md`](decisions/README.md).
+  new ADR carries the metadata block and updates the generated index/graph in
+  [`decisions/README.md`](decisions/README.md) (`python3 -B scripts/gen_adr_index.py --write`).
+  ADR metadata is mutable; decision text changes only through a new ADR. The `decisions` gate
+  (`scripts/check_decisions.py`) validates statuses, relations, cycles and generated blocks.
 - **Links:** use relative links; headings are stable; no orphan docs; code fences must balance.
 - **Single source:** specs are normative, design docs explain, ADRs record decisions; do not
   duplicate a rule in multiple docs.

@@ -1,8 +1,12 @@
 # ADR-099: glTF 3D viewer and an additive RHI 3D extension
 
-- Status: **Proposed** (owner decision 2026-12-08: a glTF viewer follows the Map component; the RHI extension and the loader pick are proposed here for approval)
+- Status: Accepted
 - Date: 2026-12-08
+- Area: media
+- Issues: none
+- Evidence: Accepted (slices 0-2 landed): [camera.hpp](../include/tessera/ui/viewer3d/camera.hpp), [gltf_loader.cpp](../src/ui/viewer3d/gltf_loader.cpp) and [viewer3d.md](../docs/design/viewer3d.md) hold the viewer/RHI work; later slices remain.
 - Related: [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), [ADR-050](ADR-050/README.md) (native render surfaces), [ADR-028](ADR-028-custom-native-elements.md) (custom native elements), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (lavapipe goldens), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md), [viewer3d design](../docs/design/viewer3d.md), [dependencies.md](../docs/specs/dependencies.md), [custom-elements-v1.md](../docs/specs/custom-elements-v1.md) section 7
+- History: **Proposed** (owner decision 2026-12-08: a glTF viewer follows the Map component; the RHI extension and the loader pick are proposed here for approval)
 
 ## Context
 

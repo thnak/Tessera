@@ -1,11 +1,11 @@
 # ADR-046: Web (Wasm + WebGPU) as a secondary target for running apps in the browser
 
-- Status: Accepted (2026-11-11)
+- Status: Implemented
 - Date: 2026-11-11
-- Amends: [ADR-024](ADR-024-native-first-boundaries.md) items 6 and 9 (the browser
-  becomes an allowed OS/HAL boundary for this target) and [ADR-002](ADR-002-webgpu-dawn-for-wasm.md)
-  item 2 (WebGPU serves this target as well as design time). All other items of both stay in
-  force.
+- Area: platform
+- Issues: none
+- Amends: ADR-024, ADR-002
+- Evidence: [web_platform.cpp](../src/platform/web/web_platform.cpp) and the web target HAL implement the secondary Wasm + WebGPU target.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI),
   [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (goldens),
   [ADR-012](ADR-012-static-linking.md) (static linking),
@@ -17,6 +17,7 @@
   to WebAssembly and run in a browser tab. **Designer** = the design-time tool of ADR-037, which
   runs IR through an evaluator; it is not the web target. **COOP/COEP** = the HTTP headers that
   enable `SharedArrayBuffer`, which Wasm threads need.
+- History: Accepted (2026-11-11)
 
 ## Context
 

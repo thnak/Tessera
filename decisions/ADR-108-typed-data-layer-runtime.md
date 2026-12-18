@@ -1,8 +1,10 @@
 # ADR-108: The typed data layer: queries, mutations and interceptors over `HttpService` and `DataStore`
 
-- Status: Proposed (2026-12-08). Implements the runtime half of [ADR-075](ADR-075-fetch-shim-and-query-layer.md)
-  (issue #1525); the TSX surface is the remaining slices below.
+- Status: Implemented
 - Date: 2026-12-08
+- Area: app-framework
+- Issues: #1525
+- Evidence: [query_client.cpp](../src/appfw/query_client.cpp), [query_mutation.cpp](../src/appfw/query_mutation.cpp) and [http_interceptors.cpp](../src/appfw/http_interceptors.cpp) implement the typed data layer runtime; TSX follow-ups are listed in the ADR.
 - Related: [ADR-075](ADR-075-fetch-shim-and-query-layer.md), [ADR-050](ADR-050/README.md) (services),
   [ADR-052](ADR-052-networking-platform-stacks.md), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md)
   (`useResource`), [ADR-040](ADR-040-generated-base-and-developer-class.md),
@@ -10,6 +12,7 @@
   [query-v1](../docs/specs/query-v1.md) (the normative API of this ADR)
 - Terms: a **query** is a keyed, typed, cached read; a **mutation** is a keyed-invalidating write; an
   **interceptor** is a function applied to every request through one `HttpService`.
+- History: Proposed (2026-12-08). Implements the runtime half of [ADR-075](ADR-075-fetch-shim-and-query-layer.md) (issue #1525); the TSX surface is the remaining slices below.
 
 ## Context
 

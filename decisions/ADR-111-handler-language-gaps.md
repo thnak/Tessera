@@ -1,8 +1,12 @@
 # ADR-111: Handler and state language gaps for real-app ports
 
-- Status: **Accepted** (items 1, 2, 3, 5 and item 4, including the keyed `map<string,V>` collection and its evaluator support, are built)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: compiler
+- Issues: #1533
+- Evidence: [index_lowering.cpp](../src/compiler/lowering/src/index_lowering.cpp) and the handler/state lowering tests implement the handler language gaps.
 - Related: [#1533](https://github.com/thnak/Tessera/issues/1533), [ADR-066](ADR-066-react-core-additions-for-v1.md) (the cheap acceptances, handler control flow, record spread), [ADR-050](ADR-050/README.md) (service calls), [ADR-051](ADR-051-ir-record-types-and-record-values.md) (additive IR precedent), [ADR-100](ADR-100-compiler-gaps-from-wave-c.md) (string methods), [subset spec](../docs/specs/jsx-subset-v1.md) sections 7 to 9, [IR spec](../docs/specs/ir-v1.md) section 2.1, [react-compat](../docs/specs/jsx-intrinsics-v1/react-compat.md) section 4.2, [corpus measurement](../docs/design/react-port-corpus-measurement.md)
+- History: **Accepted** (items 1, 2, 3, 5 and item 4, including the keyed `map<string,V>` collection and its evaluator support, are built)
 
 ## Context
 

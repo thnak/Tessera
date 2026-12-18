@@ -1,10 +1,10 @@
 # ADR-082: Add-ons: build-time extension packages, a versioned Extension API, and a runtime sandbox spike
 
-- Status: Accepted (2026-11-29, owner) for tiers 1 and 2; tier 3 stays a spike (section 6) and is
-  decided by a later ADR. Owner decisions of 2026-11-29: the audience is application developers who
-  add an add-on at build time; tiers 1 and 2 are V1; the open questions are answered in
-  "Resolved questions" below.
+- Status: Accepted
 - Date: 2026-11-29
+- Area: app-framework
+- Issues: none
+- Evidence: Accepted for tiers 1 and 2; add-on commits and slices 1-7 landed (`tests/unit/add_on_conformance`, [add-on-manifest-v1.md](../docs/specs/add-on-manifest-v1.md)); tier 3 stays a decision-gated spike.
 - Related: [ADR-012](ADR-012-static-linking.md) (static linking, item 7: no plugin ABI in V1),
   [ADR-024](ADR-024-native-first-boundaries.md) (item 5: no dynamic plugin ABI or native module
   loading; item 7: bridge rules), [ADR-028](ADR-028-custom-native-elements.md) (custom native
@@ -21,6 +21,7 @@
   service, a shader, a stylesheet, an asset). The **Extension API** is the set of public headers,
   manifests and compiler rules an add-on may rely on, with its own version number. A **runtime
   add-on** is code loaded after the application was built.
+- History: Accepted (2026-11-29, owner) for tiers 1 and 2; tier 3 stays a spike (section 6) and is decided by a later ADR. Owner decisions of 2026-11-29: the audience is application developers who add an add-on at build time; tiers 1 and 2 are V1; the open questions are answered in "Resolved questions" below.
 
 ## Context
 

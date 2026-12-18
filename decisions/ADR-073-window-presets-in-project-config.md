@@ -1,7 +1,10 @@
 # ADR-073: Window presets declared in tessera.json
 
-- Status: Proposed (2026-11-25).
+- Status: Proposed
 - Date: 2026-11-25
+- Area: platform
+- Issues: #436
+- Evidence: Proposed; window presets are not implemented, the config contract is [project-config-v1.md](../docs/specs/project-config-v1.md) and the implementation slices are filed when accepted.
 - Related: [project-config-v1](../docs/specs/project-config-v1.md) (the `window` block, versioning
   rule), [os-events-v1](../docs/specs/os-events-v1.md) section 2 (`FoldInfo`, the hinge angle),
   [safe-area-v1](../docs/specs/safe-area-v1.md) (the hinge as an inset), [designer-studio-v1](../docs/specs/designer-studio-v1.md) sections 5 and 6 (skins, device
@@ -11,6 +14,7 @@
 - Terms: a **preset** is a named, data-only window size (plus the input facts a simulation needs).
   **Logical pixels** are the client area before the DPI scale. A **bundled skin** is one of the skins
   shipped with the Studio under `designer/web/public/skins/`.
+- History: Proposed (2026-11-25).
 
 ## Context
 

@@ -1,7 +1,11 @@
 # ADR-049: Backend extensibility: RHI versioning, shader sources for non-Vulkan backends, community backends
 
-- Status: Accepted (2026-11-12, owner)
-- Date: 2026-11-12 (section 1.1 added the same day after measuring the tools)
+- Status: Implemented
+- Date: 2026-11-12
+- Area: rendering
+- Issues: none
+- Amends: ADR-011
+- Evidence: [version.hpp](../include/tessera/rendering/rhi/version.hpp) and [TesseraShaderCross.cmake](../cmake/TesseraShaderCross.cmake) provide RHI versioning, shader sources and tiered backend extensibility.
 - Related: [ADR-001](ADR-001-vulkan-1-3-baseline.md) (Vulkan baseline),
   [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for Wasm),
   [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI),
@@ -18,6 +22,7 @@
   swapchain types. **Tier** = the support level defined in Decision item 4. **Shader id** = a stable
   name for one logical shader program (for example `batched2d`). **Conformance suite** = the
   backend-independent tests defined in Decision item 3.
+- History: Accepted (2026-11-12, owner)
 
 ## Context
 

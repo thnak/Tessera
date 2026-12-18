@@ -1,8 +1,11 @@
 # ADR-138: Media engine: framework-owned orchestration over two levels of providers (platform media providers and fine-grained codec providers), build-time extension, open image decoders, and the pressure recovery path for optional heavy services
 
-- Status: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). Nothing in
-  sections 2 to 10 is implemented; what exists today is named where it is reused.
+- Status: Accepted
 - Date: 2026-12-15
+- Area: media
+- Issues: #1299, #1301, #1302, #1303, #1359, #1787, #1788, #1789, #1790, #1791, #1793
+- Amends: ADR-050
+- Evidence: Accepted (owner, 2026-12-15); sections 2-10 are not implemented yet, the reused pieces are [media-engine design](../docs/design/media-engine/README.md), [image-decoders.md](../docs/design/image-decoders.md) and the media components in `src/ui/media/`.
 - Related: issue #1303 (video engine per platform; this ADR is its deliverable and widens it),
   #1301 (source lists and `can_decode`), #1302 (external texture import), #1299 and #1359 (image
   sources and per-target formats), #1787, #1788, #1789, #1790, #1791 (the decisions of sections 8
@@ -26,6 +29,7 @@
   **Processing node** = a stage between decode and render (filter, conversion, ML). **Optional
   node** = a node playback must survive without. **Pipeline candidate** = one complete path from a
   source to the renderer that the engine can score and open.
+- History: Accepted (owner, 2026-12-15). Previously proposed (owner decisions recorded 2026-12-15; owner review pending). Nothing in sections 2 to 10 is implemented; what exists today is named where it is reused.
 
 ## Context
 

@@ -1,8 +1,12 @@
 # ADR-113: Dynamic style values through CSS custom properties, and the sx classifier
 
-- Status: **Accepted** (the custom-property path is implemented end to end; the `sx` classifier ships as `tessera sx-classify`; the items under Follow-up are specified, not built)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: styling
+- Issues: #1375, #1534
+- Evidence: [custom_property_typed.cpp](../src/ui/style/custom_property_typed.cpp) and the `sx-classify` tool implement dynamic style values through custom properties.
 - Related: [#1534](https://github.com/thnak/Tessera/issues/1534), [#1375](https://github.com/thnak/Tessera/issues/1375) (the quoted `--custom` key in `style`), [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine), [ADR-056](ADR-056-update-dependency-masks-and-scheduled-children.md) (generated dirty masks), [ADR-085](ADR-085-typed-style-values.md) (typed style values), [ADR-064](ADR-064-astryx-style-component-system.md) (component system and theme tokens), [subset spec](../docs/specs/jsx-subset-v1-jsx.md) section 10.3, [stylesheet spec](../docs/specs/stylesheet-v1.md) sections 9 and 13.1, [sx to stylesheet guide](../docs/guides/sx-to-stylesheet.md)
+- History: **Accepted** (the custom-property path is implemented end to end; the `sx` classifier ships as `tessera sx-classify`; the items under Follow-up are specified, not built)
 
 ## Context
 

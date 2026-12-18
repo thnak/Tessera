@@ -1,12 +1,16 @@
 # ADR-062: The studio dock uses flexlayout-react behind our own layout model
 
-- Status: Accepted (2026-11-19, owner review of the workbench spec; W0 evidence recorded)
+- Status: Implemented
 - Date: 2026-11-19
+- Area: design-time
+- Issues: #516
+- Evidence: [FlexDock.tsx](../designer/web/src/dock/FlexDock.tsx) and the dock model/tests implement the flexlayout-react adapter behind the canonical layout JSON.
 - Related: [ADR-054](ADR-054-studio-front-end-react-vite.md) (React renders the canvas once),
   [ADR-060](ADR-060-studio-services-in-web-workers.md) (V1 studio is rebuilt with Tessera),
   [`studio-workbench-layout-v1.md`](../docs/specs/studio-workbench-layout-v1.md) (sections 4, 5),
   [`studio-workbench-v1.md`](../docs/specs/studio-workbench-v1.md) (slice plan, decisions 1 and 2),
   [#516](https://github.com/thnak/Tessera/issues/516), [`dependencies.md`](../docs/specs/dependencies.md)
+- History: Accepted (2026-11-19, owner review of the workbench spec; W0 evidence recorded)
 
 ## Context
 

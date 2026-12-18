@@ -1,9 +1,11 @@
 # ADR-012: Static linking is a hard requirement
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: governance
+- Issues: none
+- Evidence: [check_static_link.py](../scripts/check_static_link.py) and the CMake static-runtime checks enforce the single-executable/static-link rule.
 - Related: [ADR-001](ADR-001-vulkan-1-3-baseline.md) (Vulkan 1.3 baseline), [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for WebAssembly), [ADR-004](ADR-004-buy-vector-path-rasterization.md) (vector path rasterization), [ADR-010](ADR-010-macos-via-moltenvk-deferred.md) (macOS via MoltenVK, deferred from the first release)
-- Supersedes: —
 
 ## Context
 

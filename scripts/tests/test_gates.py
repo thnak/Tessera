@@ -32,6 +32,7 @@ GATE_FILES = {
     "sbom": "gen_sbom.py",
     "action-pins": "check_action_pins.py",
     "docs": "check_docs.py",
+    "decisions": "check_decisions.py",
     "source-size": "check_source_size.py",
     "hot-path-strings": "check_hot_path_strings.py",
     "enum-size": "check_enum_size.py",

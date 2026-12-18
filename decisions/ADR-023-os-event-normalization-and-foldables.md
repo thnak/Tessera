@@ -1,8 +1,12 @@
 # ADR-023: OS event normalization and foldable metrics
 
-- Status: Accepted (2026-11-13, owner)
+- Status: Implemented
 - Date: 2026-11-07
+- Area: platform
+- Issues: none
+- Evidence: [os_event.cpp](../src/hal/window/os_event.cpp) and [fold_posture.cpp](../src/hal/window/fold_posture.cpp) implement normalized OS events and foldable metrics.
 - Related: [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop), [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize, display scale, and lifecycle), [ADR-021](ADR-021-async-runtime.md) (async runtime), [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics and profiling)
+- History: Accepted (2026-11-13, owner)
 
 ## Context
 

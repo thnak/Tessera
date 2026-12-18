@@ -1,13 +1,17 @@
 # ADR-070: A custom frame arena, not `std::pmr`
 
-- Status: Accepted (2026-11-22). Closes `docs/specs/memory-model-v1.md` open question 1.
+- Status: Implemented
 - Date: 2026-11-22
+- Area: runtime
+- Issues: #701, #793
+- Evidence: [heap_trim.cpp](../src/runtime/heap_trim.cpp) and the frame/arena allocation tests implement the custom frame arena rather than `std::pmr`.
 - Related: issue #701 (memory-model audit, step 2), PR #793 (the probe's site attribution and the
   first fix), `docs/specs/memory-model-v1.md` sections 2, 3, 9 and 11,
   `docs/design/threading-and-memory.md` section 4.
 - Terms: a **frame arena** is a block of memory reset at the frame boundary, so everything in it dies
   together; a **high-water mark** is the furthest offset ever handed out, which is what a budget is
   measured against.
+- History: Accepted (2026-11-22). Closes `docs/specs/memory-model-v1.md` open question 1.
 
 ## Context
 

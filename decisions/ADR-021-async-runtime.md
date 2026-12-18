@@ -1,7 +1,10 @@
 # ADR-021: Async/await runtime; never block the UI thread
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-11-07
+- Area: runtime
+- Issues: none
+- Evidence: [async.hpp](../include/tessera/runtime/async.hpp), [task.cpp](../src/runtime/task.cpp) and [completion_queue.cpp](../src/runtime/completion_queue.cpp) are the async runtime and non-blocking executor seam.
 - Related: [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing), [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize, display scale, and lifecycle), [ADR-022](ADR-022-diagnostics-and-profiling.md) (diagnostics and profiling)
 
 ## Context

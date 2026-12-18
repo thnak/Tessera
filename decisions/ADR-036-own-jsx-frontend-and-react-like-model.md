@@ -1,12 +1,15 @@
 # ADR-036: Own JSX/TSX front end and a React-like (not React-identical) model
 
-- Status: Accepted; item 3 (hooks written by app developers are rejected) is amended by [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md)
+- Status: Implemented
 - Date: 2026-11-08
-- Related (number: subject): ADR-007: neutral IR between JSX and C++ code generation; ADR-016:
-  stylesheet engine; ADR-024: no JS/React runtime in production; ADR-025: error boundaries.
+- Area: compiler
+- Issues: none
+- Evidence: [parser_rules.cpp](../src/compiler/analyzer/src/parser_rules.cpp) and the analyzer/lowering/IR/codegen tree implement the own JSX/TSX front end and React-like model.
+- Related: [ADR-007](ADR-007-compiler-ir.md) (neutral IR), [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine), [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries), [ADR-025](ADR-025-error-boundaries.md) (error boundaries)
 - Terms: **front end** = lexer + parser + analyzer that turns source text into an AST and then the
   IR. **IR** = the intermediate representation defined in `docs/specs/ir-v1.md`. **Subset** = the
   restricted part of JSX/TSX that Tessera accepts (defined in [`docs/specs/jsx-subset-v1.md`](../docs/specs/jsx-subset-v1.md)). **Live view** = the preview in the browser designer, see ADR-037.
+- History: Accepted; item 3 (hooks written by app developers are rejected) is amended by [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md)
 
 ## Context
 

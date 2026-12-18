@@ -1,7 +1,10 @@
 # ADR-034: Interaction animation and overscroll effects
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: animation
+- Issues: none
+- Evidence: [paint_overscroll.cpp](../src/ui/paint/paint_overscroll.cpp) implements overscroll stretch/spring-back and interaction animation.
 - Related: [ADR-029](ADR-029-interaction-completeness.md) (interaction completeness), [ADR-033](ADR-033-app-completeness-gap-resolutions.md) (app-completeness gap resolutions)
 
 ## Context

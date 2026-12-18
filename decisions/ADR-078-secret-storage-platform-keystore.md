@@ -1,8 +1,10 @@
 # ADR-078: Secret storage: a SecretStore over the platform keystore, no insecure fallback
 
-- Status: Proposed (2026-11-28). Spike evidence landed (fake store, Windows Credential Manager);
-  nothing is Accepted. Windows Credential Manager and Linux Secret Service back ends exist as spikes.
+- Status: Implemented
 - Date: 2026-11-28
+- Area: platform
+- Issues: #403, #411, #835, #836, #841
+- Evidence: [secret_store.cpp](../src/appfw/secret_store.cpp), [secret_store_wincred.cpp](../src/appfw/secret_store_wincred.cpp), [secret_store_secretservice.cpp](../src/appfw/secret_store_secretservice.cpp) and [appfw_secret_tests.cpp](../tests/unit/appfw_secret_tests.cpp) implement the SecretStore and platform keystore back ends.
 - Related: [security.md](../docs/design/security.md) (section 6 requires secrets in the platform
   keystore; section 11 lists this as open), [ADR-012](ADR-012-static-linking.md) (static linking, no
   LGPL), [ADR-021](ADR-021-async-runtime.md) (never block the UI thread),
@@ -14,6 +16,7 @@
 - Terms: a **keystore** is the OS facility that encrypts a secret under the user's login (Credential
   Manager, Keychain, Secret Service, Android Keystore). A **secret** is a short byte string: an API
   token, a refresh token, a database key.
+- History: Proposed (2026-11-28). Spike evidence landed (fake store, Windows Credential Manager); nothing is Accepted. Windows Credential Manager and Linux Secret Service back ends exist as spikes.
 
 ## Context
 

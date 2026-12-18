@@ -1,8 +1,13 @@
 # ADR-010: macOS through MoltenVK, deferred from V1
 
-- Status: Accepted (deferred); items 2, 3 and 5 superseded by [ADR-053](ADR-053-native-metal-backend.md) (native Metal, 2026-11-13)
+- Status: Superseded
 - Date: 2026-11-07
+- Area: platform
+- Issues: none
+- Superseded-by: ADR-053
+- Evidence: Superseded by [ADR-053](ADR-053-native-metal-backend.md) (native Metal is the macOS/iOS backend; MoltenVK is dropped; items 1 and 4 remain in ADR-053 decision 5).
 - Related: [ADR-001](ADR-001-vulkan-1-3-baseline.md) (Vulkan 1.3 baseline), [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for WebAssembly)
+- History: Accepted (deferred); items 2, 3 and 5 superseded by [ADR-053](ADR-053-native-metal-backend.md) (native Metal, 2026-11-13)
 
 ## Context
 

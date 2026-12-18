@@ -1,7 +1,10 @@
 # ADR-028: Custom native elements, low-level rendering, and element input
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: rendering
+- Issues: none
+- Evidence: [custom_element_tests.cpp](../tests/unit/custom_element_tests.cpp) and the `src/element/` runtime implement custom native elements, low-level rendering and element input.
 - Related: [ADR-001](ADR-001-vulkan-1-3-baseline.md) (Vulkan 1.3 baseline), [ADR-007](ADR-007-compiler-ir.md) (compiler intermediate representation), [ADR-011](ADR-011-shader-authoring-and-cross-compilation.md) (shader authoring and cross-compilation), [ADR-024](ADR-024-native-first-boundaries.md) (native-first boundaries), [ADR-027](ADR-027-agent-automation-and-audits.md) (agent automation and audits)
 
 ## Context

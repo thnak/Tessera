@@ -1,7 +1,10 @@
 # ADR-127: Tessera safety profile
 
-- Status: **Proposed**
+- Status: Proposed
 - Date: 2026-12-10
+- Area: governance
+- Issues: #1487, #1508, #1513, #1520, #1560
+- Evidence: Proposed safety profile; [check_nodiscard.py](../scripts/check_nodiscard.py), the warning gates and the nightly sanitizer lane implement the currently enforced rules, the profile itself awaits acceptance.
 - Related: [ADR-015](ADR-015-code-style-build-cache.md), [ADR-022](ADR-022-diagnostics-and-profiling.md),
   [ADR-038](ADR-038-cpp23-baseline.md), [ADR-070](ADR-070-frame-arena-not-pmr.md),
   [ADR-122](ADR-122-generative-ui-sandbox.md), [code-style.md](../docs/guides/code-style.md),

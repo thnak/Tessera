@@ -1,15 +1,17 @@
 # ADR-040: Generated base class plus developer-owned class instead of protected regions
 
-- Status: Accepted (2026-11-11); migration complete (2026-11-15, #209, #210, #218, #219)
+- Status: Implemented
 - Date: 2026-11-10
-- Supersedes: [ADR-008](ADR-008-protected-regions-and-manifest.md) (protected regions, binding
-  manifest, idempotent merging). The region merge path, the merger library and the
-  `[DEVELOPER_LOGIC_*]` markers have been removed; this ADR is the only codegen path.
+- Area: compiler
+- Issues: #3, #209, #210, #218, #219
+- Supersedes: ADR-008
+- Evidence: [scaffold.cpp](../src/compiler/codegen/src/scaffold.cpp) implements the generated base class plus developer class; the migration is complete.
 - Related: [ADR-007](ADR-007-compiler-ir.md) (compiler IR),
   [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own front end; native handlers and
   preview bodies), [ADR-037](ADR-037-self-contained-wasm-designer.md) (Wasm designer),
   [ADR-038](ADR-038-cpp23-baseline.md) (C++23 baseline), issue
   [#3](https://github.com/thnak/Tessera/issues/3).
+- History: Accepted (2026-11-11); migration complete (2026-11-15, #209, #210, #218, #219)
 
 ## Context
 

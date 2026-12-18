@@ -1,12 +1,16 @@
 # ADR-109: A data grid built from controlled TSX parts and plain C++ models, over the table roles
 
-- Status: **Accepted** (issue #1531; the shape follows the Table, Pagination and VirtualList work already merged)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: components
+- Issues: #1531
+- Evidence: [sort_state.cpp](../src/ui/data_grid/sort_state.cpp) and the data-grid model tests implement the C++ models and TSX parts over table roles.
 - Related: [DataGrid spec](../docs/specs/components/DataGrid.md), [Table spec](../docs/specs/components/Table.md),
   [virtualization-v1](../docs/specs/virtualization-v1.md), [ADR-064](ADR-064-astryx-style-component-system.md) (component
   system), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (windowing), [ADR-100](ADR-100-compiler-gaps-from-wave-c.md)
   (the `aria-haspopup` precedent for adding a schema prop), [ADR-075](ADR-075-fetch-shim-and-query-layer.md) (fetch shim and query layer, server data),
   [jsx-subset-v1-jsx](../docs/specs/jsx-subset-v1-jsx.md), [common-and-events](../docs/specs/jsx-intrinsics-v1/common-and-events.md)
+- History: **Accepted** (issue #1531; the shape follows the Table, Pagination and VirtualList work already merged)
 
 ## Context
 

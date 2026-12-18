@@ -1,10 +1,11 @@
 # ADR-001: Vulkan 1.3 as the native rendering baseline
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: rendering
+- Issues: none
+- Evidence: [vulkan_device.cpp](../src/rendering/backend/vulkan/src/vulkan_device.cpp) implements the Vulkan 1.3 dynamic-rendering baseline.
 - Related: [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for WebAssembly), [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests), [ADR-011](ADR-011-shader-authoring-and-cross-compilation.md) (shader authoring and cross-compilation)
-- Evidence: Phase 0 proof-of-concept program (`vulkan_offscreen_poc`) renders a 512x512 image via Vulkan 1.3
-  dynamic rendering on Windows/NVIDIA RTX 4060 and passes validation layers.
 
 ## Context
 

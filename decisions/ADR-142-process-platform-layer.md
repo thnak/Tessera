@@ -1,15 +1,11 @@
 # ADR-142: A process-level platform layer owns the event loop, displays, system events and OS services; `hal::Window` keeps only surface and input
 
-- Status: Accepted (owner, 2026-12-16, issue [#1853](https://github.com/thnak/Tessera/issues/1853)).
-  Landing 1 (seam and stub: `platform.hpp`, `loop_client.hpp`, `system_event.hpp`, `platform_desc.hpp`,
-  `event_source.hpp`, the headless `hal::ManualPlatform`), Landing 2 (the loop switch: Win32,
-  X11, Wayland, Android and Web platforms, `WindowDevice` as `LoopClient`, `WindowHost::run` as a
-  one-window group, removed per-window wait/wake and free `create_window`) and Landing 3 (displays
-  and appearance: `Platform::displays`/`appearance`, the one portal/registry source and display
-  topology subscriptions per process, removed `Window::displays`/`display_refresh_hz`/`appearance`,
-  `window_impl` reading the platform) have landed on main. Landings 4 to 6 remain; section 6 orders
-  them.
+- Status: Accepted
 - Date: 2026-12-16
+- Area: platform
+- Issues: #228, #1840, #1853
+- Amends: ADR-020, ADR-050
+- Evidence: Accepted (owner, 2026-12-16); landings 1-3 are on main in [platform_caps.hpp](../include/tessera/platform/platform_caps.hpp), [platform_loop_tests.cpp](../tests/unit/platform_loop_tests.cpp) and the platform sources; landings 4-6 remain.
 - Related: [ADR-020](ADR-020-window-resize-and-lifecycle.md) (window resize and lifecycle; amended by
   section 8), [ADR-050](ADR-050/README.md) (application framework; answer 3 "one loop and one device",
   amended by section 8), [ADR-021](ADR-021-async-runtime.md) (never block the UI thread),
@@ -19,12 +15,12 @@
   [`hal.md`](../docs/design/hal.md) (sections 1.2 and 3), [`multi-window.md`](../docs/design/multi-window.md)
   (the same rule applied to the GPU device, #228), [`tray-apps.md`](../docs/design/tray-apps.md),
   [`os-events-v1.md`](../docs/specs/os-events-v1.md). Tracking: [#1840](https://github.com/thnak/Tessera/issues/1840).
-  Waiting on this ADR: [#1852](https://github.com/thnak/Tessera/issues/1852),
-  [#1847](https://github.com/thnak/Tessera/issues/1847), [#1849](https://github.com/thnak/Tessera/issues/1849).
+  Waiting on this ADR: [#1852](https://github.com/thnak/Tessera/issues/1852), [#1847](https://github.com/thnak/Tessera/issues/1847), [#1849](https://github.com/thnak/Tessera/issues/1849).
 - Terms: **platform** = the one per-process object that owns what belongs to the process and not to a
   window. **Loop** = the platform's wait-and-dispatch cycle. **Source** = anything the loop can wait
   on (a window's OS queue, a wake, a timer, an fd or handle). **Host-pumped** = the embedding
   application, not Tessera, owns the OS loop and calls into Tessera. **Parity gate** = section 5.
+- History: Accepted (owner, 2026-12-16, issue [#1853](https://github.com/thnak/Tessera/issues/1853)). Landing 1 (seam and stub: `platform.hpp`, `loop_client.hpp`, `system_event.hpp`, `platform_desc.hpp`, `event_source.hpp`, the headless `hal::ManualPlatform`), Landing 2 (the loop switch: Win32, X11, Wayland, Android and Web platforms, `WindowDevice` as `LoopClient`, `WindowHost::run` as a one-window group, removed per-window wait/wake and free `create_window`) and Landing 3 (displays and appearance: `Platform::displays`/`appearance`, the one portal/registry source and display topology subscriptions per process, removed `Window::displays`/`display_refresh_hz`/`appearance`, `window_impl` reading the platform) have landed on main. Landings 4 to 6 remain; section 6 orders them.
 
 ## Context
 

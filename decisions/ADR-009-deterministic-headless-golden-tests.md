@@ -1,7 +1,10 @@
 # ADR-009: Deterministic headless golden tests on a software rasterization path
 
-- Status: Accepted
+- Status: Implemented
 - Date: 2026-11-07
+- Area: tooling
+- Issues: none
+- Evidence: [image_diff.cpp](../src/rendering/golden/image_diff.cpp) and the lavapipe/CPU golden tests under `tests/golden/` implement deterministic headless goldens.
 - Related: [ADR-001](ADR-001-vulkan-1-3-baseline.md) (Vulkan 1.3 baseline), [ADR-002](ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for WebAssembly), [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-006](ADR-006-text-stack.md) (text stack)
 
 ## Context

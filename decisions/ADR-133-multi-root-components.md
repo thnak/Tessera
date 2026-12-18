@@ -1,7 +1,10 @@
 # ADR-133: Multi-root components: a component may return a fragment whose roots join the caller's parent
 
-- Status: **Accepted**
+- Status: Implemented
 - Date: 2026-12-11
+- Area: compiler
+- Issues: #1386, #1619
+- Evidence: [lowering_multi_root_tests.cpp](../tests/unit/lowering_multi_root_tests.cpp), [component_host_codegen_tests.cpp](../tests/unit/component_host_codegen_tests.cpp) and the multi-root runtime tests implement multi-root components.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base), [ADR-047](ADR-047-component-library-layers-and-design-language.md) (component library), [ADR-064](ADR-064-astryx-style-component-system.md) (tier 4 field stack), [ADR-080](ADR-080-conditional-instance-keeps-state.md) (keep-alive branch), [ADR-131](ADR-131-named-and-indexed-slots.md) (named and indexed slots), [ir-v1](../docs/specs/ir-v1.md) sections 2 and 3.4, [ir-v1-multi-root](../docs/specs/ir-v1-multi-root.md), [jsx-subset-v1](../docs/specs/jsx-subset-v1-jsx.md) section 10.1, issues [#1386](https://github.com/thnak/Tessera/issues/1386) and [#1619](https://github.com/thnak/Tessera/issues/1619)
 - Terms: a **multi-root component** returns a fragment (`return <>...</>`); its **roots** are the fragment's children; an instance of it is **hostless**: it adds no node of its own. A **walk** is the generated child-set update of one parent (`apply_children_<p>()`, [compiler.md](../docs/design/compiler.md) section 11). **V1** and **golden** are in the [glossary](../docs/reference/glossary.md).
 

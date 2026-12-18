@@ -1,11 +1,15 @@
-# ADR-098: Expression-language and TSX gaps that wave C hit
+# ADR-100: Expression-language and TSX gaps that wave C hit
 
-- Status: **Accepted** (the owner asked for these gaps to be closed on 2026-12-08)
+- Status: Implemented
 - Date: 2026-12-08
+- Area: compiler
+- Issues: none
+- Evidence: [ir.cpp](../src/compiler/ir/src/ir.cpp), the expression lowering and [lowering_async_handler_tests.cpp](../tests/unit/lowering_async_handler_tests.cpp) implement the wave C compiler gaps.
 - Related: [ADR-066](ADR-066-react-core-additions-for-v1.md) (string methods), [ADR-081](ADR-081-declarative-overlay-element.md)
   (`<Overlay>`), [ir-v1-expr.md](../docs/specs/ir-v1-expr.md) section 4.2, [ir-v1.md](../docs/specs/ir-v1.md) sections 2.1
   and 3.7, [elements-other.md](../docs/specs/jsx-intrinsics-v1/elements-other.md) section 4.2,
   [react-compat.md](../docs/specs/jsx-intrinsics-v1/react-compat.md) question 3, [scene-graph.md](../docs/design/scene-graph.md) section 6
+- History: **Accepted** (the owner asked for these gaps to be closed on 2026-12-08)
 
 ## Context
 

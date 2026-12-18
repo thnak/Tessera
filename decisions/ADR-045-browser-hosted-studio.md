@@ -1,14 +1,12 @@
 # ADR-045: Browser-hosted designer studio and a stdio MCP adapter
 
-Status: Accepted (2026-11-11; owner selected the browser-hosted studio, page-as-host, bundled skins,
-worker with main-thread fallback, warning budgets, GPU screenshots for MCP, and in-V1 startup-phase
-preview).
-
-Related: [ADR-054](ADR-054-studio-front-end-react-vite.md) amends the page-stack wording of this ADR
-(the host shell is a React 19 + Vite application, not hand-written ES modules); decisions 1-5 here
-stand. [ADR-055](ADR-055-studio-mock-services.md) narrows decision 7 for `*.mock.ts` project files
-only: the studio host may compile and run them in a sandboxed worker; the engine still never executes
-JavaScript.
+- Status: Implemented
+- Date: 2026-11-11
+- Area: design-time
+- Issues: none
+- Evidence: [studio-page.md](../docs/design/studio-page.md), [designer/web](../designer/web/index.html) and the MCP test suite in [tests/unit/mcp](../tests/unit/mcp/mcp_project_generate_tests.cpp) implement the hosted studio and adapter.
+- Related: [ADR-054](ADR-054-studio-front-end-react-vite.md) amends the page-stack wording of this ADR (the host shell is a React 19 + Vite application, not hand-written ES modules); decisions 1-5 here stand. [ADR-055](ADR-055-studio-mock-services.md) narrows decision 7 for `*.mock.ts` project files only: the studio host may compile and run them in a sandboxed worker; the engine still never executes JavaScript.
+- History: Accepted (2026-11-11; owner selected the browser-hosted studio, page-as-host, bundled skins, worker with main-thread fallback, warning budgets, GPU screenshots for MCP, and in-V1 startup-phase preview).
 
 ## Context
 

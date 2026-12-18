@@ -1,8 +1,12 @@
 # ADR-016: Stylesheet engine — full CSS syntax with staged semantics
 
-- Status: Proposed (direction accepted; parser/buy decision pending)
+- Status: Implemented
 - Date: 2026-11-07
+- Area: styling
+- Issues: none
+- Evidence: [cascade.cpp](../src/ui/style/cascade.cpp) and [compiled_stylesheet.cpp](../src/ui/style/compiled_stylesheet.cpp) implement the tokenizer, parser, selector matching and cascade.
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga layout adapter), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests), [ADR-014](ADR-014-project-config-format.md) (project config format), [ADR-017](ADR-017-input-and-fixed-step-runtime.md) (input and fixed-step runtime loop), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame pacing)
+- History: Proposed (direction accepted; parser/buy decision pending)
 
 ## Context
 

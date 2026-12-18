@@ -1,8 +1,11 @@
 # ADR-141: CSS `@import` resolved at build time, stylesheets attached to subtrees, a real isolation boundary for untrusted units, and typed style values before V1
 
-- Status: Accepted (owner, 2026-12-15). Nothing in sections 1 to 4 is implemented; section 5 makes
-  the remaining slices of ADR-085 V1 work.
+- Status: Accepted
 - Date: 2026-12-15
+- Area: styling
+- Issues: #1803
+- Amends: ADR-048
+- Evidence: Accepted (owner, 2026-12-15); sections 1-4 are not implemented yet; section 5 is the remaining ADR-085 V1 work and the design is in [css-isolation.md](../docs/design/css-isolation.md).
 - Related: [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine),
   [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (precompiled blobs, ordered combination;
   amended by sections 1 and 2), [ADR-085](ADR-085-typed-style-values.md) (typed values; its
@@ -16,6 +19,7 @@
 - Terms: **attached sheet** = a stylesheet whose rules apply only inside the subtree of one node
   (its **attachment root**). **Boundary** = an attachment root that also stops global rules from
   reaching in. **Unit** = an interpreted TSX source (ADR-140).
+- History: Accepted (owner, 2026-12-15). Nothing in sections 1 to 4 is implemented; section 5 makes the remaining slices of ADR-085 V1 work.
 
 ## Context
 

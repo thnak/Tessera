@@ -1,8 +1,12 @@
 # ADR-015: Code style and build-cache-friendly translation units
 
-- Status: Accepted (item 1 superseded by [ADR-038](ADR-038-cpp23-baseline.md): the standard is C++23)
+- Status: Implemented
 - Date: 2026-11-07
+- Area: governance
+- Issues: none
+- Evidence: [code-style.md](../docs/guides/code-style.md) and the formatting/source-size gates (`scripts/format.sh`, `scripts/check_source_size.py`) enforce the style and build-cache rules.
 - Related: [ADR-008](ADR-008-protected-regions-and-manifest.md) (protected regions and binding manifest), [ADR-012](ADR-012-static-linking.md) (static linking)
+- History: Accepted (item 1 superseded by [ADR-038](ADR-038-cpp23-baseline.md): the standard is C++23)
 
 ## Context
 
