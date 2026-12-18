@@ -2286,38 +2286,6 @@ function include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::p
 
 header include/tessera/rendering/gpu/glass_compositor.hpp
 class include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::GlassCompositor
-struct include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::FilterPass
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::acquire
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::blend_supported
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::blur_layer
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::can_read_target
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::color_layer
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::combine_mask_part
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::compose
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::composite_blend_layer
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::composite_layer
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::composite_with
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::draws
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::filters_supported
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::layers_configured
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::layers_supported
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::mask_layer
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::mask_part_pipeline
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::mask_part_supported
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::masks_supported
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::pool
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::pool_stats
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::release
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::reset_draws
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::target_count
-function include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::trim
-variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::device_
-variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::draws_
-variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::frame_index_
-variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::glass_
-variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::limits_
-variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::max_targets_
-variable include/tessera/rendering/gpu/glass_compositor.hpp tessera::rendering::gpu::pool_
 
 header include/tessera/rendering/gpu/gradient_math.hpp
 struct include/tessera/rendering/gpu/gradient_math.hpp tessera::rendering::gpu::gradient::Fill
