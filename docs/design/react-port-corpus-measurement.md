@@ -147,6 +147,40 @@ diagnostics. Five fixtures were added (`hooks/use-memo-block`, `handlers/handler
 became 34, and the only new acceptance is the memo. The numbers measure this repository's corpus, not the private admin app
 the issue came from; that app can only be measured by running `tessera_corpus_measure` over it locally.
 
+## ADR-111 follow-up 2 (accumulating loops and map iteration, 2026-12-18)
+
+Two further issue #1533 slices landed on top of the follow-up above:
+
+- **Accumulating handler loop**: `let acc = init; for (const x of list) { acc = ... / acc += ... }`
+  (optionally under pure `if`/`else`) is desugared by the parser to a `const acc = list.reduce(...)`
+  local. The golden corpus fixture `handlers/handler-loop.tsx` (a `let running = 0` sum over a
+  `for...of`) flipped from rejected (`TESSERA_JSX_SUBSET_MUTATION`) to accepted end to end; its
+  `let` is no longer counted as a native-handler form. Other `let` shapes keep
+  `TESSERA_JSX_SUBSET_MUTATION` with a help line naming the accumulator/reduce form.
+- **Map iteration**: `Object.values(m)` lowers to `mapValues(m)` (evaluator `MapValue`, generated
+  `StringMap<T>::values()`), and a direct `for...of` or render `.map` over a map-typed reference
+  walks its keys (lowered to `mapKeys(m)`). `Object.entries` keeps an explicit
+  `TESSERA_IR_UNSUPPORTED` naming `Object.keys(m)` and `m[k]`. Two corpus fixtures were added:
+  `handlers/handler-map-iteration.tsx` (accepted end to end) and `rejected/object-entries.tsx`
+  (front end accepted, pipeline rejected by that named code).
+
+Measurement after both slices (the golden corpus is pinned by `corpus_measure`):
+
+| Corpus | Before (slice 1) | After (slice 2) |
+|---|---|---|
+| `tests/fixtures/corpus/react` (golden) | 60 files, front end 48 (80.0%), pipeline 42 (70.0%) | 62 files, front end 51 (82.3%), pipeline 44 (71.0%) |
+| `tests/fixtures/corpus/react-port` run A | 43 files, front end 17 (39.5%), pipeline 7 (16.3%) | unchanged: 17 (39.5%), 7 (16.3%) |
+| `tests/fixtures/corpus/react-port` run B (`--number-as-int`) | 43 files, front end 26 (60.5%), pipeline 13 (30.2%) | unchanged: 26 (60.5%), 13 (30.2%) |
+
+Run B is a sensitivity analysis only: bare `number` stays `TESSERA_JSX_TYPE_NUMBER` with the
+`int`/`float` codemod hint (decision 5 of ADR-111), so the hint is text a port author applies, not
+a silent rewrite. The private admin app that supplied the issue's <10% native-handler target is
+not in the repository and cannot be measured here; the in-repo corpora are the available proxy,
+and the remaining native-handler forms they still show are the `FUNCTION_VALUE`, `STATEMENT` and
+parse-gap rows above plus the explicitly rejected `Object.entries` / `Set` key-index items in
+ADR-111. No new native-handler share can be claimed for the private app until its sources are run
+through `tessera_corpus_measure` locally.
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of

@@ -89,9 +89,12 @@ per gap. Reading the code first changed the picture: three of the five items wer
 - The measurement on the in-repo corpus: 52 files before (42 accepted by the front end, 33 by the pipeline); 57 after,
   with five fixtures added by this ADR (one new acceptance, four documented rejections): 43 accepted, 34 by the pipeline.
   The loop-source and evaluator follow-up adds two fixtures (derived loop sources, memo object spread): 60 files,
-  48 accepted by the front end and 42 by the pipeline. The ten probes went from 3 to 4 accepted. These are small
-  numbers; the issue's 10 percent target can only be measured on the private app, and accumulation and the remaining
-  map iteration are what it still needs.
+  48 accepted by the front end and 42 by the pipeline. The accumulating-loop and map-iteration follow-up adds two
+  more (`handler-map-iteration.tsx` accepted, `object-entries.tsx` a documented pipeline rejection) and flips
+  `handler-loop.tsx` to accepted: 62 files, 51 accepted by the front end and 44 by the pipeline; the 43-file
+  react-port corpus stays 17/7 (26/13 with `--number-as-int`). The ten probes went from 3 to 4 accepted. These are
+  small numbers; the issue's 10 percent target can only be measured on the private app (not in this repository);
+  `Object.entries`, `.size` and the `Set` key index remain unbuilt, and `number` stays an explicit hint.
 - The first slice (items 2, 5) was a front-end rewrite. The second adds IR additively: action `forEach`, expression `listConcat` and the pure function `unique`; a module that writes none is byte-identical to before, so `irVersion` stays 1.
 - A folded memo moves the expression into each use, so a local used three times is evaluated three times. That matches the
   expression-body form and the component-level `const`.
@@ -156,7 +159,7 @@ in a memo (the accumulating handler form of section 9.2 is a handler desugar, no
 statement is the subset spec section 7 Memo row and react-compat section 4.2; the suites are `lowering_block_memo`,
 `ir_eval_block_memo`, `block_memo_parity` and `scene_block_memo`.
 
-## Follow-up (not built)
+## Follow-up (status)
 
 1. Map iteration: `Object.values(m)` (`mapValues`) and a direct loop over a map reference (keys, `mapKeys`) are
    built (above). Still open: `Object.entries` (no pair type; named rejection points to `Object.keys` and `m[k]`)
@@ -168,13 +171,20 @@ statement is the subset spec section 7 Memo row and react-compat section 4.2; th
    updates, another target, a shadowing item). A classic `for (;;)` head stays rejected.
 3. `number`: the diagnostic stays an explicit choice (decision 5); a project-level default (`int`/`float`) was
    considered and left out because it would make one spelling mean two things across modules.
-4. Measure the private app with `tessera_corpus_measure` once its sources can be run through it locally.
+4. Measure the private app with `tessera_corpus_measure` once its sources can be run through it locally. The
+   in-repo corpora are measured in `docs/design/react-port-corpus-measurement.md` (62-file golden corpus 51/44
+   after the accumulating/map-iteration follow-up; 43-file react-port corpus unchanged 17/7, or 26/13 with
+   `--number-as-int`); the private app is not in the repository, so its <10% native-handler share is still
+   unmeasured.
 
 ## Tests
 
 `lowering_handler_lang` (loop, spread, Set lowering and the rejections), `ir_handler_lang` (validation, JSON, evaluator),
 `jsx_language_gap` (parser forms), `lowering_block_memo` (guard-clause memo) and `codegen_handler_lang_runtime`, which
 compiles a TSX component through the real front end, builds the generated C++ and clicks it. The keyed collections add
-`ir_eval_map` (the evaluator's map value, copy writes, loop sources), `lowering_map` (types, calls, literal folding,
-loop roots, rejections) and `codegen_map_state_runtime` (the same real-front-end
-round trip over `Record<string, int>` and `Map<string, string>` state).
+`ir_eval_map` (the evaluator's map value, copy writes, map values and loop sources), `lowering_map` (types, calls,
+literal folding, loop roots, direct map iteration, `Object.values` and the `Object.entries` rejection),
+`lowering_control` (map render loop sources) and `codegen_map_state_runtime` (the same real-front-end round trip
+over `Record<string, int>` and `Map<string, string>` state, including `Object.values` and a direct map loop).
+The accumulating loop adds parser cases in `jsx_language_gap`, lowering in `lowering_handler_lang` and a generated
+C++ click in `codegen_handler_lang_runtime`.

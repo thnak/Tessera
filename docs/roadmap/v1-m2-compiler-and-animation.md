@@ -240,10 +240,16 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       evaluator `MapValue` (`mapOf`/`mapGet`/`mapHas`/`mapSet`/`mapDelete`/`mapKeys`, map
       `includes`, seeded empty-map zero), the preview zero seed, and derived list loop sources for
       handler loops and render `.map` (array spread `listConcat`, `new Set(list)` `unique`, and
-      `Object.keys(map)` `mapKeys`), plus memo object-spread folding through a local setter; corpus
-      58→60 files, front end 46→48, pipeline 40→42. Remaining: `Object.entries`/`values` and direct
-      map iteration, accumulating loops (a reduction expression for `let`), sharing the `Set` key
-      index, and measuring the private app.
+      `Object.keys(map)` `mapKeys`), plus memo object-spread folding through a local setter. Follow-up
+      2 adds the parser-folded accumulating `let acc = init; for (const x of list) { acc += ... }`
+      form (to `listReduce`), `Object.values(m)` (`mapValues`, evaluator and `StringMap<T>::values()`),
+      a direct map loop (keys, `mapKeys`), and a named `Object.entries` rejection pointing at
+      `Object.keys`/`m[k]`. Golden corpus 60→62 files, front end 48→51 (82.3%), pipeline 42→44
+      (71.0%); react-port 43-file corpus unchanged at 17/7 (26/13 with `--number-as-int`); measurements
+      in `docs/design/react-port-corpus-measurement.md`. Remaining: `Object.entries` (no pair type),
+      `.size`, sharing the `Set` key index, the explicit `number` hint (stays by decision: `int`/
+      `float` codemod hint), and the private-app measurement (the app is not in this repository;
+      measured the available corpora instead).
 
 ## Added 2026-12-18 (#1235 payload and effect follow-up)
 
