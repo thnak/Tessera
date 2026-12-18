@@ -1556,6 +1556,40 @@ if (TESSERA_BUILD_TESTS)
                         ${_tessera_overlay_dir}/Menu.g.hpp
                         ${PROJECT_SOURCE_DIR}/tests/golden/codegen/overlay/Menu.g.hpp)
 
+                # Issue #1616: Tour.tsx (with Button/Spinner) and a demo page compiled through the
+                # real front end into generated bases, then driven headless over TestApp.
+                add_executable(tour_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/tour_tsx_emit.cpp)
+                target_link_libraries(tour_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids tessera_services_types)
+                set(_tessera_tour_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/tour_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_tour_tsx_dir}/Tour.g.hpp
+                        ${_tessera_tour_tsx_dir}/Button.g.hpp
+                        ${_tessera_tour_tsx_dir}/Spinner.g.hpp
+                        ${_tessera_tour_tsx_dir}/TourDemo.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_tour_tsx_dir}
+                    COMMAND tour_tsx_emit ${_tessera_tour_tsx_dir}
+                        ${PROJECT_SOURCE_DIR}/packages/tessera-ui
+                    DEPENDS tour_tsx_emit
+                        ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Tour.tsx
+                        ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Button.tsx
+                        ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx
+                    VERBATIM)
+                tessera_add_test_executable(library_tour_runtime_tests
+                    TEST library_tour_runtime
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_tour_runtime_tests.cpp
+                            ${_tessera_tour_tsx_dir}/Tour.g.hpp
+                            ${_tessera_tour_tsx_dir}/Button.g.hpp
+                            ${_tessera_tour_tsx_dir}/Spinner.g.hpp
+                            ${_tessera_tour_tsx_dir}/TourDemo.g.hpp
+                    LIBS tessera_accessibility tessera_behavior tessera_animation tessera_style
+                         tessera_scene
+                    INCLUDES ${_tessera_tour_tsx_dir} ${_tessera_codegen_base_dev_dir}/tour
+                    DEFS TESSERA_TOUR_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/tour.css"
+                    FEATURES cxx_std_23)
+
                 # #656, pending UI from TSX: `useResource`, `Suspense`, `useTransition` and
                 # `useDeferredValue` compiled through the real front end into `Feed.g.hpp`, then
                 # driven next to the IR evaluator over one resource double.

@@ -1,50 +1,66 @@
----
+# Tour
+
+A component spec in the [template](_template.md) format, written against [ADR-064](../../../decisions/ADR-064-astryx-style-component-system.md)
+item 4 and built on the declarative overlay element of [ADR-081](../../../decisions/ADR-081-declarative-overlay-element.md)
+([lowering note](../../design/overlay-lowering.md), host semantics in
+[overlays-and-layers-v1.md](../overlays-and-layers-v1.md), issue #1616).
+
+```text
 component: Tour
 family: Feedback and Status
 tier: 6
-status: draft
-implementation: none, BLOCKED (spec only; no packages/tessera-ui/Tour.tsx)
-verified_by: []
----
+status: current
+implementation: complete, packages/tessera-ui/Tour.tsx, tour.css
+verified_by: [ctest library_tour_lowering, library_tour_runtime, overlay_spotlight, lowering_overlay_spotlight]
+```
 
-# Tour
-
-A guided tour: a callout (title, body, step count, controls) pointing at a target element, an anchor ring around the target and a backdrop dimming the rest of the page. Lab-package component. Not implemented: it is blocked on platform capabilities listed in section 9.
+A guided tour: a callout (title, body, step count, controls) pointing at a target element, an anchor
+ring around the target and a backdrop dimming the rest of the page. Lab-package component.
 
 ## 1. Contract at a glance
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `open`, `step`, `steps`, `onStep`, `onClose`, per-step `target`, `title`, `body` | section 3 |
+| Props | `label`, `open`, `steps` (record list), `step`, `onStep`, `onClose`, control labels | section 3 |
 | Behavior | One modal overlay with a step callout anchored to a target the Tour does not own | FR1 to FR5 |
 | Accessibility | `dialog` callout; focus trapped; step count announced | AR1 to AR3 |
-| Theming | `tour.css`, theme tokens only | section 6 |
+| Theming | `tour.css`, theme tokens only; ring/scrim use the host spotlight defaults | section 6 |
 | Compatibility | Draft: nothing is API yet | AV1 |
 
 ## 2. Intent and ownership
 
-Walks a first-time user through the controls of a screen, one step at a time, highlighting the control each step is about.
+Walks a first-time user through the controls of a screen, one step at a time, highlighting the
+control each step is about.
 
-- **Owns:** the step state machine (next, previous, skip, finish), the callout, the step count and the ring and backdrop drawing.
-- **Does not own:** the targets (any node on the page), focus trap and inert background (the OverlayHost), persistence of "tour seen" (the app).
+- **Owns:** the step transitions (next, previous, skip, finish), the callout, the step count and the
+  `<Overlay>` request for the ring and cutout.
+- **Does not own:** the targets (any node on the page), the anchor tracking, ring and cutout drawing
+  (the OverlayHost spotlight), focus trap and inert background (the OverlayHost), persistence of
+  "tour seen" (the app).
 
 ## 3. Public concepts
 
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
 | `label` | string | required | Accessible name of the tour dialog | n/a |
-| `open` | bool | false | Tour shown | n/a |
-| `step` | int, 1-based | 1 | Current step | Clamped to 1..steps |
-| `steps` | int | required | Number of steps (fixed set; the subset has no loop over data) | Clamped |
-| `onStep` | `(step: int) => void` | none | Next and previous | n/a |
+| `open` | bool | false | Tour shown (controlled) | n/a |
+| `step` | int, 1-based | 1 | Current step (controlled) | Clamped to 1..`length(steps)` |
+| `steps` | `TourStepRec[]`: `{ target, title, body }` | required | Steps as data; `target` is the stable element id (`id` prop) of a node owned by another component | Empty list draws no overlay |
+| `onStep` | `(step: int) => void` | none | Next and previous; the caller writes the new `step` | n/a |
 | `onClose` | `() => void` | none | Skip, finish, Escape | n/a |
-| step target | a stable node id or ref across components | required | The element the ring surrounds and the callout points at | Missing target centers the callout |
+| `previousLabel`, `nextLabel`, `skipLabel`, `finishLabel` | string | Previous, Next, Skip, Finish | Accessible names of the controls | n/a |
+| step target | `steps[step - 1].target` | required | The element the ring surrounds and the callout points at | Missing target centers the callout |
+
+`step` is a controlled input like `open` on `Dialog`: the Tour clamps it, reads
+`steps[step - 1].target/title/body` by position (list indexing, ADR-134; out of range is the zero
+record), and reports the requested next/previous step through `onStep`. `steps` is a record-list
+prop: an array of object literals, a held `useState<TourStepRec[]>` list or a derived list.
 
 ## 4. Behavior rules
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | A Tour MUST draw one callout, anchored to the current step's target, in the modal layer. | Overlay |
+| FR1 | A Tour MUST draw one callout, anchored to the current step's target by stable element id, in the modal layer. | Overlay |
 | FR2 | The ring MUST follow the target through layout, scroll and resize, and the backdrop MUST leave the target visible (cutout). | Spotlight |
 | FR3 | Next and Previous MUST call `onStep(step +- 1)`; the last step MUST show a finish control calling `onClose`. | Flow |
 | FR4 | Escape and Skip MUST call `onClose`. | Dismissal |
@@ -52,9 +68,8 @@ Walks a first-time user through the controls of a screen, one step at a time, hi
 
 | State | Carried by | Painted by |
 |---|---|---|
-| open | `open` | callout and backdrop shown |
-| first/last step | `step`, `steps` | Previous hidden / Finish shown |
-
+| open | `open` (and a non-empty `steps`) | callout, ring and backdrop shown |
+| first/last step | `step`, `steps` | Previous hidden / Next hidden and Finish shown |
 
 ## 5. Accessibility rules
 
@@ -79,32 +94,62 @@ stylesheet reaches (the library's convention today, see [Breadcrumb](Breadcrumb.
 | Body | target | `ttour-body` |
 | Step count | target | `ttour-count` |
 | Controls | delegatesTo | Button (Previous, Next, Skip, Finish) |
-| Anchor ring | none | unsettled: needs a node drawn over a foreign target (blocker 2) |
-| Backdrop | none | unsettled: needs a scrim with a cutout (blocker 3) |
+| Anchor ring | engine decoration | host node `tessera-overlay-ring` from `<Overlay ring>` |
+| Backdrop | engine decoration | host scrim `tessera-overlay-scrim` with four `tessera-overlay-scrim-strip` nodes from `<Overlay cutout>` |
 
-- **Attributes:** Not defined yet.
-- **Tokens read:** surface-raised, border, on-surface, on-surface-muted, accent, backdrop-color, space-*, radius-*, shadow-floating-*.
+- **Attributes:** the callout `aria-label` is `label`; the step count is `aria-live="polite"`; a
+  root wrapper `ttour-root` carries the component (display contents).
+- **Tokens read:** surface-raised, border, on-surface, on-surface-muted, space-*, radius-*,
+  shadow-floating-*. The ring and scrim colours are the OverlayHost spotlight defaults
+  (`OverlaySpotlight::ring_color`/`scrim_color`); a theme does not restyle the host decorations yet.
 
 ## 7. Relationships
 
-Would use `<Overlay>` (modal layer), Button and `useAnnounce`; compare Dialog and Popover.
+Uses `<Overlay>` (modal layer, `anchorId`, `ring`, `cutout`, `anchorFallback="center"`), Button and
+`useAnnounce`; compare Dialog and Popover.
 
 ## 8. Verification map
 
-Not applicable: no implementation. A registration file is not written; add one with the implementation.
+- **Lowering/codegen:** `tests/unit/library_tour_tests.cpp` (ctest `library_tour_lowering`) lowers
+  Tour.tsx with Button/Spinner and a demo page, validates, generates C++ and checks the modal
+  Overlay's anchorId expression, fallback, ring/cutout fields, classes and announcement.
+- **Headless runtime:** `tests/unit/library_tour_runtime_tests.cpp` (ctest
+  `library_tour_runtime`) drives the generated TourDemo over TestApp/OverlayHost: record-list step
+  text and count, Previous/Next/Finish/Skip/Escape callbacks, ring/cutout following target layout,
+  the dialog role/name and the missing-target centred fallback.
+- **Engine primitives:** `tests/unit/overlay_spotlight_tests.cpp` (ctest `overlay_spotlight`) covers
+  stable-id anchoring, live retargeting, the missing-anchor fallback, the ring, the cutout scrim's
+  four strips and pointer blocking, and anchor-press dismissal.
+- **Lowering/validator rules:** `tests/unit/lowering_overlay_spotlight_tests.cpp` (ctest
+  `lowering_overlay_spotlight`).
 
 ## 9. Current state
 
-**Blocked, not implemented.** Missing capabilities:
+Implemented (#1616). The former blockers are resolved by the overlay primitives:
 
-1. **Anchoring to a node of another component.** `<Overlay anchor>` takes a `useRef` of the same component's subtree (overlay-lowering.md); a ref cannot be passed as a prop and a component has no context (component-model-v1.md section 1), so a Tour cannot point at a Button on the page. Needs a stable node-id anchor (`anchorId`), the "re-anchoring by stable id" item deferred in [overlays-and-layers-v1.md](../overlays-and-layers-v1.md) section 10 (lines "Anchor removal closes by default; a stable `uiId` re-anchor is opt-in"). No issue number found.
-2. **A highlight ring drawn over a foreign node** (follows the anchor bounds without owning the node): same node-id anchor plus a rect-following decoration layer.
-3. **A scrim with a cutout.** The modal scrim is a single full-window rectangle owned by the OverlayHost; a spotlight needs a hole around a rect.
-4. **Step content as data: resolved.** List indexing (ADR-134, issue #1610) reads the current step of a record list (`steps[current].title`, out of range the zero value), so steps can be data once blockers 1 to 3 are resolved.
+1. **Anchoring to a node of another component.** `<Overlay anchorId="...">` resolves the `id`
+   element id of a node anywhere in the scene (skipping the host's layers), follows layout, scroll,
+   resize and safe-area placement every frame, and retargets a live entry when the expression
+   changes. Removed targets close by default; `anchorFallback="center"` keeps the entry open and
+   centres it, and the stable id re-attaches when the node returns.
+2. **A highlight ring over a foreign node.** `<Overlay ring>` draws the host
+   `tessera-overlay-ring` around the expanded anchor bounds, following the target.
+3. **A scrim with a cutout.** `<Overlay cutout>` turns the modal scrim into four strips around the
+   target while the full-window wrapper still blocks pointer hits (the page stays inert).
+4. **Steps as data.** Record-list `steps` with list indexing (ADR-134) reads the current step's
+   `target`, `title` and `body`; an empty list draws no overlay.
 
-The design here is the target once blockers 1 to 3 are resolved.
+Remaining limits (conservative readings, recorded for review): `step` is controlled (the caller
+applies `onStep`); `ring`, `cutout`, `spotlightPadding` and `ringWidth` are literal Overlay props;
+the ring and scrim colours are engine defaults (not theme tokens); the ring is rectangular with an
+optional radius field in `OverlaySpotlight` (not exposed in TSX).
 
 ## 10. Decisions and open questions
 
-- DEC1: blocked rather than approximated with a centered Dialog, which would not point at anything and would hide the real gap.
-- Open question: should the node-id anchor be a prop of `<Overlay>` (`anchorId`) or a new `useAnchor` hook?
+- DEC1 (resolved): the stable-id anchor is the `<Overlay anchorId>` prop, not a `useAnchor` hook:
+  anchor naming stays in the one overlay element and a record-list step can pass its `target`
+  string directly.
+- DEC2: a missing target is the placement's `anchorFallback` policy (`close` default, `center`
+  opt-in), so the OverlayHost owns the rule and Tour passes `"center"` for FR5.
+- DEC3: Tour does not approximate with a centred Dialog when a target is missing; the callout stays
+  centred by the OverlayHost while the tour remains open.

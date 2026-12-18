@@ -43,12 +43,18 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
     }
     static const char* const kAllowed[] = {"open",
                                            "anchor",
+                                           "anchorId",
+                                           "anchorFallback",
                                            "anchorPointX",
                                            "anchorPointY",
                                            "layer",
                                            "side",
                                            "align",
                                            "gap",
+                                           "ring",
+                                           "cutout",
+                                           "spotlightPadding",
+                                           "ringWidth",
                                            "focus",
                                            "focusScope",
                                            "dismissOnEscape",
@@ -70,7 +76,7 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
     if (open == node.props.end() || !open->second) {
         report("an Overlay needs the `open` prop");
     }
-    for (const char* literal : {"layer", "focus", "id", "anchor", "focusScope"}) {
+    for (const char* literal : {"layer", "focus", "id", "anchor", "focusScope", "anchorFallback"}) {
         const auto found = node.props.find(literal);
         std::string_view text;
         if (found != node.props.end() &&
@@ -88,7 +94,8 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
     // is type-checked like any prop. The `anchorPoint` halves (#1327) are numeric expressions read
     // the same way, so a numeric literal stands and any other literal kind does not.
     for (const char* name : {"side", "align", "dismissOnEscape", "dismissOnOutside", "persistent",
-                             "gap", "anchorPointX", "anchorPointY"}) {
+                             "gap", "ring", "cutout", "spotlightPadding", "ringWidth", "anchorId",
+                             "anchorFallback", "anchorPointX", "anchorPointY"}) {
         const auto found = node.props.find(name);
         if (found == node.props.end()) {
             continue;
@@ -102,14 +109,29 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
         }
         const LiteralValue& value = found->second->literal;
         const std::string_view key = name;
-        const bool flag =
-            key == "dismissOnEscape" || key == "dismissOnOutside" || key == "persistent";
-        const bool numeric = key == "gap" || key == "anchorPointX" || key == "anchorPointY";
+        const bool flag = key == "dismissOnEscape" || key == "dismissOnOutside" ||
+                          key == "persistent" || key == "ring" || key == "cutout";
+        const bool numeric = key == "gap" || key == "spotlightPadding" || key == "ringWidth" ||
+                             key == "anchorPointX" || key == "anchorPointY";
         if (flag ? !std::holds_alternative<bool>(value)
                  : (numeric ? (!std::holds_alternative<std::int64_t>(value) &&
                                !std::holds_alternative<double>(value))
                             : !std::holds_alternative<std::string>(value))) {
             report(std::string("`") + name + "` is a literal of the wrong kind");
+        }
+        if (key == "anchorId") {
+            const auto* text = std::get_if<std::string>(&value);
+            if (text != nullptr && text->empty()) {
+                report("`anchorId` is a non-empty string");
+            }
+        }
+    }
+    for (const char* static_prop :
+         {"anchorFallback", "ring", "cutout", "spotlightPadding", "ringWidth"}) {
+        const auto found = node.props.find(static_prop);
+        if (found != node.props.end() &&
+            (!found->second || found->second->kind != ExprKind::Literal)) {
+            report(std::string("`") + static_prop + "` is a literal");
         }
     }
     if (const auto found = node.props.find("priority");

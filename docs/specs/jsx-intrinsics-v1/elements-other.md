@@ -208,11 +208,16 @@ overlay content root while `open` is true.
 |---|---|---|---|---|---|---|
 | `open` | bool | yes | - | E | `props.open` | The only input that opens or closes the overlay (controlled, as `checked` is for `Switch`) |
 | `anchor` | name of a `useRef` | no | window | N | `props.anchor` (the `ref::` id, a literal) | The ref must be attached to an element of the same component (`TESSERA_IR_UNRESOLVED`). Absent: a window anchor |
-| `anchorPoint` | `{ x: number, y: number }` | no | - | E | `props.anchorPointX`, `props.anchorPointY` | A point in window logical px for a context menu at the pointer (#1327, ADR-081 decision 3), written `anchorPoint={{ x, y }}`; lowering splits it into the two expression props, read when the entry opens and taking precedence over `anchor` |
+| `anchorId` | string | no | - | E | `props.anchorId` | The `id` element id of a node anywhere in the scene, owned by another component (#1616); resolved every frame, and a change while open retargets the live entry. Wins over `anchor`; a literal empty string is `TESSERA_IR_UNSUPPORTED` |
+| `anchorFallback` | `"close"`, `"center"` | no | `"close"` | L | `props.anchorFallback` | What placement does when a node or `anchorId` target is missing: close (default), or centre the content and keep the entry open (Tour FR5) |
+| `anchorPoint` | `{ x: number, y: number }` | no | - | E | `props.anchorPointX`, `props.anchorPointY` | A point in window logical px for a context menu at the pointer (#1327, ADR-081 decision 3), written `anchorPoint={{ x, y }}`; lowering splits it into the two expression props, read when the entry opens and taking precedence over `anchor` and `anchorId` |
 | `layer` | `"overlay"`, `"modal"`, `"tooltip"`, `"toast"` | no | `"overlay"` | L | `props.layer` | A closed token |
 | `side` | `"top"`, `"bottom"`, `"start"`, `"end"`, `"center"` | no | `"bottom"` | E | `props.side` | With no `anchor`, the window edge the overlay sits against. A string-token expression (ADR-100); a literal is a closed token, a runtime value outside the set keeps the default |
 | `align` | `"start"`, `"center"`, `"end"` | no | `"center"` | E | `props.align` | As `side` |
 | `gap` | number | no | `0` | E | `props.gap` | Logical pixels, at least 0 (a negative runtime value is clamped to 0; a negative literal is `TESSERA_IR_UNSUPPORTED`) |
+| `ring`, `cutout` | bool | no | `false` | L | `props.ring`, `props.cutout` | Spotlight decorations (#1616): a `tessera-overlay-ring` border box around the resolved anchor, and a modal scrim cutout turned into four strips around it; both follow the anchor |
+| `spotlightPadding` | number | no | `0` | L | `props.spotlightPadding` | Outward expansion of the ring and cutout around the anchor, at least 0 |
+| `ringWidth` | number | no | `2` | L | `props.ringWidth` | Ring border width in logical pixels, at least 0 |
 | `focus` | `"content"`, `"none"`, `"first"` | no | layer default | L | `props.focus` | `"first"` opens without taking focus (`OverlayFocus::First`); a handler's `focusFirst()` then descends into the content (see below) |
 | `focusScope` | name of a `useRef` | no | - | N | `props.focusScope` (the `ref::` id, a literal) | With `focus="first"`: the subtree `focusFirst()` descends into, instead of the whole child. The ref must be attached inside this Overlay's child in the same component (`TESSERA_IR_UNRESOLVED`); an unassigned ref falls back to the child |
 | `dismissOnEscape`, `dismissOnOutside` | bool | no | layer default | E | `props.<name>` | A bool expression (ADR-100), so a Dialog can take them as props. Absent: the layer default |
@@ -221,13 +226,20 @@ overlay content root while `open` is true.
 | `id` | string | no | - | L | `props.id` | The content root id and its `aria-label`; not the common selector `id` |
 | `onDismiss` | handler, no payload | no | - | H | `events.onDismiss` | Runs when the host closes the entry (Escape, back, outside press, blur); the component sets its state |
 
-- The expression-valued props (`side`, `align`, `gap`, the three flags, and the two halves of
-  `anchorPoint`) are read when the entry opens,
-  before the `open` edge of the same update; like `anchor`, a change while the entry is open does not
-  reconfigure it (close and reopen). The other props stay literal: they are identity or structure.
+- The expression-valued props (`side`, `align`, `gap`, the three flags, `anchorId`, and the two halves
+  of `anchorPoint`) are read when the entry opens, before the `open` edge of the same update; unlike
+  `anchor`, an `anchorId` change while open retargets the live entry on the next update. The other
+  props stay literal: they are identity or structure.
+- `anchorId` is the stable node-id anchor (#1616): codegen writes a literal id into the static base,
+  and an expression calls `OverlayBinding::set_anchor_id` before the `open` edge on every update; a
+  non-empty id clears the ref and point anchors on the binding, and the precedence is point, then
+  `anchorId`, then `anchor`. `ring`/`cutout`/`spotlightPadding`/`ringWidth` populate
+  `OverlaySpec::spotlight`; `anchorFallback="center"` sets `OverlaySpec::missing_anchor` to
+  `OverlayMissingAnchor::Center`. The host builds and positions the ring and scrim strips
+  (overlays-and-layers-v1 section 10.4).
 - `anchorPoint` is the point anchor: codegen hands its two halves to `OverlayBinding::set_anchor_point`
-  on every update, after the `anchor` ref read, so a point wins over a ref anchor on the same update;
-  a non-finite coordinate counts as 0.
+  on every update, after the `anchor` and `anchorId` reads, so a point wins over both on the same
+  update; a non-finite coordinate counts as 0.
 - Children: exactly one element (`TESSERA_JSX_CHILDREN_COUNT`), not conditional, looped or a fragment.
   Wrap siblings in a `View`.
 - `focus="first"`: the handler statement `focusFirst()` (no arguments, no receiver) moves focus

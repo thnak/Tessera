@@ -1,0 +1,31 @@
+(a) CSS: packages/tessera-ui/tour.css (files: Tour.tsx; composes Button from button.css). Gallery widget names: Tour.
+
+(b) Gallery page "Tour" (targets are element ids owned by other nodes on the page):
+  import { Tour } from "tessera-ui/Tour";
+  const [tourOpen, setTourOpen] = useState<bool>(false);
+  const [tourStep, setTourStep] = useState<int>(1);
+  <View id="tour-target-save"><Button label="Save" onPress={() => setTourOpen(true)}><Text>Save</Text></Button></View>
+  <Tour label="Getting started" open={tourOpen} step={tourStep}
+        steps={[{ target: "tour-target-save", title: "Save", body: "Stores the file." },
+                { target: "tour-target-share", title: "Share", body: "Shares the file." }]}
+        onStep={(s: int) => setTourStep(s)}
+        onClose={() => setTourOpen(false)} />
+
+(c) Headless expectations (OverlayService required):
+- closed: no overlay entry; open with count > 0 mounts one modal-layer entry.
+- the balance bracket displays the clamped step count ("2 of 2"); the callout is a dialog named label
+  with the step title as heading and the step body.
+- for each step the modal scrim is cut out around the target's bounds and the anchor ring surrounds it
+  (host spotlight) and follows the target through layout and scroll.
+- Previous is absent on step 1 and calls onStep(step - 1); Next calls onStep(step + 1); Finish appears
+  only on the last step and calls onClose; Skip always calls onClose; Escape calls onClose.
+- a target id that is gone centres the callout and keeps the tour open (anchorFallback="center").
+- steps is a record list (ADR-134); `steps[step - 1].target/title/body` read by position, out of range
+  the zero record; an empty list draws no overlay.
+- AR2: the step count is a polite live region and useAnnounce announces it on each step change.
+
+(d) Verified: ctest library_tour_lowering, library_tour_runtime, overlay_spotlight,
+    lowering_overlay_spotlight (Linux Release).
+
+(e) Docs: docs/specs/components/Tour.md, docs/specs/overlays-and-layers-v1.md, overlay-lowering.md,
+    jsx-intrinsics-v1/elements-other.md section 4.2, ir-v1.md section 3.7, component-library.md 3.6.

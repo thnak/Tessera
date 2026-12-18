@@ -39,7 +39,6 @@ const char* role_of(OverlayLayer layer) noexcept {
 }
 
 using ui::style::ComputedValue;
-using ui::style::inline_color_value;
 using ui::style::inline_keyword_value;
 using ui::style::PropertyId;
 
@@ -186,19 +185,20 @@ void OverlayHost::mount_entry(Entry& entry) {
     wrapper->set_class_name("tessera-overlay-entry");
     fill_window(*wrapper);
     set_keyword(*wrapper, PropertyId::PointerEvents, "none");
+    Node* scrim_ptr = nullptr;
+    std::array<Node*, 4> strip_ptrs{};
     if (modal) {
         // Dialogs sit centred until placement (slice 2) positions them.
         set_keyword(*wrapper, PropertyId::Display, "flex");
         set_keyword(*wrapper, PropertyId::AlignItems, "center");
         set_keyword(*wrapper, PropertyId::JustifyContent, "center");
         // The scrim takes every hit the content does not, so the base and lower layers are inert
-        // for the pointer while the dialog is up.
-        auto scrim = std::make_unique<Node>(next_node_id());
-        scrim->set_class_name("tessera-overlay-scrim");
-        fill_window(*scrim);
-        set_keyword(*scrim, PropertyId::PointerEvents, "auto");
-        scrim->set_inline_style(PropertyId::BackgroundColor,
-                                inline_color_value(style::ColorRgba{0.0f, 0.0f, 0.0f, 0.32f}));
+        // for the pointer while the dialog is up (spotlight cutout: issue #1616).
+        const std::array<NodeId, 4> strip_ids{next_node_id(), next_node_id(), next_node_id(),
+                                              next_node_id()};
+        std::unique_ptr<Node> scrim =
+            overlay_detail::make_scrim(entry.spec, next_node_id(), strip_ids, strip_ptrs);
+        scrim_ptr = scrim.get();
         wrapper->add_child(std::move(scrim));
     }
 
@@ -220,7 +220,7 @@ void OverlayHost::mount_entry(Entry& entry) {
         // A toast announces itself politely and never takes focus.
         content->set_aria("aria-live", "polite");
     }
-    if (entry.spec.placement) {
+    if (entry.spec.placement || !entry.spec.anchor_id.empty()) {
         // Positioned by place() once layout knows the content size; the initial offsets are typed
         // and place() rewrites them as typed pixels.
         set_keyword(*content, PropertyId::Position, "absolute");
@@ -230,6 +230,12 @@ void OverlayHost::mount_entry(Entry& entry) {
     Node* const content_ptr = content.get();
     Node* const wrapper_ptr = wrapper.get();
     wrapper->add_child(std::move(content));
+    Node* ring_ptr = nullptr;
+    if (entry.spec.spotlight.ring) {
+        std::unique_ptr<Node> ring = overlay_detail::make_ring(entry.spec, next_node_id());
+        ring_ptr = ring.get();
+        wrapper->add_child(std::move(ring));
+    }
 
     // Mounted before anything is attached: a throwing callback leaves the scene untouched.
     if (!run_mount(entry, *content_ptr)) {
@@ -252,6 +258,9 @@ void OverlayHost::mount_entry(Entry& entry) {
     parent.insert_child(index, std::move(wrapper));
     entry.wrapper = wrapper_ptr;
     entry.content = content_ptr;
+    entry.scrim = scrim_ptr;
+    entry.strips = strip_ptrs;
+    entry.ring = ring_ptr;
     entry.state = Entry::State::Open;
     if (entry.spec.focus == OverlayFocus::Content && layer == OverlayLayer::Overlay &&
         focus_ != nullptr) {

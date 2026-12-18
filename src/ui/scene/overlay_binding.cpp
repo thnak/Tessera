@@ -89,6 +89,15 @@ void OverlayBinding::set_anchor_point(float x, float y) {
     // node.
     anchor_point_ = std::pair{std::isfinite(x) ? x : 0.0f, std::isfinite(y) ? y : 0.0f};
     anchor_ = 0;
+    anchor_id_.clear();
+}
+
+void OverlayBinding::set_anchor_id(std::string_view id) {
+    anchor_id_.assign(id);
+    if (!anchor_id_.empty()) {
+        anchor_ = 0;
+        anchor_point_.reset();
+    }
 }
 
 void OverlayBinding::set_gap(float gap) {
@@ -117,6 +126,10 @@ void OverlayBinding::update(bool open) {
         focus_first_pending_ = false;
     }
     if (open == requested_) {
+        if (open && state_->handle && anchor_id_ != applied_anchor_id_) {
+            applied_anchor_id_ = anchor_id_;
+            host_.set_anchor_id(state_->handle, anchor_id_);
+        }
         return;
     }
     requested_ = open;
@@ -125,24 +138,33 @@ void OverlayBinding::update(bool open) {
             host_.close(state_->handle);
             state_->handle = {};
         }
+        applied_anchor_id_.clear();
         return;
     }
     if (state_->handle) {
+        if (anchor_id_ != applied_anchor_id_) {
+            applied_anchor_id_ = anchor_id_;
+            host_.set_anchor_id(state_->handle, anchor_id_);
+        }
         return;
     }
     OverlaySpec spec = base_;
     if (anchor_point_) {
-        // The point anchor (#1327) wins over the node anchor: the same precedence the setters keep
-        // (writing one clears the other), restated here so a base placement's own anchor cannot
-        // outrank it either.
+        // The point anchor (#1327) wins over the node and stable-id anchors: the same precedence
+        // the setters keep (writing one clears the others), restated here so a base placement's own
+        // anchor cannot outrank it either.
         OverlayPlacement placement = spec.placement.value_or(OverlayPlacement{});
         placement.anchor = OverlayAnchor::at(
             rendering::rhi::Rect{anchor_point_->first, anchor_point_->second, 0.0f, 0.0f});
         spec.placement = placement;
+        spec.anchor_id.clear();
+    } else if (!anchor_id_.empty()) {
+        spec.anchor_id = anchor_id_;
     } else if (anchor_ != 0) {
         OverlayPlacement placement = spec.placement.value_or(OverlayPlacement{});
         placement.anchor = OverlayAnchor::of(anchor_);
         spec.placement = placement;
+        spec.anchor_id.clear();
     }
     const std::shared_ptr<State> state = state_;
     spec.mount = [state](Node& content) {
@@ -165,6 +187,7 @@ void OverlayBinding::update(bool open) {
         }
     };
     state_->handle = host_.open(std::move(spec));
+    applied_anchor_id_ = anchor_id_;
     if (focus_first_pending_) {
         // The handler asked before this edge existed (see focus_first): the entry is pending
         // until the host flushes it, so the request goes pending on the entry for apply_focus.

@@ -15,6 +15,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -42,13 +43,21 @@ public:
     void set_content(std::function<void(Node& content)> content);
     // The anchor node of the next open (0: a window anchor when the base has a placement). A change
     // while open does not move the entry; close and reopen to re-anchor. A non-zero node also
-    // clears any point anchor (see set_anchor_point), so the last anchor written wins.
+    // clears any point anchor (see set_anchor_point) and stable-id anchor (set_anchor_id), so the
+    // last anchor written wins.
     void set_anchor(NodeId node) noexcept {
         anchor_ = node;
         if (node != 0) {
             anchor_point_.reset();
+            anchor_id_.clear();
         }
     }
+    // The stable-id anchor of the next open (issue #1616): the element id of a node owned by
+    // another component. Unlike the ref and point anchors, a non-empty id retargets a live entry
+    // on the next update() as well, so a step change moves the callout, ring and cutout without a
+    // close. Precedence: point, then stable id, then node ref. Setting a non-empty id clears the
+    // point and node anchors; an empty id clears the stable-id anchor.
+    void set_anchor_id(std::string_view id);
     // The point anchor of the next open (issue #1327, ADR-081 decision 3): a window-logical point
     // for a context menu at the pointer, placed with `OverlayAnchor::at(Rect{x, y, 0, 0})` in
     // preference to the node anchor; it reads like the reactive options below, so a change while
@@ -117,6 +126,8 @@ private:
     OverlaySpec base_;
     NodeId anchor_ = 0;
     std::optional<std::pair<float, float>> anchor_point_;
+    std::string anchor_id_;
+    std::string applied_anchor_id_;
     bool requested_ = false;
     // A `focus_first` that arrived before its open edge (the handler runs ahead of the
     // `apply_state` that calls `update`): applied on the next false-to-true edge in `update`.

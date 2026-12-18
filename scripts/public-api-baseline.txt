@@ -5533,9 +5533,11 @@ class include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayHost
 struct include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayHandle
 struct include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayInfo
 struct include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlaySpec
+struct include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlaySpotlight
 enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayDismissReason
 enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayFocus
 enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayLayer
+enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayMissingAnchor
 constant include/tessera/ui/overlay/overlay.hpp tessera::ui::kOverlayLayerCount
 
 header include/tessera/ui/overlay/overlay_binding.hpp
@@ -9495,6 +9497,18 @@ prop packages/tessera-ui/TopNavItem.tsx TopNavItem.icon
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.label
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.onSelect
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.selected
+
+component packages/tessera-ui/Tour.tsx Tour
+prop packages/tessera-ui/Tour.tsx Tour.finishLabel
+prop packages/tessera-ui/Tour.tsx Tour.label
+prop packages/tessera-ui/Tour.tsx Tour.nextLabel
+prop packages/tessera-ui/Tour.tsx Tour.onClose
+prop packages/tessera-ui/Tour.tsx Tour.onStep
+prop packages/tessera-ui/Tour.tsx Tour.open
+prop packages/tessera-ui/Tour.tsx Tour.previousLabel
+prop packages/tessera-ui/Tour.tsx Tour.skipLabel
+prop packages/tessera-ui/Tour.tsx Tour.step
+prop packages/tessera-ui/Tour.tsx Tour.steps
 
 component packages/tessera-ui/TransferList.tsx TransferList
 prop packages/tessera-ui/TransferList.tsx TransferList.applyLabel

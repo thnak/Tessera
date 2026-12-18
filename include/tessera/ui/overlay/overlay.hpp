@@ -8,6 +8,7 @@
 
 #include "tessera/ui/overlay/placement.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
+#include "tessera/ui/style/color.hpp"
 
 #include <array>
 #include <cstddef>
@@ -65,6 +66,30 @@ enum class OverlayFocus : std::uint8_t {
     First,
 };
 
+// What place() does when a node or stable-id anchor is missing (issue #1616). Close is the default
+// anchor-removal rule; Center keeps the entry open, centres the content in the viewport and drops
+// the anchor ring and cutout while the target is gone, so a stable-id anchor re-attaches when the
+// node returns (Tour FR5).
+enum class OverlayMissingAnchor : std::uint8_t {
+    Close,
+    Center,
+};
+
+// Anchor-following decorations around the resolved anchor (issue #1616): a scrim cutout (the modal
+// scrim becomes four strips around the target, still blocking the pointer everywhere) and a ring
+// drawn at the target bounds expanded by `padding`. Both follow layout/scroll/resize each frame
+// without owning the target. The scrim cutout applies to the modal layer's scrim; the ring applies
+// to any placed entry with a rect, node or stable-id anchor.
+struct OverlaySpotlight {
+    bool ring = false;
+    bool cutout = false;
+    float padding = 0.0f;
+    float ring_width = 2.0f;
+    float radius = 0.0f;
+    style::ColorRgba ring_color{0.25f, 0.55f, 0.96f, 1.0f};
+    style::ColorRgba scrim_color{0.0f, 0.0f, 0.0f, 0.32f};
+};
+
 struct OverlaySpec {
     // Becomes the content root's element id and its `aria-label`; may be empty.
     std::string id;
@@ -76,8 +101,15 @@ struct OverlaySpec {
     std::function<void(Node& content)> mount;
     // Positions the content against an anchor at the frame boundary, tracking layout, scroll,
     // resize and the safe area. Unset: the content keeps the layer's default layout (a modal is
-    // centred, everything else sits at the top-left).
+    // centred, everything else sits at the top-left), unless `anchor_id` is set.
     std::optional<OverlayPlacement> placement;
+    // Stable node anchor owned by another component (issue #1616): the `id` element id of a node
+    // anywhere in the scene. Resolved by id every frame ahead of `placement.anchor` (and any rect
+    // point the binding writes) and follows layout, scroll and resize; a change while open is
+    // applied live by set_anchor_id(). Empty: placement.anchor is used.
+    std::string anchor_id;
+    OverlayMissingAnchor missing_anchor = OverlayMissingAnchor::Close;
+    OverlaySpotlight spotlight;
     // Unset takes the layer default: Escape and back dismiss everything but a toast; a press
     // outside dismisses an overlay-layer entry, never a dialog (destructive actions need an
     // explicit choice), tooltip or toast.
@@ -159,6 +191,9 @@ public:
     // Keeps a `focus_first` request pending on an entry that has not mounted yet, so the next
     // `apply_focus()` (once per frame, after layout) moves focus in. No-op for any other entry.
     void request_first_focus(OverlayHandle handle);
+    // Retargets a live entry's stable-id anchor (issue #1616): the next place() resolves the new
+    // element id (empty: back to placement.anchor). False for an unknown or closing handle.
+    bool set_anchor_id(OverlayHandle handle, std::string_view anchor_id);
     // Retargets the pending and immediate descents of a live `OverlayFocus::First` entry (a
     // subtree whose interior changed while the entry stayed open, e.g. a swapped panel).
     // False for any other entry, and for an id of 0 (the content root stays the scope).

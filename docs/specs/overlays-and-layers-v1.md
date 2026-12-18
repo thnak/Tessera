@@ -59,14 +59,17 @@ void close_overlays(Predicate);
 
 ## 3. Positioning
 
-- Anchor: node/ui id, rect, or window; track anchor layout/scroll/resize.
+- Anchor: node id, stable element id (`id` prop), rect, or window; track anchor layout/scroll/resize
+  (issue #1616).
 - Placement: top/bottom/start/end/center, with flip/shift for viewport/safe-area overflow.
 - Clamp to window safe area (see [`responsive.md`](../design/responsive.md)), the display work
   area, and IME (input method editor) inset; never cover the caret/IME.
 - Scroll tracking updates position at frame boundaries; no layout in the pointer handler.
 - Virtual keyboard/insets change placement; recompute and clamp.
-- Anchor removed -> overlay closes or re-anchors; default close (re-anchoring is opt-in, see
-  section 8.1).
+- Anchor removed -> overlay closes or re-anchors; default close, `anchorFallback="center"` keeps the
+  entry open and re-attaches when a stable id returns (opt-in, see sections 8.1 and 10.4).
+- Spotlight around a target: an anchor ring and a modal scrim cutout around the target bounds
+  (issue #1616, section 10.4).
 
 ## 4. Modal and focus
 
@@ -154,7 +157,8 @@ anchor_rect (window logical) + placement + size
   -> track anchor layout/scroll/resize at frame boundary
 ```
 
-- Anchor removal closes by default; a stable `uiId` re-anchor is opt-in.
+- Anchor removal closes by default; a stable element-id (`anchorId`) anchor re-anchors when the
+  target returns under the opt-in `anchorFallback="center"` (section 10.4).
 - Multi-monitor positions use the window's display work area; never cross displays implicitly.
 - Virtual keyboard/IME insets update placement before paint.
 
@@ -257,8 +261,10 @@ Tests: ctest `overlay_host` (`tests/unit/overlay_host_tests.cpp`).
   placement, and writes `left` and `top` on the absolutely positioned content only when the content
   moved, so a settled overlay causes no layout. `AppHost` passes the viewport: the window minus
   system bars, cutout, keyboard, gesture zones and hinge (`SafeAreaState`), and relayouts once when
-  something moved. An anchor node that is gone closes the entry; re-anchoring by stable id is not
-  built.
+  something moved. An anchor node that is gone closes the entry (or centres it under
+  `anchorFallback="center"`, section 10.4); a stable element-id anchor (`anchorId`) is resolved every
+  frame and retargeted live by `set_anchor_id`, and an anchor id that disappears re-attaches when
+  the node returns.
 - **Dismissal** (`src/ui/scene/overlay_dismiss.cpp`): per entry `dismiss_on_escape`,
   `dismiss_on_outside`, `persistent` and `on_dismiss(handle, reason)`. Unset flags take the layer
   default: Escape and back dismiss everything but a toast; a press outside dismisses overlay-layer
@@ -310,3 +316,28 @@ Tests: ctest `overlay_placement`, `overlay_dismiss`.
 
 Tests: ctest `overlay_host` (`test_non_modal_focus_and_restore`,
 `test_failed_mount_fallback_and_report`).
+
+### 10.4 Stable-id anchors and spotlight (issue #1616)
+
+- **Stable-id anchor**: `OverlaySpec::anchor_id` names a node by its `id` element id anywhere in the
+  scene, including a node owned by another component. `place()` resolves it every frame (skipping
+  the host's own layer subtrees and unrendered nodes) ahead of `placement.anchor`, follows layout,
+  scroll and resize, and accepts live retargeting through `OverlayHost::set_anchor_id` and
+  `OverlayBinding::set_anchor_id` (precedence: point anchor, stable id, node ref). A missing target
+  follows `OverlaySpec::missing_anchor` (`OverlayMissingAnchor::Close` by default;
+  `::Center` keeps the entry, centres the content in the viewport, hides the ring and turns the
+  cutout back into a full scrim, so the anchor re-attaches when the node returns).
+- **Anchor ring and scrim cutout**: `OverlaySpec::spotlight` (`OverlaySpotlight`: `ring`, `cutout`,
+  `padding`, `ring_width`, `radius`, `ring_color`, `scrim_color`). The host creates a
+  pointer-transparent `tessera-overlay-ring` border box at the anchor bounds expanded by `padding`
+  (box-sizing border-box) and, for a modal entry with `cutout`, turns the existing
+  `tessera-overlay-scrim` wrapper into a full-window hit target holding four
+  `tessera-overlay-scrim-strip` nodes around the cutout; the wrapper still blocks every pointer hit
+  so the base stays inert. Both decorations follow the anchor each frame in `place()`, and cost no
+  layout once settled.
+- **Declared from TSX**: `<Overlay anchorId={expr} anchorFallback="center" ring cutout
+  spotlightPadding={4} ringWidth={2}>`; `anchorId` is a string expression (or literal) read at the
+  open edge and retargeted live while open, the rest are literal spec options. The defaults are
+  conservative: no ring, no cutout, anchor-removal close.
+
+Tests: ctest `overlay_spotlight`, `lowering_overlay_spotlight`.

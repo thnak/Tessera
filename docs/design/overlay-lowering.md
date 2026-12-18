@@ -39,8 +39,11 @@ attach point: the branch slot is attached to `OverlayHost` content, and its cond
 | `open` | reactive boolean | the edge input of `OverlayBinding::update` |
 | `layer` | closed token: `overlay`, `modal`, `tooltip`, `toast` | `OverlaySpec::layer` |
 | `anchor` | a `ref` (see below), absent for a window-anchored or unplaced overlay | `OverlayPlacement::anchor` |
-| `anchorPoint` | `{ x, y }` in window logical px (#1327), lowered to the `anchorPointX`/`anchorPointY` expression props | `OverlayPlacement::anchor` as a rect point (`OverlayAnchor::at`); wins over `anchor` |
+| `anchorId` | string: the `id` element id of a node owned by another component (#1616); an expression retargets the live entry | `OverlaySpec::anchor_id`; `OverlayBinding::set_anchor_id` |
+| `anchorFallback` | closed token: `close` (default) or `center` | `OverlaySpec::missing_anchor` |
+| `anchorPoint` | `{ x, y }` in window logical px (#1327), lowered to the `anchorPointX`/`anchorPointY` expression props | `OverlayPlacement::anchor` as a rect point (`OverlayAnchor::at`); wins over `anchor` and `anchorId` |
 | `side`, `align`, `gap` | closed tokens and a number | `OverlayPlacement` |
+| `ring`, `cutout`, `spotlightPadding`, `ringWidth` | booleans and numbers (#1616) | `OverlaySpec::spotlight` (ring and modal scrim cutout) |
 | `focus` | `content` or `none` | `OverlaySpec::focus` |
 | `dismissOnEscape`, `dismissOnOutside`, `persistent` | booleans | the same-named spec fields |
 | `onDismiss` | a handler form (setter call, `bind::`) | `OverlayBinding::set_on_dismiss` |
@@ -55,9 +58,12 @@ prop that does not change opens nothing.
 ### Engine side (built, #1048/#1059)
 
 `include/tessera/ui/overlay/overlay_binding.hpp`, `src/ui/scene/overlay_binding.cpp`: `OverlayBinding`
-(`update(open)`, `set_content`, `set_anchor`, `set_on_dismiss`; the destructor closes the entry). Its
-callbacks share state with the entry, so a dismissal after the owner is gone cannot dangle. Test:
-ctest `overlay_binding`.
+(`update(open)`, `set_content`, `set_anchor`, `set_anchor_id`, `set_on_dismiss`; the destructor closes
+the entry). Its callbacks share state with the entry, so a dismissal after the owner is gone cannot
+dangle. The stable-id anchor (`set_anchor_id`, #1616) is resolved by element id in
+`OverlayHost::place`, retargeted live on update, and drives the host's ring and scrim cutout; see
+[`overlays-and-layers-v1.md`](../specs/overlays-and-layers-v1.md) section 10.4. Tests: ctest
+`overlay_binding`, `overlay_spotlight`.
 
 ### Compiler side (built)
 

@@ -8,14 +8,14 @@ family: Overlay
 tier: 0
 status: current
 implementation: complete as a primitive (compiler element, ADR-081); no library file
-verified_by: [lowering_overlay, overlay_binding, overlay_host, overlay_dismiss, codegen_overlay_runtime]
+verified_by: [lowering_overlay, lowering_overlay_spotlight, overlay_binding, overlay_host, overlay_dismiss, overlay_spotlight, codegen_overlay_runtime]
 ```
 
 ## 1. Contract at a glance
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `open`, `anchor`, `layer`, `side`, `align`, `gap`, `focus`, `dismissOnEscape`, `dismissOnOutside`, `persistent`, `priority`, `id`, `onDismiss` | elements-other 4.2 |
+| Props | `open`, `anchor`, `anchorId`, `anchorFallback`, `anchorPoint`, `layer`, `side`, `align`, `gap`, `ring`, `cutout`, `spotlightPadding`, `ringWidth`, `focus`, `dismissOnEscape`, `dismissOnOutside`, `persistent`, `priority`, `id`, `onDismiss` | elements-other 4.2 |
 | Behavior | Controlled; one child mounted in the host's content root while `open` | ADR-081 |
 | Dismissal | Host Escape, Back, outside press, blur call `onDismiss` | overlays-and-layers-v1 |
 | Accessibility | The host content root carries role, modality and trap | overlays-and-layers-v1 |
@@ -74,13 +74,19 @@ Used by [Dialog](Dialog.md), [AlertDialog](AlertDialog.md), [Popover](Popover.md
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR3, AR1 | `lowering_overlay`, `overlay_binding`, `overlay_host`, `overlay_dismiss`, `codegen_overlay_runtime` | open, closed | Analyzer accepts a bad placement; host drops focus |
+| FR1 to FR3, AR1 | `lowering_overlay`, `lowering_overlay_spotlight`, `overlay_binding`, `overlay_host`, `overlay_dismiss`, `overlay_spotlight`, `codegen_overlay_runtime` | open, closed, anchored, missing target | Analyzer accepts a bad placement; host drops focus |
 
 ## 9. Current state
 
-Implemented; the compiler slice and host are done (ADR-081 follow-up). No inline layered-container variant exists (a non-portal base/scrim/overlay stack); none is planned, because the host stack covers it.
+Implemented; the compiler slice and host are done (ADR-081 follow-up), including the stable-id anchor
+(`anchorId`, `anchorFallback`) and the host anchor ring / modal scrim cutout (`ring`, `cutout`,
+`spotlightPadding`, `ringWidth`, issue #1616; overlays-and-layers-v1 section 10.4). No inline
+layered-container variant exists (a non-portal base/scrim/overlay stack); none is planned, because
+the host stack covers it.
 
 ## 10. Decisions and open questions
 
 - DEC1: no inline `Overlay` container; the catalogue row maps to the host stack.
-- Open: `anchorPoint` for context menus (ADR-081 decision 3).
+- DEC2 (#1327): `anchorPoint` for context menus (ADR-081 decision 3), placed as a rect anchor.
+- DEC3 (#1616): cross-component anchors use the element-id string prop `anchorId`; spotlight ring and
+  modal scrim cutout are host decorations on `OverlaySpec::spotlight`.

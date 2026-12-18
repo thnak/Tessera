@@ -207,6 +207,25 @@ bool emit_overlay_mount(CppWriter& writer, const ir::Component& component,
         if (bool_prop(node, "persistent", flag)) {
             writer.line(std::string("base.persistent = ") + (flag ? "true" : "false") + ";");
         }
+        if (string_prop(node, "anchorFallback") == "center") {
+            writer.line("base.missing_anchor = tessera::ui::OverlayMissingAnchor::Center;");
+        }
+        if (const std::string anchor_id = string_prop(node, "anchorId"); !anchor_id.empty()) {
+            writer.line("base.anchor_id = " + quoted(anchor_id) + ";");
+        }
+        if (bool_prop(node, "ring", flag)) {
+            writer.line(std::string("base.spotlight.ring = ") + (flag ? "true" : "false") + ";");
+        }
+        if (bool_prop(node, "cutout", flag)) {
+            writer.line(std::string("base.spotlight.cutout = ") + (flag ? "true" : "false") + ";");
+        }
+        if (const std::string padding = number_prop(node, "spotlightPadding", true);
+            !padding.empty()) {
+            writer.line("base.spotlight.padding = " + padding + ";");
+        }
+        if (const std::string width = number_prop(node, "ringWidth", true); !width.empty()) {
+            writer.line("base.spotlight.ring_width = " + width + ";");
+        }
         const std::string side = string_prop(node, "side");
         const std::string align = string_prop(node, "align");
         const std::string gap = number_prop(node, "gap", true);
@@ -327,6 +346,16 @@ bool emit_overlay_update(CppWriter& writer, const ir::Component& component, cons
         if (const std::string anchor = string_prop(node, "anchor"); !anchor.empty()) {
             const std::string ref = "this->" + member_name(anchor);
             writer.line(binding + "->set_anchor(" + ref + " != nullptr ? " + ref + "->id() : 0);");
+        }
+        // Issue #1616: `anchorId` is a string expression (or a literal written into the static
+        // base at mount); a non-empty id retargets a live entry on update.
+        if (const ir::Expr* anchor_id = prop_of(node, "anchorId");
+            anchor_id != nullptr && anchor_id->kind != ir::ExprKind::Literal) {
+            const ExprEmission emitted = emit_expr(*anchor_id, component);
+            if (!emitted.error.empty()) {
+                return fail(error, "the `anchorId` of `" + node.id + "`: " + emitted.error);
+            }
+            writer.line(binding + "->set_anchor_id(std::string(" + emitted.text + "));");
         }
         // Issue #1327: `anchorPoint={{ x, y }}` stands in the IR as the two numeric props
         // `anchorPointX`/`anchorPointY`. Written after the ref anchor, because `set_anchor_point`

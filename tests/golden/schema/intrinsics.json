@@ -4441,6 +4441,21 @@
           "value": "name"
         },
         {
+          "lowersTo": "props.anchorId",
+          "name": "anchorId",
+          "note": "the element id of a node owned by another component; follows layout and scroll, and a change while open retargets live (issue #1616)",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "\"close\"",
+          "lowersTo": "props.anchorFallback",
+          "name": "anchorFallback",
+          "note": "what placement does when a node or stable-id anchor is missing: close (default) or centre and keep the entry open",
+          "type": "\"close\" | \"center\"",
+          "value": "literal"
+        },
+        {
           "lowersTo": "props.anchorPointX",
           "name": "anchorPointX",
           "note": "x of `anchorPoint={{ x, y }}` in window logical px; with `anchorPointY` the point anchor",
@@ -4483,6 +4498,38 @@
           "note": "logical pixels, at least 0",
           "type": "float",
           "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.ring",
+          "name": "ring",
+          "note": "draw an anchor ring around the resolved target (issue #1616)",
+          "type": "bool",
+          "value": "literal"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.cutout",
+          "name": "cutout",
+          "note": "modal scrim with a rectangular cutout around the resolved target (issue #1616)",
+          "type": "bool",
+          "value": "literal"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.spotlightPadding",
+          "name": "spotlightPadding",
+          "note": "outward expansion of the ring and cutout around the target, at least 0",
+          "type": "float",
+          "value": "literal"
+        },
+        {
+          "default": "2",
+          "lowersTo": "props.ringWidth",
+          "name": "ringWidth",
+          "note": "anchor ring border width in logical pixels, at least 0",
+          "type": "float",
+          "value": "literal"
         },
         {
           "lowersTo": "props.focus",

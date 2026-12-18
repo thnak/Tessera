@@ -256,7 +256,7 @@ capability, never by a suppressed diagnostic.
 | --- | --- | --- |
 | ContextMenu | built (#1327) | `onContextMenu` dispatch on View/Text/Button/TextInput/TextArea/Scroll with `e.preventDefault()`; `anchorPoint` on `Overlay` (ADR-081 decision 3) |
 | Markdown | blocked, spec only | heterogeneous child lists from `.map`; a runtime Markdown parser (runtime and network Image sources landed with #1300) |
-| Tour | blocked, spec only | overlay anchor to a foreign node id; anchor ring; scrim cutout (steps as data landed with list indexing, ADR-134) |
+| Tour | built (#1616) | stable-id overlay anchor (`anchorId` + `anchorFallback`), anchor ring and scrim cutout on the OverlayHost (`ring`, `cutout`), steps as a record list (ADR-134) |
 | LinkProvider | blocked, spec only | the component and Link/Breadcrumb reading a handler context and binding the `onNavigate` callback prop (compiler handler contexts landed with #1612) |
 | InternationalizationProvider | partial | the runtime locale scope landed (#1613: `LocaleScopeRuntime`, subtree resolution/direction/dirty dependents, scoped formatting); the TSX provider component and its lowering are not built |
 | BottomSheetSwitcher | partial | named and indexed slots landed (ADR-131) and `panels.length` (ADR-134), so an out-of-range `active` shows the first panel; focus move into a swapped panel is not expressible in TSX yet |

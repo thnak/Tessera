@@ -24,13 +24,13 @@ bool check_overlay_literal(NodeState& state, const ElementInfo& element, std::st
     }
     // `gap={-1}` lowers to a unary minus over a literal (the prop is an expression since ADR-100),
     // so a negative number written out is still caught here rather than clamped at run time.
-    if (name == "gap" && value.kind == ir::ExprKind::Unary && value.op == "-" &&
-        value.operands.size() == 1 && value.operands[0] &&
-        value.operands[0]->kind == ir::ExprKind::Literal &&
+    if ((name == "gap" || name == "spotlightPadding" || name == "ringWidth") &&
+        value.kind == ir::ExprKind::Unary && value.op == "-" && value.operands.size() == 1 &&
+        value.operands[0] && value.operands[0]->kind == ir::ExprKind::Literal &&
         (std::holds_alternative<std::int64_t>(value.operands[0]->literal) ||
          std::holds_alternative<double>(value.operands[0]->literal))) {
-        fail_node(state, "TESSERA_IR_UNSUPPORTED", "`gap` of `<Overlay>` is a number of at least 0",
-                  span);
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + std::string(name) + "` of `<Overlay>` is a number of at least 0", span);
         return false;
     }
     if (value.kind != ir::ExprKind::Literal) {
@@ -62,6 +62,18 @@ bool check_overlay_literal(NodeState& state, const ElementInfo& element, std::st
     if (name == "align") {
         return token_in({"start", "center", "end"});
     }
+    if (name == "anchorFallback") {
+        return token_in({"close", "center"});
+    }
+    if (name == "anchorId") {
+        const auto* text = std::get_if<std::string>(&value.literal);
+        if (text == nullptr || text->empty()) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "`anchorId` of `<Overlay>` is a non-empty string", span);
+            return false;
+        }
+        return true;
+    }
     if (name == "focus") {
         // `first` (OverlayFocus::First): the popup opens without taking focus (a listbox that
         // opens while typing) and a later `focus_first` — the input's ArrowDown — moves into it.
@@ -76,22 +88,26 @@ bool check_overlay_literal(NodeState& state, const ElementInfo& element, std::st
         }
         return true;
     }
-    if (name == "gap" || name == "priority") {
+    if (name == "gap" || name == "priority" || name == "spotlightPadding" || name == "ringWidth") {
         const auto* whole = std::get_if<std::int64_t>(&value.literal);
         const auto* real = std::get_if<double>(&value.literal);
         const bool number = whole != nullptr || real != nullptr;
-        const bool negative_gap = name == "gap" && ((whole != nullptr && *whole < 0) ||
-                                                    (real != nullptr && !(*real >= 0.0)));
-        if (!number || negative_gap || (name == "priority" && whole == nullptr)) {
+        const bool non_negative =
+            name == "gap" || name == "spotlightPadding" || name == "ringWidth";
+        const bool negative = non_negative && ((whole != nullptr && *whole < 0) ||
+                                               (real != nullptr && !(*real >= 0.0)));
+        if (!number || negative || (name == "priority" && whole == nullptr)) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                      name == "gap" ? "`gap` of `<Overlay>` is a number of at least 0"
-                                    : "`priority` of `<Overlay>` is an integer",
+                      non_negative
+                          ? "`" + std::string(name) + "` of `<Overlay>` is a number of at least 0"
+                          : "`priority` of `<Overlay>` is an integer",
                       span);
             return false;
         }
         return true;
     }
-    if (name == "dismissOnEscape" || name == "dismissOnOutside" || name == "persistent") {
+    if (name == "ring" || name == "cutout" || name == "dismissOnEscape" ||
+        name == "dismissOnOutside" || name == "persistent") {
         if (!std::holds_alternative<bool>(value.literal)) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
                       "`" + std::string(name) + "` of `<Overlay>` is a boolean flag", span);

@@ -16,4 +16,4 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `Skeleton` | core | Placeholder | Built — Skeleton |
 | `Spinner` | core | — | Built — Spinner |
 | `StatusDot` | core | Dot; Status icon | Built — StatusDot |
-| `Tour` | lab | Callout; Title; Body; Step count; Controls; Anchor ring; Backdrop | Spec — Tour (blocked: [spec](../../specs/components/Tour.md)) |
+| `Tour` | lab | Callout; Title; Body; Step count; Controls; Anchor ring; Backdrop | Built — [Tour](../../specs/components/Tour.md) (#1616) |

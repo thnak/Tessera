@@ -26,7 +26,10 @@ on both.
    and the component sets its state. The engine object is `OverlayBinding` (built, tested).
 3. **The anchor is a `ref`** (`useRef<View>`), resolved to a node id when the overlay opens. A rect
    is a later `anchorPoint` prop for context menus; a window anchor is the default when no ref is given.
-   Node id strings are not an authoring surface.
+   Node id strings are not an authoring surface. *Amended by #1616:* a node owned by another component
+   is addressed by its stable element id (`<Overlay anchorId="...">`, the author-written `id` prop of
+   that node), resolved each frame and optionally re-anchored when the target returns; a `ref` cannot
+   cross a component boundary and a record-list step carries a string target.
 4. **Library components own their trigger** (`<Popover trigger={...}>`) so no ref is passed as a prop.
 
 ## Consequences

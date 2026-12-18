@@ -10,6 +10,7 @@ namespace tessera::ui {
 
 namespace {
 
+using overlay_detail::find_anchor;
 using overlay_detail::find_node;
 using overlay_detail::within;
 
@@ -103,10 +104,14 @@ std::size_t OverlayHost::handle_pointer_down(float x, float y) {
         if (entry == pressed && within(entry->content, target)) {
             break;
         }
-        // The trigger of a popover toggles it itself, so a press on the anchor is not outside.
+        // The trigger of a popover toggles it itself, so a press on the anchor is not outside; a
+        // stable-id anchor (issue #1616) follows the same rule.
         bool on_anchor = false;
-        if (entry->spec.placement &&
-            entry->spec.placement->anchor.kind == OverlayAnchor::Kind::Node) {
+        if (!entry->spec.anchor_id.empty()) {
+            const Node* anchor = find_anchor(root_, layers_, entry->spec.anchor_id);
+            on_anchor = anchor != nullptr && within(anchor, target);
+        } else if (entry->spec.placement &&
+                   entry->spec.placement->anchor.kind == OverlayAnchor::Kind::Node) {
             on_anchor = within(find_node(root_, entry->spec.placement->anchor.node), target);
         }
         if (outside_allowed(entry->spec) && !on_anchor) {

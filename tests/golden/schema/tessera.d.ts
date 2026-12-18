@@ -567,12 +567,18 @@ export interface SuspenseProps extends CommonProps {
 export interface OverlayProps extends CommonProps {
   open: boolean;
   anchor?: name of a useRef<View>;
+  anchorId?: string;
+  anchorFallback?: "close" | "center";
   anchorPointX?: number;
   anchorPointY?: number;
   layer?: "overlay" | "modal" | "tooltip" | "toast";
   side?: "top" | "bottom" | "start" | "end" | "center";
   align?: "start" | "center" | "end";
   gap?: number;
+  ring?: boolean;
+  cutout?: boolean;
+  spotlightPadding?: number;
+  ringWidth?: number;
   focus?: "content" | "none" | "first";
   focusScope?: name of a useRef<View>;
   dismissOnEscape?: boolean;

@@ -432,17 +432,17 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
   "children": [ { "kind": "View", "id": "node::5", "uiId": "223456789012345678" } ] }
 ```
 
-- `props` is the closed set `open` (Expression, required), `anchor` (literal string: the `ref::` id of a
-  component ref that has a `target`), `focusScope` (literal string: the `ref::` id of a component ref
-  that has a `target`, only with `focus="first"`; the subtree a handler's `focusFirst()` descends
-  into), `layer`, `focus`, `id` (literal strings),
-  `priority` (a literal integer) and, since ADR-100, `side`, `align`, `gap`, `dismissOnEscape`,
-  `dismissOnOutside` and `persistent`, each of which is either a literal of its kind (a closed token, a
-  number of at least 0, a boolean) or any pure Expression, read when the entry opens. Since #1327 the set
-  also carries `anchorPointX`/`anchorPointY` (the two numeric halves of the TSX `anchorPoint={{ x, y }}`
-  prop, in window logical px, written together or not at all), each a numeric literal or any pure
-  Expression, read when the entry opens. `events` may carry
-  `onDismiss` only (no payload).
+- `props` is the closed set `open` (Expression, required), `anchor` (literal string: `ref::` id of a
+  component ref with a `target`), `focusScope` (literal string: `ref::` id with a `target`, only with
+  `focus="first"`; the subtree a handler's `focusFirst()` descends into), `layer`, `focus`, `id` (literal
+  strings), `priority` (literal integer) and, since ADR-100, `side`, `align`, `gap`, `dismissOnEscape`,
+  `dismissOnOutside` and `persistent`, each a literal of its kind (closed token, number >= 0, boolean) or
+  pure Expression. Since #1327 `anchorPointX`/`anchorPointY` are the two numeric halves of TSX
+  `anchorPoint={{ x, y }}` (window logical px, together or not at all), numeric literal or pure Expression.
+  Since #1616 also `anchorId` (non-empty string literal or Expression: stable element id of a foreign node;
+  an expression retargets the live entry), literal `anchorFallback` (`"close"`/`"center"`), literal flags
+  `ring`/`cutout`, and numeric literals `spotlightPadding`/`ringWidth`. All are read on entry open. `events`
+  carries `onDismiss` only (no payload).
 - Exactly one child, with no `condition` or `loop`, and not a `Slot`. The node has no `style`, `text`,
   `key`, `condition`, `loop`, `fallback` or `itemTemplate`; it is not the component root and not inside
   a loop template. Any violation is `TESSERA_IR_OVERLAY`.

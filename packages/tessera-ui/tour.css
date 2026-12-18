@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Tour look (ADR-064 tier 6, issue #1616): a raised callout with title, body, step count and
+   the controls row. The anchor ring and the cut-out scrim belong to the OverlayHost and are not
+   styled here. Theme tokens only. */
+
+.ttour-root {
+  display: contents;
+}
+
+.ttour {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  max-width: 320px;
+  padding: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  background-color: var(--surface-raised);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.ttour-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ttour-body {
+  color: var(--on-surface-muted);
+}
+
+.ttour-count {
+  font-size: var(--font-size-label);
+  color: var(--on-surface-muted);
+}
+
+.ttour-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: var(--space-2);
+  padding-top: var(--space-2);
+}

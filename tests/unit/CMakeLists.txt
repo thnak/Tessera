@@ -2759,6 +2759,11 @@ tessera_add_test_executable(lowering_overlay_tests TEST lowering_overlay
     DEFS
         TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
 
+# Issue #1616: the `Overlay` stable-id anchor, missing-anchor fallback and spotlight props.
+tessera_add_test_executable(lowering_overlay_spotlight_tests TEST lowering_overlay_spotlight
+    SOURCES lowering_overlay_spotlight_tests.cpp
+    LIBS tessera_lowering tessera_codegen tessera_ir_ids)
+
 # ADR-100: `e.stopPropagation()` from TSX: lowering, validator, codegen.
 tessera_add_test_executable(lowering_stop_propagation_tests TEST lowering_stop_propagation
     SOURCES lowering_stop_propagation_tests.cpp
@@ -3633,6 +3638,10 @@ endif ()
 if (TARGET library_bottomsheet_switcher_runtime_tests AND TARGET tessera_testing)
     target_link_libraries(library_bottomsheet_switcher_runtime_tests PRIVATE tessera_testing)
 endif ()
+
+if (TARGET library_tour_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(library_tour_runtime_tests PRIVATE tessera_testing)
+endif ()
 if (TARGET library_topnav_runtime_tests AND TARGET tessera_testing)
     target_link_libraries(library_topnav_runtime_tests PRIVATE tessera_testing)
 endif ()
@@ -4396,6 +4405,11 @@ tessera_add_test_executable(overlay_binding_tests TEST overlay_binding
     SOURCES overlay_binding_tests.cpp
     LIBS tessera_app tessera_runtime tessera_accessibility)
 
+# Issue #1616: overlay stable-id anchors, anchor ring and scrim cutout through a real AppHost.
+tessera_add_test_executable(overlay_spotlight_tests TEST overlay_spotlight
+    SOURCES overlay_spotlight_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_accessibility)
+
 # System buttons as normalized events (issue #445, docs/specs/studio-device-profiles-v1.md section 4):
 # Back dispatch (overlay, route, unhandled), the Home/Recents/Power mappings, Volume delivery, the
 # section 3 ordering, and the saved-state record. Deterministic: the synthetic injector and
@@ -4443,6 +4457,16 @@ target_compile_definitions(library_bottomsheet_switcher_lowering_tests PRIVATE
     TESSERA_BOTTOMSHEET_SWITCHER_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/BottomSheetSwitcher.tsx"
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_bottomsheet_switcher_lowering COMMAND library_bottomsheet_switcher_lowering_tests)
+
+# Issue #1616: Tour.tsx lowers to a modal Overlay anchored by stable element id with ring/cutout,
+# record-list steps (ADR-134) and named controls.
+add_executable(library_tour_tests
+    library_tour_tests.cpp)
+target_link_libraries(library_tour_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_tour_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_tour_lowering COMMAND library_tour_tests)
 
 # Border widths snap to whole device pixels at paint time (display-aware-rendering.md S3).
 tessera_add_test_executable(paint_border_snap_tests TEST paint_border_snap

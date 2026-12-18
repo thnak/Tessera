@@ -30,6 +30,7 @@ add_library(tessera_scene STATIC
     overlay_host.cpp
     overlay_place.cpp
     overlay_placement.cpp
+    overlay_spotlight.cpp
     event.cpp
     click_synthesis.cpp
     dirty_pass.cpp
