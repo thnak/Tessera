@@ -152,6 +152,9 @@ void check_mutation_services(Context& ctx);
 [[nodiscard]] bool is_mutation_call(const jsx::Expr& call);
 [[nodiscard]] const MutationInfo* mutate_receiver(const ComponentAnalysis& analysis,
                                                   const jsx::Expr& call);
+// async_task.cpp (issue #1524): `const task = svc.asyncMethod(args); ... await task` task
+// locals in async effects and handlers.
+void check_async_tasks(Context& ctx);
 // arrows.cpp: whether `arrow` is a parameterless body of handler statements (setter, dispatch and
 // service calls), the callbacks of `useMutation`.
 [[nodiscard]] bool is_inline_handler_arrow(const Context& ctx, const jsx::Expr& arrow);

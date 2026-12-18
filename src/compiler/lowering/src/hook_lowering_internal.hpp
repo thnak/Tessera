@@ -15,6 +15,14 @@
 // installed; only src/compiler/lowering includes it.
 namespace tessera::compiler::lowering::internal {
 
+// One `Task<T>` local of the async body being lowered (`const task = svc.method(args)`). The
+// `Await` of the same name copies the manifest method's return type and idempotence.
+struct AsyncTaskLocal {
+    std::string name;
+    std::string type;
+    bool idempotent = false;
+};
+
 // An inline arrow written as a behavior callback option. It is lowered after the body pass so its
 // `handler::N` follows every declared handler, which `declared_inline_handler_id` relies on.
 struct PendingCallback {
@@ -73,6 +81,9 @@ struct HookState {
     // Issue #1610: the states lowered so far, so an index read in a hook knows a state list's
     // element type. Null outside `lower_hooks`.
     const std::vector<ir::State>* states_view = nullptr;
+    // Issue #1524: the `Task<T>` locals visible in the async body being lowered, innermost last.
+    // Each action list saves and restores its mark so a try body's task stays in its block.
+    std::vector<AsyncTaskLocal> task_locals{};
 };
 
 // Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.

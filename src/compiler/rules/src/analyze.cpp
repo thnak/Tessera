@@ -98,6 +98,7 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
         check_observable_services(ctx);
         check_network_consumed(ctx);
         classify_arrows(ctx);
+        check_async_tasks(ctx);
         check_service_calls(ctx);
         check_effect_deps(ctx);
         check_memo_deps(ctx);

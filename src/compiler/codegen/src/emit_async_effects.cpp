@@ -55,7 +55,8 @@ namespace {
 // awaits is declared idempotent; one non-idempotent step makes a second start ignored instead.
 bool replaces_run(const std::vector<ir::Action>& actions) {
     for (const ir::Action& action : actions) {
-        if (action.kind == ir::ActionKind::Await && action.method == "call" && !action.idempotent) {
+        if (action.kind == ir::ActionKind::Await &&
+            (action.method == "call" || action.method == "task") && !action.idempotent) {
             return false;
         }
         bool all = true;
@@ -241,6 +242,9 @@ private:
     }
 
     bool await_step(const ir::Action& action, std::vector<ir::Param>& scope) {
+        if (action.method == "task") {
+            return await_task(action, scope);
+        }
         if (action.method == "call") {
             return await_call(action, scope);
         }
@@ -319,6 +323,25 @@ private:
             return true;
         }
         writer_.line(awaited_local(action.result_type, action.result, "co_await " + call));
+        writer_.line("(void)" + action.result + ";");
+        scope.push_back(ir::Param{action.result, action.result_type});
+        return true;
+    }
+
+    // Issue #1524: `await pending`, where `pending` is the `Task<T>` local an earlier
+    // `CreateTask` action declared in the coroutine. Moving the local consumes it (a Task is
+    // single-consumer).
+    bool await_task(const ir::Action& action, std::vector<ir::Param>& scope) {
+        if (action.target.empty()) {
+            error_ = "an await of a task names no task local";
+            return false;
+        }
+        const std::string awaited = "co_await std::move(" + action.target + ")";
+        if (action.result.empty()) {
+            writer_.line(awaited + ";");
+            return true;
+        }
+        writer_.line(awaited_local(action.result_type, action.result, awaited));
         writer_.line("(void)" + action.result + ";");
         scope.push_back(ir::Param{action.result, action.result_type});
         return true;
@@ -405,7 +428,8 @@ private:
 
 bool awaits_a_service(std::span<const ir::Action> actions) {
     for (const ir::Action& action : actions) {
-        if ((action.kind == ir::ActionKind::Await && action.method == "call") ||
+        if ((action.kind == ir::ActionKind::Await &&
+             (action.method == "call" || action.method == "task")) ||
             action.kind == ir::ActionKind::Join ||
             (action.kind == ir::ActionKind::Try && awaits_a_service(action.then_actions))) {
             return true;

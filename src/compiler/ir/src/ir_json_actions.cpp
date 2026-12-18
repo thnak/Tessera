@@ -63,6 +63,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "return";
         } else if (action.kind == ActionKind::CallContext) {
             kind = "callContext";
+        } else if (action.kind == ActionKind::CreateTask) {
+            kind = "createTask";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -163,10 +165,33 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             list.push(std::move(json));
             continue;
         }
+        // Issue #1524: a task local names the async service call that creates it.
+        if (action.kind == ActionKind::CreateTask) {
+            json.set("target", JsonValue::string(action.target));
+            json.set("callee", JsonValue::string(action.callee));
+            JsonValue args = JsonValue::array();
+            for (const ExprPtr& arg : action.args) {
+                args.push(value_to_json(arg.get()));
+            }
+            json.set("args", std::move(args));
+            json.set("result", JsonValue::string(action.result));
+            json.set("resultType", JsonValue::string(action.result_type));
+            list.push(std::move(json));
+            continue;
+        }
         // ADR-104 decision 2: an await names what it waits on and the delay.
         if (action.kind == ActionKind::Await) {
             json.set("await", JsonValue::string(action.method));
-            if (action.method == "call") {
+            if (action.method == "task") {
+                json.set("target", JsonValue::string(action.target));
+                if (!action.result.empty()) {
+                    json.set("result", JsonValue::string(action.result));
+                    json.set("resultType", JsonValue::string(action.result_type));
+                }
+                if (action.idempotent) {
+                    json.set("idempotent", JsonValue::boolean(true));
+                }
+            } else if (action.method == "call") {
                 // The typed service call of issue #1524: the requirement, the manifest method, its
                 // arguments, and the local (with its type) the awaited value is bound to.
                 json.set("target", JsonValue::string(action.target));

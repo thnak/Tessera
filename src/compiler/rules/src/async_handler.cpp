@@ -14,6 +14,7 @@
 
 #include "arrows_effects.hpp"
 #include "async_join.hpp"
+#include "async_task.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -339,6 +340,11 @@ private:
             visit_join(statement, *join, in_try_catch);
             return;
         }
+        if (is_awaited_identifier_statement(statement)) {
+            ++steps_;
+            unhandled_ = unhandled_ || !in_try_catch;
+            return;
+        }
         if (is_awaited_service_call(ctx_, statement) || bound_await(ctx_, statement)) {
             ++steps_;
             unhandled_ = unhandled_ || !in_try_catch;
@@ -410,7 +416,8 @@ bool is_async_handler_statement(const Context& ctx, const Expr& statement) {
     return handler_statement(ctx, statement) || chain_statement(statement) ||
            is_join_statement(statement) || is_await_sleep(ctx, statement) ||
            is_awaited_service_call(ctx, statement) || bound_await(ctx, statement) ||
-           is_try_statement(ctx, statement);
+           is_awaited_identifier_statement(statement) ||
+           is_task_binding_statement(ctx, statement) || is_try_statement(ctx, statement);
 }
 
 bool is_handler_body(const Context& ctx, const Expr& arrow) {

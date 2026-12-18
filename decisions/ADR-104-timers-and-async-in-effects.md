@@ -9,7 +9,7 @@
   (no imperative animation), [ADR-069](ADR-069-awaitable-declares-no-resume.md), [ADR-021](ADR-021-async-runtime.md)
   (never block the UI thread), [async.md](../docs/design/async.md), [jsx-subset-v1-jsx.md](../docs/specs/jsx-subset-v1-jsx.md)
   section 12.1, [ir-v1.md](../docs/specs/ir-v1.md) sections 2 and 2.1, issues #1524 and #1526
-- History: **Accepted** for timers (implemented); async effects **implemented in a constrained form** (`await sleep(ms)`, awaiting an `async` manifest service method, `try/catch/finally`, the `useEffect(() => { void run(); async function run() { ... } })` spelling, an `onError` callback, the `WindowDevice` host and diagnostics failure routing; see "Implemented slice" 1-4)
+- History: **Accepted** for timers (implemented); async effects **implemented in a constrained form** (`await sleep(ms)`, awaiting an `async` manifest service method, task-local `await` of another `Task<T>`, `try/catch/finally`, the `useEffect(() => { void run(); async function run() { ... } })` spelling, an `onError` callback, the `WindowDevice` host and diagnostics failure routing; see "Implemented slice" 1-5)
 
 ## Context
 
@@ -174,6 +174,24 @@ What landed of decision 2, and where it deliberately narrows the text above:
   queue attached, default diagnostics record + counter, sink replacement) and `appfw_async_effect_host` (failure
   counter, bounded last text, installed sink).
 
+### Implemented slice 5 (issue #1524, task-local `await` of another `Task<T>`)
+
+- **TSX surface.** In an async effect or handler, `const pending = api.load(id);` binds the lazy `Task<T>` of an
+  `async` manifest method as a local, and `await pending;` / `const name = await pending;` awaits it later as one
+  step. The binding is top level or in a try body and the await is in the same body (an outer binding may be awaited
+  inside a try body); a local is awaited once, cannot be read as a value, and cannot be left unawaited
+  (`TESSERA_JSX_SUBSET_ASYNC`); a void task cannot be bound with `const` (`TESSERA_JSX_ASYNC_TYPE`). Errors follow
+  the existing try/catch/onError/host route; an async handler needs a catch.
+- **IR and codegen.** `ActionKind::CreateTask` (`createTask` in JSON: `target`, `callee`, `args`, `result`,
+  `resultType`) emits `auto <task> = Svc().method(tessera_context, args...);` in the run's coroutine, so the task is
+  lazy and shares the run's context/token. `Await` with `method` `task` (`target` the local, optional `result` /
+  `resultType`, copied `idempotent`) emits `co_await std::move(<task>);`. The validator checks placement, single use,
+  void binding and the error route; the evaluator treats `createTask` like the other host actions (a no-op).
+- **Tests.** `lowering_async_handler` (both accepted forms, the outer-task-in-try form, unconsumed, double await,
+  unknown target, value read, void binding, unhandled async handler, task inside `if`, sync effect) and `ir_validate_async`
+  (task actions, JSON, rejections), plus `codegen_async_service_tsx_runtime` (`TaskLocal`: value through setters,
+  failure through catch, dependency-change replacement, `TaskLocal.g.hpp`).
+
 ## Consequences
 
 - Timers cost one `TimerSlot` (16 bytes) per call site and one queue entry while armed; nothing is allocated per
@@ -196,8 +214,9 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 Open and exact: (1) the rest of async effects, Decision 2 (`onError`, the
 `useEffect(() => { void run(); async function run() { ... } })` spelling, `WindowDevice` host wiring and diagnostics
-failure routing landed in slices 3-4; still open: `await` of another `Task<T>`, and a compiled error-boundary root
-installing the sink through the `AsyncEffectHost` seam; the service awaits and `try/catch` landed, see slice 2);
+failure routing landed in slices 3-4, task-local `await` of another `Task<T>` in slice 5; still open: a compiled
+error-boundary root installing the sink through the `AsyncEffectHost` seam; the service awaits and `try/catch` landed,
+see slice 2);
 (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611/#1524):
 `WindowDevice` (the loop's owner, which every `WindowHost` presents through) provides a `TimerHost` on its clock and
 timer queue, anchored once with `system_epoch_offset_ms`, and an `AsyncEffectHost` on its completion queue, in a frozen

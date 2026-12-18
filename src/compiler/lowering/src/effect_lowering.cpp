@@ -155,12 +155,16 @@ std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Exp
         call->operands[0]->operands[0]->kind == jsx::ExprKind::Identifier) {
         return lower_await_service_call(state, *call, names);
     }
+    if (call != nullptr && call->kind == jsx::ExprKind::Identifier) {
+        return lower_await_task(state, statement);
+    }
     if (call == nullptr || call->kind != jsx::ExprKind::Call || call->operands.size() != 2 ||
         !call->operands[0] || call->operands[0]->kind != jsx::ExprKind::Identifier ||
         call->operands[0]->text != "sleep" || !call->operands[1] ||
         state.context.analysis.find("sleep") != nullptr) {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                  "only `await sleep(ms)` and `await service.method(...)` can be awaited",
+                  "only `await sleep(ms)`, `await service.method(...)` and `await task` can be "
+                  "awaited",
                   statement.span, kAwaitRule);
         return std::nullopt;
     }
@@ -233,9 +237,11 @@ bool lower_await_const(HookState& state, const jsx::Expr& statement, ComponentNa
     if (!step) {
         return true;
     }
-    if (step->method != "call" || step->result_type.empty() || step->result_type == "void") {
+    if ((step->method != "call" && step->method != "task") || step->result_type.empty() ||
+        step->result_type == "void") {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                  "only an awaited service method that returns a value can be bound with `const`",
+                  "only an awaited service method or task that returns a value can be bound with "
+                  "`const`",
                   statement.span, kAwaitRule);
         return true;
     }

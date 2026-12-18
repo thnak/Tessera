@@ -4,6 +4,7 @@
 // and `return` placement in effect bodies (section 7).
 
 #include "arrows_effects.hpp"
+#include "async_task.hpp"
 #include "expr_walk.hpp"
 #include "reporter.hpp"
 
@@ -17,9 +18,11 @@ using arrow_detail::check_timer_options;
 using arrow_detail::count_async_slot;
 using arrow_detail::holds_jump_or_return;
 using arrow_detail::is_await_sleep;
+using arrow_detail::is_awaited_identifier_statement;
 using arrow_detail::is_awaited_service_call;
 using arrow_detail::is_clock_call;
 using arrow_detail::is_handler_body;
+using arrow_detail::is_task_binding_statement;
 using arrow_detail::is_timer_clear_call;
 using arrow_detail::is_timer_start_call;
 using arrow_detail::is_try_statement;
@@ -263,12 +266,15 @@ bool is_effect_statement(const Context& ctx, const Expr& statement,
         return true;
     }
     if (statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
-        statement.operands[0] && is_awaited_service_call(ctx, *statement.operands[0])) {
+        statement.operands[0] &&
+        (is_awaited_service_call(ctx, *statement.operands[0]) ||
+         is_awaited_identifier_statement(statement) || is_task_binding_statement(ctx, statement))) {
         return true;
     }
     return is_timer_start_call(ctx, statement) || is_timer_clear_call(ctx, statement, handles) ||
            is_clock_call(ctx, statement) || is_await_sleep(ctx, statement) ||
-           is_awaited_service_call(ctx, statement) || is_try_statement(ctx, statement) ||
+           is_awaited_service_call(ctx, statement) || is_awaited_identifier_statement(statement) ||
+           is_task_binding_statement(ctx, statement) || is_try_statement(ctx, statement) ||
            is_handler_statement(ctx, statement);
 }
 

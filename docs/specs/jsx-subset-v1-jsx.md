@@ -343,8 +343,8 @@ useEffect(() => {
   dependencies as before (`TESSERA_REACT_EFFECT_DEPS`), including `onError`'s.
 - **Body.** The inline-effect statements of section 12.1 (setter, dispatch, service and timer calls) and top-level
   `await sleep(ms)` (`ms` pure; `sleep` is the global unless shadowed). Each `await` is a step boundary. No `bind::`
-  region (it cannot hold an `await`), no `await` inside an `if` or another arrow, no `await` of anything but `sleep` or
-  a service call, and no cleanup: `TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_REACT_EFFECT_RETURN`.
+  region (it cannot hold an `await`), no `await` inside an `if` or another arrow, no `await` of anything but `sleep`, a
+  service call or a task local, and no cleanup: `TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_REACT_EFFECT_RETURN`.
 - **Awaiting a service.** `await api.load(id);` and `const r = await api.load(id);` on a method the manifest declares
   `"async": true` ([`services-manifest-v1.md`](services-manifest-v1.md) section 2); async must be awaited and sync cannot
   (`TESSERA_REACT_SERVICE_ASYNC`). `r` is a local of later statements (scalar, record, list; `r.field` reads a field),
@@ -364,8 +364,13 @@ useEffect(() => {
   scope refuses the run. `sleep` is on the injected clock and shares the timers' pause. `WindowDevice::services()` and
   `WindowHost::services()` provide the host on the group's clock, timer queue and completion queue next to `TimerHost`;
   a host that attached another loop queue still drains the group's own queue every tick.
-- **Not yet** (ADR-104 follow-up): `await` of another `Task<T>`. A compiled error-boundary root is not wired to the sink
-  on its own; the app root installs its boundary route through `AsyncEffectHost::set_failure_sink`.
+- **Task locals.** `const pending = api.load(id); ... const name = await pending;` (or `await pending;` for a void
+  method) binds the `async` manifest method's lazy `Task<T>` local and awaits it later as one step. The binding is top
+  level or in a try body and is awaited once there (an outer binding may be awaited inside a try body), never read as
+  a value, and never left unawaited; errors follow the same `try`/`catch`/`onError`/host route, and a task that returns
+  no value cannot be bound with `const` (`TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_JSX_ASYNC_TYPE`).
+- **Not yet** (ADR-104 follow-up): a compiled error-boundary root is not wired to the sink on its own; the app root
+  installs its boundary route through `AsyncEffectHost::set_failure_sink`.
 
 ### 12.3 Async handlers and promise chains (ADR-124)
 

@@ -209,6 +209,7 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
         return actions;
     }
     ComponentNames names(state.context.analysis);
+    const std::size_t task_mark = state.task_locals.size();
     for (const std::string& local : state.loop_locals) {
         names.add_local(local);
     }
@@ -272,8 +273,15 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                           statement_ptr->span);
                 return actions;
             }
-            // Issue #1524: `const r = await svc.method(...)` binds the awaited value.
+            // Issue #1524: `const r = await svc.method(...)` binds the awaited value;
+            // `const task = svc.method(...)` binds a lazy `Task<T>` local.
             if (lower_await_const(state, *statement_ptr, names, actions)) {
+                if (state.error) {
+                    return actions;
+                }
+                continue;
+            }
+            if (lower_task_const(state, *statement_ptr, names, actions)) {
                 if (state.error) {
                     return actions;
                 }
@@ -379,6 +387,7 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
         action->guard = std::move(guard);
         actions.push_back(std::move(*action));
     }
+    state.task_locals.resize(task_mark);
     return actions;
 }
 

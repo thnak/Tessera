@@ -327,6 +327,130 @@ void test_misplaced_async() {
         "TESSERA_JSX_SUBSET_ASYNC", "an await in a catch body", "<View onClick={go}/>");
 }
 
+// Issue #1524: `const pending = api.load(id); ... await pending` binds a Task<T> local and
+// awaits it later, in an async effect or handler, at top level or in a try body.
+void test_task_locals_lower_to_create_and_await_task_actions() {
+    const Compiled effect("  useAsyncEffect(async () => {\n"
+                          "    const pending = api.load(id);\n"
+                          "    await sleep(1);\n"
+                          "    const name = await pending;\n"
+                          "    setS(name);\n"
+                          "  }, [id]);\n",
+                          "<View><Text>{s}</Text></View>");
+    check(effect.ok(), "a task local in an async effect is accepted: " + effect.codes());
+    const auto lowered = effect.lower();
+    check(lowered.has_value(), "the task-local effect lowers" +
+                                   (lowered ? std::string()
+                                            : ": " + std::string(lowered.error().front().code) +
+                                                  " " + lowered.error().front().message));
+    if (lowered && !lowered->components.empty()) {
+        const ir::Component& component = lowered->components.front();
+        const ir::Handler* body = nullptr;
+        for (const ir::Handler& handler : component.handlers) {
+            if (handler.id == component.effects[0].handler) {
+                body = &handler;
+            }
+        }
+        check(body != nullptr && body->actions.size() == 4, "four actions of the task-local body");
+        if (body != nullptr && body->actions.size() == 4) {
+            const ir::Action& create = body->actions[0];
+            const ir::Action& awaited = body->actions[2];
+            check(create.kind == ir::ActionKind::CreateTask && create.target == "svc::api" &&
+                      create.callee == "load" && create.result == "pending" &&
+                      create.result_type == "string" && create.args.size() == 1,
+                  "the binding is a CreateTask with the method, argument and Task<string> type");
+            check(awaited.kind == ir::ActionKind::Await && awaited.method == "task" &&
+                      awaited.target == "pending" && awaited.result == "name" &&
+                      awaited.result_type == "string" && awaited.idempotent,
+                  "the await of the local is an await task action copying type and idempotence");
+        }
+        const std::string text = ir::to_text(ir::to_json(component));
+        check(text.find("createTask") != std::string::npos &&
+                  text.find("\"await\": \"task\"") != std::string::npos,
+              "the task actions are written to JSON");
+    }
+
+    const Compiled handler("  const go = async () => {\n"
+                           "    try {\n"
+                           "      const task = api.save(id);\n"
+                           "      const name = await task;\n"
+                           "      setS(name);\n"
+                           "    } catch (e) { setS(e.message); }\n"
+                           "  };\n",
+                           "<View onClick={go}><Text>{s}</Text></View>");
+    check(handler.ok(),
+          "a task local in an async handler try body is accepted: " + handler.codes());
+    const auto handler_lowered = handler.lower();
+    check(handler_lowered.has_value(), "the task-local handler lowers");
+    if (handler_lowered && !handler_lowered->components.empty()) {
+        const ir::Handler* body = async_handler(handler_lowered->components.front());
+        check(body != nullptr && body->actions.size() == 1 &&
+                  body->actions[0].kind == ir::ActionKind::Try,
+              "the handler is one try");
+        if (body != nullptr && body->actions.size() == 1) {
+            const auto& then = body->actions[0].then_actions;
+            check(then.size() == 3 && then[0].kind == ir::ActionKind::CreateTask &&
+                      then[0].result == "task" && then[0].result_type == "string" &&
+                      then[1].kind == ir::ActionKind::Await && then[1].method == "task" &&
+                      then[1].target == "task" && then[1].result == "name" &&
+                      then[2].kind == ir::ActionKind::Set,
+                  "the try body creates, awaits and sets");
+        }
+    }
+
+    const Compiled outer("  useAsyncEffect(async () => {\n"
+                         "    const task = api.load(id);\n"
+                         "    try { const name = await task; setS(name); }\n"
+                         "    catch (e) { setS(e.message); }\n"
+                         "  }, [id]);\n",
+                         "<View><Text>{s}</Text></View>");
+    check(outer.ok(), "a task created at top level may be awaited in a try body: " + outer.codes());
+    const auto outer_lowered = outer.lower();
+    check(outer_lowered.has_value(), "the outer task effect lowers");
+    if (outer_lowered && !outer_lowered->components.empty()) {
+        const ir::Component& component = outer_lowered->components.front();
+        const ir::Handler* body = nullptr;
+        for (const ir::Handler& candidate : component.handlers) {
+            if (candidate.id == component.effects[0].handler) {
+                body = &candidate;
+            }
+        }
+        check(body != nullptr && body->actions.size() == 2 &&
+                  body->actions[0].kind == ir::ActionKind::CreateTask &&
+                  body->actions[1].kind == ir::ActionKind::Try &&
+                  body->actions[1].then_actions.size() == 2 &&
+                  body->actions[1].then_actions[0].method == "task" &&
+                  body->actions[1].then_actions[0].target == "task",
+              "the task is created before the try and awaited inside it");
+    }
+}
+
+void test_task_locals_are_constrained() {
+    expect_rejected("  useAsyncEffect(async () => { const task = api.load(id); setS(\"a\"); }, "
+                    "[id]);\n",
+                    "TESSERA_JSX_SUBSET_ASYNC", "a task local that is never awaited");
+    expect_rejected("  useAsyncEffect(async () => { const task = api.load(id); const a = await "
+                    "task; const b = await task; setS(a); setS(b); }, [id]);\n",
+                    "TESSERA_JSX_SUBSET_ASYNC", "a task local awaited twice");
+    expect_rejected("  useAsyncEffect(async () => { await missing; }, []);\n",
+                    "TESSERA_JSX_SUBSET_ASYNC", "an await of an undeclared task local");
+    expect_rejected("  useAsyncEffect(async () => { const task = api.load(id); await task; "
+                    "setS(task); }, [id]);\n",
+                    "TESSERA_JSX_SUBSET_ASYNC", "a task local read as a value");
+    expect_rejected("  useAsyncEffect(async () => { const task = api.ping(); const r = await task; "
+                    "setS(\"a\"); }, []);\n",
+                    "TESSERA_JSX_ASYNC_TYPE", "binding a void task");
+    expect_rejected("  const go = async () => { const task = api.load(id); const r = await task; "
+                    "setS(r); };\n",
+                    "TESSERA_JSX_ASYNC_UNHANDLED", "an async handler task with no error route",
+                    "<View onClick={go}><Text>{s}</Text></View>");
+    expect_rejected("  useAsyncEffect(async () => { if (n === 0) { const task = api.load(id); "
+                    "await task; } }, [id, n]);\n",
+                    "TESSERA_JSX_SUBSET_ASYNC", "a task local inside an if");
+    expect_rejected("  useEffect(() => { const task = api.load(id); setS(\"a\"); }, [id]);\n",
+                    "TESSERA_REACT_SERVICE_ASYNC", "a task local in a sync effect");
+}
+
 } // namespace
 
 int main() {
@@ -340,5 +464,7 @@ int main() {
     test_step_typing();
     test_bounds();
     test_misplaced_async();
+    test_task_locals_lower_to_create_and_await_task_actions();
+    test_task_locals_are_constrained();
     return failures == 0 ? 0 : 1;
 }

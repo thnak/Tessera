@@ -265,7 +265,8 @@ private:
                kind == ir::ActionKind::CallService || kind == ir::ActionKind::StopPropagation ||
                kind == ir::ActionKind::StartTimer || kind == ir::ActionKind::ClearTimer ||
                kind == ir::ActionKind::Await || kind == ir::ActionKind::Try ||
-               kind == ir::ActionKind::Join || kind == ir::ActionKind::Mutate;
+               kind == ir::ActionKind::Join || kind == ir::ActionKind::Mutate ||
+               kind == ir::ActionKind::CreateTask;
     }
     [[nodiscard]] std::expected<void, EvalError> run_host_action(const ir::Action& action,
                                                                  const Scope& scope);

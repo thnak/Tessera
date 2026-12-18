@@ -134,7 +134,13 @@ enum class ActionKind : std::uint8_t {
     // Issue #1612: call a handler carried by a static context (`nav(href)` or `ctx.nav(href)`).
     // `target` is `env::<name>` or `env::<name>.<field>` and `args` the pure argument expressions
     // in signature order. The handler is resolved at compile time; no function value is stored.
-    CallContext
+    CallContext,
+    // Issue #1524: `const task = svc.asyncMethod(args)` in an async effect or handler binds a
+    // lazy `runtime::Task<T>` local. `target` is the requirement's `svc::` id, `callee` the
+    // manifest method (declared `async`), `args` its arguments, `result` the local name (the
+    // `Task<T>` C++ local), and `result_type` the manifest return type. It is not a step; a
+    // following `Await` with `method` `task` names the local in `target` and awaits it once.
+    CreateTask
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults
@@ -192,13 +198,15 @@ struct Action {
     std::vector<ExprPtr> args{};
     // `StartTimer` only: the `handler::N` the timer runs. Empty for every other kind.
     std::string callback{};
-    // `Await` of a service call (`method` `call`): the manifest method name. Empty otherwise.
+    // `Await` of a service call (`method` `call`) or `CreateTask`: the manifest method name. Empty
+    // otherwise.
     std::string callee{};
     // `Await` of a service call: the local the value is bound to, or empty when it is not bound.
-    // `Try`: the catch variable (a string, the error text), or empty. The name is the TSX one and
-    // is the C++ local's name too, readable by the actions after it.
+    // `Try`: the catch variable (a string, the error text), or empty. `CreateTask`: the name of
+    // the `Task<T>` local. The name is the TSX one and is the C++ local's name too.
     std::string result{};
     // `Await` of a service call: the IR type of the awaited value (the manifest's `returns`).
+    // `CreateTask`: the manifest return type of the `Task<T>` local.
     std::string result_type{};
     // `Try` only: the catch body and the finally body, and whether a catch clause was written
     // (a `try` with only `finally` hands an error to the host after the finally ran).

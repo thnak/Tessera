@@ -317,6 +317,10 @@ tick:
   through). A `race` gives its children a `JoinScope` token linked to the run's, cancelled when the winner resolved
   and on any exit of the step, so the losers stop and the run's token is untouched. `appfw/async_join.hpp` is included
   by `async_effect_host.hpp`. The tests (`codegen_async_join_tsx_runtime`) drive all five forms on the manual clock.
+- **Task-local await (ADR-104 slice 5).** An `async` service call bound with `const pending = api.load(id)` lives in
+  the generated coroutine as a lazy `runtime::Task<T>` (`CreateTask`); `await pending` moves and awaits it once
+  (`Await` of `method` `task`). The task carries the run's `TaskContext`, so a replaced or unmounted run cancels it
+  with the rest of its steps; the analyzer and validator reject an unawaited, double-awaited or value-read local.
 - **Async effect host (ADR-104).** `WindowDevice` owns a completion queue, a `TaskScope` and an `AsyncEffectHost`
   over the same clock and timer queue as its `TimerHost` and provides them in `services()`; `TestApp` provides the
   same three over a `ManualClock`. The group loop drains the device queue (and drains it explicitly per tick when a

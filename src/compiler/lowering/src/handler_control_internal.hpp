@@ -91,6 +91,13 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
 [[nodiscard]] bool lower_await_const(HookState& state, const jsx::Expr& statement,
                                      ComponentNames& names, std::vector<ir::Action>& actions);
 
+// Issue #1524: `const task = svc.asyncMethod(args)` binds a lazy `Task<T>` local. True when
+// `statement` is that form (consumed even on failure; the error is in `state`); false otherwise.
+[[nodiscard]] bool lower_task_const(HookState& state, const jsx::Expr& statement,
+                                    ComponentNames& names, std::vector<ir::Action>& actions);
+// Issue #1524: `await task` on a task local bound earlier in the async body.
+[[nodiscard]] std::optional<ir::Action> lower_await_task(HookState& state,
+                                                         const jsx::Expr& statement);
 // Issue #1524: `try { } catch (e) { } finally { }` in an async effect body as a `Try` action.
 [[nodiscard]] std::optional<ir::Action> lower_try_action(HookState& state,
                                                          const jsx::Expr& statement,

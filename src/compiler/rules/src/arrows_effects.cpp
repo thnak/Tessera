@@ -5,6 +5,7 @@
 
 #include "arrows_effects.hpp"
 #include "async_join.hpp"
+#include "async_task.hpp"
 #include "expr_walk.hpp"
 
 #include <algorithm>
@@ -183,9 +184,12 @@ bool is_try_statement(const Context& ctx, const Expr& statement) {
 static bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await) {
     const bool bound = statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
                        statement.operands[0] &&
-                       is_awaited_service_call(ctx, *statement.operands[0]);
-    if (allow_await && (bound || is_awaited_service_call(ctx, statement) ||
-                        is_await_sleep(ctx, statement) || is_join_statement(statement))) {
+                       (is_awaited_service_call(ctx, *statement.operands[0]) ||
+                        is_awaited_identifier_statement(statement));
+    if (allow_await &&
+        (bound || is_awaited_service_call(ctx, statement) ||
+         is_awaited_identifier_statement(statement) || is_task_binding_statement(ctx, statement) ||
+         is_await_sleep(ctx, statement) || is_join_statement(statement))) {
         return true;
     }
     return is_try_statement(ctx, statement) || handler_statement(ctx, statement);

@@ -108,6 +108,11 @@ void validate_timer_use(ValidationContext& context, const Component& component);
 // ADR-104 decision 2: `await` actions belong to the top level of an async effect's handler
 // (validate_async_effects.cpp).
 void validate_async_use(ValidationContext& context, const Component& component);
+// Issue #1524: `createTask` and `Await` of `method` `task` shapes (validate_task.cpp).
+void validate_await_task(ValidationContext& context, const Action& action, LocalNames& visible,
+                         const SourceSpan& where);
+void validate_create_task(ValidationContext& context, const ComponentScope& scope,
+                          const LocalNames& visible, const Action& action, const SourceSpan& where);
 
 // One `join` action: its shape, its awaited children, and the locals it binds (appended to
 // `visible`).

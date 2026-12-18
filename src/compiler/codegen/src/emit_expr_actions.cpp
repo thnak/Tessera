@@ -187,6 +187,31 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         body += method_name(entry->handler) + "(tessera::ui::Event{});\n";
         return true;
     }
+    // Issue #1524: `const task = svc.asyncMethod(args)` creates a lazy `Task<T>` local in the
+    // coroutine, in the run's own cancellation unit. The later `await` names the same local.
+    if (action.kind == ir::ActionKind::CreateTask) {
+        const ir::Service* service = nullptr;
+        for (const ir::Service& candidate : component.services) {
+            if (candidate.id == action.target) {
+                service = &candidate;
+            }
+        }
+        if (service == nullptr) {
+            error = "a task local names `" + action.target + "`, which is not a requirement";
+            return false;
+        }
+        std::string call = service->name + "()." + action.callee + "(tessera_context";
+        for (const ir::ExprPtr& arg : action.args) {
+            const ExprEmission argument = emit_expr(*arg, component, payload_field_locals(params));
+            if (!argument.error.empty()) {
+                error = argument.error;
+                return false;
+            }
+            call += ", " + argument.text;
+        }
+        body += "auto " + action.result + " = " + call + ");\n";
+        return true;
+    }
     // ADR-050 section 3.1 item 4 (issue #177): `nav.push(route)` calls the requirement's typed
     // accessor, the pointer attach_services() cached at mount (no lookup, no registry). Each
     // argument is an ordinary expression, so it reads props, state and the payload like a setter.

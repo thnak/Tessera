@@ -179,6 +179,10 @@ tessera_add_test_executable(ir_validate_timer_tests TEST ir_validate_timer
 tessera_add_test_executable(ir_validate_async_tests TEST ir_validate_async
     SOURCES ir_validate_async_tests.cpp
     LIBS tessera_test_ir_samples tessera_ir)
+# Issue #1524: task-local `CreateTask` and `Await` of `method` `task` validation.
+tessera_add_test_executable(ir_validate_async_task_tests TEST ir_validate_async_task
+    SOURCES ir_validate_async_task_tests.cpp
+    LIBS tessera_test_ir_samples tessera_ir)
 
 # ADR-124 slice 6: `join` actions (`Promise.all/race/allSettled`).
 tessera_add_test_executable(ir_validate_join_tests TEST ir_validate_join
@@ -4891,6 +4895,7 @@ if (TARGET codegen_async_service_tsx_emit)
         OUTPUT ${_tessera_async_service_tsx_dir}/Loader.g.hpp
             ${_tessera_async_service_tsx_dir}/Bare.g.hpp
             ${_tessera_async_service_tsx_dir}/Fallback.g.hpp
+            ${_tessera_async_service_tsx_dir}/TaskLocal.g.hpp
         COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_service_tsx_dir}
         COMMAND codegen_async_service_tsx_emit ${_tessera_async_service_tsx_dir}
         DEPENDS codegen_async_service_tsx_emit
@@ -4899,7 +4904,8 @@ if (TARGET codegen_async_service_tsx_emit)
         codegen_async_service_tsx_runtime_tests.cpp
         ${_tessera_async_service_tsx_dir}/Loader.g.hpp
         ${_tessera_async_service_tsx_dir}/Bare.g.hpp
-        ${_tessera_async_service_tsx_dir}/Fallback.g.hpp)
+        ${_tessera_async_service_tsx_dir}/Fallback.g.hpp
+        ${_tessera_async_service_tsx_dir}/TaskLocal.g.hpp)
     target_include_directories(codegen_async_service_tsx_runtime_tests PRIVATE
         ${_tessera_async_service_tsx_dir}
         ${CMAKE_CURRENT_SOURCE_DIR}/codegen_base/async_service_tsx)

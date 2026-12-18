@@ -211,6 +211,11 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
         // it may appear (the top level of an async effect's handler or the try body of a `Try`)
         // is checked per component by `validate_async_use`.
         if (action.kind == ActionKind::Await) {
+            // Issue #1524: `await task_local`, checked with the task scope in validate_task.cpp.
+            if (action.method == "task") {
+                validate_await_task(context, action, visible, where);
+                continue;
+            }
             if (action.method == "call") {
                 if (!starts_with(action.target, "svc::") || scope.ids.count(action.target) == 0) {
                     context.report(
@@ -239,7 +244,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             if (action.method != "sleep") {
                 context.report("TESSERA_IR_MALFORMED",
-                               "an `await` action waits on `sleep` or a `call`", where);
+                               "an `await` action waits on `sleep`, `call` or `task`", where);
             }
             if (!action.target.empty() || !action.callback.empty() || action.guard ||
                 !action.result.empty()) {
@@ -247,6 +252,12 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                                where);
             }
             require_expr(context, scope, visible, action.value.get(), where, "an await delay");
+            continue;
+        }
+        // Issue #1524: `const task = svc.method(args)` creates one lazy `Task<T>` local
+        // (validate_task.cpp checks the shape; validate_async_use checks use and placement).
+        if (action.kind == ActionKind::CreateTask) {
+            validate_create_task(context, scope, visible, action, where);
             continue;
         }
         // ADR-124 slice 6: `Promise.all/race/allSettled` over awaited calls (validate_join.cpp).

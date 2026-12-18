@@ -78,7 +78,8 @@ std::size_t count_awaits(const std::vector<Action>& actions) {
 // has a `catch` has no error route. A `try` with only a `finally` does not route.
 bool unrouted_await(const std::vector<Action>& actions, bool routed) {
     return std::ranges::any_of(actions, [&](const Action& action) {
-        if (action.kind == ActionKind::Await && action.method == "call" && !routed) {
+        if (action.kind == ActionKind::Await &&
+            (action.method == "call" || action.method == "task") && !routed) {
             return true;
         }
         // A join rejects when a child fails, except `allSettled`, which turns failures into values.
@@ -91,6 +92,129 @@ bool unrouted_await(const std::vector<Action>& actions, bool routed) {
         return unrouted_await(action.then_actions, routed) ||
                unrouted_await(action.else_actions, routed);
     });
+}
+
+namespace {
+
+struct TaskLocalInfo {
+    std::string name;
+    std::string type;
+    bool consumed = false;
+};
+
+// Every `CreateTask` in a list that may not hold one (an `if` branch, catch, finally, etc.):
+// ADR-104 decision 2 keeps a task local at the top level of an async body or its try body.
+void reject_task_creation(ValidationContext& context, const std::vector<Action>& actions,
+                          const SourceSpan& where, bool report) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::CreateTask) {
+            if (report) {
+                context.report("TESSERA_IR_UNSUPPORTED",
+                               "a task local is only at the top level of an async effect or "
+                               "handler or in a try body",
+                               where);
+            }
+            return;
+        }
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            reject_task_creation(context, list, where, report);
+        });
+    }
+}
+
+// Validates the task locals of one action list and awaits on them. `scope` holds the locals
+// visible from enclosing lists; locals created in this list are consumed here or in a nested try,
+// and every one must be awaited exactly once (a Task is single-consumer).
+void validate_task_actions(ValidationContext& context, const std::vector<Action>& actions,
+                           std::vector<TaskLocalInfo>& scope, const SourceSpan& where,
+                           bool report_placement) {
+    const std::size_t base = scope.size();
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::CreateTask) {
+            for (const TaskLocalInfo& local : scope) {
+                if (local.name == action.result) {
+                    context.report("TESSERA_IR_MALFORMED",
+                                   "task local `" + action.result +
+                                       "` shadows a task already in scope",
+                                   where);
+                    break;
+                }
+            }
+            scope.push_back(TaskLocalInfo{action.result, action.result_type, false});
+            continue;
+        }
+        if (action.kind == ActionKind::Await && action.method == "task") {
+            TaskLocalInfo* local = nullptr;
+            for (auto it = scope.rbegin(); it != scope.rend(); ++it) {
+                if (it->name == action.target) {
+                    local = &*it;
+                    break;
+                }
+            }
+            if (local == nullptr) {
+                context.report("TESSERA_IR_UNRESOLVED",
+                               "await target `" + action.target + "` is not a declared task local",
+                               where);
+            } else if (local->consumed) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "task local `" + action.target + "` is awaited more than once",
+                               where);
+            } else {
+                local->consumed = true;
+                if (local->type == "void") {
+                    if (!action.result.empty()) {
+                        context.report("TESSERA_IR_MALFORMED",
+                                       "`" + action.result + "` has no value: task `" +
+                                           action.target + "` returns no value",
+                                       where);
+                    }
+                } else if (!action.result.empty() && !local->type.empty() &&
+                           action.result_type != local->type) {
+                    context.report("TESSERA_IR_MALFORMED",
+                                   "awaited task `" + action.target + "` is typed `" + local->type +
+                                       "`, not `" + action.result_type + "`",
+                                   where);
+                }
+            }
+            continue;
+        }
+        if (action.kind == ActionKind::Try) {
+            validate_task_actions(context, action.then_actions, scope, where, report_placement);
+            reject_task_creation(context, action.catch_actions, where, report_placement);
+            reject_task_creation(context, action.finally_actions, where, report_placement);
+            continue;
+        }
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            reject_task_creation(context, list, where, report_placement);
+        });
+    }
+    for (std::size_t i = base; i < scope.size(); ++i) {
+        if (!scope[i].consumed) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "task local `" + scope[i].name +
+                               "` is never awaited; a task must be awaited once",
+                           where);
+        }
+    }
+    scope.resize(base);
+}
+
+} // namespace
+
+bool has_create_task(const std::vector<Action>& actions) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::CreateTask) {
+            return true;
+        }
+        bool nested = false;
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            nested = nested || has_create_task(list);
+        });
+        if (nested) {
+            return true;
+        }
+    }
+    return false;
 }
 
 const Handler* find_handler(const Component& component, const std::string& id) {
@@ -125,20 +249,24 @@ void validate_async_use(ValidationContext& context, const Component& component) 
         if (handler == nullptr) {
             continue;
         }
-        if (misplaced_await(handler->actions)) {
+        const bool misplaced = misplaced_await(handler->actions);
+        if (misplaced) {
             context.report("TESSERA_IR_UNSUPPORTED",
                            "an `await` of async effect `" + effect.id +
                                "` is inside an `if`, a catch or a finally; a step boundary is top "
                                "level or in a try body",
                            effect.source);
         }
+        std::vector<TaskLocalInfo> tasks;
+        validate_task_actions(context, handler->actions, tasks, effect.source, !misplaced);
     }
     std::size_t slots = 0;
     for (const Handler& handler : component.handlers) {
         if (async_handlers.contains(handler.id)) {
             continue;
         }
-        const bool steps = has_await(handler.actions) || has_try(handler.actions);
+        const bool steps = has_await(handler.actions) || has_try(handler.actions) ||
+                           has_create_task(handler.actions);
         if (!handler.async) {
             if (steps) {
                 context.report("TESSERA_IR_UNSUPPORTED",
@@ -163,13 +291,16 @@ void validate_async_use(ValidationContext& context, const Component& component) 
                                "` takes no parameters and reads no list-template locals in V1",
                            component.source);
         }
-        if (misplaced_await(handler.actions)) {
+        const bool misplaced = misplaced_await(handler.actions);
+        if (misplaced) {
             context.report("TESSERA_IR_UNSUPPORTED",
                            "an `await` of async handler `" + handler.id +
                                "` is inside an `if`, a catch or a finally; a step boundary is top "
                                "level or in a try body",
                            component.source);
         }
+        std::vector<TaskLocalInfo> tasks;
+        validate_task_actions(context, handler.actions, tasks, component.source, !misplaced);
         if (count_awaits(handler.actions) > 8) {
             context.report("TESSERA_IR_UNSUPPORTED",
                            "async handler `" + handler.id + "` has more than 8 steps (ADR-124)",

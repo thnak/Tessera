@@ -8,6 +8,7 @@ add_library(tessera_react_rules STATIC
     src/arrows_declared.cpp
     src/async_handler.cpp
     src/async_join.cpp
+    src/async_task.cpp
     src/arrows_effects.cpp
     src/arrows_dom.cpp
     src/context.cpp

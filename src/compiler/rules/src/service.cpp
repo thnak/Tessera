@@ -13,6 +13,7 @@
 // reads what was recorded, so it needs no manifest of its own.
 
 #include "async_join.hpp"
+#include "async_task.hpp"
 #include "expr_walk.hpp"
 #include "reporter.hpp"
 #include "tessera/compiler/services/builtin_services.hpp"
@@ -104,8 +105,19 @@ public:
 
     void scan(const Expr& expr, bool in_function) {
         if (expr.kind == ExprKind::Arrow) {
+            const bool outer_async = async_arrow_;
+            async_arrow_ = expr.is_async;
             scan_children(expr, true);
+            async_arrow_ = outer_async;
             return;
+        }
+        // Issue #1524: `const task = api.load(id)` binds a `Task<T>` local in an async body.
+        // `async_task.cpp` checks that the local is awaited once and nowhere read as a value.
+        if (expr.kind == ExprKind::Const && async_arrow_ && expr.array_pattern.empty() &&
+            expr.operands.size() == 1 && expr.operands[0] &&
+            expr.operands[0]->kind == ExprKind::Call &&
+            service_receiver(ctx_.out, *expr.operands[0]) != nullptr) {
+            task_calls_.push_back(expr.operands[0].get());
         }
         if (is_mutation_call(expr)) {
             // The first argument names a service method as a value (`useMutation(api.save, ...)`);
@@ -189,10 +201,12 @@ private:
                        callee.span, "the manifest lists: " + method_names(*use.decl));
             return;
         }
-        // A sync method is legal only when it is not awaited; an async one when awaited or chained.
+        // A sync method is legal only when it is not awaited; an async one when awaited, chained
+        // or bound to a task local.
         const bool awaited = std::ranges::find(awaited_, &call) != awaited_.end();
         const bool chained = std::ranges::find(chained_, &call) != chained_.end();
-        if (method->async ? !(awaited || chained) : awaited) {
+        const bool task = std::ranges::find(task_calls_, &call) != task_calls_.end();
+        if (method->async ? !(awaited || chained || task) : awaited) {
             ctx_.error(
                 kAsync,
                 method->async
@@ -299,6 +313,8 @@ private:
     Context& ctx_;
     std::vector<const Expr*> awaited_;
     std::vector<const Expr*> chained_;
+    std::vector<const Expr*> task_calls_;
+    bool async_arrow_ = false;
 };
 
 // Records one accepted `useService` binding.

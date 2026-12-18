@@ -112,6 +112,35 @@ constexpr const char* kFallback = "import { useState, useService, useEffect } fr
                                   "  );\n"
                                   "}\n";
 
+// `TaskLocal` (issue #1524): `const pending = api.load(id)` binds a lazy Task<string>, then
+// `await pending` starts and awaits it inside a try/catch. The binding is outside the try and the
+// await inside it, which is the outer-task scope the compiler supports.
+constexpr const char* kTaskLocal =
+    "import { useState, useService, useAsyncEffect } from \"tessera\";\n"
+    "export function TaskLocal() {\n"
+    "  const api = useService<Catalog>();\n"
+    "  const [id, setId] = useState<int>(1);\n"
+    "  const [title, setTitle] = useState<string>(\"none\");\n"
+    "  const [status, setStatus] = useState<string>(\"idle\");\n"
+    "  useAsyncEffect(async () => {\n"
+    "    setStatus(\"loading\");\n"
+    "    const pending = api.load(id);\n"
+    "    try {\n"
+    "      const name = await pending;\n"
+    "      setTitle(name);\n"
+    "      setStatus(\"ok\");\n"
+    "    } catch (e) {\n"
+    "      setStatus(e.message);\n"
+    "    }\n"
+    "  }, [id]);\n"
+    "  return (\n"
+    "    <View onClick={() => { setId(id + 1); }}>\n"
+    "      <Text>{title}</Text>\n"
+    "      <Text>{status}</Text>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
 } // namespace
 
 namespace {
@@ -181,8 +210,9 @@ int main(int argc, char** argv) {
     Compiled loader;
     Compiled bare;
     Compiled fallback;
+    Compiled task_local;
     if (!compile(kLoader, manifest, loader) || !compile(kBare, manifest, bare) ||
-        !compile(kFallback, manifest, fallback)) {
+        !compile(kFallback, manifest, fallback) || !compile(kTaskLocal, manifest, task_local)) {
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{
@@ -191,7 +221,9 @@ int main(int argc, char** argv) {
         lowering::ModuleSource{"ui/Bare.tsx", bare.parsed.root.get(), bare.analyzed.get(),
                                bare.map.get()},
         lowering::ModuleSource{"ui/Fallback.tsx", fallback.parsed.root.get(),
-                               fallback.analyzed.get(), fallback.map.get()}};
+                               fallback.analyzed.get(), fallback.map.get()},
+        lowering::ModuleSource{"ui/TaskLocal.tsx", task_local.parsed.root.get(),
+                               task_local.analyzed.get(), task_local.map.get()}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     if (!lowered) {
         tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "

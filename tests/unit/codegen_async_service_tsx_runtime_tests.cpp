@@ -14,6 +14,7 @@
 #include "Bare.hpp"
 #include "Fallback.hpp"
 #include "Loader.hpp"
+#include "TaskLocal.hpp"
 #include "demo/async_catalog.hpp"
 #include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/appfw/service_context.hpp"
@@ -212,6 +213,53 @@ void test_use_effect_spelling_and_on_error() {
     fallback.unmount();
 }
 
+void test_task_local_starts_on_await_and_catches_failure() {
+    Rig rig;
+    demo::TaskLocal component;
+    rig.mount(component);
+    rig.app.pump_ticks(1);
+    check_text(text_at(rig.app.root(), 1), "loading", "the effect runs and binds the lazy task");
+    check_text(text_at(rig.app.root(), 0), "none", "the task has not resolved yet");
+    rig.app.advance(0.1);
+    rig.app.advance(0.2);
+    check_text(text_at(rig.app.root(), 0), "item-1", "`await pending` returns the value");
+    check_text(text_at(rig.app.root(), 1), "ok", "the task local path reaches the success state");
+    click(rig.app.root()); // id 2
+    component.update();
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.3);
+    check_text(text_at(rig.app.root(), 0), "item-2", "a second run awaits a new task local");
+    click(rig.app.root()); // id 3 fails
+    component.update();
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.1);
+    check_text(text_at(rig.app.root(), 1), "loading", "the failing run started");
+    rig.app.advance(0.2);
+    check_text(text_at(rig.app.root(), 1), "boom", "an awaited task failure reaches the catch");
+    check_text(text_at(rig.app.root(), 0), "item-2", "the failed task left the last title");
+    check(rig.app.async_effect_host().failures() == 0,
+          "a caught task failure is not reported to the host");
+    check(rig.catalog.loads == 3, "each bound task was awaited once");
+    component.unmount();
+}
+
+void test_task_local_is_replaced_when_dependencies_change() {
+    Rig rig;
+    demo::TaskLocal component;
+    rig.mount(component);
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.1); // item 1 is in flight inside `await pending`
+    click(rig.app.root());
+    component.update();
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.1);
+    check_text(text_at(rig.app.root(), 0), "none", "the replaced task never reaches the setter");
+    rig.app.advance(0.2);
+    check_text(text_at(rig.app.root(), 0), "item-2", "the new run's task proceeds");
+    check(rig.catalog.loads == 2, "two task locals were awaited");
+    component.unmount();
+}
+
 void test_unmount_cancels_the_request() {
     Rig rig;
     demo::Loader loader;
@@ -233,6 +281,8 @@ int main() {
     test_a_failed_call_reaches_catch_and_finally();
     test_uncaught_failure_is_a_value_for_the_host();
     test_use_effect_spelling_and_on_error();
+    test_task_local_starts_on_await_and_catches_failure();
+    test_task_local_is_replaced_when_dependencies_change();
     test_unmount_cancels_the_request();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

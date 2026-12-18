@@ -35,10 +35,12 @@ set(_tessera_lowering_core_sources
     src/context_handler_lowering.cpp
     src/handler_chain.cpp
     src/handler_join.cpp
+    src/handler_task.cpp
     src/handler_animated.cpp
     src/handler_captures.cpp
     src/handler_captures.cpp
     src/handler_control.cpp
+    src/handler_branch.cpp
     src/handler_service.cpp
     src/handler_preview.cpp
     src/handler_loop.cpp
