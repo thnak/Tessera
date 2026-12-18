@@ -10,13 +10,13 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
+#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/ua_stylesheet.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
-#include <cstdio>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -42,15 +42,6 @@ float checked_scale(float value) {
     return value;
 }
 
-// Formats `<value>px` into caller-owned storage. The scene borrows inline-style text
-// (`Node::set_inline_style` keeps a `string_view`), so the host must own the generated sizes for as
-// long as the root carries them. A temporary here leaves the root's computed `width`/`height`
-// reading freed memory as soon as the style tree is rebuilt, which makes the layout input - and so
-// the layout signature - differ from frame to frame even though nothing was edited.
-void write_pixels(std::array<char, 32>& buffer, float value) {
-    std::snprintf(buffer.data(), buffer.size(), "%gpx", static_cast<double>(value));
-}
-
 // Marks every SafeArea node for layout: their padding or margin comes from the host's insets, which
 // no style or scene mutation reports.
 void mark_safe_area_nodes(ui::Node& node) {
@@ -68,7 +59,7 @@ void mark_safe_area_nodes(ui::Node& node) {
 
 bool has_inline_style(const ui::Node& node, std::string_view name) {
     for (const ui::Node::InlineStyleDeclaration& declaration : node.inline_style()) {
-        if (declaration.name == name) {
+        if (declaration.name() == name) {
             return true;
         }
     }
@@ -177,21 +168,18 @@ void AppHost::Impl::apply_root_size() {
     // sets its own `display`/`flex-direction` before the host exists, and clobbering it would
     // silently stack the shell. Only fill in the defaults the caller did not choose.
     //
-    // The size strings live in host-owned buffers because the scene borrows them (see
-    // write_pixels); they are stable for the host's lifetime, so a resize re-formats in place
-    // and refreshes the declarations without invalidating anything already stored.
-    write_pixels(root_width_text_, config.width);
-    write_pixels(root_height_text_, config.height);
-    root.set_inline_style("width", std::string_view(root_width_text_.data()));
-    root.set_inline_style("height", std::string_view(root_height_text_.data()));
+    // The root's geometry is typed (ADR-085 slices 7a/7c): no authored value text, no host-owned
+    // buffers and no canonical text stored on the node, so a resize allocates nothing here.
+    root.set_inline_style(ui::style::PropertyId::Width, ui::style::ComputedValue::px(config.width));
+    root.set_inline_style(ui::style::PropertyId::Height,
+                          ui::style::ComputedValue::px(config.height));
     if (!has_inline_style(root, "display")) {
-        root.set_inline_style("display", "flex");
+        root.set_inline_style(ui::style::PropertyId::Display, std::string_view("flex"));
     }
     if (!has_inline_style(root, "flex-direction")) {
-        root.set_inline_style("flex-direction", "column");
+        root.set_inline_style(ui::style::PropertyId::FlexDirection, std::string_view("column"));
     }
-    // The size text is rewritten in place, so the scene sees no edit and marks nothing Style-dirty:
-    // the memoised root style (and what inherits from it) is stale until the next full restyle.
+    // The memoised root style (and what inherits from it) is stale until the next full restyle.
     style_tree_populated = false;
 }
 
@@ -308,8 +296,8 @@ AppHost::AppHost(ui::Node& root, const ui::style::PreparedStyleSheet& laid_out_s
 }
 
 AppHost::~AppHost() {
-    // The root outlives the host (capture_frame reuses one scene across hosts) but its width and
-    // height declarations borrow this host's buffers: take them back before they die.
+    // The root outlives the host (capture_frame reuses one scene across hosts), and the host owns
+    // the window geometry: take its width and height declarations back before the host dies.
     if (impl_) {
         impl_->root.remove_inline_style("width");
         impl_->root.remove_inline_style("height");

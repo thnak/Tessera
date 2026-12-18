@@ -11,6 +11,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -54,7 +55,9 @@ void snapshot(const ui::Node& node, std::string& out) {
     }
     out += " class=" + std::string(node.class_name());
     for (const auto& style : node.inline_style()) {
-        out += " style:" + std::string(style.name) + "=" + std::string(style.value);
+        out += " style:" + std::string(style.name()) + "=";
+        out += style.is_typed() ? ui::style::inline_value_text(style.typed())
+                                : std::string(style.value());
     }
     for (const auto& child : node.children()) {
         snapshot(*child, out);

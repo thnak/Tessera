@@ -94,7 +94,7 @@ void AppHost::Impl::apply_size(float width, float height, float dpi_scale) {
     // A resize or DPI change re-lays everything out: the new layout lands at once, it does not
     // slide (element-transitions-v1.md section 3.7).
     pipeline->layout_motion().snap_next();
-    // The root's size is a non-inherited property written in place, so when the selector tree is
+    // The root's size is a non-inherited property updated in place, so when the selector tree is
     // populated and no declaration reads the size with `inherit`, restyling the root node alone is
     // exact. Anything else keeps the full restyle `apply_root_size` asks for. A live resize used to
     // rebuild the tree and restyle every node on each size message.
@@ -103,9 +103,9 @@ void AppHost::Impl::apply_size(float width, float height, float dpi_scale) {
     const bool root_was_style_dirty = ui::has_flag(root.dirty(), ui::Dirty::Style);
     apply_root_size();
     if (keep_tree) {
-        // The size text is rewritten in place, so a value of another length (640px -> 1000px) reads
-        // as an inline-style edit and marks the root Style-dirty, which would restyle the whole
-        // subtree. The root node alone is owed, and an earlier Style edit of the root's own stays.
+        // A typed size of another value (640px -> 1000px) marks the root Style-dirty, which would
+        // restyle the whole subtree. The root node alone is owed, and an earlier Style edit of the
+        // root's own stays.
         if (!root_was_style_dirty) {
             root.clear_dirty(ui::Dirty::Style);
         }

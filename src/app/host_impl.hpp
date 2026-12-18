@@ -255,10 +255,6 @@ struct AppHost::Impl {
     runtime::RuntimeLoop& loop;
     HostConfig config;
 
-    // Host-owned storage for the root's inline `width`/`height` text (the scene borrows it).
-    std::array<char, 32> root_width_text_{};
-    std::array<char, 32> root_height_text_{};
-
     std::unique_ptr<ui::style::SceneStyleTree> tree;
     // Sheets attached to subtrees (ADR-141 section 2). The tree is rebuilt whenever the scene's
     // shape changes, so the host owns the list and re-installs it on every rebuild.

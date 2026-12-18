@@ -59,12 +59,12 @@ void test_static_and_dynamic_typed() {
     check(contains(text, "->set_inline_style(tessera::ui::style::PropertyId::Width, "
                          "tessera::ui::style::ComputedValue::px(10.0f));"),
           "static width literal emits a typed setter");
-    check(!contains(text, "->set_inline_style(\"width\", \"10px\");"),
+    check(!contains(text, "->set_inline_style_text(\"width\", \"10px\");"),
           "static width literal no longer uses the text setter");
     check(contains(text, "meta_1_style_opacity_node_->set_inline_style("
                          "tessera::ui::style::PropertyId::Opacity, meta_1_style_opacity_value_);"),
           "dynamic style emits the typed property-id setter");
-    check(!contains(text, "meta_1_style_opacity_node_->set_inline_style(\"opacity\", "
+    check(!contains(text, "meta_1_style_opacity_node_->set_inline_style_text(\"opacity\", "
                           "meta_1_style_opacity_value_);"),
           "dynamic style no longer uses the text-name setter");
 
@@ -73,10 +73,10 @@ void test_static_and_dynamic_typed() {
     check(plain.has_value(), "the sample generates without a resolver");
     if (plain) {
         const std::string plain_text = generated_text(plain);
-        check(contains(plain_text, "->set_inline_style(\"width\", \"10px\");"),
+        check(contains(plain_text, "->set_inline_style_text(\"width\", \"10px\");"),
               "no resolver keeps the text inline style setter");
-        check(contains(plain_text, "meta_1_style_opacity_node_->set_inline_style(\"opacity\", "
-                                   "meta_1_style_opacity_value_);"),
+        check(contains(plain_text, "meta_1_style_opacity_node_->set_inline_style_text("
+                                   "\"opacity\", meta_1_style_opacity_value_);"),
               "no resolver keeps the dynamic text-name setter");
         check(!contains(plain_text, "tessera::ui::style::PropertyId::"),
               "no resolver emits no typed style setter");
@@ -107,7 +107,7 @@ void test_shorthand_expands() {
     check(contains(text, "->set_inline_style(tessera::ui::style::PropertyId::PaddingLeft, "
                          "tessera::ui::style::ComputedValue::px(8.0f));"),
           "padding-left longhand emits typed");
-    check(!contains(text, "->set_inline_style(\"padding\", \"4px 8px\");"),
+    check(!contains(text, "->set_inline_style_text(\"padding\", \"4px 8px\");"),
           "the shorthand itself is not emitted as text");
 }
 
@@ -126,14 +126,14 @@ void test_fallback_stays_text() {
         return;
     }
     const std::string text = generated_text(result);
-    check(contains(text, "->set_inline_style(\"color\", \"red\");"),
-          "colour stays on the text setter");
-    check(contains(text, "->set_inline_style(\"display\", \"flex\");"),
-          "keyword stays on the text setter");
-    check(contains(text, "->set_inline_style(\"--tone\", \"var(--success)\");"),
-          "custom property stays on the text setter");
-    check(!contains(text, "tessera::ui::style::PropertyId::"),
-          "no typed setter for the fallback values");
+    check(contains(text, "->set_inline_style(tessera::ui::style::PropertyId::Color, \"red\");"),
+          "colour emits the typed property setter with its literal text");
+    check(contains(text, "->set_inline_style(tessera::ui::style::PropertyId::Display, \"flex\");"),
+          "keyword emits the typed property setter with its literal text");
+    check(contains(text, "->set_inline_style_text(\"--tone\", \"var(--success)\");"),
+          "custom property stays on the text-as-input setter");
+    check(!contains(text, "tessera::ui::style::PropertyId::Custom"),
+          "no typed property id for the custom property");
 }
 
 void test_invalid_property_location() {

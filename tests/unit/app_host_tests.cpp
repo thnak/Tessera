@@ -164,7 +164,7 @@ Text { font-size: 16px; color: #e2e8f0; }
     // signature cache did: the restyle's layout digests are identical, so no layout input is built
     // and no signature is hashed. The scheduler therefore sees no pass at all, which is why the
     // gate counter moves and the cache-hit counter does not.
-    label.set_inline_style("background", "#ff0000");
+    label.set_inline_style_text("background", "#ff0000");
     const std::size_t style_runs = host.layout_runs();
     const std::size_t style_hits = host.layout_cache_hits();
     const std::size_t style_gate = host.layout_gate_hits();
@@ -227,7 +227,7 @@ Text { font-size: 16px; color: #e2e8f0; }
     // reach Yoga exactly once.
     {
         const std::size_t runs = host.layout_runs();
-        card.set_inline_style("width", "240px");
+        card.set_inline_style_text("width", "240px");
         (void)host.begin_frame(1.0 / 60.0);
         host.end_frame();
         if (!expect(host.layout_runs() == runs + 1,
@@ -327,16 +327,16 @@ Text { font-size: 16px; color: #e2e8f0; }
     // --- 9. A caller-styled root keeps its layout mode -----------------------------------
     {
         Node styled(1);
-        styled.set_inline_style("display", "flex");
-        styled.set_inline_style("flex-direction", "row");
+        styled.set_inline_style_text("display", "flex");
+        styled.set_inline_style_text("flex-direction", "row");
         auto left_ptr = std::make_unique<Node>(2);
         Node& left = styled.add_child(std::move(left_ptr));
         auto right_ptr = std::make_unique<Node>(3);
         Node& right = styled.add_child(std::move(right_ptr));
-        left.set_inline_style("width", "80px");
-        left.set_inline_style("height", "20px");
-        right.set_inline_style("width", "80px");
-        right.set_inline_style("height", "20px");
+        left.set_inline_style_text("width", "80px");
+        left.set_inline_style_text("height", "20px");
+        right.set_inline_style_text("width", "80px");
+        right.set_inline_style_text("height", "20px");
 
         tessera::runtime::ManualClock styled_clock;
         tessera::runtime::RuntimeLoop styled_loop(styled_clock);

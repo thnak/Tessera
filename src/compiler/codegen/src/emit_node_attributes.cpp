@@ -443,13 +443,17 @@ bool emit_inline_style(NodeEmitContext& context) {
             }
             if (resolution == InlineStyleResolution::Resolved && !typed.empty()) {
                 for (const TypedInlineStyle& entry : typed) {
+                    const std::string value =
+                        entry.text_literal
+                            ? literal_text(ir::LiteralValue{std::string(entry.value_expression)})
+                            : entry.value_expression;
                     context.writer.line(context.variable +
                                         "->set_inline_style(tessera::ui::style::PropertyId::" +
-                                        entry.property_id + ", " + entry.value_expression + ");");
+                                        entry.property_id + ", " + value + ");");
                 }
                 continue;
             }
-            context.writer.line(context.variable + "->set_inline_style(" +
+            context.writer.line(context.variable + "->set_inline_style_text(" +
                                 literal_text(ir::LiteralValue{std::string(name)}) + ", " +
                                 literal_text(ir::LiteralValue{*literal}) + ");");
             continue;
@@ -460,20 +464,20 @@ bool emit_inline_style(NodeEmitContext& context) {
                 text = *literal;
             }
             if (!text.empty()) {
-                context.writer.line(context.variable + "->set_inline_style(" +
+                context.writer.line(context.variable + "->set_inline_style_text(" +
                                     literal_text(ir::LiteralValue{std::string(name)}) + ", " +
                                     literal_text(ir::LiteralValue{std::string(text)}) + ");");
                 continue;
             }
             if (const auto* integer = std::get_if<std::int64_t>(&value->literal)) {
-                context.writer.line(context.variable + "->set_inline_style(" +
+                context.writer.line(context.variable + "->set_inline_style_text(" +
                                     literal_text(ir::LiteralValue{std::string(name)}) + ", " +
                                     literal_text(ir::LiteralValue{std::to_string(*integer)}) +
                                     ");");
                 continue;
             }
             if (std::holds_alternative<double>(value->literal)) {
-                context.writer.line(context.variable + "->set_inline_style(" +
+                context.writer.line(context.variable + "->set_inline_style_text(" +
                                     literal_text(ir::LiteralValue{std::string(name)}) + ", " +
                                     literal_text(value->literal) + ");");
                 continue;

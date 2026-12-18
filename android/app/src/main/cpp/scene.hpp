@@ -19,6 +19,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <string>
 
@@ -50,9 +51,12 @@ inline void set_text(tessera::ui::Node& node, std::string text) {
 struct ShellScene {
     ShellScene() {
         root.set_element_kind("View");
-        root.set_inline_style("width", "100%");
-        root.set_inline_style("height", "100%");
-        root.set_inline_style("background-color", "#0b1220");
+        root.set_inline_style(tessera::ui::style::PropertyId::Width,
+                              tessera::ui::style::ComputedValue::percent(100.0f));
+        root.set_inline_style(tessera::ui::style::PropertyId::Height,
+                              tessera::ui::style::ComputedValue::percent(100.0f));
+        root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor,
+                              std::string_view("#0b1220"));
 
         // `Node` is neither copyable nor movable (its children own it by `unique_ptr` and its
         // address is its identity), so every node is constructed in place and the tree is built by
@@ -60,9 +64,17 @@ struct ShellScene {
         // to.
         auto card = std::make_unique<tessera::ui::Node>(kCardId);
         card->set_element_kind("View");
-        card->set_inline_style("display", "flex");
-        card->set_inline_style("flex-direction", "column");
-        card->set_inline_style("padding", "24px");
+        card->set_inline_style(tessera::ui::style::PropertyId::Display, std::string_view("flex"));
+        card->set_inline_style(tessera::ui::style::PropertyId::FlexDirection,
+                               std::string_view("column"));
+        card->set_inline_style(tessera::ui::style::PropertyId::PaddingTop,
+                               tessera::ui::style::ComputedValue::px(24.0f));
+        card->set_inline_style(tessera::ui::style::PropertyId::PaddingRight,
+                               tessera::ui::style::ComputedValue::px(24.0f));
+        card->set_inline_style(tessera::ui::style::PropertyId::PaddingBottom,
+                               tessera::ui::style::ComputedValue::px(24.0f));
+        card->set_inline_style(tessera::ui::style::PropertyId::PaddingLeft,
+                               tessera::ui::style::ComputedValue::px(24.0f));
 
         auto title = std::make_unique<tessera::ui::Node>(kTitleId);
         title->set_element_kind("Text");

@@ -45,9 +45,9 @@ class FocusManager;
 
 namespace tessera::ui::chart {
 
-// Scene metadata is borrowed (the node stores string views), so every value the chart writes lives
-// in storage it owns: a double-buffered text slot per changing style value (a write into the other
-// buffer keeps the node's same-value check honest), and per-node number text. Defined in the .cpp.
+// Per-node ARIA number text. Placement is written through the typed inline setters (ADR-085 slice
+// 7b), so the chart owns no style-value text; the one double-buffered transform text remains for
+// the text fallback if a transform cannot be typed. Defined in the .cpp.
 struct TreeChartNodeText;
 
 struct TreeChartItem {
@@ -71,13 +71,6 @@ struct TreeChartOptions {
     // Expand and collapse use dynamic_speed_ms and easing; reduced_motion or !enabled snaps.
     ChartAnimationOptions animation{};
     std::string label; // accessible name of the tree
-};
-
-// A value written to the scene: two buffers so the node always sees a different view when the text
-// changes (it compares by content and the view is borrowed).
-template<std::size_t N> struct TreeChartTextSlot {
-    char text[2][N]{};
-    unsigned char current = 1;
 };
 
 struct TreeChartView {
@@ -212,9 +205,7 @@ private:
     std::vector<ChartTweenRecord> records_;
 
     std::vector<std::unique_ptr<TreeChartNodeText>> text_; // per realized item
-    TreeChartTextSlot<24> root_width_;
-    TreeChartTextSlot<24> root_height_;
-    TreeChartTextSlot<112> transform_text_;
+    char transform_text_[112]{};
     std::vector<Node*> realized_;
     std::vector<rendering::rhi::Rect> applied_rect_;
     std::vector<float> applied_opacity_;

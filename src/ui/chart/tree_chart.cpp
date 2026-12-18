@@ -5,6 +5,7 @@
 
 #include "tessera/ui/chart/tree_chart.hpp"
 #include "tessera/ui/scene/focus.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -14,15 +15,8 @@
 namespace tessera::ui::chart {
 namespace {
 
-// Formats into the buffer the node is not viewing and returns it.
-template<std::size_t N>
-std::string_view put(TreeChartTextSlot<N>& slot, const char* pattern, double a, double b = 0.0,
-                     double c = 0.0) {
-    slot.current = static_cast<unsigned char>(1 - slot.current);
-    char* out = slot.text[slot.current];
-    std::snprintf(out, N, pattern, a, b, c);
-    return out;
-}
+using ui::style::ComputedValue;
+using ui::style::PropertyId;
 
 bool same(const rendering::rhi::Rect& a, const rendering::rhi::Rect& b) noexcept {
     return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
@@ -31,11 +25,6 @@ bool same(const rendering::rhi::Rect& a, const rendering::rhi::Rect& b) noexcept
 } // namespace
 
 struct TreeChartNodeText {
-    TreeChartTextSlot<24> left;
-    TreeChartTextSlot<24> top;
-    TreeChartTextSlot<24> width;
-    TreeChartTextSlot<24> height;
-    TreeChartTextSlot<16> opacity;
     char level[16]{};
     char posinset[16]{};
     char setsize[16]{};
@@ -53,16 +42,17 @@ TreeChart::TreeChart(NodeId id_base, TreeChartOptions options, NodeBuilder build
     if (!options_.label.empty()) {
         root_ptr_->set_aria("aria-label", options_.label);
     }
-    root_ptr_->set_inline_style("position", "relative");
-    root_ptr_->set_inline_style("overflow", "hidden");
+    root_ptr_->set_inline_style(PropertyId::Position, std::string_view("relative"));
+    root_ptr_->set_inline_style(PropertyId::OverflowX, std::string_view("hidden"));
+    root_ptr_->set_inline_style(PropertyId::OverflowY, std::string_view("hidden"));
     auto content = std::make_unique<Node>(id_base_ + 1);
     content->set_element_kind("TreeChartContent");
-    content->set_inline_style("position", "absolute");
-    content->set_inline_style("left", "0px");
-    content->set_inline_style("top", "0px");
-    content->set_inline_style("width", "0px");
-    content->set_inline_style("height", "0px");
-    content->set_inline_style("transform-origin", "0px 0px");
+    content->set_inline_style(PropertyId::Position, std::string_view("absolute"));
+    content->set_inline_style(PropertyId::Left, ComputedValue::px(0.0f));
+    content->set_inline_style(PropertyId::Top, ComputedValue::px(0.0f));
+    content->set_inline_style(PropertyId::Width, ComputedValue::px(0.0f));
+    content->set_inline_style(PropertyId::Height, ComputedValue::px(0.0f));
+    content->set_inline_style(PropertyId::TransformOrigin, std::string_view("0px 0px"));
     content_ = &root_ptr_->add_child(std::move(content));
     apply_view();
 }
@@ -134,8 +124,8 @@ void TreeChart::set_options(TreeChartOptions options) {
 void TreeChart::set_viewport(float width, float height) {
     viewport_w_ = std::max(0.0f, width);
     viewport_h_ = std::max(0.0f, height);
-    root_ptr_->set_inline_style("width", put(root_width_, "%.2fpx", viewport_w_));
-    root_ptr_->set_inline_style("height", put(root_height_, "%.2fpx", viewport_h_));
+    root_ptr_->set_inline_style(PropertyId::Width, ComputedValue::px(viewport_w_));
+    root_ptr_->set_inline_style(PropertyId::Height, ComputedValue::px(viewport_h_));
     sync_scene();
 }
 
@@ -278,7 +268,7 @@ void TreeChart::realize(std::size_t item) {
     wrapper->set_role("treeitem");
     wrapper->set_focusable(true);
     wrapper->set_tab_index(item == active_ ? 0 : -1);
-    wrapper->set_inline_style("position", "absolute");
+    wrapper->set_inline_style(PropertyId::Position, std::string_view("absolute"));
     if (builder_) {
         if (std::unique_ptr<Node> body = builder_(item)) {
             wrapper->add_child(std::move(body));
@@ -313,15 +303,14 @@ void TreeChart::unrealize(std::size_t item) {
 void TreeChart::style_wrapper(std::size_t item, const rendering::rhi::Rect& rect, float opacity) {
     Node& node = *realized_[item];
     if (applied_opacity_[item] < 0.0f || !same(applied_rect_[item], rect)) {
-        TreeChartNodeText& t = *text_[item];
-        node.set_inline_style("left", put(t.left, "%.2fpx", rect.x));
-        node.set_inline_style("top", put(t.top, "%.2fpx", rect.y));
-        node.set_inline_style("width", put(t.width, "%.2fpx", rect.width));
-        node.set_inline_style("height", put(t.height, "%.2fpx", rect.height));
+        node.set_inline_style(PropertyId::Left, ComputedValue::px(rect.x));
+        node.set_inline_style(PropertyId::Top, ComputedValue::px(rect.y));
+        node.set_inline_style(PropertyId::Width, ComputedValue::px(rect.width));
+        node.set_inline_style(PropertyId::Height, ComputedValue::px(rect.height));
         applied_rect_[item] = rect;
     }
     if (applied_opacity_[item] != opacity) {
-        node.set_inline_style("opacity", put(text_[item]->opacity, "%.3f", opacity));
+        node.set_inline_style(PropertyId::Opacity, ComputedValue::number(opacity));
         applied_opacity_[item] = opacity;
     }
 }

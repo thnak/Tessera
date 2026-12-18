@@ -4,6 +4,7 @@
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -60,13 +61,26 @@ LiveCapsule::~LiveCapsule() {
     close();
 }
 
-void LiveCapsule::set_px(Node& node, std::size_t slot, std::string_view property, float value) {
-    PxText& storage = px_[slot];
-    std::array<char, 24>& buffer = storage.text[storage.next];
-    storage.next ^= 1U;
-    std::snprintf(buffer.data(), buffer.size(), "%ldpx", std::lround(value));
-    node.set_inline_style(property, std::string_view(buffer.data()));
+namespace {
+
+using ui::style::ComputedValue;
+using ui::style::PropertyId;
+
+// The capsule's box geometry is written typed (ADR-085 slices 7b/7c): no text buffer, no borrowed
+// value view, and rounding to whole pixels keeps the pixel geometry the text path produced.
+void set_px(Node& node, PropertyId property, float value) {
+    node.set_inline_style(property, ComputedValue::px(static_cast<float>(std::lround(value))));
 }
+
+void set_border_radius(Node& node, float value) {
+    const ComputedValue radius = ComputedValue::px(static_cast<float>(std::lround(value)));
+    node.set_inline_style(PropertyId::BorderTopLeftRadius, radius);
+    node.set_inline_style(PropertyId::BorderTopRightRadius, radius);
+    node.set_inline_style(PropertyId::BorderBottomRightRadius, radius);
+    node.set_inline_style(PropertyId::BorderBottomLeftRadius, radius);
+}
+
+} // namespace
 
 void LiveCapsule::set_slot_measurer(SlotMeasurer measurer) {
     measurer_ = std::move(measurer);
@@ -191,7 +205,7 @@ bool LiveCapsule::sync(const LiveCapsuleEnv& env, float dt) {
             root.set_class_name("capsule");
             root.set_focusable(true);
             root.set_tab_index(0);
-            root.set_inline_style("position", "absolute");
+            root.set_inline_style(PropertyId::Position, std::string_view("absolute"));
             root.bind_event(
                 EventType::Click,
                 [](void* context, const Event&) {
@@ -271,11 +285,11 @@ bool LiveCapsule::sync(const LiveCapsuleEnv& env, float dt) {
     const hal::WindowRect rect = place_capsule(place).rect;
     if (box_dirty_ || moving || !same_rect(rect, rect_)) {
         rect_ = rect;
-        set_px(*content, 0, "left", rect.x);
-        set_px(*content, 1, "top", rect.y);
-        set_px(*content, 2, "width", rect.width);
-        set_px(*content, 3, "height", rect.height);
-        set_px(*content, 4, "border-radius", now.corner_radius);
+        set_px(*content, PropertyId::Left, rect.x);
+        set_px(*content, PropertyId::Top, rect.y);
+        set_px(*content, PropertyId::Width, rect.width);
+        set_px(*content, PropertyId::Height, rect.height);
+        set_border_radius(*content, now.corner_radius);
         box_dirty_ = false;
     }
     return moving || morph_.active();

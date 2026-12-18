@@ -121,13 +121,13 @@ void test_inline_style_write() {
     ui::NodeMetadata metadata;
     using ui::Dirty;
 
-    check(!metadata.set_inline_style("", "1px").accepted, "an empty name is rejected");
-    const ui::StyleWrite first = metadata.set_inline_style("width", "10px");
+    check(!metadata.set_inline_style_text("", "1px").accepted, "an empty name is rejected");
+    const ui::StyleWrite first = metadata.set_inline_style_text("width", "10px");
     check(first.accepted && first.dirty == Dirty::Style, "a new declaration dirties style");
-    const ui::StyleWrite same = metadata.set_inline_style("width", "10px");
+    const ui::StyleWrite same = metadata.set_inline_style_text("width", "10px");
     check(same.accepted && same.dirty == Dirty::Clean,
           "re-stating a declaration verbatim is accepted and dirties nothing");
-    const ui::StyleWrite changed = metadata.set_inline_style("width", "20px");
+    const ui::StyleWrite changed = metadata.set_inline_style_text("width", "20px");
     check(changed.accepted && changed.dirty == Dirty::Style, "a changed value dirties style");
 
     // The names must outlive the metadata: a declaration stores a borrowed view, so a `std::string`
@@ -136,10 +136,11 @@ void test_inline_style_write() {
     names.reserve(ui::kMaxInlineStyleDeclarations + 1);
     for (std::size_t i = 1; i < ui::kMaxInlineStyleDeclarations; ++i) {
         names.push_back("p" + std::to_string(i));
-        check(metadata.set_inline_style(names.back(), "1px").accepted,
+        check(metadata.set_inline_style_text(names.back(), "1px").accepted,
               "declarations fill to the cap");
     }
-    check(!metadata.set_inline_style("overflow", "1px").accepted, "the declaration cap rejects");
+    check(!metadata.set_inline_style_text("overflow", "1px").accepted,
+          "the declaration cap rejects");
     check(metadata.clear_inline_style() == Dirty::Style, "clearing a used table dirties style");
     check(metadata.clear_inline_style() == Dirty::Clean, "clearing an empty table dirties nothing");
 }

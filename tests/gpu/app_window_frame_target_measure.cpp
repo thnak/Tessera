@@ -83,10 +83,10 @@ void set_text(ui::Node& node, std::string text) {
 
 struct Page {
     Page() {
-        root.set_inline_style("flex-direction", "row");
-        root.set_inline_style("flex-wrap", "wrap");
-        root.set_inline_style("padding", "8px");
-        root.set_inline_style("background-color", "#f4f5f7");
+        root.set_inline_style_text("flex-direction", "row");
+        root.set_inline_style_text("flex-wrap", "wrap");
+        root.set_inline_style_text("padding", "8px");
+        root.set_inline_style_text("background-color", "#f4f5f7");
         std::int64_t id = 10;
         for (std::uint32_t i = 0; i < kCards; ++i) {
             ui::Node& card = root.add_child(std::make_unique<ui::Node>(id++));
@@ -130,16 +130,18 @@ constexpr const char* kModeNames[] = {"off", "hybrid", "always"};
 void step(Page& page, Scene scene, std::uint32_t frame) {
     switch (scene) {
     case Scene::Caret:
-        page.caret->set_inline_style("background-color", frame % 2 == 0 ? "#202124" : "#ffffff");
+        page.caret->set_inline_style_text("background-color",
+                                          frame % 2 == 0 ? "#202124" : "#ffffff");
         break;
     case Scene::Typing:
         set_text(*page.typed, "Note 0 - " + std::string(1 + frame % 16, 'x'));
         break;
     case Scene::Full:
-        page.root.set_inline_style("background-color", frame % 2 == 0 ? "#f4f5f7" : "#eef0f3");
+        page.root.set_inline_style_text("background-color", frame % 2 == 0 ? "#f4f5f7" : "#eef0f3");
         break;
     case Scene::Panel:
-        page.spin->set_inline_style("background-color", frame % 2 == 0 ? "#4285f4" : "#34a853");
+        page.spin->set_inline_style_text("background-color",
+                                         frame % 2 == 0 ? "#4285f4" : "#34a853");
         break;
     }
 }

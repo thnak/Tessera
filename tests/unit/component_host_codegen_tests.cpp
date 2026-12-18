@@ -54,7 +54,7 @@ void test_plain_host_carries_no_display() {
     const std::string page = generated("App.g.hpp", to_module(*lowered));
     check(page.find("->set_component_name(\"Card\");") != std::string::npos,
           "the instance host is typed with its component name");
-    check(page.find("set_inline_style(\"display\"") == std::string::npos,
+    check(page.find("set_inline_style_text(\"display\"") == std::string::npos,
           "a plain host relies on the cascade's display: contents default (ADR-136)");
 }
 
@@ -70,7 +70,7 @@ void test_size_observing_root_needs_no_exemption() {
         return;
     }
     const std::string page = generated("App.g.hpp", to_module(*lowered));
-    check(page.find("set_inline_style(\"display\"") == std::string::npos,
+    check(page.find("set_inline_style_text(\"display\"") == std::string::npos,
           "a size-observing root's host carries no display exemption (ADR-136)");
 }
 

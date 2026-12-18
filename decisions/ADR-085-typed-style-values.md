@@ -379,11 +379,11 @@ slimmer retained layout node attack, not this ADR.
   7a (done): the window chrome bar writes its scalar geometry through the typed setters. The host
   root size stays on borrowed text buffers: a typed root declaration owns its canonical text (an
   extra per-host allocation that moved the `cold_path_probe` theme_switch budget) and changed the
-  animation contact sheet's reduced-motion cell, so it waits for 7c. Keyword, colour and aggregate inline values
-  have no self-contained typed form yet (their payloads index sheet-local tables) and a typed inline
-  declaration owns its canonical text, so the rest of the production callers wait for 7b (typed
-  inline keyword/colour/aggregate values, then the text overload is renamed for text-as-input
-  paths) and 7c (typed inline declarations stop owning text).
+  animation contact sheet's reduced-motion cell, so it waited for 7c (now typed pixels). Keyword,
+  colour and aggregate inline values had no self-contained typed form (their payloads indexed
+  sheet-local tables) and a typed inline declaration owned its canonical text, so the rest of the
+  production callers waited for 7b (typed inline keyword/colour/aggregate values, then the text
+  overload is renamed for text-as-input paths) and 7c (typed inline declarations stop owning text).
   7d (done, 2026-12-17): `StyleDefaults` holds no strings. Names and text initials are views into
   the canonical `kPropertyTable` from `property_list.def`, ids are the `PropertyId`s compiled from
   the same table, and the typed initials are parsed once into an id-indexed array when the table is
@@ -392,7 +392,31 @@ slimmer retained layout node attack, not this ADR.
   its map. Tests: `property_id` (canonical names/initials/id round-trip, absent empty initial),
   `style_delta`, `cascade`, `typed_style_consumers`, `typed_inline_style`, `stylesheet_blob`,
   `typed_theme_tokens`, `app_host_chrome`, `app_host_theme`, and the CPU/null goldens
-  (`cpu_wide_golden`, `stream_dashboard_golden`). Remaining: 7b (typed inline keyword/colour/
-  aggregate values, then the text overload is renamed for text-as-input paths), 7c, 7e (make
-  `ComputedStyle` text entries a derived view and move the text readers), and 7f (remove the last
-  text parses on scene/frame/layout paths).
+  (`cpu_wide_golden`, `stream_dashboard_golden`).
+  7b (done, 2026-12-18): self-contained typed inline keyword, colour and aggregate values.
+  `ValueTag` gains `InlineKeyword` (an ADR-086 `Symbol` in the payload), `InlineColor` and
+  `InlineRef`, whose payloads index the process-wide append-only `inline_typed_tables()`
+  (`computed_value.hpp`; defined in `tessera_scene`, `src/ui/scene/inline_value_tables.cpp`, with the
+  `inline_keyword_value`/`inline_color_value` builders). `parse_inline_typed_value` parses a
+  keyword, colour or aggregate once at the setter call into those forms; `ComputedStyle::typed_keyword`/`typed_color`/`aggregate` and the layout/paint readers accept the
+  inline tags, and
+  relative units, open-ended values and invalid text keep a borrowed text declaration.
+  `Node::set_inline_style(name, value)` is renamed `Node::set_inline_style_text` and kept only for
+  text-as-input paths (Studio preview/overrides, hot reload, the interpreter, `NodeBuilder::style`);
+  the app host, window chrome, overlay host, live capsule, tree chart, `InlinePx`, codegen and
+  sample/bench callers use `set_inline_style(PropertyId, ...)`. Codegen emits the typed property
+  setter for table-backed literals (literal text parsed once at the call) and
+  `set_inline_style_text` only for custom properties and holes. `kMaxInlineStyleDeclarations` rises
+  to 20 because shorthands now expand to longhands on window chrome. Tests: `typed_inline_style`,
+  `codegen_typed_style`, `app_host_chrome`, `tree_chart`, `live_capsule_component`,
+  `node_metadata`, `overlay_host`, and the `window_chrome`/`live_capsule`/`tree_chart` goldens.
+  7c (done, 2026-12-18): typed inline declarations stop owning canonical text.
+  `InlineStyleDeclaration` becomes a 40-byte tagged union storing either borrowed text views or a
+  `PropertyId` + `ComputedValue`, and `InlineStyleTable` drops its `inline_owned` string and
+  `owned_values` array; `inline_value_text` derives CSS text on demand for readers (the style pass,
+  backdrop request, tests, benchmarks). `declaration.value()` is empty for a typed declaration and
+  `name()` is the static canonical property name; removal matches by name either way. The app host
+  root `width`/`height` now write typed pixels with no host-owned text buffers. Tests:
+  `typed_inline_style`, `app_host_chrome`, `node_views`, `layout_gate`, `app_host`.
+  Remaining: 7e (make `ComputedStyle` text entries a derived view and move the text readers), and 7f
+  (remove the last text parses on scene/frame/layout paths).

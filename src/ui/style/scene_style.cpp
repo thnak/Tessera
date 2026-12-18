@@ -135,9 +135,9 @@ namespace {
 std::vector<Declaration> inline_custom_properties(const Node& node) {
     std::vector<Declaration> customs;
     for (const Node::InlineStyleDeclaration& declaration : node.inline_style()) {
-        if (declaration.name.starts_with("--")) {
-            customs.push_back(
-                Declaration{std::string(declaration.name), std::string(declaration.value), false});
+        if (declaration.name().starts_with("--")) {
+            customs.push_back(Declaration{std::string(declaration.name()),
+                                          std::string(declaration.value()), false});
         }
     }
     return customs;
@@ -159,11 +159,14 @@ void apply_inline_declarations(const CompiledStyleSheet& sheet, const Node& node
     expansions.reserve(node.inline_style().size());
     std::size_t longhands = 0;
     for (const Node::InlineStyleDeclaration& declaration : node.inline_style()) {
-        Declaration parsed{std::string(declaration.name), std::string(declaration.value), false};
-        if (declaration.property != PropertyId::Count &&
-            declaration.property == property_id(declaration.name) &&
-            declaration.typed.tag != ValueTag::None) {
-            parsed.typed = declaration.typed;
+        const bool typed = declaration.property() != PropertyId::Count &&
+                           declaration.typed().tag != ValueTag::None &&
+                           declaration.property() == property_id(declaration.name());
+        std::string text =
+            typed ? inline_value_text(declaration.typed()) : std::string(declaration.value());
+        Declaration parsed{std::string(declaration.name()), std::move(text), false};
+        if (typed) {
+            parsed.typed = declaration.typed();
         }
         expansions.push_back(sheet.registry().expand(parsed));
         longhands += expansions.back().declarations.size();

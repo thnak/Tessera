@@ -19,6 +19,7 @@
 #include "tessera/app/behavior_host.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -56,9 +57,11 @@ void add_root_style(Node& root) {
     // Host-owned geometry first (AppHost sets width/height/display/flex-direction); the sample
     // centers the card and paints the window background, which an app stylesheet would do through a
     // `#root` selector once element ids are generated.
-    root.set_inline_style("align-items", "center");
-    root.set_inline_style("padding-top", "24px");
-    root.set_inline_style("background-color", "#0b1220");
+    root.set_inline_style(tessera::ui::style::PropertyId::AlignItems, std::string_view("center"));
+    root.set_inline_style(tessera::ui::style::PropertyId::PaddingTop,
+                          tessera::ui::style::ComputedValue::px(24.0f));
+    root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor,
+                          std::string_view("#0b1220"));
 }
 
 Node* find_kind(Node& node, std::string_view kind) {

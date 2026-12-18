@@ -284,7 +284,7 @@ namespace line_chart_demo {
             if (meta_3_style_flex_grow_value_ != next_meta_3_style_flex_grow) {
               std::string previous_meta_3_style_flex_grow = std::move(meta_3_style_flex_grow_value_);
               meta_3_style_flex_grow_value_ = std::move(next_meta_3_style_flex_grow);
-              meta_3_style_flex_grow_node_->set_inline_style("flex-grow", meta_3_style_flex_grow_value_);
+              meta_3_style_flex_grow_node_->set_inline_style_text("flex-grow", meta_3_style_flex_grow_value_);
               meta_3_style_flex_grow_node_->mark_dirty(tessera::ui::Dirty::Style);
           }
         }
@@ -322,7 +322,7 @@ namespace line_chart_demo {
             if (meta_4_style_flex_grow_value_ != next_meta_4_style_flex_grow) {
               std::string previous_meta_4_style_flex_grow = std::move(meta_4_style_flex_grow_value_);
               meta_4_style_flex_grow_value_ = std::move(next_meta_4_style_flex_grow);
-              meta_4_style_flex_grow_node_->set_inline_style("flex-grow", meta_4_style_flex_grow_value_);
+              meta_4_style_flex_grow_node_->set_inline_style_text("flex-grow", meta_4_style_flex_grow_value_);
               meta_4_style_flex_grow_node_->mark_dirty(tessera::ui::Dirty::Style);
           }
         }

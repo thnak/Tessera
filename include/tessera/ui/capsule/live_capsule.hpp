@@ -93,16 +93,6 @@ private:
     void close();
     void rebuild(Node& content, const Activity* front, const Activity* minimal);
 
-    // The scene borrows inline-style text, so each box property owns its text here. Two buffers per
-    // property alternate: a write must not mutate the text the node still points at, or the node
-    // would see "already stored verbatim" and never restyle.
-    struct PxText {
-        std::array<std::array<char, 24>, 2> text{};
-        std::size_t next = 0;
-    };
-    static constexpr std::size_t kBoxProperties = 5;
-    void set_px(Node& node, std::size_t slot, std::string_view property, float value);
-
     // What the last rebuild measured; a flag says which part is valid.
     struct Measured {
         bool slots = false;
@@ -132,7 +122,6 @@ private:
     std::uint64_t generation_ = ~std::uint64_t{0};
     CapsuleState built_state_ = CapsuleState::Compact;
     std::string last_name_;
-    std::array<PxText, kBoxProperties> px_;
 };
 
 } // namespace tessera::ui::capsule

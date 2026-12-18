@@ -122,8 +122,8 @@ void test_every_metadata_kind() {
           "a per-item aria value re-applies through set_aria");
     check(text.find("->set_focus_group(") != std::string::npos,
           "a per-item focusGroup re-applies through set_focus_group");
-    check(text.find("->set_inline_style(\"width\", ") != std::string::npos,
-          "a per-item inline style re-applies through set_inline_style");
+    check(text.find("->set_inline_style_text(\"width\", ") != std::string::npos,
+          "a per-item inline style re-applies through set_inline_style_text");
 }
 
 // A dynamic per-item metadata value with no printable C++ type is still rejected loudly.

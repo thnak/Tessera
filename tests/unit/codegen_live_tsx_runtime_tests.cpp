@@ -22,6 +22,7 @@
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <string>
 #include <string_view>
@@ -36,8 +37,10 @@ int failures = 0;
 // The inline declaration `name` of a node ("" when absent).
 std::string inline_of(const tessera::ui::Node& node, std::string_view name) {
     for (const auto& declaration : node.inline_style()) {
-        if (declaration.name == name) {
-            return std::string(declaration.value);
+        if (declaration.name() == name) {
+            return declaration.is_typed()
+                       ? tessera::ui::style::inline_value_text(declaration.typed())
+                       : std::string(declaration.value());
         }
     }
     return {};

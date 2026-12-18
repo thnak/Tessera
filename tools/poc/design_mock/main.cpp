@@ -73,10 +73,10 @@ Node& box(Node& parent, std::initializer_list<StyleEntry> entries) {
     Node& added = parent.add_child(std::move(node));
     added.set_element_kind("View");
     // Containers are column flex boxes by default; entries are applied last so a row overrides it.
-    added.set_inline_style("display", "flex");
-    added.set_inline_style("flex-direction", "column");
+    added.set_inline_style_text("display", "flex");
+    added.set_inline_style_text("flex-direction", "column");
     for (const StyleEntry& entry : entries) {
-        added.set_inline_style(entry.first, entry.second);
+        added.set_inline_style_text(entry.first, entry.second);
     }
     return added;
 }
@@ -90,7 +90,7 @@ Node& label(Node& parent, std::string text, std::initializer_list<StyleEntry> en
     data.text = std::move(text);
     added.set_paint_data(std::move(data));
     for (const StyleEntry& entry : entries) {
-        added.set_inline_style(entry.first, entry.second);
+        added.set_inline_style_text(entry.first, entry.second);
     }
     return added;
 }
@@ -98,7 +98,7 @@ Node& label(Node& parent, std::string text, std::initializer_list<StyleEntry> en
 void root_style(Node& root, std::initializer_list<StyleEntry> entries) {
     root.set_element_kind("View");
     for (const StyleEntry& entry : entries) {
-        root.set_inline_style(entry.first, entry.second);
+        root.set_inline_style_text(entry.first, entry.second);
     }
 }
 

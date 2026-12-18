@@ -63,7 +63,7 @@ OverrideOutcome CanvasSceneSession::override_set(std::uint64_t automation_id,
     const std::string name = style::normalize_property(property);
     bool present = false;
     for (const ui::Node::InlineStyleDeclaration& declaration : node->inline_style()) {
-        present = present || declaration.name == name;
+        present = present || declaration.name() == name;
     }
     if (!present && node->inline_style().size() >= ui::Node::kMaxInlineStyleDeclarations) {
         OverrideOutcome outcome;

@@ -106,10 +106,10 @@ struct FieldFixture {
         field->set_element_kind("TextInput");
         field->set_focusable(true);
         field->set_tab_index(0);
-        field->set_inline_style("width", "200px");
-        field->set_inline_style("height", "40px");
-        field->set_inline_style("margin-left", "20px");
-        field->set_inline_style("margin-top", "30px");
+        field->set_inline_style_text("width", "200px");
+        field->set_inline_style_text("height", "40px");
+        field->set_inline_style_text("margin-left", "20px");
+        field->set_inline_style_text("margin-top", "30px");
         root.add_child(std::move(field_owner));
 
         runtime.attach(field);

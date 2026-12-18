@@ -114,9 +114,9 @@ handles** ([ADR-086](../../decisions/ADR-086-symbols-not-strings.md)): a node st
 `Symbol` or `ClassList`, the text overloads intern once (the path of the interpreter, hot reload and
 hand-written scenes), and generated code passes build-time constants (`kSymbol<"h1">`,
 `kClassList<"label">`, ADR-120) that allocate nothing. The text getters return table-owned views. Every
-other metadata string (role, `aria-*` values, inline style) is a **borrowed `std::string_view`**;
-`Node` copies nothing, so the caller keeps the storage alive for as long as the node is inspected. Generated code passes string
-literals (static storage), and dynamic metadata needs a runtime interning API (not in this slice).
+other metadata string (role, `aria-*` values, text inline styles) is a **borrowed `std::string_view`**;
+`Node` copies nothing, so the caller keeps the storage alive for as long as the node is inspected. A typed inline-style declaration (ADR-085 slice 7b) stores its `PropertyId` and `ComputedValue`
+instead and owns no text. Generated code passes string literals (static storage), and dynamic metadata needs a runtime interning API (not in this slice).
 Values are truncated to the documented byte caps (metadata is treated as ASCII identifiers/ARIA
 values; no UTF-8 boundary logic). `id` and `className` are the selector inputs and mark
 `Dirty::Style`; element kind, role, `aria-*` and `automationId` are metadata only and mark no dirty

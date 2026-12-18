@@ -3,6 +3,7 @@
 #include "overlay_entry.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <exception>
@@ -20,10 +21,7 @@ constexpr std::size_t index_of(OverlayLayer layer) noexcept {
     return static_cast<std::size_t>(layer);
 }
 
-// Explicit stacking per layer; the CSS z-index of arbitrary siblings never decides it. Inline style
-// values are borrowed by the scene, so every value here is a literal.
-constexpr std::array<const char*, kOverlayLayerCount> kLayerZText = {"1000", "2000", "3000",
-                                                                     "4000"};
+// Explicit stacking per layer; the CSS z-index of arbitrary siblings never decides it.
 constexpr std::array<int, kOverlayLayerCount> kLayerZ = {1000, 2000, 3000, 4000};
 
 const char* role_of(OverlayLayer layer) noexcept {
@@ -40,12 +38,21 @@ const char* role_of(OverlayLayer layer) noexcept {
     return "";
 }
 
+using ui::style::ComputedValue;
+using ui::style::inline_color_value;
+using ui::style::inline_keyword_value;
+using ui::style::PropertyId;
+
+void set_keyword(Node& node, PropertyId property, std::string_view keyword) {
+    node.set_inline_style(property, inline_keyword_value(keyword));
+}
+
 void fill_window(Node& node) {
-    node.set_inline_style("position", "absolute");
-    node.set_inline_style("left", "0");
-    node.set_inline_style("top", "0");
-    node.set_inline_style("right", "0");
-    node.set_inline_style("bottom", "0");
+    set_keyword(node, PropertyId::Position, "absolute");
+    node.set_inline_style(PropertyId::Left, ComputedValue::px(0.0f));
+    node.set_inline_style(PropertyId::Top, ComputedValue::px(0.0f));
+    node.set_inline_style(PropertyId::Right, ComputedValue::px(0.0f));
+    node.set_inline_style(PropertyId::Bottom, ComputedValue::px(0.0f));
 }
 
 } // namespace
@@ -163,8 +170,9 @@ Node& OverlayHost::ensure_layer(OverlayLayer layer) {
     fill_window(*node);
     // The layer itself never takes a hit: an empty layer must not shadow the base content, and
     // each entry opts its own content back in.
-    node->set_inline_style("pointer-events", "none");
-    node->set_inline_style("z-index", kLayerZText[index_of(layer)]);
+    set_keyword(*node, PropertyId::PointerEvents, "none");
+    node->set_inline_style(PropertyId::ZIndex,
+                           ComputedValue::number(static_cast<float>(kLayerZ[index_of(layer)])));
     node->set_z_index(kLayerZ[index_of(layer)]);
     slot = &root_.add_child(std::move(node));
     return *slot;
@@ -177,25 +185,26 @@ void OverlayHost::mount_entry(Entry& entry) {
     auto wrapper = std::make_unique<Node>(next_node_id());
     wrapper->set_class_name("tessera-overlay-entry");
     fill_window(*wrapper);
-    wrapper->set_inline_style("pointer-events", "none");
+    set_keyword(*wrapper, PropertyId::PointerEvents, "none");
     if (modal) {
         // Dialogs sit centred until placement (slice 2) positions them.
-        wrapper->set_inline_style("display", "flex");
-        wrapper->set_inline_style("align-items", "center");
-        wrapper->set_inline_style("justify-content", "center");
+        set_keyword(*wrapper, PropertyId::Display, "flex");
+        set_keyword(*wrapper, PropertyId::AlignItems, "center");
+        set_keyword(*wrapper, PropertyId::JustifyContent, "center");
         // The scrim takes every hit the content does not, so the base and lower layers are inert
         // for the pointer while the dialog is up.
         auto scrim = std::make_unique<Node>(next_node_id());
         scrim->set_class_name("tessera-overlay-scrim");
         fill_window(*scrim);
-        scrim->set_inline_style("pointer-events", "auto");
-        scrim->set_inline_style("background-color", "rgba(0, 0, 0, 0.32)");
+        set_keyword(*scrim, PropertyId::PointerEvents, "auto");
+        scrim->set_inline_style(PropertyId::BackgroundColor,
+                                inline_color_value(style::ColorRgba{0.0f, 0.0f, 0.0f, 0.32f}));
         wrapper->add_child(std::move(scrim));
     }
 
     auto content = std::make_unique<Node>(next_node_id());
     content->set_class_name("tessera-overlay-content");
-    content->set_inline_style("pointer-events", "auto");
+    set_keyword(*content, PropertyId::PointerEvents, "auto");
     if (!entry.spec.id.empty()) {
         content->set_element_id(entry.spec.id);
         content->set_aria("aria-label", entry.spec.id);
@@ -212,10 +221,11 @@ void OverlayHost::mount_entry(Entry& entry) {
         content->set_aria("aria-live", "polite");
     }
     if (entry.spec.placement) {
-        // Positioned by place() once layout knows the content size.
-        content->set_inline_style("position", "absolute");
-        content->set_inline_style("left", entry.left.text());
-        content->set_inline_style("top", entry.top.text());
+        // Positioned by place() once layout knows the content size; the initial offsets are typed
+        // and place() rewrites them as typed pixels.
+        set_keyword(*content, PropertyId::Position, "absolute");
+        content->set_inline_style(PropertyId::Left, ComputedValue::px(0.0f));
+        content->set_inline_style(PropertyId::Top, ComputedValue::px(0.0f));
     }
     Node* const content_ptr = content.get();
     Node* const wrapper_ptr = wrapper.get();

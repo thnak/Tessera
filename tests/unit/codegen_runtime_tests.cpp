@@ -89,10 +89,16 @@ int main() {
     check(view.automation_id() == 1, "automationId metadata");
     check(view.inline_style().size() == 2, "inline style declarations attached");
     if (view.inline_style().size() == 2) {
-        check_eq(view.inline_style()[0].name, "width", "inline style name");
-        check_eq(view.inline_style()[0].value, "10px", "static inline style value");
-        check_eq(view.inline_style()[1].name, "opacity", "dynamic inline style name");
-        check_eq(view.inline_style()[1].value, "1", "dynamic inline style value");
+        check_eq(view.inline_style()[0].name(), "width", "inline style name");
+        check_eq(view.inline_style()[0].is_typed()
+                     ? tessera::ui::style::inline_value_text(view.inline_style()[0].typed())
+                     : std::string(view.inline_style()[0].value()),
+                 "10px", "static inline style value");
+        check_eq(view.inline_style()[1].name(), "opacity", "dynamic inline style name");
+        check_eq(view.inline_style()[1].is_typed()
+                     ? tessera::ui::style::inline_value_text(view.inline_style()[1].typed())
+                     : std::string(view.inline_style()[1].value()),
+                 "1", "dynamic inline style value");
     }
     check(view.aria_attributes().size() == 1, "one aria pair is attached");
     if (view.aria_attributes().size() == 1) {
@@ -125,7 +131,7 @@ int main() {
     check(initial.find("width") == nullptr || *initial.find("width") != "42px",
           "the stylesheet alone does not produce the inline width");
     view.clear_dirty(ui::Dirty::All);
-    check(view.set_inline_style("width", "42px"), "an inline declaration is accepted");
+    check(view.set_inline_style_text("width", "42px"), "an inline declaration is accepted");
     tessera::ui::style::SceneStyleTree inline_tree(view);
     const tessera::ui::style::ComputedStyle overridden = inline_tree.compute(sheet, view);
     check(overridden.find("width") != nullptr && *overridden.find("width") == "42px",

@@ -126,7 +126,7 @@ Node* build(Scene& scene, std::uint32_t cell) {
                                                 "#a855f7"};
         for (const char* color : colors) {
             Node& band = scene.add(scroller, "View", "band");
-            band.set_inline_style("background-color", color);
+            band.set_inline_style_text("background-color", color);
         }
         scroller.set_scrollable_y(true);
         return &scroller;

@@ -2,6 +2,8 @@
 #pragma once
 
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/property_id.hpp"
 
 #include <array>
 #include <cstddef>
@@ -10,13 +12,24 @@
 
 namespace tessera::ui::virtualization {
 
-// Writes one `<n>px` inline-style declaration on a node. A node borrows the declaration's value
-// view (it never copies it), so the text must outlive the write and must not change under the
-// view: this keeps two fixed buffers and alternates, so the previous view stays valid until the
-// node has been given the new one. An unchanged value writes nothing and marks nothing dirty.
+// Writes one `<n>px` pixel value as an inline-style declaration (ADR-085 slices 6/7b). A registered
+// longhand goes through the typed setter, so no text is authored, parsed or borrowed and the node
+// itself suppresses an unchanged rewrite; the `gap` shorthand (what a virtual list's gap uses)
+// expands to its two typed longhands. An unregistered name keeps the borrowed-text fallback.
 class InlinePx {
 public:
     void apply(Node& node, std::string_view property, float px) noexcept {
+        using style::ComputedValue;
+        using style::PropertyId;
+        if (property == "gap") {
+            (void)node.set_inline_style(PropertyId::RowGap, ComputedValue::px(px));
+            (void)node.set_inline_style(PropertyId::ColumnGap, ComputedValue::px(px));
+            return;
+        }
+        if (const PropertyId id = style::property_id(property); id != PropertyId::Count) {
+            (void)node.set_inline_style(id, ComputedValue::px(px));
+            return;
+        }
         std::array<char, kCapacity> text{};
         const int written =
             std::snprintf(text.data(), text.size(), "%.2fpx", static_cast<double>(px));
@@ -32,8 +45,7 @@ public:
         lengths_[slot] = next.size();
         current_ = slot;
         set_ = true;
-        (void)node.set_inline_style(property,
-                                    std::string_view(buffers_[slot].data(), lengths_[slot]));
+        (void)node.set_inline_style_text(property, next);
     }
 
 private:

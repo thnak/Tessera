@@ -28,6 +28,11 @@ const AggregateValue* ComputedStyle::aggregate(PropertyId property) const noexce
             properties_->typed.begin(), properties_->typed.end(), property,
             [](const ComputedValue& value, PropertyId key) { return value.id < key; });
         at != properties_->typed.end() && at->id == property) {
+        if (at->tag == ValueTag::InlineRef) {
+            const AggregateTable& aggregates = inline_typed_tables().aggregates;
+            return at->payload < aggregates.size() ? &aggregates.at(at->payload).value
+                                                   : static_cast<const AggregateValue*>(nullptr);
+        }
         if (at->tag != ValueTag::Ref || properties_->typed_tables == nullptr ||
             at->payload >= properties_->typed_tables->aggregates.size()) {
             return nullptr;

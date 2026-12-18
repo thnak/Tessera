@@ -97,12 +97,12 @@ const Case kCases[] = {
 void run_case(const Case& test) {
     ui::Node root(1);
     root.set_element_kind("View");
-    root.set_inline_style("background-color", test.dark ? "#101418" : "#ffffff");
+    root.set_inline_style_text("background-color", test.dark ? "#101418" : "#ffffff");
     // The app's own content, below the bar: proves the content area starts under the title bar.
     ui::Node& content = root.add_child(std::make_unique<ui::Node>(2));
     content.set_element_kind("Text");
-    content.set_inline_style("padding", "8px");
-    content.set_inline_style("color", test.dark ? "#e6e6e6" : "#111111");
+    content.set_inline_style_text("padding", "8px");
+    content.set_inline_style_text("color", test.dark ? "#e6e6e6" : "#111111");
     ui::PaintData text;
     text.kind = ui::PaintKind::Text;
     text.text = "App content";

@@ -78,10 +78,11 @@ public:
     [[nodiscard]] std::span<const AriaAttribute> aria_attributes() const;
 
     // Inline style declarations (compiler `style={{...}}`), applied with Origin::Inline after the
-    // cascade. A write marks Dirty::Style unless it re-stated a stored pair verbatim.
-    bool set_inline_style(std::string_view name, std::string_view value);
-    // Typed inline writes (ADR-085 slice 6): the scalar overload takes a generated static value
-    // without parsing; the text overload parses once at the call and stores the typed scalar.
+    // cascade. This text-name overload is the text-as-input path (Studio preview, hot reload, the
+    // interpreter, designer overrides): it stores the authored name and borrowed value text.
+    bool set_inline_style_text(std::string_view name, std::string_view value);
+    // Typed inline writes (ADR-085 slices 6 and 7b): the value overload takes a pre-typed value
+    // without parsing; the text overload parses once at the call and stores the typed result.
     bool set_inline_style(style::PropertyId property, style::ComputedValue value);
     bool set_inline_style(style::PropertyId property, std::string_view value);
     void clear_inline_style();

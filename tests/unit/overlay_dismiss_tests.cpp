@@ -84,7 +84,7 @@ void test_anchored_placement() {
            "a placed overlay that stopped moving is idle");
 
     // The anchor moves (its box grows), the overlay follows at the frame boundary.
-    anchor.set_inline_style("height", "160px");
+    anchor.set_inline_style_text("height", "160px");
     f.frame();
     f.frame();
     expect(near(content->world_bounds().y, 160.0f), "it follows the anchor's layout");

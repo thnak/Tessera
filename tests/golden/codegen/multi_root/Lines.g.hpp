@@ -132,11 +132,9 @@ namespace multi_root {
       std::unique_ptr<tessera::ui::Node> list_5_before_owned_;
       tessera::ui::Node* list_5_before_ = nullptr;
       float list_5_before_px_ = -1.0f;
-      std::string list_5_before_text_;
       std::unique_ptr<tessera::ui::Node> list_5_after_owned_;
       tessera::ui::Node* list_5_after_ = nullptr;
       float list_5_after_px_ = -1.0f;
-      std::string list_5_after_text_;
       // A row asked for through ensure_list_5_row stays realized until the user scrolls.
       std::size_t list_5_pin_ = static_cast<std::size_t>(-1);
       // Text behind each realized slot's aria-posinset/-setsize (the node borrows it).
@@ -284,7 +282,7 @@ namespace multi_root {
       }
       // A windowed list's spacer: a View with a fixed height that stands in for the rows
       // outside the window. True when it was attached, detached or resized.
-      inline bool apply_window_spacer(tessera::ui::Node& parent, std::size_t at, bool present, float px, tessera::ui::NodeId id, std::unique_ptr<tessera::ui::Node>& owned, tessera::ui::Node*& live, float& applied_px, std::string& height_text) {
+      inline bool apply_window_spacer(tessera::ui::Node& parent, std::size_t at, bool present, float px, tessera::ui::NodeId id, std::unique_ptr<tessera::ui::Node>& owned, tessera::ui::Node*& live, float& applied_px) {
         if (!present) {
           if (live == nullptr) {
             return false;
@@ -298,14 +296,12 @@ namespace multi_root {
           owned = std::make_unique<tessera::ui::Node>(id);
           owned->set_element_kind("View");
           owned->set_aria("aria-hidden", "true");
-          (void)owned->set_inline_style("flex-shrink", "0");
-          (void)owned->set_inline_style("pointer-events", "none");
+          (void)owned->set_inline_style(tessera::ui::style::PropertyId::FlexShrink, tessera::ui::style::ComputedValue::number(0.0f));
+          (void)owned->set_inline_style(tessera::ui::style::PropertyId::PointerEvents, tessera::ui::style::inline_keyword_value("none"));
         }
         attach_child_at(parent, at, owned, live);
         if (live != nullptr && px != applied_px) {
-          // The node borrows the string, so it lives in the list's member (see interpolation).
-          height_text = std::to_string(static_cast<double>(px)) + "px";
-          (void)live->set_inline_style("height", height_text);
+          (void)live->set_inline_style(tessera::ui::style::PropertyId::Height, tessera::ui::style::ComputedValue::px(px));
           live->mark_dirty(tessera::ui::Dirty::Style);
           applied_px = px;
           changed = true;
@@ -576,7 +572,7 @@ namespace multi_root {
           tessera_old_nodes[tessera_slot] = parent.remove_child(*tessera_old_items[tessera_slot].root);
         }
         // The spacer before the rows goes in first, so the rows land after it.
-        (void)apply_window_spacer(parent, insert_at, tessera_lead != 0, tessera_before_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 11ull * kItemIdStride), list_5_before_owned_, list_5_before_, list_5_before_px_, list_5_before_text_);
+        (void)apply_window_spacer(parent, insert_at, tessera_lead != 0, tessera_before_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 11ull * kItemIdStride), list_5_before_owned_, list_5_before_, list_5_before_px_);
         // Key lookups by hash: a reorder or a filter must not scan the whole previous table for each item.
         tessera::ui::ListKeyIndex tessera_old_index(tessera_old_keys);
         tessera::ui::ListKeySet tessera_seen_keys((tessera_hi - tessera_lo));
@@ -657,8 +653,8 @@ namespace multi_root {
         }
       }
       // Spacer extents follow the geometry even when the range did not move.
-      (void)apply_window_spacer(parent, insert_at, tessera_lead != 0, tessera_before_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 11ull * kItemIdStride), list_5_before_owned_, list_5_before_, list_5_before_px_, list_5_before_text_);
-      (void)apply_window_spacer(parent, insert_at + tessera_lead + list_5_count_, tessera_windowed && tessera_hi < tessera_total, tessera_after_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 12ull * kItemIdStride), list_5_after_owned_, list_5_after_, list_5_after_px_, list_5_after_text_);
+      (void)apply_window_spacer(parent, insert_at, tessera_lead != 0, tessera_before_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 11ull * kItemIdStride), list_5_before_owned_, list_5_before_, list_5_before_px_);
+      (void)apply_window_spacer(parent, insert_at + tessera_lead + list_5_count_, tessera_windowed && tessera_hi < tessera_total, tessera_after_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 12ull * kItemIdStride), list_5_after_owned_, list_5_after_, list_5_after_px_);
       // Content pass: hash-compared per item, so an unchanged item marks nothing dirty.
       std::size_t tessera_slot = 0;
       std::size_t tessera_src = 0;
@@ -772,8 +768,8 @@ namespace multi_root {
               }
               else {
                 const std::size_t tessera_lead = list_5_lo_ > 0 ? 1 : 0;
-                const bool tessera_a = apply_window_spacer(tessera_parent, list_5_insert_at_, tessera_lead != 0, tessera_sp.before, static_cast<tessera::ui::NodeId>(node_id_base_ + 11ull * kItemIdStride), list_5_before_owned_, list_5_before_, list_5_before_px_, list_5_before_text_);
-                const bool tessera_b = apply_window_spacer(tessera_parent, list_5_insert_at_ + tessera_lead + list_5_count_, list_5_hi_ < prop_tags_.size(), tessera_sp.after, static_cast<tessera::ui::NodeId>(node_id_base_ + 12ull * kItemIdStride), list_5_after_owned_, list_5_after_, list_5_after_px_, list_5_after_text_);
+                const bool tessera_a = apply_window_spacer(tessera_parent, list_5_insert_at_, tessera_lead != 0, tessera_sp.before, static_cast<tessera::ui::NodeId>(node_id_base_ + 11ull * kItemIdStride), list_5_before_owned_, list_5_before_, list_5_before_px_);
+                const bool tessera_b = apply_window_spacer(tessera_parent, list_5_insert_at_ + tessera_lead + list_5_count_, list_5_hi_ < prop_tags_.size(), tessera_sp.after, static_cast<tessera::ui::NodeId>(node_id_base_ + 12ull * kItemIdStride), list_5_after_owned_, list_5_after_, list_5_after_px_);
                 tessera_changed = tessera_changed || tessera_a || tessera_b;
               }
             }

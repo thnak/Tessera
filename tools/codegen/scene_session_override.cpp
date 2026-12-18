@@ -59,14 +59,17 @@ void PreviewSession::apply_overrides() {
         override_text_.push_back(entry.property);
         applied.property = override_text_.back();
         for (const ui::Node::InlineStyleDeclaration& existing : node->inline_style()) {
-            if (existing.name == entry.property) {
+            if (existing.name() == entry.property) {
                 applied.had_original = true;
-                applied.original = existing.value;
+                applied.original_typed = existing.is_typed();
+                applied.original = existing.value();
+                applied.original_property = existing.property();
+                applied.original_value = existing.typed();
                 break;
             }
         }
         override_text_.push_back(entry.value);
-        if (node->set_inline_style(applied.property, override_text_.back())) {
+        if (node->set_inline_style_text(applied.property, override_text_.back())) {
             applied_overrides_.push_back(applied);
         }
     }
@@ -83,7 +86,11 @@ void PreviewSession::restore_overrides() {
             continue;
         }
         if (applied.had_original) {
-            (void)node->set_inline_style(applied.property, applied.original);
+            if (applied.original_typed) {
+                (void)node->set_inline_style(applied.original_property, applied.original_value);
+            } else {
+                (void)node->set_inline_style_text(applied.property, applied.original);
+            }
         } else {
             (void)node->remove_inline_style(applied.property);
         }

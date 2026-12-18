@@ -62,16 +62,16 @@ bool run_frame(tessera::app::AppHost& host) {
 int main() {
     Node root(1);
     root.set_element_kind("View");
-    root.set_inline_style("width", "100%");
-    root.set_inline_style("height", "100%");
+    root.set_inline_style_text("width", "100%");
+    root.set_inline_style_text("height", "100%");
     auto scroll = std::make_unique<Node>(2);
     scroll->set_element_kind("Scroll");
-    scroll->set_inline_style("width", "100px");
-    scroll->set_inline_style("height", "200px");
+    scroll->set_inline_style_text("width", "100px");
+    scroll->set_inline_style_text("height", "200px");
     auto tall = std::make_unique<Node>(3);
     tall->set_element_kind("View");
-    tall->set_inline_style("width", "100px");
-    tall->set_inline_style("height", "1000px");
+    tall->set_inline_style_text("width", "100px");
+    tall->set_inline_style_text("height", "1000px");
     scroll->add_child(std::move(tall));
     Node& scroller = root.add_child(std::move(scroll));
     // Generated code and the harness mark a container scrollable; layout then reports its content.

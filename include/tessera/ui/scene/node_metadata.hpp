@@ -54,7 +54,7 @@ inline constexpr std::size_t kMaxAriaValueBytes = 128;
 // `aria-href` (the lowering of `a href`) is a URL a click navigates to, so a truncated value would
 // go somewhere else. It is the one pair with a longer cap, equal to `kMaxShellUrlBytes`.
 inline constexpr std::size_t kMaxAriaHrefBytes = 2048;
-inline constexpr std::size_t kMaxInlineStyleDeclarations = 16;
+inline constexpr std::size_t kMaxInlineStyleDeclarations = 20;
 inline constexpr std::size_t kMaxInlineStyleNameBytes = 64;
 inline constexpr std::size_t kMaxInlineStyleValueBytes = 256;
 inline constexpr std::size_t kMaxEventBindings = 8;
@@ -69,17 +69,85 @@ struct AriaAttribute {
 // Inline style declarations (compiler `style={{...}}`, docs/design/compiler.md section 11).
 // Bounded and borrowed like the metadata views; the style tree applies them with Origin::Inline
 // after the cascade.
-struct InlineStyleDeclaration {
-    std::string_view name;
-    std::string_view value;
-    // Set by the typed inline setter (ADR-085 slice 6) when the declaration carries a table-free
-    // scalar typed value; `Count`/`None` for a raw text declaration. `value` still holds the
-    // canonical CSS text so text consumers and the cascade fallback stay exact.
-    style::PropertyId property = style::PropertyId::Count;
-    style::ComputedValue typed{};
+class InlineStyleDeclaration {
+public:
+    enum class Kind : std::uint8_t { Text, Typed };
 
-    bool operator==(const InlineStyleDeclaration&) const = default;
+    InlineStyleDeclaration() = default;
+    [[nodiscard]] static InlineStyleDeclaration text(std::string_view name,
+                                                     std::string_view value) noexcept {
+        InlineStyleDeclaration out;
+        out.kind_ = Kind::Text;
+        out.payload_.text = TextPayload{name, value};
+        return out;
+    }
+    [[nodiscard]] static InlineStyleDeclaration typed_value(style::PropertyId property,
+                                                            style::ComputedValue value) noexcept {
+        InlineStyleDeclaration out;
+        out.kind_ = Kind::Typed;
+        out.payload_.typed = TypedPayload{property, value};
+        return out;
+    }
+
+    // Both kinds read back and remove by name: a typed declaration uses the static canonical
+    // property name (`property_name(property)`), a text declaration its borrowed input name.
+    [[nodiscard]] std::string_view name() const noexcept {
+        return kind_ == Kind::Text ? payload_.text.name
+                                   : style::property_name(payload_.typed.property);
+    }
+    // The authored CSS text of a text declaration, borrowed from the caller. Empty for a typed
+    // declaration: ADR-085 slice 7c removed the owned canonical text, so a typed declaration stores
+    // only the typed value and computes its text on demand (`inline_value_text`).
+    [[nodiscard]] std::string_view value() const noexcept {
+        return kind_ == Kind::Text ? payload_.text.value : std::string_view{};
+    }
+    // Set when the declaration carries a typed value (slice 6 scalar, slice 7b keyword/colour/
+    // aggregate); `Count`/`None` for a raw text declaration.
+    [[nodiscard]] style::PropertyId property() const noexcept {
+        return kind_ == Kind::Typed ? payload_.typed.property : style::PropertyId::Count;
+    }
+    [[nodiscard]] style::ComputedValue typed() const noexcept {
+        return kind_ == Kind::Typed ? payload_.typed.value : style::ComputedValue{};
+    }
+    [[nodiscard]] Kind kind() const noexcept {
+        return kind_;
+    }
+    [[nodiscard]] bool is_typed() const noexcept {
+        return kind_ == Kind::Typed;
+    }
+
+    bool operator==(const InlineStyleDeclaration& other) const noexcept {
+        if (kind_ != other.kind_) {
+            return false;
+        }
+        return kind_ == Kind::Text ? payload_.text.name == other.payload_.text.name &&
+                                         payload_.text.value == other.payload_.text.value
+                                   : payload_.typed.property == other.payload_.typed.property &&
+                                         payload_.typed.value == other.payload_.typed.value;
+    }
+
+private:
+    struct TextPayload {
+        std::string_view name;
+        std::string_view value;
+    };
+    struct TypedPayload {
+        style::PropertyId property = style::PropertyId::Count;
+        style::ComputedValue value{};
+    };
+    union Payload {
+        TextPayload text;
+        TypedPayload typed;
+        Payload() noexcept
+            : text{} {}
+        ~Payload() {}
+    };
+    Payload payload_{};
+    Kind kind_ = Kind::Text;
 };
+
+static_assert(sizeof(InlineStyleDeclaration) == 40,
+              "an inline declaration stays 40 bytes: 32 bytes of payload plus its kind");
 
 // Generated event bindings (docs/design/scene-graph.md section 6). Storage is bounded and
 // allocation-free: at most kMaxEventBindings per node, invoked at the Target phase after the node's
@@ -174,21 +242,25 @@ public:
                      : std::span<const AriaAttribute>();
     }
 
-    // Appends or replaces one declaration; `accepted` is false at the declaration cap or for an
-    // empty name, and `dirty` is Clean when the pair was already stored verbatim.
-    StyleWrite set_inline_style(std::string_view name, std::string_view value);
-    // Typed inline writes (ADR-085 slice 6). The scalar overload stores `value` directly (no parse;
-    // the generated static-literal path); the text overload parses once at the call and stores the
-    // typed scalar result, falling back to the text declaration for table-backed values. Both
-    // derive the canonical text and keep `name`/`value` readable through `inline_style()`. They are
-    // implemented in `tessera_style` (`inline_style_setters.cpp`); `tessera_style` links this
-    // library, not the other way round, so the storage primitive below is public only for that TU.
+    // Appends or replaces one text declaration from authored CSS (the Studio preview, hot reload,
+    // the interpreter and designer-override path: the text is the input). `accepted` is false at
+    // the declaration cap or for an empty name, and `dirty` is Clean when the pair was already
+    // stored verbatim. The value is borrowed; the caller keeps it alive with the node.
+    StyleWrite set_inline_style_text(std::string_view name, std::string_view value);
+    // Typed inline writes (ADR-085 slices 6 and 7b). The value overload stores `value` directly
+    // (no parse; scalars and inline-tag values); the text overload parses once at the call and
+    // stores the typed result, falling back to a borrowed text declaration only for holes,
+    // relative units, open-ended values and invalid text. Neither owns value text (slice 7c), so
+    // `inline_style()` reads the typed value and computes text on demand. The value overload and
+    // storage live in this library (`node_metadata_inline.cpp`); the text overload is in
+    // `tessera_style` (`inline_style_setters.cpp`), which links this library, not the other way
+    // round, so the storage primitive below is public only for that TU.
     StyleWrite set_inline_style(style::PropertyId property, style::ComputedValue value);
     StyleWrite set_inline_style(style::PropertyId property, std::string_view value);
     StyleWrite set_inline_style_impl(std::string_view name, std::string_view value,
                                      style::PropertyId property, style::ComputedValue typed);
-    // Drops one declaration; true when it existed. Declarations borrow their text, so an owner of
-    // that text removes them before the text dies.
+    // Drops one declaration; true when it existed. A text declaration borrows its name and value,
+    // so an owner of that text removes them before the text dies.
     bool remove_inline_style(std::string_view name);
     Dirty clear_inline_style();
     [[nodiscard]] std::span<const InlineStyleDeclaration> inline_style() const {
@@ -238,12 +310,6 @@ private:
     };
     struct InlineStyleTable {
         std::array<InlineStyleDeclaration, kMaxInlineStyleDeclarations> items{};
-        // Canonical text storage for typed declarations: `InlineStyleDeclaration::value` is a
-        // borrowed view, so a value derived from a ComputedValue needs an owner on the node. One
-        // typed declaration (the generated dynamic-binding path) uses the inline SSO string and
-        // allocates nothing; the array is allocated only when a second typed declaration arrives.
-        std::string inline_owned;
-        std::unique_ptr<std::string[]> owned_values;
         std::size_t count = 0;
     };
     struct BindingTable {

@@ -3,6 +3,7 @@
 #include "tessera/ui/capsule/slot_measure.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -55,10 +56,29 @@ SlotExtent intrinsic_slot_extent(const Node& node, const text::TextMeasurer& mea
         }
     }
     for (const InlineStyleDeclaration& declaration : node.inline_style()) {
-        if (declaration.name == "width") {
-            parse_px(declaration.value, extent.width);
-        } else if (declaration.name == "height") {
-            parse_px(declaration.value, extent.height);
+        const bool width = declaration.property() == style::PropertyId::Width ||
+                           (!declaration.is_typed() && declaration.name() == "width");
+        const bool height = declaration.property() == style::PropertyId::Height ||
+                            (!declaration.is_typed() && declaration.name() == "height");
+        if (!width && !height) {
+            continue;
+        }
+        float px_value = 0.0f;
+        if (declaration.is_typed()) {
+            const style::ComputedValue typed = declaration.typed();
+            if ((typed.tag == style::ValueTag::Length && typed.unit == style::Unit::Px) ||
+                typed.tag == style::ValueTag::Number) {
+                px_value = typed.as_float();
+            } else {
+                continue;
+            }
+        } else if (!parse_px(declaration.value(), px_value)) {
+            continue;
+        }
+        if (width) {
+            extent.width = px_value;
+        } else {
+            extent.height = px_value;
         }
     }
     return extent;

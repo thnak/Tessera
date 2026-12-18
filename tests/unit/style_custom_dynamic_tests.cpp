@@ -75,7 +75,7 @@ const char* const kSheet = ".fill { width: var(--w); height: var(--h, 5px); }\n"
 void test_value_reaches_descendant() {
     Tree tree;
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(kSheet);
-    check(tree.card->set_inline_style("--w", "120"), "the custom property is accepted");
+    check(tree.card->set_inline_style_text("--w", "120"), "the custom property is accepted");
     style::SceneStyleTree styles(tree.root);
     const style::ComputedStyle computed = styles.compute(sheet, *tree.fill);
     check_value(computed, "width", "120", "var(--w) sees the ancestor's inline value");
@@ -88,17 +88,17 @@ void test_value_reaches_descendant() {
 void test_change_and_shadowing() {
     Tree tree;
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(kSheet);
-    check(tree.card->set_inline_style("--w", "120"), "initial value accepted");
+    check(tree.card->set_inline_style_text("--w", "120"), "initial value accepted");
     {
         style::SceneStyleTree styles(tree.root);
         check_value(styles.compute(sheet, *tree.fill), "width", "120", "initial width");
     }
-    check(tree.card->set_inline_style("--w", "80"), "the changed value is accepted");
+    check(tree.card->set_inline_style_text("--w", "80"), "the changed value is accepted");
     {
         style::SceneStyleTree styles(tree.root);
         check_value(styles.compute(sheet, *tree.fill), "width", "80", "the new value is read");
     }
-    check(tree.row->set_inline_style("--w", "40%"), "a nearer declaration is accepted");
+    check(tree.row->set_inline_style_text("--w", "40%"), "a nearer declaration is accepted");
     {
         style::SceneStyleTree styles(tree.root);
         check_value(styles.compute(sheet, *tree.fill), "width", "40%", "the nearer value wins");
@@ -110,15 +110,15 @@ void test_change_and_shadowing() {
 // the style diff's job afterwards, not the write's.
 void test_dirty_marks() {
     Tree tree;
-    check(tree.card->set_inline_style("--w", "120"), "initial value accepted");
+    check(tree.card->set_inline_style_text("--w", "120"), "initial value accepted");
     tree.root.clear_subtree_dirty(ui::Dirty::All);
     check(!style_dirty(*tree.card), "the fixture starts clean");
 
-    check(tree.card->set_inline_style("--w", "120"), "restating the value is accepted");
+    check(tree.card->set_inline_style_text("--w", "120"), "restating the value is accepted");
     check(!style_dirty(*tree.card), "restating the same value marks nothing");
     check(!subtree_style_dirty(tree.root), "restating the same value leaves the root clean");
 
-    check(tree.card->set_inline_style("--w", "121"), "a changed value is accepted");
+    check(tree.card->set_inline_style_text("--w", "121"), "a changed value is accepted");
     check(style_dirty(*tree.card), "a changed value marks the writing node");
     check(subtree_style_dirty(tree.root), "the root's summary carries the style mark");
 

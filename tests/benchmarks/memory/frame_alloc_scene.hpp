@@ -134,7 +134,7 @@ inline void apply(Action action, Scene& scene, int frame) {
         // Both values must differ from the sheet's `120px`, or the "restore" frame resolves the
         // same computed style as the sheet and the layout-unchanged gate correctly accepts it -
         // which made half of this row a no-op and halved the reported per-frame cost (issue #735).
-        card.set_inline_style("width", (frame % 2) == 0 ? "121px" : "123px");
+        card.set_inline_style_text("width", (frame % 2) == 0 ? "121px" : "123px");
         break;
     case Action::StructuralToggle:
         // ADR-089 slice 0: insert three nodes on one frame and remove the same three on the next,

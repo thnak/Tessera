@@ -89,12 +89,13 @@ void test_inline_declarations() {
         style::compile_stylesheet("#app { color: red; --accent: purple; }\n"
                                   ".card { color: teal; }\n");
 
-    check(card.set_inline_style("background-color", "var(--accent)"),
+    check(card.set_inline_style_text("background-color", "var(--accent)"),
           "inline var over a cascade custom property is accepted");
-    check(card.set_inline_style("--gap", "6px"), "inline custom property is accepted");
-    check(card.set_inline_style("padding-left", "var(--gap)"),
+    check(card.set_inline_style_text("--gap", "6px"), "inline custom property is accepted");
+    check(card.set_inline_style_text("padding-left", "var(--gap)"),
           "inline var over an inline custom property is accepted");
-    check(card.set_inline_style("color", "var(--missing)"), "inline unresolved var is accepted");
+    check(card.set_inline_style_text("color", "var(--missing)"),
+          "inline unresolved var is accepted");
 
     style::SceneStyleTree tree(root);
     const style::ComputedStyle root_style = tree.compute(sheet, root);
@@ -113,9 +114,9 @@ void test_inline_declarations() {
 void test_inline_cycle() {
     ui::Node root(3);
     root.set_element_kind("View");
-    check(root.set_inline_style("--a", "var(--b)"), "cycle member a is accepted");
-    check(root.set_inline_style("--b", "var(--a)"), "cycle member b is accepted");
-    check(root.set_inline_style("background-color", "var(--a, blue)"),
+    check(root.set_inline_style_text("--a", "var(--b)"), "cycle member a is accepted");
+    check(root.set_inline_style_text("--b", "var(--a)"), "cycle member b is accepted");
+    check(root.set_inline_style_text("background-color", "var(--a, blue)"),
           "cycle consumer is accepted");
 
     const style::CompiledStyleSheet sheet = style::compile_stylesheet("");
@@ -137,11 +138,12 @@ void test_memo_matches_walk() {
     ui::Node& mid = root.add_child(std::make_unique<ui::Node>(11));
     mid.set_element_kind("View");
     mid.set_class_name("card");
-    check(mid.set_inline_style("color", "blue"), "inline color on the middle node is accepted");
-    check(mid.set_inline_style("--gap", "4px"), "inline custom property is accepted");
+    check(mid.set_inline_style_text("color", "blue"),
+          "inline color on the middle node is accepted");
+    check(mid.set_inline_style_text("--gap", "4px"), "inline custom property is accepted");
     ui::Node& leaf = mid.add_child(std::make_unique<ui::Node>(12));
     leaf.set_element_kind("Text");
-    check(leaf.set_inline_style("padding-left", "var(--gap)"),
+    check(leaf.set_inline_style_text("padding-left", "var(--gap)"),
           "inline var on the leaf is accepted");
 
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(
@@ -191,10 +193,10 @@ void test_stylesheet_reads_own_inline_custom_property() {
     plain.set_element_kind("Bar");
     ui::Node& fed = root.add_child(std::make_unique<ui::Node>(23));
     fed.set_element_kind("Bar");
-    check(root.set_inline_style("--w", "100px"), "an ancestor custom property is accepted");
-    check(own.set_inline_style("--w", "50px"), "an own custom property is accepted");
-    check(own.set_inline_style("--c", "red"), "a second own custom property is accepted");
-    check(own.set_inline_style("--span", "var(--w)"),
+    check(root.set_inline_style_text("--w", "100px"), "an ancestor custom property is accepted");
+    check(own.set_inline_style_text("--w", "50px"), "an own custom property is accepted");
+    check(own.set_inline_style_text("--c", "red"), "a second own custom property is accepted");
+    check(own.set_inline_style_text("--span", "var(--w)"),
           "an own custom property may reference another");
 
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(
@@ -216,7 +218,7 @@ void test_stylesheet_reads_own_inline_custom_property() {
     }
 
     // The value is a state: changing it changes the computed style, and removing it falls back.
-    check(own.set_inline_style("--w", "80px"), "the value changes");
+    check(own.set_inline_style_text("--w", "80px"), "the value changes");
     style::SceneStyleTree after(root);
     check_value(after.compute(sheet, own), "width", "80px", "the new value reaches the rule");
     own.clear_inline_style();

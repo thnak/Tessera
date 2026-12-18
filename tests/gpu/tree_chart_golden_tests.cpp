@@ -77,9 +77,9 @@ std::unique_ptr<Node> body(std::size_t i) {
     const std::size_t level = i == 0 ? 0 : (i < 3 ? 1 : (i < 7 ? 2 : 3));
     auto n = std::make_unique<Node>(900000 + i);
     n->set_element_kind("View");
-    n->set_inline_style("width", "100%");
-    n->set_inline_style("height", "100%");
-    n->set_inline_style("background-color", kColors[level]);
+    n->set_inline_style_text("width", "100%");
+    n->set_inline_style_text("height", "100%");
+    n->set_inline_style_text("background-color", kColors[level]);
     return n;
 }
 

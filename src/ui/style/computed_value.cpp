@@ -3,6 +3,7 @@
 #include "color_names.hpp"
 #include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/symbol.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -132,27 +133,11 @@ std::string_view KeywordTable::text(std::uint32_t index) const {
     return index < keywords_.size() ? std::string_view(keywords_[index]) : std::string_view{};
 }
 
-std::uint32_t ColorTable::intern(const ColorRgba& color) {
-    const std::string key(reinterpret_cast<const char*>(&color), sizeof(ColorRgba));
-    const auto found = index_.find(key);
-    if (found != index_.end()) {
-        return found->second;
-    }
-    const auto index = static_cast<std::uint32_t>(colors_.size());
-    colors_.push_back(color);
-    index_.emplace(key, index);
-    return index;
-}
-
-const ColorRgba& ColorTable::at(std::uint32_t index) const {
-    static const ColorRgba kEmpty{};
-    return index < colors_.size() ? colors_[index] : kEmpty;
-}
-
 namespace {
 
 std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::string_view text,
-                                                    TypedTables& tables, bool count) {
+                                                    TypedTables& tables, bool count,
+                                                    bool inline_values) {
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
         text.remove_prefix(1);
     }
@@ -171,7 +156,7 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
         const std::string lowered = lower(text);
         if (!is_css_wide_keyword(lowered) && lowered != "none") {
             if (const auto index = tables.aggregates.parse_and_intern(kind, text, count)) {
-                value.tag = ValueTag::Ref;
+                value.tag = inline_values ? ValueTag::InlineRef : ValueTag::Ref;
                 value.payload = *index;
                 return value;
             }
@@ -224,7 +209,7 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
         if (!is_css_wide_keyword(lowered) && !holds_deferred_color_call(lowered)) {
             const ColorParseResult color = parse_color(text);
             if (color.ok) {
-                value.tag = ValueTag::Color;
+                value.tag = inline_values ? ValueTag::InlineColor : ValueTag::Color;
                 value.payload = tables.colors.intern(color.color);
                 return value;
             }
@@ -232,8 +217,13 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
         }
     }
     if (is_identifier(text)) {
-        value.tag = ValueTag::Keyword;
-        value.payload = tables.keywords.intern(text);
+        if (inline_values) {
+            value.tag = ValueTag::InlineKeyword;
+            value.payload = static_cast<std::uint32_t>(symbols().intern(lower(text)));
+        } else {
+            value.tag = ValueTag::Keyword;
+            value.payload = tables.keywords.intern(text);
+        }
         return value;
     }
     return std::nullopt;
@@ -243,7 +233,11 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
 
 std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_view text,
                                                TypedTables& tables) {
-    return parse_typed_value_impl(property, text, tables, true);
+    return parse_typed_value_impl(property, text, tables, true, false);
+}
+
+std::optional<ComputedValue> parse_inline_typed_value(PropertyId property, std::string_view text) {
+    return parse_typed_value_impl(property, text, inline_typed_tables(), true, true);
 }
 
 std::optional<ComputedValue> parse_typed_token_value(std::string_view text, TypedTables& tables) {
@@ -326,6 +320,9 @@ std::string scalar_value_text(const ComputedValue& value) {
     case ValueTag::Color:
     case ValueTag::Ref:
     case ValueTag::Symbol:
+    case ValueTag::InlineKeyword:
+    case ValueTag::InlineColor:
+    case ValueTag::InlineRef:
         return {};
     case ValueTag::Number:
         return format_float(value.as_float());
@@ -347,7 +344,7 @@ namespace detail {
 
 std::optional<ComputedValue> parse_typed_default_value(PropertyId property, std::string_view text,
                                                        TypedTables& tables) {
-    return parse_typed_value_impl(property, text, tables, false);
+    return parse_typed_value_impl(property, text, tables, false, false);
 }
 
 } // namespace detail
@@ -358,6 +355,12 @@ std::string value_to_text(const ComputedValue& value, const TypedTables& tables)
         return {};
     case ValueTag::Keyword:
         return std::string(tables.keywords.text(value.payload));
+    case ValueTag::InlineKeyword:
+        return std::string(symbols().name(static_cast<Symbol>(value.payload)));
+    case ValueTag::InlineColor:
+        return format_color(inline_typed_tables().colors.at(value.payload));
+    case ValueTag::InlineRef:
+        return inline_typed_tables().aggregates.at(value.payload).text;
     case ValueTag::Number:
         return format_float(value.as_float());
     case ValueTag::Integer:
@@ -374,6 +377,31 @@ std::string value_to_text(const ComputedValue& value, const TypedTables& tables)
         return format_color(tables.colors.at(value.payload));
     case ValueTag::Ref:
         return tables.aggregates.at(value.payload).text;
+    case ValueTag::Symbol:
+        return {};
+    }
+    return {};
+}
+
+std::string inline_value_text(const ComputedValue& value) {
+    switch (value.tag) {
+    case ValueTag::InlineKeyword:
+        return std::string(symbols().name(static_cast<Symbol>(value.payload)));
+    case ValueTag::InlineColor:
+        return format_color(inline_typed_tables().colors.at(value.payload));
+    case ValueTag::InlineRef:
+        return inline_typed_tables().aggregates.at(value.payload).text;
+    case ValueTag::Number:
+    case ValueTag::Integer:
+    case ValueTag::Length:
+    case ValueTag::Percent:
+    case ValueTag::Time:
+    case ValueTag::Angle:
+        return scalar_value_text(value);
+    case ValueTag::None:
+    case ValueTag::Keyword:
+    case ValueTag::Color:
+    case ValueTag::Ref:
     case ValueTag::Symbol:
         return {};
     }

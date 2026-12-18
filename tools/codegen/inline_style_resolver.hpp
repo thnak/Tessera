@@ -138,6 +138,9 @@ inline std::string value_expression(const style::ComputedValue& value) {
     case style::ValueTag::Color:
     case style::ValueTag::Ref:
     case style::ValueTag::Symbol:
+    case style::ValueTag::InlineKeyword:
+    case style::ValueTag::InlineColor:
+    case style::ValueTag::InlineRef:
         return {};
     }
     return {};
@@ -239,11 +242,16 @@ private:
                         longhand.property + "`";
                 return InlineStyleResolution::Error;
             }
-            // Table-backed kinds (keyword, colour, aggregate) stay on the text setter: the inline
-            // table owns no sheet-local tables to intern their payloads into.
-            if (parsed->tag == style::ValueTag::Keyword || parsed->tag == style::ValueTag::Color ||
-                parsed->tag == style::ValueTag::Ref || parsed->tag == style::ValueTag::None) {
+            if (parsed->tag == style::ValueTag::None || open_ended) {
                 return InlineStyleResolution::Fallback;
+            }
+            if (parsed->tag == style::ValueTag::Keyword || parsed->tag == style::ValueTag::Color ||
+                parsed->tag == style::ValueTag::Ref) {
+                // Table-backed values now have self-contained inline forms (ADR-085 slice 7b):
+                // emit the typed property setter with the literal text, parsed once at the call.
+                entries.push_back(TypedInlineStyle{std::string(style::property_enum_name(id)),
+                                                   longhand.value, true});
+                continue;
             }
             std::string expression = inline_style_detail::value_expression(*parsed);
             if (expression.empty()) {

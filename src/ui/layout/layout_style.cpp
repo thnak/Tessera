@@ -430,7 +430,8 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
             if (aspect_ratio->tag == style::ValueTag::Number) {
                 ratio = aspect_ratio->as_float();
                 handled = true;
-            } else if (aspect_ratio->tag == style::ValueTag::Keyword) {
+            } else if (aspect_ratio->tag == style::ValueTag::Keyword ||
+                       aspect_ratio->tag == style::ValueTag::InlineKeyword) {
                 handled = true; // `auto` and other keywords install no ratio
             }
         }

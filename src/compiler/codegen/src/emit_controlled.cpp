@@ -276,7 +276,8 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
         // applied once at wiring; a forwarded prop (TextAreaField's `rows`) reads the component
         // default at build time, so `emit_controlled_apply` re-applies it every apply_state().
         writer.line(variable +
-                    "->set_inline_style(\"min-height\", std::to_string(std::max<std::int64_t>(" +
+                    "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, "
+                    "std::to_string(std::max<std::int64_t>(" +
                     input.rows_cpp + ", 1) + 1) + \"em\");");
     }
     writer.line("this->" + input.runtime_member + ".attach(" + variable + ".get());");
@@ -308,10 +309,10 @@ void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>
                 input.value_member.substr(0, input.value_member.size() -
                                                  std::string("_value_").size()) +
                 "_";
-            writer.line(
-                "if (" + node_member + " != nullptr) { " + node_member +
-                "->set_inline_style(\"min-height\", std::to_string(std::max<std::int64_t>(" +
-                input.rows_cpp + ", 1) + 1) + \"em\"); }");
+            writer.line("if (" + node_member + " != nullptr) { " + node_member +
+                        "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, "
+                        "std::to_string(std::max<std::int64_t>(" +
+                        input.rows_cpp + ", 1) + 1) + \"em\"); }");
         }
         if (!input.dynamic) {
             continue;

@@ -185,7 +185,7 @@ void test_text_area_rows() {
         return;
     }
     const std::string source = concatenated(*generated);
-    check(contains(source, "set_inline_style(\"min-height\""),
+    check(contains(source, "set_inline_style(tessera::ui::style::PropertyId::MinHeight"),
           "rows reaches the node as an inline min-height (issue #1252)");
 }
 

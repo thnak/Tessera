@@ -109,7 +109,7 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
                 break;
             }
         }
-        writer.line(node + "->set_inline_style(" +
+        writer.line(node + "->set_inline_style_text(" +
                     literal_text(ir::LiteralValue{std::string(name)}) + ", " + value + ");");
         // The node borrows the generated string, so an in-place SSO reassignment makes the setter
         // see equal views and skip its own Style mark; mark the domain explicitly.

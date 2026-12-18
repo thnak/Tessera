@@ -3,19 +3,22 @@
 // scene that keeps presenting frames. The rotation is a 2 s turn driven by the frame dt.
 
 #include "../bench_common.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <cmath>
 #include <string>
+#include <string_view>
 
 namespace {
 
 namespace ui = tessera::ui;
+namespace style = tessera::ui::style;
 
 struct Scene {
     Scene() {
-        root.set_inline_style("background-color", "#202124");
-        root.set_inline_style("align-items", "center");
-        root.set_inline_style("justify-content", "center");
+        root.set_inline_style(style::PropertyId::BackgroundColor, std::string_view("#202124"));
+        root.set_inline_style(style::PropertyId::AlignItems, std::string_view("center"));
+        root.set_inline_style(style::PropertyId::JustifyContent, std::string_view("center"));
 
         auto label_node = std::make_unique<ui::Node>(1);
         ui::Node& label = root.add_child(std::move(label_node));
@@ -48,7 +51,7 @@ struct Scene {
             self->degrees -= 360.0;
         }
         const std::string value = "rotate(" + std::to_string(self->degrees) + "deg)";
-        self->box_->set_inline_style("transform", value);
+        self->box_->set_inline_style(style::PropertyId::Transform, std::string_view(value));
         return true; // always animating: keeps frames coming like the Qt animation
     }
 

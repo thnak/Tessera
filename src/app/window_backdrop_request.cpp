@@ -2,6 +2,7 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "window_backdrop_request.hpp"
 
 #include <algorithm>
@@ -32,13 +33,16 @@ hal::WindowBackdrop window_backdrop_request(const ui::Node& root,
         return explicit_request;
     }
     for (const ui::Node::InlineStyleDeclaration& declaration : root.inline_style()) {
-        if (declaration.name != "window-backdrop") {
+        if (declaration.name() != "window-backdrop") {
             continue;
         }
-        const std::string value = lowercased(trim(declaration.value));
+        const std::string value = declaration.is_typed()
+                                      ? ui::style::inline_value_text(declaration.typed())
+                                      : std::string(declaration.value());
+        const std::string normalized = lowercased(trim(value));
         hal::WindowBackdrop parsed = hal::WindowBackdrop::Disabled;
-        return hal::window_backdrop_from_name(value, parsed) ? parsed
-                                                             : hal::WindowBackdrop::Disabled;
+        return hal::window_backdrop_from_name(normalized, parsed) ? parsed
+                                                                  : hal::WindowBackdrop::Disabled;
     }
     return hal::WindowBackdrop::Disabled;
 }

@@ -279,9 +279,9 @@ temporary string to `set_inline_style` for the host-owned root `width`/`height`,
 code does with literals). The temporary was freed at the end of the constructor expression, so the
 computed root values were read from freed bytes; once a rebuild reused that heap block, the input
 became `width: "320px"` -> `width: <freed bytes>` and the guard correctly reported a changed input.
-The rule: an inline-style value must outlive the declaration it is stored in. `AppHost` now formats
-the root size into host-owned buffers (stable addresses for the host's lifetime, re-formatted in
-place on resize), so a rebuild produces a byte-identical input and the paint-only edit is a hit.
+The rule: a borrowed inline-style value must outlive the declaration it is stored in. `AppHost` now
+writes the root size as typed pixels (ADR-085 slices 7a/7c), which own no text or buffer, so a
+rebuild produces the same typed input and the paint-only edit is a hit.
 The cascade never re-serializes unrelated longhands: a value that reaches `ComputedStyle` is a
 copied `std::string`, and the guard hashes only the properties in the include lists above, so a
 re-resolved default cannot masquerade as a layout change.

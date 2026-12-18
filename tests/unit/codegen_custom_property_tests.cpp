@@ -50,9 +50,9 @@ void test_distinct_members() {
           "`--pad-x` has its own generated member");
     check(text.find("style__d_dpad_ux") != std::string::npos,
           "`--pad_x` has its own generated member");
-    check(text.find("set_inline_style(\"--pad-x\"") != std::string::npos,
+    check(text.find("set_inline_style_text(\"--pad-x\"") != std::string::npos,
           "the dynamic custom property is applied under its own name");
-    check(text.find("set_inline_style(\"--pad_x\"") != std::string::npos,
+    check(text.find("set_inline_style_text(\"--pad_x\"") != std::string::npos,
           "the underscore spelling is applied under its own name");
 }
 

@@ -79,17 +79,17 @@ TextInput {
 int main() {
     Node root(1);
     root.set_element_kind("View");
-    root.set_inline_style("width", "100%");
-    root.set_inline_style("height", "100%");
+    root.set_inline_style_text("width", "100%");
+    root.set_inline_style_text("height", "100%");
 
     // The card: `padding: 24px` as an INLINE declaration, which is how the shell writes it. The
     // registry must expand the shorthand into the four longhands the layout adapter reads.
     auto card_ptr = std::make_unique<Node>(2);
     Node& card = root.add_child(std::move(card_ptr));
     card.set_element_kind("View");
-    card.set_inline_style("display", "flex");
-    card.set_inline_style("flex-direction", "column");
-    card.set_inline_style("padding", "24px");
+    card.set_inline_style_text("display", "flex");
+    card.set_inline_style_text("flex-direction", "column");
+    card.set_inline_style_text("padding", "24px");
 
     auto field_ptr = std::make_unique<Node>(3);
     Node& field = card.add_child(std::move(field_ptr));

@@ -62,8 +62,8 @@ struct Scene {
     std::vector<Node*> rows;
     explicit Scene(int row_count = kRows) {
         root.set_element_kind("View");
-        root.set_inline_style("width", "100%");
-        root.set_inline_style("height", "100%");
+        root.set_inline_style_text("width", "100%");
+        root.set_inline_style_text("height", "100%");
         auto scroll = std::make_unique<Node>(2);
         scroll->set_element_kind("Scroll");
         scroll->set_class_name("list");

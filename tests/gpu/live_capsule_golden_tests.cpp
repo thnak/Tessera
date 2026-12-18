@@ -144,10 +144,10 @@ void text_node(Node& parent, tessera::ui::NodeId id, const char* text) {
 void dot(Node& slot, const char* size, const char* radius) {
     Node& node = slot.add_child(std::make_unique<Node>(tessera::ui::NodeId{7001}));
     node.set_element_kind("View");
-    node.set_inline_style("width", size);
-    node.set_inline_style("height", size);
-    node.set_inline_style("border-radius", radius);
-    node.set_inline_style("background-color", "var(--accent)");
+    node.set_inline_style_text("width", size);
+    node.set_inline_style_text("height", size);
+    node.set_inline_style_text("border-radius", radius);
+    node.set_inline_style_text("background-color", "var(--accent)");
 }
 
 Activity timer(Form form) {
@@ -186,7 +186,7 @@ void run_case(Form form, const Cutout& cutout, const Theme& theme) {
     std::deque<std::string> owned;
     Node root(1);
     root.set_element_kind("View");
-    root.set_inline_style("background-color", "var(--window-background)");
+    root.set_inline_style_text("background-color", "var(--window-background)");
     // The scene borrows inline-style text, so the strings live as long as the scene does.
     owned.push_back(std::to_string(static_cast<int>(cutout.rect.x)) + "px");
     owned.push_back(std::to_string(static_cast<int>(cutout.rect.width)) + "px");
@@ -231,13 +231,13 @@ void run_case(Form form, const Cutout& cutout, const Theme& theme) {
             hole.priority = 100;
             hole.persistent = true;
             hole.mount = [&owned](Node& content) {
-                content.set_inline_style("position", "absolute");
-                content.set_inline_style("left", owned[0]);
-                content.set_inline_style("top", "0px");
-                content.set_inline_style("width", owned[1]);
-                content.set_inline_style("height", owned[2]);
-                content.set_inline_style("background-color", "#000000");
-                content.set_inline_style("border-radius", "0px 0px 12px 12px");
+                content.set_inline_style_text("position", "absolute");
+                content.set_inline_style_text("left", owned[0]);
+                content.set_inline_style_text("top", "0px");
+                content.set_inline_style_text("width", owned[1]);
+                content.set_inline_style_text("height", owned[2]);
+                content.set_inline_style_text("background-color", "#000000");
+                content.set_inline_style_text("border-radius", "0px 0px 12px 12px");
             };
             (void)app.overlays().open(std::move(hole));
         }

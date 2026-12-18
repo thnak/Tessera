@@ -54,8 +54,9 @@ public:
         node_->set_aria(name, value);
         return std::move(*this);
     }
+    // Text-as-input inline style: the name and value are CSS text, stored borrowed on the node.
     El&& style(std::string_view name, std::string_view value) && {
-        node_->set_inline_style(name, value);
+        node_->set_inline_style_text(name, value);
         return std::move(*this);
     }
     El&& focusable(bool value = true) && {

@@ -373,7 +373,7 @@ namespace demo {
             if (meta_5_style_color_value_ != next_meta_5_style_color) {
               std::string previous_meta_5_style_color = std::move(meta_5_style_color_value_);
               meta_5_style_color_value_ = std::move(next_meta_5_style_color);
-              meta_5_style_color_node_->set_inline_style("color", meta_5_style_color_value_);
+              meta_5_style_color_node_->set_inline_style_text("color", meta_5_style_color_value_);
               meta_5_style_color_node_->mark_dirty(tessera::ui::Dirty::Style);
           }
         }

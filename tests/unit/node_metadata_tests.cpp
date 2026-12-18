@@ -127,23 +127,42 @@ void test_paint_data_dirty() {
           "a first payload on a node stays paint-only");
 }
 
-// A node borrows the inline-style value it is given, so InlinePx keeps the text alive across
-// writes.
+// Registered longhands go through the typed setter; `gap` expands to its two longhands, and an
+// unregistered name keeps the borrowed-text fallback.
 void test_inline_px() {
     ui::Node node(1);
     ui::virtualization::InlinePx lead;
+    const auto px_value = [&node]() {
+        const auto declarations = node.inline_style();
+        if (declarations.size() != 1 || !declarations[0].is_typed()) {
+            return -1.0f;
+        }
+        return declarations[0].typed().as_float();
+    };
     lead.apply(node, "padding-top", 4556.0f);
-    check(node.inline_style().size() == 1 && node.inline_style()[0].name == "padding-top" &&
-              node.inline_style()[0].value == "4556.00px",
-          "InlinePx writes the declaration");
+    check(node.inline_style().size() == 1 && node.inline_style()[0].name() == "padding-top" &&
+              node.inline_style()[0].property() == ui::style::PropertyId::PaddingTop &&
+              px_value() == 4556.0f,
+          "InlinePx writes a typed declaration");
     node.clear_dirty(ui::Dirty::All);
     lead.apply(node, "padding-top", 4556.0f);
     check(node.dirty() == ui::Dirty::Clean, "an unchanged value marks nothing");
     lead.apply(node, "padding-top", 12.5f);
-    check(node.inline_style()[0].value == "12.50px" && ui::has_flag(node.dirty(), ui::Dirty::Style),
+    check(px_value() == 12.5f && ui::has_flag(node.dirty(), ui::Dirty::Style),
           "a new value replaces the old one and marks Dirty::Style");
     lead.apply(node, "padding-top", 4556.0f);
-    check(node.inline_style()[0].value == "4556.00px", "the two buffers alternate");
+    check(px_value() == 4556.0f, "the value is replaced again");
+
+    ui::Node gap_node(2);
+    lead.apply(gap_node, "gap", 8.0f);
+    const auto gap = gap_node.inline_style();
+    check(gap.size() == 2 &&
+              ((gap[0].property() == ui::style::PropertyId::RowGap &&
+                gap[1].property() == ui::style::PropertyId::ColumnGap) ||
+               (gap[0].property() == ui::style::PropertyId::ColumnGap &&
+                gap[1].property() == ui::style::PropertyId::RowGap)) &&
+              gap[0].typed().as_float() == 8.0f && gap[1].typed().as_float() == 8.0f,
+          "gap expands to typed row-gap and column-gap");
 }
 
 void test_automation_and_role() {

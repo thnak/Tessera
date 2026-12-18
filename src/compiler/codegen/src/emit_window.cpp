@@ -63,11 +63,9 @@ void emit_window_members(CppWriter& writer, const ListTemplate& list) {
     line("std::unique_ptr<tessera::ui::Node> " + member(list, "before_owned_") + ";");
     line("tessera::ui::Node* " + member(list, "before_") + " = nullptr;");
     line("float " + member(list, "before_px_") + " = -1.0f;");
-    line("std::string " + member(list, "before_text_") + ";");
     line("std::unique_ptr<tessera::ui::Node> " + member(list, "after_owned_") + ";");
     line("tessera::ui::Node* " + member(list, "after_") + " = nullptr;");
     line("float " + member(list, "after_px_") + " = -1.0f;");
-    line("std::string " + member(list, "after_text_") + ";");
     line("// A row asked for through ensure_list_" + std::to_string(list.ordinal) +
          "_row stays realized until the user scrolls.");
     line("std::size_t " + member(list, "pin_") + " = static_cast<std::size_t>(-1);");
@@ -101,7 +99,7 @@ void emit_window_helper(CppWriter& writer) {
     writer.line("// outside the window. True when it was attached, detached or resized.");
     writer.open("bool apply_window_spacer(tessera::ui::Node& parent, std::size_t at, bool present, "
                 "float px, tessera::ui::NodeId id, std::unique_ptr<tessera::ui::Node>& owned, "
-                "tessera::ui::Node*& live, float& applied_px, std::string& height_text)");
+                "tessera::ui::Node*& live, float& applied_px)");
     writer.open("if (!present)");
     writer.open("if (live == nullptr)");
     writer.line("return false;");
@@ -115,15 +113,15 @@ void emit_window_helper(CppWriter& writer) {
     writer.line("owned = std::make_unique<tessera::ui::Node>(id);");
     writer.line("owned->set_element_kind(\"View\");");
     writer.line("owned->set_aria(\"aria-hidden\", \"true\");");
-    writer.line("(void)owned->set_inline_style(\"flex-shrink\", \"0\");");
-    writer.line("(void)owned->set_inline_style(\"pointer-events\", \"none\");");
+    writer.line("(void)owned->set_inline_style(tessera::ui::style::PropertyId::FlexShrink, "
+                "tessera::ui::style::ComputedValue::number(0.0f));");
+    writer.line("(void)owned->set_inline_style(tessera::ui::style::PropertyId::PointerEvents, "
+                "tessera::ui::style::inline_keyword_value(\"none\"));");
     writer.close("");
     writer.line("attach_child_at(parent, at, owned, live);");
     writer.open("if (live != nullptr && px != applied_px)");
-    writer.line(
-        "// The node borrows the string, so it lives in the list's member (see interpolation).");
-    writer.line("height_text = std::to_string(static_cast<double>(px)) + \"px\";");
-    writer.line("(void)live->set_inline_style(\"height\", height_text);");
+    writer.line("(void)live->set_inline_style(tessera::ui::style::PropertyId::Height, "
+                "tessera::ui::style::ComputedValue::px(px));");
     writer.line("live->mark_dirty(tessera::ui::Dirty::Style);");
     writer.line("applied_px = px;");
     writer.line("changed = true;");
@@ -217,7 +215,7 @@ std::string spacer_call(const ListTemplate& list, bool before, const std::string
                            "ull * kItemIdStride)";
     return "apply_window_spacer(" + parent + ", " + at + ", " + present + ", " + px + ", " + id +
            ", " + member(list, which + "_owned_") + ", " + member(list, which + "_") + ", " +
-           member(list, which + "_px_") + ", " + member(list, which + "_text_") + ")";
+           member(list, which + "_px_") + ")";
 }
 
 } // namespace

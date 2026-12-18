@@ -2296,7 +2296,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(codegen_mask_runtime_tests
             TEST codegen_mask_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_mask_runtime_tests.cpp
-            LIBS tessera_scene
+            LIBS tessera_scene tessera_style
             INCLUDES ${_tessera_codegen_mask_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/mask
             FEATURES cxx_std_23)
     endif ()
@@ -2391,7 +2391,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(codegen_windowed_runtime_tests
             TEST codegen_windowed_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_windowed_runtime_tests.cpp
-            LIBS tessera_scene tessera_virtual
+            LIBS tessera_scene tessera_virtual tessera_style
             INCLUDES ${_tessera_codegen_windowed_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/windowed
             FEATURES cxx_std_23)
     endif ()

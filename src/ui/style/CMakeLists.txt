@@ -31,6 +31,7 @@ add_library(tessera_style STATIC
     # The effective-style view of a computed style: the delta merged with the shared defaults, as a
     # two-range merge that allocates nothing (issue #735, slice F).
     cascade_properties.cpp
+    cascade_typed_readers.cpp
     cascade_aggregate.cpp
     font_size.cpp
     font_misc_values.cpp

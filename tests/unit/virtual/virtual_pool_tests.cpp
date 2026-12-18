@@ -43,7 +43,7 @@ void dirty_node(Node& node) {
     node.set_role("listitem");
     node.set_automation_id(42);
     node.set_aria("aria-label", "row 42");
-    node.set_inline_style("padding", "4px");
+    node.set_inline_style_text("padding", "4px");
     node.set_focusable(true);
     node.set_tab_index(3);
     node.set_z_index(2);

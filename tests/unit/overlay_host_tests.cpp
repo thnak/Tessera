@@ -402,7 +402,7 @@ void test_root_reused_after_host() {
     tessera::runtime::RuntimeLoop loop(clock);
     auto has = [&root](std::string_view name) {
         return std::ranges::any_of(root.inline_style(),
-                                   [name](const auto& decl) { return decl.name == name; });
+                                   [name](const auto& decl) { return decl.name() == name; });
     };
     for (int round = 0; round < 2; ++round) {
         tessera::app::HostConfig config;

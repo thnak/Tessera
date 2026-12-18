@@ -59,13 +59,16 @@ using CodegenResult = std::expected<std::vector<GeneratedFile>, CodegenErrors>;
 // includes the style engine (layering rule), so the caller supplies the resolution callbacks.
 struct TypedInlineStyle {
     std::string property_id;
+    // A `ComputedValue` expression, or the literal CSS text when `text_literal` is true (table-
+    // backed keyword/colour/aggregate values: the dynamic setter parses them once at the call).
     std::string value_expression;
+    bool text_literal = false;
 };
 
 enum class InlineStyleResolution : std::uint8_t {
     // Emit typed setter calls for the entries filled in `out`.
     Resolved,
-    // Keep the text setter call (`set_inline_style("name", "value")`).
+    // Keep the text-as-input setter call (`set_inline_style_text("name", "value")`).
     Fallback,
     // Reject the declaration with `error` (without source location; codegen adds that).
     Error,

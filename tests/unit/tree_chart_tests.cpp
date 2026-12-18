@@ -9,6 +9,7 @@
 #include "tessera/ui/chart/tree_chart.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -26,10 +27,11 @@ namespace key = tessera::ui::key;
 
 constexpr tessera::ui::NodeId kBase = 1000;
 
-std::string_view style_of(const Node& n, std::string_view name) {
+std::string style_of(const Node& n, std::string_view name) {
     for (const auto& d : n.inline_style()) {
-        if (d.name == name) {
-            return d.value;
+        if (d.name() == name) {
+            return d.is_typed() ? tessera::ui::style::inline_value_text(d.typed())
+                                : std::string(d.value());
         }
     }
     return {};

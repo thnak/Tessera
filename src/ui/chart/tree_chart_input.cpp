@@ -5,6 +5,7 @@
 #include "tessera/ui/chart/tree_chart.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -39,12 +40,16 @@ Keys keys_for(TreeDirection d) noexcept {
 } // namespace
 
 void TreeChart::apply_view() {
-    transform_text_.current = static_cast<unsigned char>(1 - transform_text_.current);
-    char* out = transform_text_.text[transform_text_.current];
-    std::snprintf(out, sizeof transform_text_.text[0], "translate(%.2fpx, %.2fpx) scale(%.4f)",
-                  static_cast<double>(view_.tx), static_cast<double>(view_.ty),
-                  static_cast<double>(view_.scale));
-    content_->set_inline_style("transform", out);
+    const int written =
+        std::snprintf(transform_text_, sizeof transform_text_,
+                      "translate(%.2fpx, %.2fpx) scale(%.4f)", static_cast<double>(view_.tx),
+                      static_cast<double>(view_.ty), static_cast<double>(view_.scale));
+    if (written <= 0 || static_cast<std::size_t>(written) >= sizeof transform_text_) {
+        return;
+    }
+    content_->set_inline_style(
+        ui::style::PropertyId::Transform,
+        std::string_view(transform_text_, static_cast<std::size_t>(written)));
 }
 
 void TreeChart::set_view(const TreeChartView& view) {

@@ -117,7 +117,8 @@ void test_keep_entries() {
     tree.end_memo();
 
     // An edit with no restyle: the memo still holds the previous generation's answer.
-    check(scene.card->set_inline_style("background-color", "green"), "the inline edit is accepted");
+    check(scene.card->set_inline_style_text("background-color", "green"),
+          "the inline edit is accepted");
     tree.begin_memo(true);
     check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "#111111",
           "keep_entries keeps the previous generation's style");
@@ -130,7 +131,8 @@ void test_keep_entries() {
     tree.end_memo();
 
     // And `restyle_subtree` is the incremental path: it drops exactly that subtree.
-    check(scene.card->set_inline_style("background-color", "teal"), "the second edit is accepted");
+    check(scene.card->set_inline_style_text("background-color", "teal"),
+          "the second edit is accepted");
     tree.begin_memo(true);
     check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "green",
           "the kept style is still the previous one before the restyle");
@@ -158,7 +160,8 @@ void test_restyled_layout_changed() {
     // Paint-only: the inline edit moves `background-color` and nothing layout reads.
     tree.clear_restyled();
     tree.begin_memo(true);
-    check(scene.card->set_inline_style("background-color", "green"), "the paint edit is accepted");
+    check(scene.card->set_inline_style_text("background-color", "green"),
+          "the paint edit is accepted");
     tree.restyle_subtree(*scene.card);
     check(!tree.restyled_layout_changed(sheet), "a paint-only restyle keeps the layout digest");
     tree.end_memo();
@@ -166,7 +169,7 @@ void test_restyled_layout_changed() {
     // Layout-affecting: the same shape of edit, but the declaration now sets `width`.
     tree.clear_restyled();
     tree.begin_memo(true);
-    check(scene.card->set_inline_style("width", "200px"), "the layout edit is accepted");
+    check(scene.card->set_inline_style_text("width", "200px"), "the layout edit is accepted");
     tree.restyle_subtree(*scene.card);
     check(tree.restyled_layout_changed(sheet), "a width change moves the layout digest");
     tree.end_memo();
@@ -190,8 +193,9 @@ void test_restyle_marked() {
 
     std::vector<const Node*> marks;
     std::vector<const Node*>* previous = tessera::ui::set_style_mark_log(&marks);
-    check(scene.card->set_inline_style("background-color", "green"), "the card edit is accepted");
-    check(scene.label->set_inline_style("color", "blue"), "the label edit is accepted");
+    check(scene.card->set_inline_style_text("background-color", "green"),
+          "the card edit is accepted");
+    check(scene.label->set_inline_style_text("color", "blue"), "the label edit is accepted");
     tessera::ui::set_style_mark_log(previous);
     check(marks.size() == 2, "each Style mark is logged once");
 

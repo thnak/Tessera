@@ -74,8 +74,8 @@ int main() {
     auto owned = std::make_unique<Node>(2);
     Node& bar = *owned;
     bar.set_element_kind("Bar");
-    bar.set_inline_style("--w", "100px");
-    bar.set_inline_style("--c", "#ff0000");
+    bar.set_inline_style_text("--w", "100px");
+    bar.set_inline_style_text("--c", "#ff0000");
     root.add_child(std::move(owned));
 
     tessera::runtime::ManualClock clock;
@@ -110,8 +110,8 @@ int main() {
     // dependency change; the scene store compares the text).
     {
         RecordingSink sink;
-        bar.set_inline_style("--c", "#ff0000");
-        bar.set_inline_style("--w", "100px");
+        bar.set_inline_style_text("--c", "#ff0000");
+        bar.set_inline_style_text("--w", "100px");
         const tessera::app::HostFrame frame = run_frame(host, sink);
         if (!expect(!frame.frame_due && sink.colors.empty(),
                     "rewriting the same custom property idles")) {
@@ -123,7 +123,7 @@ int main() {
     {
         RecordingSink sink;
         const std::size_t runs = host.layout_runs();
-        bar.set_inline_style("--c", "#00ff00");
+        bar.set_inline_style_text("--c", "#00ff00");
         const tessera::app::HostFrame frame = run_frame(host, sink);
         if (!expect(frame.frame_due, "a colour change makes a frame due") ||
             !expect(host.layout_runs() == runs, "a colour custom property runs no layout pass") ||
@@ -140,7 +140,7 @@ int main() {
     {
         RecordingSink sink;
         const std::size_t runs = host.layout_runs();
-        bar.set_inline_style("--w", "140px");
+        bar.set_inline_style_text("--w", "140px");
         const tessera::app::HostFrame frame = run_frame(host, sink);
         if (!expect(frame.frame_due, "a width change makes a frame due") ||
             !expect(host.layout_runs() == runs + 1,
@@ -155,7 +155,7 @@ int main() {
     {
         RecordingSink sink;
         bar.clear_inline_style();
-        bar.set_inline_style("--c", "#00ff00");
+        bar.set_inline_style_text("--c", "#00ff00");
         const tessera::app::HostFrame frame = run_frame(host, sink);
         if (!expect(frame.frame_due && near(bar.world_bounds().width, 10.0f),
                     "removing the property falls back to the var() default")) {

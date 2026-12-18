@@ -193,7 +193,7 @@ struct Scene {
             target.set_class_name(pick_class());
             return "class";
         case 5:
-            (void)target.set_inline_style("width", kInlineWidths[rng.below(6)]);
+            (void)target.set_inline_style_text("width", kInlineWidths[rng.below(6)]);
             return "inline width";
         default: { // remove, then add a fresh node: the allocator may hand the old address back
             if (&target == &root || target.parent() == nullptr) {

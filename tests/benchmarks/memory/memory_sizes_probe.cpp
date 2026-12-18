@@ -107,7 +107,7 @@ void lazy_payloads() {
     row("aria_table_bytes", aria.bytes);
     row("aria_table_allocations", aria.allocations);
 
-    const Counts inline_style = measure([&] { node->set_inline_style("width", "10px"); });
+    const Counts inline_style = measure([&] { node->set_inline_style_text("width", "10px"); });
     row("inline_style_table_bytes", inline_style.bytes);
     row("inline_style_table_allocations", inline_style.allocations);
 
@@ -128,7 +128,7 @@ void lazy_payloads() {
     node->clear_event_bindings();
     const Counts reuse = measure([&] {
         node->set_aria("aria-label", "y");
-        node->set_inline_style("width", "20px");
+        node->set_inline_style_text("width", "20px");
         node->bind_event(ui::EventType::PointerDown, &handler);
     });
     row("cleared_table_reallocations", reuse.allocations);

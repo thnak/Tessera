@@ -181,7 +181,7 @@ bool stretch_is_painted() {
     scene.container->set_element_kind("div");
     auto leaf = std::make_unique<Node>(3);
     leaf->set_element_kind("div");
-    leaf->set_inline_style("background-color", "#ff0000");
+    leaf->set_inline_style_text("background-color", "#ff0000");
     leaf->set_bounds({0, 200, 100, 100}); // the last 100 px of the content
     Node& leaf_ref = scene.container->add_child(std::move(leaf));
     (void)leaf_ref;
@@ -265,11 +265,11 @@ MatrixSink paint_pulled(OverscrollEffect effect) {
     Scene scene;
     scene.root.set_element_kind("div");
     scene.container->set_element_kind("div");
-    scene.container->set_inline_style("overscroll-effect",
-                                      effect == OverscrollEffect::Glow ? "glow" : "stretch");
+    scene.container->set_inline_style_text("overscroll-effect",
+                                           effect == OverscrollEffect::Glow ? "glow" : "stretch");
     auto leaf = std::make_unique<Node>(3);
     leaf->set_element_kind("div");
-    leaf->set_inline_style("background-color", "#ff0000");
+    leaf->set_inline_style_text("background-color", "#ff0000");
     leaf->set_bounds({0, 200, 100, 100});
     scene.container->add_child(std::move(leaf));
     tessera::ui::style::SceneStyleTree tree(scene.root);

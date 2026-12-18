@@ -81,10 +81,10 @@ struct Scene {
         for (const char* color : bands) {
             auto band = std::make_unique<Node>(next_id++);
             band->set_element_kind("View");
-            band->set_inline_style("width", "100px");
-            band->set_inline_style("height", "50px");
-            band->set_inline_style("flex-shrink", "0");
-            band->set_inline_style("background-color", color);
+            band->set_inline_style_text("width", "100px");
+            band->set_inline_style_text("height", "50px");
+            band->set_inline_style_text("flex-shrink", "0");
+            band->set_inline_style_text("background-color", color);
             if (with_text && color == bands.back()) {
                 auto label = std::make_unique<Node>(next_id++);
                 label->set_element_kind("Text");

@@ -167,7 +167,7 @@ void Fixture::enable_glass_bar() {
     if (targets_.glass_bar == nullptr) {
         throw std::runtime_error("benchmark: the scene has no glass bar");
     }
-    (void)targets_.glass_bar->set_inline_style("backdrop-filter", "blur(16px)");
+    (void)targets_.glass_bar->set_inline_style_text("backdrop-filter", "blur(16px)");
     targets_.glass_bar->mark_dirty(ui::Dirty::Style | ui::Dirty::Paint);
 }
 
@@ -184,7 +184,7 @@ void Fixture::edit_text(const char* text) {
 }
 
 void Fixture::edit_container() {
-    targets_.container_node->set_inline_style("width", "260px");
+    targets_.container_node->set_inline_style_text("width", "260px");
 }
 
 double Fixture::run_text_frames(std::size_t rounds) {

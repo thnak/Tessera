@@ -17,6 +17,7 @@ add_library(tessera_scene STATIC
     symbol_table.cpp
     class_list.cpp
     static_names.cpp
+    inline_value_tables.cpp
     node_metadata.cpp
     node_metadata_inline.cpp
     node_metadata_aria.cpp

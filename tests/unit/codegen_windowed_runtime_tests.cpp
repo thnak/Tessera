@@ -13,6 +13,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 
 #include <algorithm>
@@ -41,8 +42,14 @@ constexpr float kBar = 20.0f; // header and footer
 
 float inline_height(const ui::Node& node) {
     for (const auto& style : node.inline_style()) {
-        if (style.name == "height") {
-            return std::strtof(std::string(style.value).c_str(), nullptr);
+        if (style.name() == "height") {
+            if (style.is_typed()) {
+                const auto value = style.typed();
+                if (value.tag == ui::style::ValueTag::Length && value.unit == ui::style::Unit::Px) {
+                    return value.as_float();
+                }
+            }
+            return std::strtof(std::string(style.value()).c_str(), nullptr);
         }
     }
     return -1.0f;

@@ -111,7 +111,7 @@ void test_spanned_text_codegen() {
           "a span id is read before its node is moved into the parent");
     check(text.find("->set_role(\"link\");") != std::string::npos,
           "the span role is emitted on its own child node");
-    check(text.find("->set_inline_style(\"font-weight\", \"700\");") != std::string::npos,
+    check(text.find("->set_inline_style_text(\"font-weight\", \"700\");") != std::string::npos,
           "the span style is emitted on its own child node");
     // The paint payload is set after the children exist, so the ids are readable.
     const std::size_t paint = text.find(".spans_mut().push_back");

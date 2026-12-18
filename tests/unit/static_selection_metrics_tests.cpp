@@ -299,7 +299,7 @@ struct HostFixture {
 // what a window app's bridge sees; the outcome ordering matches the bridge-level fixture.
 bool test_host_lend_changes_caret_offsets() {
     HostFixture fixture;
-    fixture.label->set_inline_style("font-size", "16px");
+    fixture.label->set_inline_style_text("font-size", "16px");
     constexpr float kPoint = 20.0f;
     const std::size_t stub_caret = fixture.press_caret(kPoint, 1.0);
     bool ok = expect(stub_caret >= 2 && stub_caret <= 3,

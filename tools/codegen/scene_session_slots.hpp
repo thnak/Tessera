@@ -19,6 +19,7 @@
 #include "tessera/ui/behavior/instance.hpp"
 #include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/layout/layout_observer.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 
 #include <cstddef>
@@ -146,7 +147,12 @@ struct PreviewAppliedOverride {
     std::uint64_t automation_id = 0;
     std::string_view property;
     bool had_original = false;
+    // A typed original is restored by value (slice 7c: typed declarations own no text); a text
+    // original borrows the IR's text.
+    bool original_typed = false;
     std::string_view original;
+    tessera::ui::style::PropertyId original_property = tessera::ui::style::PropertyId::Count;
+    tessera::ui::style::ComputedValue original_value{};
 };
 
 // One run of an async effect (ADR-104), suspended at an `await sleep`: the top-level action

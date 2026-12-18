@@ -74,9 +74,9 @@ PaintData text_payload(std::string text) {
 // does across a surface's destroy/create pair.
 void build(Node& root) {
     root.set_element_kind("View");
-    root.set_inline_style("width", "100%");
-    root.set_inline_style("height", "100%");
-    root.set_inline_style("background-color", "#0b1220");
+    root.set_inline_style_text("width", "100%");
+    root.set_inline_style_text("height", "100%");
+    root.set_inline_style_text("background-color", "#0b1220");
 
     auto label = std::make_unique<Node>(2);
     label->set_element_kind("Text");

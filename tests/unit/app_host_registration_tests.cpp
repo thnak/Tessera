@@ -243,8 +243,8 @@ void test_real_motion_figure_host_through_app_host() {
     Node root(1);
     root.set_class_name("root");
     Node& figure_node = root.add_child(std::make_unique<Node>(2));
-    figure_node.set_inline_style("width", "120px");
-    figure_node.set_inline_style("height", "60px");
+    figure_node.set_inline_style_text("width", "120px");
+    figure_node.set_inline_style_text("height", "60px");
 
     ManualClock clock;
     RuntimeLoop loop(clock);

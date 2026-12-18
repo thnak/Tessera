@@ -256,7 +256,7 @@ namespace demo {
       meta_1_aria_aria_label_node_ = node_1.get();
       meta_1_style_opacity_node_ = node_1.get();
       node_1->set_automation_id(1ull);
-      node_1->set_inline_style("width", "10px");
+      node_1->set_inline_style_text("width", "10px");
       // node::2 events={onClick:bind::on_click}
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2ull + node_id_base_));
       node_2->set_element_kind("Button");
@@ -424,7 +424,7 @@ namespace demo {
             if (meta_1_style_opacity_value_ != next_meta_1_style_opacity) {
               std::string previous_meta_1_style_opacity = std::move(meta_1_style_opacity_value_);
               meta_1_style_opacity_value_ = std::move(next_meta_1_style_opacity);
-              meta_1_style_opacity_node_->set_inline_style("opacity", meta_1_style_opacity_value_);
+              meta_1_style_opacity_node_->set_inline_style_text("opacity", meta_1_style_opacity_value_);
               meta_1_style_opacity_node_->mark_dirty(tessera::ui::Dirty::Style);
           }
         }

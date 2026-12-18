@@ -4,6 +4,7 @@
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <chrono>
 #include <string>
@@ -23,11 +24,21 @@ style::ComputedStyle apply_inline(style::ComputedStyle style, const ui::Node& no
     // inline declaration is not needed by the reference scene (its only inline edit is a plain
     // width), so the expansion here is the registry shorthand/longhand mapping only.
     for (const ui::Node::InlineStyleDeclaration& declaration : node.inline_style()) {
-        const style::Declaration parsed{std::string(declaration.name),
-                                        std::string(declaration.value), false};
+        const bool typed = declaration.property() != style::PropertyId::Count &&
+                           declaration.typed().tag != style::ValueTag::None &&
+                           declaration.property() == style::property_id(declaration.name());
+        const std::string text = typed ? style::inline_value_text(declaration.typed())
+                                       : std::string(declaration.value());
+        style::Declaration parsed{std::string(declaration.name()), text, false};
+        parsed.typed = typed ? declaration.typed() : style::ComputedValue{};
         const style::PropertyExpansionResult expanded = registry.expand(parsed);
         for (const style::Declaration& longhand : expanded.declarations) {
-            style.set(longhand.property, longhand.value);
+            const style::PropertyId id = style::property_id(longhand.property);
+            if (typed && id == longhand.typed.id && longhand.typed.tag != style::ValueTag::None) {
+                style.set_typed(id, longhand.typed, longhand.value);
+            } else {
+                style.set(longhand.property, longhand.value);
+            }
         }
     }
     return style;

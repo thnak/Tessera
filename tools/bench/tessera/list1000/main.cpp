@@ -5,12 +5,15 @@
 // the painter's. The design note records that difference beside the numbers.
 
 #include "../bench_common.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <string>
+#include <string_view>
 
 namespace {
 
 namespace ui = tessera::ui;
+namespace style = tessera::ui::style;
 
 constexpr int kRows = 1000;
 constexpr float kRowHeight = 40.0f;
@@ -18,7 +21,7 @@ constexpr float kScrollStepPx = 8.0f; // per frame, independent of frame time
 
 struct Scene {
     Scene() {
-        root.set_inline_style("background-color", "#202124");
+        root.set_inline_style(style::PropertyId::BackgroundColor, std::string_view("#202124"));
         ui::Node& list_node = root.add_child(std::make_unique<ui::Node>(1));
         list_node.set_element_kind("View");
         list_node.set_class_name("list");

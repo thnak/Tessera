@@ -222,7 +222,7 @@ int main() {
 
     const Cost aria = measure([&] { plain->set_aria("aria-label", "x"); });
     const Cost aria_again = measure([&] { plain->set_aria("aria-hidden", "true"); });
-    const Cost style = measure([&] { plain->set_inline_style("width", "10px"); });
+    const Cost style = measure([&] { plain->set_inline_style_text("width", "10px"); });
     const Cost binding = measure([&] { plain->bind_event(ui::EventType::PointerUp, &handler); });
     const Cost paint = measure([&] {
         ui::PaintData data;
@@ -251,7 +251,7 @@ int main() {
     plain->clear_event_bindings();
     const Cost reuse = measure([&] {
         plain->set_aria("aria-label", "y");
-        plain->set_inline_style("width", "20px");
+        plain->set_inline_style_text("width", "20px");
         plain->bind_event(ui::EventType::PointerDown, &handler);
     });
     if (!expect(reuse.allocations == 0,

@@ -5,6 +5,7 @@
 
 #include "overlay_entry.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/computed_value.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -71,8 +72,10 @@ OverlayHost::PlaceResult OverlayHost::place(const rendering::rhi::Rect& viewport
             continue;
         }
         entry.placed = true;
-        entry.content->set_inline_style("left", entry.left.write(placed.rect.x));
-        entry.content->set_inline_style("top", entry.top.write(placed.rect.y));
+        entry.content->set_inline_style(ui::style::PropertyId::Left,
+                                        ui::style::ComputedValue::px(placed.rect.x));
+        entry.content->set_inline_style(ui::style::PropertyId::Top,
+                                        ui::style::ComputedValue::px(placed.rect.y));
         result.moved = true;
     }
     return result;

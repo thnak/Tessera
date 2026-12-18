@@ -144,7 +144,7 @@ bool idle_trim() {
     // A change that needs the masks again rebuilds the pool; nothing is refused or logged.
     const std::uint32_t before = host.stats().presented;
     for (Node* box : boxes) {
-        box->set_inline_style("height", "41px");
+        box->set_inline_style_text("height", "41px");
     }
     return expect(pump_until([&] { return host.stats().presented > before; },
                              std::chrono::seconds(10)),

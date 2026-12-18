@@ -186,14 +186,17 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
                 typed_ready = false;
                 return static_cast<const style::AggregateValue*>(nullptr);
             }
-            if (effective->tag == style::ValueTag::Ref) {
+            if (effective->tag == style::ValueTag::Ref ||
+                effective->tag == style::ValueTag::InlineRef) {
                 const auto* aggregate = style.aggregate(id);
                 if (aggregate == nullptr) {
                     typed_ready = false;
                 }
                 return aggregate;
             }
-            if (effective->tag == style::ValueTag::Keyword && style.typed_keyword(id) == "none") {
+            if ((effective->tag == style::ValueTag::Keyword ||
+                 effective->tag == style::ValueTag::InlineKeyword) &&
+                style.typed_keyword(id) == "none") {
                 return static_cast<const style::AggregateValue*>(nullptr);
             }
             typed_ready = false;

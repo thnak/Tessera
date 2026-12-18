@@ -125,9 +125,9 @@ void test_generated_shape() {
     check(contains(text, "text_node_3_->set_paint_data(std::move(paint_3));"),
           "interpolated text is written through PaintData");
     check(contains(text, "SampleBase<Self>::update()"), "the generated update path is emitted");
-    check(contains(text, "->set_inline_style(\"width\", \"10px\");"),
+    check(contains(text, "->set_inline_style_text(\"width\", \"10px\");"),
           "static inline style is emitted as an attribute setter");
-    check(contains(text, "meta_1_style_opacity_node_->set_inline_style(\"opacity\","),
+    check(contains(text, "meta_1_style_opacity_node_->set_inline_style_text(\"opacity\","),
           "dynamic inline style is applied through apply_state");
     check(contains(text, "events={onClick:bind::on_click}"), "remaining event gap comment");
     check(!contains(text, "[DEVELOPER_LOGIC_START"), "no protected regions in the generated base");

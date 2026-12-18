@@ -235,8 +235,8 @@ void test_measured_slot_sizes() {
         a.slots.leading = [](Node& slot) {
             Node& dot = slot.add_child(std::make_unique<Node>(tessera::ui::NodeId{9002}));
             dot.set_element_kind("View");
-            dot.set_inline_style("width", "14px");
-            dot.set_inline_style("height", "14px");
+            dot.set_inline_style_text("width", "14px");
+            dot.set_inline_style_text("height", "14px");
         };
         a.slots.trailing = [&](Node& slot) { text(slot, trailing); };
         host.start(std::move(a));
@@ -338,10 +338,10 @@ void test_rotation_and_fold_placement() {
     std::string left;
     std::string width;
     for (const auto& declaration : node->inline_style()) {
-        if (declaration.name == "left") {
-            left = std::string(declaration.value);
-        } else if (declaration.name == "width") {
-            width = std::string(declaration.value);
+        if (declaration.name() == "left") {
+            left = tessera::ui::style::inline_value_text(declaration.typed());
+        } else if (declaration.name() == "width") {
+            width = tessera::ui::style::inline_value_text(declaration.typed());
         }
     }
     expect(left == std::to_string(std::lround(capsule.rect().x)) + "px" &&

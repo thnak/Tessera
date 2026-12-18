@@ -103,11 +103,11 @@ void apply_inline_style(const ir::Node& node, ui::Node& scene) {
         }
         const auto& literal = value->literal;
         if (const auto* text = std::get_if<std::string>(&literal)) {
-            scene.set_inline_style(name, *text);
+            scene.set_inline_style_text(name, *text);
         } else if (const auto* whole = std::get_if<std::int64_t>(&literal)) {
-            scene.set_inline_style(name, std::to_string(*whole));
+            scene.set_inline_style_text(name, std::to_string(*whole));
         } else if (const auto* number = std::get_if<double>(&literal)) {
-            scene.set_inline_style(name, eval::float_text(*number));
+            scene.set_inline_style_text(name, eval::float_text(*number));
         }
     }
 }

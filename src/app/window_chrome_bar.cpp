@@ -54,8 +54,8 @@ constexpr CaptionRegionKind kControls[3] = {CaptionRegionKind::Minimize,
 // A box of the glyph and the properties that carry its colour, so a hot state can recolour it.
 struct GlyphPart {
     Node* node = nullptr;
-    const char* first = nullptr;
-    const char* second = nullptr;
+    PropertyId first = PropertyId::Count;
+    PropertyId second = PropertyId::Count;
 };
 
 } // namespace
@@ -83,14 +83,14 @@ struct WindowChrome::Impl {
     }
 
     static void centered_row(Node& node) {
-        node.set_inline_style("display", "flex");
-        node.set_inline_style("flex-direction", "row");
-        node.set_inline_style("align-items", "center");
+        node.set_inline_style(PropertyId::Display, std::string_view("flex"));
+        node.set_inline_style(PropertyId::FlexDirection, std::string_view("row"));
+        node.set_inline_style(PropertyId::AlignItems, std::string_view("center"));
     }
 
-    // Scalar geometry goes through the typed setters (ADR-085 slice 7a): no value text is
-    // authored or parsed here. Keyword and colour values stay on the text setter until the inline
-    // table can intern them.
+    // Every value goes through a typed setter (ADR-085 slices 7a/7b): scalars carry their value
+    // directly; keywords, colours and the transform keyword are parsed once here into the
+    // process-wide inline tables, and no value text is authored, borrowed or stored.
     static void box(Node& node, float w, float h) {
         node.set_inline_style(PropertyId::Width, ComputedValue::px(w));
         node.set_inline_style(PropertyId::Height, ComputedValue::px(h));
@@ -100,7 +100,7 @@ struct WindowChrome::Impl {
     // Absolute box inside a glyph slot.
     Node& part(Node& slot, NodeId id, float left, float top, float w, float h) {
         Node& node = child(slot, id);
-        node.set_inline_style("position", "absolute");
+        node.set_inline_style(PropertyId::Position, std::string_view("absolute"));
         node.set_inline_style(PropertyId::Left, ComputedValue::px(left));
         node.set_inline_style(PropertyId::Top, ComputedValue::px(top));
         node.set_inline_style(PropertyId::Width, ComputedValue::px(w));
@@ -109,32 +109,44 @@ struct WindowChrome::Impl {
     }
 
     void outline(Node& node, std::size_t control, bool all_sides) {
-        node.set_inline_style("box-sizing", "border-box");
+        node.set_inline_style(PropertyId::BoxSizing, std::string_view("border-box"));
         if (all_sides) {
-            node.set_inline_style("border-width", "1px");
-            node.set_inline_style("border-style", "solid");
-            node.set_inline_style("border-color", fg);
-            parts[control].push_back({&node, "border-color", nullptr});
+            for (const PropertyId width :
+                 {PropertyId::BorderTopWidth, PropertyId::BorderRightWidth,
+                  PropertyId::BorderBottomWidth, PropertyId::BorderLeftWidth}) {
+                node.set_inline_style(width, ComputedValue::px(1.0f));
+            }
+            for (const PropertyId style :
+                 {PropertyId::BorderTopStyle, PropertyId::BorderRightStyle,
+                  PropertyId::BorderBottomStyle, PropertyId::BorderLeftStyle}) {
+                node.set_inline_style(style, std::string_view("solid"));
+            }
+            for (const PropertyId color :
+                 {PropertyId::BorderTopColor, PropertyId::BorderRightColor,
+                  PropertyId::BorderBottomColor, PropertyId::BorderLeftColor}) {
+                node.set_inline_style(color, std::string_view(fg));
+                parts[control].push_back({&node, color, PropertyId::Count});
+            }
             return;
         }
         // The back sheet of the restore glyph: only the two edges the front sheet does not cover.
         node.set_inline_style(PropertyId::BorderTopWidth, ComputedValue::px(1.0f));
-        node.set_inline_style("border-top-style", "solid");
-        node.set_inline_style("border-top-color", fg);
+        node.set_inline_style(PropertyId::BorderTopStyle, std::string_view("solid"));
+        node.set_inline_style(PropertyId::BorderTopColor, std::string_view(fg));
         node.set_inline_style(PropertyId::BorderRightWidth, ComputedValue::px(1.0f));
-        node.set_inline_style("border-right-style", "solid");
-        node.set_inline_style("border-right-color", fg);
-        parts[control].push_back({&node, "border-top-color", "border-right-color"});
+        node.set_inline_style(PropertyId::BorderRightStyle, std::string_view("solid"));
+        node.set_inline_style(PropertyId::BorderRightColor, std::string_view(fg));
+        parts[control].push_back({&node, PropertyId::BorderTopColor, PropertyId::BorderRightColor});
     }
 
     void line(Node& node, std::size_t control) {
-        node.set_inline_style("background-color", fg);
-        parts[control].push_back({&node, "background-color", nullptr});
+        node.set_inline_style(PropertyId::BackgroundColor, std::string_view(fg));
+        parts[control].push_back({&node, PropertyId::BackgroundColor, PropertyId::Count});
     }
 
     Node& glyph_slot(Node& button, NodeId id) {
         Node& slot = child(button, id);
-        slot.set_inline_style("position", "relative");
+        slot.set_inline_style(PropertyId::Position, std::string_view("relative"));
         slot.set_inline_style(PropertyId::Width, ComputedValue::px(10.0f));
         slot.set_inline_style(PropertyId::Height, ComputedValue::px(10.0f));
         slot.set_inline_style(PropertyId::FlexShrink, ComputedValue::number(0.0f));
@@ -145,9 +157,9 @@ struct WindowChrome::Impl {
         const std::size_t index = control_index(kind);
         Node& button = child(controls, id);
         centered_row(button);
-        button.set_inline_style("justify-content", "center");
+        button.set_inline_style(PropertyId::JustifyContent, std::string_view("center"));
         box(button, 46.0f, 32.0f);
-        button.set_inline_style("background-color", "transparent");
+        button.set_inline_style(PropertyId::BackgroundColor, std::string_view("transparent"));
         button.set_role("button");
         button.set_aria("aria-label", label);
         button.set_focusable(true);
@@ -177,7 +189,7 @@ struct WindowChrome::Impl {
         centered_row(*bar);
         bar->set_inline_style(PropertyId::FlexShrink, ComputedValue::number(0.0f));
         bar->set_inline_style(PropertyId::Height, ComputedValue::px(32.0f));
-        bar->set_inline_style("background-color", bg);
+        bar->set_inline_style(PropertyId::BackgroundColor, std::string_view(bg));
         root.insert_child(0, std::move(owned));
 
         Node& mark = child(*bar, 2);
@@ -189,7 +201,7 @@ struct WindowChrome::Impl {
         title_node->set_inline_style(PropertyId::FlexGrow, ComputedValue::number(1.0f));
         title_node->set_inline_style(PropertyId::FlexShrink, ComputedValue::number(1.0f));
         title_node->set_inline_style(PropertyId::FontSize, ComputedValue::px(12.0f));
-        title_node->set_inline_style("color", fg);
+        title_node->set_inline_style(PropertyId::Color, std::string_view(fg));
         title_node->set_role("presentation");
 
         Node& controls = child(*bar, 4);
@@ -205,7 +217,7 @@ struct WindowChrome::Impl {
         max_glyph = &glyph_slot(maximize, 9);
         outline(part(*max_glyph, 10, 0.0f, 0.0f, 10.0f, 10.0f), 1, true);
         restore_glyph = &glyph_slot(maximize, 11);
-        restore_glyph->set_inline_style("display", "none");
+        restore_glyph->set_inline_style(PropertyId::Display, std::string_view("none"));
         outline(part(*restore_glyph, 12, 2.0f, 0.0f, 8.0f, 8.0f), 1, false);
         outline(part(*restore_glyph, 13, 0.0f, 2.0f, 8.0f, 8.0f), 1, true);
 
@@ -214,7 +226,7 @@ struct WindowChrome::Impl {
         for (const auto& [id, angle] : {std::pair<NodeId, const char*>{16, "rotate(45deg)"},
                                         std::pair<NodeId, const char*>{17, "rotate(-45deg)"}}) {
             Node& stroke = part(cross, id, -2.0f, 5.0f, 14.0f, 1.0f);
-            stroke.set_inline_style("transform", angle);
+            stroke.set_inline_style(PropertyId::Transform, std::string_view(angle));
             line(stroke, 2);
         }
         refresh_title();
@@ -227,10 +239,10 @@ struct WindowChrome::Impl {
         title_node->set_paint_data(std::move(data));
     }
 
-    void recolor(std::size_t control, const std::string& color) {
+    void recolor(std::size_t control, std::string_view color) {
         for (const GlyphPart& glyph : parts[control]) {
             glyph.node->set_inline_style(glyph.first, color);
-            if (glyph.second != nullptr) {
+            if (glyph.second != PropertyId::Count) {
                 glyph.node->set_inline_style(glyph.second, color);
             }
         }
@@ -286,11 +298,15 @@ void WindowChrome::apply(const ChromeVisualState& next) {
     self.state = next;
     self.applied = true;
     if (first || next.focused != before.focused) {
-        self.title_node->set_inline_style("color", next.focused ? self.fg : self.fg_dim);
+        const std::string_view color =
+            next.focused ? std::string_view(self.fg) : std::string_view(self.fg_dim);
+        self.title_node->set_inline_style(PropertyId::Color, color);
     }
     if (first || next.maximized != before.maximized) {
-        self.max_glyph->set_inline_style("display", next.maximized ? "none" : "block");
-        self.restore_glyph->set_inline_style("display", next.maximized ? "block" : "none");
+        self.max_glyph->set_inline_style(PropertyId::Display,
+                                         std::string_view(next.maximized ? "none" : "block"));
+        self.restore_glyph->set_inline_style(PropertyId::Display,
+                                             std::string_view(next.maximized ? "block" : "none"));
         self.buttons[1]->set_aria("aria-label", next.maximized ? "Restore" : "Maximise");
     }
     if (first || next.hot != before.hot) {
@@ -300,8 +316,9 @@ void WindowChrome::apply(const ChromeVisualState& next) {
             const std::string_view background =
                 !hot ? std::string_view("transparent")
                      : (close ? std::string_view(self.close_hot) : std::string_view(self.hover));
-            self.buttons[i]->set_inline_style("background-color", background);
-            self.recolor(i, hot && close ? self.white : self.fg);
+            self.buttons[i]->set_inline_style(PropertyId::BackgroundColor, background);
+            self.recolor(i,
+                         hot && close ? std::string_view(self.white) : std::string_view(self.fg));
         }
     }
 }

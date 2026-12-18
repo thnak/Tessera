@@ -54,13 +54,13 @@ Scene make_scene(const char* span_font_size) {
     Scene scene;
     scene.root = std::make_unique<Node>(1);
     scene.root->set_element_kind("View");
-    scene.root->set_inline_style("width", "100px");
-    scene.root->set_inline_style("height", "200px");
+    scene.root->set_inline_style_text("width", "100px");
+    scene.root->set_inline_style_text("height", "200px");
 
     auto text = std::make_unique<Node>(2);
     scene.text = text.get();
     text->set_element_kind("Text");
-    text->set_inline_style("width", "60px");
+    text->set_inline_style_text("width", "60px");
     PaintData payload;
     payload.kind = PaintKind::Text;
     payload.text = "aaaa bbbb";
@@ -69,8 +69,8 @@ Scene make_scene(const char* span_font_size) {
 
     auto span = std::make_unique<Node>(3);
     span->set_element_kind("Text");
-    span->set_inline_style("font-size", span_font_size);
-    span->set_inline_style("color", "#000000");
+    span->set_inline_style_text("font-size", span_font_size);
+    span->set_inline_style_text("color", "#000000");
     text->add_child(std::move(span));
     scene.root->add_child(std::move(text));
     return scene;

@@ -248,9 +248,9 @@ struct NativeWindow {
                              "safe-sources-system-bars+cutout+ime+hinge");
         content = &safe->add_child(std::make_unique<ui::Node>(3));
         content->set_element_kind("View");
-        content->set_inline_style("width", "100%");
-        content->set_inline_style("height", "100%");
-        content->set_inline_style("flex-grow", "1");
+        content->set_inline_style_text("width", "100%");
+        content->set_inline_style_text("height", "100%");
+        content->set_inline_style_text("flex-grow", "1");
 
         tessera::app::HostConfig config;
         config.width = width;

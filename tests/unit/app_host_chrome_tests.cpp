@@ -56,8 +56,9 @@ struct HostStyles final : ui::a11y::StyleProvider {
 
 std::string inline_value(const Node& node, std::string_view name) {
     for (const auto& declaration : node.inline_style()) {
-        if (declaration.name == name) {
-            return std::string(declaration.value);
+        if (declaration.name() == name) {
+            return declaration.is_typed() ? ui::style::inline_value_text(declaration.typed())
+                                          : std::string(declaration.value());
         }
     }
     return {};
@@ -88,7 +89,7 @@ int main() {
     Node root(1);
     Node& content = root.add_child(std::make_unique<Node>(2));
     content.set_element_kind("View");
-    content.set_inline_style("height", "100px");
+    content.set_inline_style_text("height", "100px");
 
     HostConfig config;
     config.width = 400.0F;
@@ -159,19 +160,21 @@ int main() {
                "only the three window controls are nodes");
     }
 
-    // ADR-085 slice 7a: scalar geometry is stored typed (no text authored), while the readable
-    // name and canonical text stay what the text path produced.
+    // ADR-085 slices 7a/7b/7c: scalar geometry and keyword/colour values are stored typed, the
+    // declaration owns no canonical text, and its readable text is derived on demand.
     {
         const Node& close = *chrome->control(CaptionRegionKind::Close);
         bool typed_width = false;
         for (const auto& declaration : close.inline_style()) {
-            if (declaration.name == "width") {
-                typed_width = declaration.property == ui::style::PropertyId::Width &&
-                              declaration.typed.tag == ui::style::ValueTag::Length &&
-                              declaration.typed.as_float() == 46.0F && declaration.value == "46px";
+            if (declaration.name() == "width") {
+                const auto typed = declaration.typed();
+                typed_width = declaration.property() == ui::style::PropertyId::Width &&
+                              declaration.is_typed() && declaration.value().empty() &&
+                              typed.tag == ui::style::ValueTag::Length &&
+                              typed.as_float() == 46.0F && inline_value(close, "width") == "46px";
             }
         }
-        expect(typed_width, "a window control's width is a typed 46px declaration");
+        expect(typed_width, "a window control's width is a typed 46px declaration with no text");
         expect(inline_value(close, "flex-shrink") == "0", "flex-shrink keeps its canonical text");
         expect(inline_value(chrome->bar(), "height") == "32px", "the bar height reads 32px");
         expect(inline_value(root, "width") == "400px" && inline_value(root, "height") == "200px",
@@ -200,10 +203,10 @@ int main() {
         metrics.caption_hot = static_cast<std::uint8_t>(CaptionRegionKind::Close) + 1U;
         host.set_window_metrics(metrics);
         expect(inline_value(*chrome->control(CaptionRegionKind::Close), "background-color") ==
-                   "#e81123",
+                   "rgb(232, 17, 35)",
                "a hot close button turns the platform red");
         expect(inline_value(*chrome->control(CaptionRegionKind::Minimize), "background-color") ==
-                   "transparent",
+                   "rgba(0, 0, 0, 0)",
                "the other controls stay transparent");
         metrics.caption_hot = static_cast<std::uint8_t>(CaptionRegionKind::Minimize) + 1U;
         host.set_window_metrics(metrics);
@@ -211,7 +214,7 @@ int main() {
                    .starts_with("rgba(230, 230, 230"),
                "a hot minimise button gets the foreground overlay");
         expect(inline_value(*chrome->control(CaptionRegionKind::Close), "background-color") ==
-                   "transparent",
+                   "rgba(0, 0, 0, 0)",
                "close is released when the pointer leaves it");
 
         metrics.caption_hot = 0;

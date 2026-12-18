@@ -55,7 +55,11 @@ std::unique_ptr<Node> clone_tree(const Node& node) {
         (void)copy->set_aria(aria.name, aria.value);
     }
     for (const Node::InlineStyleDeclaration& declaration : node.inline_style()) {
-        copy->set_inline_style(declaration.name, declaration.value);
+        if (declaration.is_typed()) {
+            copy->set_inline_style(declaration.property(), declaration.typed());
+        } else {
+            copy->set_inline_style_text(declaration.name(), declaration.value());
+        }
     }
     if (node.paint_data().has_value()) {
         copy->set_paint_data(node.paint_data());
@@ -128,8 +132,8 @@ void apply_edit(Edit edit, Scene& scene, Lcg& rng, int frame, float& width, floa
         break;
     case Edit::InlinePaint: {
         Node& card = pick(3, 3);
-        card.set_inline_style("background-color", (frame % 2) == 0 ? "#ff0000" : "#00ff00");
-        card.set_inline_style("border-radius", (frame % 2) == 0 ? "4px" : "0px");
+        card.set_inline_style_text("background-color", (frame % 2) == 0 ? "#ff0000" : "#00ff00");
+        card.set_inline_style_text("border-radius", (frame % 2) == 0 ? "4px" : "0px");
         break;
     }
     case Edit::InlineLayout: {
@@ -139,9 +143,9 @@ void apply_edit(Edit edit, Scene& scene, Lcg& rng, int frame, float& width, floa
         Node& card = pick(4, 4);
         const std::uint32_t serial = ++scene.edit_serial;
         scene.inline_text.push_back(std::to_string(120 + (serial % 7)) + "px");
-        card.set_inline_style("width", scene.inline_text.back());
+        card.set_inline_style_text("width", scene.inline_text.back());
         scene.inline_text.push_back(std::to_string(2 + (serial % 5)) + "px");
-        card.set_inline_style("margin-top", scene.inline_text.back());
+        card.set_inline_style_text("margin-top", scene.inline_text.back());
         break;
     }
     case Edit::Text: {

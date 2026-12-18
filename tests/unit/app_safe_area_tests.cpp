@@ -154,7 +154,7 @@ int main() {
     {
         Fixture f;
         f.safe->set_class_name("fill tsafe safe-edges-start");
-        f.safe->set_inline_style("direction", "rtl");
+        f.safe->set_inline_style_text("direction", "rtl");
         auto metrics = phone();
         metrics.insets = {30, 0, 6, 0};
         f.host->set_window_metrics(metrics);

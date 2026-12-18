@@ -46,6 +46,7 @@ std::optional<Length> typed_length(const style::ComputedStyle& style, const char
             case style::ValueTag::Number:
                 return Length{Length::Kind::Points, typed->as_float()};
             case style::ValueTag::Keyword:
+            case style::ValueTag::InlineKeyword:
                 return style.typed_keyword(id) == "auto"
                            ? std::optional<Length>{Length{Length::Kind::Auto, 0.0f}}
                            : std::optional<Length>{};

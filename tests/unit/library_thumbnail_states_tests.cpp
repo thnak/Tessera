@@ -89,8 +89,9 @@ std::string display_of(const ui::Node* node) {
         return "<missing>";
     }
     for (const ui::InlineStyleDeclaration& declaration : node->inline_style()) {
-        if (declaration.name == "display") {
-            return std::string(declaration.value);
+        if (declaration.name() == "display") {
+            return declaration.is_typed() ? ui::style::inline_value_text(declaration.typed())
+                                          : std::string(declaration.value());
         }
     }
     return "<absent>";
