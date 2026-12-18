@@ -26,6 +26,10 @@
 
 namespace tessera::hal {
 
+namespace detail {
+class SystemEventQueue;
+}
+
 // The system-event ring and the source table are fixed-size: a full ring drops its oldest event
 // and counts it, a full table refuses the registration.
 inline constexpr std::size_t kMaxSystemEvents = 64;
@@ -70,7 +74,7 @@ public:
 
     // Queues one system event and wakes the loop. Any thread. An unstamped event (sequence 0) is
     // stamped; a stale or non-system event is refused and counted. Returns true when queued.
-    bool inject_system_event(SystemEvent event) noexcept;
+    bool inject_system_event(SystemEvent event) noexcept override;
     std::size_t poll_system_events(std::span<SystemEvent> out) override;
     [[nodiscard]] std::size_t dropped_system_events() const noexcept;
     [[nodiscard]] std::size_t rejected_system_events() const noexcept;
@@ -111,13 +115,7 @@ private:
     AppearancePreference appearance_;
     std::size_t tick_count_ = 0;
 
-    mutable std::mutex events_mutex_;
-    std::array<SystemEvent, kMaxSystemEvents> events_{};
-    std::size_t event_head_ = 0;
-    std::size_t event_count_ = 0;
-    OsEventSequence sequence_;
-    std::size_t dropped_events_ = 0;
-    std::size_t rejected_events_ = 0;
+    std::unique_ptr<detail::SystemEventQueue> events_;
 };
 
 } // namespace tessera::hal

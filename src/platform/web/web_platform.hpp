@@ -23,6 +23,10 @@ namespace tessera::hal {
 
 class Clipboard;
 
+namespace detail {
+class SystemEventQueue;
+}
+
 namespace web {
 
 // The two things the host asks the page to do. Plain function pointers: the page imports are
@@ -64,6 +68,7 @@ public:
     [[nodiscard]] std::size_t displays(std::span<DisplayInfo> out) const override;
     [[nodiscard]] AppearancePreference appearance() const noexcept override;
     std::size_t poll_system_events(std::span<SystemEvent> out) override;
+    bool inject_system_event(SystemEvent event) override;
     [[nodiscard]] Clipboard& clipboard() noexcept override;
 
     // --- host bridge ---
@@ -106,6 +111,7 @@ private:
     std::array<SourceSlot, 16> sources_{};
     SourceId next_source_id_ = 1;
     std::atomic<bool> stop_{false};
+    std::unique_ptr<detail::SystemEventQueue> events_;
     std::unique_ptr<Clipboard> clipboard_;
 };
 

@@ -31,6 +31,9 @@ add_library(tessera_hal_metrics STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/os_event.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/memory_pressure.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/window_events.cpp
+    # The process-level SystemEvent validation/coalescing/order rules (ADR-142 landing 4): pure
+    # values, shared by the headless platform and every OS backend through tessera_hal_metrics.
+    ${PROJECT_SOURCE_DIR}/src/hal/platform/system_event.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/synthetic_events.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/synthetic_system_buttons.cpp)
 

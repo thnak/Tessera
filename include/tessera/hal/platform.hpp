@@ -62,6 +62,9 @@ public:
 
     // --- system events: drained at the tick boundary in the os-events-v1 section 3 order ---
     virtual std::size_t poll_system_events(std::span<SystemEvent> out) = 0;
+    // Queues one system event for tests and embedders (ADR-142 section 4). An unstamped event is
+    // stamped; a stale or non-system event is refused. Returns true when queued and wakes the loop.
+    virtual bool inject_system_event(SystemEvent event) = 0;
 
     // --- window-less OS services ---
     [[nodiscard]] virtual Clipboard& clipboard() noexcept = 0;

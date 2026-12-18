@@ -8,6 +8,7 @@
 
 #include "tessera/hal/event_source.hpp"
 #include "tessera/hal/loop_client.hpp"
+#include "system_event_queue.hpp"
 #include "tessera/hal/manual_platform.hpp"
 #include "tessera/hal/platform.hpp"
 

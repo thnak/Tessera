@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/hal/manual_platform.hpp"
+#include "system_event_queue.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 
 #include <algorithm>
@@ -22,16 +23,21 @@ constexpr double kBlockSliceSeconds = 3600.0;
 
 } // namespace
 
+static_assert(kMaxSystemEvents == detail::kSystemEventCapacity,
+              "the manual platform ring and the shared system-event ring must agree");
+
 ManualPlatform::ManualPlatform(runtime::ManualClock& clock, PlatformDesc desc)
     : clock_(&clock),
       desc_(desc),
-      wake_(create_manual_wake_source()) {}
+      wake_(create_manual_wake_source()),
+      events_(std::make_unique<detail::SystemEventQueue>()) {}
 
 ManualPlatform::ManualPlatform(PlatformDesc desc)
     : owned_clock_(std::make_unique<runtime::ManualClock>()),
       clock_(owned_clock_.get()),
       desc_(desc),
-      wake_(create_manual_wake_source()) {}
+      wake_(create_manual_wake_source()),
+      events_(std::make_unique<detail::SystemEventQueue>()) {}
 
 ManualPlatform::~ManualPlatform() = default;
 
@@ -186,59 +192,23 @@ void ManualPlatform::set_appearance(const AppearancePreference& appearance) noex
 }
 
 bool ManualPlatform::inject_system_event(SystemEvent event) noexcept {
-    {
-        const std::lock_guard<std::mutex> lock(events_mutex_);
-        if (!system_event_type_is_valid(event.type)) {
-            ++rejected_events_;
-            return false;
-        }
-        if (event.sequence == 0) {
-            event.sequence = sequence_.next();
-        } else if (os_event_sequence_is_stale(event.sequence, sequence_.newest())) {
-            ++rejected_events_;
-            return false;
-        } else {
-            sequence_.value = event.sequence;
-        }
-        if (event_count_ == events_.size()) {
-            event_head_ = (event_head_ + 1) % events_.size();
-            --event_count_;
-            ++dropped_events_;
-        }
-        events_[(event_head_ + event_count_) % events_.size()] = event;
-        ++event_count_;
+    if (!events_->inject(event)) {
+        return false;
     }
     wake_->wake();
     return true;
 }
 
 std::size_t ManualPlatform::poll_system_events(std::span<SystemEvent> out) {
-    std::array<SystemEvent, kMaxSystemEvents> raw{};
-    std::array<SystemEvent, kMaxSystemEvents> ordered{};
-    const std::lock_guard<std::mutex> lock(events_mutex_);
-    for (std::size_t index = 0; index < event_count_; ++index) {
-        raw[index] = events_[(event_head_ + index) % events_.size()];
-    }
-    const std::size_t available =
-        coalesce_system_events(std::span<const SystemEvent>(raw.data(), event_count_), ordered);
-    const std::size_t delivered = std::min(available, out.size());
-    std::copy_n(ordered.begin(), delivered, out.begin());
-    // What did not fit stays queued, already ordered and coalesced, for the next poll.
-    event_head_ = 0;
-    event_count_ = available - delivered;
-    std::copy(ordered.begin() + static_cast<std::ptrdiff_t>(delivered),
-              ordered.begin() + static_cast<std::ptrdiff_t>(available), events_.begin());
-    return delivered;
+    return events_->poll(out);
 }
 
 std::size_t ManualPlatform::dropped_system_events() const noexcept {
-    const std::lock_guard<std::mutex> lock(events_mutex_);
-    return dropped_events_;
+    return events_->dropped();
 }
 
 std::size_t ManualPlatform::rejected_system_events() const noexcept {
-    const std::lock_guard<std::mutex> lock(events_mutex_);
-    return rejected_events_;
+    return events_->rejected();
 }
 
 } // namespace tessera::hal

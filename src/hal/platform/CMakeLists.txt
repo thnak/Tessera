@@ -5,7 +5,6 @@
 # `tessera_runtime` only for `runtime::ManualClock`; `tessera_runtime` links `tessera_hal_window`,
 # which this target also needs, so no edge points back from the HAL to this library.
 add_library(tessera_hal_platform STATIC
-    system_event.cpp
     manual_platform.cpp
     headless_factory.cpp
     factory.cpp

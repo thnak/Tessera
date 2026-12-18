@@ -63,6 +63,9 @@ public:
     std::size_t poll_system_events(std::span<SystemEvent>) override {
         return 0;
     }
+    bool inject_system_event(SystemEvent) override {
+        return false;
+    }
     [[nodiscard]] Clipboard& clipboard() noexcept override {
         return clipboard_;
     }

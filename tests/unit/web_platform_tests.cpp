@@ -9,6 +9,7 @@
 #include "web_host.hpp"
 #include "web_platform.hpp"
 
+#include <array>
 #include <limits>
 
 namespace {
@@ -117,6 +118,36 @@ int main() {
            "a future deadline arms one timeout and no frame");
     settled.deadline = kNoDeadline;
     (void)platform.pump(0.0);
+
+    // System events (ADR-142 landing 4): injection queues through the shared ring, wakes the page
+    // for one frame, and poll delivers coalesced section-3 order.
+    {
+        tessera::hal::SystemEvent display;
+        display.type = tessera::hal::OsEventType::DisplayChanged;
+        display.display = 3;
+        tessera::hal::SystemEvent suspend;
+        suspend.type = tessera::hal::OsEventType::Suspend;
+        std::array<tessera::hal::SystemEvent, 8> drained{};
+        const int frames_before = page.frame_requests;
+        expect(platform.inject_system_event(suspend), "web inject accepts a system event");
+        expect(platform.inject_system_event(display), "web inject accepts a display event");
+        expect(page.frame_requests == frames_before + 1,
+               "a system-event injection asks the page for one frame");
+        expect(platform.poll_system_events(drained) == 2 &&
+                   drained[0].type == tessera::hal::OsEventType::DisplayChanged &&
+                   drained[1].type == tessera::hal::OsEventType::Suspend,
+               "web poll delivers the section-3 order");
+        expect(drained[0].sequence != 0 && drained[0].sequence == 2 &&
+                   drained[1].sequence == 1,
+               "web poll stamps sequences at injection and orders by category");
+        (void)platform.pump(0.0);
+        expect(!platform.callback_outstanding(),
+               "the injected frame callback is consumed by the next pump");
+        tessera::hal::SystemEvent window_event;
+        window_event.type = tessera::hal::OsEventType::WindowResized;
+        expect(!platform.inject_system_event(window_event),
+               "web inject refuses a window-path event");
+    }
 
     // Hidden pages request nothing; showing answers the remembered wake with one frame.
     expect(!platform.set_visible(false), "hiding requests nothing");

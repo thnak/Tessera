@@ -163,8 +163,15 @@ public:
     [[nodiscard]] AppearancePreference appearance() const noexcept override {
         return detail::query_win32_appearance();
     }
-    std::size_t poll_system_events(std::span<SystemEvent>) override {
-        return 0;
+    std::size_t poll_system_events(std::span<SystemEvent> out) override {
+        return events_.poll(out);
+    }
+    bool inject_system_event(SystemEvent event) override {
+        if (!events_.inject(event)) {
+            return false;
+        }
+        wake();
+        return true;
     }
     [[nodiscard]] Clipboard& clipboard() noexcept override {
         return *clipboard_;
@@ -176,6 +183,7 @@ private:
     std::unique_ptr<WakeSource> wake_;
     std::unique_ptr<Clipboard> clipboard_;
     detail::SourceTable sources_{};
+    detail::SystemEventQueue events_{};
     LoopClient* client_ = nullptr;
     std::atomic<bool> stop_{false};
 };

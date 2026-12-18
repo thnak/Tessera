@@ -16,6 +16,7 @@
 #endif
 
 #include "platform_common.hpp"
+#include "system_event_queue.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "web_platform.hpp"
 
@@ -32,6 +33,7 @@ namespace tessera::hal::web {
 WebPlatform::WebPlatform(WebHostCallbacks callbacks, PlatformDesc desc)
     : callbacks_(callbacks),
       desc_(desc),
+      events_(std::make_unique<detail::SystemEventQueue>()),
       clipboard_(create_native_clipboard()) {
     // The browser owns the loop: this platform is always host-pumped, whatever descriptor mode a
     // generic caller supplied (ADR-142 section 6, landing 2).
@@ -137,8 +139,16 @@ AppearancePreference WebPlatform::appearance() const noexcept {
     return assumed_appearance();
 }
 
-std::size_t WebPlatform::poll_system_events(std::span<SystemEvent>) {
-    return 0;
+std::size_t WebPlatform::poll_system_events(std::span<SystemEvent> out) {
+    return events_->poll(out);
+}
+
+bool WebPlatform::inject_system_event(SystemEvent event) {
+    if (!events_->inject(event)) {
+        return false;
+    }
+    wake();
+    return true;
 }
 
 Clipboard& WebPlatform::clipboard() noexcept {

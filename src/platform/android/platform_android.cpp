@@ -100,8 +100,15 @@ public:
     [[nodiscard]] AppearancePreference appearance() const noexcept override {
         return assumed_appearance();
     }
-    std::size_t poll_system_events(std::span<SystemEvent>) override {
-        return 0;
+    std::size_t poll_system_events(std::span<SystemEvent> out) override {
+        return events_.poll(out);
+    }
+    bool inject_system_event(SystemEvent event) override {
+        if (!events_.inject(event)) {
+            return false;
+        }
+        wake();
+        return true;
     }
     [[nodiscard]] Clipboard& clipboard() noexcept override {
         return *clipboard_;
@@ -135,6 +142,7 @@ private:
     std::condition_variable cv_;
     bool signalled_ = false;
     detail::SourceTable sources_{};
+    detail::SystemEventQueue events_{};
     std::unique_ptr<Clipboard> clipboard_;
 };
 
