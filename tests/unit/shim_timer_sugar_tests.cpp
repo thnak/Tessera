@@ -138,6 +138,66 @@ void test_use_now_literal_period_and_clamp() {
     check(clamped, "a literal period below 50 ms warns that it is clamped");
 }
 
+void test_keep_alive_option_is_forwarded_to_the_timer() {
+    Lowered interval(app(kTessera,
+                         "  const [period, setPeriod] = useState<int>(1000);\n"
+                         "  const tick = () => setPeriod(period + 1);\n"
+                         "  useInterval(tick, period, { keepAlive: true });\n",
+                         "<View onClick={() => setPeriod(500)} />"));
+    check(interval.nav != nullptr, "the keep-alive interval lowers");
+    if (interval.nav != nullptr) {
+        const ir::Action* start = find_action(*interval.nav, ir::ActionKind::StartTimer);
+        check(start != nullptr && start->method == "interval" && start->keep_alive,
+              "the interval carries the keep-alive option");
+        check(interval.nav->effects.size() == 1 && interval.nav->effects[0].deps.size() == 1,
+              "the option is not a dependency");
+    }
+
+    Lowered timeout(app(kTessera,
+                        "  const [open, setOpen] = useState<bool>(true);\n"
+                        "  useTimeout(() => setOpen(false), 3000, { keepAlive: true });\n",
+                        "<View />"));
+    check(timeout.nav != nullptr, "the keep-alive timeout lowers");
+    if (timeout.nav != nullptr) {
+        const ir::Action* start = find_action(*timeout.nav, ir::ActionKind::StartTimer);
+        check(start != nullptr && start->method == "timeout" && start->keep_alive,
+              "the timeout carries the keep-alive option");
+    }
+
+    Lowered debounce(app(kTessera,
+                         "  const [query, setQuery] = useState<string>(\"\");\n"
+                         "  const settled = useDebouncedValue<string>(query, 300, "
+                         "{ keepAlive: true });\n",
+                         "<View onClick={() => setQuery(\"x\")}><Text>{settled}</Text></View>"));
+    check(debounce.nav != nullptr, "the keep-alive debounce lowers");
+    if (debounce.nav != nullptr) {
+        const ir::Action* start = find_action(*debounce.nav, ir::ActionKind::StartTimer);
+        check(start != nullptr && start->keep_alive, "the debounce timeout carries the option");
+    }
+
+    Lowered now(app(kTessera,
+                    "  const [period, setPeriod] = useState<int>(1000);\n"
+                    "  const now = useNow(period, { keepAlive: true });\n",
+                    "<View onClick={() => setPeriod(0)}><Text>{now}</Text></View>"));
+    check(now.nav != nullptr, "the keep-alive clock lowers");
+    if (now.nav != nullptr) {
+        const ir::Action* start = find_action(*now.nav, ir::ActionKind::StartTimer);
+        check(start != nullptr && start->method == "now" && start->keep_alive,
+              "the clock carries the keep-alive option");
+    }
+
+    Lowered off(app(kTessera,
+                    "  const [period, setPeriod] = useState<int>(1000);\n"
+                    "  const tick = () => setPeriod(period + 1);\n"
+                    "  useInterval(tick, period, { keepAlive: false });\n",
+                    "<View onClick={() => setPeriod(500)} />"));
+    check(off.nav != nullptr, "an explicit false lowers");
+    if (off.nav != nullptr) {
+        const ir::Action* start = find_action(*off.nav, ir::ActionKind::StartTimer);
+        check(start != nullptr && !start->keep_alive, "false is the default");
+    }
+}
+
 void test_rejected_forms() {
     const auto with = [](std::string_view call) {
         return app(kTessera, "  const [n, setN] = useState<int>(0);\n" + std::string(call),
@@ -156,6 +216,15 @@ void test_rejected_forms() {
     expect_code("useNow of an arrow", with("  const now = useNow(() => 1000);\n"),
                 "TESSERA_SHIM_FORM");
     expect_code("an unbound useNow", with("  useNow(1000);\n"), "TESSERA_SHIM_FORM");
+    expect_code("a non-boolean keepAlive",
+                with("  useInterval(() => setN(1), 10, { keepAlive: n });\n"), "TESSERA_SHIM_FORM");
+    expect_code("an unknown timer option",
+                with("  useInterval(() => setN(1), 10, { alive: true });\n"), "TESSERA_SHIM_FORM");
+    expect_code("a debounce keepAlive that is not a literal",
+                with("  const d = useDebouncedValue<int>(n, 10, { keepAlive: 1 });\n"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a useNow keepAlive that is not a boolean",
+                with("  const now = useNow(1000, { keepAlive: n });\n"), "TESSERA_SHIM_FORM");
 }
 
 } // namespace
@@ -167,6 +236,7 @@ int main() {
     test_use_now_is_a_float_cell_and_a_clock_start();
     test_use_now_period_expression_reads_are_dependencies();
     test_use_now_literal_period_and_clamp();
+    test_keep_alive_option_is_forwarded_to_the_timer();
     test_rejected_forms();
     return finish("shim_timer_sugar");
 }

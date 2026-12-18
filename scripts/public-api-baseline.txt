@@ -2951,6 +2951,7 @@ function include/tessera/runtime/task_time.hpp tessera::runtime::detail::drive_t
 function include/tessera/runtime/task_time.hpp tessera::runtime::timeout
 
 header include/tessera/runtime/timer_queue.hpp
+class include/tessera/runtime/timer_queue.hpp tessera::runtime::TimerGate
 class include/tessera/runtime/timer_queue.hpp tessera::runtime::TimerQueue
 struct include/tessera/runtime/timer_queue.hpp tessera::runtime::TimerId
 constant include/tessera/runtime/timer_queue.hpp tessera::runtime::kNoDeadline

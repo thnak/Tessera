@@ -123,6 +123,9 @@ public:
     [[nodiscard]] virtual CarriedState capture() const = 0;
     // Routes one input event through `ui::InputRouter` to the focused node.
     virtual ui::InputDispatchResult dispatch_input(const ui::InputEvent& event) = 0;
+    // Pauses/resumes the evaluated surface's effect timers (hidden/occluded surface, ADR-104
+    // follow-up 4): true while the app is backgrounded or the screen is off.
+    virtual void set_surface_paused(bool paused) = 0;
 };
 
 // The app's life state, the event injector and the saved-state record behind `platform.event`.

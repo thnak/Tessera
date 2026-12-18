@@ -140,16 +140,15 @@ public:
     // `try` is refused by name, and writes before a suspension point stay applied when a run
     // later fails (only locals roll back: no snapshot survives a resume).
     void advance(std::uint64_t ms);
+    // Surface hidden/occluded pause (ADR-104 follow-up 4, #1526): `keepAlive` timers ignore it.
+    void set_surface_paused(bool paused) noexcept;
+    [[nodiscard]] bool surface_paused() const noexcept;
     // Unmount: every run in flight is cancelled and never reaches its next setter, sync
     // cleanups run, and every timer is disarmed.
     void cancel_effects();
     // Timers currently armed on the session clock (a test/host fact, like `pending_tasks()`).
-    [[nodiscard]] std::size_t pending_timers() const noexcept {
-        return timers_.size();
-    }
-    [[nodiscard]] std::size_t pending_tasks() const noexcept {
-        return effect_tasks_.size();
-    }
+    [[nodiscard]] std::size_t pending_timers() const noexcept;
+    [[nodiscard]] std::size_t pending_tasks() const noexcept;
     [[nodiscard]] std::size_t effect_runs() const noexcept {
         return effect_runs_;
     }

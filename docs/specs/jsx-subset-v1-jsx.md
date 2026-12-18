@@ -277,44 +277,44 @@ useEffect(() => {
 useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inline handler
 ```
 
-- **Forms.** `setTimeout(cb, ms)` and `setInterval(cb, ms)` as top-level statements, optionally `const t = ...`;
-  `clearTimeout(t)` / `clearInterval(t)` only on a handle the same effect stored. `cb` is a parameterless arrow of
-  setter, dispatch and service calls, or the name of an inline handler (never a native `bind::` handler, never another
-  timer). `ms` is a pure expression whose reads are effect dependencies (`TESSERA_REACT_EFFECT_DEPS` is unchanged).
-  A component symbol named `setTimeout` shadows the global. Any other use keeps the effect needing a native region.
-- **Lifetime.** The effect owns what it starts: its cleanup, a change of its dependencies and unmount cancel its timers,
-  and the next run starts them again. No handle id is exposed.
+- **Forms.** `setTimeout(cb, ms[, { keepAlive: true }])` and `setInterval(cb, ms[, { keepAlive: true }])` as top-level
+  statements, optionally `const t = ...`; `clearTimeout(t)`/`clearInterval(t)` only on a handle the same effect stored.
+  `cb` is a parameterless arrow of setter/dispatch/service calls or an inline handler name (never a `bind::` handler or
+  another timer); `ms` is a pure expression whose reads are effect dependencies (`TESSERA_REACT_EFFECT_DEPS`
+  unchanged). The optional third argument is `{ keepAlive: true|false }` (one boolean literal, no spread), else
+  `TESSERA_IR_UNSUPPORTED`. A component symbol named `setTimeout` shadows the global; any other use needs a native region.
+- **Lifetime.** The effect owns what it starts: its cleanup, a change of dependencies and unmount cancel its timers, and the next run starts them again. No handle id is exposed.
 - **Clock.** Deadlines are on the injected clock and the loop's timer queue, through the `TimerHost` service the
   component requires (`tessera.timers`, added implicitly): no wall-clock read, a static UI idles until the next
   deadline, a `Suspended` app holds the timers. An interval below 50 ms runs at 50 ms (ADR-090: not a frame driver).
-- **Sugar.** `useTimeout(fn, ms);` and `useInterval(fn, ms);` as component-body statements, and
-  `const d = useDebouncedValue<T>(v, ms);`, are rewritten by the shim pass to the effects above (no new IR):
-  `useEffect(() => { setTimeout(fn, ms); }, [ms])`; the debounce is `const [d, set] = useState<T>(v)` plus
-  `useEffect(() => { setTimeout(() => set(v), ms); }, [v, ms])`, so every change of `v` or `ms` cancels the pending
-  copy and starts it again. `fn` is an arrow or a declared handler name (a callback that reads state is a declared
-  handler, so the effect needs no extra dependency); `ms` is a number literal or a name; `v` is a name and
-  `useDebouncedValue` requires its type argument, as `useState` does. Any other shape (a bound result for the two
-  statement hooks, a compound argument, a missing delay) is `TESSERA_SHIM_FORM`. A project hook of the same name
-  keeps its meaning. Bare names, no import: there is no package to import them from.
-- **Clock (`useNow`, #1611).** `const now = useNow(ms);` as a component-body statement is the blessed way for a
-  component to show time that moves (an elapsed timer, "5 min ago"). `now` is a `float`: whole milliseconds on the
-  app clock, `TimerHost::now_ms()` (the injected clock, which the composition root anchors to the Unix epoch;
-  `ManualClock` in tests). The clock is read when the effect runs (mount and every change of `ms`) and then on a
-  timer deadline every `ms`; `ms <= 0` reads once and arms nothing, so `useNow(running ? 1000 : 0)` starts and
-  stops the tick and a static screen schedules no wake and presents nothing between changes. Unmount cancels the
-  tick. It is rewritten by the shim pass, like the sugar above, to `const [now, set] = useState(<preview
-  instant>)` plus an effect holding the internal statement `tesseraClock(set, ms)`, which lowers to a `startTimer` of method `now`
-  (ir-v1.md section 2.1); `ms` is a pure expression of props and state whose names are the effect's dependencies
-  (a local constant cannot be one, so write the condition inline). Any other shape is `TESSERA_SHIM_FORM`.
-  The initial value is the fixed preview instant 2026-01-01T00:00:00Z (1767225600000 ms): a design-time preview runs
-  no effect and has no clock, so it renders that deterministic "now"; at run time the effect replaces it on mount.
-  The app provides the host: a window's device group (`WindowDevice::services()`, also `WindowHost::services()`,
-  anchored to the Unix epoch once at startup) and `TestApp` (`timer_host()`, on its `ManualClock`), so an app does no
-  timer wiring beyond mounting with those services or a scope whose parent they are. The period clamp and its
-  warning apply to a positive literal. It is not a frame driver (ADR-090): animate with CSS or `useAnimatedValue`.
-- **Clamp warning.** A literal `setInterval` delay below 50 ms (the `TimerHost` clamp) lowers with the warning
-  `TESSERA_JSX_TIMER_INTERVAL_CLAMPED`; an expression delay is clamped silently.
-- **Not yet** (ADR-104 follow-up): the occlusion pause and its `keepAlive` opt-out.
+- **Sugar.** `useTimeout(fn, ms[, { keepAlive: true }]);` and `useInterval(fn, ms[, { keepAlive: true }]);` as
+  component-body statements, and `const d = useDebouncedValue<T>(v, ms[, { keepAlive: true }]);`, are rewritten by the
+  shim pass to the effects above (no new IR): `useEffect(() => { setTimeout(fn, ms[, opts]); }, [ms])`; the debounce is
+  `const [d, set] = useState<T>(v)` plus `useEffect(() => { setTimeout(() => set(v), ms[, opts]); }, [v, ms])`, so a
+  change of `v` or `ms` cancels the pending copy and starts it again. `fn` is an arrow or a declared handler name (a
+  callback that reads state is a declared handler, so the effect needs no extra dependency); `ms` is a number literal
+  or a name; `v` is a name and `useDebouncedValue` requires its type argument, as `useState` does. Any other shape is
+  `TESSERA_SHIM_FORM`: a bound result for the two statement hooks, a compound argument, a missing delay or a malformed
+  option. A project hook of the same name keeps its meaning. Bare names, no import.
+- **Clock (`useNow`, #1611).** `const now = useNow(ms[, { keepAlive: true }]);` as a component-body statement is the
+  blessed way for a component to show time that moves. `now` is a `float`: whole milliseconds on the app clock,
+  `TimerHost::now_ms()` (the injected clock, anchored to the Unix epoch by the composition root; `ManualClock` in
+  tests). The clock is read when the effect runs (mount and every change of `ms`) and then every `ms`; `ms <= 0` reads
+  once and arms nothing, so `useNow(running ? 1000 : 0)` starts and stops the tick and a static screen schedules no
+  wake and presents nothing between changes. Unmount cancels the tick. It is rewritten by the shim pass to
+  `const [now, set] = useState(<preview instant>)` plus an effect holding `tesseraClock(set, ms[, opts])`, which lowers
+  to a `startTimer` of method `now` (ir-v1.md section 2.1); `ms` is a pure expression of props and state whose names
+  are the effect's dependencies (a local constant cannot be one, so write the condition inline). Any other shape is
+  `TESSERA_SHIM_FORM`. The initial value is the fixed preview instant 2026-01-01T00:00:00Z (1767225600000 ms): a
+  design-time preview runs no effect and has no clock, so it renders that "now"; at run time the effect replaces it.
+  A window's `WindowHost::services()` provides a per-window `TimerHost` over the group's clock and queue, anchored to
+  the epoch once at startup (the group's own `WindowDevice::services()` host has no surface gate); `TestApp`
+  (`timer_host()`) provides one on its `ManualClock`. The period clamp and its warning apply to a positive literal. It is not a frame driver (ADR-090): animate with CSS or `useAnimatedValue`.
+- **Clamp warning.** A literal `setInterval` delay below 50 ms (the `TimerHost` clamp) lowers with the warning `TESSERA_JSX_TIMER_INTERVAL_CLAMPED`; an expression delay is clamped silently.
+- **Surface pause.** A `TimerHost` owns a pause gate: a hidden, occluded or minimized `WindowHost` sets it (the preview
+  sets it for a backgrounded or screen-off platform life), so non-`keepAlive` timers keep their deadlines, fire nothing
+  and wake nothing until the surface returns; an overdue timer then fires once. `keepAlive` timers ignore it; the
+  app-level `Suspended` pause and the clamp still apply. Cleanup and dependency changes cancel timers as before, so a cancelled callback never calls a setter after cleanup.
 
 ### 12.2 Async effects (ADR-104)
 

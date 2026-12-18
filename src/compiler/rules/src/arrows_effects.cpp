@@ -8,6 +8,7 @@
 #include "expr_walk.hpp"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace tessera::compiler::rules::arrow_detail {
 
@@ -15,6 +16,26 @@ using jsx::Expr;
 using jsx::ExprKind;
 
 static bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await);
+
+// ADR-104 follow-up 4 (issue #1526): the optional `{ keepAlive: true }` argument of a timer call.
+// One boolean literal property, no spread; the same shape lowering reads.
+enum class TimerOptionShape : std::uint8_t { Absent, Valid, Invalid };
+
+TimerOptionShape timer_option_shape(const Expr* options) {
+    if (options == nullptr) {
+        return TimerOptionShape::Absent;
+    }
+    if (options->kind != ExprKind::Object || options->spread_base != nullptr ||
+        !options->computed_keys.empty() || options->properties.size() != 1) {
+        return TimerOptionShape::Invalid;
+    }
+    const jsx::ObjectProperty& property = options->properties.front();
+    if (property.key != "keepAlive" || !property.value ||
+        property.value->kind != ExprKind::Boolean) {
+        return TimerOptionShape::Invalid;
+    }
+    return TimerOptionShape::Valid;
+}
 
 // ADR-104: the timer calls an effect body may hold. The callee must be the global (a component
 // symbol of the same name shadows it), so a user's own `setTimeout` handler is never mistaken.
@@ -48,10 +69,15 @@ static bool is_timer_callback(const Context& ctx, const Expr& callback) {
            declaration.init->params.empty();
 }
 
-// `setTimeout(cb, ms)` / `setInterval(cb, ms)`.
+// `setTimeout(cb, ms[, { keepAlive: true }])` / `setInterval(cb, ms[, { keepAlive: true }])`.
 bool is_timer_start_call(const Context& ctx, const Expr& expr) {
-    return is_global_call(ctx, expr, "setTimeout", "setInterval") && expr.operands.size() == 3 &&
-           expr.operands[1] && expr.operands[2] && is_timer_callback(ctx, *expr.operands[1]);
+    if (!is_global_call(ctx, expr, "setTimeout", "setInterval") ||
+        (expr.operands.size() != 3 && expr.operands.size() != 4) || !expr.operands[1] ||
+        !expr.operands[2] || !is_timer_callback(ctx, *expr.operands[1])) {
+        return false;
+    }
+    return expr.operands.size() == 3 ||
+           timer_option_shape(expr.operands[3].get()) == TimerOptionShape::Valid;
 }
 
 // `clearTimeout(t)` / `clearInterval(t)` on a handle an earlier statement of the same effect
@@ -64,15 +90,57 @@ bool is_timer_clear_call(const Context& ctx, const Expr& expr,
            std::find(handles.begin(), handles.end(), expr.operands[1]->text) != handles.end();
 }
 
-// Issue #1611: `tesseraClock(setter, ms)`, the statement `useNow` rewrites to (shim_timers.cpp).
-// The first argument names a state setter, which the clock writes; `ms` is the tick period.
+// Issue #1611: `tesseraClock(setter, ms[, { keepAlive: true }])`, the statement `useNow` rewrites
+// to (shim_timers.cpp). The first argument names a state setter, which the clock writes; `ms` is
+// the tick period.
 bool is_clock_call(const Context& ctx, const Expr& expr) {
-    if (!is_global_call(ctx, expr, "tesseraClock", "tesseraClock") || expr.operands.size() != 3 ||
-        !expr.operands[1] || !expr.operands[2] || expr.operands[1]->kind != ExprKind::Identifier) {
+    if (!is_global_call(ctx, expr, "tesseraClock", "tesseraClock") ||
+        (expr.operands.size() != 3 && expr.operands.size() != 4) || !expr.operands[1] ||
+        !expr.operands[2] || expr.operands[1]->kind != ExprKind::Identifier) {
+        return false;
+    }
+    if (expr.operands.size() == 4 &&
+        timer_option_shape(expr.operands[3].get()) != TimerOptionShape::Valid) {
         return false;
     }
     const Symbol* setter = ctx.out.find(expr.operands[1]->text);
     return setter != nullptr && setter->kind == SymbolKind::StateSetter;
+}
+
+// Reports a malformed timer option with a named diagnostic instead of letting the effect fall out
+// of the inline body shape and ask for a `bind::` annotation.
+void check_timer_options(Context& ctx, const Expr& arrow) {
+    const auto check = [&](const Expr& expr) {
+        if (expr.kind != ExprKind::Call || expr.operands.empty() || !expr.operands[0] ||
+            expr.operands[0]->kind != ExprKind::Identifier) {
+            return;
+        }
+        const std::string& name = expr.operands[0]->text;
+        if ((name != "setTimeout" && name != "setInterval" && name != "tesseraClock") ||
+            ctx.out.find(name) != nullptr) {
+            return;
+        }
+        const bool too_many = expr.operands.size() > 4;
+        const bool bad = expr.operands.size() == 4 &&
+                         timer_option_shape(expr.operands[3].get()) != TimerOptionShape::Valid;
+        if (too_many || bad) {
+            ctx.error(
+                "TESSERA_IR_UNSUPPORTED", "the options of `" + name + "` are `{ keepAlive: true }`",
+                expr.operands.size() > 3 && expr.operands[3] ? expr.operands[3]->span : expr.span,
+                "write `{ keepAlive: true }` or omit the option");
+        }
+    };
+    for (const jsx::ExprPtr& statement : arrow.operands) {
+        if (!statement) {
+            continue;
+        }
+        if (statement->kind == ExprKind::Const && statement->operands.size() == 1 &&
+            statement->operands[0]) {
+            check(*statement->operands[0]);
+        } else {
+            check(*statement);
+        }
+    }
 }
 
 // ADR-104 decision 2: `await sleep(ms)`, the step boundary of an async effect. `sleep` is the

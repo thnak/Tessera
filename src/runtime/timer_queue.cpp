@@ -14,6 +14,10 @@ bool is_finite_positive(double value) {
     return std::isfinite(value) && value > 0.0;
 }
 
+template<typename Slot> bool slot_paused(const Slot& slot) noexcept {
+    return slot.gate != nullptr && slot.gate->paused();
+}
+
 // Clears the re-entrancy latch even if a callback throws. A timer callback belongs to a layer whose
 // boundary converts exceptions (ADR-025), but a queue that latched itself shut on the way out would
 // silently stop firing every later timer, so the reset is unconditional.
@@ -43,20 +47,22 @@ TimerQueue::TimerQueue(std::size_t capacity)
 TimerQueue::~TimerQueue() = default;
 
 std::optional<TimerId> TimerQueue::schedule_one_shot(double deadline_seconds,
-                                                     std::function<void()> callback) {
-    return schedule(deadline_seconds, 0.0, std::move(callback));
+                                                     std::function<void()> callback,
+                                                     const TimerGate* gate) {
+    return schedule(deadline_seconds, 0.0, std::move(callback), gate);
 }
 
 std::optional<TimerId> TimerQueue::schedule_periodic(double deadline_seconds, double period_seconds,
-                                                     std::function<void()> callback) {
+                                                     std::function<void()> callback,
+                                                     const TimerGate* gate) {
     if (!is_finite_positive(period_seconds)) {
         throw std::invalid_argument("timer period must be finite and positive");
     }
-    return schedule(deadline_seconds, period_seconds, std::move(callback));
+    return schedule(deadline_seconds, period_seconds, std::move(callback), gate);
 }
 
 std::optional<TimerId> TimerQueue::schedule(double deadline_seconds, double period_seconds,
-                                            std::function<void()> callback) {
+                                            std::function<void()> callback, const TimerGate* gate) {
     if (!std::isfinite(deadline_seconds)) {
         throw std::invalid_argument("timer deadline must be finite");
     }
@@ -73,6 +79,7 @@ std::optional<TimerId> TimerQueue::schedule(double deadline_seconds, double peri
         slot.period = period_seconds;
         slot.sequence = sequence_++;
         slot.active = true;
+        slot.gate = gate;
         slot.callback = std::move(callback);
         ++active_;
         return TimerId{static_cast<std::uint32_t>(index), slot.generation};
@@ -101,6 +108,21 @@ std::size_t TimerQueue::clear() {
         }
     }
     return cleared;
+}
+
+std::size_t TimerQueue::cancel_gate(const TimerGate* gate) noexcept {
+    if (gate == nullptr) {
+        return 0;
+    }
+    std::size_t cancelled = 0;
+    for (std::size_t index = 0; index < capacity_; ++index) {
+        Slot& slot = slots_[index];
+        if (slot.active && slot.gate == gate) {
+            release(slot);
+            ++cancelled;
+        }
+    }
+    return cancelled;
 }
 
 std::size_t TimerQueue::fire_due(double now_seconds) {
@@ -145,7 +167,7 @@ double TimerQueue::next_deadline_seconds() const noexcept {
     }
     for (std::size_t index = 0; index < capacity_; ++index) {
         const Slot& slot = slots_[index];
-        if (slot.active && slot.deadline < earliest) {
+        if (slot.active && !slot_paused(slot) && slot.deadline < earliest) {
             earliest = slot.deadline;
         }
     }
@@ -160,6 +182,7 @@ void TimerQueue::release(Slot& slot) noexcept {
     slot.active = false;
     slot.period = 0.0;
     slot.sequence = 0;
+    slot.gate = nullptr;
     slot.callback = nullptr;
     // Bumping the generation on release is what makes a stale handle a no-op rather than a hit on
     // whichever timer takes the slot next.
@@ -173,7 +196,7 @@ TimerQueue::Slot* TimerQueue::earliest_due(double now_seconds) noexcept {
     Slot* earliest = nullptr;
     for (std::size_t index = 0; index < capacity_; ++index) {
         Slot& slot = slots_[index];
-        if (!slot.active || slot.deadline > now_seconds) {
+        if (!slot.active || slot.deadline > now_seconds || slot_paused(slot)) {
             continue;
         }
         if (earliest == nullptr || slot.deadline < earliest->deadline ||

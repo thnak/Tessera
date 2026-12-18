@@ -23,14 +23,16 @@ state after the dependency changed) are unrepresentable.
 ## Decision 1: timers (implemented)
 
 1. **Forms.** In a `useEffect` body (and only there) with no `bind::` annotation, a top-level statement may be
-   `setTimeout(cb, ms)` or `setInterval(cb, ms)`, optionally stored as `const t = setTimeout(...)`, and
-   `clearTimeout(t)` / `clearInterval(t)` on a handle the **same effect** stored (in its body or its cleanup).
-   `cb` is a parameterless arrow of setter, dispatch and service calls, or the name of a declared inline handler: the
-   inline-handler subset of jsx-subset-v1.md section 9.2, so a callback needs no native region. `ms` is a pure
-   expression. A component symbol of the same name shadows the global. Anything else (a native `bind::` callback, a
-   clear of an unknown handle, a timer in an event handler or in a timer callback) leaves the effect needing a
-   `bind::` region, exactly as before. The handle is never a value: it only names the call site, so `clearTimeout`
-   is allowed only on a handle stored in the same effect and no id is exposed.
+   `setTimeout(cb, ms[, { keepAlive: true }])` or `setInterval(cb, ms[, { keepAlive: true }])`, optionally stored as
+   `const t = setTimeout(...)`, and `clearTimeout(t)` / `clearInterval(t)` on a handle the **same effect** stored (in
+   its body or its cleanup). `cb` is a parameterless arrow of setter, dispatch and service calls, or the name of a
+   declared inline handler: the inline-handler subset of jsx-subset-v1.md section 9.2, so a callback needs no native
+   region. `ms` is a pure expression. The optional third argument is exactly `{ keepAlive: true }` or
+   `{ keepAlive: false }` (one boolean literal, no spread) and opts the call out of the surface pause below; any other
+   option shape is `TESSERA_IR_UNSUPPORTED`. A component symbol of the same name shadows the global. Anything else (a
+   native `bind::` callback, a clear of an unknown handle, a timer in an event handler or in a timer callback) leaves
+   the effect needing a `bind::` region, exactly as before. The handle is never a value: it only names the call site,
+   so `clearTimeout` is allowed only on a handle stored in the same effect and no id is exposed.
 2. **Ownership is the effect's.** The timers an effect starts end with the run that started them: its cleanup, a
    change of its dependencies and unmount all cancel them, before the cleanup of the next run starts them again.
    `return () => clearTimeout(t)` is therefore redundant but accepted, since React code writes it.
@@ -48,15 +50,20 @@ state after the dependency changed) are unrepresentable.
    depends on what the callback wrote re-runs.
 5. **Limits.** An interval is clamped up to `kMinTimerIntervalMs` (50 ms): a faster period is a frame driver, which
    ADR-090 rejects. A full queue refuses the timer (the slot stays disarmed). A `Suspended` app pauses the queue
-   (`BackgroundCoordinator`), so timers are held while it is in the background. The design-time evaluator treats a
-   timer as a no-op, like focus. Static UI still idles: nothing is scheduled while no effect has a timer armed, and
-   an armed one is the loop's next wake deadline, never a poll.
-6. **Sugar (implemented, #1526).** `useTimeout(fn, ms)`, `useInterval(fn, ms)` and
-   `useDebouncedValue(v, ms)` are not new IR: they are the effects above. `useInterval(tick, d)` is
-   `useEffect(() => { setInterval(tick, d); }, [d])`; `useDebouncedValue` is a state cell plus an effect that
-   `setTimeout`s the copy and restarts on every change of `v`. They are implemented as a shim rewrite (`src/compiler/analyzer/src/shim_timers.cpp`, run by the shim
-   pass before the rules), not as a library hook module: custom hooks are not importable from a package yet, and a
-   rewrite adds no runtime. Forms and limits: jsx-subset-v1-jsx.md section 12.1.
+   (`BackgroundCoordinator`), so timers are held while it is in the background. Per surface (follow-up 4, #1526): a
+   `TimerHost` owns a `TimerGate` on the queue entries it schedules, so a hidden/occluded/minimized `WindowHost` (or a
+   backgrounded/screen-off platform life in the preview) holds only its own non-`keepAlive` timers: deadlines are kept,
+   nothing fires or wakes, and an overdue timer fires once after resume. `WindowHost::services()` provides that
+   per-window host (sharing the group clock and queue); a `keepAlive` timer binds no gate. The design-time evaluator
+   treats a timer as a no-op, like focus. Static UI still idles: nothing is scheduled while no effect has a timer
+   armed, and an armed one is the loop's next wake deadline, never a poll.
+6. **Sugar (implemented, #1526).** `useTimeout(fn, ms[, { keepAlive: true }])`, `useInterval(fn, ms[, { keepAlive:
+   true }])` and `useDebouncedValue(v, ms[, { keepAlive: true }])` are not new IR: they are the effects above.
+   `useInterval(tick, d)` is `useEffect(() => { setInterval(tick, d); }, [d])`; `useDebouncedValue` is a state cell
+   plus an effect that `setTimeout`s the copy and restarts on every change of `v`. They are implemented as a shim
+   rewrite (`src/compiler/analyzer/src/shim_timers.cpp`, run by the shim pass before the rules), not as a library hook
+   module: custom hooks are not importable from a package yet, and a rewrite adds no runtime. Forms and limits:
+   jsx-subset-v1-jsx.md section 12.1.
 
 7. **Clock (`useNow`, issue #1611).** `const now = useNow(ms);` gives a component a value that refreshes on a
    schedule (Timer, Timestamp's relative time). It is one more shim rewrite, not a new runtime: a `float` state cell
@@ -172,9 +179,13 @@ another `Task<T>`, and providing `AsyncEffectHost` from `WindowDevice`/`Applicat
 now); the service awaits and
 `try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611): `WindowDevice` (the loop's owner, which every `WindowHost` presents through)
 provides a `TimerHost` on its clock and timer queue, anchored once with `system_epoch_offset_ms`, in a frozen
-`services()` scope (`WindowHost::services()` forwards it), and `TestApp` provides one on its `ManualClock`, plus the
-`AsyncEffectHost` above; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
-app-level `Suspended` pause exists today); (5) done: a literal `setInterval` delay below the clamp lowers with `TESSERA_JSX_TIMER_INTERVAL_CLAMPED` (warning).
+`services()` scope (the group host has no surface gate; `WindowHost::services()` puts its own
+surface-gated `TimerHost` in front), and `TestApp` provides one on its `ManualClock`, plus the
+`AsyncEffectHost` above; (4) done (#1526): per-surface hidden/occluded pause through a `TimerHost`
+`TimerGate` (a per-window `TimerHost` in `WindowHost::services()` and the preview's
+background/screen-off platform life), with the `{ keepAlive: true }` opt-out on raw timers,
+`useTimeout`, `useInterval`, `useDebouncedValue` and `useNow`; (5) done: a literal `setInterval`
+delay below the clamp lowers with `TESSERA_JSX_TIMER_INTERVAL_CLAMPED` (warning).
 
 ## Owner decisions (2026-12-08)
 

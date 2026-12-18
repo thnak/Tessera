@@ -19,7 +19,10 @@
 //     call it.
 //
 // The queue's own rules apply unchanged: a `Suspended` app pauses the queue
-// (`BackgroundCoordinator`), and a periodic timer that missed several periods fires once.
+// (`BackgroundCoordinator`), and a periodic timer that missed several periods fires once. A host
+// also owns a surface pause gate (`set_paused`, ADR-104 follow-up 4): when the surface a host
+// belongs to is hidden or occluded its timers hold their deadline and wake nothing until the
+// surface is visible again; a timer armed with `keep_alive` ignores the surface pause.
 //
 // Allocation: arming copies the callback into the queue (a `std::function`), so it may allocate
 // once per arm; firing and disarming allocate nothing. Arming is an effect-run event, never a frame
@@ -57,19 +60,41 @@ public:
 
     // Both are borrowed and must outlive the host and every timer armed through it.
     TimerHost(runtime::Clock& clock, runtime::TimerQueue& timers) noexcept;
+    // A per-surface host sharing `parent`'s clock and timer queue with its own surface pause gate
+    // (a window's `WindowHost::services()` provides one; ADR-104 follow-up 4). The parent must
+    // outlive this host and the queue.
+    explicit TimerHost(TimerHost& parent) noexcept;
+
+    // Drops every timer still bound to this host's gate, so a host destroyed before its timers are
+    // disarmed leaves no callback behind on the shared queue.
+    ~TimerHost();
 
     TimerHost(const TimerHost&) = delete;
     TimerHost& operator=(const TimerHost&) = delete;
+    TimerHost(TimerHost&&) = delete;
+    TimerHost& operator=(TimerHost&&) = delete;
 
     // Fires `callback` once, `delay_ms` from now on the host clock. A negative delay is zero.
     // Restarts the slot when it is armed. False (slot left disarmed) for a non-finite delay or a
-    // full queue.
-    bool arm_timeout(TimerSlot& slot, double delay_ms, std::function<void()> callback);
+    // full queue. `keep_alive` opts the timer out of the surface pause.
+    bool arm_timeout(TimerSlot& slot, double delay_ms, std::function<void()> callback,
+                     bool keep_alive = false);
 
     // Fires `callback` every `period_ms`, the first time one period from now. The period is clamped
     // up to `kMinTimerIntervalMs`. Restarts the slot when it is armed. False (slot left disarmed)
-    // for a non-finite period or a full queue.
-    bool arm_interval(TimerSlot& slot, double period_ms, std::function<void()> callback);
+    // for a non-finite period or a full queue. `keep_alive` opts the timer out of the surface
+    // pause.
+    bool arm_interval(TimerSlot& slot, double period_ms, std::function<void()> callback,
+                      bool keep_alive = false);
+
+    // Pauses/resumes this host's surface gate. A paused timer keeps its deadline and fires on the
+    // next due tick after resume; a `keep_alive` timer is unaffected.
+    void set_paused(bool paused) noexcept {
+        gate_.set_paused(paused);
+    }
+    [[nodiscard]] bool paused() const noexcept {
+        return gate_.paused();
+    }
 
     // Cancels the slot's timer. Idempotent; a slot that never armed, or whose one-shot already
     // fired, is a no-op.
@@ -98,6 +123,7 @@ public:
 private:
     runtime::Clock* clock_;
     runtime::TimerQueue* timers_;
+    runtime::TimerGate gate_;
     double epoch_offset_ms_ = 0.0;
 };
 

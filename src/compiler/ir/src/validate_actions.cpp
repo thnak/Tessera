@@ -291,7 +291,8 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                                "a timer action names a `timer::<n>` call site", where);
             }
             if (action.kind == ActionKind::ClearTimer) {
-                if (action.value || !action.method.empty() || !action.callback.empty()) {
+                if (action.value || !action.method.empty() || !action.callback.empty() ||
+                    action.keep_alive) {
                     context.report("TESSERA_IR_MALFORMED",
                                    "a `clearTimer` action carries only its target", where);
                 }

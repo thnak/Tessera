@@ -33,6 +33,9 @@ public:
     ui::InputDispatchResult dispatch_input(const ui::InputEvent& event) override {
         return session_.router().dispatch(session_.root(), event);
     }
+    void set_surface_paused(bool paused) override {
+        session_.set_surface_paused(paused);
+    }
 
 private:
     CanvasSceneSession& owner_;

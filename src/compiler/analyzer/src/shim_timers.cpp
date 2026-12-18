@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -37,20 +38,52 @@ bool is_delay(const ExprPtr& expr) {
     return is_name(expr) || (expr && expr->kind == ExprKind::Number);
 }
 
+// ADR-104 follow-up 4 (issue #1526): the optional `{ keepAlive: true }` argument of a timer hook.
+enum class KeepAliveOption : std::uint8_t { Invalid, Off, On };
+
+KeepAliveOption keep_alive_option(const Expr* options) {
+    if (options == nullptr) {
+        return KeepAliveOption::Off;
+    }
+    if (options->kind != ExprKind::Object || options->spread_base != nullptr ||
+        !options->computed_keys.empty() || options->properties.size() != 1) {
+        return KeepAliveOption::Invalid;
+    }
+    const ObjectProperty& property = options->properties.front();
+    if (property.key != "keepAlive" || !property.value ||
+        property.value->kind != ExprKind::Boolean) {
+        return KeepAliveOption::Invalid;
+    }
+    return property.value->boolean ? KeepAliveOption::On : KeepAliveOption::Off;
+}
+
+ExprPtr keep_alive_argument(Expr& call, KeepAliveOption option) {
+    // The options are always the hook call's last operand: the third for `useNow(ms, options)`
+    // and the fourth for the callback hooks.
+    if (option != KeepAliveOption::On || call.operands.size() < 3) {
+        return nullptr;
+    }
+    return std::move(call.operands.back());
+}
+
 void add_dep(std::vector<std::string>& deps, const ExprPtr& expr) {
     if (is_name(expr) && std::ranges::find(deps, expr->text) == deps.end()) {
         deps.push_back(expr->text);
     }
 }
 
-// `useEffect(() => { <timer>(<callback>, <ms>); }, [deps])`; the callback and delay are the
-// author's own nodes, so a diagnostic inside them still points at the source.
-Statement make_timer_effect(const char* timer, ExprPtr callback, ExprPtr delay,
+// `useEffect(() => { <timer>(<callback>, <ms>[, options]); }, [deps])`; the callback, delay and
+// options are the author's own nodes, so a diagnostic inside them still points at the source.
+Statement make_timer_effect(const char* timer, ExprPtr callback, ExprPtr delay, ExprPtr options,
                             const std::vector<std::string>& deps, const Span& span) {
     auto call = make_call(timer, span);
     call->height = std::max({call->height, callback->height + 1, delay->height + 1});
     call->operands.push_back(std::move(callback));
     call->operands.push_back(std::move(delay));
+    if (options) {
+        call->height = std::max(call->height, options->height + 1);
+        call->operands.push_back(std::move(options));
+    }
     Statement effect = make_effect(std::move(call), nullptr, deps, span);
     return effect;
 }
@@ -94,12 +127,17 @@ std::vector<Statement> expand_now(Statement& statement, DiagnosticSink& sink) {
     std::vector<Statement> out;
     const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
                        statement.object_pattern.empty() && statement.names.size() == 1 &&
-                       call.operands.size() == 2 && call.type_args.empty() && call.operands[1];
+                       (call.operands.size() == 2 || call.operands.size() == 3) &&
+                       call.type_args.empty() && call.operands[1];
+    const KeepAliveOption keep_option =
+        keep_alive_option(call.operands.size() == 3 ? call.operands[2].get() : nullptr);
     std::vector<std::string> deps;
-    if (!plain || !collect_reads(*call.operands[1], deps)) {
+    if (!plain || keep_option == KeepAliveOption::Invalid ||
+        !collect_reads(*call.operands[1], deps)) {
         fail(sink, statement, "useNow", "const now = useNow(running ? 1000 : 0);");
         return out;
     }
+    ExprPtr options = keep_alive_argument(call, keep_option);
     const Span span = statement.span;
     const std::string name = statement.names.front();
     const std::string setter = "tesseraNow_" + name;
@@ -122,6 +160,10 @@ std::vector<Statement> expand_now(Statement& statement, DiagnosticSink& sink) {
     tick->operands.push_back(make_identifier(setter, span));
     tick->height = std::max(tick->height, call.operands[1]->height + 1);
     tick->operands.push_back(std::move(call.operands[1]));
+    if (options) {
+        tick->height = std::max(tick->height, options->height + 1);
+        tick->operands.push_back(std::move(options));
+    }
     out.push_back(make_effect(std::move(tick), nullptr, deps, span));
     return out;
 }
@@ -138,12 +180,16 @@ std::vector<Statement> expand(Statement& statement, DiagnosticSink& sink) {
     if (hook == "useDebouncedValue") {
         const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
                            statement.object_pattern.empty() && statement.names.size() == 1 &&
-                           call.operands.size() == 3 && call.type_args.size() == 1 &&
-                           is_name(call.operands[1]) && is_delay(call.operands[2]);
-        if (!plain) {
+                           (call.operands.size() == 3 || call.operands.size() == 4) &&
+                           call.type_args.size() == 1 && is_name(call.operands[1]) &&
+                           is_delay(call.operands[2]);
+        const KeepAliveOption keep_option =
+            keep_alive_option(call.operands.size() == 4 ? call.operands[3].get() : nullptr);
+        if (!plain || keep_option == KeepAliveOption::Invalid) {
             fail(sink, statement, hook, "const d = useDebouncedValue<string>(query, 300);");
             return out;
         }
+        ExprPtr options = keep_alive_argument(call, keep_option);
         const std::string name = statement.names.front();
         const std::string setter = "tesseraDebounce_" + name;
         std::vector<std::string> deps;
@@ -167,22 +213,26 @@ std::vector<Statement> expand(Statement& statement, DiagnosticSink& sink) {
         arrow->height = 4;
         arrow->operands.push_back(std::move(set_call));
         out.push_back(make_timer_effect("setTimeout", std::move(arrow), std::move(call.operands[2]),
-                                        deps, span));
+                                        std::move(options), deps, span));
         return out;
     }
-    const bool plain = statement.kind == StatementKind::Expression && call.operands.size() == 3 &&
+    const bool plain = statement.kind == StatementKind::Expression &&
+                       (call.operands.size() == 3 || call.operands.size() == 4) &&
                        call.type_args.empty() && call.operands[1] &&
                        (call.operands[1]->kind == ExprKind::Arrow || is_name(call.operands[1])) &&
                        is_delay(call.operands[2]);
-    if (!plain) {
+    const KeepAliveOption keep_option =
+        keep_alive_option(call.operands.size() == 4 ? call.operands[3].get() : nullptr);
+    if (!plain || keep_option == KeepAliveOption::Invalid) {
         fail(sink, statement, hook, hook + "(() => setOpen(false), 3000);");
         return out;
     }
+    ExprPtr options = keep_alive_argument(call, keep_option);
     std::vector<std::string> deps;
     add_dep(deps, call.operands[2]);
     out.push_back(make_timer_effect(hook == "useTimeout" ? "setTimeout" : "setInterval",
-                                    std::move(call.operands[1]), std::move(call.operands[2]), deps,
-                                    span));
+                                    std::move(call.operands[1]), std::move(call.operands[2]),
+                                    std::move(options), deps, span));
     return out;
 }
 

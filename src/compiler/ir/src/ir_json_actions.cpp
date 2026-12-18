@@ -109,6 +109,9 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
                 } else {
                     json.set("callback", JsonValue::string(action.callback));
                 }
+                if (action.keep_alive) {
+                    json.set("keepAlive", JsonValue::boolean(true));
+                }
             }
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));

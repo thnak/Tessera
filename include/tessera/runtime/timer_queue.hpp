@@ -29,6 +29,25 @@ namespace tessera::runtime {
 // origin) and a loop that cannot tell "due now" from "nothing scheduled" cannot park correctly.
 inline constexpr double kNoDeadline = std::numeric_limits<double>::infinity();
 
+// A surface-scoped pause for timers that belong to it (ADR-104 follow-up 4): a window's hidden or
+// occluded surface pauses its own effect timers without pausing a sibling window sharing the same
+// queue. A paused timer keeps its deadline and fires on the first `fire_due` after resume (a
+// periodic timer coalesces missed periods to one fire, like the queue-wide pause); while paused it
+// is skipped by `fire_due` and does not appear in `next_deadline_seconds`, so an idle loop parks.
+// Borrowed by the queue entries: the owner must keep it alive until `cancel_gate` or `clear`.
+class TimerGate {
+public:
+    void set_paused(bool paused) noexcept {
+        paused_ = paused;
+    }
+    [[nodiscard]] bool paused() const noexcept {
+        return paused_;
+    }
+
+private:
+    bool paused_ = false;
+};
+
 // Slot plus generation. The generation makes a stale handle harmless: cancelling a timer that
 // already fired, or one whose slot was reused by a later timer, is a no-op instead of a hit on an
 // unrelated timer.
@@ -58,13 +77,20 @@ public:
     // finite and positive, or for an empty callback. Scheduling is not a frame path, so an
     // exception here is a boundary error like `FramePacer`'s config validation.
     [[nodiscard]] std::optional<TimerId> schedule_one_shot(double deadline_seconds,
-                                                           std::function<void()> callback);
+                                                           std::function<void()> callback,
+                                                           const TimerGate* gate = nullptr);
     // The first fire is at `deadline_seconds`; later fires are at whole periods after it. A fire
     // that finds one or more periods already missed fires **once** and advances the deadline past
     // `now`, so a long parking window produces one callback, not a burst of catch-up work.
     [[nodiscard]] std::optional<TimerId> schedule_periodic(double deadline_seconds,
                                                            double period_seconds,
-                                                           std::function<void()> callback);
+                                                           std::function<void()> callback,
+                                                           const TimerGate* gate = nullptr);
+
+    // `gate` scopes a timer to a surface pause; null means the timer is never surface-paused.
+    // Cancelling the gate drops every timer bound to it (the owner calls this before the gate
+    // dies; `TimerHost` does it in its destructor). Returns how many were cancelled.
+    std::size_t cancel_gate(const TimerGate* gate) noexcept;
 
     // False for an unknown/stale id or an already-fired timer. Cancelling a timer from inside its
     // own callback is allowed and takes effect after the callback returns.
@@ -91,8 +117,9 @@ public:
         return paused_;
     }
 
-    // Earliest active deadline, or `kNoDeadline` when nothing is scheduled: what the loop joins
-    // with the pacer deadline so a host parks for the nearer of the two.
+    // Earliest active deadline of a timer that may fire (a paused gate's timers are skipped), or
+    // `kNoDeadline` when nothing is scheduled: what the loop joins with the pacer deadline so a
+    // host parks for the nearer of the two.
     [[nodiscard]] double next_deadline_seconds() const noexcept;
     [[nodiscard]] std::size_t size() const noexcept;
     [[nodiscard]] std::size_t capacity() const noexcept {
@@ -111,11 +138,15 @@ private:
         std::uint64_t sequence = 0;
         std::uint32_t generation = 0;
         bool active = false;
+        // The surface gate, null when the timer ignores surface pause (a keep-alive timer or an
+        // un-gated one). Never owned.
+        const TimerGate* gate = nullptr;
         std::function<void()> callback;
     };
 
     [[nodiscard]] std::optional<TimerId> schedule(double deadline_seconds, double period_seconds,
-                                                  std::function<void()> callback);
+                                                  std::function<void()> callback,
+                                                  const TimerGate* gate);
     void release(Slot& slot) noexcept;
     // The due timer with the lowest (deadline, sequence), or null.
     [[nodiscard]] Slot* earliest_due(double now_seconds) noexcept;

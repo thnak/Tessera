@@ -64,6 +64,22 @@ std::vector<std::string> effect_timer_ids(const ir::Component& component,
 
 } // namespace
 
+void PreviewSession::set_surface_paused(bool paused) noexcept {
+    timer_host_.set_paused(paused);
+}
+
+bool PreviewSession::surface_paused() const noexcept {
+    return timer_host_.paused();
+}
+
+std::size_t PreviewSession::pending_timers() const noexcept {
+    return timers_.size();
+}
+
+std::size_t PreviewSession::pending_tasks() const noexcept {
+    return effect_tasks_.size();
+}
+
 void PreviewSession::run_sync_effect_cleanup(std::size_t index) {
     if (!effect_deps_[index].active) {
         return;
@@ -224,7 +240,8 @@ bool PreviewSession::run_timer_actions(std::size_t effect, std::span<const ir::A
                 write_now();
                 dirty_ = true;
                 if (delay_ms > 0.0) {
-                    (void)timer_host_.arm_interval(slot, delay_ms, [write_now] { write_now(); });
+                    (void)timer_host_.arm_interval(
+                        slot, delay_ms, [write_now] { write_now(); }, action.keep_alive);
                 } else {
                     timer_host_.disarm(slot);
                 }
@@ -233,9 +250,10 @@ bool PreviewSession::run_timer_actions(std::size_t effect, std::span<const ir::A
             const std::string callback = action.callback;
             const std::size_t owner = effect;
             auto fire = [this, callback, owner] { run_timer_callback(callback, owner); };
-            const bool armed = action.method == "interval"
-                                   ? timer_host_.arm_interval(slot, delay_ms, std::move(fire))
-                                   : timer_host_.arm_timeout(slot, delay_ms, std::move(fire));
+            const bool armed =
+                action.method == "interval"
+                    ? timer_host_.arm_interval(slot, delay_ms, std::move(fire), action.keep_alive)
+                    : timer_host_.arm_timeout(slot, delay_ms, std::move(fire), action.keep_alive);
             if (!armed) {
                 // Native: a refused arm leaves the slot disarmed and the effect continues.
                 // A non-finite delay is the arm's own refusal; the queue being full is the

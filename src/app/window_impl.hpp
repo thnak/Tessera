@@ -370,15 +370,17 @@ struct WindowHost::Impl {
     // presents through it. `device`/`loop`/`pacer`/`recovery` below are views into it, kept as
     // members so the frame path reads them without a second indirection.
     WindowDevice* group = nullptr;
-    // The queue `attach_completions` installed. Its wake points at the group's wake source, so a
-    // detach has to clear that too, or a later post fires into a freed source.
+    // The queue attach_completions installed; detach clears the group wake too (it may point here).
     runtime::CompletionQueue* attached_completions = nullptr;
     // The public host this Impl belongs to (issue #180). Borrowed and never null: the group's
     // window list holds it, so a walk drives the host rather than this private type.
     WindowHost* owner = nullptr;
-    // A private one-window group, owned only when this host was constructed without one. Declared
-    // before the views so it is destroyed after them.
+    // A private one-window group, owned only when constructed without one; before the views, so it
+    // is destroyed after them.
     std::unique_ptr<WindowDevice> owned_group;
+    // Per-surface TimerHost + its service scope (ADR-104 follow-up 4, #1526); see window.cpp.
+    appfw::TimerHost timer_host;
+    appfw::ServiceContext services;
 
     std::unique_ptr<hal::Window> window;
     // Views into `group`. Never owned here: a window must not destroy the device its siblings use.

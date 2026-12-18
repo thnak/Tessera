@@ -1211,9 +1211,9 @@ if (TESSERA_BUILD_TESTS)
                     INCLUDES ${_tessera_services_tsx_dir} ${_tessera_codegen_base_dev_dir}/services_tsx ${_tessera_codegen_base_dev_dir}/services
                     FEATURES cxx_std_23)
 
-                # ADR-104 (issue #1526): a component whose effects call `setInterval` / `setTimeout` is
-                # compiled through the real front end into `Ticker.g.hpp`, then mounted against a
-                # `TimerHost` on a `ManualClock`.
+                # ADR-104 (issue #1526): components whose effects call `setInterval` / `setTimeout`
+                # are compiled through the real front end into `Ticker.g.hpp` / `KeepAlive.g.hpp`,
+                # then mounted against a `TimerHost` on a `ManualClock`.
                 add_executable(codegen_timers_tsx_emit
                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_timers_tsx_emit.cpp)
                 target_link_libraries(codegen_timers_tsx_emit PRIVATE
@@ -1222,6 +1222,7 @@ if (TESSERA_BUILD_TESTS)
                 set(_tessera_timers_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_timers_tsx)
                 add_custom_command(
                     OUTPUT ${_tessera_timers_tsx_dir}/Ticker.g.hpp
+                           ${_tessera_timers_tsx_dir}/KeepAlive.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_timers_tsx_dir}
                     COMMAND codegen_timers_tsx_emit ${_tessera_timers_tsx_dir}
                     DEPENDS codegen_timers_tsx_emit
@@ -1230,6 +1231,7 @@ if (TESSERA_BUILD_TESTS)
                     TEST codegen_timers_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_timers_tsx_runtime_tests.cpp
                             ${_tessera_timers_tsx_dir}/Ticker.g.hpp
+                            ${_tessera_timers_tsx_dir}/KeepAlive.g.hpp
                     LIBS tessera_scene tessera_appfw_core
                     INCLUDES ${_tessera_timers_tsx_dir} ${_tessera_codegen_base_dev_dir}/timers_tsx
                     FEATURES cxx_std_23)

@@ -163,6 +163,52 @@ void test_paused_queue_holds_timers() {
 
 } // namespace
 
+// Surface pause and the `keep_alive` opt-out (ADR-104 follow-up 4, issue #1526): a per-surface
+// host pauses only its own timers, leaves a sibling/group timer alone, and a keep-alive timer keeps
+// firing while its surface is hidden. A paused timer wakes nothing until resume, then fires once.
+void test_surface_pause_and_keep_alive() {
+    Rig rig;
+    TimerHost group{rig.clock, rig.queue};
+    TimerHost surface{group};
+    TimerSlot paused;
+    TimerSlot keep;
+    TimerSlot other;
+    int paused_fired = 0;
+    int keep_fired = 0;
+    int other_fired = 0;
+    check(surface.arm_timeout(paused, 100.0, [&] { ++paused_fired; }), "the surface timer arms");
+    check(
+        surface.arm_timeout(keep, 200.0, [&] { ++keep_fired; }, true), "the keep-alive timer arms");
+    check(group.arm_timeout(other, 100.0, [&] { ++other_fired; }), "the group timer arms");
+
+    surface.set_paused(true);
+    check(surface.paused(), "the surface host reports paused");
+    // The group timer's 10.1 s deadline is the next wake; the paused surface timer's equal deadline
+    // is skipped, and the keep-alive one is at 10.2 s.
+    check(rig.queue.next_deadline_seconds() == 10.1, "the paused timer is not the next wake");
+    rig.advance(0.1);
+    check(paused_fired == 0, "a paused surface timer does not fire");
+    check(other_fired == 1, "a timer on another host is unaffected by the surface pause");
+    rig.advance(0.1);
+    check(keep_fired == 1, "a keep-alive timer fires while its surface is hidden");
+    check(paused_fired == 0, "the paused timer still waits");
+    check(rig.queue.next_deadline_seconds() == tessera::runtime::kNoDeadline,
+          "with only the paused one left nothing asks the loop to wake");
+
+    surface.set_paused(false);
+    rig.advance(0.0);
+    check(paused_fired == 1, "the overdue timer fires once on resume");
+
+    // A host destroyed with an armed timer drops it from the shared queue instead of leaving a
+    // callback behind.
+    {
+        TimerHost ephemeral{group};
+        TimerSlot slot;
+        check(ephemeral.arm_timeout(slot, 300.0, [] {}), "an ephemeral host arms a timer");
+    }
+    check(rig.queue.size() == 0, "destroying a host cancels its gate's timers");
+}
+
 // Issue #1611: `now_ms` is the clock in whole milliseconds plus the anchor a root sets, so
 // `useNow` is exact under a ManualClock and an anchored clock reads Unix milliseconds.
 void test_now_reads_the_injected_clock() {
@@ -184,6 +230,7 @@ int main() {
     test_interval_cadence_and_clamp();
     test_refusals();
     test_paused_queue_holds_timers();
+    test_surface_pause_and_keep_alive();
     test_now_reads_the_injected_clock();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

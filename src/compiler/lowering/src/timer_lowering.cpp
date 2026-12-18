@@ -11,6 +11,7 @@
 #include "tessera/compiler/rules/analyze.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,6 +26,27 @@ constexpr double kMinTimerIntervalMs = 50.0;
 constexpr std::string_view kTimerRule =
     "a timer starts in a `useEffect` body, with an arrow of setter calls or the name of an inline "
     "handler as the callback (docs/specs/jsx-subset-v1-jsx.md section 12.1)";
+
+// ADR-104 follow-up 4 (issue #1526): the optional `{ keepAlive: true }` object on a timer call.
+// Only one boolean literal property is accepted; the option is a compile-time property of the
+// call site, not a runtime value, so no dynamic read exists.
+enum class KeepAliveOption : std::uint8_t { Invalid, Off, On };
+
+KeepAliveOption parse_keep_alive(const jsx::Expr* options) {
+    if (options == nullptr) {
+        return KeepAliveOption::Off;
+    }
+    if (options->kind != jsx::ExprKind::Object || options->spread_base != nullptr ||
+        !options->computed_keys.empty() || options->properties.size() != 1) {
+        return KeepAliveOption::Invalid;
+    }
+    const jsx::ObjectProperty& property = options->properties.front();
+    if (property.key != "keepAlive" || !property.value ||
+        property.value->kind != jsx::ExprKind::Boolean) {
+        return KeepAliveOption::Invalid;
+    }
+    return property.value->boolean ? KeepAliveOption::On : KeepAliveOption::Off;
+}
 
 ir::Service timer_host_service(HookState& state, const jsx::Expr& call) {
     ir::Service service;
@@ -123,9 +145,19 @@ std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& c
                   "`" + name + "` is only available in a `useEffect` body", call.span, kTimerRule);
         return std::nullopt;
     }
-    if (call.operands.size() != 3 || !call.operands[1] || !call.operands[2]) {
-        fail_hook(state, "TESSERA_IR_UNSUPPORTED", "`" + name + "` takes a callback and a delay",
+    if ((call.operands.size() != 3 && call.operands.size() != 4) || !call.operands[1] ||
+        !call.operands[2]) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + name + "` takes a callback, a delay and an optional `{ keepAlive: true }`",
                   call.span, kTimerRule);
+        return std::nullopt;
+    }
+    const KeepAliveOption keep_option =
+        parse_keep_alive(call.operands.size() == 4 ? call.operands[3].get() : nullptr);
+    if (keep_option == KeepAliveOption::Invalid) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "the options of `" + name + "` are `{ keepAlive: true }`",
+                  call.operands[3] ? call.operands[3]->span : call.span, kTimerRule);
         return std::nullopt;
     }
     const jsx::Expr& callback = *call.operands[1];
@@ -173,6 +205,7 @@ std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& c
     action.value = std::move(delay);
     action.method = name == "setTimeout" ? "timeout" : "interval";
     action.callback = std::move(handler);
+    action.keep_alive = keep_option == KeepAliveOption::On;
     return action;
 }
 
@@ -185,11 +218,19 @@ std::optional<ir::Action> lower_clock_tick(HookState& state, const jsx::Expr& ca
     constexpr std::string_view kClockRule =
         "`useNow(ms)` is a component-body statement `const now = useNow(ms);` "
         "(docs/specs/jsx-subset-v1-jsx.md section 12.1)";
-    if (state.out == nullptr || state.in_timer_callback || call.operands.size() != 3 ||
-        !call.operands[1] || !call.operands[2] ||
-        call.operands[1]->kind != jsx::ExprKind::Identifier) {
+    if (state.out == nullptr || state.in_timer_callback ||
+        (call.operands.size() != 3 && call.operands.size() != 4) || !call.operands[1] ||
+        !call.operands[2] || call.operands[1]->kind != jsx::ExprKind::Identifier) {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED", "the clock of `useNow` is not in its form",
                   call.span, kClockRule);
+        return std::nullopt;
+    }
+    const KeepAliveOption keep_option =
+        parse_keep_alive(call.operands.size() == 4 ? call.operands[3].get() : nullptr);
+    if (keep_option == KeepAliveOption::Invalid) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "the options of `useNow` are `{ keepAlive: true }`",
+                  call.operands[3] ? call.operands[3]->span : call.span, kClockRule);
         return std::nullopt;
     }
     const NamedSetter* setter = state.out->find_setter(call.operands[1]->text);
@@ -211,6 +252,7 @@ std::optional<ir::Action> lower_clock_tick(HookState& state, const jsx::Expr& ca
     action.value = std::move(period);
     action.method = "now";
     action.result = setter->state_id;
+    action.keep_alive = keep_option == KeepAliveOption::On;
     return action;
 }
 

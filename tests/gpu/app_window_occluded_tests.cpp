@@ -9,6 +9,8 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/appfw/service_context.hpp"
+#include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
@@ -124,6 +126,14 @@ int main() {
             << "app_window_occluded: skipped (no window backend or presentation surface)\n";
         return 0;
     }
+    // This window's services scope carries its own surface TimerHost (ADR-104 follow-up 4,
+    // #1526): hiding or occluding the window pauses it, and showing/resuming unpauses it.
+    const tessera::appfw::TimerHost* surface_timers =
+        host.services().find<tessera::appfw::TimerHost>();
+    if (!expect(surface_timers != nullptr, "the window scope provides its surface TimerHost") ||
+        !expect(!surface_timers->paused(), "a fresh visible window has unpaused surface timers")) {
+        return 1;
+    }
 
     // 1. A fresh host paints: the first bounded iteration lays out, paints and presents one frame.
     if (!expect(pump_until_presented(host),
@@ -143,7 +153,8 @@ int main() {
     const std::uint32_t frames_before = stats.frames;
     const std::uint32_t paused_before = stats.paused_iterations;
     host.apply_metrics(snapshot(host, true, true, false));
-    if (!expect(!host.pump_once(), "an occluded window presents nothing") ||
+    if (!expect(surface_timers->paused(), "an occluded window pauses its surface timers") ||
+        !expect(!host.pump_once(), "an occluded window presents nothing") ||
         !expect(!host.pump_once(), "a second paused iteration presents nothing") ||
         !expect(stats.presented == presented_before, "no frame was presented while occluded") ||
         !expect(stats.frames == frames_before, "no frame was painted while occluded") ||
@@ -164,7 +175,8 @@ int main() {
     //    target), not an incremental one derived from pre-pause damage.
     const std::uint32_t full_before = stats.full_repaints;
     host.apply_metrics(snapshot(host, true, false, false));
-    if (!expect(pump_until_presented(host), "the visible resume iteration presents")) {
+    if (!expect(!surface_timers->paused(), "the visible resume unpauses the surface timers") ||
+        !expect(pump_until_presented(host), "the visible resume iteration presents")) {
         return 3;
     }
     if (!expect(stats.presented == presented_before + 1,
@@ -179,7 +191,8 @@ int main() {
     const std::uint32_t paused_after_resume = stats.paused_iterations;
     const std::uint32_t presented_after_resume = stats.presented;
     host.apply_metrics(snapshot(host, true, false, true));
-    if (!expect(!host.pump_once(), "a minimized window presents nothing") ||
+    if (!expect(surface_timers->paused(), "a minimized window pauses its surface timers") ||
+        !expect(!host.pump_once(), "a minimized window presents nothing") ||
         !expect(stats.presented == presented_after_resume,
                 "no frame was presented while minimized") ||
         !expect(stats.paused_iterations == paused_after_resume + 1,
@@ -187,7 +200,8 @@ int main() {
         return 4;
     }
     host.apply_metrics(snapshot(host, true, false, false));
-    if (!expect(pump_until_presented(host), "clearing minimized resumes presentation") ||
+    if (!expect(!surface_timers->paused(), "clearing minimized unpauses the surface timers") ||
+        !expect(pump_until_presented(host), "clearing minimized resumes presentation") ||
         !expect(stats.presented == presented_after_resume + 1, "the resume presented one frame") ||
         !expect(host.host().last_render().full_redraw,
                 "the minimized resume repainted the full target")) {
@@ -212,6 +226,16 @@ int main() {
     //    present nothing, so a pause is never confused with the quiet path.
     if (!expect(!host.pump_once(), "an unchanged scene presents nothing on the next iteration")) {
         return 6;
+    }
+
+    // 7. The app's own hide/show decision drives the same surface timer pause.
+    host.set_visible(false);
+    if (!expect(surface_timers->paused(), "hiding the window pauses its surface timers")) {
+        return 7;
+    }
+    host.set_visible(true);
+    if (!expect(!surface_timers->paused(), "showing the window unpauses its surface timers")) {
+        return 7;
     }
 
     tessera::testing::out() << "app_window_occluded: ok (frames=" << stats.frames

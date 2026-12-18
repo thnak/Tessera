@@ -52,7 +52,8 @@ enum class ActionKind : std::uint8_t {
     // again restarts it. Valid only in a handler that is an effect's body. Issue #1611: `method`
     // `now` is the clock of `useNow(ms)`: no callback; `result` is the `float` `state::` cell
     // it writes with the host clock (`TimerHost::now_ms`) when the effect runs and then every
-    // `value` ms, or only once when `value` is at most 0.
+    // `value` ms, or only once when `value` is at most 0. `keep_alive` (ADR-104 follow-up 4, issue
+    // #1526) opts the timer out of the surface hidden/occluded pause (`{ keepAlive: true }`).
     StartTimer,
     // `clearTimeout(t)` / `clearInterval(t)` on a handle the same effect stored: `target` is that
     // call site's `timer::<n>` id. No value.
@@ -211,6 +212,11 @@ struct Action {
     bool idempotent = false;
     // `ForEach` only: the loop item name. Empty for every other kind.
     std::string item{};
+    // `StartTimer` only: the timer keeps running while its surface is hidden/occluded (ADR-104
+    // follow-up 4, issue #1526: the `{ keepAlive: true }` option). False is the default and is
+    // not written to JSON, so every timer without the option is byte-identical to the IR before
+    // it.
+    bool keep_alive = false;
 };
 
 // Calls `visit(list)` for each nested action list of `action`: the branches of an `If` and the

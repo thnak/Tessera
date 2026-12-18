@@ -428,8 +428,10 @@ public:
     [[nodiscard]] bool caret_visible() const;
 
     [[nodiscard]] const WindowFrameStats& stats() const;
-    // The built-in services of this window's device group (`WindowDevice::services()`, #1611):
-    // mount a root with it, or make it the parent of the app's own scope.
+    // This window's services (#1611, ADR-104 follow-up 4): the group's built-ins with this
+    // surface's `TimerHost` in front, so timers pause while the window is hidden or occluded (and a
+    // `keepAlive` timer ignores it). Mount a root with it, or make it the parent of the app's own
+    // scope; the other group services resolve through the parent (`WindowDevice::services()`).
     [[nodiscard]] const appfw::ServiceContext& services() const;
     // The device group's activity registry (app/activity_guard.hpp, appfw-vs-gpui section 9
     // item 4): acquire an `ActivityGuard` for capture/compute/export spans ("do not suspend

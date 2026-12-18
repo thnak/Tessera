@@ -46,7 +46,18 @@ WindowHost::Impl::Impl(
       options(std::move(window_options)),
       scheduler(update_scheduler),
       group(&group_ref),
-      owner(&owner_ref) {
+      owner(&owner_ref),
+      timer_host(group_ref.timer_host()),
+      services(4, &group_ref.services()) {
+    // This window's service scope resolves its own surface TimerHost over the group's built-ins
+    // (ADR-104 follow-up 4, issue #1526). A refusal leaves the window running without a surface
+    // timer host rather than failing startup, like the group's own scope below.
+    if (auto provided = services.provide<appfw::TimerHost>(timer_host); !provided) {
+        std::fputs("tessera: the window could not provide its TimerHost\n", stderr);
+    }
+    if (auto frozen = services.freeze(); !frozen) {
+        std::fputs("tessera: the window service scope could not be frozen\n", stderr);
+    }
     // The shared device, loop and pacer are views into the group (issue #228). A group with no
     // device leaves every view null, which is the "no usable device" path the rest of the driver
     // already handles.
@@ -244,6 +255,7 @@ WindowHost::Impl::Impl(
     // (issue #181).
     metrics_paused_ = pause_policy.pauses(metrics.occluded, metrics.minimized);
     paused_ = metrics_paused_;
+    timer_host.set_paused(paused_);
     last_tick_seconds_ = hal::steady_now_seconds();
     mount_chrome(metrics);
     // Accessibility last: it needs the AppHost's computed-style provider for its snapshot source.
@@ -417,6 +429,7 @@ void WindowHost::Impl::set_visible(bool visible) {
         window->hide();
     }
     hidden_by_app_ = !visible;
+    timer_host.set_paused(paused());
     if (host != nullptr) {
         host->snap_layout_motion(); // changes while hidden, or a running move, land at once
     }

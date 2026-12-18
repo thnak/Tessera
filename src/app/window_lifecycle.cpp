@@ -327,6 +327,10 @@ void WindowHost::Impl::update_pause_state() {
         return;
     }
     paused_ = next;
+    // The surface's effect timers follow the same pause (ADR-104 follow-up 4, issue #1526): a
+    // hidden/occluded window holds its non-keep-alive timers and wakes nothing for them; the
+    // resume edge leaves overdue ones to fire once on the next due tick.
+    timer_host.set_paused(paused());
     if (host != nullptr) {
         host->snap_layout_motion(); // a hidden/occluded window applies layout at once
     }

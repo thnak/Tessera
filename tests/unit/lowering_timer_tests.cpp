@@ -109,6 +109,37 @@ void test_delay_expression() {
              "state::count", "and its reads are the effect's dependencies");
 }
 
+void test_keep_alive_option_sets_the_flag() {
+    const auto fixture = parse(effect_source(
+        "const t = setTimeout(tick, 250, { keepAlive: true }); "
+        "setInterval(tick, 1000, { keepAlive: false }); return () => clearTimeout(t);",
+        "[]"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the effect lowers");
+    if (!lowered) {
+        return;
+    }
+    const ir::Handler* body = handler_of(*lowered, lowered->effects[0].handler);
+    check(body != nullptr && body->actions.size() == 2, "two timer starts");
+    if (body != nullptr && body->actions.size() == 2) {
+        check(body->actions[0].kind == ir::ActionKind::StartTimer && body->actions[0].keep_alive,
+              "the timeout carries keepAlive");
+        check(body->actions[1].kind == ir::ActionKind::StartTimer && !body->actions[1].keep_alive,
+              "false lowers as the default");
+    }
+}
+
+void test_invalid_option_is_diagnosed() {
+    const auto fixture =
+        parse_raw(effect_source("setInterval(tick, 1000, { keepAlive: 1 });", "[]"));
+    bool found = false;
+    for (const jsx::Diagnostic& diagnostic : fixture->analyzed.diagnostics) {
+        found = found || (diagnostic.code == "TESSERA_IR_UNSUPPORTED" &&
+                          diagnostic.message.find("keepAlive") != std::string::npos);
+    }
+    check(found, "a malformed option is named by TESSERA_IR_UNSUPPORTED");
+}
+
 void test_no_timer_no_host() {
     const auto fixture = parse(effect_source("setCount(1);", "[]"));
     const auto lowered = lower(*fixture);
@@ -141,6 +172,8 @@ int main() {
     test_arrow_callback();
     test_named_callback_and_handle();
     test_delay_expression();
+    test_keep_alive_option_sets_the_flag();
+    test_invalid_option_is_diagnosed();
     test_no_timer_no_host();
     return finish("lowering timer tests");
 }

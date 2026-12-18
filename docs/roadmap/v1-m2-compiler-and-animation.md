@@ -205,6 +205,15 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       view-transition driver (#1810 landed its root transition wiring).
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).
 
+- [x] Effect timers, sugar hooks and surface pause — [#1526](https://github.com/thnak/Tessera/issues/1526):
+      `setTimeout`/`setInterval`/`clearTimeout`/`clearInterval` in inline effects lower to `startTimer`/`clearTimer`
+      on `TimerHost` (injected clock + `TimerQueue`, interval clamp, cleanup/deps/unmount cancel), `useTimeout`,
+      `useInterval` and `useDebouncedValue` shim rewrites, `useNow` clock, `{ keepAlive: true }` opt-out, per-window
+      `TimerHost` surface pause via `TimerGate` and preview pause parity for background/screen-off platform life;
+      tests `appfw_timer_host`, `shim_timer_sugar`, `lowering_timer`, `rules_timer`, `scene_effect_timers`,
+      `codegen_timers_tsx_runtime`, `app_window_services`, `app_window_occluded`; spec jsx-subset-v1-jsx.md
+      section 12.1 and ADR-104.
+
 ## Added 2026-12-18 (ADR-121 lazy init)
 
 - [x] `lazy` is lazy initialization, never code loading — [#1563](https://github.com/thnak/Tessera/issues/1563),

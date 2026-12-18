@@ -163,10 +163,19 @@ public:
     ui::InputDispatchResult dispatch_input(const ui::InputEvent& event) override {
         return session_.router().dispatch(session_.root(), event);
     }
+    void set_surface_paused(bool paused) override {
+        session_.set_surface_paused(paused);
+    }
 
 private:
     PreviewSession& session_;
 };
+
+// A surface is paused when the app is not visible: hidden/suspended or the screen is off. Inactive
+// (focus lost, Recents) is still visible and running.
+bool surface_hidden(AppLife life) noexcept {
+    return life == AppLife::Background || life == AppLife::ScreenOff || life == AppLife::Closed;
+}
 
 } // namespace
 
@@ -201,11 +210,13 @@ PlatformReply PlatformEventDriver::deliver(PlatformTarget& target, const Platfor
             reply.handled = true;
             life_ = AppLife::Running;
         }
+        target.set_surface_paused(surface_hidden(life_));
         reply.state = life_;
         return reply;
     }
     if (life_ == AppLife::Closed) {
         // A dead process receives nothing; only a relaunch brings it back.
+        target.set_surface_paused(surface_hidden(life_));
         reply.state = life_;
         return reply;
     }
@@ -214,6 +225,7 @@ PlatformReply PlatformEventDriver::deliver(PlatformTarget& target, const Platfor
         reply.app_closed = true;
         reply.handled = true;
         reply.saved_state = saved_.has_value();
+        target.set_surface_paused(surface_hidden(life_));
         reply.state = life_;
         return reply;
     }
@@ -280,6 +292,7 @@ PlatformReply PlatformEventDriver::deliver(PlatformTarget& target, const Platfor
     if (environment_os_type(event.kind, environment)) {
         apply_environment(target, event, reply);
     }
+    target.set_surface_paused(surface_hidden(life_));
     reply.state = life_;
     return reply;
 }

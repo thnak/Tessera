@@ -47,6 +47,15 @@ constexpr const char* kSource =
     "      <Text>{ticks}</Text>\n"
     "    </View>\n"
     "  );\n"
+    "}\n"
+    "export function KeepAlive() {\n"
+    "  const [pings, setPings] = useState<int>(0);\n"
+    "  const [delay, setDelay] = useState<int>(500);\n"
+    "  const ping = () => setPings(pings + 1);\n"
+    "  useEffect(() => { setInterval(ping, delay, { keepAlive: true }); }, [delay]);\n"
+    "  return (\n"
+    "    <View onClick={() => { setDelay(500); }}><Text>{pings}</Text></View>\n"
+    "  );\n"
     "}\n";
 
 } // namespace

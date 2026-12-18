@@ -6,6 +6,7 @@
 // checks what the TSX promised: the timers run on the injected clock, a changed dependency
 // restarts them, the cleanup and unmount cancel them, and nothing stays scheduled for a static UI.
 
+#include "KeepAlive.hpp"
 #include "Ticker.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
@@ -104,6 +105,44 @@ void test_a_changed_dependency_restarts_the_timer() {
     check(rig.queue.size() == 0, "unmount cancels both");
 }
 
+// Surface pause (ADR-104 follow-up 4, #1526): a per-window TimerHost paused holds its generated
+// timers and wakes nothing; resume fires the overdue interval once. A `keepAlive` call site
+// ignores the pause, proving the option reached the generated arm call.
+void test_surface_pause_holds_generated_timers() {
+    Rig rig;
+    demo::Ticker ticker;
+    tessera::ui::Node root(900);
+    ticker.build(root);
+    ticker.mount(rig.services);
+    rig.host.set_paused(true);
+    rig.advance(1.0);
+    check(ticker.ticks() == 0, "a paused surface holds the generated interval");
+    check(rig.queue.size() == 2, "the paused timers stay armed");
+    rig.host.set_paused(false);
+    rig.advance(0.0);
+    check(ticker.ticks() == 1, "the overdue generated interval fires once on resume");
+    ticker.unmount();
+    check(rig.queue.size() == 0, "unmount cancels both after resume");
+}
+
+void test_keep_alive_timer_ignores_surface_pause() {
+    Rig rig;
+    demo::KeepAlive alive;
+    tessera::ui::Node root(900);
+    alive.build(root);
+    alive.mount(rig.services);
+    check(rig.queue.size() == 1, "the keep-alive interval is armed");
+    rig.host.set_paused(true);
+    rig.advance(0.5);
+    check(alive.pings() == 1, "a keepAlive timer fires while the surface is hidden");
+    rig.advance(1.0);
+    check(alive.pings() == 2, "missed periods coalesce to one fire while paused");
+    rig.advance(0.5);
+    check(alive.pings() == 3, "and the cadence resumes on the next period");
+    alive.unmount();
+    check(rig.queue.size() == 0, "unmount cancels the keep-alive timer");
+}
+
 void test_unmount_before_a_timer_fires() {
     Rig rig;
     demo::Ticker ticker;
@@ -122,6 +161,8 @@ int main() {
     test_requirement_is_declared();
     test_timers_run_on_the_injected_clock();
     test_a_changed_dependency_restarts_the_timer();
+    test_surface_pause_holds_generated_timers();
+    test_keep_alive_timer_ignores_surface_pause();
     test_unmount_before_a_timer_fires();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

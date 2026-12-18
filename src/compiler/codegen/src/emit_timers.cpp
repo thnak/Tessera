@@ -27,6 +27,7 @@ void collect(const std::vector<ir::Action>& actions, std::vector<std::string>& i
 // update; nothing is allocated per tick (the callback is copied into the queue once per arm).
 bool emit_clock_action(const ir::Action& action, const std::string& period, std::string& body,
                        std::string& error) {
+    const char* const keep = action.keep_alive ? ", true" : "";
     if (action.result.rfind(kStatePrefix, 0) != 0) {
         error = "a `now` timer names `" + action.result + "`, which is not a state cell";
         return false;
@@ -39,7 +40,9 @@ bool emit_clock_action(const ir::Action& action, const std::string& period, std:
             "if (const double tessera_period = static_cast<double>(" + period +
             "); tessera_period > 0.0) {\n" + "tessera_clock_host->arm_interval(" + slot +
             ", tessera_period, [this] {\n" + "if (auto* const tessera_clock_host = " + kHost +
-            ") {\n" + write + "}\nschedule_update();\n});\n} else {\ntessera_clock_host->disarm(" +
+            ") {\n" + write + "}\nschedule_update();\n}" + keep +
+            ");\n} else {\n"
+            "tessera_clock_host->disarm(" +
             slot + ");\n}\n}\n";
     return true;
 }
@@ -117,10 +120,11 @@ bool emit_timer_action(const ir::Action& action, const ir::Component& component,
         return emit_clock_action(action, delay.text, body, error);
     }
     const char* const arm = action.method == "interval" ? "arm_interval" : "arm_timeout";
+    const char* const keep = action.keep_alive ? ", true" : "";
     body += std::string("if (auto* const tessera_timer_host = ") + kHost + ") {\n" +
             "tessera_timer_host->" + arm + "(" + member_name(action.target) +
             ", static_cast<double>(" + delay.text + "), [this] {\n" + method_name(action.callback) +
-            "(tessera::ui::Event{});\nschedule_update();\n});\n}\n";
+            "(tessera::ui::Event{});\nschedule_update();\n}" + keep + ");\n}\n";
     return true;
 }
 

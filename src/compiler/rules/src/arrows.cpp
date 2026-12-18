@@ -13,6 +13,7 @@ namespace tessera::compiler::rules {
 namespace {
 
 using arrow_detail::check_async_handler;
+using arrow_detail::check_timer_options;
 using arrow_detail::count_async_slot;
 using arrow_detail::holds_jump_or_return;
 using arrow_detail::is_await_sleep;
@@ -363,6 +364,12 @@ void classify_effects(Context& ctx) {
         add_arrow(ctx, *effect.body, ArrowRole::Effect, effect.bind_id);
         EffectReturnChecker checker(ctx, *effect.body);
         effect.cleanup = checker.find_cleanup();
+        if (effect.body != nullptr) {
+            check_timer_options(ctx, *effect.body);
+        }
+        if (effect.cleanup != nullptr) {
+            check_timer_options(ctx, *effect.cleanup);
+        }
         effect.inline_body = effect.bind_id.empty() && inline_effect_shape(ctx, effect);
         if (effect.on_error != nullptr) {
             check_effect_on_error(ctx, effect);

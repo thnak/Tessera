@@ -6,163 +6,17 @@
 // `advance()`. The same TSX runs in native builds through `TimerHost`; here the session is
 // the loop. Deterministic: session time is a counter the test advances by hand.
 
-#include "scene_evaluate.hpp"
-#include "scene_preview.hpp"
-#include "scene_session.hpp"
-#include "scene_session_slots.hpp"
-#include "tessera/compiler/jsx/hook_expansion.hpp"
-#include "tessera/compiler/jsx/parser.hpp"
-#include "tessera/compiler/rules/analyze.hpp"
-#include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/scene/state_snapshot.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "scene_effect_timers_support.hpp"
+#include "scene_platform.hpp"
 
 #include <cmath>
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace {
 
-namespace cli = tessera::compiler::codegen::cli;
-namespace ui = tessera::ui;
-
-int failures = 0;
-
-bool expect(bool condition, std::string_view message) {
-    if (!condition) {
-        tessera::testing::err() << "scene_effect_timers: " << message << "\n";
-        ++failures;
-    }
-    return condition;
-}
-
-std::string analyze_error(std::string_view text) {
-    namespace jsx = tessera::compiler::jsx;
-    namespace rules = tessera::compiler::rules;
-    auto parsed = jsx::parse_module(text);
-    if (!parsed.ok()) {
-        return "parse";
-    }
-    jsx::SourceMap map(text);
-    jsx::DiagnosticSink sink(map, jsx::Limits{});
-    const jsx::ExpansionMetrics metrics =
-        jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
-    for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
-        if (diagnostic.severity == jsx::Severity::Error) {
-            return std::string(diagnostic.code) + ": " + diagnostic.message;
-        }
-    }
-    const rules::AnalyzedModule analyzed =
-        rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr, &metrics.call_sites);
-    for (const jsx::Diagnostic& diagnostic : analyzed.diagnostics) {
-        return std::string(diagnostic.code) + ": " + diagnostic.message;
-    }
-    return "no analyzed diagnostics (lowering?)";
-}
-
-// One evaluated source and the session built on it, in that lifetime order (the scene
-// borrows the IR's strings, so the evaluation must outlive the session).
-struct Fixture {
-    std::optional<cli::EvaluatedScene> scene;
-    std::optional<cli::PreviewSession> session;
-
-    bool build(std::string_view source, std::string_view component,
-               cli::PreviewSession::Options options = {}) {
-        cli::ScenePreviewOptions preview;
-        preview.file = "ui/Preview.tsx";
-        preview.salt = "preview";
-        auto evaluated = cli::evaluate_source(source, preview.file, preview.salt, component);
-        if (!evaluated) {
-            expect(false, "the source evaluates: " + analyze_error(source));
-            return false;
-        }
-        scene = std::move(*evaluated);
-        const ui::style::CompiledStyleSheet sheet = ui::style::compile_stylesheet(
-            "View { display: flex; flex-direction: column; }\n"
-            "Text { display: block; height: 24px; font-size: 16px; }\n"
-            "Button { width: 120px; height: 32px; }\n");
-        session.emplace(scene->module, scene->selected(), sheet, std::move(options));
-        return expect(session->built(), "the scene builds: " + std::string(session->build_error()));
-    }
-
-    [[nodiscard]] std::uint64_t button(std::uint64_t ordinal = 0) const {
-        struct Walk {
-            static std::uint64_t find(const tessera::compiler::ir::Node& node,
-                                      std::uint64_t& left) {
-                if (node.kind == tessera::compiler::ir::NodeKind::Button &&
-                    !node.automation_id.empty()) {
-                    if (left == 0) {
-                        return std::stoull(node.automation_id);
-                    }
-                    --left;
-                }
-                for (const auto& child : node.children) {
-                    if (const std::uint64_t found = find(child, left); found != 0) {
-                        return found;
-                    }
-                }
-                return 0;
-            }
-        };
-        std::uint64_t left = ordinal;
-        return Walk::find(scene->selected().root, left);
-    }
-};
-
-std::string text_cell(const ui::StateSnapshot& state, std::string_view name) {
-    for (const ui::StateCell& cell : state) {
-        if (cell.name == name) {
-            if (const std::string* value = std::get_if<std::string>(&cell.value)) {
-                return *value;
-            }
-            return "(not a string)";
-        }
-    }
-    return "(missing)";
-}
-
-std::int64_t int_cell(const ui::StateSnapshot& state, std::string_view name) {
-    for (const ui::StateCell& cell : state) {
-        if (cell.name == name) {
-            if (const int* value = std::get_if<int>(&cell.value)) {
-                return *value;
-            }
-            return -999999;
-        }
-    }
-    return -999999;
-}
-
-double float_cell(const ui::StateSnapshot& state, std::string_view name) {
-    for (const ui::StateCell& cell : state) {
-        if (cell.name == name) {
-            if (const double* value = std::get_if<double>(&cell.value)) {
-                return *value;
-            }
-            if (const int* value = std::get_if<int>(&cell.value)) {
-                return static_cast<double>(*value);
-            }
-            return -1.0;
-        }
-    }
-    return -1.0;
-}
-
-std::string painted_texts(const ui::Node& node) {
-    std::string out;
-    const auto& paint = node.paint_data();
-    if (paint.has_value()) {
-        out += paint->text;
-    }
-    for (const auto& child : node.children()) {
-        out += painted_texts(*child);
-    }
-    return out;
-}
+using namespace scene_timer_support;
 
 // setTimeout fires once at its deadline, not before; the scene rebuild shows the write.
 void test_timeout_fires_at_deadline() {
@@ -420,6 +274,78 @@ export function Chain(): Node {
     expect(int_cell(session.state(), "state::n") == settled, "once refused, the chain is dead");
 }
 
+// Surface hidden/occluded pause (ADR-104 follow-up 4, #1526): a paused surface holds its
+// non-keepAlive timers, a `keepAlive` timer keeps firing, and the overdue one fires once on resume.
+constexpr const char* kPauseSource = R"(
+import { useState, useEffect } from "tessera";
+export function Pause(): Node {
+  const [normal, setNormal] = useState<int>(0);
+  const [alive, setAlive] = useState<int>(0);
+  const tickNormal = () => setNormal(normal + 1);
+  const tickAlive = () => setAlive(alive + 1);
+  useEffect(() => {
+    const a = setInterval(tickNormal, 100);
+    const b = setInterval(tickAlive, 100, { keepAlive: true });
+    return () => { clearInterval(a); clearInterval(b); };
+  }, []);
+  return (<View><Text>{normal}</Text><Text>{alive}</Text></View>);
+}
+)";
+
+void test_surface_pause_holds_non_keep_alive_timers() {
+    Fixture fixture;
+    if (!fixture.build(kPauseSource, "Pause")) {
+        return;
+    }
+    cli::PreviewSession& session = *fixture.session;
+    expect(session.pending_timers() == 2, "two intervals are armed");
+    session.advance(100);
+    expect(int_cell(session.state(), "state::normal") == 1 &&
+               int_cell(session.state(), "state::alive") == 1,
+           "both intervals fire while the surface is visible");
+    session.set_surface_paused(true);
+    expect(session.surface_paused(), "the session records the paused surface");
+    session.advance(100);
+    expect(int_cell(session.state(), "state::normal") == 1,
+           "a hidden surface holds a timer without keepAlive");
+    expect(int_cell(session.state(), "state::alive") == 2, "a keepAlive timer keeps firing");
+    session.set_surface_paused(false);
+    expect(!session.surface_paused(), "the surface resumed");
+    session.advance(0);
+    expect(int_cell(session.state(), "state::normal") == 2,
+           "the overdue timer fires once on resume");
+    expect(int_cell(session.state(), "state::alive") == 2, "the keepAlive timer gained no burst");
+}
+
+void test_platform_hidden_life_pauses_and_resumes_timers() {
+    Fixture fixture;
+    if (!fixture.build(kPauseSource, "Pause")) {
+        return;
+    }
+    cli::PreviewSession& session = *fixture.session;
+    cli::PlatformEventDriver driver;
+    cli::PlatformEvent home;
+    home.kind = cli::PlatformEventKind::Home;
+    const cli::PlatformReply background = driver.deliver(session, home);
+    expect(background.ok && background.state == cli::AppLife::Background,
+           "Home backgrounds the preview app");
+    expect(session.surface_paused(), "a backgrounded platform life pauses the surface timers");
+    session.advance(100);
+    expect(int_cell(session.state(), "state::normal") == 0,
+           "non-keepAlive timers do not fire while the platform surface is hidden");
+    expect(int_cell(session.state(), "state::alive") == 1,
+           "a keepAlive timer still fires while the platform surface is hidden");
+    cli::PlatformEvent resume;
+    resume.kind = cli::PlatformEventKind::Resume;
+    const cli::PlatformReply foreground = driver.deliver(session, resume);
+    expect(foreground.ok && foreground.resumed && foreground.state == cli::AppLife::Running,
+           "Resume returns the platform surface to running");
+    expect(!session.surface_paused(), "the resumed platform surface unpauses the timers");
+    session.advance(0);
+    expect(int_cell(session.state(), "state::normal") == 1,
+           "the overdue timer fires once after the platform resume");
+}
+
 // Mixed advance order: async resumes before timers fire (RuntimeLoop: completions, then
 // timers). The async run wakes and writes; the timer callback then appends to that write,
 // so the final value pins the sequence.
@@ -460,6 +386,8 @@ int main() {
     test_sync_effect_body_and_cleanup_order();
     test_callback_budget_refuses_whole();
     test_self_rearming_chain_hits_the_cap();
+    test_surface_pause_holds_non_keep_alive_timers();
+    test_platform_hidden_life_pauses_and_resumes_timers();
     test_mixed_advance_order_async_then_timers();
     if (failures != 0) {
         tessera::testing::err() << "scene_effect_timers: " << failures << " failure(s)\n";

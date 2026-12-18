@@ -45,6 +45,10 @@ void test_timer_forms_are_inline() {
           "the idiomatic cleanup of a stored handle");
     check(inline_effect("setTimeout(() => setName(\"x\"), 500); setCount(0);"),
           "a timer beside a setter call");
+    check(inline_effect("setInterval(tick, 1000, { keepAlive: true });"),
+          "an interval with the keepAlive option");
+    check(inline_effect("setTimeout(() => setName(\"x\"), 500, { keepAlive: false });"),
+          "a one-shot with an explicit false option");
 }
 
 void test_other_forms_need_a_region() {
@@ -63,6 +67,17 @@ void test_other_forms_need_a_region() {
     check(needs_native_region("window.setTimeout(tick, 500);"), "a member call");
 }
 
+void test_invalid_option_is_named() {
+    const auto fixture = analyze(component(
+        kHooks + "  useEffect(() => { setInterval(tick, 1000, { keepAlive: 1 }); }, []);\n"));
+    bool named = false;
+    for (const auto& diagnostic : fixture->analyzed.diagnostics) {
+        named = named || (diagnostic.code == "TESSERA_IR_UNSUPPORTED" &&
+                          diagnostic.message.find("keepAlive") != std::string::npos);
+    }
+    check(named, "a malformed timer option is TESSERA_IR_UNSUPPORTED, not a bind:: request");
+}
+
 // A handler named like the global shadows it, so the call is a handler call, which an inline
 // effect does not accept: the effect needs its native region.
 void test_shadowing() {
@@ -79,6 +94,7 @@ void test_shadowing() {
 int main() {
     test_timer_forms_are_inline();
     test_other_forms_need_a_region();
+    test_invalid_option_is_named();
     test_shadowing();
     return finish("rules timer tests");
 }

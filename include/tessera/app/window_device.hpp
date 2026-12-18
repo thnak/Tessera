@@ -202,8 +202,10 @@ public:
     // `TimerHost` (`tessera.timers`) that timer effects and `useNow` require, on this group's
     // clock and timer queue and anchored to the Unix epoch once at construction. Frozen, so a
     // root component can `mount(services())` directly, or an app passes it as the parent of its
-    // own scope (`ServiceContext(capacity, &group.services())`). An armed timer is the loop's
-    // next deadline; with none armed nothing is scheduled, so a static app still idles.
+    // own scope (`ServiceContext(capacity, &group.services())`). `WindowHost::services()` is the
+    // per-window child scope that puts a surface-paused TimerHost (ADR-104 follow-up 4) in front;
+    // this group host has no surface gate. An armed timer is the loop's next deadline; with none
+    // armed nothing is scheduled, so a static app still idles.
     [[nodiscard]] const appfw::ServiceContext& services() const noexcept {
         return services_;
     }

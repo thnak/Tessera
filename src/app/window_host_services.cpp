@@ -9,7 +9,7 @@
 namespace tessera::app {
 
 const appfw::ServiceContext& WindowHost::services() const {
-    return impl_->group->services();
+    return impl_->services;
 }
 
 ActivityRegistry& WindowHost::activity_registry() {
