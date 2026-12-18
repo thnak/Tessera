@@ -313,14 +313,14 @@ bool cascade() {
     )");
     const ComputedStyle style = tree.compute(sheet, *scene.label, nullptr);
     const auto color = style.find("color");
-    ok = expect(color != nullptr && *color == "red",
+    ok = expect(color != nullptr && *color == "rgb(255, 0, 0)",
                 "a `::part()` rule styles the part across the boundary") &&
          ok;
 
     scene.label->set_pseudo_state(tessera::ui::style::PseudoState::Hover);
     const ComputedStyle hovered = tree.compute(sheet, *scene.label, nullptr);
     const auto hover_color = hovered.find("color");
-    ok = expect(hover_color != nullptr && *hover_color == "green",
+    ok = expect(hover_color != nullptr && *hover_color == "rgb(0, 128, 0)",
                 "`:hover` after `::part()` resolves the part's own state") &&
          ok;
 
@@ -409,7 +409,8 @@ bool supports_queries() {
     node.set_classes({"part"});
     const ComputedStyle style = gated.compute(node, nullptr);
     const auto color = style.find("color");
-    ok = expect(color != nullptr && *color == "red", "the supported block applies") && ok;
+    ok =
+        expect(color != nullptr && *color == "rgb(255, 0, 0)", "the supported block applies") && ok;
     return ok;
 }
 
@@ -460,7 +461,7 @@ bool blob_round_trip() {
     scene.label->set_pseudo_state(tessera::ui::style::PseudoState::Hover);
     const ComputedStyle style = tree.compute(sheet, *scene.label, nullptr);
     const auto color = style.find("color");
-    ok = expect(color != nullptr && *color == "red",
+    ok = expect(color != nullptr && *color == "rgb(255, 0, 0)",
                 "a part rule loaded from the blob styles the part") &&
          ok;
     return ok;
