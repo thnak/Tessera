@@ -95,6 +95,9 @@ public:
     using PaintOutsets = tessera::ui::PaintOutsets;
     using FocusGroup = tessera::ui::FocusGroup;
     using AriaAttribute = tessera::ui::AriaAttribute;
+    using AriaKey = tessera::ui::AriaKey;
+    using AriaLive = tessera::ui::AriaLive;
+    using AriaRole = tessera::ui::AriaRole;
     using InlineStyleDeclaration = tessera::ui::InlineStyleDeclaration;
     using EventBinding = tessera::ui::EventBinding;
     using BoundEventHandler = tessera::ui::BoundEventHandler;

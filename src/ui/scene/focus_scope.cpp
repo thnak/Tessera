@@ -212,7 +212,7 @@ static Node* grid_target(const std::vector<Node*>& items, const Node* focused, K
                          bool ctrl) {
     auto row_of = [](const Node* item) -> const Node* {
         for (const Node* up = item->parent(); up != nullptr; up = up->parent()) {
-            if (up->role() == "row") {
+            if (up->role_kind() == AriaRole::Row) {
                 return up;
             }
         }
@@ -296,7 +296,8 @@ bool FocusManager::move_in_focus_group(Node& root, KeyCode key, bool ctrl) {
     }
     // The editor of an editable cell owns the arrows, Home and End while it has focus.
     if (group->focus_group() == Node::FocusGroup::Grid &&
-        (focused_->role() == "textbox" || focused_->element_kind() == ElementKind::TextInput ||
+        (focused_->role_kind() == AriaRole::TextField ||
+         focused_->element_kind() == ElementKind::TextInput ||
          focused_->element_kind() == ElementKind::TextArea)) {
         return false;
     }

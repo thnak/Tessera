@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+#include "a11y_aria.hpp"
 #include "a11y_role_traits.hpp"
 #include "a11y_text.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 
 namespace tessera::ui::a11y {
+
+static_assert(static_cast<std::size_t>(AriaRole::kCount) == static_cast<std::size_t>(Role::kCount),
+              "AriaRole and a11y::Role must list the same roles in the same order");
 
 std::string_view to_string(Role role) {
     return detail::role_traits(role).name;

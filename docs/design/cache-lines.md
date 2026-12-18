@@ -251,10 +251,10 @@ line, aligned to it.
 |---|---|---|---|
 | `Node` core | vptr 8, parent 8, child list 16, bounds 16, flags 8, `parts_` 8 | 64 | always |
 | 0 `NodeIdentity` | id 8, element id 16, class 16, subtree paint box 16, serial 4, kind 2, pseudo state 1, slot mask 1 | 64 | always |
-| 1 `NodeDecor` | automation id, item key, role, tab index, paint outsets, glass sigma, filter reach | 64 | after a non-default write |
+| 1 `NodeDecor` | automation id, item key, role text and parsed `AriaRole`, tab index, paint outsets, blend state | 64 | after a non-default write |
 | 2 `NodePlacement` | transform 36, z-index 4 | 40 | after a non-default write |
 | 3 `NodeScroll` | ten floats | 40 | scroll containers |
-| 4 `NodeMetadata` | five table pointers (aria, inline style, bindings, component, paint data) | 40 | when attached |
+| 4 `NodeMetadata` | five table pointers (aria, inline style, bindings, component, paint data) and the four-byte parsed `AriaState` | 48 | when attached |
 
 A plain node is the core plus the identity slot: **128 bytes in two allocations, not 304 in one** (a node
 with a transform or a role adds one 64-byte line). The slot mask lives in the identity slot, stored in

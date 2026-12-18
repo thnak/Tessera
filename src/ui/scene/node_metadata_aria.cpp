@@ -12,12 +12,10 @@
 namespace tessera::ui {
 namespace {
 
-constexpr std::string_view kAriaModal = "aria-modal";
-
 // A template so it can name the (private) table type without befriending a free function.
 template<typename Table> bool aria_holds_modal_name(const Table& table) {
     for (std::size_t i = 0; i < table.count; ++i) {
-        if (table.items[i].name == kAriaModal) {
+        if (aria_key_from_name(table.items[i].name) == AriaKey::Modal) {
             return true;
         }
     }
@@ -35,14 +33,16 @@ bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
     if (bounded_name.empty()) {
         return false;
     }
-    const std::string_view bounded_value = bounded_aria_view(
-        value, bounded_name == "aria-href" ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
+    const AriaKey key = aria_key_from_name(bounded_name);
+    const std::string_view bounded_value =
+        bounded_aria_view(value, key == AriaKey::Href ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
     if (!aria_) {
         aria_ = std::make_unique<AriaTable>();
     }
     for (std::size_t i = 0; i < aria_->count; ++i) {
         if (aria_->items[i].name == bounded_name) {
             aria_->items[i].value = bounded_value;
+            aria_state_.update(key, bounded_value);
             return true;
         }
     }
@@ -50,7 +50,8 @@ bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
         return false;
     }
     aria_->items[aria_->count++] = AriaAttribute{bounded_name, bounded_value};
-    if (bounded_name == kAriaModal) {
+    aria_state_.update(key, bounded_value);
+    if (key == AriaKey::Modal) {
         note_aria_modal_change(true);
     }
     return true;
@@ -64,13 +65,14 @@ bool NodeMetadata::remove_aria(std::string_view name) {
         if (aria_->items[i].name != name) {
             continue;
         }
-        const bool was_modal = aria_->items[i].name == kAriaModal;
+        const AriaKey key = aria_key_from_name(aria_->items[i].name);
         for (std::size_t j = i + 1; j < aria_->count; ++j) {
             aria_->items[j - 1] = aria_->items[j];
         }
         --aria_->count;
         aria_->items[aria_->count] = AriaAttribute{};
-        if (was_modal) {
+        aria_state_.clear(key);
+        if (key == AriaKey::Modal) {
             note_aria_modal_change(false);
         }
         return true;
@@ -85,5 +87,6 @@ void NodeMetadata::clear_aria() {
         }
         aria_->count = 0;
     }
+    aria_state_.reset();
 }
 } // namespace tessera::ui

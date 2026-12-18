@@ -2,7 +2,7 @@
 
 - Status: **Accepted** (owner, 2026-12-16; the measurement gate is waived, tracked in
   [#1346](https://github.com/thnak/Tessera/pull/1346), ordered slices in
-  [#1873](https://github.com/thnak/Tessera/issues/1873)). Partly implemented: slices 86a-86c
+  [#1873](https://github.com/thnak/Tessera/issues/1873)). Partly implemented: slices 86a-86d
   landed; see [Implementation state](#implementation-state). The former gate is kept as
   [regression checks](#regression-checks-gate-waived), not as a go/no-go.
 - Date: 2026-12-02
@@ -225,10 +225,10 @@ Checked against `main` on 2026-12-16; the ADR text above was written before most
 | 1. `SymbolTable`, built-in vocabulary | Done in part: `SymbolTable`, `ClassListTable`, process-wide tables (#1367). Built-in constants come from the ADR-120 content hash, not a canonical list; `TESSERA_RETAIN_NAMES` is not built (see Resolved questions) |
 | 2. Generator symbol pass, blob section | Done by a different route: ADR-120 (content-hash ids, `emit_static_names`, constexpr tables). The blob keeps strings and is design-time only, so it gets no symbol section |
 | 3. Selectors and `StyleNode` on symbols | Done (#1367): tag, alias tag, id, classes, part list |
-| 4. `NodeMetadata` on symbols | Class and id done (#1367, ADR-120); `NodeIdentity` is 40 bytes. Element tag, part list and component name done: slice 86a (#1879), component-name constants in generated instance hosts and the element-kind symbol cache in capture: slice 86b. Role and aria names remain |
-| 5. Aria keys and flag bits | Not started |
+| 4. `NodeMetadata` on symbols | Class and id done (#1367, ADR-120); `NodeIdentity` is 48 bytes. Element tag, part list and component name done: slice 86a (#1879), component-name constants in generated instance hosts and the element-kind symbol cache in capture: slice 86b. Role is parsed at set time into `AriaRole` (slice 86d); the role text stays a borrowed view and aria attribute names become symbols in slice 86e |
+| 5. Aria keys and flag bits | Slice 86d: `AriaKey`, `AriaLive` and `AriaRole` vocabulary (`include/tessera/ui/scene/aria_key.hpp`); boolean and enumerated aria states and `role` parsed at set time into bits/enums (`AriaState` in the `NodeMetadata` slot, `NodeDecor::role_kind`); `aria_hidden`, the accessibility build and scene click/focus/list passes read the parsed state |
 | 6. Names-stripped lane, `tessera symbols` | `tessera symbols` / crash symbol map exist (`src/diagnostics/crash_symbols*`); the lane does not |
-| 7. Empty allowlists | Slice 86c landed: `tests/benchmarks/memory/frame_alloc_probe.cpp` and `alloc_per_frame_tests` carry string-op counters (`intern`, `parse`, `identifier_strings`; zero-budget rows in `tests/golden/perf/alloc_budget.json`), and `scripts/check_hot_path_strings.py` (gate `hot-path-strings`) enforces `scripts/hot-path-strings-allowlist.txt` over `src/ui/{paint,layout,frame,accessibility,scene}` (86 entries, 443 violations today). Emptying the allowlist for `paint`, `layout` and `frame` is slice 86f |
+| 7. Empty allowlists | Slice 86c landed: `tests/benchmarks/memory/frame_alloc_probe.cpp` and `alloc_per_frame_tests` carry string-op counters (`intern`, `parse`, `identifier_strings`; zero-budget rows in `tests/golden/perf/alloc_budget.json`), and `scripts/check_hot_path_strings.py` (gate `hot-path-strings`) enforces `scripts/hot-path-strings-allowlist.txt` over `src/ui/{paint,layout,frame,accessibility,scene}` (86 entries, 443 violations today). Slice 86d lowered the scene entries where parsed role/aria state replaced literal compares. Emptying the allowlist for `paint`, `layout` and `frame` is slice 86f |
 
 ## Resolved questions
 

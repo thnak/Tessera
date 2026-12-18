@@ -36,22 +36,24 @@ inline std::size_t aria_count(const Node& node, std::string_view name) {
     return error == std::errc() && end == text.data() + text.size() ? value : 0;
 }
 
+// ADR-086 slice 86d: the flags and the live enum are parsed at set time on the node, so the
+// accessibility build reads a bit instead of scanning the pair table and trimming a string.
 inline bool aria_hidden(const Node& node) {
-    return detail::is_true(aria_value(node, "aria-hidden"));
+    return node.aria_hidden();
 }
 
 // Explicit `aria-live` (off|polite|assertive; anything else is ignored) over the role's implicit
 // live behaviour.
 inline Live live_for(const Node& node, Role role) {
-    const std::string_view value = aria_value(node, "aria-live");
-    if (value == "polite") {
+    switch (node.aria_live()) {
+    case AriaLive::Polite:
         return Live::Polite;
-    }
-    if (value == "assertive") {
+    case AriaLive::Assertive:
         return Live::Assertive;
-    }
-    if (value == "off") {
+    case AriaLive::Off:
         return Live::Off;
+    case AriaLive::Implicit:
+        break;
     }
     if (role == Role::Alert) {
         return Live::Assertive;
@@ -60,7 +62,13 @@ inline Live live_for(const Node& node, Role role) {
 }
 
 inline bool aria_modal(const Node& node) {
-    return detail::is_true(aria_value(node, "aria-modal"));
+    return node.aria_modal();
+}
+
+// The scene's parsed role enum is declared in `AriaRole` order matching `a11y::Role`; the
+// static_assert in `a11y_roles.cpp` and the role round-trip test pin that contract.
+inline Role role_from_aria(AriaRole role) noexcept {
+    return static_cast<Role>(static_cast<std::uint8_t>(role));
 }
 
 // The last visible `aria-modal` node in tree order (a nested dialog wins over its ancestor), or

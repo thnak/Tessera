@@ -33,14 +33,12 @@ std::string truncate_utf8(std::string_view text, std::size_t max_bytes) {
     return std::string(text.substr(0, end));
 }
 
-constexpr std::string_view kAriaModal = "aria-modal";
-
 // Whether an aria table holds the `aria-modal` attribute, for the process-wide count that lets the
 // accessibility build skip its search for a modal dialog. A template so it can name the private
 // table type without befriending a free function.
 template<typename Table> bool aria_holds_modal(const Table& table) {
     for (std::size_t i = 0; i < table.count; ++i) {
-        if (table.items[i].name == kAriaModal) {
+        if (aria_key_from_name(table.items[i].name) == AriaKey::Modal) {
             return true;
         }
     }
@@ -294,13 +292,15 @@ void NodeMetadataApi::set_automation_id(std::uint64_t automation_id) {
 
 void NodeMetadataApi::set_role(std::string_view role) {
     const std::string_view next = bounded_view(role, kMaxMetadataBytes);
+    const AriaRole kind = aria_role_from_name(next);
     Node& self = node();
     // The selector views read `role` (scene_style_capture fill_view), so a change must restyle
     // like a class or tag change does; writing the slot alone left [role=...] rules unapplied
-    // until an unrelated change dirtied the node.
+    // until an unrelated change dirtied the node. The parsed role is derived here, once.
     if (self.write_slot<NodeDecor>([&](NodeDecor& decor) {
-            const bool changed = decor.role != next;
+            const bool changed = decor.role != next || decor.role_kind != kind;
             decor.role = next;
+            decor.role_kind = kind;
             return changed;
         })) {
         self.mark_dirty(Dirty::Style);
@@ -351,8 +351,9 @@ bool NodeMetadataApi::set_aria(std::string_view name, std::string_view value) {
     if (!meta.set_aria(name, value)) {
         return false;
     }
+    const AriaKey key = aria_key_from_name(bounded_view(name, kMaxAriaNameBytes));
     const std::string_view bounded_value =
-        bounded_view(value, name == "aria-href" ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
+        bounded_view(value, key == AriaKey::Href ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
     if (!before.has_value() || *before != bounded_value) {
         self.mark_dirty(Dirty::Style);
     }

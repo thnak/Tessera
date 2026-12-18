@@ -57,7 +57,7 @@ bool aria_flag(const Node& node, std::string_view name) {
 
 ListNumber list_item_number(const Node& node, bool display_list_item) {
     ListNumber result;
-    if (node.role() != kListItemRole && !display_list_item) {
+    if (node.role_kind() != AriaRole::ListItem && !display_list_item) {
         return result;
     }
     result.item = true;
@@ -68,12 +68,12 @@ ListNumber list_item_number(const Node& node, bool display_list_item) {
     }
     std::int64_t count = 0;
     for (const auto& sibling : parent->live_children()) {
-        count += sibling->role() == kListItemRole ? 1 : 0;
+        count += sibling->role_kind() == AriaRole::ListItem ? 1 : 0;
     }
     const bool reversed = aria_flag(*parent, "aria-reversed");
     std::int64_t counter = aria_integer(*parent, "aria-start").value_or(reversed ? count : 1);
     for (const auto& sibling : parent->live_children()) {
-        if (sibling->role() != kListItemRole && sibling.get() != &node) {
+        if (sibling->role_kind() != AriaRole::ListItem && sibling.get() != &node) {
             continue;
         }
         counter = aria_integer(*sibling, "aria-value").value_or(counter);

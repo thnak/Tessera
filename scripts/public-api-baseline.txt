@@ -6034,6 +6034,16 @@ class include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::Windo
 struct include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::RenderScaleTransition
 enum include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::RenderScaleChange
 
+header include/tessera/ui/scene/aria_key.hpp
+class include/tessera/ui/scene/aria_key.hpp tessera::ui::AriaState
+enum include/tessera/ui/scene/aria_key.hpp tessera::ui::AriaKey
+enum include/tessera/ui/scene/aria_key.hpp tessera::ui::AriaLive
+enum include/tessera/ui/scene/aria_key.hpp tessera::ui::AriaRole
+function include/tessera/ui/scene/aria_key.hpp tessera::ui::aria_key_from_name
+function include/tessera/ui/scene/aria_key.hpp tessera::ui::aria_key_name
+function include/tessera/ui/scene/aria_key.hpp tessera::ui::aria_role_from_name
+function include/tessera/ui/scene/aria_key.hpp tessera::ui::aria_role_name
+
 header include/tessera/ui/scene/behavior_forward.hpp
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::attach_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::detach_behaviors_of

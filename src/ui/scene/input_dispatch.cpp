@@ -299,7 +299,9 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
                 // WAI-ARIA automatic activation, issue #240): an arrow key that lands on a radio
                 // or a tab selects it, as the web does. Home/End only move.
                 Node* const landed = focus_manager_.focused();
-                if (landed != nullptr && (landed->role() == "radio" || landed->role() == "tab") &&
+                if (landed != nullptr &&
+                    (landed->role_kind() == AriaRole::Radio ||
+                     landed->role_kind() == AriaRole::Tab) &&
                     input.key != key::kHome && input.key != key::kEnd) {
                     (void)dispatch_click(*landed, ClickSource::Keyboard, &input);
                 }

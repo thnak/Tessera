@@ -891,6 +891,12 @@ tessera_add_test_executable(node_metadata_tests TEST node_metadata
     SOURCES node_metadata_tests.cpp
     LIBS tessera_scene tessera_style)
 
+# ADR-086 slice 86d: AriaKey/AriaRole vocabulary, the role enum's order against a11y::Role, and
+# the parsed boolean/enumerated aria state a node derives at set time.
+tessera_add_test_executable(aria_state_tests TEST aria_state
+    SOURCES aria_state_tests.cpp
+    LIBS tessera_accessibility)
+
 # The `NodeScroll`/`NodeMetadata` split (god-type audit section 3.1, steps 2-3): their own contracts
 # - the dirty domain each mutation reports, the scroll clamp, and the node forwarders.
 tessera_add_test_executable(node_views_tests TEST node_views

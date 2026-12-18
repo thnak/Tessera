@@ -5,6 +5,7 @@
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/rendering/gpu/blend_mode.hpp"
 #include "tessera/ui/dirty.hpp"
+#include "tessera/ui/scene/aria_key.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
@@ -152,7 +153,11 @@ static_assert(sizeof(NodeIdentity) == 48, "the identity slot leaves 16 bytes of 
 struct NodeDecor {
     std::uint64_t automation_id = 0;
     std::uint64_t item_key = 0;
+    // The authored role text stays borrowed (attribute selectors and `role()` read it exactly as
+    // written); `role_kind` is the parsed ARIA role, computed once by `set_role` so passes read an
+    // enum instead of comparing strings (ADR-086 slice 86d).
     std::string_view role;
+    AriaRole role_kind = AriaRole::Generic;
     NodePaintOutsets paint;
     std::int16_t tab_index = 0; // sequential focus order key (HTML's range is +-32767)
     // `mix-blend-mode` state (Compositing 1 section 5), in the six padding bytes after

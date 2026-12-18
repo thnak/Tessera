@@ -311,7 +311,8 @@ Partially visible nodes are emitted with their full world bounds (the bridge cli
 container whose scrollport becomes empty stops its whole subtree with one `skipped_clipped` count.
 Ignored wrappers are not hoisted in this slice (children indices stay exact).
 
-States:
+States (the scene parses these `aria-*` rules once when `set_aria` sets the attribute into node
+bits, ADR-086 slice 86d; the builder reads the bits rather than scanning pairs):
 
 | State | Derivation |
 |---|---|

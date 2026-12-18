@@ -89,8 +89,41 @@ inline std::optional<std::uint64_t> NodeMetadataApi::item_key() const noexcept {
 inline std::string_view NodeMetadataApi::role() const {
     return node().peek<NodeDecor>().role;
 }
+inline AriaRole NodeMetadataApi::role_kind() const {
+    return node().peek<NodeDecor>().role_kind;
+}
 inline std::span<const AriaAttribute> NodeMetadataApi::aria_attributes() const {
     return node().peek<NodeMetadata>().aria_attributes();
+}
+inline bool NodeMetadataApi::aria_hidden() const {
+    return node().peek<NodeMetadata>().aria_hidden();
+}
+inline bool NodeMetadataApi::aria_modal() const {
+    return node().peek<NodeMetadata>().aria_modal();
+}
+inline bool NodeMetadataApi::aria_disabled() const {
+    return node().peek<NodeMetadata>().aria_disabled();
+}
+inline bool NodeMetadataApi::aria_selected() const {
+    return node().peek<NodeMetadata>().aria_selected();
+}
+inline bool NodeMetadataApi::aria_checked() const {
+    return node().peek<NodeMetadata>().aria_checked();
+}
+inline bool NodeMetadataApi::aria_expanded() const {
+    return node().peek<NodeMetadata>().aria_expanded();
+}
+inline bool NodeMetadataApi::aria_current() const {
+    return node().peek<NodeMetadata>().aria_current();
+}
+inline bool NodeMetadataApi::aria_has_popup() const {
+    return node().peek<NodeMetadata>().aria_has_popup();
+}
+inline bool NodeMetadataApi::aria_invalid() const {
+    return node().peek<NodeMetadata>().aria_invalid();
+}
+inline AriaLive NodeMetadataApi::aria_live() const {
+    return node().peek<NodeMetadata>().aria_live();
 }
 inline std::span<const InlineStyleDeclaration> NodeMetadataApi::inline_style() const {
     return node().peek<NodeMetadata>().inline_style();

@@ -128,10 +128,11 @@ Node* ClickSynthesizer::common_ancestor(Node* a, Node* b) {
 }
 
 bool ClickSynthesizer::keyboard_activatable(const Node& node) {
-    const std::string_view role = node.role();
-    return node.element_kind() == ElementKind::Button || role == "button" || role == "switch" ||
-           role == "checkbox" || role == "radio" || role == "link" || role == "tab" ||
-           role == "menuitem" || role == "option";
+    const AriaRole role = node.role_kind();
+    return node.element_kind() == ElementKind::Button || role == AriaRole::Button ||
+           role == AriaRole::Switch || role == AriaRole::Checkbox || role == AriaRole::Radio ||
+           role == AriaRole::Link || role == AriaRole::Tab || role == AriaRole::MenuItem ||
+           role == AriaRole::Option;
 }
 
 // A checkbox and a radio take Space only, as on the web; a button and a switch also take Enter, a
@@ -139,9 +140,10 @@ bool ClickSynthesizer::keyboard_activatable(const Node& node) {
 // listbox option take both (WAI-ARIA menu and listbox patterns), so a Menu or Select item needs no
 // key handler of its own, and the click bubbles to the popup that closes on it.
 bool ClickSynthesizer::enter_activates(const Node& node) {
-    const std::string_view role = node.role();
-    return node.element_kind() == ElementKind::Button || role == "button" || role == "switch" ||
-           role == "link" || role == "tab" || role == "menuitem" || role == "option";
+    const AriaRole role = node.role_kind();
+    return node.element_kind() == ElementKind::Button || role == AriaRole::Button ||
+           role == AriaRole::Switch || role == AriaRole::Link || role == AriaRole::Tab ||
+           role == AriaRole::MenuItem || role == AriaRole::Option;
 }
 
 bool ClickSynthesizer::key(InputEventType type, KeyCode key_code, bool repeat, Modifier modifiers,
@@ -164,7 +166,7 @@ bool ClickSynthesizer::key(InputEventType type, KeyCode key_code, bool repeat, M
             return !repeat && enter_activates(*focused);
         }
         // Enter follows a link, Space does not (as in a browser); a button takes both.
-        if (key_code == key::kSpace && focused->role() != "link") {
+        if (key_code == key::kSpace && focused->role_kind() != AriaRole::Link) {
             space_armed_id_ = focused->id();
             key_held_id_ = focused->id();
         }

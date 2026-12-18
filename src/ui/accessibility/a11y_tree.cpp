@@ -76,7 +76,7 @@ bool focusable_state(const Node& node, bool disabled) {
 }
 
 bool disabled_state(const Node& node) {
-    if (detail::is_true(aria_value(node, "aria-disabled"))) {
+    if (node.aria_disabled()) {
         return true;
     }
     return style::has_state(node.pseudo_state(), style::PseudoState::Disabled);
@@ -113,32 +113,26 @@ State states_for(Role /*role*/, bool focusable, bool focused, bool disabled, con
     if (disabled) {
         states = states | State::Disabled;
     }
-    if (detail::is_true(aria_value(node, "aria-selected"))) {
+    if (node.aria_selected()) {
         states = states | State::Selected;
     }
-    const std::string_view checked = aria_value(node, "aria-checked");
-    if (style::has_state(node.pseudo_state(), style::PseudoState::Checked) ||
-        detail::is_true(checked) || detail::equal_ci(checked, "mixed")) {
+    if (style::has_state(node.pseudo_state(), style::PseudoState::Checked) || node.aria_checked()) {
         states = states | State::Checked;
     }
-    if (detail::is_true(aria_value(node, "aria-expanded"))) {
+    if (node.aria_expanded()) {
         states = states | State::Expanded;
     }
-    const std::string_view current = detail::trim(aria_value(node, "aria-current"));
-    if (!current.empty() && !detail::equal_ci(current, "false")) {
+    if (node.aria_current()) {
         states = states | State::Current;
     }
     // `aria-haspopup` (`true`, `menu`, `listbox`, `tree`, `grid`, `dialog`) says the control opens
     // a popup; empty and `false` do not.
-    const std::string_view popup = detail::trim(aria_value(node, "aria-haspopup"));
-    if (!popup.empty() && !detail::equal_ci(popup, "false")) {
+    if (node.aria_has_popup()) {
         states = states | State::HasPopup;
     }
     // `aria-invalid` is `true`, `grammar` or `spelling` in an error state and `false` otherwise
     // (WAI-ARIA 1.2 section 6.6.2); a missing value is not invalid.
-    const std::string_view invalid = detail::trim(aria_value(node, "aria-invalid"));
-    if (detail::equal_ci(invalid, "true") || detail::equal_ci(invalid, "grammar") ||
-        detail::equal_ci(invalid, "spelling")) {
+    if (node.aria_invalid()) {
         states = states | State::Invalid;
     }
     return states;
@@ -148,7 +142,7 @@ State states_for(Role /*role*/, bool focusable, bool focused, bool disabled, con
 // otherwise the schema's impliedRole for the element kind; otherwise Generic.
 Role derive_role(const Node& node) {
     if (!node.role().empty()) {
-        return role_from_string(node.role());
+        return detail::role_from_aria(node.role_kind());
     }
     if (!node.element_kind().empty()) {
         if (const schema::ElementRow* row = schema::find_element(node.element_kind())) {

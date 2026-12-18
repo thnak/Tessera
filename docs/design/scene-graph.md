@@ -117,9 +117,19 @@ hand-written scenes), and generated code passes build-time constants (`kSymbol<"
 `kSymbol<"Card">`, installed with the caller's static names. `SceneStyleTree::fill_view` caches the
 symbol of each element kind by its id, so capture never hashes a kind name per node. The text
 getters return table-owned views. Every
-other metadata string (role, `aria-*` values, text inline styles) is a **borrowed `std::string_view`**;
+other metadata string (role text, `aria-*` values, text inline styles) is a **borrowed `std::string_view`**;
 `Node` copies nothing, so the caller keeps the storage alive for as long as the node is inspected. A typed inline-style declaration (ADR-085 slice 7b) stores its `PropertyId` and `ComputedValue`
 instead and owns no text. Generated code passes string literals (static storage), and dynamic metadata needs a runtime interning API (not in this slice).
+
+ARIA state is typed at the boundary (ADR-086 slice 86d, `include/tessera/ui/scene/aria_key.hpp`). The
+known `aria-*` names are the `AriaKey` enum; `set_aria` resolves the key once and parses the boolean
+and enumerated states (`aria-hidden`, `aria-modal`, `aria-disabled`, `aria-selected`, `aria-expanded`,
+`aria-checked`, `aria-current`, `aria-haspopup`, `aria-invalid` and the `AriaLive` enum) into the
+four-byte `AriaState` stored in the `NodeMetadata` slot's spare bytes. `set_role` parses the authored
+role into `AriaRole` next to the borrowed role text in `NodeDecor`; the text stays exact for
+`role()` and attribute selectors. The accessibility build, click synthesis, focus groups and list
+markers read those bits and enums instead of scanning pairs or comparing strings; `aria-label` and
+the other free-text pairs stay views and are never parsed in a pass.
 Values are truncated to the documented byte caps (metadata is treated as ASCII identifiers/ARIA
 values; no UTF-8 boundary logic). `id` and `className` are the selector inputs and mark
 `Dirty::Style`; element kind, role, `aria-*` and `automationId` are metadata only and mark no dirty
@@ -133,8 +143,9 @@ tag from `element_tag_symbol()` (all copied as handles, never re-interned per re
 `::part()` boundary from the nearest ancestor with a component name, and `has_text` from a
 `PaintKind::Text` payload. A compiled stylesheet therefore styles generated components by type,
 class and id selector without an extra element layer, and reaches a component's inner elements
-through `::part()` ([`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 6.3); `aria-*` is not a
-selector input (attributes stay empty). Rebuild the tree when children are added or removed.
+through `::part()` ([`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 6.3); `role` and the
+`aria-*` pairs are exposed as selector attributes (`[role="list"]`, `[aria-level="2"]`) from
+`aria_attributes()`. Rebuild the tree when children are added or removed.
 
 `set_part`/`clear_part` and `set_component_name`/`clear_component_name` add the component-library
 metadata ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-language.md) item 3).

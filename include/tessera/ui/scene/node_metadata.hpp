@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/dirty.hpp"
+#include "tessera/ui/scene/aria_key.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/event_type.hpp"
 #include "tessera/ui/style/class_list.hpp"
@@ -251,6 +252,39 @@ public:
         return aria_ ? std::span<const AriaAttribute>(aria_->items.data(), aria_->count)
                      : std::span<const AriaAttribute>();
     }
+    // The parsed boolean, enumerated and live-region states (ADR-086 slice 86d): derived once at
+    // set time into `aria_state_`, so the accessibility pass reads a bit instead of scanning and
+    // trimming the pair table. Absent attributes read as false / `AriaLive::Implicit`.
+    [[nodiscard]] bool aria_hidden() const noexcept {
+        return aria_state_.hidden();
+    }
+    [[nodiscard]] bool aria_modal() const noexcept {
+        return aria_state_.modal();
+    }
+    [[nodiscard]] bool aria_disabled() const noexcept {
+        return aria_state_.disabled();
+    }
+    [[nodiscard]] bool aria_selected() const noexcept {
+        return aria_state_.selected();
+    }
+    [[nodiscard]] bool aria_checked() const noexcept {
+        return aria_state_.checked();
+    }
+    [[nodiscard]] bool aria_expanded() const noexcept {
+        return aria_state_.expanded();
+    }
+    [[nodiscard]] bool aria_current() const noexcept {
+        return aria_state_.current();
+    }
+    [[nodiscard]] bool aria_has_popup() const noexcept {
+        return aria_state_.has_popup();
+    }
+    [[nodiscard]] bool aria_invalid() const noexcept {
+        return aria_state_.invalid();
+    }
+    [[nodiscard]] AriaLive aria_live() const noexcept {
+        return aria_state_.live();
+    }
 
     // Appends or replaces one text declaration from authored CSS (the Studio preview, hot reload,
     // the interpreter and designer-override path: the text is the input). `accepted` is false at
@@ -350,9 +384,13 @@ private:
     std::unique_ptr<BindingTable> event_bindings_;
     std::unique_ptr<ComponentMetadata> component_metadata_;
     std::unique_ptr<std::optional<PaintData>> paint_data_;
+    // The parsed aria flags and live enum (ADR-086 slice 86d). The node's first line is full, so
+    // they live in the slack of this slot (five pointers plus four bytes in one 64-byte line);
+    // the pair table itself stays the source of truth for text and attribute selectors.
+    AriaState aria_state_{};
 };
 
-static_assert(sizeof(NodeMetadata) == 5 * sizeof(void*) || sizeof(void*) != 8,
-              "NodeMetadata is five pointers");
+static_assert(sizeof(NodeMetadata) == 48 || sizeof(void*) != 8,
+              "NodeMetadata is five pointers and the four-byte parsed aria state");
 
 } // namespace tessera::ui

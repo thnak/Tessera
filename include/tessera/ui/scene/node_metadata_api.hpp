@@ -75,11 +75,25 @@ public:
     void set_role(std::string_view role);
     void clear_role();
     [[nodiscard]] std::string_view role() const;
+    // The parsed ARIA role of `role()`, computed once at set time (ADR-086 slice 86d): passes
+    // compare enums instead of text; `Generic` when absent or unknown.
+    [[nodiscard]] AriaRole role_kind() const;
     // Stores or replaces one `aria-*` pair; false at the pair cap or for an empty name.
     bool set_aria(std::string_view name, std::string_view value);
     bool remove_aria(std::string_view name);
     void clear_aria();
     [[nodiscard]] std::span<const AriaAttribute> aria_attributes() const;
+    // Parsed aria state, derived at set time (ADR-086 slice 86d): a pass reads a bit or enum.
+    [[nodiscard]] bool aria_hidden() const;
+    [[nodiscard]] bool aria_modal() const;
+    [[nodiscard]] bool aria_disabled() const;
+    [[nodiscard]] bool aria_selected() const;
+    [[nodiscard]] bool aria_checked() const;
+    [[nodiscard]] bool aria_expanded() const;
+    [[nodiscard]] bool aria_current() const;
+    [[nodiscard]] bool aria_has_popup() const;
+    [[nodiscard]] bool aria_invalid() const;
+    [[nodiscard]] AriaLive aria_live() const;
 
     // Inline style declarations (compiler `style={{...}}`), applied with Origin::Inline after the
     // cascade. This text-name overload is the text-as-input path (Studio preview, hot reload, the

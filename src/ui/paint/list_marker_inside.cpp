@@ -13,8 +13,6 @@
 namespace tessera::ui::paint {
 namespace {
 
-constexpr const char* kListRole = "list";
-
 bool is_text(const Node& node) {
     const auto& data = node.paint_data();
     return data && data->kind == PaintKind::Text && node.element_kind() == ElementKind::Text;
@@ -25,7 +23,7 @@ const Node* first_text_below(const Node& node) {
         if (is_text(*child)) {
             return child.get();
         }
-        if (child->role() == detail::kListItemRole || child->role() == kListRole) {
+        if (child->role_kind() == AriaRole::ListItem || child->role_kind() == AriaRole::List) {
             continue;
         }
         if (const Node* found = first_text_below(*child)) {
@@ -46,7 +44,7 @@ const Node* marker_host_item(const Node& text) {
         return nullptr;
     }
     for (const Node* up = text.parent(); up != nullptr; up = up->parent()) {
-        if (up->role() == detail::kListItemRole) {
+        if (up->role_kind() == AriaRole::ListItem) {
             return first_item_text(*up) == &text ? up : nullptr;
         }
     }

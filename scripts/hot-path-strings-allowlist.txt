@@ -4,7 +4,6 @@
 # Checked by scripts/check_hot_path_strings.py; each line is `path rule count`.
 # The ratchet only shrinks: a count may fall (`--update` lowers it) and may not rise.
 # Rules: parse, std-string-view, literal-compare.
-src/ui/accessibility/a11y_aria.hpp literal-compare 3
 src/ui/accessibility/a11y_table.cpp parse 3
 src/ui/accessibility/a11y_tree.cpp literal-compare 3
 src/ui/accessibility/atspi_bridge.cpp literal-compare 2
@@ -77,15 +76,9 @@ src/ui/paint/scene_style_sync.cpp std-string-view 1
 src/ui/paint/text_layout_cache.cpp std-string-view 1
 src/ui/paint/text_request_cache.hpp std-string-view 1
 src/ui/scene/class_list.cpp std-string-view 1
-src/ui/scene/click_synthesis.cpp literal-compare 15
-src/ui/scene/focus_internal.hpp literal-compare 2
-src/ui/scene/focus_scope.cpp literal-compare 3
+src/ui/scene/focus_scope.cpp literal-compare 1
 src/ui/scene/inline_value_tables.cpp std-string-view 2
-src/ui/scene/input_dispatch.cpp literal-compare 2
-src/ui/scene/input_dispatch_click.cpp literal-compare 6
-src/ui/scene/node_metadata.cpp literal-compare 1
 src/ui/scene/node_metadata.cpp std-string-view 2
-src/ui/scene/node_metadata_aria.cpp literal-compare 1
 src/ui/scene/overlay_binding.cpp literal-compare 8
 src/ui/scene/static_selection_extent.cpp literal-compare 9
 src/ui/scene/static_selection_router.cpp literal-compare 2
