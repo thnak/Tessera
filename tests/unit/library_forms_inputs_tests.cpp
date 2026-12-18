@@ -428,7 +428,7 @@ export function ListSliceProbe({ rows }: { rows: string[] }) {
                     }
                     slices_list = slices_list || file.text.find("slice_list(") != std::string::npos;
                     reads_clipboard = reads_clipboard ||
-                                      file.text.find("\"clipboard_read\"") != std::string::npos;
+                                      file.text.find("create_clipboard_read") != std::string::npos;
                 }
             }
             check(seeds >= 6, "all six cells seed from defaultValue with string_slice: " +
