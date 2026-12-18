@@ -8688,6 +8688,7 @@ prop packages/tessera-ui/MultiSelector.tsx MultiSelector.label
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.onChange
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.options
 prop packages/tessera-ui/MultiSelector.tsx MultiSelector.placeholder
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.sheet
 
 component packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption
 prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.disabled
@@ -8829,6 +8830,7 @@ prop packages/tessera-ui/PowerSearch.tsx PowerSearch.fields
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.label
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onChange
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.placeholder
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.sheet
 part packages/tessera-ui/PowerSearch.tsx PowerSearch::field-label
 
 component packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken
@@ -9520,6 +9522,7 @@ prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.onApply
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.onChange
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.placeholder
 prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.selectedLabel
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.sheet
 part packages/tessera-ui/TransferListSelector.tsx TransferListSelector::field-label
 
 component packages/tessera-ui/Tree.tsx Tree

@@ -164,3 +164,92 @@
 .tps-disabled .tps-field {
   opacity: 0.4;
 }
+
+.tps-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The touch sheet variant (`sheet`, issue #1618): a trigger showing the count and a modal bottom
+   panel holding the same filter field, field buttons and live count. Theme tokens only. */
+.tps-sheet-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-width: 180px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: pointer;
+}
+
+.tps-sheet-trigger:hover {
+  background-color: var(--surface-hover);
+}
+
+.tps-sheet-trigger:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tps-disabled .tps-sheet-trigger {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tps-value {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  min-width: 0px;
+}
+
+.tps-placeholder {
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+.tps-chevron {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tps-sheet {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-4);
+  padding-inline-start: var(--space-5);
+  padding-inline-end: var(--space-5);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+  background-color: var(--surface-raised);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.tps-sheet-heading {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+}

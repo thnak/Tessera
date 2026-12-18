@@ -209,6 +209,9 @@ int main() {
     wavec::test_multiselector();
     wavec::test_complexselector();
     wavec::test_commandpalette();
+    wavec::test_multiselector_sheet();
+    wavec::test_powersearch_sheet();
+    wavec::test_transferlistselector_sheet();
     if (wavec::failures != 0) {
         std::cerr << wavec::failures << " check(s) failed\n";
         return 1;

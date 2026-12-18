@@ -101,7 +101,7 @@ Composes `TransferListRow`, `Button`, `TextInput`; hooks `useState`. Used by [Tr
 Implemented, not run headless. Gaps:
 
 - **Reordering is not built.** The catalogue's "Reorder hint" needs moving an element within a list state by index. The expression for it exists now: list indexing (ADR-134) with `slice` and spread swaps two neighbours (`[...a.slice(0, i - 1), a[i], a[i - 1], ...a.slice(i + 1)]`). What is missing is the component side: the Selected column iterates `items` and hides rows (DEC2), so an order of its own needs a second list state and a column that iterates it. The Selected column keeps `items` order.
-- **No seed and no controlled value.** The set state starts empty (jsx-subset-v1 section 8.3) and a string or list is not a callback payload (#1091).
+- **No seed prop and no controlled value.** The set state starts empty; a `Set` state initial can now be built at run time (`new Set(items)`, spread, `filter`; jsx-subset-v1 section 8.3), so a seed needs only a component prop, and a string or list is not a callback payload (#1091).
 - **No per-row disabled list**, because "move all" cannot skip rows without index access.
 - **`<<`/`>>` glyphs** are ASCII; no icon is placed from data yet.
 

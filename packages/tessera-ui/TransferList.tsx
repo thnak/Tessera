@@ -8,11 +8,12 @@
 // The chosen set is a `Set<string>` of the item texts, immutable React-style (ADR-111 item 4), so an
 // item text MUST be unique within `items`; a duplicate moves with its twin. A string is not a callback
 // payload in V1 (#1091), so `onChange(position)` reports the 1-based position of the row that moved
-// (0 for a bulk move) and the caller keeps its own copy. There is no seed from a prop: a `Set` state
-// initial must be empty (jsx-subset-v1 section 8.3), so both columns start with everything available.
-// Both columns draw every item and hide the ones that belong to the other (`ttl-row-hidden`), so a
-// move changes a class, never the loop; the selected column therefore keeps the order of `items`
-// (reordering needs an index-based list update that V1 lacks, spec section 9).
+// (0 for a bulk move) and the caller keeps its own copy. There is no seed prop: the set state starts
+// empty, though a `Set` initial can now be built at run time (`new Set(items)`, jsx-subset-v1 section
+// 8.3), so both columns start with everything available. Both columns draw every item and hide the
+// ones that belong to the other (`ttl-row-hidden`), so a move changes a class, never the loop; the
+// selected column therefore keeps the order of `items` (reordering needs a second state and a column
+// that iterates it, spec section 9).
 //
 // `footer` adds Apply and Cancel: moves edit a draft, Apply commits it (`onApply(count)`), Cancel
 // restores the last applied set (`onCancel()`). Without it every move is final. A polite live region

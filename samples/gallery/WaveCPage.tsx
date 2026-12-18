@@ -19,6 +19,8 @@ import { MenuSeparator } from "./MenuSeparator";
 import { Select } from "./Select";
 import { ComboBox } from "./ComboBox";
 import { MultiSelector } from "./MultiSelector";
+import { PowerSearch } from "./PowerSearch";
+import { TransferListSelector } from "./TransferListSelector";
 import { ComplexSelector } from "./ComplexSelector";
 import { CommandPalette } from "./CommandPalette";
 import { Toast } from "./Toast";
@@ -34,6 +36,9 @@ export function WaveCPage() {
   const [picked, setPicked] = useState<string>("none");
   const [fruit, setFruit] = useState<int>(2);
   const [tags, setTags] = useState<int>(-1);
+  const [sheetTags, setSheetTags] = useState<int>(-1);
+  const [filters, setFilters] = useState<int>(0);
+  const [members, setMembers] = useState<int>(0);
   const [plan, setPlan] = useState<int>(0);
   const [paletteOpen, setPaletteOpen] = useState<bool>(false);
   const [command, setCommand] = useState<int>(0);
@@ -119,6 +124,28 @@ export function WaveCPage() {
         onChange={(p: int) => setTags(p)}
       />
       <Text>{tags}</Text>
+      <MultiSelector
+        label="Touch tags"
+        options={["Bug", "Idea", "Docs"]}
+        sheet
+        clearable
+        onChange={(p: int) => setSheetTags(p)}
+      />
+      <Text>{sheetTags}</Text>
+      <PowerSearch
+        label="Touch filters"
+        fields={["status", "owner"]}
+        sheet
+        onChange={(c: int) => setFilters(c)}
+      />
+      <Text>{filters}</Text>
+      <TransferListSelector
+        label="Touch members"
+        items={["Ann", "Bao", "Chi"]}
+        sheet
+        onApply={(n: int) => setMembers(n)}
+      />
+      <Text>{members}</Text>
       <ComplexSelector
         label="Plan"
         options={[

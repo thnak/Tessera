@@ -96,3 +96,40 @@
   background-color: var(--surface-raised);
   color: var(--on-surface);
 }
+
+/* The touch sheet variant (`sheet`, issue #1618): a modal bottom panel holding the heading and the
+   TransferList; the host supplies the scrim, focus trap and restore. Theme tokens only. */
+.ttls-sheet {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-4);
+  padding-inline-start: var(--space-5);
+  padding-inline-end: var(--space-5);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+  background-color: var(--surface-raised);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.ttls-sheet-heading {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+}
+
+.ttls-sheet-body {
+  display: flex;
+  flex-direction: column;
+}

@@ -156,5 +156,8 @@ void test_datepicker();
 void test_multiselector();
 void test_complexselector();
 void test_commandpalette();
+void test_multiselector_sheet();
+void test_powersearch_sheet();
+void test_transferlistselector_sheet();
 
 } // namespace wavec

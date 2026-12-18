@@ -19,7 +19,7 @@ A field whose value is picked in a [TransferList](TransferList.md) inside a popu
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `items`, `description`, `placeholder`, list and button labels, `disabled`, `onChange`, `onApply` | section 3 |
+| Props | `label`, `items`, `description`, `placeholder`, list and button labels, `disabled`, `sheet`, `onChange`, `onApply` | section 3 |
 | Behavior | A trigger shows the applied count; its popup holds a TransferList with Apply and Cancel | FR1 to FR6 |
 | Accessibility | `button` trigger with `aria-haspopup="dialog"`; the TransferList's roles inside | AR1, AR2 |
 
@@ -40,6 +40,7 @@ For choosing many of a list too long for a checkbox popup ([MultiSelector](Multi
 | `placeholder` | string | `"Select"` | Shown while nothing is applied | n/a |
 | `availableLabel`, `selectedLabel`, `applyLabel`, `cancelLabel` | string | as TransferList | Forwarded | n/a |
 | `disabled` | bool | false | The trigger does not open | n/a |
+| `sheet` | bool | false | Touch layout: mount the TransferList in a modal bottom sheet under a heading instead of the anchored popup; chosen by the caller | n/a |
 | `onChange` | `(position: int) => void` | none | A row moved (0 for bulk) | n/a |
 | `onApply` | `(count: int) => void` | none | The applied count | n/a |
 
@@ -54,6 +55,7 @@ For choosing many of a list too long for a checkbox popup ([MultiSelector](Multi
 | FR5 | A disabled field MUST NOT open and MUST report `aria-disabled`. | Disabled contract. |
 | FR6 | The TransferList MUST keep its state across closes. | Its subtree is the author's (ADR-081 item 1). |
 | PR1 | A closed field MUST own no popup node. | The host creates a layer on first use. |
+| FR7 | With `sheet`, opening MUST mount the TransferList in a modal bottom sheet (`<Overlay layer="modal" side="bottom" align="center" focus="content">`) under a heading in a `region`; the anchored popup MUST NOT open; Apply, Cancel, outside dismissal and kept draft work as in FR3, FR4 and FR6. | Touch access to the same picker. |
 
 States: open `ttls-open`, disabled `ttls-disabled`. ORD1: `disabled` beats open.
 
@@ -71,6 +73,7 @@ States: open `ttls-open`, disabled `ttls-disabled`. ORD1: `disabled` beats open.
 | `ttls-label`, `ttls-desc` | inherits | Field label (also the shared `field-label` part) and description. |
 | `ttls-trigger`, `ttls-chevron` | target | Trigger box and indicator. |
 | `ttls-popup` | none (reason: reachability-gap) | Mounted in the overlay layer. |
+| `ttls-sheet`, `ttls-sheet-heading`, `ttls-sheet-body` | reachable | Modal bottom sheet, heading and body (mounted in the modal layer). |
 | Transfer list | delegatesTo TransferList | Body, footer and rows. |
 
 ## 7. Relationships
@@ -82,14 +85,15 @@ Composes `TransferList`, `Overlay`; hooks `useState`, `useRef`; needs the built-
 | Rule | Test | Failure signal |
 |---|---|---|
 | FR2, AR1 | `library_form_selectors` (Overlay, anchor, dismissal binding) | wrong IR |
+| FR7 | `library_form_selectors` (modal-layer Overlay, bottom side, no anchor, region child, `sheet` bool prop) and `gallery_wavec_runtime` (sheet opens the TransferList, Apply closes and reports) | sheet does not open |
 | Section 6 | `library_form_selectors` class coverage of `transferlistselector.css` | unstyled class |
 | FR1, FR3 to FR6, AR2 | Evidence gap: headless test not written | wrong state |
 
 ## 9. Current state
 
-Implemented, not run headless. Gaps: those of [TransferList](TransferList.md) (no seed, no reorder); the applied set is not readable by the caller (only its count, #1091); the popup is non-modal, so a dialog-style focus trap is not applied (the host's Escape and outside dismissal are); FR6 relies on a component inside an `<Overlay>` keeping its state, which the integration run must confirm.
+Implemented, not yet run headless as a standalone page; the popup and `sheet` variants are covered through the gallery. Gaps: those of [TransferList](TransferList.md) (no seed prop, no reorder); the applied set is not readable by the caller (only its count, #1091); the pointer popup is non-modal, so a dialog-style focus trap is not applied there (the host's Escape and outside dismissal are; the `sheet` variant is modal); FR6 relies on a component inside an `<Overlay>` keeping its state, which the integration run must confirm.
 
 ## 10. Decisions and open questions
 
 - DEC1: Apply and Cancel live in the TransferList (`footer`) so the draft and the applied set stay in one component.
-- Open: a modal sheet on touch (the catalogue's sheet trigger) once a sheet overlay exists.
+- Open: an automatic sheet choice from the window input form (the caller passes `sheet` today); a `defaultValue` seed.

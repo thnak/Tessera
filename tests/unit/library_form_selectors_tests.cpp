@@ -67,6 +67,19 @@ std::string literal_prop(const ir::Node& node, const char* name) {
     return text == nullptr ? std::string() : *text;
 }
 
+// The overlay of `node` whose literal `layer` prop is `layer` ("overlay", "modal", ...).
+const ir::Node* find_overlay(const ir::Node& node, const char* layer) {
+    if (node.kind == ir::NodeKind::Overlay && literal_prop(node, "layer") == layer) {
+        return &node;
+    }
+    for (const ir::Node& child : node.children) {
+        if (const ir::Node* found = find_overlay(child, layer)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
 // Lowers, assigns identity, validates and generates; returns the lowered module for inspection.
 std::optional<ir::IrModule> pipeline(const Project& project, const std::string& name) {
     auto result = project.lower(name);
@@ -127,19 +140,18 @@ void check_classes(const std::string& tsx_file, std::initializer_list<const char
     }
 }
 
-// One lowering check: the component exists, holds one Overlay (`overlay`) of a `listbox` or a plain
-// popup body, and owns the anchor ref.
+// One lowering check: the component exists, holds one overlay-layer Overlay of a `listbox` or a
+// plain popup body, and owns the anchor ref.
 void check_overlay(const ir::IrModule& module, const char* name, const char* popup_role) {
     const ir::Component* c = component(module, name);
     check(c != nullptr, std::string("the ") + name + " component exists");
     if (c == nullptr) {
         return;
     }
-    const ir::Node* overlay = find_kind(c->root, ir::NodeKind::Overlay);
+    const ir::Node* overlay = find_overlay(c->root, "overlay");
     check(overlay != nullptr && overlay->children.size() == 1,
-          std::string(name) + ": the popup is one Overlay");
+          std::string(name) + ": the popup is one overlay-layer Overlay");
     if (overlay != nullptr && overlay->children.size() == 1) {
-        check(literal_prop(*overlay, "layer") == "overlay", std::string(name) + ": overlay layer");
         check(overlay->props.find("anchor") != overlay->props.end(),
               std::string(name) + ": anchored to the trigger ref");
         check(overlay->events.find("onDismiss") != overlay->events.end(),
@@ -148,6 +160,35 @@ void check_overlay(const ir::IrModule& module, const char* name, const char* pop
               std::string(name) + ": the popup role is " + popup_role);
     }
     check(!c->refs.empty(), std::string(name) + ": the trigger ref is declared");
+}
+
+// The touch variant (issue #1618): a second Overlay on the modal layer against the bottom edge,
+// with no anchor, a region sheet child and the dismissal written back.
+void check_sheet(const ir::IrModule& module, const char* name) {
+    const ir::Component* c = component(module, name);
+    if (c == nullptr) {
+        return;
+    }
+    bool has_sheet_prop = false;
+    for (const ir::Prop& prop : c->props) {
+        has_sheet_prop = has_sheet_prop || (prop.name == "sheet" && prop.type == "bool");
+    }
+    check(has_sheet_prop, std::string(name) + ": exposes the `sheet` bool prop");
+    const ir::Node* sheet = find_overlay(c->root, "modal");
+    check(sheet != nullptr, std::string(name) + ": the touch sheet is a modal Overlay");
+    if (sheet == nullptr) {
+        return;
+    }
+    check(literal_prop(*sheet, "side") == "bottom", std::string(name) + ": sheet side is bottom");
+    check(sheet->props.find("anchor") == sheet->props.end(),
+          std::string(name) + ": the sheet is window-anchored");
+    check(sheet->events.find("onDismiss") != sheet->events.end(),
+          std::string(name) + ": the sheet dismissal writes the state back");
+    check(sheet->props.find("open") != sheet->props.end() &&
+              sheet->props.at("open")->kind != ir::ExprKind::Literal,
+          std::string(name) + ": the sheet open is an expression (the `sheet` gate)");
+    check(sheet->children.size() == 1 && literal_prop(sheet->children.front(), "role") == "region",
+          std::string(name) + ": the sheet body is a region");
 }
 
 } // namespace
@@ -198,6 +239,7 @@ export function MultiPage() {
       <MultiSelector label="Tags" options={["Bug", "Idea", "Docs"]} disabledOptions={[3]} clearable
           onChange={(p: int) => setLast(p)} />
       <MultiSelector label="Locked" options={["A"]} disabled />
+      <MultiSelector label="Touch tags" options={["Bug", "Idea"]} sheet />
     </View>
   );
 }
@@ -205,6 +247,7 @@ export function MultiPage() {
         const auto module = pipeline(project, "multiselector");
         if (module) {
             check_overlay(*module, "MultiSelector", "listbox");
+            check_sheet(*module, "MultiSelector");
             const ir::Component* option = component(*module, "MultiSelectorOption");
             check(option != nullptr && literal_prop(option->root, "role") == "option",
                   "a MultiSelectorOption is an option");
@@ -304,6 +347,7 @@ export function TlsPage() {
   return (
     <View>
       <TransferListSelector label="Members" description="Who can see this" items={["Ann", "Bao", "Chi"]} />
+      <TransferListSelector label="Touch members" items={["Ann", "Bao"]} sheet />
     </View>
   );
 }
@@ -311,6 +355,7 @@ export function TlsPage() {
         const auto module = pipeline(project, "transferlistselector");
         if (module) {
             check_overlay(*module, "TransferListSelector", "");
+            check_sheet(*module, "TransferListSelector");
         }
         check_classes("TransferListSelector.tsx", {"transferlistselector.css"}, "ttls",
                       {"ttls-closed", "ttls-enabled"});
@@ -327,6 +372,7 @@ export function PowerPage() {
   return (
     <View>
       <PowerSearch label="Filters" fields={["status", "owner"]} />
+      <PowerSearch label="Touch filters" fields={["status"]} sheet />
     </View>
   );
 }
@@ -340,6 +386,7 @@ export function PowerPage() {
                 check(find_kind(search->root, ir::NodeKind::TextInput) != nullptr,
                       "the input is a text input");
             }
+            check_sheet(*module, "PowerSearch");
         }
         check_classes("PowerSearch.tsx", {"powersearch.css"}, "tps", {"tps-enabled"});
         check_classes("PowerSearchToken.tsx", {"powersearch.css"}, "tps", {"tps-token-enabled"});
