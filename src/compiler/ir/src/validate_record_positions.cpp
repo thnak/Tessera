@@ -72,7 +72,11 @@ void validate_record_position(ValidationContext& context, const ComponentScope& 
         return;
     }
     if (wrapper) {
-        validate_expr(context, scope, {}, expr, where);
+        // Issue #1618: a `list<Record>` initial may be a mapped list or a list concat of record
+        // values, so the record allowance reaches the list expression's record parts.
+        const bool record_wrapped =
+            find_declared_type(context, innermost_type(declared_type)) != nullptr;
+        validate_expr(context, scope, {}, expr, where, record_wrapped);
         return;
     }
     // Only a project record has a value form (`record` or spread `recordUpdate`): a framework
@@ -102,7 +106,7 @@ bool validate_record_prop_value(ValidationContext& context, const ComponentScope
     const std::string inner_type(inner);
     if (unwrap(declared_type, "list<").has_value()) {
         if (expr.kind != ExprKind::Array) {
-            validate_expr(context, scope, locals, &expr, where);
+            validate_expr(context, scope, locals, &expr, where, true);
             return true;
         }
         for (const ExprPtr& item : expr.operands) {

@@ -65,6 +65,11 @@ bool literal_matches_element(std::string_view type, const ir::Expr& value) {
 // A list state initial may be a list reference or a list expression built at run time (#1618):
 // `new Set(selection)` is `unique(selection)` and a spread is `listConcat`.
 bool is_list_initial_expression(const ir::Expr& initial) {
+    if (initial.kind == ir::ExprKind::Conditional) {
+        return initial.operands.size() == 3 && initial.operands[1] && initial.operands[2] &&
+               is_list_initial_expression(*initial.operands[1]) &&
+               is_list_initial_expression(*initial.operands[2]);
+    }
     if (initial.kind == ir::ExprKind::Ref || initial.kind == ir::ExprKind::ListConcat ||
         initial.kind == ir::ExprKind::ListFilter || initial.kind == ir::ExprKind::ListSlice ||
         initial.kind == ir::ExprKind::ListSort || initial.kind == ir::ExprKind::ListMap) {
@@ -216,34 +221,22 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
                        ? nullptr
                        : internal::find_record(*state.context.records,
                                                internal::list_element_of(type).value_or(""));
-               element != nullptr && call.operands[1]->kind == jsx::ExprKind::Array) {
-        // Issue #1610: `useState<Row[]>([{...}, {...}])` is an array of record values, each lowered
-        // against the element record like a single record initial (including a spread update's
-        // base, resolved by the component's names).
-        std::vector<ir::ExprPtr> rows;
-        for (const jsx::ExprPtr& item : call.operands[1]->operands) {
-            internal::RecordLoweringState record_state{state.context.source_map, state.context.file,
-                                                       std::nullopt, nullptr, &names};
-            ir::ExprPtr row = item && item->kind == jsx::ExprKind::Object
-                                  ? internal::lower_record_value(record_state, *item, *element,
-                                                                 *state.context.records)
-                                  : nullptr;
-            if (!row) {
-                if (!state.error && record_state.error) {
-                    state.error = std::move(record_state.error);
-                }
-                if (!state.error) {
-                    internal::fail_hook(state, "TESSERA_IR_RECORD_VALUE",
-                                        "an element of a `" + type +
-                                            "` initial is an object literal of `" + element->name +
-                                            "`",
-                                        item ? item->span : statement.span);
-                }
+               element != nullptr) {
+        // Issue #1610/#1618: `useState<Row[]>([{...}, {...}])` and the `.map(v => ({...}))` initial
+        // lower against the element record.
+        std::optional<ir::ExprPtr> record_initial =
+            internal::lower_record_list_initial(state, *element, *call.operands[1], names);
+        if (state.error) {
+            return;
+        }
+        if (record_initial) {
+            initial = std::move(*record_initial);
+        } else {
+            initial = internal::lower_component_expression(state, *call.operands[1], names);
+            if (!initial) {
                 return;
             }
-            rows.push_back(std::move(row));
         }
-        initial = ir::make_array(std::move(rows));
     } else if (type.rfind("map<string,", 0) == 0 &&
                call.operands[1]->kind == jsx::ExprKind::Object &&
                call.operands[1]->spread_base == nullptr) {

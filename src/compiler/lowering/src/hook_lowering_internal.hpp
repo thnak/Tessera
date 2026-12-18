@@ -116,6 +116,27 @@ std::string callee_name(const jsx::Expr& call);
                                             const NameResolver& names);
 [[nodiscard]] ir::ExprPtr lower_component_expression(HookState& state, const jsx::Expr& expr,
                                                      const NameResolver& names);
+// Issue #1618: a `list<Record>` `useState` initial lowered from an object array, or from a
+// `.map(...)` whose arrow returns an object literal. Nullopt when the initial is neither (the
+// ordinary expression path handles list references and other list expressions).
+[[nodiscard]] std::optional<ir::ExprPtr> lower_record_list_initial(HookState& state,
+                                                                   const ir::RecordType& element,
+                                                                   const jsx::Expr& initial,
+                                                                   const ComponentNames& names);
+// Issue #1618: a `list<Record>` setter value lowered from an array literal of object literals and
+// spread list parts (`[...tokens.slice(0, i), {...}, ...]`). Nullopt when the value is not an
+// array.
+[[nodiscard]] std::optional<ir::ExprPtr> lower_record_list_setter(HookState& state,
+                                                                  const ir::RecordType& element,
+                                                                  const jsx::Expr& value,
+                                                                  const NameResolver& names);
+// Issue #1533/#1618: a record-typed or `list<Record>`-typed state's setter value: a record
+// object literal (possibly through a `const` local), a spread update, or a `list<Record>` array
+// literal of record values. Nullopt when the setter uses the ordinary expression path.
+[[nodiscard]] std::optional<ir::ExprPtr> lower_record_state_setter(HookState& state,
+                                                                   const std::string& type,
+                                                                   const jsx::Expr& value,
+                                                                   const NameResolver& names);
 
 // The actions of a setter-call arrow (jsx-subset-v1.md section 9.2). An empty arrow is an empty
 // list; a statement that is not a setter call or an animated-value `.set(...)` is an error.

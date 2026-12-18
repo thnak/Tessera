@@ -2938,6 +2938,11 @@ tessera_add_test_executable(lowering_list_ops_tests TEST lowering_list_ops
     SOURCES lowering_list_ops_tests.cpp
     LIBS tessera_lowering)
 
+# Issue #1618: record-list map initials, record-list concat setters and conditional list initials.
+tessera_add_test_executable(lowering_record_list_tests TEST lowering_record_list
+    SOURCES lowering_record_list_tests.cpp
+    LIBS tessera_lowering tessera_codegen tessera_ir_ids)
+
 # Issue #1884: `/pattern/.test(text)` lowers to the pure `regexTest` call.
 tessera_add_test_executable(lowering_regex_tests TEST lowering_regex
     SOURCES lowering_regex_tests.cpp

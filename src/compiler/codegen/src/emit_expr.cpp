@@ -378,7 +378,9 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (field.value->kind == ir::ExprKind::HandlerRef) {
                 continue; // issue #1612: carrier assembly sets handler thunks separately
             }
-            ExprEmission value = emit_initializer_expr(*field.value, component, records);
+            ExprEmission value = field.value->kind == ir::ExprKind::Array
+                                     ? emit_initializer_expr(*field.value, component, records)
+                                     : emit_expr(*field.value, component, locals, records);
             if (!value.error.empty()) {
                 return value;
             }

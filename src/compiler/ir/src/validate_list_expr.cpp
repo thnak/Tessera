@@ -11,7 +11,8 @@
 namespace tessera::compiler::ir {
 
 void validate_list_expr(ValidationContext& context, const ComponentScope& scope,
-                        const LocalNames& locals, const Expr& expr_ref, const SourceSpan& where) {
+                        const LocalNames& locals, const Expr& expr_ref, const SourceSpan& where,
+                        bool record_value_allowed) {
     const Expr* expr = &expr_ref;
     switch (expr->kind) {
     case ExprKind::ListFilter: {
@@ -54,7 +55,8 @@ void validate_list_expr(ValidationContext& context, const ComponentScope& scope,
             context.report("TESSERA_IR_MALFORMED", "a list concat needs at least one part", where);
         }
         for (const auto& part : expr->operands) {
-            require_expr(context, scope, locals, part.get(), where, "a concat part");
+            require_expr(context, scope, locals, part.get(), where, "a concat part",
+                         record_value_allowed);
         }
         break;
     case ExprKind::ListMap: {
@@ -81,7 +83,8 @@ void validate_list_expr(ValidationContext& context, const ComponentScope& scope,
             if (!expr->id2.empty()) {
                 inner.push_back(expr->id2);
             }
-            require_expr(context, scope, inner, expr->operands[1].get(), where, "a map element");
+            require_expr(context, scope, inner, expr->operands[1].get(), where, "a map element",
+                         record_value_allowed);
         }
         break;
     }

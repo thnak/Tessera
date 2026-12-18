@@ -62,36 +62,20 @@ std::optional<ir::Action> lower_setter_call(HookState& state, const jsx::Expr& c
                   "setter `" + callee.text + "` takes exactly one value", call.span, kBodyRule);
         return std::nullopt;
     }
-    // ADR-066 item 3: a record-typed state's setter takes a record value, which may be an object
-    // literal or a `{ ...state, field: value }` update. The declared `useState<T>` type decides
-    // which, so the ordinary expression path is only used when the state is not a record.
+    // ADR-066 item 3: a record-typed or list-of-record state's setter takes a record value (or a
+    // list of record values), which may be an object literal, a local holding one, a spread update
+    // or an array of record literals and list spreads. The declared `useState<T>` type decides.
     ir::ExprPtr value;
     if (state.context.records != nullptr && setter->statement != rules::kNoStatement) {
         const jsx::Statement& declaration = state.context.component.body[setter->statement];
         const std::string type = declared_state_type(declaration);
-        const std::optional<std::string_view> record_name =
-            type.empty() ? std::nullopt : record_name_of(*state.context.records, type);
-        const ir::RecordType* record =
-            record_name ? find_record(*state.context.records, *record_name) : nullptr;
-        // Issue #1533: a `const` local holding the record literal (a folded `useMemo` spread or a
-        // component `const`) is the same record value as writing the literal inline, so resolve
-        // the local's initializer before deciding whether this setter takes a record value.
-        const jsx::Expr* value_expr = call.operands[1].get();
-        if (value_expr != nullptr && value_expr->kind == jsx::ExprKind::Identifier) {
-            if (const std::optional<LocalBinding> binding = names.local_binding(value_expr->text);
-                binding && binding->field.empty() && binding->initializer != nullptr &&
-                binding->initializer->kind == jsx::ExprKind::Object) {
-                value_expr = binding->initializer;
-            }
+        std::optional<ir::ExprPtr> lowered =
+            lower_record_state_setter(state, type, *call.operands[1], names);
+        if (state.error) {
+            return std::nullopt;
         }
-        if (record != nullptr && value_expr != nullptr &&
-            value_expr->kind == jsx::ExprKind::Object) {
-            RecordLoweringState record_state{state.context.source_map, state.context.file,
-                                             std::nullopt, &names};
-            value = lower_record_value(record_state, *value_expr, *record, *state.context.records);
-            if (!value && record_state.error && !state.error) {
-                state.error = std::move(record_state.error);
-            }
+        if (lowered) {
+            value = std::move(*lowered);
         }
     }
     if (!value) {

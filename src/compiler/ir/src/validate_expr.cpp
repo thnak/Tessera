@@ -272,7 +272,7 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
     case ExprKind::ListReduce:
     case ExprKind::ListFindIndex:
     case ExprKind::ListSort:
-        validate_list_expr(context, scope, locals, *expr, where);
+        validate_list_expr(context, scope, locals, *expr, where, record_value_allowed);
         break;
     case ExprKind::ListIndex: {
         // Issue #1610 (ADR-134): `list[i]`. Three operands (list, index, fallback); the fallback
