@@ -698,6 +698,9 @@ namespace pininput_demo {
           hash = tessera::ui::effect_hash(hash, component.state_c4_);
           hash = tessera::ui::effect_hash(hash, component.state_c5_);
           hash = tessera::ui::effect_hash(hash, component.state_c6_);
+          hash = tessera::ui::effect_hash(hash, component.beh_clip_text());
+          hash = tessera::ui::effect_hash(hash, component.beh_clip_read());
+          hash = tessera::ui::effect_hash(hash, component.beh_clip_failed());
           return hash;
         }
         static std::uint64_t dep_hash_1(const PinInputBase<Self>& component) {

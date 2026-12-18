@@ -224,7 +224,23 @@ export function PinInput({
       setPasteActive(false);
       setPasteCell(1);
     }
-  }, [pasteActive, pasteCell, distText, distFrom, numeric, length, c1, c2, c3, c4, c5, c6]);
+  }, [
+    pasteActive,
+    pasteCell,
+    distText,
+    distFrom,
+    numeric,
+    length,
+    c1,
+    c2,
+    c3,
+    c4,
+    c5,
+    c6,
+    clip.text,
+    clip.read,
+    clip.failed,
+  ]);
   // The distribution's callbacks: this effect runs in the flush after the distribution wrote the
   // cells, while `distDone` still holds. The flag is cleared here so a later edit never re-fires
   // them; `onChange` fires once for the distribution, `onComplete` once when every drawn cell is
