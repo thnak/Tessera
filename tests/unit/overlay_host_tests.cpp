@@ -7,6 +7,7 @@
 
 #include "overlay_test_fixture.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/overlay/placement.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <stdexcept>
@@ -396,6 +397,48 @@ void test_host_destruction_detaches() {
 
 // Issue #253: a scene reused across hosts (capture_frame does) must not keep the first host's
 // width/height declarations, which borrow that host's buffers.
+// Window-anchored overlays (Drawer, BottomSheet, Toast) are placed inside the host's safe
+// viewport, so their default inset handling keeps them clear of bars, IME and gesture zones
+// (safe-area-v1.md section 11, issue #301).
+void test_placed_overlay_stays_in_the_safe_viewport() {
+    Fixture f;
+    tessera::hal::WindowMetrics metrics;
+    metrics.logical_width = 400;
+    metrics.logical_height = 800;
+    metrics.dpi_scale = 1.0f;
+    metrics.insets = {0, 44, 0, 0};
+    metrics.ime_insets = {0, 0, 0, 50};
+    f.host->set_window_metrics(metrics);
+    OverlaySpec s = spec("sheet", OverlayLayer::Overlay, 70);
+    tessera::ui::OverlayPlacement placement;
+    placement.anchor = tessera::ui::OverlayAnchor::window();
+    placement.side = tessera::ui::OverlaySide::Bottom;
+    placement.align = tessera::ui::OverlayAlign::Center;
+    s.placement = placement;
+    f.host->open_overlay(std::move(s));
+    f.frame();
+    Node* hit = f.hit(200, 690);
+    expect(hit != nullptr && hit->id() == 70,
+           "a bottom-anchored overlay sits above the keyboard inset");
+    hit = f.hit(200, 750);
+    expect(hit != nullptr && hit->id() != 70, "the overlay does not extend into the keyboard band");
+    // A second anchor side checks the top inset: a top-anchored overlay starts below the bar.
+    OverlaySpec top = spec("popover", OverlayLayer::Overlay, 71, 1);
+    tessera::ui::OverlayPlacement top_placement;
+    top_placement.anchor = tessera::ui::OverlayAnchor::window();
+    top_placement.side = tessera::ui::OverlaySide::Top;
+    top_placement.align = tessera::ui::OverlayAlign::Start;
+    top.placement = top_placement;
+    f.host->open_overlay(std::move(top));
+    f.frame();
+    hit = f.hit(10, 50);
+    expect(hit != nullptr && hit->id() == 71,
+           "a top-anchored overlay starts below the status bar inset");
+    hit = f.hit(10, 20);
+    expect(hit != nullptr && hit->id() != 71,
+           "the overlay does not extend into the status bar band");
+}
+
 void test_root_reused_after_host() {
     Node root(1);
     tessera::runtime::ManualClock clock;
@@ -435,6 +478,7 @@ int main() {
     test_modal_semantics();
     test_top_modal_and_idle();
     test_host_destruction_detaches();
+    test_placed_overlay_stays_in_the_safe_viewport();
     test_root_reused_after_host();
     if (failures != 0) {
         tessera::testing::err() << "overlay_host: " << failures << " failure(s)\n";

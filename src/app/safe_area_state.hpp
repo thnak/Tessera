@@ -33,6 +33,11 @@ public:
     // Advances every edge by `dt` seconds. Returns true when any animated value changed.
     bool step(double dt, bool reduced_motion);
 
+    // True when `next`'s keyboard (IME) inset is larger than the current target on any side. The
+    // host uses this to reveal the focused text field when the keyboard opens; an unchanged or
+    // shrinking keyboard does not move the scroll.
+    [[nodiscard]] bool keyboard_insets_grow(const hal::WindowMetrics& next) const noexcept;
+
     [[nodiscard]] bool animating() const noexcept {
         return animating_;
     }

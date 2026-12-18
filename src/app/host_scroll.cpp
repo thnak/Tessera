@@ -8,6 +8,8 @@
 
 #include "host_impl.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/ui/scene/element_kind.hpp"
+#include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
@@ -25,6 +27,20 @@ constexpr double kHoldWakeSlack = 0.002;
 constexpr double kNominalFrame = 1.0 / 60.0;
 
 } // namespace
+
+void AppHost::Impl::reveal_focused_text_field() {
+    if (!keyboard_reveal_pending_) {
+        return;
+    }
+    ui::Node* const field = focus_manager != nullptr ? focus_manager->focused() : nullptr;
+    if (field != nullptr && (field->element_kind() == ui::ElementKind::TextInput ||
+                             field->element_kind() == ui::ElementKind::TextArea)) {
+        (void)ui::scroll_into_view(*field);
+    }
+    if (!safe_area.animating()) {
+        keyboard_reveal_pending_ = false;
+    }
+}
 
 void AppHost::Impl::step_scroll(double dt) {
     const std::uint64_t epoch = ui::scroll_activity_epoch();

@@ -53,8 +53,8 @@ constexpr const char* kDemo =
     "export function SafeAreaOptions() {\n"
     "  return (\n"
     "    <View className=\"fill\">\n"
-    "      <SafeArea edges=\"top+bottom\" sources=\"system-bars+gestures\" minimum={8} "
-    "mode=\"margin\">\n"
+    "      <SafeArea edges={[\"top\", \"bottom\"]} sources={[\"system-bars\", \"gestures\"]}\n"
+    "                  minimum={8} mode=\"margin\">\n"
     "        <View className=\"fill\" />\n"
     "      </SafeArea>\n"
     "    </View>\n"
@@ -129,7 +129,8 @@ int main(int argc, char** argv) {
     for (const ir::Prop& prop : safe->props) {
         props += prop.name + ":" + prop.type + (prop.default_value ? "=" : "") + " ";
     }
-    check(props == "edges:string= sources:string= minimum:int= mode:string= children:children ",
+    check(props == "edges:list<string>= sources:list<string>= minimum:length= mode:string= "
+                   "children:children ",
           "the declared props: " + props);
 
     const ir::Node& root = safe->root;

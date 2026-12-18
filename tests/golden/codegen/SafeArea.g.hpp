@@ -9,6 +9,7 @@
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/list_ops.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstdint>
@@ -34,11 +35,11 @@ namespace safe_area_demo {
       // instance owns distinct ids (issue #295); a root component keeps 0.
       tessera::ui::NodeId node_id_base_ = 0;
       // prop `edges`.
-      std::string prop_edges_ = {"top+right+bottom+left"};
+      std::vector<std::string> prop_edges_ = {"top", "right", "bottom", "left"};
       // prop `sources`.
-      std::string prop_sources_ = {"system-bars+cutout+ime+hinge"};
+      std::vector<std::string> prop_sources_ = {"system-bars", "cutout", "ime", "hinge"};
       // prop `minimum`.
-      int prop_minimum_ = {0};
+      double prop_minimum_ = {0};
       // prop `mode`.
       std::string prop_mode_ = {"padding"};
     private:
@@ -92,9 +93,9 @@ namespace safe_area_demo {
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
-      [[nodiscard]] const std::string& edges() const { return prop_edges_; }
-      [[nodiscard]] const std::string& sources() const { return prop_sources_; }
-      [[nodiscard]] const int& minimum() const { return prop_minimum_; }
+      [[nodiscard]] const std::vector<std::string>& edges() const { return prop_edges_; }
+      [[nodiscard]] const std::vector<std::string>& sources() const { return prop_sources_; }
+      [[nodiscard]] const double& minimum() const { return prop_minimum_; }
       [[nodiscard]] const std::string& mode() const { return prop_mode_; }
     };
     template <class Self>
@@ -154,9 +155,9 @@ namespace safe_area_demo {
         TESSERA_BINDING_RAN(this, "meta:1:className");
         std::uint64_t meta_1_class_hash = tessera::ui::kEffectHashSeed;
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tsafe safe-edges-"));
-        meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(prop_edges_));
+        meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(tessera::ui::reduce_list(prop_edges_, std::string(""), [&](auto acc, const auto& edge) { return ((acc == "") ? edge : ((acc + std::string("+")) + edge)); })));
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(" safe-sources-"));
-        meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(prop_sources_));
+        meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(tessera::ui::reduce_list(prop_sources_, std::string(""), [&](auto acc, const auto& source) { return ((acc == "") ? source : ((acc + std::string("+")) + source)); })));
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(" safe-min-"));
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, prop_minimum_);
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(" safe-mode-"));
@@ -167,9 +168,9 @@ namespace safe_area_demo {
             meta_1_class_set_ = true;
             std::string next_meta_1_class;
             next_meta_1_class += "tsafe safe-edges-";
-            next_meta_1_class += format_value(prop_edges_);
+            next_meta_1_class += format_value(tessera::ui::reduce_list(prop_edges_, std::string(""), [&](auto acc, const auto& edge) { return ((acc == "") ? edge : ((acc + std::string("+")) + edge)); }));
             next_meta_1_class += " safe-sources-";
-            next_meta_1_class += format_value(prop_sources_);
+            next_meta_1_class += format_value(tessera::ui::reduce_list(prop_sources_, std::string(""), [&](auto acc, const auto& source) { return ((acc == "") ? source : ((acc + std::string("+")) + source)); }));
             next_meta_1_class += " safe-min-";
             next_meta_1_class += format_value(prop_minimum_);
             next_meta_1_class += " safe-mode-";

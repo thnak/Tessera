@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 // The layout and utility library components (ADR-064, docs/specs/components/{Center,LineClamp,
-// MetadataList,OverflowList,Resizable,MediaTheme,SyntaxTheme}.md) lower, get identity, validate and
-// generate C++, and each sheet styles its public parts. The table below is the contract: file stem,
-// component name and the classes its sheet must define.
+// MetadataList,OverflowList,Resizable,MediaTheme,SyntaxTheme,TwoPane}.md) lower, get identity,
+// validate and generate C++, and each sheet styles its public parts. The table below is the
+// contract: file stem, component name and the classes its sheet must define.
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
@@ -79,6 +79,10 @@ int main() {
          {".tres-handle", ".tres-grab", ".tres-grip", ".tres-edge-start"}},
         {"MediaTheme", "media-theme.css", {".tmt-auto", ".tmt-dark", "--media-scrim"}},
         {"SyntaxTheme", "syntax-theme.css", {".tsyn-light", ".tsyn-dark", "--syntax-keyword"}},
+        {"TwoPane",
+         "two-pane.css",
+         {".ttp", ".ttp-pane", ".ttp-pane-first", ".ttp-pane-second",
+          "horizontal-viewport-segments: 2", "vertical-viewport-segments: 2"}},
     };
     for (const Case& c : cases) {
         check_component(c);

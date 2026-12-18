@@ -30,7 +30,8 @@ an inline message (Banner), a question (Dialog) or a persistent activity (LiveCa
 
 - **Owns:** the card (glyph, title, description, action, close), the dismiss timer, the variant look.
 - **Does not own:** the layer, placement, live region and no-focus rule (`OverlayHost`, ADR-081
-  `<Overlay layer="toast">`); the queue and which toast shows (the app); what the action does.
+  `<Overlay layer="toast">`); safe-area insets, because the toast layer is placed inside the
+  window's safe viewport; the queue and which toast shows (the app); what the action does.
 
 ## 3. Public concepts
 
@@ -134,6 +135,8 @@ Implemented, and run headless (see the runtime run at the end of this section). 
 - A no-op opacity animation does reach `onAnimationEnd`, and the `:hover` pause holds; the resume after
   a hover does not work (see the runtime run below).
 - No enter/exit motion (issues #1313, #1319).
+- Safe-area defaults come from `OverlayHost::place()` inside the host's safe viewport (issue #301);
+  the card adds no second padding.
 
 **Runtime run (`wavec_runtime_tests`; time is the host frame deltas).** Verified: Save opens one toast-layer entry with a `group` named by the title and the `ttst-timed` class, focus does not move; still open at 3.9 s, dismissed with `onDismiss(1)` after 4.0 s (frames of 1/60 s through `AppHost`), so the no-op `ttst-life` keyframes do reach `onAnimationEnd`; hovering the card holds the timer for 10 s; Dismiss and Undo reach their callbacks. Component fix: `.ttst-timed` now uses the `animation-*` longhands. Engine findings: (1) `parse_style_animations` parses the `animation` shorthand wholesale and reads `animation-duration` and the other longhands only when `animation-name` is set, so the inline `animation-duration` of the `duration` prop was ignored next to a shorthand (the toast closed at the stylesheet's 5 s); (2) an animation paused by `.ttst-timed:hover` never resumes after the pointer leaves, although the computed `animation-play-state` is unset again, so a toast that was hovered stays open; `apply_style_play_state` is only called from tests. The resume is therefore not asserted. Reduced motion and `duration` 0 are not on the page.
 

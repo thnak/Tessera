@@ -206,6 +206,9 @@ struct AppHost::Impl {
     [[nodiscard]] bool root_is_rtl() const;
     // Resolves one BackRequested (host_back.cpp); always consumes it.
     bool handle_back_request();
+    // Scrolls a focused TextInput/TextArea into view while the keyboard grows (issue #301); a
+    // no-op when nothing relevant is focused or the pending reveal is over (host_scroll.cpp).
+    void reveal_focused_text_field();
     void register_embedded_stylesheets(std::span<const ui::style::EmbeddedStylesheet> sheets);
     void register_static_stylesheets(std::span<const ui::style::StaticStylesheet> sheets);
     void register_embedded_theme(std::span<const std::uint8_t> bytes);
@@ -229,6 +232,9 @@ struct AppHost::Impl {
     hal::Clipboard* clipboard = nullptr;
     // The window's focus manager, lent to the overlay host (OverlayFocus::Content); may be null.
     ui::FocusManager* focus_manager = nullptr;
+    // Set when the keyboard inset target grows (issue #301), cleared after the reveal runs once
+    // the inset animation has settled; `reveal_focused_text_field()` owns the scroll.
+    bool keyboard_reveal_pending_ = false;
     // An Escape press the overlays consumed; its release is swallowed too.
     bool escape_swallowed = false;
     BackHandler back_handler = nullptr;

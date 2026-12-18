@@ -150,10 +150,12 @@ namespace safe_area_demo {
       if (dirty_.intersects(kDirty_prop_2_edges)) {
         TESSERA_BINDING_RAN(this, "prop:2:edges");
         std::uint64_t prop_2_edges_hash = tessera::ui::kEffectHashSeed;
-        prop_2_edges_hash = tessera::ui::effect_hash(prop_2_edges_hash, std::string_view("top+bottom"));
+        prop_2_edges_hash = tessera::ui::effect_hash(prop_2_edges_hash, static_cast<std::int64_t>(2));
+        prop_2_edges_hash = tessera::ui::effect_hash(prop_2_edges_hash, std::string_view("top"));
+        prop_2_edges_hash = tessera::ui::effect_hash(prop_2_edges_hash, std::string_view("bottom"));
         if (prop_2_edges_hash != child_2_prop_edges_hash_) {
           child_2_prop_edges_hash_ = prop_2_edges_hash;
-          this->child_2_.prop_edges_ = "top+bottom";
+          this->child_2_.prop_edges_ = {"top", "bottom"};
           this->child_2_.note_dirty(SafeArea::kBit_prop_edges_);
           this->child_2_.schedule_update();
         }
@@ -161,10 +163,12 @@ namespace safe_area_demo {
       if (dirty_.intersects(kDirty_prop_2_sources)) {
         TESSERA_BINDING_RAN(this, "prop:2:sources");
         std::uint64_t prop_2_sources_hash = tessera::ui::kEffectHashSeed;
-        prop_2_sources_hash = tessera::ui::effect_hash(prop_2_sources_hash, std::string_view("system-bars+gestures"));
+        prop_2_sources_hash = tessera::ui::effect_hash(prop_2_sources_hash, static_cast<std::int64_t>(2));
+        prop_2_sources_hash = tessera::ui::effect_hash(prop_2_sources_hash, std::string_view("system-bars"));
+        prop_2_sources_hash = tessera::ui::effect_hash(prop_2_sources_hash, std::string_view("gestures"));
         if (prop_2_sources_hash != child_2_prop_sources_hash_) {
           child_2_prop_sources_hash_ = prop_2_sources_hash;
-          this->child_2_.prop_sources_ = "system-bars+gestures";
+          this->child_2_.prop_sources_ = {"system-bars", "gestures"};
           this->child_2_.note_dirty(SafeArea::kBit_prop_sources_);
           this->child_2_.schedule_update();
         }

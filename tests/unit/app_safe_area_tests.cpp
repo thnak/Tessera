@@ -8,6 +8,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
@@ -139,6 +140,16 @@ int main() {
         expect(near(f.content->world_bounds().height, 500.0f), "reduced motion jumps to the end");
     }
 
+    // A fractional `minimum` length floors the side even with no window insets (issue #301).
+    {
+        Fixture f;
+        f.safe->set_class_name("fill tsafe safe-edges-top safe-min-12.5");
+        f.host->set_window_metrics(phone());
+        f.frame();
+        expect(std::fabs(f.content->world_bounds().y - 12.5f) < 0.05f,
+               "a fractional minimum floors the top edge");
+    }
+
     // Margin mode leaves the node's own background out of the unsafe area.
     {
         Fixture f(false, true);
@@ -148,6 +159,78 @@ int main() {
         f.frame();
         expect(near(f.safe->world_bounds().y, 24.0f) && near(f.safe->world_bounds().height, 776.0f),
                "margin mode shrinks the SafeArea node");
+    }
+
+    // A focused text field is scrolled into view while the keyboard inset grows (issue #301).
+    {
+        Node root(1);
+        auto safe = std::make_unique<Node>(2);
+        safe->set_element_kind("View");
+        safe->set_class_name("fill tsafe safe-edges-bottom");
+        auto scroll = std::make_unique<Node>(3);
+        scroll->set_element_kind("Scroll");
+        scroll->set_class_name("fill scroll");
+        Node* scroll_ptr = scroll.get();
+        scroll->set_scrollable_y(true);
+        auto tall = std::make_unique<Node>(4);
+        tall->set_element_kind("View");
+        tall->set_class_name("tall");
+        auto spacer = std::make_unique<Node>(5);
+        spacer->set_element_kind("View");
+        spacer->set_class_name("spacer");
+        tall->add_child(std::move(spacer));
+        auto field = std::make_unique<Node>(6);
+        field->set_element_kind("TextInput");
+        field->set_class_name("field");
+        field->set_focusable(true);
+        field->set_tab_index(0);
+        Node* field_ptr = field.get();
+        tall->add_child(std::move(field));
+        scroll->add_child(std::move(tall));
+        safe->add_child(std::move(scroll));
+        Node& safe_ref = root.add_child(std::move(safe));
+        tessera::runtime::ManualClock clock;
+        tessera::runtime::RuntimeLoop loop(clock);
+        tessera::app::HostConfig config;
+        config.width = 400.0f;
+        config.height = 800.0f;
+        tessera::app::AppHost host(
+            root,
+            tessera::ui::style::compile_stylesheet(
+                ".fill { flex-grow: 1; display: flex; flex-direction: column; min-height: 0; }"
+                ".scroll { flex-grow: 1; display: flex; flex-direction: column; flex-shrink: 1; "
+                "min-height: 0; overflow-y: auto; }"
+                ".tall { display: flex; flex-direction: column; height: 1000px; flex-shrink: 0; }"
+                ".spacer { height: 600px; flex-shrink: 0; }"
+                ".field { height: 40px; width: 200px; flex-shrink: 0; }"),
+            loop, config);
+        const auto frame = [&] {
+            (void)host.begin_frame(kFrame);
+            host.end_frame();
+        };
+        tessera::ui::FocusManager focus;
+        focus.set_root(root);
+        host.attach_focus_manager(focus);
+        frame();
+        expect(focus.request_focus(field_ptr), "the text field takes focus");
+        frame();
+        expect(near(scroll_ptr->scroll_y(), 0.0f), "a visible focused field does not scroll");
+        expect(field_ptr->world_bounds().height > 0.0f, "the field is laid out");
+        const float field_bottom = field_ptr->world_bounds().y + field_ptr->world_bounds().height;
+        auto metrics = phone();
+        metrics.ime_insets = {0, 0, 0, 400};
+        host.set_window_metrics(metrics);
+        frame();
+        for (int i = 0; i < 120; ++i) {
+            frame();
+        }
+        expect(std::fabs(scroll_ptr->scroll_y() - (field_bottom - 400.0f)) < 0.5f,
+               "the growing keyboard scrolls the focused field into view");
+        const auto& box = field_ptr->world_bounds();
+        const auto& port = scroll_ptr->world_bounds();
+        expect(box.y >= port.y - 0.5f && box.y + box.height <= port.y + port.height + 0.5f,
+               "the field ends inside the shrunken scrollport");
+        (void)safe_ref;
     }
 
     // Right-to-left start/end and a book-mode hinge resolve through the same arithmetic.

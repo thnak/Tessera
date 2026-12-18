@@ -27,7 +27,7 @@ verified_by: [library_overlay_family]
 On a small window or a touch device a bottom edge panel is reachable by thumb and keeps the page visible above it. It is not a Dialog (centred, for decisions) or a [Drawer](Drawer.md) (side edge).
 
 - **Owns:** the handle, the content slot and the height tier.
-- **Does not own:** the open state (the caller), the layer, scrim, focus (the host), drag gestures (section 9), safe-area insets (see [safe-area-v1](../safe-area-v1.md)).
+- **Does not own:** the open state (the caller), the layer, scrim, focus (the host), drag gestures (section 9). The host places the sheet inside the window's safe viewport (bars, cutout, IME, gesture zones and hinge); the sheet adds no second padding (see [safe-area-v1](../safe-area-v1.md)).
 
 ## 3. Public concepts
 
@@ -92,7 +92,7 @@ Composes `View`. Layer: the modal layer. Siblings: [Drawer](Drawer.md), [Dialog]
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates; no runtime run). Gaps: drag-to-dismiss needs a pan gesture hook in TSX (not in the V1 subset); bottom safe-area padding is not applied yet; no gallery page.
+Implemented (lowers, validates, generates; no runtime run). Safe-area defaults come from `OverlayHost::place()` inside the host's safe viewport (issue #301). Gaps: drag-to-dismiss needs a pan gesture hook in TSX (not in the V1 subset); no gallery page.
 
 ## 10. Decisions and open questions
 

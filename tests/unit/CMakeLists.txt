@@ -4389,6 +4389,13 @@ tessera_add_test_executable(app_safe_area_tests TEST app_safe_area
     SOURCES app_safe_area_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# Issue #301: TwoPane under the simulated fold postures (flat, book, tabletop), through a real
+# AppHost with the component's stylesheet.
+tessera_add_test_executable(library_two_pane_runtime_tests TEST library_two_pane_runtime
+    SOURCES library_two_pane_runtime_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_hal_window
+    DEFS TESSERA_TWO_PANE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/two-pane.css")
+
 # Issue #302: overlay layers, handles, hit order, modal scrim/focus/semantics through a real AppHost.
 tessera_add_test_executable(overlay_host_tests TEST overlay_host
     SOURCES overlay_host_tests.cpp

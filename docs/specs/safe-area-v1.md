@@ -128,19 +128,41 @@ How the spec above is realized, and what is not built yet.
   (`tsafe`, `safe-edges-top+bottom`, `safe-sources-ime`, `safe-min-8`, `safe-mode-margin`) because
   the JSX subset has no custom-property `style` keys and `Node` has no room for a member. The
   tokens are the component's private contract; apps use the props.
-- **Props as strings.** `edges` and `sources` are `+`-joined strings (`"top+bottom"`) and `minimum`
-  is whole pixels, until the subset has a set or length prop type. The instance host node is styled
-  by the component name (`SafeArea` in `safe-area.css`) so the wrapper fills its parent.
+- **Props.** `edges` and `sources` are list props (`string[]`; a `Set<string>` expression lowers to
+  the same list) joined into the `+`-separated class-token suffix inside `SafeArea.tsx`;
+  `minimum` is a `length` (whole or fractional px, written by the host as `safe-min-<n>` and parsed
+  as a float). The instance host node is styled by the component name (`SafeArea` in
+  `safe-area.css`) so the wrapper fills its parent. Component host nodes default to
+  `display: contents` (ADR-136); a component that needs a box opts in with its own name selector
+  (SafeArea, AppBar, BottomNavigation, TwoPane) or a `.tsafe` rule, so hosts do not stretch
+  generally.
 - **Animation.** `AppHost::set_window_metrics` applies the first metrics at once. Later changes
   ease the system bars, the keyboard and the gesture zones per edge (60 ms time constant, in the
   host, so it is deterministic under the manual clock); reduced motion jumps. Cutout and hinge
   rectangles are geometry and apply at once. Unchanged insets cause no layout; a settled animation
   stops requesting frames.
-- **Not built yet.** `AppBar`, `BottomNavigation`, `Drawer`, `Sheet` and `Toast` defaults (those
-  components do not exist), `TwoPane`, scrolling a focused text field into view, the platform's own
-  insets animation curve (Android `WindowInsetsAnimation`, the iOS keyboard curve; needs the
-  platform backends) and an Android/iOS fill of the new fields.
+- **Focused field.** When the keyboard inset target grows on any side, `AppHost` marks a reveal
+  pending and calls `ui::scroll_into_view()` on the focused `TextInput`/`TextArea` after each
+  layout pass while the inset animates, then clears the flag once settled (issue #301). A shrink,
+  a non-text focus target and a static window do nothing.
+- **Component defaults.** `AppBar` and `BottomNavigation` carry the `tsafe` class tokens themselves
+  (top/left/right and bottom/left/right respectively). `Drawer`, `BottomSheet`, `Toast` and the
+  other window-anchored overlays (`MobileNav`, `Dialog`, `ToastRegion`) are placed by
+  `OverlayHost::place()` inside `AppHost::overlay_viewport()`, which removes every safe inset
+  (bars, cutout, IME, gesture zones, hinge); that is their default inset handling and they do not
+  add duplicate padding tokens. A placed panel still fits the safe viewport; content can opt out
+  only through the overlay placement (future work: an opt-out placement flag).
+- **TwoPane.** `packages/tessera-ui/TwoPane.tsx` takes `first`/`second` named slots; `two-pane.css`
+  uses `@media (horizontal-viewport-segments: 2)` / `(vertical-viewport-segments: 2)` and
+  `env(viewport-segment-width/height ...)` so the panes end at the hinge band on a folded device
+  and stack in one column when flat. See [`TwoPane.md`](components/TwoPane.md).
+- **Not built yet.** The platform's own insets animation curve (Android `WindowInsetsAnimation`,
+  the iOS keyboard curve; needs the platform backends) and an Android/iOS fill of `ime_insets`,
+  `gesture_insets` and `fold` (post-V1 platform backends; Windows/Linux report none, desktop has
+  no cutout fill). Both stay blocked on platform work and are recorded on issue #301.
 
-Evidence: ctest `safe_area`, `app_safe_area`, `library_safe_area_lowering`,
-`library_safe_area_runtime` (notched phone, gesture phone, tablet keyboard, book-mode foldable) and
+Evidence: ctest `safe_area`, `app_safe_area` (including focused-field scroll),
+`library_safe_area_lowering`, `library_safe_area_runtime` (notched phone, gesture phone, tablet
+keyboard, book-mode foldable), `library_two_pane_runtime`, `overlay_host` (window-anchored
+overlay placement in the safe viewport), `library_slots`, `library_layout_utility` and
 `gallery_golden_safe_area_*` (four devices in the light and dark themes).

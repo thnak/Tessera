@@ -99,7 +99,7 @@ Evidence gap: no test yet; the integrator registers the headless expectations in
 
 ## 9. Current state
 
-Implemented, pending verification (not built or run). Gaps: drawer height `100%` and the window-anchored `start` side are unverified on the box (visual check); no swipe-to-close gesture (needs a drag gesture seam); the drawer does not apply safe-area insets yet (follow the SafeArea tokens of BottomNavigation when the Overlay accepts class tokens).
+Implemented, pending verification (not built or run). The drawer is a window-anchored modal overlay, so `OverlayHost::place()` keeps it inside the safe viewport (issue #301). Gaps: drawer height `100%` and the window-anchored `start` side are unverified on the box (visual check); no swipe-to-close gesture (needs a drag gesture seam).
 
 ## 10. Decisions and open questions
 

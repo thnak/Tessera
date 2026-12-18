@@ -9,7 +9,7 @@ import { SafeArea } from "./SafeArea";
 export function SafeAreaPage() {
   return (
     <View className="g-sa-window">
-      <SafeArea sources="system-bars+cutout+ime+gestures+hinge">
+      <SafeArea sources={["system-bars", "cutout", "ime", "gestures", "hinge"]}>
         <View className="g-sa-panel">
           <Text className="g-title">SafeArea</Text>
           <Text className="g-note">Content stays inside the panel</Text>

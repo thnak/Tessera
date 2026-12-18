@@ -21,3 +21,4 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `ScrollableArea` | core | Viewport; Content box | Built — ScrollableArea |
 | `Section` | core | Section container; Consumer content | Built — Section |
 | `Stack` | core | Stack container; Item; Content | Built — Stack |
+| `TwoPane` | core | Two panes; Hinge gap | Built — [TwoPane](../../specs/components/TwoPane.md) |

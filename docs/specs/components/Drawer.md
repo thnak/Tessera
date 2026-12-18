@@ -27,7 +27,7 @@ verified_by: [library_overlay_family]
 A Drawer holds secondary navigation, filters or a form beside the page without leaving it. It is not a short decision ([Dialog](Dialog.md)), a touch sheet ([BottomSheet](BottomSheet.md)) or a persistent side panel ([Sidebar](Sidebar.md)).
 
 - **Owns:** the header (title and close), the body slot, the side and the width tier.
-- **Does not own:** the open state (the caller), the layer, scrim, focus trap and restore (`OverlayHost`), the slide animation (a theme, see DEC2), colour and shadow (the theme).
+- **Does not own:** the open state (the caller), the layer, scrim, focus trap and restore (`OverlayHost`), the slide animation (a theme, see DEC2), colour and shadow (the theme), safe-area insets (`OverlayHost` placement keeps the panel inside the window's safe viewport).
 
 ## 3. Public concepts
 
@@ -94,7 +94,7 @@ Composes `View`, `Text`. Layer: the modal layer of `OverlayHost`. Siblings: [Dia
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates C++; no runtime run). Gaps: the panel height is `100%` of the modal layer, which is unmeasured on a device; no slide animation (the host mounts the entry at once, see DEC2); no gallery page yet.
+Implemented (lowers, validates, generates C++; no runtime run). Safe-area defaults come from `OverlayHost::place()` inside the host's safe viewport (issue #301). Gaps: the panel height is `100%` of the modal layer, which is unmeasured on a device; no slide animation (the host mounts the entry at once, see DEC2); no gallery page yet.
 
 ## 10. Decisions and open questions
 

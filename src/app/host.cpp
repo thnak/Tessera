@@ -397,6 +397,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
             restyle_and_layout();
         }
     }
+    state.reveal_focused_text_field();
 
     if ((geometry_work || state.motion_round_ran) && state.post_layout_hook.first != nullptr) {
         state.post_layout_hook.first(state.post_layout_hook.second);
@@ -445,9 +446,11 @@ void AppHost::set_window_metrics(const hal::WindowMetrics& metrics) {
     // The fold is part of the media context too (`device-posture`, the viewport-segment features).
     state.apply_fold(metrics.fold);
     state.apply_environment(metrics);
+    const bool keyboard_grew = state.safe_area.keyboard_insets_grow(metrics);
     if (!state.safe_area.set_metrics(metrics, state.reduced_motion)) {
         return;
     }
+    state.keyboard_reveal_pending_ = state.keyboard_reveal_pending_ || keyboard_grew;
     mark_safe_area_nodes(state.root);
     state.loop.mark_render_dirty();
 }

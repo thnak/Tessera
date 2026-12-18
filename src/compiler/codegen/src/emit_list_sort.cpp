@@ -239,7 +239,11 @@ ExprEmission emit_list_reduce(const ir::Expr& expr, const ir::Component& compone
     if (!value.error.empty()) {
         return value;
     }
-    return ExprEmission{"tessera::ui::reduce_list(" + list.text + ", " + initial.text +
+    // A string accumulator needs a real `std::string` initial: a literal `""` would deduce `A`
+    // as `const char*`, making `acc + "+"` pointer arithmetic and `acc == ""` a pointer compare.
+    const std::string initial_text =
+        acc_type == "string" ? "std::string(" + initial.text + ")" : initial.text;
+    return ExprEmission{"tessera::ui::reduce_list(" + list.text + ", " + initial_text +
                             ", [&](auto " + expr.id + ", const auto& " + expr.id2 + ") { return " +
                             value.text + "; })",
                         {}};

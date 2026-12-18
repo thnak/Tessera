@@ -9621,6 +9621,10 @@ prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.label
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.onSelect
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.selected
 
+component packages/tessera-ui/TwoPane.tsx TwoPane
+prop packages/tessera-ui/TwoPane.tsx TwoPane.first
+prop packages/tessera-ui/TwoPane.tsx TwoPane.second
+
 component packages/tessera-ui/Typeahead.tsx Typeahead
 prop packages/tessera-ui/Typeahead.tsx Typeahead.clearLabel
 prop packages/tessera-ui/Typeahead.tsx Typeahead.defaultText

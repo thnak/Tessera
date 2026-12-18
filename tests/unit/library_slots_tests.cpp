@@ -93,9 +93,11 @@ const ir::Component* component(const ir::IrModule& module, std::string_view name
 }
 
 // Every class name written as a string literal in `tsx` (`tmenu-open`, ...), as the sheet must
-// style it; state classes that deliberately carry no rule are listed in `quiet`.
+// style it; state classes that deliberately carry no rule are listed in `quiet`. `tokens` is
+// false for a layout-only sheet that reads no theme token by design (TwoPane).
 void check_classes(const std::string& tsx_file, const std::string& css_file,
-                   const std::string& prefix, const std::set<std::string>& quiet) {
+                   const std::string& prefix, const std::set<std::string>& quiet,
+                   bool tokens = true) {
     const std::string tsx = read(kDir + "/" + tsx_file);
     const std::string css = read(kDir + "/" + css_file);
     check(!css.empty(), css_file + " is readable");
@@ -111,7 +113,9 @@ void check_classes(const std::string& tsx_file, const std::string& css_file,
         }
         check(css.find("." + name) != std::string::npos, css_file + " styles ." + name);
     }
-    check(css.find("var(--") != std::string::npos, css_file + " uses theme tokens");
+    if (tokens) {
+        check(css.find("var(--") != std::string::npos, css_file + " uses theme tokens");
+    }
     check(css.find("#") == std::string::npos || css.find("color: #") == std::string::npos,
           css_file + " has no hard-coded colors");
 }
@@ -126,6 +130,21 @@ const ir::Node* find_slot(const ir::Node& node, std::string_view name) {
         }
     }
     return nullptr;
+}
+
+// A Slot is a bare leaf with no condition of its own (validate_slot); the presence guard sits on
+// an enclosing element such as the pane wrapper `<View>` in `{first && <View>...</View>}`.
+bool slot_draws_conditionally(const ir::Node& node, const ir::Node* slot, bool conditional) {
+    if (&node == slot) {
+        return conditional;
+    }
+    const bool under = conditional || node.condition != nullptr;
+    for (const ir::Node& child : node.children) {
+        if (slot_draws_conditionally(child, slot, under)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 std::string role_of(const ir::Node& node) {
@@ -238,6 +257,32 @@ export function SwitcherPage() {
             check(entries == 2, "the caller's array is two entries");
         }
         check_classes("BottomSheetSwitcher.tsx", "bottomsheet-switcher.css", "tbsw", {});
+    }
+    // TwoPane: two named pane slots, each drawn only when filled; no children slot.
+    {
+        Project project;
+        add_file(project, "TwoPane.tsx");
+        project.add(parse_file("packages/tessera-ui/TwoPanePage.tsx", R"(
+import { TwoPane } from "./TwoPane";
+export function TwoPanePage() {
+  return (
+    <TwoPane first={<Text>List</Text>} second={<Text>Detail</Text>} />
+  );
+}
+)"));
+        const auto module = pipeline(project, "TwoPanePage");
+        const ir::Component* two = module ? component(*module, "TwoPane") : nullptr;
+        check(two != nullptr, "TwoPane lowers");
+        if (two != nullptr) {
+            for (const char* name : {"first", "second"}) {
+                const ir::Node* slot = find_slot(two->root, name);
+                check(slot != nullptr && slot_draws_conditionally(two->root, slot, false),
+                      std::string("TwoPane places the ") + name + " slot conditionally");
+            }
+            check(find_slot(two->root, "") == nullptr,
+                  "TwoPane has no children slot, only the two panes");
+        }
+        check_classes("TwoPane.tsx", "two-pane.css", "ttp", {}, false);
     }
     // DropdownMenu and MoreMenu render one Menu and forward their children into its slot.
     {

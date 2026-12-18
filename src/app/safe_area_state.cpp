@@ -96,6 +96,12 @@ bool SafeAreaState::set_metrics(const hal::WindowMetrics& metrics, bool reduced_
     return true;
 }
 
+bool SafeAreaState::keyboard_insets_grow(const hal::WindowMetrics& next) const noexcept {
+    const hal::WindowInsets& before = has_metrics_ ? target_.ime_insets : hal::WindowInsets{};
+    return next.ime_insets.top > before.top || next.ime_insets.right > before.right ||
+           next.ime_insets.bottom > before.bottom || next.ime_insets.left > before.left;
+}
+
 bool SafeAreaState::step(double dt, bool reduced_motion) {
     if (!animating_) {
         return false;
