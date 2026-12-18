@@ -34,9 +34,12 @@ enum class ViewTransitionPseudoKind : std::uint8_t {
 };
 
 // The pseudo-element and optional argument (`root`, or a shared name; empty for Overlay).
+// `name` is owned, not a view into the parsed selector: the parser returns a value that must
+// outlive the SelectorParseResult it was matched against (a string overload's parsed storage is
+// destroyed before the caller ever sees the result).
 struct ViewTransitionPseudoSelector {
     ViewTransitionPseudoKind kind = ViewTransitionPseudoKind::Overlay;
-    std::string_view name;
+    std::string name;
     bool operator==(const ViewTransitionPseudoSelector&) const = default;
 };
 

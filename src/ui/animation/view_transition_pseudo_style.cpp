@@ -122,7 +122,7 @@ parse_view_transition_pseudo_selector(const style::ComplexSelector& selector) {
     if (name.empty()) {
         return std::nullopt;
     }
-    return ViewTransitionPseudoSelector{*kind, name};
+    return ViewTransitionPseudoSelector{*kind, std::string(name)};
 }
 
 std::optional<ViewTransitionPseudoSelector>
@@ -267,7 +267,7 @@ ViewTransitionPseudoStyle compute_impl(const style::CompiledStyleSheet& sheet,
                                        const ViewTransitionGroupVars* group_vars,
                                        const ViewTransitionVars* root_vars) {
     ViewTransitionPseudoStyle result;
-    const ViewTransitionPseudoSelector wanted{kind, trim(name)};
+    const ViewTransitionPseudoSelector wanted{kind, std::string(trim(name))};
     style::CascadeTable table;
     std::uint64_t var_order = 0;
     if (root_vars != nullptr) {

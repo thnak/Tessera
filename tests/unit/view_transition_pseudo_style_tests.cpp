@@ -58,6 +58,28 @@ void test_selectors_and_allowed_properties() {
     const auto fresh = parse_view_transition_pseudo_selector("::view-transition-new(b)");
     check(fresh && fresh->kind == ViewTransitionPseudoKind::New, "new selector parses");
 
+    // Regression (issue #1891): the parsed selector owns its argument name. The string overload
+    // used to return a view into its own temporary SelectorParseResult, so reading the name
+    // after the call was a heap-use-after-free; the name must also survive a destroyed source.
+    std::optional<ViewTransitionPseudoSelector> owned;
+    {
+        std::string temporary(32, 'x');
+        temporary = "::view-transition-group(card)";
+        owned = parse_view_transition_pseudo_selector(temporary);
+    }
+    check(owned && owned->kind == ViewTransitionPseudoKind::Group && owned->name == "card",
+          "parsed name outlives the parsed selector and its source string");
+    const style::SelectorParseResult parsed_selector =
+        style::parse_selector_list("::view-transition-old(root)");
+    std::optional<ViewTransitionPseudoSelector> from_complex;
+    if (parsed_selector.ok && parsed_selector.list.selectors.size() == 1) {
+        from_complex =
+            parse_view_transition_pseudo_selector(parsed_selector.list.selectors.front());
+    }
+    check(from_complex && from_complex->kind == ViewTransitionPseudoKind::Old &&
+              from_complex->name == "root",
+          "complex-selector overload owns the name too");
+
     check(!parse_view_transition_pseudo_selector("::view-transition-group"),
           "a view-transition pseudo needs a name");
     check(!parse_view_transition_pseudo_selector("::view-transition()"), "empty name rejected");
