@@ -128,6 +128,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
         if (closed) {
             break;
         }
+        poll_gpu_allocation_failure();
 
         pump_input();
         if (force_frames && stats.frames < max_frames) {
@@ -236,6 +237,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
 
         overlay_scissors = frame.render.redraw_plan.scissors.size();
         const FrameResult outcome = render_and_present(frame.render.full_redraw);
+        poll_gpu_allocation_failure();
         if (outcome != FrameResult::Presented) {
             ++stats.idle_waits;
             if (charge_frame_attempt(outcome, failures, busy) == FrameRetry::Stop) {
@@ -380,6 +382,7 @@ void WindowHost::Impl::live_resize_frame_body() {
     heap_trim_policy.note_busy(now);
     const HostFrame frame = host->begin_frame(dt, tick.alpha);
     const FrameResult live_outcome = render_and_present(true);
+    poll_gpu_allocation_failure();
     if (live_outcome != FrameResult::Presented) {
         // Busy or skipped: the platform timer retries at the next tick instead of waiting for a
         // size message that may never come while the pointer holds still.

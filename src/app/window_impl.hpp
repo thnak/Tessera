@@ -478,9 +478,9 @@ struct WindowHost::Impl {
     // null (a hand-written main with no app framework, ADR-050 section 1 rule 5), and never
     // constructed here: this driver does not know the type.
     LifecycleSink* lifecycle_sink = nullptr;
-    // Forwards one event, in poll order, to the sink (which must not throw into the event fold).
-    void forward_lifecycle(const hal::WindowEvent& event) const;
+    void forward_lifecycle(const hal::WindowEvent& event) const;       // poll order, must not throw
     void forward_memory_pressure(const hal::WindowEvent& event) const; // state hint, no frame
+    void poll_gpu_allocation_failure(); // drains the RHI 1.29 failure value to the sink
     // The snapshot's half of the pause machine (`apply_metrics` calls it): folds occlusion and
     // minimization into `metrics_paused_`, updates the union, forwards the transitions the layer
     // above needs, and marks the accessibility tree. The presentation half - swapchain resize,

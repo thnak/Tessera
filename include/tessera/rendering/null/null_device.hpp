@@ -290,6 +290,25 @@ private:
     std::uint32_t pass_sample_count_ = 1;
 };
 
+// Test controls for the null backend's GPU memory-pressure inputs (issue #1790). A null device
+// reports zero memory statistics and no heap budgets and never fails allocation by default (the
+// existing null contract); a test sets the reported statistics and injects texture-creation
+// failures through this handle. Null for any device not created by `create_null_*`.
+class NullDeviceControl {
+public:
+    virtual ~NullDeviceControl() = default;
+
+    // Replaces the value `Device::memory_statistics()` reports next: live bytes, categories and
+    // per-heap usage/budget (including the driver-reported heap budget the detector corroborates).
+    virtual void set_memory_statistics(const rhi::DeviceMemoryStats& stats) = 0;
+
+    // Makes the next `count` `create_texture` calls throw as an out-of-device-memory failure does.
+    // A count of 2 exhausts a cache's evict-and-retry-once (first failure plus retry failure).
+    virtual void set_texture_creation_failures(std::uint32_t count) = 0;
+};
+
+[[nodiscard]] NullDeviceControl* null_device_control(rhi::Device& device) noexcept;
+
 std::unique_ptr<rhi::Device> create_null_device(const rhi::DeviceDesc& desc);
 
 // A null device that also records compute (RHI 1.16/1.18): `supports_compute()` is true, the

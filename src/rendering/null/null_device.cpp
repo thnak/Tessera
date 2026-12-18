@@ -17,7 +17,7 @@ namespace {
 
 static_assert(rhi::kRhiVersionMajor == 1, "Null backend implements RHI 1.x");
 
-class NullDevice final : public rhi::Device {
+class NullDevice final : public rhi::Device, public NullDeviceControl {
 public:
     explicit NullDevice(bool compute = false, bool draw3d = false)
         : compute_(compute),
@@ -29,6 +29,20 @@ public:
 
     [[nodiscard]] rhi::RhiCapabilities capabilities() const override {
         return rhi::RhiCapabilities{rhi::Backend::Null, rhi::kRhiVersion, timestamp_capability()};
+    }
+
+    // Issue #1790: memory reporting is a test-supplied snapshot (zero by default, the existing
+    // null-backend contract).
+    [[nodiscard]] rhi::DeviceMemoryStats memory_statistics() const override {
+        return stats_;
+    }
+
+    void set_memory_statistics(const rhi::DeviceMemoryStats& stats) override {
+        stats_ = stats;
+    }
+
+    void set_texture_creation_failures(std::uint32_t count) override {
+        texture_failures_ = count;
     }
 
     // Null parity: declares 4x support for every format it accepts so MSAA code paths are testable
@@ -100,6 +114,10 @@ public:
         }
         if (!rhi::is_supported_sample_count(desc.sample_count)) {
             throw std::invalid_argument("null create_texture: unsupported sample count");
+        }
+        if (texture_failures_ > 0) {
+            --texture_failures_;
+            throw std::runtime_error("null create_texture: out of device memory (injected)");
         }
         return std::make_unique<NullTexture>(desc);
     }
@@ -202,9 +220,15 @@ public:
 private:
     bool compute_ = false;
     bool draw3d_ = false;
+    rhi::DeviceMemoryStats stats_;
+    std::uint32_t texture_failures_ = 0;
 };
 
 } // namespace
+
+NullDeviceControl* null_device_control(rhi::Device& device) noexcept {
+    return dynamic_cast<NullDeviceControl*>(&device);
+}
 
 std::unique_ptr<rhi::Device> create_null_device(const rhi::DeviceDesc&) {
     return std::make_unique<NullDevice>();

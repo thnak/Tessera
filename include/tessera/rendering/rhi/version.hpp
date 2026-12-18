@@ -142,7 +142,13 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `Device::draw3d_capabilities()` (defaulted all-false). Every field defaults to the pre-1.28
 // behaviour, so no existing backend or caller changes; kernels that do not implement 3D yet keep
 // every 2D path and refuse the new requests (create_pipeline, create_render_target, draw_indexed).
-inline constexpr std::uint32_t kRhiVersionMinor = 28;
+// 1.29 (2026-12-18): additive `AllocationFailure` (device_status.hpp),
+// `Device::report_allocation_failure()`/`Device::take_allocation_failure()` and the
+// `device_memory.hpp` split of `DeviceMemoryStats` (issue #1790). The methods are concrete on
+// `Device` with no backend overrides, and the memory statistics type is unchanged, so existing
+// backends and callers compile and behave unchanged; the seam lets a rendering cache report a
+// terminal allocation failure after evict-and-retry-once without naming appfw.
+inline constexpr std::uint32_t kRhiVersionMinor = 29;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

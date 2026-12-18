@@ -53,6 +53,18 @@ public:
         }
     }
 
+    // The RHI allocation-failure seam (issue #1790): rendering recorded a terminal allocation
+    // failure after evict-and-retry-once; layer 0 forwarded the value and the detector maps it to
+    // Critical. `None` is not a failure.
+    void on_gpu_allocation_failure(tessera::rendering::rhi::AllocationFailure failure) override {
+        if (failure == tessera::rendering::rhi::AllocationFailure::None) {
+            return;
+        }
+        if (PressureDetector* detector = application_->pressure_detector()) {
+            detector->note_allocation_failure();
+        }
+    }
+
 private:
     Application* application_ = nullptr;
     // The window this sink forwards for. One sink per window is what keeps a two-window app's

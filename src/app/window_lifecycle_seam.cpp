@@ -48,6 +48,21 @@ void WindowHost::Impl::forward_memory_pressure(const hal::WindowEvent& event) co
     lifecycle_sink->on_memory_pressure(event);
 }
 
+// Drains the RHI 1.29 allocation-failure seam (issue #1790): a framework cache reports a terminal
+// allocation failure after its evict-and-retry-once fails, the device latches the value, and the
+// host forwards it to the layer above. Rendering names no appfw type; the sink maps the value to
+// Critical. The drain is one atomic exchange, cheap enough for every loop iteration.
+void WindowHost::Impl::poll_gpu_allocation_failure() {
+    if (device == nullptr) {
+        return;
+    }
+    const rhi::AllocationFailure failure = device->take_allocation_failure();
+    if (failure == rhi::AllocationFailure::None || lifecycle_sink == nullptr) {
+        return;
+    }
+    lifecycle_sink->on_gpu_allocation_failure(failure);
+}
+
 // The metrics half of the pause machine. Occlusion has no Win32/X11 event yet, so the snapshot's
 // `occluded`/`minimized` flags are the channel a platform - and the deterministic test seam -
 // reports the lifecycle through; they own the metrics side of the pause state

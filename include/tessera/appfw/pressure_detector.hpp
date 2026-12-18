@@ -7,7 +7,7 @@
 // produces, escalates a level under one rule with a cooldown, and asks the registry to relieve
 // at the new level - largest-first, as the registry already orders it.
 //
-// Inputs (all value signals, none polling):
+// Inputs (value signals plus host-checkpoint GPU state; no per-frame polling):
 //
 //   1. OS hint: `on_os_hint()` - called from the window/OS event path when a
 //      `hal::WindowEventType::MemoryPressure` event arrives (the `Application` lifecycle sink
@@ -17,14 +17,16 @@
 //   2. Budget refusals: the detector registers its hook on a `HeavyBudgetTracker`
 //      (`observe_tracker`), and a `BudgetExceeded` refusal - and only that refusal - notifies
 //      it. `InvalidAmount` is a caller bug and never escalates.
-//   3. Allocation failure: `note_allocation_failure()`, for appfw-layer heavy paths that can
-//      call it (the capture pipeline's budget path already reaches the detector through the
-//      tracker hook). The framework-cache side keeps its own rule: `ImageTextureCache`'s
-//      create-texture exception path evict-retries once locally against
-//      `rendering::memory::MemoryPressure`, and it stays that way deliberately - rendering
-//      cannot depend on appfw, so this detector lives on the appfw side of the layering line
-//      and never names a rendering type. Wiring an RHI-level failure into the detector would
-//      need a layer-0 seam; that is a follow-up, stated in the spec, not smuggled in here.
+//   3. Allocation failure: `note_allocation_failure()`, for appfw-layer heavy paths and for the
+//      host-forwarded RHI seam (issue #1790): a framework cache records a terminal failure on
+//      `rhi::Device` after its evict-and-retry-once fails (`Device::report_allocation_failure`),
+//      the host drains it with `take_allocation_failure()` and forwards the layer-0 value through
+//      `app::LifecycleSink::on_gpu_allocation_failure` to this note. Rendering names no appfw type.
+//   4. GPU memory (issues #1790): `note_gpu_memory(DeviceMemoryStats)` (a host checkpoint sample)
+//      plus `observe_admission(ResourceAdmission&)` feed the GPU threshold: live GpuBytes across
+//      admitted services + RHI device live bytes vs. the configured GPU envelope. Driver heap
+//      budgets are corroboration only: a driver figure below the declared envelope lowers the
+//      effective ceiling but never escalates on its own.
 //
 // Escalation table (spec section 7 rule 2: advisory = OS/heap shrinking or a soft threshold,
 // high = a refusal occurred, critical = the device cannot continue allocating):
@@ -41,6 +43,9 @@
 //     within the window) or a refusal while       the configured count, the service is
 //     already at High                             effectively out of budget
 //   allocation-failure note                       Critical       rule 2, critical clause
+//   GPU threshold over the effective ceiling      High           declared_budget, or
+//                                                                driver_budget_shrink when the
+//                                                                driver lowered the ceiling
 //   live bytes at/above the soft ceiling          (no escalation; see de-escalation - the
 //                                                  ceiling gates stepping down, not up)
 //
@@ -79,12 +84,12 @@
 // episode need — the detector passes no need figure because its signals carry none.
 //
 // Thresholds, honestly: the detector sees one aggregate - `PressureRegistry::total_live_bytes()`
-// - and refusal counts. It does not see per-service budgets (a service's percent-of-budget is
-// its own business, and the refusal path already encodes "at the cap" exactly). So the soft
-// ceiling is an absolute byte figure the composition root configures (0 = disabled: de-escalation
-// then keys on the quiet interval and refusal-free window alone). That is the truthful version
-// of spec section 7's "soft threshold of its declared budget": the refusal IS the hard signal,
-// and the soft figure is corroboration for standing down.
+// - refusal counts, and the GPU inputs above. It does not see per-service CPU budgets, so the
+// soft CPU ceiling is an absolute byte figure the composition root configures (0 = disabled: the
+// refusal IS the hard signal and the soft figure corroborates standing down). The GPU threshold
+// keys on the declared envelope and admitted live GpuBytes plus the RHI DeviceMemoryStats live
+// figure, with driver heap budgets as corroboration only; escalations name their source
+// (`alloc_failure`, `declared_budget`, `driver_budget_shrink`; plus `os_hint`/`budget_refusal`).
 //
 // Diagnostics (spec section 4.3, ADR-022): on each escalation the detector increments the
 // `heavy.pressure.escalations` counter and writes ONE structured log line (code
@@ -108,7 +113,8 @@
 //     into direct mode is a contract violation the caller can see in review, not a race this
 //     type can detect.
 //   * `tick()` runs on the UI thread (from the completion drain, or the owner's frame tick):
-//     it applies staged signals in arrival order, then evaluates de-escalation.
+//     it applies staged signals in arrival order, then evaluates the GPU threshold and
+//     de-escalation. `note_gpu_memory`/`observe_admission` are UI-thread checkpoint calls.
 //
 // Reading the level from a producer thread is safe: `level()` is a relaxed atomic load of the
 // last level the UI thread committed. The TSX cells (`level`, `live_bytes`) are set on the UI
@@ -144,9 +150,14 @@ namespace tessera::ui {
 class UpdateScheduler;
 } // namespace tessera::ui
 
+namespace tessera::rendering::rhi {
+struct DeviceMemoryStats;
+} // namespace tessera::rendering::rhi
+
 namespace tessera::appfw {
 
 class PressureDetector;
+class ResourceAdmission;
 
 // The escalation policy, explicit: every number a host would otherwise hand-tune in a service
 // is a field here with a desktop-sane default, so two services cannot drift into two policies.
@@ -176,16 +187,28 @@ struct PressureDetectorConfig {
     double resume_backoff_seconds = 0.0;
     double resume_backoff_max_seconds = 0.0;
     double resume_flap_window_seconds = 0.0;
+    // GPU memory threshold (heavy-memory-v1 section 7, issue #1790). `gpu_envelope_bytes` is the
+    // configured declared GPU envelope; 0 disables the GPU threshold. The detector compares the
+    // admitted services' live GpuBytes plus the latest RHI DeviceMemoryStats::allocation_bytes to
+    // the effective High ceiling, which starts at `gpu_high_ceiling_bytes` (0 = the envelope). A
+    // driver-reported HeapBudgets figure below the declared envelope lowers that ceiling to the
+    // driver figure (corroboration only: it never escalates on driver data alone).
+    std::uint64_t gpu_envelope_bytes = 0;
+    std::uint64_t gpu_high_ceiling_bytes = 0;
     // Where the coalesced escalation completion is posted. Visible, matching the service-stop
     // cadence the publisher pattern uses.
     runtime::CompletionPriority priority = runtime::CompletionPriority::Visible;
 };
 
 // Why an escalation happened, for the one diagnostic line and the counters. Names, never payload.
+// The source names are the issue #1790 diagnostic vocabulary: alloc_failure, declared_budget and
+// driver_budget_shrink (plus the existing os_hint/budget_refusal).
 enum class PressureSignal : std::uint8_t {
     OsHint,
     BudgetRefusal,
     AllocationFailure,
+    DeclaredBudget,
+    DriverBudgetShrink,
 };
 
 [[nodiscard]] constexpr std::string_view pressure_signal_name(PressureSignal signal) noexcept {
@@ -195,7 +218,11 @@ enum class PressureSignal : std::uint8_t {
     case PressureSignal::BudgetRefusal:
         return "budget_refusal";
     case PressureSignal::AllocationFailure:
-        return "allocation_failure";
+        return "alloc_failure";
+    case PressureSignal::DeclaredBudget:
+        return "declared_budget";
+    case PressureSignal::DriverBudgetShrink:
+        return "driver_budget_shrink";
     }
     return "unknown";
 }
@@ -254,19 +281,41 @@ public:
     // a tracker never reaches here (the hook only fires for `BudgetExceeded`).
     void note_refusal() noexcept;
 
-    // An allocation failure the appfw layer observed (see the header for why the RHI side is
-    // not wired here). Critical: the device reporting it cannot continue is the spec's
-    // critical clause. Names/sizes only at the call site; this note carries no payload by
+    // A terminal allocation failure: Critical (the device reporting it cannot continue is the
+    // spec's critical clause). The appfw layer notes its own paths directly; the RHI seam
+    // (`rhi::AllocationFailure`, reported after a cache's evict-and-retry-once fails) reaches this
+    // through the host forwarding it. Names/sizes only; this note carries no payload by
     // construction.
     void note_allocation_failure() noexcept;
+
+    // --- GPU memory inputs (UI thread, composition-root/host checkpoints) ------------------------
+
+    // Binds the admission manager whose admitted services' live GpuBytes are summed with the RHI
+    // device bytes for the GPU threshold (issue #1790). Borrowed; null detaches. UI thread.
+    void observe_admission(ResourceAdmission& admission) noexcept;
+    void unobserve_admission() noexcept;
+
+    // Feeds one RHI DeviceMemoryStats sample (a checkpoint, not per frame). Stores the device's
+    // allocation_bytes and its device-local HeapBudgets figure; the next tick evaluates the
+    // declared-budget threshold against the effective ceiling. Not a staged signal: the sample is
+    // state, and the caller may skip frames without changing behaviour.
+    void note_gpu_memory(const tessera::rendering::rhi::DeviceMemoryStats& stats) noexcept;
+
+    // Effective GPU ceiling right now (0 when the threshold is disabled): the configured High
+    // ceiling, lowered to the latest driver budget only when that budget is below the declared
+    // envelope. `gpu_live_bytes` is the figure the threshold compares (admitted services' live
+    // GpuBytes plus the last device sample). UI-thread/checkpoint reads.
+    [[nodiscard]] std::uint64_t gpu_ceiling_bytes() const noexcept;
+    [[nodiscard]] std::uint64_t gpu_live_bytes() const noexcept;
 
     // --- UI thread
     // --------------------------------------------------------------------------------
 
-    // Applies staged signals (arrival order), then evaluates de-escalation. Called by the
-    // coalesced completion when a queue is attached, and directly by the owner's tick in direct
-    // mode. Allocation-free on the steady path (the diagnostic line allocates once per
-    // escalation, which is the section 4.3 emission, not a hot path).
+    // Applies staged signals (arrival order), evaluates the GPU declared-budget threshold, then
+    // evaluates de-escalation. Called by the coalesced completion when a queue is attached, and
+    // directly by the owner's tick in direct mode. Allocation-free on the steady path (the
+    // diagnostic line allocates once per escalation, which is the section 4.3 emission, not a hot
+    // path).
     void tick();
 
     // --- readout (any thread for the atomics; the cells are UI-thread published) -----------------
@@ -369,12 +418,22 @@ private:
     void emit_diagnostic(PressureSignal signal, PressureLevel level, std::uint64_t released,
                          std::uint64_t total_live, double now_seconds);
     void emit_resume_diagnostic(const PressureResumeResult& result, double now_seconds);
+    // GPU threshold helpers (pressure_detector_gpu.cpp): the effective ceiling, the live sum,
+    // and whether the threshold is exceeded (with its diagnostic source).
+    [[nodiscard]] std::uint64_t effective_gpu_ceiling() const noexcept;
+    [[nodiscard]] bool gpu_threshold_exceeded(PressureSignal& source) const noexcept;
 
     PressureRegistry* registry_ = nullptr;
     runtime::Clock* clock_ = nullptr;
     runtime::CompletionQueue* completions_ = nullptr;
     diagnostics::Logger* logger_ = nullptr;
     diagnostics::MetricsRegistry* metrics_ = nullptr;
+    // Borrowed; see `observe_admission`.
+    ResourceAdmission* admission_ = nullptr;
+    // GPU input state, UI thread (`note_gpu_memory` + `tick`).
+    std::uint64_t gpu_device_live_bytes_ = 0;
+    std::uint64_t gpu_driver_budget_bytes_ = 0;
+    bool gpu_driver_budget_valid_ = false;
     // `MetricsRegistry::kInvalidMetric` (== -1 as size_t), spelled without naming the
     // diagnostics type here: the header forward-declares it so core consumers do not pull the
     // diagnostics headers in. Set in the ctor when a registry is attached.

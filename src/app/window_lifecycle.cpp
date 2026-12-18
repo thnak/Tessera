@@ -378,6 +378,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         // The window asked to close: this seam does not own shutdown, so it produces nothing.
         return false;
     }
+    poll_gpu_allocation_failure();
 
     pump_input();
     if (paused()) {
@@ -427,6 +428,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     const std::uint32_t presented = stats.presented;
     overlay_scissors = frame.render.redraw_plan.scissors.size();
     const FrameResult outcome = render_and_present(frame.render.full_redraw);
+    poll_gpu_allocation_failure();
     if (outcome != FrameResult::Presented) {
         // Same rule as run(): the attempt consumed the damage plan without painting, so carry
         // its regions (a full plan stays full) or the retry shows none (ADR-083 follow-up 10).

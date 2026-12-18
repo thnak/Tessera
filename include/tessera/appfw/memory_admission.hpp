@@ -237,6 +237,9 @@ struct AdmissionTotals {
     std::uint64_t live_reclaimable_bytes = 0;
     std::uint64_t live_transient_peak_bytes = 0;
     std::uint64_t live_total_bytes = 0;
+    // Live GPU bytes charged to the `GpuBytes` field across admitted services (issue #1790); the
+    // PressureDetector adds this to the RHI DeviceMemoryStats live figure for its GPU threshold.
+    std::uint64_t live_gpu_bytes = 0;
     std::size_t admitted_count = 0;
 };
 

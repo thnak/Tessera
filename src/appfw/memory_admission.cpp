@@ -202,6 +202,7 @@ AdmissionTotals ResourceAdmission::totals() const {
             totals.live_essential_bytes += live;
             totals.live_total_bytes += live;
             totals.live_transient_peak_bytes += counters.peak_bytes;
+            totals.live_gpu_bytes += counters.live_bytes(HeavyBudgetField::GpuBytes);
         }
     }
     totals.live_reclaimable_bytes = totals.live_total_bytes;

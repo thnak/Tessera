@@ -16,6 +16,7 @@
 #pragma once
 
 #include "tessera/hal/window.hpp"
+#include "tessera/rendering/rhi/device_status.hpp"
 
 namespace tessera::app {
 
@@ -49,6 +50,14 @@ public:
     // that cares about pressure overrides it. The default is a no-op: a hand-written `main()` that
     // installs no pressure handling keeps today's behaviour exactly (ADR-050 section 1 rule 5).
     virtual void on_memory_pressure(const hal::WindowEvent& /*event*/) {}
+
+    // A terminal RHI allocation failure drained from the device (`Device::take_allocation_failure`,
+    // RHI 1.29, issue #1790): a framework cache reported it after its evict-and-retry-once also
+    // failed. Like the pressure hint above it is state only - it moves no app state and requests
+    // no frame - and layer 0 forwards the RHI value without naming appfw; the app framework maps it
+    // to `Critical` through `PressureDetector::note_allocation_failure()`. Defaulted no-op.
+    virtual void on_gpu_allocation_failure(tessera::rendering::rhi::AllocationFailure /*failure*/) {
+    }
 };
 
 } // namespace tessera::app

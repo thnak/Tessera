@@ -155,6 +155,10 @@ void PressureDetector::stage(PressureSignal signal, hal::MemoryPressureLevel lev
     case PressureSignal::AllocationFailure:
         staged_alloc_failures_.fetch_add(1, std::memory_order_relaxed);
         break;
+    case PressureSignal::DeclaredBudget:
+    case PressureSignal::DriverBudgetShrink:
+        // GPU threshold signals are evaluated from checkpoint state in `tick`, never staged.
+        return;
     }
     staged_.fetch_add(1, std::memory_order_relaxed);
     if (completions_ != nullptr) {
@@ -237,15 +241,31 @@ void PressureDetector::tick() {
         applied = escalate_to(PressureLevel::Critical, PressureSignal::BudgetRefusal, now);
         applied_signal = PressureSignal::BudgetRefusal;
     }
+    // GPU declared-budget threshold (issue #1790): over the effective ceiling escalates High;
+    // the source distinguishes a declared crossing from a driver-budget-lowered ceiling. It is
+    // state (the latest `note_gpu_memory` sample plus admitted live GpuBytes), not a staged
+    // signal, so it is checked on every tick and counts as signal presence for the quiet rule.
+    PressureSignal gpu_source = PressureSignal::DeclaredBudget;
+    const bool gpu_over = gpu_threshold_exceeded(gpu_source);
     if (!applied && hints > 0 && cooldown_elapsed) {
         // The strongest staged hint wins the tick; its level maps directly to the detector level
         // (issue #1789, os-events-v1.md section 2.5), and escalate_to still refuses to step down.
+        // A Critical (or equal-High) hint takes precedence over the GPU High threshold; a weaker
+        // Advisory hint yields to a GPU threshold crossing.
         const hal::MemoryPressureLevel level =
             hints_critical > 0 ? hal::MemoryPressureLevel::Critical
                                : (hints_high > 0 ? hal::MemoryPressureLevel::High
                                                  : hal::MemoryPressureLevel::Advisory);
-        applied = escalate_to(pressure_level_from_hint(level), PressureSignal::OsHint, now);
-        applied_signal = PressureSignal::OsHint;
+        if (!gpu_over || level != hal::MemoryPressureLevel::Advisory) {
+            applied = escalate_to(pressure_level_from_hint(level), PressureSignal::OsHint, now);
+            applied_signal = PressureSignal::OsHint;
+        }
+    }
+    if (!applied && gpu_over && cooldown_elapsed) {
+        applied = escalate_to(PressureLevel::High, gpu_source, now);
+        if (applied) {
+            applied_signal = gpu_source;
+        }
     }
     (void)applied_signal;
 
@@ -260,7 +280,7 @@ void PressureDetector::tick() {
 
     // Hysteresis bookkeeping: any staged signal this tick (applied or cooldown-suppressed)
     // breaks the quiet interval; the de-escalation rule re-arms from the next quiet tick.
-    const bool any_signal = hints > 0 || refusals > 0 || failures > 0;
+    const bool any_signal = hints > 0 || refusals > 0 || failures > 0 || gpu_over;
     evaluate_deescalation(now, any_signal);
     if (!any_signal && !applied) {
         // Resume is offered on quiet ticks only: at most one sink per tick, and never while a

@@ -9,11 +9,13 @@ pressure detector (`appfw::PressureDetector`, `include/tessera/appfw/pressure_de
 hint level -> the same `PressureLevel`, budget refusal -> High, repeated refusals / allocation
 failure -> Critical, cooldown- and quiet-gated, one structured diagnostic per escalation), the HAL
 window-path `MemoryPressure` event (with its platform-mapped `MemoryPressureLevel`) reaching it
-through `WindowHost`/`Application`, and the TSX `tessera.memory_pressure` read/verb facade exist
-and are tested by `appfw_heavy_memory`, `appfw_lifecycle` and `os_event` (section 9). Still paper:
-RHI-side allocation-failure wiring into the detector (the rendering layer cannot name appfw; see
-section 7), and the vendor-bytes watchdog question of section 4.2 (deliberately no timer in the
-tracker; the watchdog is a separate component - see sections 4.2 and 7's closing note).
+through `WindowHost`/`Application`, the GPU memory-pressure signal (RHI allocation-failure seam,
+declared-budget threshold over admitted `GpuBytes` plus RHI `DeviceMemoryStats`, driver heap
+budgets as corroboration only; issue #1790), and the TSX `tessera.memory_pressure` read/verb
+facade exist and are tested by `appfw_heavy_memory`, `appfw_lifecycle`, `image_texture_cache`,
+`rhi_null` and `os_event` (section 9). Still paper: the vendor-bytes watchdog question of
+section 4.2 (deliberately no timer in the tracker; the watchdog is a separate component - see
+sections 4.2 and 7's closing note).
 Companion to [`memory-model-v1.md`](memory-model-v1.md) (accepted), which this spec extends for
 developer-owned heavy services (camera frames, inference tensors, simulation state, large
 buffers) and does not override. It is the memory half of
@@ -253,13 +255,15 @@ state — so they join the protocol at a different rung rather than being evicte
 1. **Registration.** A service registers a pressure sink: a level callback plus its live-bytes
    query, the same shape as `EvictableCache` (`live_bytes`, `evict_idle`) but with service
    semantics. Registration order does not set response order (the `MemoryPressure` rule).
-2. **Levels.** `PressureLevel { Advisory, High, Critical }`: advisory = the OS/driver reports
-   heap budget shrinking (`HeapBudgets` usage approaching `budget_bytes`) or the service crosses
-   a soft threshold of its declared budget; high = a refusal occurred or usage is within a
-   declared margin of the hard budget; critical = the device reports it cannot continue
-   allocating for this service. An OS memory-pressure hint names its own level
-   (`MemoryPressureLevel`, mapped per platform in os-events-v1.md section 2.5) and maps directly
-   to `PressureLevel`; a source that cannot tell reports Advisory.
+2. **Levels.** `PressureLevel { Advisory, High, Critical }`: advisory = the OS reports memory
+   pressure or the service crosses a soft threshold of its declared budget; high = a refusal
+   occurred, GPU usage crosses the declared GPU envelope (or the ceiling lowered by a driver heap
+   budget), or usage is within a declared margin of the hard budget; critical = the device reports
+   it cannot continue allocating for this service (including a terminal allocation failure after
+   evict-and-retry-once). An OS memory-pressure hint names its own level (`MemoryPressureLevel`,
+   mapped per platform in os-events-v1.md section 2.5) and maps directly to `PressureLevel`; a
+   source that cannot tell reports Advisory. Driver heap budgets are corroboration only and never
+   escalate on their own (issue #1790).
 3. **Response ladder** (the service applies the lowest rung that restores headroom, and stops):
    1. trim service-local caches (decoded thumbnails, retained results beyond the newest);
    2. reduce ring depth / shrink the pool — permitted only by returning idle slots; slots with
@@ -304,10 +308,31 @@ note is Critical. A cooldown bounds escalations to one relieve per level-step, a
 de-escalates one rung at a time after a continuous quiet interval below the configured soft
 ceiling (the detector sees the registry total and refusal counts, not per-service percents - the
 refusal itself is the hard signal). Producer-thread signals stage atomics and post one coalesced
-completion; sink callbacks that touch service state never run off the UI thread. The detector is
-appfw-side only by layering: an RHI allocation failure reaches the rendering registry's
-evict-and-retry (the image cache's local rule), and wiring it into this detector needs a layer-0
-seam that does not exist yet - recorded as an open point, not papered over.
+completion; sink callbacks that touch service state never run off the UI thread.
+
+**GPU memory signal (issue #1790, ADR-138 section 9.4).** Three inputs extend the same detector:
+the layer-0 allocation-failure seam, the declared-budget threshold, and driver heap budgets as
+corroboration only. The seam is `rhi::AllocationFailure` on `rhi::Device` (RHI 1.29): when a
+framework cache's evict-and-retry-once also fails (the image texture cache's rule), it calls
+`Device::report_allocation_failure()`; the host drains the value with
+`Device::take_allocation_failure()` and forwards it through the defaulted
+`app::LifecycleSink::on_gpu_allocation_failure` callback (the `on_memory_pressure` shape, state
+only, no frame request) to `Application`'s detector, which calls `note_allocation_failure()` and
+escalates Critical. Rendering names no appfw type. Separately, the detector compares the admitted
+services' live `GpuBytes` (`ResourceAdmission::totals().live_gpu_bytes`, bound through
+`PressureDetector::observe_admission`) plus the RHI `DeviceMemoryStats` live bytes (fed by a host
+checkpoint through `note_gpu_memory`: the larger of `allocation_bytes` and `buffer_bytes +
+image_bytes`) to the configured GPU envelope (`PressureDetectorConfig::gpu_envelope_bytes` /
+`gpu_high_ceiling_bytes`); over the effective High ceiling escalates High. `HeapBudgets` are
+corroboration only: when the driver's device-local heap budget (summed; all heaps if none is
+marked device-local) drops below the declared envelope, the detector lowers its effective GPU
+ceiling to the driver figure and that same threshold check then fires on its own; driver data
+alone never escalates. Each escalation writes one `TESSERA_HEAVY_PRESSURE` line naming its source:
+`alloc_failure`, `declared_budget` or `driver_budget_shrink` (plus the existing `os_hint` and
+`budget_refusal`), and an over-ceiling state keeps the quiet rule from stepping the level down.
+Tests: `gpu_pressure_tests.cpp` in `appfw_heavy_memory` (null RHI device with test-supplied
+statistics and injected creation failures), `image_texture_cache_tests.cpp` (the cache records
+the seam only after the retry fails), and `rhi_null` (the RHI version and null controls).
 
 **TSX facade** (`tessera.memory_pressure`, builtin manifest): registration of sinks stays
 composition-root C++ work (two `std::function`s over service internals, which TSX cannot
@@ -517,6 +542,7 @@ of its companions.
 | Release by completion, never wait | review; retirement machinery exists for RHI resources (memory-model section 11) |
 | Budget refusal as value + metric + diagnostic | `appfw_heavy_memory` (value + counter + `last_refusal()` + one detector diagnostic per escalation) |
 | Automatic pressure detection (hint/refusal/alloc-failure -> level) | `appfw_heavy_memory` (escalation table, cooldown, queue marshalling, de-escalation, each OS-hint level); the leveled OS hint path end to end in `os_event` + `appfw_lifecycle` (fake HAL source) |
+| GPU memory pressure signal (RHI alloc-failure seam, declared GPU budget threshold, driver budget corroboration) | `appfw_heavy_memory` (`gpu_pressure_tests.cpp` on the null RHI device, through the lifecycle sink); `image_texture_cache_tests` (cache records the seam only after evict-and-retry-once fails); `rhi_null` |
 | Pressure recovery (`PressureSink::resume`, re-admission gate, backoff) | `appfw_heavy_memory` (`pressure_recovery_tests.cpp`, `capture_pressure_host_tests.cpp`, `heavy_memory_allocation.cpp`) |
 | Stall watchdog (suspect -> cooperative cancel -> quarantine) | `appfw_heavy_memory` (`progress_watchdog_tests` ladder, idle honesty, stuck-`ServiceThread` quarantine + scope-slot accounting); capture consumer in `appfw_capture` |
 | Pressure ladder never touches in-flight | `appfw_heavy_memory` (fake-pool + capture-host ladder); the `evict_idle` rule it mirrors is test-held for caches |
@@ -526,6 +552,10 @@ of its companions.
 Closed by #1789: OS-hint level granularity. `MemoryPressure` carries `MemoryPressureLevel`
 (Advisory default, additive on the v1 taxonomy); the per-platform mapping and the direct to
 `PressureLevel` detector mapping are in [`os-events-v1.md`](os-events-v1.md) section 2.5.
+Closed by #1790: GPU thresholds against `HeapBudgets` and RHI allocation-failure wiring.
+`PressureDetector` keys GPU memory on the declared envelope with driver heap budgets as
+corroboration only, and the RHI seam (`rhi::AllocationFailure` on `Device`) forwards to
+`note_allocation_failure()`; see section 7.
 
 Open questions (owner-review items, not decided here):
 
@@ -533,13 +563,6 @@ Open questions (owner-review items, not decided here):
   memory-model section 12, now with service budgets to apply it to.
 - Whether vendor self-reported bytes (4.2) may be sampled into a release-build metric or only
   debug diagnostics (memory-model section 12 asks the same of allocator metrics generally).
-- The exact `PressureLevel` thresholds against `HeapBudgets`: driver budgets are advisory and
-  machine-dependent, so a level definition that is portable may have to key on the service's own
-  declared budget and treat heap figures as corroboration only.
-- RHI-side allocation-failure wiring into the appfw detector: rendering cannot name appfw, so an
-  evict-and-retry failure in a framework cache escalates only the rendering registry today. A
-  layer-0 seam (a failure value a host forwards to `note_allocation_failure()`) is the honest
-  shape; until it exists the detector's allocation-failure input is the appfw layer's own notes.
 - UI-thread stall observability: the watchdog cannot fire from inside a blocked UI thread. The
   loop-tick heartbeat stamp (a separate host comparing stamp age) is the designed signal; wiring
   it into the window driver is a follow-up, as is any question of process-level response beyond

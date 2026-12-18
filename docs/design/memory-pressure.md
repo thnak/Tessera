@@ -113,8 +113,12 @@ Advisory when the source cannot tell) that maps directly to `PressureLevel`, a b
 High, repeated refusals or an allocation-failure note to Critical, with a cooldown so a refusal
 storm relieves once per level-step and a quiet-interval rule that steps back down. It asks the appfw `PressureRegistry`
 (largest-first, as here) rather than the rendering `MemoryPressure`, and the two stay separate by
-layering: rendering cannot name appfw, so the image cache keeps its local evict-and-retry and the
-detector covers the service side. The OS hint now reaches an application end to end:
+layering: rendering does not name appfw. The image cache keeps its local evict-and-retry-once and,
+when the retry fails, records the layer-0 `rhi::AllocationFailure` value on the device; the host
+drains it and forwards it to the detector (issue #1790), and the detector covers the service side.
+The detector's GPU threshold also compares admitted live `GpuBytes` plus RHI `DeviceMemoryStats`
+to the configured GPU envelope, with driver heap budgets as corroboration only. The OS hint
+reaches an application end to end:
 `hal::WindowEventType::MemoryPressure` (appended last, System category, no coalesce, no frame
 request, carrying its level) -> `WindowHost` forwards it through the defaulted
 `LifecycleSink::on_memory_pressure` (not a lifecycle transition) -> `Application`'s borrowed
@@ -140,6 +144,8 @@ uses that callback; its explicit `resume()` remains the app override.
   audit; the issue says so and this change does not claim otherwise.
 - **`drop optional quality` and `skip prefetch`** are not implemented. They are separate mechanisms
   (quality tiers, prefetch scheduling) and neither has a consumer yet.
-- **RHI failures do not feed the appfw detector.** An allocation failure inside a framework
-  cache escalates the rendering registry above, not the detector; connecting the two needs a
-  layer-0 seam (see heavy-memory-v1 section 10).
+- **RHI failures reach the appfw detector through one seam, not every path.** Issue #1790 added the
+  layer-0 `rhi::AllocationFailure` value on `Device`: the image cache records it after its
+  evict-and-retry-once fails, the host forwards it to the detector, and the detector escalates
+  Critical. The path cache and glyph atlas do not implement evict-and-retry-once yet, so they do
+  not report the seam; see heavy-memory-v1 section 7.

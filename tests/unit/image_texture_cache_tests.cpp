@@ -373,6 +373,9 @@ bool oom_evicts_and_retries_once() {
         expect(recovered.has_value(), "an injected OOM is recovered by evicting and retrying");
     ok = expect(cache.stats().oom_retries == 1, "the recovery is counted as an OOM retry") && ok;
     ok = expect(cache.entry_count() == 1, "the recovered texture is cached") && ok;
+    ok = expect(device.take_allocation_failure() == rhi::AllocationFailure::None,
+                "a recovered retry records no terminal allocation failure") &&
+         ok;
 
     // Two injected OOMs: the retry also fails, so the failure surfaces instead of looping.
     cache.invalidate_all();
@@ -383,6 +386,12 @@ bool oom_evicts_and_retries_once() {
     const auto failed = cache.acquire(other, other_key);
     ok = expect(!failed.has_value() && failed.error() == image::ImageTextureError::upload_failed,
                 "a second failure surfaces as upload_failed rather than retrying again") &&
+         ok;
+    ok = expect(device.take_allocation_failure() == rhi::AllocationFailure::RetryExhausted,
+                "the failed retry records the RHI allocation-failure seam value (issue #1790)") &&
+         ok;
+    ok = expect(device.take_allocation_failure() == rhi::AllocationFailure::None,
+                "the failure value is consumed by take_allocation_failure") &&
          ok;
     ok =
         expect(cache.stats().oom_retries == 1, "a failed retry does not count as a recovery") && ok;

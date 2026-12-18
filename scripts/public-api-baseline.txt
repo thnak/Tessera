@@ -771,10 +771,12 @@ function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category_
 
 header include/tessera/appfw/pressure_detector.hpp
 class include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureDetector
+class include/tessera/appfw/pressure_detector.hpp tessera::appfw::ResourceAdmission
 class include/tessera/appfw/pressure_detector.hpp tessera::diagnostics::Logger
 class include/tessera/appfw/pressure_detector.hpp tessera::diagnostics::MetricsRegistry
 class include/tessera/appfw/pressure_detector.hpp tessera::ui::UpdateScheduler
 struct include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureDetectorConfig
+struct include/tessera/appfw/pressure_detector.hpp tessera::rendering::rhi::DeviceMemoryStats
 enum include/tessera/appfw/pressure_detector.hpp tessera::appfw::PressureSignal
 function include/tessera/appfw/pressure_detector.hpp tessera::appfw::pressure_level_from_hint
 function include/tessera/appfw/pressure_detector.hpp tessera::appfw::pressure_signal_name
@@ -2420,6 +2422,7 @@ function include/tessera/rendering/memory/memory_pressure.hpp tessera::rendering
 header include/tessera/rendering/null/null_device.hpp
 class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullCommandList
 class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullComputePipeline
+class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullDeviceControl
 class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullPipeline
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullBufferTextureCopy
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullCommandStats
@@ -2434,6 +2437,7 @@ enum include/tessera/rendering/null/null_device.hpp tessera::rendering::null::Nu
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_3d_device
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_compute_device
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_device
+function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::null_device_control
 
 header include/tessera/rendering/null/null_swapchain.hpp
 class include/tessera/rendering/null/null_swapchain.hpp tessera::rendering::null::NullSwapchain
@@ -2568,10 +2572,13 @@ class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::Device
 class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::Pipeline
 class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::RenderTarget
 class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::Texture
-struct include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::DeviceMemoryStats
 struct include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::RhiCapabilities
 
+header include/tessera/rendering/rhi/device_memory.hpp
+struct include/tessera/rendering/rhi/device_memory.hpp tessera::rendering::rhi::DeviceMemoryStats
+
 header include/tessera/rendering/rhi/device_status.hpp
+enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::AllocationFailure
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceRecoveryError
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceStatus
 

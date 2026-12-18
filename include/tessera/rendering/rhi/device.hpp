@@ -2,9 +2,9 @@
 
 #pragma once
 
+#include "tessera/rendering/rhi/device_memory.hpp"
 #include "tessera/rendering/rhi/device_status.hpp"
 #include "tessera/rendering/rhi/draw3d.hpp"
-#include "tessera/rendering/rhi/heap_budget.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/rendering/rhi/texture_region.hpp"
 #include "tessera/rendering/rhi/timestamp.hpp"
@@ -12,6 +12,7 @@
 #include "tessera/rendering/rhi/version.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -346,29 +347,6 @@ public:
     }
 };
 
-// GPU memory the device's allocator holds (issue #13). `block_bytes` is what was requested from the
-// driver; `allocation_bytes` is the part handed to live buffers and images, so the gap is allocator
-// slack. `buffer_bytes` and `image_bytes` split the live resources by kind: buffers are exact,
-// images are estimated as extent x texel size (x samples, plus the resolve image, for multisampled
-// targets), and presentation images are not counted because the driver owns them. All zero on
-// backends that do not track it.
-//
-// `categories` (RHI 1.14, #703) splits the same live bytes by *purpose*; the two views describe
-// the one live set, so a backend filling both keeps them consistent (unattributed -> `Other`).
-struct DeviceMemoryStats {
-    std::uint64_t buffer_bytes = 0;
-    std::uint64_t image_bytes = 0;
-    std::uint64_t block_bytes = 0;
-    std::uint64_t allocation_bytes = 0;
-    std::uint32_t block_count = 0;
-    std::uint32_t allocation_count = 0;
-    // Indexed by `static_cast<std::size_t>(MemoryCategory)`. All zero on backends that do not
-    // track categories.
-    std::array<MemoryCategoryStats, kMemoryCategoryCount> categories{};
-    // RHI 1.23: per-heap usage/budget for reporting; zero heaps on backends without it.
-    HeapBudgets heaps{};
-};
-
 // Static and runtime capabilities (ADR-049); backends declare the implemented major with a
 // static_assert and report kRhiVersion here. Not `DeviceCapabilities`: <wingdi.h> macros that word.
 struct RhiCapabilities {
@@ -494,6 +472,22 @@ public:
     [[nodiscard]] virtual std::expected<void, DeviceRecoveryError> recover() {
         return std::unexpected(DeviceRecoveryError::NotSupported);
     }
+
+    // RHI 1.29 (issue #1790), the layer-0 allocation-failure seam: a framework cache records a
+    // terminal allocation failure here after its evict-and-retry-once also failed, and
+    // `take_allocation_failure()` returns and clears the value for the host to forward. Any thread.
+    void report_allocation_failure() noexcept {
+        allocation_failure_.store(static_cast<std::uint8_t>(AllocationFailure::RetryExhausted),
+                                  std::memory_order_release);
+    }
+    [[nodiscard]] AllocationFailure take_allocation_failure() noexcept {
+        return allocation_failure_.exchange(0, std::memory_order_acq_rel) != 0
+                   ? AllocationFailure::RetryExhausted
+                   : AllocationFailure::None;
+    }
+
+private:
+    std::atomic<std::uint8_t> allocation_failure_{0};
 };
 
 } // namespace tessera::rendering::rhi

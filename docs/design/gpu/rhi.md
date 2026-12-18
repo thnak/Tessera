@@ -121,14 +121,8 @@ RHI versioning and capabilities (ADR-049):
   WebGPU, D3D12 and Metal answer false and refuse such pipelines, so a blended layer composites as `normal`
   there (counted) instead of sampling an unbound image.
   1.28 adds the draw-3D seam ([ADR-099](../../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md),
-  [`viewer3d.md`](../viewer3d.md) section 4): `TextureFormat::Depth32Float`, `DepthState`/`CullMode`/
-  `FrontFace`/`PrimitiveTopology`/`IndexType`, the appended `PipelineDesc` fields (`depth`, `cull`,
-  `front_face`, `topology`), `RenderTargetDesc::depth_attachment`/`depth_clear`, `RenderTarget::has_depth()`,
-  `MemoryCategory::Model3D` (appended after `Other`), the defaulted `bind_index_buffer`/`draw_indexed`
-  commands and `Device::draw3d_capabilities()` (all-false default). Every field defaults to the pre-1.28
-  behaviour; the null backend records and validates it through the opt-in `create_null_3d_device`. Vulkan
-  implements it (ADR-099 slice 3, [`viewer3d.md`](../viewer3d.md) section 16); WebGPU/Metal/D3D12 refuse
-  depth requests at creation until their 3D slices land.
+  [`viewer3d.md`](../viewer3d.md) section 4): `TextureFormat::Depth32Float`, `DepthState`/`CullMode`/`FrontFace`/`PrimitiveTopology`/`IndexType`, the appended `PipelineDesc` fields (`depth`, `cull`, `front_face`, `topology`), `RenderTargetDesc::depth_attachment`/`depth_clear`, `RenderTarget::has_depth()`, `MemoryCategory::Model3D` (appended after `Other`), the defaulted `bind_index_buffer`/`draw_indexed` commands and `Device::draw3d_capabilities()` (all-false default). Every field defaults to the pre-1.28 behaviour; the null backend records and validates it through the opt-in `create_null_3d_device`, Vulkan implements it, and WebGPU/Metal/D3D12 refuse depth requests until their 3D slices land.
+  1.29 adds the allocation-failure seam (issue #1790): `rhi::AllocationFailure` (device_status.hpp), `Device::report_allocation_failure()`/`Device::take_allocation_failure()` (concrete on `Device`, no backend override) and the `device_memory.hpp` split of `DeviceMemoryStats` (fields unchanged). A framework cache records the value after its evict-and-retry-once fails; the host drains and forwards it to the app pressure detector, so rendering never names appfw.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU

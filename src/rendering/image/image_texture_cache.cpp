@@ -261,14 +261,19 @@ ImageTextureCache::acquire(const DecodedImage& image, const ImageTextureKey& key
         try {
             texture = impl_->device.create_texture(desc);
         } catch (const std::exception&) {
+            // Issue #1790: a terminal failure after the retry is recorded on the RHI device as the
+            // layer-0 seam value; the host drains and forwards it to its pressure detector.
+            impl_->device.report_allocation_failure();
             return std::unexpected(ImageTextureError::upload_failed);
         }
         if (!texture) {
+            impl_->device.report_allocation_failure();
             return std::unexpected(ImageTextureError::upload_failed);
         }
         ++impl_->stats.oom_retries;
     }
     if (!texture) {
+        impl_->device.report_allocation_failure();
         return std::unexpected(ImageTextureError::upload_failed);
     }
     ++impl_->stats.uploads;

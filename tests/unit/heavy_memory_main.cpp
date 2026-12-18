@@ -21,6 +21,7 @@ void run_progress_watchdog_stuck_cases();
 void run_memory_admission_cases();
 void run_pressure_priority_cases();
 void run_pressure_recovery_cases();
+void run_gpu_pressure_cases();
 void run_service_unload_cases();
 void run_heavy_retention_cases();
 void run_heavy_leak_cases();
@@ -61,6 +62,10 @@ int main() {
 
     note("recovery: resume after de-escalation, re-admission, reverse order, backoff, watchdog");
     heavy_memory_test::run_pressure_recovery_cases();
+
+    note("gpu pressure: RHI alloc-failure seam, declared GPU budget threshold, driver "
+         "corroboration");
+    heavy_memory_test::run_gpu_pressure_cases();
 
     note(
         "bridge: PressureRegistry Unload drives ServiceRunner::stop_service (P4, no auto-restart)");

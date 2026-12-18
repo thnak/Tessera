@@ -39,6 +39,9 @@ add_library(tessera_appfw_core STATIC
     # symbols this TU emits through - the same private-link shape the secret-store suite uses
     # for its fake sink, so a headless core consumer pulls no diagnostics code unless it asks).
     pressure_detector.cpp
+    # GPU memory-pressure inputs (heavy-memory-v1 section 7, issue #1790): declared GpuBytes +
+    # RHI DeviceMemoryStats threshold with driver heap budgets as corroboration only.
+    pressure_detector_gpu.cpp
     # Progress/stall watchdog (heavy-memory-v1 section 7's tail): the suspected -> cancel ->
     # abandoned ladder for heavy work that stops making progress. Core for the same reason as
     # the detector, over the same PRIVATE diagnostics edge below.
@@ -61,6 +64,9 @@ target_compile_features(tessera_appfw_core PUBLIC cxx_std_23)
 # capabilities, which `ServiceRunner::add` checks. It links no window or GPU backend.
 target_link_libraries(tessera_appfw_core
     PUBLIC tessera_runtime tessera_hal_caps
+    # Issue #1790: the detector reads rhi::DeviceMemoryStats; tessera_rhi is the header-only
+    # layer-0 contract (no GPU backend linked).
+    PRIVATE tessera_rhi
     # PRIVATE: `pressure_detector.cpp` emits through the diagnostics Logger/Metrics seams
     # (heavy-memory-v1 section 4.3). PRIVATE so a headless core consumer that supplies neither
     # collaborator links no diagnostics code; a composition root that wants the published line
@@ -1065,6 +1071,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/memory_admission_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_priority_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/pressure_recovery_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/gpu_pressure_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/service_unload_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_retention_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/heavy_leak_tests.cpp
@@ -1074,7 +1081,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_heavy_memory_tests PRIVATE
         tessera_appfw_capture tessera_appfw_core tessera_appfw_permission tessera_scene tessera_runtime
-        tessera_diagnostics)
+        tessera_diagnostics tessera_image tessera_rhi_null)
     tessera_allow_allocator_override(appfw_heavy_memory_tests)
     add_test(NAME appfw_heavy_memory COMMAND appfw_heavy_memory_tests)
 

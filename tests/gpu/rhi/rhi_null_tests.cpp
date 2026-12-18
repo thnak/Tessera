@@ -42,8 +42,8 @@ int main() {
     // (ADR-083); 1.26 added `Backend::D3D12`; 1.27 added the second sampled image
     // (`PipelineDesc::second_sampled`, slot-1 sampled bind); 1.28 added the draw-3D seam
     // (depth format/state, indexed draws, `draw3d_capabilities()`, ADR-099). All are additive.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 28 ||
-        rhi::kRhiVersion != ((1u << 16) | 28u)) {
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 29 ||
+        rhi::kRhiVersion != ((1u << 16) | 29u)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }
@@ -424,6 +424,37 @@ int main() {
     if (!storage_rejected) {
         tessera::testing::err() << "bind_storage_buffer should reject a slot other than 1\n";
         return 34;
+    }
+
+    // RHI 1.29 (issue #1790): the layer-0 allocation-failure seam and the null test controls for
+    // memory statistics. The latch is consumed by take and the control drives memory_statistics().
+    if (device->take_allocation_failure() != rhi::AllocationFailure::None) {
+        tessera::testing::err() << "a fresh device has no allocation failure\n";
+        return 35;
+    }
+    device->report_allocation_failure();
+    if (device->take_allocation_failure() != rhi::AllocationFailure::RetryExhausted ||
+        device->take_allocation_failure() != rhi::AllocationFailure::None) {
+        tessera::testing::err() << "the allocation-failure value is returned once and cleared\n";
+        return 36;
+    }
+    auto* control = null::null_device_control(*device);
+    if (control == nullptr) {
+        tessera::testing::err() << "the null device exposes its test control\n";
+        return 37;
+    }
+    rhi::DeviceMemoryStats injected;
+    injected.allocation_bytes = 4096;
+    injected.heaps.count = 1;
+    injected.heaps.driver_reported = true;
+    injected.heaps.heaps[0].device_local = true;
+    injected.heaps.heaps[0].budget_bytes = 8192;
+    control->set_memory_statistics(injected);
+    const rhi::DeviceMemoryStats reported = device->memory_statistics();
+    if (reported.allocation_bytes != 4096 || reported.heaps.count != 1 ||
+        reported.heaps.heaps[0].budget_bytes != 8192 || !reported.heaps.driver_reported) {
+        tessera::testing::err() << "the null memory-statistics control was not reported\n";
+        return 38;
     }
 
     tessera::testing::out() << "rhi_null: ok\n";
