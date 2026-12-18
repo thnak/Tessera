@@ -84,7 +84,8 @@ constexpr std::string_view kApp =
     return R"({"elementsVersion":1,"elements":[{"id":")" + std::string(id) +
            R"(","cppClass":"acme::Gauge","source":"ui/elements/Gauge.cpp","props":)"
            R"([{"name":"value","type":"float"},{"name":"label","type":"string","default":""}],)"
-           R"("events":[{"name":"select","payload":{"id":"int","at":"vec2"}}]}]})";
+           R"("events":[{"name":"select","payload":{"id":"int","at":"vec2"}}],)"
+           R"("shaders":["gauge"],"pipeline":{"shader":"gauge"},"render":{}}]})";
 }
 
 } // namespace
@@ -150,8 +151,16 @@ int main(int argc, char** argv) {
           "elements.d.ts types every element's props and events");
     check(has(read_file(output / "App.g.hpp"), "acme::Telemetry"),
           "TSX resolves useService<T> against the add-on's service and generates its accessor");
+    const std::string registry = read_file(output / "elements.g.cpp");
+    const std::string registry_header = read_file(output / "elements.g.hpp");
+    check(has(registry, "\"Local\"") && has(registry, "\"acme.Gauge\"") &&
+              has(registry, "\"acme.Dial\"") && has(registry_header, "manifests()") &&
+              has(registry_header, "register_factories("),
+          "elements.g.cpp/.hpp register every element factory in manifest order");
     const fs::path first = output;
     check(run() == 0 && read_file(output / "elements.d.ts") == elements &&
+              read_file(output / "elements.g.cpp") == registry &&
+              read_file(output / "elements.g.hpp") == registry_header &&
               read_file(first / "App.g.hpp") == read_file(output / "App.g.hpp"),
           "the merge is deterministic");
 

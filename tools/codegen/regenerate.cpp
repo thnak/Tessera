@@ -327,6 +327,10 @@ Outcome run_impl(const Options& options) {
     if (!contributions.elements.empty()) {
         files.push_back(
             {"elements.d.ts", internal::write_elements_typings(contributions.elements)});
+        files.push_back({"elements.g.hpp", internal::write_elements_registry_header(
+                                               module.name, contributions.elements)});
+        files.push_back({"elements.g.cpp",
+                         internal::write_elements_registry(module.name, contributions.elements)});
     }
     for (GeneratedFile& file : internal::add_on_files(module.name, contributions.resources)) {
         files.push_back(std::move(file));
