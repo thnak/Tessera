@@ -126,10 +126,6 @@ void win32_fullscreen_exit(HWND window, Win32FullscreenState& fullscreen) noexce
     ShowWindow(window, SW_SHOWNORMAL);
 }
 
-bool win32_fullscreen_has_restore(HWND window, const Win32FullscreenState& state) noexcept {
-    return window != nullptr && fullscreen_has_restore_bounds(state.state) && state.placement_valid;
-}
-
 bool win32_apply_fullscreen(HWND window, Win32FullscreenState& state, bool fullscreen) noexcept {
     if (window == nullptr) {
         return false;

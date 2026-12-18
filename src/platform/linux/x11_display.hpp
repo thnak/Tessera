@@ -100,11 +100,6 @@ void fill_x11_display_capabilities(Display* display, ::Window window, ::Window r
 std::size_t query_x11_displays(Display* display, ::Window root,
                                std::span<DisplayInfo> out) noexcept;
 
-// The display id of the output/CRTC the window's centre is on, or kNoDisplayId. Stable for the
-// output's lifetime: the id is a hash of the output name, the same value `query_x11_displays`
-// reports, so an add/remove event names the display the topology list describes.
-[[nodiscard]] DisplayId x11_display_id(Display* display, ::Window window, ::Window root) noexcept;
-
 // True when `event` is a RandR topology/mode notification that makes a re-query necessary. The
 // window calls `XRRUpdateConfiguration` first (the RandR requirement) and then records the event.
 [[nodiscard]] bool x11_event_is_display_change(const XEvent& event) noexcept;

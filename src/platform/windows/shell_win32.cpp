@@ -49,7 +49,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 #include <windows.h>
 
 namespace tessera::appfw {
@@ -287,54 +286,6 @@ bool win32_shell_execute_open(const std::wstring& url) {
     }
     // The documented success threshold: a value above 32 is an instance handle.
     return reinterpret_cast<INT_PTR>(result) > 32;
-}
-
-// --- section 3's external file drop, as `WM_DROPFILES` reports it -------------------------------
-
-std::size_t win32_dropped_file_count(void* hdrop) {
-    if (hdrop == nullptr) {
-        return 0;
-    }
-    const UINT count = ::DragQueryFileW(static_cast<HDROP>(hdrop), 0xFFFFFFFF, nullptr, 0);
-    return static_cast<std::size_t>(count);
-}
-
-std::vector<std::string> win32_read_dropped_files(void* hdrop) {
-    std::vector<std::string> paths;
-    if (hdrop == nullptr) {
-        return paths;
-    }
-    const HDROP drop = static_cast<HDROP>(hdrop);
-    const UINT count = ::DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
-    // Section 9.1's "capped at ... 16 files": a drop that carries more is truncated here, before
-    // the module's own budget check, so a hostile drop cannot make this loop allocate without
-    // bound.
-    const UINT bounded = count < kMaxShellDropFiles ? count : static_cast<UINT>(kMaxShellDropFiles);
-    paths.reserve(bounded);
-    for (UINT index = 0; index < bounded; ++index) {
-        const UINT length = ::DragQueryFileW(drop, index, nullptr, 0);
-        if (length == 0) {
-            continue;
-        }
-        std::wstring wide(static_cast<std::size_t>(length) + 1, L'\0');
-        if (::DragQueryFileW(drop, index, wide.data(), length + 1) == 0) {
-            continue;
-        }
-        wide.resize(length);
-        // UTF-16 to UTF-8. A path that does not convert is skipped rather than mangled.
-        const int needed = ::WideCharToMultiByte(
-            CP_UTF8, 0, wide.c_str(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
-        if (needed <= 0) {
-            continue;
-        }
-        std::string utf8(static_cast<std::size_t>(needed), '\0');
-        if (::WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), static_cast<int>(wide.size()),
-                                  utf8.data(), needed, nullptr, nullptr) <= 0) {
-            continue;
-        }
-        paths.push_back(std::move(utf8));
-    }
-    return paths;
 }
 
 } // namespace tessera::appfw

@@ -186,7 +186,7 @@ the hand-off reports success. Both take an injected launcher, tested by `appfw_s
   initializes COM itself; `RPC_E_CHANGED_MODE` is handled as "already initialized", not as an error,
   because a pooled worker may have been initialized by an earlier task.
 - **External file drop** is the `WM_DROPFILES` path, which needs no OLE registration and no
-  `IDropTarget` on the window. `win32_read_dropped_files` copies the paths and bounds them at
+  `IDropTarget` on the window. The handler copies the dropped paths and bounds them at
   `kMaxShellDropFiles`; it never opens a file. Section 3's *internal* drag is the scene's own gesture
   pipeline (a `DragRecognizer` claim), not a platform drag, so the platform only has to answer "a file
   was dropped here".

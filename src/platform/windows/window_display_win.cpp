@@ -166,19 +166,6 @@ struct EnumerationContext {
 
 } // namespace
 
-DisplayId win32_display_id(HMONITOR monitor) noexcept {
-    if (monitor == nullptr) {
-        return kNoDisplayId;
-    }
-    MONITORINFOEXW info{};
-    info.cbSize = sizeof(info);
-    if (GetMonitorInfoW(monitor, &info) == FALSE) {
-        return kNoDisplayId;
-    }
-    char name_buffer[kMaxDisplayNameBytes]{};
-    return id_from_name(narrow_device_name(info.szDevice, name_buffer, sizeof(name_buffer)));
-}
-
 void fill_win32_display_capabilities(HWND window, WindowMetrics& metrics) noexcept {
     // Start from the documented fallbacks so every early return leaves a consistent, recorded
     // assumption rather than a zero that a consumer would read as measured.
@@ -265,42 +252,6 @@ std::size_t query_win32_displays(std::span<DisplayInfo> out) noexcept {
     };
     EnumDisplayMonitors(nullptr, nullptr, callback, reinterpret_cast<LPARAM>(&context));
     return context.count;
-}
-
-double query_win32_display_refresh_hz(HWND window) noexcept {
-    if (window == nullptr) {
-        return kUnknownRefreshHz;
-    }
-    // The monitor the window is on, not the primary one: a multi-monitor desktop can mix rates and
-    // the present cap must follow the display the user actually sees. The display-mode API is
-    // chosen over DwmGetCompositionTimingInfo because the latter describes the compositor's timing
-    // for the whole desktop (and needs an active composition), while EnumDisplaySettingsExW reports
-    // this monitor's current mode.
-    const HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
-    if (monitor == nullptr) {
-        return kUnknownRefreshHz;
-    }
-    MONITORINFOEXW info{};
-    info.cbSize = sizeof(info);
-    if (GetMonitorInfoW(monitor, &info) == FALSE) {
-        return kUnknownRefreshHz;
-    }
-    char name_buffer[kMaxDisplayNameBytes]{};
-    const std::string_view device =
-        narrow_device_name(info.szDevice, name_buffer, sizeof(name_buffer));
-    WCHAR wide[CCHDEVICENAME]{};
-    widen_device_name(device, wide);
-    DEVMODEW mode{};
-    mode.dmSize = static_cast<WORD>(sizeof(mode));
-    if (EnumDisplaySettingsExW(wide, ENUM_CURRENT_SETTINGS, &mode, 0) == FALSE) {
-        return kUnknownRefreshHz;
-    }
-    // DEVMODE documents 0 ("hardware default") and 1 ("default") as frequency sentinels, never as
-    // a real rate; the pure sanitizer would accept 1 Hz, so reject both here.
-    if (mode.dmDisplayFrequency <= 1) {
-        return kUnknownRefreshHz;
-    }
-    return sanitize_display_refresh_hz(static_cast<double>(mode.dmDisplayFrequency));
 }
 
 } // namespace tessera::hal::detail

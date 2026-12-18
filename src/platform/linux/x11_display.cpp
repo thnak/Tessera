@@ -220,20 +220,6 @@ std::size_t query_x11_displays(Display* display, ::Window root,
 #endif
 }
 
-DisplayId x11_display_id(Display* display, ::Window window, ::Window root) noexcept {
-#if defined(TESSERA_X11_RANDR)
-    DisplayId id = kNoDisplayId;
-    double refresh_hz = kUnknownRefreshHz;
-    (void)query_x11_active_display(display, window, root, id, refresh_hz);
-    return id;
-#else
-    (void)display;
-    (void)window;
-    (void)root;
-    return kNoDisplayId;
-#endif
-}
-
 bool x11_event_is_display_change(const XEvent& event) noexcept {
 #if defined(TESSERA_X11_RANDR)
     int event_base = 0;

@@ -22,7 +22,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace tessera::appfw {
 
@@ -61,21 +60,6 @@ using Win32UrlLauncher = bool (*)(const std::wstring& url);
 [[nodiscard]] std::unique_ptr<ShellBackend>
 create_win32_shell_backend(hal::Platform& platform, runtime::IoTaskExecutor& executor,
                            runtime::CompletionQueue& completions, Win32UrlLauncher launcher);
-
-// Section 3's external file drop, as the window's `WM_DROPFILES` handler sees it.
-//
-// The handler must call this with the `HDROP` it was given *before* `DragFinish`, because the paths
-// are read here. It returns the paths the drop carried, already bounded by `kMaxShellDropFiles`,
-// and an empty vector when the drop carried nothing usable. It never opens a file: reading the
-// paths is the whole operation, and the module validates them before a target sees one.
-//
-// This is a free function taking a `void*` rather than an `HDROP` so the header stays free of
-// `<windows.h>`; the implementation casts it back.
-[[nodiscard]] std::vector<std::string> win32_read_dropped_files(void* hdrop);
-
-// The number of files a `WM_DROPFILES` drop carried, without reading the paths. A window uses it to
-// decide whether the drop is worth resolving at all.
-[[nodiscard]] std::size_t win32_dropped_file_count(void* hdrop);
 
 } // namespace tessera::appfw
 

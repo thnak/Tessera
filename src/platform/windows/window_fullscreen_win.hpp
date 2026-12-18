@@ -51,11 +51,6 @@ void win32_fullscreen_enter(HWND window, Win32FullscreenState& state) noexcept;
 // restored placement.
 void win32_fullscreen_exit(HWND window, Win32FullscreenState& state) noexcept;
 
-// The bounds `win32_fullscreen_exit` would restore, if it has a usable record. Read before exiting,
-// because the exit consumes it.
-[[nodiscard]] bool win32_fullscreen_has_restore(HWND window,
-                                                const Win32FullscreenState& state) noexcept;
-
 // Enter or leave, and report whether the resolved mode actually changed (so the caller enqueues one
 // Resize). A repeated request is a no-op that reports false, and a window on the wrong thread is
 // ignored for the same reason as every other mutating call on this seam.

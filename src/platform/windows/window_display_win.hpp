@@ -128,17 +128,6 @@ std::size_t query_win32_displays(std::span<DisplayInfo> out) noexcept;
 // user-setting TU - so this display TU stays inside its file-size budget.
 [[nodiscard]] PixelGeometry query_win32_pixel_geometry() noexcept;
 
-// The display id this build assigns to `monitor`. Stable for the monitor's lifetime and equal to
-// the id `query_win32_displays` reports for the same monitor: the GDI device name is hashed into a
-// 64-bit value, so a `DisplayAdded`/`DisplayRemoved` event names the same display the topology list
-// describes. 0 for a null monitor.
-[[nodiscard]] DisplayId win32_display_id(HMONITOR monitor) noexcept;
-
-// The display's current refresh, in Hz, or `kUnknownRefreshHz`. The per-event snapshot uses
-// `fill_win32_display_capabilities`; the platform topology list (`Platform::displays`) carries
-// each monitor's measured refresh for the creation-time resolution.
-[[nodiscard]] double query_win32_display_refresh_hz(HWND window) noexcept;
-
 // The OS appearance preferences (issue #187): `SPI_GETCLIENTAREAANIMATION` for reduced motion and
 // `AppsUseLightTheme` for the color scheme. It is `Platform::appearance()`'s Windows half, so the
 // engine reads the same normalized snapshot on every platform; a value the OS cannot answer keeps

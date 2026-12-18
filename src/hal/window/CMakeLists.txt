@@ -196,22 +196,20 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
         else()
             message(STATUS "XInput2 not found: Linux input keeps the core-protocol path")
         endif()
-        # The display-refresh query reads the active CRTC mode through RandR. Without the headers or
-        # the library the window compiles the documented "unknown" path instead (no divisor exists),
-        # which is also what a server without the extension reports at runtime.
+        # RandR monitor/mode queries for the display-capability slice (ADR-023), a separate TU so
+        # x11_display.cpp stays inside its file-size budget. Without libXrandr the window compiles the
+        # documented "unknown" path instead (no topology/refresh source), which is also what a server
+        # without the extension reports at runtime.
         find_path(TESSERA_XRANDR_INCLUDE_DIR X11/extensions/Xrandr.h)
         find_library(TESSERA_XRANDR_LIBRARY NAMES Xrandr)
         if (TESSERA_XRANDR_INCLUDE_DIR AND TESSERA_XRANDR_LIBRARY)
             target_sources(tessera_hal_window PRIVATE
-                ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_randr.cpp
-                # RandR monitor/mode queries for the display-capability slice (ADR-023), a separate TU
-                # so x11_display.cpp stays inside its file-size budget.
                 ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_randr_monitors.cpp)
             target_compile_definitions(tessera_hal_window PRIVATE TESSERA_X11_RANDR=1)
             target_link_libraries(tessera_hal_window PRIVATE ${TESSERA_XRANDR_LIBRARY})
-            message(STATUS "Xrandr found: Linux display-refresh query enabled")
+            message(STATUS "Xrandr found: Linux display topology and refresh query enabled")
         else()
-            message(STATUS "Xrandr not found: Linux reports the unknown display refresh")
+            message(STATUS "Xrandr not found: Linux reports no display topology or refresh")
         endif()
     endif()
     if (TESSERA_WAYLAND_FOUND)
