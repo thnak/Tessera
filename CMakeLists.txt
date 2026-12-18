@@ -170,6 +170,12 @@ if (TESSERA_PARSE_COUNTERS)
     add_compile_definitions(TESSERA_PARSE_COUNTERS=1)
 endif()
 
+option(TESSERA_STRING_OP_COUNTERS
+    "Count identifier intern calls and identifier string constructions so tests can assert a steady frame makes none (ADR-086)" OFF)
+if (TESSERA_STRING_OP_COUNTERS)
+    add_compile_definitions(TESSERA_STRING_OP_COUNTERS=1)
+endif()
+
 option(TESSERA_ENABLE_TRACING
     "Compile the trace recorder and Chrome trace exporter (dev, CI and automation builds)" OFF)
 

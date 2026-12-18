@@ -7074,6 +7074,14 @@ function include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::flat
 function include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::materialize_static_stylesheet
 function include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::write_static_stylesheet_source
 
+header include/tessera/ui/style/string_op_counters.hpp
+enum include/tessera/ui/style/string_op_counters.hpp tessera::ui::style::StringOpKind
+function include/tessera/ui/style/string_op_counters.hpp tessera::ui::style::count_string_op
+function include/tessera/ui/style/string_op_counters.hpp tessera::ui::style::reset_string_op_counts
+function include/tessera/ui/style/string_op_counters.hpp tessera::ui::style::string_op_count
+constant include/tessera/ui/style/string_op_counters.hpp tessera::ui::style::kStringOpCountersEnabled
+constant include/tessera/ui/style/string_op_counters.hpp tessera::ui::style::kStringOpKindCount
+
 header include/tessera/ui/style/style_defaults.hpp
 class include/tessera/ui/style/style_defaults.hpp tessera::ui::style::StyleDefaults
 

@@ -38,6 +38,7 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/string_op_counters.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -170,6 +171,7 @@ void measure(int card_count, Action action, int warmup, int frames) {
         const bool measured = frame >= warmup;
         if (frame == warmup) {
             tessera::ui::style::reset_parse_counts();
+            tessera::ui::style::reset_string_op_counts();
         }
         if (measured) {
             g_allocations = 0;
@@ -222,6 +224,25 @@ void measure(int card_count, Action action, int warmup, int frames) {
                     static_cast<double>(parse_count(ParseKind::Length)) * per_frame,
                     static_cast<double>(parse_count(ParseKind::Number)) * per_frame,
                     static_cast<double>(parse_count(ParseKind::Time)) * per_frame);
+    }
+    // ADR-086 gate 1 (slice 86c): identifier intern, parse and string-construction operations per
+    // frame. A steady frame does none of them; release builds compile the counters out.
+    if constexpr (tessera::ui::style::kStringOpCountersEnabled) {
+        using tessera::ui::style::parse_count;
+        using tessera::ui::style::ParseKind;
+        using tessera::ui::style::string_op_count;
+        using tessera::ui::style::StringOpKind;
+        const double per_frame = 1.0 / frames;
+        const std::uint64_t intern = string_op_count(StringOpKind::InternSymbol) +
+                                     string_op_count(StringOpKind::InternClassList) +
+                                     string_op_count(StringOpKind::InternElementKind);
+        const std::uint64_t parse = parse_count(ParseKind::Color) + parse_count(ParseKind::Length) +
+                                    parse_count(ParseKind::Number) + parse_count(ParseKind::Time);
+        const std::uint64_t identifier_strings = string_op_count(StringOpKind::IdentifierString);
+        std::printf("              string-ops/frame intern=%.1f parse=%.1f "
+                    "identifier_strings=%.1f\n",
+                    static_cast<double>(intern) * per_frame, static_cast<double>(parse) * per_frame,
+                    static_cast<double>(identifier_strings) * per_frame);
     }
     const auto& cache = host.paint_cache_stats();
     std::printf("              ms/frame=%.3f painted_nodes/frame=%.1f culled=%.1f  cache hits=%llu "

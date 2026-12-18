@@ -2,8 +2,8 @@
 
 - Status: **Accepted** (owner, 2026-12-16; the measurement gate is waived, tracked in
   [#1346](https://github.com/thnak/Tessera/pull/1346), ordered slices in
-  [#1873](https://github.com/thnak/Tessera/issues/1873)). Partly implemented: see
-  [Implementation state](#implementation-state). The former gate is kept as
+  [#1873](https://github.com/thnak/Tessera/issues/1873)). Partly implemented: slices 86a-86c
+  landed; see [Implementation state](#implementation-state). The former gate is kept as
   [regression checks](#regression-checks-gate-waived), not as a go/no-go.
 - Date: 2026-12-02
 - Amends: [ADR-024](ADR-024-native-first-boundaries.md) (no production bridges: the production
@@ -228,7 +228,7 @@ Checked against `main` on 2026-12-16; the ADR text above was written before most
 | 4. `NodeMetadata` on symbols | Class and id done (#1367, ADR-120); `NodeIdentity` is 40 bytes. Element tag, part list and component name done: slice 86a (#1879), component-name constants in generated instance hosts and the element-kind symbol cache in capture: slice 86b. Role and aria names remain |
 | 5. Aria keys and flag bits | Not started |
 | 6. Names-stripped lane, `tessera symbols` | `tessera symbols` / crash symbol map exist (`src/diagnostics/crash_symbols*`); the lane does not |
-| 7. Empty allowlists | Not started; `scripts/check_hot_path_strings.py` does not exist yet (slice 0) |
+| 7. Empty allowlists | Slice 86c landed: `tests/benchmarks/memory/frame_alloc_probe.cpp` and `alloc_per_frame_tests` carry string-op counters (`intern`, `parse`, `identifier_strings`; zero-budget rows in `tests/golden/perf/alloc_budget.json`), and `scripts/check_hot_path_strings.py` (gate `hot-path-strings`) enforces `scripts/hot-path-strings-allowlist.txt` over `src/ui/{paint,layout,frame,accessibility,scene}` (86 entries, 443 violations today). Emptying the allowlist for `paint`, `layout` and `frame` is slice 86f |
 
 ## Resolved questions
 

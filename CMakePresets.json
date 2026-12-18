@@ -26,6 +26,7 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "TESSERA_ENABLE_TRACING": "ON",
         "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_STRING_OP_COUNTERS": "ON",
         "TESSERA_PRECOMPILE_STD_HEADERS": "ON"
       }
     },
@@ -46,6 +47,7 @@
         "TESSERA_BUILD_TESTS": "ON",
         "TESSERA_ENABLE_TRACING": "ON",
         "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_STRING_OP_COUNTERS": "ON",
         "TESSERA_PRECOMPILE_STD_HEADERS": "ON"
       }
     },
@@ -73,7 +75,8 @@
       "architecture": "x64",
       "cacheVariables": {
         "TESSERA_ENABLE_TRACING": "ON",
-        "TESSERA_PARSE_COUNTERS": "ON"
+        "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_STRING_OP_COUNTERS": "ON"
       }
     },
     {
@@ -84,7 +87,8 @@
       "architecture": "x64",
       "cacheVariables": {
         "TESSERA_ENABLE_TRACING": "ON",
-        "TESSERA_PARSE_COUNTERS": "ON"
+        "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_STRING_OP_COUNTERS": "ON"
       }
     },
     {
@@ -119,6 +123,7 @@
         "TESSERA_BUILD_TESTS": "ON",
         "TESSERA_ENABLE_TRACING": "ON",
         "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_STRING_OP_COUNTERS": "ON",
         "TESSERA_SANITIZERS": "address"
       }
     },

@@ -33,6 +33,7 @@ GATE_FILES = {
     "action-pins": "check_action_pins.py",
     "docs": "check_docs.py",
     "source-size": "check_source_size.py",
+    "hot-path-strings": "check_hot_path_strings.py",
     "enum-size": "check_enum_size.py",
     "nodiscard": "check_nodiscard.py",
     "switch-exhaustive": "check_switch_exhaustive.py",

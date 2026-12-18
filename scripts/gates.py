@@ -14,6 +14,7 @@ Gate order:
   5. action-pins     every remote GitHub Action is pinned to a full commit SHA
   6. docs            relative links/anchors, docs index, fences, sizes, ADRs
   7. source-size     C++ files within the 500-line hard limit (ratchet baseline, #327)
+  7b. hot-path-strings  hot-path string operations stay within the allowlist ratchet (ADR-086)
   8. enum-size       every enum class names an explicit base type (issue #734)
   9. switch-exhaustive  a switch over an enum handles every enumerator or has a `default:`
   9b. nodiscard      every public function returning std::expected is [[nodiscard]] (ADR-127)
@@ -97,6 +98,12 @@ BASE_GATES: List[Gate] = [
         "check_source_size.py",
         (),
         "C++ files stay within the 500-line hard limit (ratchet baseline, issue #327)",
+    ),
+    Gate(
+        "hot-path-strings",
+        "check_hot_path_strings.py",
+        (),
+        "hot-path string operations stay within the allowlist ratchet (ADR-086)",
     ),
     Gate(
         "enum-size",

@@ -1841,6 +1841,16 @@ target_compile_features(parse_counters_tests PRIVATE cxx_std_23)
 
 add_test(NAME parse_counters COMMAND parse_counters_tests)
 
+# Identifier string-operation counters (ADR-086 slice 86c): new intern and owned-string counts.
+add_executable(string_op_counters_tests
+    string_op_counters_tests.cpp)
+
+target_link_libraries(string_op_counters_tests PRIVATE tessera_scene tessera_style)
+
+target_compile_features(string_op_counters_tests PRIVATE cxx_std_23)
+
+add_test(NAME string_op_counters COMMAND string_op_counters_tests)
+
 add_executable(structure_journal_tests
     structure_journal_tests.cpp)
 

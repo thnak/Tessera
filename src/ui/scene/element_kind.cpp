@@ -5,6 +5,7 @@
 // a returned view stays valid, and whose published prefix is read without the lock.
 
 #include "tessera/ui/scene/element_kind.hpp"
+#include "tessera/ui/style/string_op_counters.hpp"
 
 #include <algorithm>
 #include <array>
@@ -70,6 +71,8 @@ ElementKind ElementKind::named(std::string_view name) {
         return {};
     }
     const std::string_view owned = dynamic.storage.emplace_back(name);
+    tessera::ui::style::count_string_op(tessera::ui::style::StringOpKind::InternElementKind);
+    tessera::ui::style::count_string_op(tessera::ui::style::StringOpKind::IdentifierString);
     const Id id = static_cast<Id>(kBuiltinElementKinds + 1 + used);
     dynamic.names[used] = owned;
     dynamic.index.emplace(owned, id);

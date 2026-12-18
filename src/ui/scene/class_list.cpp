@@ -2,6 +2,7 @@
 
 #include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/static_names.hpp"
+#include "tessera/ui/style/string_op_counters.hpp"
 
 #include <cctype>
 
@@ -57,6 +58,8 @@ ClassList ClassListTable::intern(std::string_view text) {
         return found->second;
     }
     Entry& entry = entries_.emplace_back(Entry{std::string(text), std::move(tokens)});
+    count_string_op(StringOpKind::InternClassList);
+    count_string_op(StringOpKind::IdentifierString);
     const auto list = static_cast<ClassList>(entries_.size());
     index_.emplace(std::string_view(entry.text), list);
     return list;

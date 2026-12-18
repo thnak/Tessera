@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/style/static_names.hpp"
+#include "tessera/ui/style/string_op_counters.hpp"
 #include "tessera/ui/style/symbol.hpp"
 
 namespace tessera::ui::style {
@@ -26,6 +27,8 @@ Symbol SymbolTable::intern(std::string_view name) {
         return found->second;
     }
     names_.emplace_back(name);
+    count_string_op(StringOpKind::InternSymbol);
+    count_string_op(StringOpKind::IdentifierString);
     const auto symbol = static_cast<Symbol>(names_.size());
     index_.emplace(std::string_view(names_.back()), symbol);
     return symbol;

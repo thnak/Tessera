@@ -41,6 +41,90 @@
         "animated/paint-dirty": {
           "budget": 0,
           "measures": "A running animation plus one paint-dirty node."
+        },
+        "card-grid/idle-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "card-grid/idle-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "card-grid/idle-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "card-grid/paint-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "card-grid/paint-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "card-grid/paint-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "card-grid/layout-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "card-grid/layout-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "card-grid/layout-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "scrolling-list/idle-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "scrolling-list/idle-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "scrolling-list/idle-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "scrolling-list/paint-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "scrolling-list/paint-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "scrolling-list/paint-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "animated/idle-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "animated/idle-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "animated/idle-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "animated/paint-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "animated/paint-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "animated/paint-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
         }
       }
     },
@@ -74,6 +158,90 @@
         "animated/paint-dirty": {
           "budget": 3,
           "measures": "A running animation plus one paint-dirty node."
+        },
+        "card-grid/idle-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "card-grid/idle-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "card-grid/idle-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "card-grid/paint-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "card-grid/paint-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "card-grid/paint-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "card-grid/layout-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "card-grid/layout-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "card-grid/layout-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "scrolling-list/idle-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "scrolling-list/idle-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "scrolling-list/idle-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "scrolling-list/paint-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "scrolling-list/paint-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "scrolling-list/paint-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "animated/idle-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "animated/idle-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "animated/idle-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
+        },
+        "animated/paint-dirty-intern": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): a new symbol, class-list or element-kind intern; budget 0."
+        },
+        "animated/paint-dirty-parse": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): style value parses (color, length, number, time); budget 0."
+        },
+        "animated/paint-dirty-identifiers": {
+          "budget": 0,
+          "measures": "Identifier string operations in the steady frame (ADR-086 slice 86c): identifier std::string constructions from views; budget 0."
         }
       }
     }

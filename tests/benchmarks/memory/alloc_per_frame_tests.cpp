@@ -38,8 +38,11 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/string_op_counters.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -261,8 +264,15 @@ void apply(Action action, Scene& scene, int frame) {
     }
 }
 
-// The mean allocations per measured frame, after warm-up.
-std::size_t measure(SceneKind kind, Action action, int count, int warmup, int frames) {
+struct Measurement {
+    std::size_t allocations = 0;
+    std::size_t intern_ops = 0;
+    std::size_t parse_ops = 0;
+    std::size_t identifier_strings = 0;
+};
+
+// The mean allocations and identifier string operations per measured frame, after warm-up.
+Measurement measure(SceneKind kind, Action action, int count, int warmup, int frames) {
     Scene scene(kind, count);
     tessera::runtime::ManualClock clock;
     tessera::runtime::RuntimeLoop loop(clock);
@@ -281,6 +291,10 @@ std::size_t measure(SceneKind kind, Action action, int count, int warmup, int fr
     for (int frame = 0; frame < warmup + frames; ++frame) {
         apply(action, scene, frame);
         const bool measured = frame >= warmup;
+        if (frame == warmup) {
+            tessera::ui::style::reset_parse_counts();
+            tessera::ui::style::reset_string_op_counts();
+        }
         if (measured) {
             g_allocations = 0;
             g_counting = true;
@@ -293,7 +307,20 @@ std::size_t measure(SceneKind kind, Action action, int count, int warmup, int fr
             total += g_allocations;
         }
     }
-    return total / static_cast<std::size_t>(frames);
+    const std::size_t divisor = static_cast<std::size_t>(frames);
+    using tessera::ui::style::parse_count;
+    using tessera::ui::style::ParseKind;
+    using tessera::ui::style::string_op_count;
+    using tessera::ui::style::StringOpKind;
+    const std::uint64_t intern = string_op_count(StringOpKind::InternSymbol) +
+                                 string_op_count(StringOpKind::InternClassList) +
+                                 string_op_count(StringOpKind::InternElementKind);
+    const std::uint64_t parse = parse_count(ParseKind::Color) + parse_count(ParseKind::Length) +
+                                parse_count(ParseKind::Number) + parse_count(ParseKind::Time);
+    return Measurement{total / divisor, static_cast<std::size_t>(intern) / divisor,
+                       static_cast<std::size_t>(parse) / divisor,
+                       static_cast<std::size_t>(string_op_count(StringOpKind::IdentifierString)) /
+                           divisor};
 }
 
 bool expect(bool condition, const char* scene, const char* action, std::size_t actual,
@@ -371,12 +398,30 @@ int main(int argc, char** argv) {
 
     bool ok = true;
     for (const Row& row : rows) {
-        const std::size_t actual = measure(row.kind, row.action, row.count, 10, 20);
+        const Measurement measured = measure(row.kind, row.action, row.count, 10, 20);
         std::printf("%-15s %-13s %4zu (budget %zu)\n", name_of(row.kind), name_of(row.action),
-                    actual, row.budget);
-        ok = expect(actual <= row.budget, name_of(row.kind), name_of(row.action), actual,
-                    row.budget) &&
+                    measured.allocations, row.budget);
+        ok = expect(measured.allocations <= row.budget, name_of(row.kind), name_of(row.action),
+                    measured.allocations, row.budget) &&
              ok;
+        // ADR-086 section 7 (slice 86c): a steady frame interns no new identifier, parses no style
+        // value and constructs no identifier string; the budget is zero for every row.
+        const struct {
+            const char* suffix;
+            std::size_t actual;
+        } string_rows[] = {
+            {"intern", measured.intern_ops},
+            {"parse", measured.parse_ops},
+            {"identifiers", measured.identifier_strings},
+        };
+        for (const auto& string_row : string_rows) {
+            const std::string label = std::string(name_of(row.action)) + "-" + string_row.suffix;
+            std::printf("%-15s %-24s %4zu (budget 0)\n", name_of(row.kind), label.c_str(),
+                        string_row.actual);
+            ok = expect(string_row.actual == 0, name_of(row.kind), label.c_str(), string_row.actual,
+                        0) &&
+                 ok;
+        }
     }
 
     if (!ok) {
