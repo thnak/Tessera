@@ -29,6 +29,9 @@ CompiledFrameGraph::CompiledFrameGraph(FrameGraphLimits limits) {
     terminal_transitions_.reserve(limits.max_resources);
     transients_.reserve(limits.max_resources);
     culled_.reserve(limits.max_passes);
+    render_passes_.reserve(limits.max_passes);
+    resources_.reserve(limits.max_resources);
+    resource_used_.reserve(limits.max_resources);
     live_.reserve(limits.max_passes);
     last_writer_.reserve(limits.max_resources);
     read_head_.reserve(limits.max_resources);
@@ -57,6 +60,9 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
     terminal_transitions_.clear();
     transients_.clear();
     culled_.clear();
+    render_passes_.clear();
+    resources_.clear();
+    resource_used_.clear();
     edge_count_ = 0;
     resource_count_ = static_cast<std::uint32_t>(graph.resource_count());
 
@@ -74,9 +80,13 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
         !fits(resource_count, transients_.capacity()) || !fits(resource_count, state_.capacity()) ||
         !fits(resource_count, first_use_.capacity()) ||
         !fits(resource_count, last_use_.capacity()) ||
-        !fits(resource_count, intervals_.capacity())) {
+        !fits(resource_count, intervals_.capacity()) ||
+        !fits(resource_count, resources_.capacity()) ||
+        !fits(resource_count, resource_used_.capacity()) ||
+        !fits(pass_count, render_passes_.capacity())) {
         return std::unexpected(FrameGraphError{FrameGraphErrorCode::CapacityExceeded});
     }
+    resources_.assign(graph.resources_.begin(), graph.resources_.end());
 
     live_.resize(pass_count);
     std::fill(live_.begin(), live_.end(), std::uint8_t{0});
@@ -429,6 +439,11 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
             culled_.push_back(PassId{static_cast<std::uint32_t>(p)});
         }
     }
+    resource_used_.resize(resource_count);
+    for (std::size_t r = 0; r < resource_count; ++r) {
+        resource_used_[r] = first_use_[r] != kInvalidFrameGraphIndex ? 1U : 0U;
+    }
+    derive_render_passes();
     valid_ = true;
     return {};
 }

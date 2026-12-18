@@ -32,6 +32,9 @@ struct CompiledPass {
     std::uint32_t write_count = 0;
     std::uint32_t transition_offset = 0;
     std::uint32_t transition_count = 0;
+    // Index into CompiledFrameGraph::render_passes(), or kInvalidFrameGraphIndex when the pass is
+    // not executor-managed (non-Graphics, no single color attachment, or not group-eligible).
+    std::uint32_t render_pass = kInvalidFrameGraphIndex;
 };
 
 class CompiledFrameGraph {
@@ -76,6 +79,17 @@ public:
     [[nodiscard]] std::span<const PassId> culled() const noexcept {
         return culled_;
     }
+    // Executor-managed render-pass groups, in compiled pass order.
+    [[nodiscard]] std::span<const RenderPassGroup> render_passes() const noexcept {
+        return render_passes_;
+    }
+    // The declared resource descriptors in ResourceId order.
+    [[nodiscard]] std::span<const ResourceDesc> resources() const noexcept {
+        return resources_;
+    }
+    [[nodiscard]] bool resource_used(ResourceId id) const noexcept {
+        return id.index < resource_used_.size() && resource_used_[id.index] != 0;
+    }
     [[nodiscard]] std::uint32_t resource_count() const noexcept {
         return resource_count_;
     }
@@ -86,6 +100,7 @@ public:
 
 private:
     [[nodiscard]] std::expected<void, FrameGraphError> add_edge(int from, int to);
+    void derive_render_passes() noexcept;
 
     bool valid_ = false;
     CompileKey key_{};
@@ -105,6 +120,9 @@ private:
     std::vector<ResourceTransition> terminal_transitions_;
     std::vector<TransientAllocation> transients_;
     std::vector<PassId> culled_;
+    std::vector<RenderPassGroup> render_passes_;
+    std::vector<ResourceDesc> resources_;
+    std::vector<std::uint8_t> resource_used_;
 
     // Workspace reserved at construction; sizes are reset on every compile.
     std::vector<std::uint8_t> live_;

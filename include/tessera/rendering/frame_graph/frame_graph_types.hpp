@@ -161,6 +161,18 @@ struct TransientAllocation {
     std::uint32_t alias_group = kInvalidFrameGraphIndex;
 };
 
+// One executor-managed render pass group: consecutive Graphics passes in
+// CompiledFrameGraph::passes() sharing one color attachment and requiring no intervening
+// transition. `first_pass` and `pass_count` index the compiled pass span; `attachment` is the color
+// target the executor binds.
+struct RenderPassGroup {
+    std::uint32_t first_pass = 0;
+    std::uint32_t pass_count = 0;
+    ResourceId attachment{};
+
+    constexpr bool operator==(const RenderPassGroup&) const noexcept = default;
+};
+
 // Called once per live pass by an executor; context is defined in frame_graph_executor.hpp.
 struct FrameGraphPassContext;
 using FrameGraphPassRecord = void (*)(void* user, const FrameGraphPassContext& context);

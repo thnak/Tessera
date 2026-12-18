@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace {
 
@@ -34,12 +35,17 @@ void record_probe(void* user, const fg::FrameGraphPassContext& context) {
     auto* probe = static_cast<PassProbe*>(user);
     RecordFixture* fixture = probe->fixture;
     const std::uint32_t id = context.pass.index;
-    context.commands->begin_render_pass(
-        *fixture->target, rhi::RenderTargetDesc{{64, 64}, rhi::TextureFormat::R8G8B8A8Unorm});
+    const bool managed = context.render_pass != fg::kInvalidFrameGraphIndex;
+    if (!managed) {
+        context.commands->begin_render_pass(
+            *fixture->target, rhi::RenderTargetDesc{{64, 64}, rhi::TextureFormat::R8G8B8A8Unorm});
+    }
     context.commands->bind_pipeline(*fixture->pipeline);
     context.commands->set_scissor(rhi::Scissor{static_cast<std::int32_t>(probe->marker), 0, 1, 1});
     context.commands->draw(id + 1U);
-    context.commands->end_render_pass();
+    if (!managed) {
+        context.commands->end_render_pass();
+    }
 }
 
 bool expect(bool condition, const char* message) {
@@ -107,7 +113,7 @@ int main() {
     const fg::PassId composite_id = *graph.add_pass(composite);
 
     fg::ResourceAccess mid_read[]{fg::ResourceAccess{mid, fg::ResourceState::ShaderRead}};
-    fg::ResourceAccess out_write[]{fg::ResourceAccess{out, fg::ResourceState::Present}};
+    fg::ResourceAccess out_write[]{fg::ResourceAccess{out, fg::ResourceState::TransferDst}};
     fg::PassDesc present;
     present.kind = fg::PassKind::Present;
     present.name = "present";
@@ -127,7 +133,14 @@ int main() {
         return 1;
     }
     ok = expect(plan.culled().size() == 1, "the dead pass is culled") && ok;
-    ok = expect(record_frame_graph(plan, *commands), "the compiled plan records") && ok;
+    std::vector<fg::FrameGraphResourceBinding> bindings(plan.resource_count());
+    bindings[tex.index].target = target.get();
+    bindings[mid.index].target = target.get();
+    bindings[out.index].target = target.get();
+    std::vector<rhi::ResourceStateTransition> scratch(limits.max_transitions);
+    ok = expect(record_frame_graph(plan, *commands, bindings, scratch),
+                "the compiled plan records with bindings and transition scratch") &&
+         ok;
     commands->submit();
 
     auto* null_commands = dynamic_cast<tessera::rendering::null::NullCommandList*>(commands.get());
@@ -151,20 +164,24 @@ int main() {
              ok;
     }
     ok = expect(stats.begin_render_passes == 3 && stats.end_render_passes == 3 &&
-                    stats.command_order.size() == 13,
-                "each recorded pass opens and closes one render pass") &&
+                    stats.transition_calls == 3 && stats.transitions == 5 &&
+                    stats.command_order.size() == 16,
+                "three render passes and three batched transition calls record") &&
          ok;
-    ok = expect(
-             stats.command_order[0] == tessera::rendering::null::NullCommandKind::BeginRenderPass &&
-                 stats.command_order[3] == tessera::rendering::null::NullCommandKind::EndRenderPass,
-             "the null log starts with begin render pass and ends the pass after the draw") &&
+    ok = expect(stats.command_order[0] ==
+                        tessera::rendering::null::NullCommandKind::TransitionResources &&
+                    stats.command_order[1] ==
+                        tessera::rendering::null::NullCommandKind::BeginRenderPass &&
+                    stats.command_order[4] ==
+                        tessera::rendering::null::NullCommandKind::EndRenderPass,
+                "each pass transitions before its render pass and closes after the draw") &&
          ok;
     ok = expect(null_commands->submitted(), "the recorded frame was submitted") && ok;
 
     // A plan never compiled records nothing and reports failure instead of running stale callbacks.
     fg::CompiledFrameGraph empty_plan(limits);
     auto second_commands = device->create_command_list();
-    ok = expect(!record_frame_graph(empty_plan, *second_commands),
+    ok = expect(!record_frame_graph(empty_plan, *second_commands, bindings, scratch),
                 "an invalid plan refuses to record") &&
          ok;
 

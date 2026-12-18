@@ -5,6 +5,7 @@
 add_library(tessera_frame_graph STATIC
     frame_graph.cpp
     compiled_frame_graph.cpp
+    render_pass_grouping.cpp
     frame_graph_plan_cache.cpp
     frame_graph_executor.cpp)
 

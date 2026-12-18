@@ -2232,6 +2232,7 @@ class include/tessera/rendering/frame_graph/frame_graph.hpp tessera::rendering::
 
 header include/tessera/rendering/frame_graph/frame_graph_executor.hpp
 struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphPassContext
+struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphResourceBinding
 function include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::record_frame_graph
 
 header include/tessera/rendering/frame_graph/frame_graph_plan_cache.hpp
@@ -2246,6 +2247,7 @@ struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rend
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassDesc
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassId
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::PassView
+struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::RenderPassGroup
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceAccess
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceDesc
 struct include/tessera/rendering/frame_graph/frame_graph_types.hpp tessera::rendering::frame_graph::ResourceId

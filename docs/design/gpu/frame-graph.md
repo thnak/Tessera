@@ -3,15 +3,15 @@
 Status: design note for [ADR-146](../../../decisions/ADR-146-frame-graph-and-os-compositor.md)
 (accepted 2026-12-16, issue [#1854](https://github.com/thnak/Tessera/issues/1854)). The decision and
 the ordered landings are in the ADR; this note records the rationale, the shapes and the limits.
-Landing 1 (section 3-4 model and compiler, plan cache, null-backend recording), the graph-side of
-landing 2 (abstract transition derivation and transient lifetime/pool/aliasing planning) and the
-additive RHI 1.31 transition seam (`ResourceState`/`ResourceStateTransition` and
-`CommandList::transition_resources` with null, Vulkan, D3D12, WebGPU and Metal lowering) are
-implemented in `include/tessera/rendering/frame_graph/`, `src/rendering/frame_graph/`,
-`include/tessera/rendering/rhi/resource_state.hpp` and the backends, covered by the
-`frame_graph_compile`, `frame_graph_order`, `frame_graph_record`, `frame_graph_resources`,
-`resource_state_null` and `resource_state_vulkan` tests; execution-side render-pass grouping and the
-window-path switch remain.
+Landing 1 (section 3-4 model and compiler, plan cache, null-backend recording), landing 2
+(abstract transition derivation, transient lifetime/pool/aliasing planning, the additive RHI 1.31
+transition seam with null/Vulkan/D3D12/WebGPU/Metal lowering, and executor-side transition
+recording plus render-pass grouping) are implemented in `include/tessera/rendering/frame_graph/`,
+`src/rendering/frame_graph/`, `include/tessera/rendering/rhi/resource_state.hpp` and the backends,
+covered by the `frame_graph_compile`, `frame_graph_order`, `frame_graph_record`,
+`frame_graph_resources`, `frame_graph_execute`, `frame_graph_grouping`, `frame_graph_vulkan`,
+`resource_state_null` and `resource_state_vulkan` tests; the window-path switch and landings 3-6
+remain.
 Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
 [`offscreen-layers.md`](offscreen-layers.md), [`../window-resize.md`](../window-resize.md),
 [`../dirty-rendering.md`](../dirty-rendering.md), ADR-003, ADR-083 (superseded), ADR-142.
@@ -155,7 +155,11 @@ Rules:
    need no intervening transition merge into one render pass where the backend has render-pass
    objects (Vulkan dynamic rendering, WebGPU pass encoder). A pass that samples an attachment of the
    currently open pass forces a break (the same rule `Batched2DRenderer::break_pass` already
-   implements for glass).
+   implements for glass). The compiler emits `RenderPassGroup`s for Graphics passes with exactly one
+   color-attachment write (RenderTarget/PresentTarget, no DepthAttachment write, no multiple color
+   attachments) that are adjacent, share the attachment and have an empty transition batch; every
+   other pass carries `kInvalidFrameGraphIndex` and its callback owns its RHI pass/commands. The
+   executor opens one render pass per group and calls its callbacks inside it.
 5. **Transients and aliasing.** Each transient gets a lifetime interval `[first pass, last pass]`
    over the ordered plan. Targets are bucketed by extent/format/samples/usage and served from a
    bounded, retained pool; a target is reused only after its last reader completed (frames-in-flight
@@ -174,10 +178,19 @@ Rules:
 ## 5. Execution and the additive RHI seam
 
 Execution walks the compiled plan and records RHI commands into one `CommandList` (or one per
-queue when async compute is enabled). Passes that are the batched 2D renderer call its existing
-`begin`/`begin_damaged`/`break_pass`/`resume_pass`/`end` seam into the resolved target; transfer and
-present passes call `copy_target_region(s)`/`blit_target`/`present_target`; custom hooks receive an
-opaque graph pass context and record RHI commands.
+queue when async compute is enabled). `record_frame_graph(plan, commands, bindings, scratch)` takes
+a `FrameGraphResourceBinding` span indexed by ResourceId (validated against each used resource's
+kind, extent, format, sample count or byte size) and a caller-owned transition scratch span, emits
+each pass's compiled transition batch through `CommandList::transition_resources()` before the pass
+(in one call per batch, outside render passes) and the terminal batch after the last pass, and opens
+one render pass around each `RenderPassGroup`. Callbacks of executor-managed Graphics passes record
+draws inside that open pass; non-Graphics/custom callbacks own their RHI pass/commands. Refusals
+(bad/missing binding, invalid transition, short scratch, invalid plan) return false before recording
+any command. Passes that are the batched 2D renderer will call its existing
+`begin`/`begin_damaged`/`break_pass`/`resume_pass`/`end` seam into the resolved target once the
+landing-3 switch wires them; transfer and present passes call
+`copy_target_region(s)`/`blit_target`/`present_target`; custom hooks receive an opaque graph pass
+context and record RHI commands.
 
 To let the graph derive transitions instead of relying on the backend's per-operation implicit
 layout changes, the RHI gains one additive defaulted minor (next free number per ADR-049) with an

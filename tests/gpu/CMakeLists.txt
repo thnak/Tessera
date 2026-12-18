@@ -1333,6 +1333,16 @@ if (TARGET tessera_rhi_vulkan)
     set_tests_properties(resource_state_vulkan PROPERTIES
         SKIP_REGULAR_EXPRESSION "resource_state_vulkan: skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+    # Frame graph execution on Vulkan (ADR-146, issue #1854): executor-managed grouped render pass,
+    # lowered per-pass/terminal transitions and pixel readback, validation and sync-validation clean.
+    add_executable(frame_graph_vulkan_tests
+        vulkan/frame_graph_vulkan_tests.cpp)
+    target_link_libraries(frame_graph_vulkan_tests PRIVATE tessera_frame_graph tessera_rhi_vulkan)
+    add_test(NAME frame_graph_vulkan COMMAND frame_graph_vulkan_tests)
+    set_tests_properties(frame_graph_vulkan PROPERTIES
+        SKIP_REGULAR_EXPRESSION "frame_graph_vulkan: skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 endif()
 
 # Metal compute (issue #946): the same kernels and exact results as compute_conformance, from the
@@ -2058,4 +2068,16 @@ tessera_add_test_executable(frame_graph_record_tests TEST frame_graph_record
 # lifetimes, pooled slots and memory-aliasing groups on the null RHI types.
 tessera_add_test_executable(frame_graph_resources_tests TEST frame_graph_resources
     SOURCES frame_graph/frame_graph_resources_tests.cpp
+    LIBS tessera_frame_graph tessera_rhi_null)
+
+# Frame graph execution (ADR-146, issue #1854): executor-managed render-pass grouping, batched
+# transitions with resource bindings, and atomic binding/transition/scratch refusals.
+tessera_add_test_executable(frame_graph_execute_tests TEST frame_graph_execute
+    SOURCES frame_graph/frame_graph_execute_tests.cpp
+    LIBS tessera_frame_graph tessera_rhi_null)
+
+# Frame graph render-pass grouping rules (ADR-146, issue #1854): merge compatibility and every
+# break reason at compile time.
+tessera_add_test_executable(frame_graph_grouping_tests TEST frame_graph_grouping
+    SOURCES frame_graph/frame_graph_grouping_tests.cpp
     LIBS tessera_frame_graph tessera_rhi_null)
