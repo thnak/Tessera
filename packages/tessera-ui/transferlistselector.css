@@ -79,7 +79,7 @@
 }
 
 .ttls-disabled .ttls-trigger {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

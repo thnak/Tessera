@@ -53,33 +53,42 @@
   cursor: pointer;
 }
 
-.tchip-remove:hover {
-  opacity: 0.7;
+/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+.tchip-off:hover:where(:not(.tchip-disabled)) {
+  background-color: var(--surface-hover);
 }
 
-.tchip:hover {
-  opacity: 0.92;
+.tchip-on:hover:where(:not(.tchip-disabled)) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
-.tchip-off:active {
+.tchip-off:active:where(:not(.tchip-disabled)) {
   background-color: var(--surface-pressed);
 }
 
-.tchip-on:active {
+.tchip-on:active:where(:not(.tchip-disabled)) {
   background-color: var(--accent-pressed);
   border-color: var(--accent-pressed);
 }
 
-.tchip:active {
-  opacity: 1;
+.tchip:where(:not(.tchip-disabled)) .tchip-remove:hover {
+  background-color: var(--surface-pressed);
+}
+
+.tchip-on:where(:not(.tchip-disabled)) .tchip-remove:hover {
+  background-color: var(--accent-pressed);
 }
 
 .tchip-main:focus-visible,
 .tchip-remove:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tchip-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }

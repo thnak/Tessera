@@ -56,7 +56,7 @@ Pagination moves between numbered pages of a result set. It is not Tabs and does
 |---|---|---|
 | open page | `tpg-on`, `aria-current="page"` | accent fill |
 | other page | `tpg-off` | outlined |
-| disabled | `tpg-disabled`, `aria-disabled` | 0.4 opacity |
+| disabled | `tpg-disabled`, `aria-disabled` | `--opacity-disabled` |
 | hover, pressed, focus-visible | pseudo-classes | `tpg-btn` |
 
 ## 5. Accessibility rules

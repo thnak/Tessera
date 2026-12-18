@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The RadioGroup and Radio look (issue #240, ADR-047 item 5): a 22 px border-box ring with a 10 px dot when
-   selected, in a column. Theme tokens only. */
+/* The RadioGroup and Radio look (issue #240, ADR-047 item 5): a `--size-checkbox` border-box ring
+   (22 px) with a 10 px dot when selected, in a column. Theme tokens only. */
 
 .trg {
   display: flex;
@@ -33,8 +33,8 @@
   justify-content: center;
   box-sizing: border-box;
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  width: var(--size-checkbox);
+  height: var(--size-checkbox);
   border-width: var(--border-width);
   border-style: solid;
   border-color: var(--border-strong);
@@ -57,20 +57,39 @@
   margin-inline-start: var(--space-2);
 }
 
-.trad:hover .trad-dot {
-  opacity: 0.92;
+/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+.trad:hover:where(:not(.trad-disabled)) .trad-dot {
+  background-color: var(--surface-hover);
 }
 
-.trad:active .trad-dot {
-  opacity: 0.8;
+.trad:active:where(:not(.trad-disabled)) .trad-dot {
+  background-color: var(--surface-pressed);
+}
+
+.trad-on:hover:where(:not(.trad-disabled)) .trad-dot {
+  border-color: var(--accent-hover);
+}
+
+.trad-on:hover:where(:not(.trad-disabled)) .trad-mark {
+  background-color: var(--accent-hover);
+}
+
+.trad-on:active:where(:not(.trad-disabled)) .trad-dot {
+  border-color: var(--accent-pressed);
+}
+
+.trad-on:active:where(:not(.trad-disabled)) .trad-mark {
+  background-color: var(--accent-pressed);
 }
 
 .trad:focus-visible .trad-dot {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .trad-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }

@@ -83,7 +83,10 @@
 }
 
 .action:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* CapsuleStatus (CapsuleStatus.tsx): a fixed 8 px dot and a one-line label. The dot is a width and a

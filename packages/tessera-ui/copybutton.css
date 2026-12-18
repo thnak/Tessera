@@ -54,31 +54,26 @@
   color: var(--danger);
 }
 
-.tcb:hover {
-  opacity: 0.92;
+/* Hover and pressed paint the derived surface tokens (#618), not an opacity dip. */
+.tcb-ghost:hover:where(:not(.tcb-disabled)),
+.tcb-secondary:hover:where(:not(.tcb-disabled)) {
+  background-color: var(--surface-hover);
 }
 
-.tcb-ghost:hover,
-.tcb-secondary:hover {
-  background-color: var(--surface-sunken);
-}
-
-.tcb-ghost:active,
-.tcb-secondary:active {
+.tcb-ghost:active:where(:not(.tcb-disabled)),
+.tcb-secondary:active:where(:not(.tcb-disabled)) {
   background-color: var(--surface-pressed);
 }
 
-.tcb:active {
-  opacity: 1;
-}
-
 .tcb:focus-visible {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tcb-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

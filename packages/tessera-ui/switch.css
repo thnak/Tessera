@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Switch look (issue #240, ADR-047 item 5): a track and a thumb, theme tokens only. The track is a 40 x 24 border box with 3 px of padding all
-   round, so the 18 px thumb keeps an even 3 px gap on every side (a content-box track made the
-   gap 2 px at the ends and 4 px above and below). Track and thumb never shrink: in a row with a
-   long label Yoga would otherwise squeeze them. The thumb
-   sits at the start when off and the end when on (the track is a row, so it mirrors in RTL).
-   `tsw-on`/`tsw-off` carry the state, `tsw-disabled` replaces `tsw-enabled` (no rule). */
+/* The Switch look (issue #240, ADR-047 item 5): a track and a thumb sized by the `--size-switch-*`
+   tokens (a 40 x 24 border box with 3 px of padding all round, so the 18 px thumb keeps an even
+   3 px gap on every side). Track and thumb never shrink: in a row with a long label Yoga would
+   otherwise squeeze them. The thumb sits at the start when off and the end when on (the track is
+   a row, so it mirrors in RTL). `tsw-on`/`tsw-off` carry the state, `tsw-disabled` replaces
+   `tsw-enabled` (no rule). */
 
 .tsw {
   display: flex;
@@ -29,8 +29,8 @@
   justify-content: flex-start;
   box-sizing: border-box;
   flex-shrink: 0;
-  width: 40px;
-  height: 24px;
+  width: var(--size-switch-width);
+  height: var(--size-switch-height);
   padding: 3px;
   border-radius: 12px;
   background-color: var(--border-strong);
@@ -38,8 +38,8 @@
 
 .tsw-thumb {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: var(--size-switch-thumb);
+  height: var(--size-switch-thumb);
   border-radius: 9px;
   background-color: var(--surface-raised);
 }
@@ -57,19 +57,31 @@
   margin-inline-start: var(--space-2);
 }
 
-.tsw:hover .tsw-track {
-  opacity: 0.92;
+/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+.tsw-on:hover:where(:not(.tsw-disabled)) .tsw-track {
+  background-color: var(--accent-hover);
 }
 
-.tsw:active .tsw-thumb {
-  opacity: 0.8;
+.tsw-on:active:where(:not(.tsw-disabled)) .tsw-track {
+  background-color: var(--accent-pressed);
+}
+
+.tsw-off:hover:where(:not(.tsw-disabled)) .tsw-thumb {
+  background-color: var(--surface-hover);
+}
+
+.tsw-off:active:where(:not(.tsw-disabled)) .tsw-thumb {
+  background-color: var(--surface-pressed);
 }
 
 .tsw:focus-visible .tsw-track {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tsw-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }

@@ -41,7 +41,10 @@ TimeCell {
 }
 
 .ttp-field:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .ttp-open {
@@ -92,7 +95,10 @@ TimeCell {
 }
 
 .ttp-done:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .ttm {
@@ -147,7 +153,10 @@ TimeCell {
 }
 
 .ttm-opt:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .ttm-opt-on,

@@ -60,7 +60,10 @@ YearGrid {
 }
 
 .tcal-title:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tcal-title-next {
@@ -94,7 +97,10 @@ YearGrid {
 }
 
 .tcal-nav:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tcal-nav-disabled {
@@ -183,7 +189,10 @@ YearGrid {
 }
 
 .tcal-day:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tcal-day-today {
@@ -259,7 +268,10 @@ YearGrid {
 }
 
 .tcal-pick:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tcal-pick-today {
@@ -321,7 +333,10 @@ YearGrid {
 }
 
 .tcal-preset:focus-visible {
-  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tcal-preset-on {

@@ -67,13 +67,23 @@
   color: var(--on-danger);
 }
 
-.tbtn:hover {
-  opacity: 0.92;
+/* Hover and pressed paint the derived role tokens (#618): an opacity dip is invisible on a solid
+   fill and in high contrast. `tbtn-pressed` is the class a key press sets; a pointer press is
+   `:active`. A disabled Button keeps its resting fill (ORD2). */
+.tbtn-primary:hover:where(:not(.tbtn-disabled)) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
-.tbtn-secondary:hover,
-.tbtn-ghost:hover {
-  background-color: var(--surface-sunken);
+.tbtn-danger:hover:where(:not(.tbtn-disabled)),
+.tbtn-destructive:hover:where(:not(.tbtn-disabled)) {
+  background-color: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+
+.tbtn-secondary:hover:where(:not(.tbtn-disabled)),
+.tbtn-ghost:hover:where(:not(.tbtn-disabled)) {
+  background-color: var(--surface-hover);
 }
 
 /* ToggleButton (ADR-064 tier 3): the persistent pressed look. It reuses the press fills below by
@@ -89,40 +99,37 @@
 }
 
 /* Pressed: a darker fill from the theme's pressed tokens (an opacity dip alone was too faint to see
-   on a quick press). `tbtn-pressed` is the class a key press sets; a pointer press is `:active`. */
-.tbtn-primary.tbtn-pressed,
-.tbtn-primary:active {
+   on a quick press). */
+.tbtn-primary.tbtn-pressed:where(:not(.tbtn-disabled)),
+.tbtn-primary:active:where(:not(.tbtn-disabled)) {
   background-color: var(--accent-pressed);
   border-color: var(--accent-pressed);
 }
 
-.tbtn-danger.tbtn-pressed,
-.tbtn-danger:active,
-.tbtn-destructive.tbtn-pressed,
-.tbtn-destructive:active {
+.tbtn-danger.tbtn-pressed:where(:not(.tbtn-disabled)),
+.tbtn-danger:active:where(:not(.tbtn-disabled)),
+.tbtn-destructive.tbtn-pressed:where(:not(.tbtn-disabled)),
+.tbtn-destructive:active:where(:not(.tbtn-disabled)) {
   background-color: var(--danger-pressed);
   border-color: var(--danger-pressed);
 }
 
-.tbtn-secondary.tbtn-pressed,
-.tbtn-secondary:active,
-.tbtn-ghost.tbtn-pressed,
-.tbtn-ghost:active {
+.tbtn-secondary.tbtn-pressed:where(:not(.tbtn-disabled)),
+.tbtn-secondary:active:where(:not(.tbtn-disabled)),
+.tbtn-ghost.tbtn-pressed:where(:not(.tbtn-disabled)),
+.tbtn-ghost:active:where(:not(.tbtn-disabled)) {
   background-color: var(--surface-pressed);
 }
 
-.tbtn-pressed,
-.tbtn:active {
-  opacity: 1;
-}
-
 .tbtn:focus-visible {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tbtn-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

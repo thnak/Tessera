@@ -76,7 +76,7 @@ int main() {
     const std::vector<Sheet> sheets{
         {"switch.css",
          {".tsw ", ".tsw-track", ".tsw-thumb", ".tsw-on .tsw-track", ".tsw-on .tsw-thumb",
-          ".tsw-label", ".tsw:focus-visible", ".tsw:hover", ".tsw-disabled"}},
+          ".tsw-label", ".tsw:focus-visible", ".tsw-on:hover", ".tsw-off:hover", ".tsw-disabled"}},
         {"checkbox.css",
          {".tchk ", ".tchk-box", ".tchk-on .tchk-box", ".tchk-mixed .tchk-box", ".tchk-bar",
           ".tchk-label", ".tchk:focus-visible", ".tchk:hover", ".tchk-disabled"}},
@@ -97,13 +97,14 @@ int main() {
           ".ttab-disabled", ".ttabs-panel"}},
         {"iconbutton.css",
          {".tibtn ", ".tibtn-sm", ".tibtn-ghost", ".tibtn-secondary", ".tibtn-primary",
-          ".tibtn-danger", ".tibtn:focus-visible", ".tibtn:hover", ".tibtn-disabled"}},
+          ".tibtn-danger", ".tibtn:focus-visible", ".tibtn-primary:hover", ".tibtn-secondary:hover",
+          ".tibtn-danger:hover", ".tibtn-disabled"}},
         {"link.css",
          {".tlnk ", ".tlnk-label", ".tlnk:focus-visible", ".tlnk:hover", ".tlnk-disabled"},
          6},
         {"chip.css",
-         {".tchip ", ".tchip-off", ".tchip-on", ".tchip-main:focus-visible", ".tchip:hover",
-          ".tchip-remove", ".tchip-disabled"}},
+         {".tchip ", ".tchip-off", ".tchip-on", ".tchip-main:focus-visible", ".tchip-off:hover",
+          ".tchip-on:hover", ".tchip-remove", ".tchip-disabled"}},
         {"banner.css",
          {".tbn ", ".tbn-body", ".tbn-action", ".tbn-info", ".tbn-success", ".tbn-warning",
           ".tbn-danger"}},
@@ -183,6 +184,59 @@ int main() {
             check(css.find(selector) != std::string::npos, name + ": a rule for " + selector);
         }
     }
+    // Derived role and size tokens (issue #618, ADR-064 item 6): controls read the size tokens,
+    // disabled states use --opacity-disabled, focus rings use --focus-ring-width/offset, and a
+    // hover/active state paints a token, not an opacity dip (spec 6.1: hover opacity is invisible
+    // on a solid fill and in high contrast).
+    for (const Sheet& entry : sheets) {
+        const std::string rules =
+            strip_comments(read_file(std::string(TESSERA_LIBRARY_DIR) + "/" + entry.file));
+        check(rules.find("box-shadow: 0px 0px 0px 2px var(--focus-ring)") == std::string::npos,
+              std::string(entry.file) + " uses the focus-ring width token");
+        check(rules.find("opacity: 0.92;") == std::string::npos,
+              std::string(entry.file) + " has no opacity hover");
+    }
+    struct TokenCheck {
+        const char* file;
+        std::vector<const char*> tokens;
+    };
+    const std::vector<TokenCheck> token_checks{
+        {"switch.css",
+         {"var(--size-switch-width)", "var(--size-switch-height)", "var(--size-switch-thumb)",
+          "var(--accent-hover)", "var(--accent-pressed)", "var(--surface-hover)",
+          "var(--surface-pressed)", "var(--opacity-disabled)", "var(--focus-ring-width)",
+          "var(--focus-ring-offset)"}},
+        {"checkbox.css",
+         {"var(--size-checkbox)", "var(--accent-hover)", "var(--accent-pressed)",
+          "var(--surface-hover)", "var(--surface-pressed)", "var(--opacity-disabled)",
+          "var(--focus-ring-width)", "var(--focus-ring-offset)"}},
+        {"radio.css",
+         {"var(--size-checkbox)", "var(--accent-hover)", "var(--accent-pressed)",
+          "var(--surface-hover)", "var(--surface-pressed)", "var(--opacity-disabled)",
+          "var(--focus-ring-width)", "var(--focus-ring-offset)"}},
+        {"range.css",
+         {"var(--size-slider-track)", "var(--size-slider-thumb)", "var(--accent-hover)",
+          "var(--accent-pressed)", "var(--surface-hover)", "var(--surface-pressed)",
+          "var(--opacity-disabled)", "var(--focus-ring-width)", "var(--focus-ring-offset)"}},
+        {"range-slider.css",
+         {"var(--size-slider-track)", "var(--size-slider-thumb)", "var(--accent-hover)",
+          "var(--accent-pressed)", "var(--surface-hover)", "var(--surface-pressed)",
+          "var(--opacity-disabled)", "var(--focus-ring-width)", "var(--focus-ring-offset)"}},
+        {"icon.css", {"var(--size-icon-sm)", "var(--size-icon-md)"}},
+        {"sidebar.css", {"var(--size-sidebar)", "var(--surface-hover)", "var(--opacity-disabled)"}},
+        {"bottom-navigation.css",
+         {"var(--surface-hover)", "var(--surface-pressed)", "var(--opacity-disabled)",
+          "var(--focus-ring-width)", "var(--focus-ring-offset)"}},
+    };
+    for (const TokenCheck& entry : token_checks) {
+        const std::string rules =
+            strip_comments(read_file(std::string(TESSERA_LIBRARY_DIR) + "/" + entry.file));
+        for (const char* token : entry.tokens) {
+            check(rules.find(token) != std::string::npos,
+                  std::string(entry.file) + " reads " + token);
+        }
+    }
+
     // The settings rows and fields keep their text inside their boxes: Switch/Radio rows take the
     // full control height (not the compact toolbar height), and a text field clips its own text so
     // a long single-line value scrolls under the caret instead of spilling past the border.

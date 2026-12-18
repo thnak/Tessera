@@ -50,8 +50,10 @@
 }
 
 .tni-row:focus-within {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tni-step {

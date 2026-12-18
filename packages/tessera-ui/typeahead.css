@@ -61,7 +61,10 @@
 }
 
 .ttyp-input:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .ttyp-clear {
@@ -81,7 +84,10 @@
 }
 
 .ttyp-clear:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* One result row and the group heading above it (issue #1610). */
@@ -104,5 +110,5 @@
 }
 
 .ttyp-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
 }

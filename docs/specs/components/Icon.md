@@ -65,7 +65,7 @@ An Icon is a small vector glyph. It is not a button (IconButton), an image (Imag
 | glyph | none (reason: intentional) | Drawing, not content; hidden from the tree. |
 
 - **Variables:** `--tessera-dir-sign` (engine-provided: `-1` where `direction` is `rtl`, absent otherwise; read with fallback `1`).
-- **Tokens read:** none; the color is inherited.
+- **Tokens read:** `--size-icon-sm` (sm box) and `--size-icon-md` (md box); the color is inherited.
 
 ## 7. Relationships
 

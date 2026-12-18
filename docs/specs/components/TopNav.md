@@ -50,7 +50,7 @@ The primary navigation of a desktop-width page. Small widths switch to MobileNav
 | State | Carried by | Painted by |
 |---|---|---|
 | selected | `aria-current="page"`, `ttni-on` | accent, weight, underline |
-| disabled | `aria-disabled`, `ttni-disabled` | opacity |
+| disabled | `aria-disabled`, `ttni-disabled` | `--opacity-disabled` |
 | focus-visible | `:focus-visible` | focus ring |
 
 

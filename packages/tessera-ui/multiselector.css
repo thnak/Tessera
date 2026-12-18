@@ -94,7 +94,7 @@
 }
 
 .tms-disabled .tms-trigger {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -170,7 +170,7 @@ MultiSelectorOption {
 }
 
 .tms-opt.tms-opt-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

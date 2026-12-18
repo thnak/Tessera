@@ -36,11 +36,14 @@
 }
 
 .tseg-disabled {
-  opacity: 0.6;
+  opacity: var(--opacity-disabled);
 }
 
 .tseg-seg:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tseg-label {

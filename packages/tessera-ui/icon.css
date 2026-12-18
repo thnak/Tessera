@@ -12,13 +12,13 @@
 }
 
 .ticon-sm {
-  width: 16px;
-  height: 16px;
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
 }
 
 .ticon-md {
-  width: 20px;
-  height: 20px;
+  width: var(--size-icon-md);
+  height: var(--size-icon-md);
 }
 
 .ticon-mirror {

@@ -59,9 +59,10 @@
 }
 
 .tres-handle:focus-visible {
-  outline-width: 2px;
+  outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tres-grab {

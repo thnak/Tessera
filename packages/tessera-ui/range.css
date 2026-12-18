@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Range look (issue #1041, ADR-047 item 5): a 240 px wide, 4 px track whose fill and rest share
-   the width by flex-grow, with a 16 px thumb between them. Theme tokens only. */
+/* The Range look (issue #1041, ADR-047 item 5): a 240 px wide track whose fill and rest share the
+   width by flex-grow, sized by `--size-slider-thumb` and `--size-slider-track`, with a thumb between
+   them. Theme tokens only. */
 
 .trng {
   display: flex;
@@ -18,24 +19,24 @@
   flex-direction: row;
   align-items: center;
   flex-grow: 1;
-  height: 16px;
+  height: var(--size-slider-thumb);
 }
 
 .trng-fill {
-  height: 4px;
+  height: var(--size-slider-track);
   border-radius: 2px;
   background-color: var(--tessera-accent-color, var(--accent));
 }
 
 .trng-rest {
-  height: 4px;
+  height: var(--size-slider-track);
   border-radius: 2px;
   background-color: var(--border-strong);
 }
 
 .trng-thumb {
-  width: 16px;
-  height: 16px;
+  width: var(--size-slider-thumb);
+  height: var(--size-slider-thumb);
   border-width: var(--border-width);
   border-style: solid;
   border-color: var(--tessera-accent-color, var(--accent));
@@ -44,19 +45,24 @@
 }
 
 .tsl-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
-.trng:hover .trng-thumb {
-  opacity: 0.92;
+/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+.trng:hover:where(:not(.tsl-disabled)) .trng-thumb {
+  border-color: var(--accent-hover);
+  background-color: var(--surface-hover);
 }
 
-.trng:active .trng-thumb {
-  opacity: 0.8;
+.trng:active:where(:not(.tsl-disabled)) .trng-thumb {
+  border-color: var(--accent-pressed);
+  background-color: var(--surface-pressed);
 }
 
 .trng:focus-visible .trng-thumb {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }

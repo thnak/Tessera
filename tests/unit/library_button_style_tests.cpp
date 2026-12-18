@@ -80,7 +80,7 @@ int main() {
          {".tbtn ", ".tbtn-sm", ".tbtn-lg", ".tbtn-primary", ".tbtn-secondary", ".tbtn-ghost",
           ".tbtn-danger", ".tbtn-destructive", ".tbtn-pressed", ".tbtn-disabled", ".tbtn-loading",
           ".tbtn-content", ".tbtn-content-hidden", ".tbtn-spinner", ".tbtn:focus-visible",
-          ".tbtn:hover"}) {
+          ".tbtn-primary:hover", ".tbtn-danger:hover", ".tbtn-secondary:hover"}) {
         check(css.find(selector) != std::string::npos, std::string("a rule for ") + selector);
     }
 
@@ -89,10 +89,25 @@ int main() {
     // the Button, or written by hand) never loses the look.
     check(css.find(".tbtn-danger,\n.tbtn-destructive") != std::string::npos,
           "danger and destructive share the base fill");
-    check(css.find(
-              ".tbtn-danger:active,\n.tbtn-destructive.tbtn-pressed,\n.tbtn-destructive:active") !=
-              std::string::npos,
+    check(css.find(".tbtn-danger.tbtn-pressed:where(:not(.tbtn-disabled)),\n"
+                   ".tbtn-danger:active:where(:not(.tbtn-disabled)),\n"
+                   ".tbtn-destructive.tbtn-pressed:where(:not(.tbtn-disabled)),\n"
+                   ".tbtn-destructive:active:where(:not(.tbtn-disabled))") != std::string::npos,
           "danger and destructive share the pressed fill");
+
+    // Derived role tokens (issue #618): hover/pressed paint fill tokens rather than an opacity
+    // dip, disabled uses --opacity-disabled, and the focus ring uses the width/offset tokens.
+    check(css.find("opacity: 0.92") == std::string::npos &&
+              css.find("opacity: 0.4") == std::string::npos,
+          "hover and disabled states do not use literal opacity");
+    for (const char* token :
+         {"var(--accent-hover)", "var(--accent-pressed)", "var(--danger-hover)",
+          "var(--danger-pressed)", "var(--surface-hover)", "var(--surface-pressed)",
+          "var(--opacity-disabled)", "var(--focus-ring-width)", "var(--focus-ring-offset)"}) {
+        check(css.find(token) != std::string::npos, std::string("the Button reads ") + token);
+    }
+    check(css.find("box-shadow: 0px 0px 0px") == std::string::npos,
+          "the focus ring is an outline, not a flush box-shadow");
 
     // Pending (FR6): the content stays in layout but transparent, and the spinner overlay is out
     // of flow over a positioned Button, so the outer size cannot change while loading.

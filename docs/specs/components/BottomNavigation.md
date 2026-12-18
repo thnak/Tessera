@@ -48,7 +48,7 @@ A bottom primary navigation bar of 3 to 5 destinations (icon over label), kept o
 | State | Carried by | Painted by |
 |---|---|---|
 | selected | `aria-current="page"`, `tbni-on` | accent color |
-| disabled | `aria-disabled`, `tbni-disabled` | opacity |
+| disabled | `aria-disabled`, `tbni-disabled` | `--opacity-disabled` |
 | focus-visible | `:focus-visible` | focus ring |
 
 ## 5. Accessibility rules

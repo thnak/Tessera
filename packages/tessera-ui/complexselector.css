@@ -78,7 +78,7 @@
 }
 
 .tcs-disabled .tcs-trigger {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -149,6 +149,6 @@ ComplexSelectorOption {
 }
 
 .tcs-opt.tcs-opt-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }

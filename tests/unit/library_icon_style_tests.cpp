@@ -37,11 +37,12 @@ std::string transform_of(const style::CompiledStyleSheet& sheet, const char* sec
     return value == nullptr ? "<none>" : std::string(*value);
 }
 
-std::string width_of(const style::CompiledStyleSheet& sheet, const char* size_class) {
+std::string width_of(const style::CompiledStyleSheet& sheet, const char* size_class,
+                     const style::ComputedStyle* parent) {
     style::StyleNode node;
     node.set_tag("View");
     node.set_classes({"ticon", size_class});
-    const style::ComputedStyle computed = sheet.compute(node, nullptr);
+    const style::ComputedStyle computed = sheet.compute(node, parent);
     const auto value = computed.find("width");
     return value == nullptr ? "<none>" : std::string(*value);
 }
@@ -56,15 +57,22 @@ int main() {
     check(!css.empty(), "icon.css is readable");
     check(css.find("color:") == std::string::npos, "icon.css names no color");
 
-    const style::CompiledStyleSheet sheet = style::compile_stylesheet(css);
+    // The theme supplies the size tokens (issue #618); the box resolves them through var().
+    const std::string themed = "View { --size-icon-sm: 16px; --size-icon-md: 20px; }\n" + css;
+    const style::CompiledStyleSheet sheet = style::compile_stylesheet(themed);
     check(sheet.diagnostics().empty(), "icon.css compiles with no diagnostics");
     for (const style::StyleDiagnostic& diagnostic : sheet.diagnostics()) {
         tessera::testing::err() << "  " << diagnostic.property << ": " << diagnostic.message
                                 << "\n";
     }
+    style::StyleNode root;
+    root.set_tag("View");
+    const style::ComputedStyle root_style = sheet.compute(root, nullptr);
 
-    check(width_of(sheet, "ticon-sm") == "16px", "sm is 16px: " + width_of(sheet, "ticon-sm"));
-    check(width_of(sheet, "ticon-md") == "20px", "md is 20px: " + width_of(sheet, "ticon-md"));
+    check(width_of(sheet, "ticon-sm", &root_style) == "16px",
+          "sm is --size-icon-sm: " + width_of(sheet, "ticon-sm", &root_style));
+    check(width_of(sheet, "ticon-md", &root_style) == "20px",
+          "md is --size-icon-md: " + width_of(sheet, "ticon-md", &root_style));
 
     style::ComputedStyle rtl_root;
     rtl_root.set("direction", "rtl");

@@ -57,9 +57,9 @@ Children: `Tree` and `TreeItem` take `TreeItem`/`TreeLeaf` nodes. `TreeLeaf` tak
 |---|---|---|
 | expanded | `aria-expanded="true"`, `ttree-open` | twisty "-", group shown |
 | selected | `aria-selected`, `ttree-row-on` | raised surface, accent edge |
-| disabled | `aria-disabled`, `ttree-disabled` | opacity |
+| disabled | `aria-disabled`, `ttree-disabled` | `--opacity-disabled` |
 
-ORD1: disabled beats selected visually (opacity applies). PR1: one node set per item, nothing per frame.
+ORD1: disabled beats selected visually (`--opacity-disabled` applies). PR1: one node set per item, nothing per frame.
 
 ## 5. Accessibility rules
 

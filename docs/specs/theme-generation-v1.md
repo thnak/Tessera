@@ -192,8 +192,10 @@ The static tokens grew with the same issue: spacing steps `--space-0-5` (2px), `
 `--shadow-raised-{y,blur,color}` and `--backdrop-color`; `--focus-ring-{width,offset}`;
 `--opacity-disabled`; and size tokens `--size-{icon-sm,icon-md,icon-lg,checkbox,switch-width,switch-height,
 switch-thumb,slider-track,slider-thumb,app-bar,sidebar,status-bar}`. The size tokens equal the values the
-component CSS hardcodes today, so adopting them is a no-op render. The theme version is 1.1.0 (a minor bump:
-new tokens, no changed visual).
+component CSS uses today (`--size-checkbox` 22 px for the Checkbox and Radio box, `--size-switch-*`
+40/24/18 px, slider track 4 px and thumb 16 px, icons 16/20/24 px, app bar 48 px, sidebar 240 px,
+status bar 24 px; control sizing #1164), so adopting them is a no-op render. The theme version is
+1.1.0 (a minor bump: new tokens, no changed visual).
 
 ## 7. CLI
 

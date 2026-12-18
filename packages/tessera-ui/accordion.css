@@ -52,11 +52,14 @@
 }
 
 .tacc-trigger:hover {
-  background-color: var(--surface-raised);
+  background-color: var(--surface-hover);
 }
 
 .tacc-trigger:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tacc-item-open .tacc-title {

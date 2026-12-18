@@ -48,7 +48,7 @@ A vertical navigation landmark of destinations, with an icon-only collapsed rail
 | State | Carried by | Painted by |
 |---|---|---|
 | selected | `aria-current="page"`, `tsbi-on` | sidebar.css |
-| disabled | `aria-disabled`, `tsbi-disabled` | opacity |
+| disabled | `aria-disabled`, `tsbi-disabled` | `--opacity-disabled` |
 | collapsed | `tsb-collapsed` | width 56px, labels hidden |
 | focus-visible | `:focus-visible` | focus ring |
 

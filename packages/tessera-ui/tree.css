@@ -32,8 +32,8 @@
   cursor: pointer;
 }
 
-.ttree-row:hover {
-  background-color: var(--surface-sunken);
+.ttree-row:hover:where(:not(.ttree-disabled)) {
+  background-color: var(--surface-hover);
 }
 
 .ttree-row:active {
@@ -41,7 +41,10 @@
 }
 
 .ttree-row:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .ttree-row-on {
@@ -69,6 +72,6 @@
 }
 
 .ttree-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }

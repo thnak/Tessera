@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The RangeSlider look: the Range track (240 px wide, 4 px bars, 16 px thumbs) with a second thumb.
-   The rest, fill and rest bars share the width by flex-grow; the fill between the thumbs is the
-   accent. Theme tokens only. */
+/* The RangeSlider look: the Range track (240 px wide, `--size-slider-track` bars and
+   `--size-slider-thumb` thumbs) with a second thumb. The rest, fill and rest bars share the width
+   by flex-grow; the fill between the thumbs is the accent. Theme tokens only. */
 
 .trs {
   display: flex;
@@ -19,24 +19,24 @@
   flex-direction: row;
   align-items: center;
   flex-grow: 1;
-  height: 16px;
+  height: var(--size-slider-thumb);
 }
 
 .trs-fill {
-  height: 4px;
+  height: var(--size-slider-track);
   background-color: var(--accent);
 }
 
 .trs-rest {
-  height: 4px;
+  height: var(--size-slider-track);
   border-radius: 2px;
   background-color: var(--border-strong);
 }
 
 .trs-thumb {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: var(--size-slider-thumb);
+  height: var(--size-slider-thumb);
   border-width: var(--border-width);
   border-style: solid;
   border-color: var(--accent);
@@ -45,15 +45,24 @@
 }
 
 .trs-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
-.trs-thumb:hover {
-  opacity: 0.92;
+/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+.trs:where(:not(.trs-disabled)) .trs-thumb:hover {
+  border-color: var(--accent-hover);
+  background-color: var(--surface-hover);
+}
+
+.trs:where(:not(.trs-disabled)) .trs-thumb:active {
+  border-color: var(--accent-pressed);
+  background-color: var(--surface-pressed);
 }
 
 .trs-thumb:focus-visible {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }

@@ -22,8 +22,8 @@
   justify-content: center;
   box-sizing: border-box;
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  width: var(--size-checkbox);
+  height: var(--size-checkbox);
   border-width: var(--border-width);
   border-style: solid;
   border-color: var(--border-strong);
@@ -48,20 +48,35 @@
   margin-inline-start: var(--space-2);
 }
 
-.tchk:hover .tchk-box {
-  opacity: 0.92;
+/* Hover and pressed paint the derived surface/role tokens (#618), not an opacity dip. */
+.tchk:hover:where(:not(.tchk-disabled)) .tchk-box {
+  background-color: var(--surface-hover);
 }
 
-.tchk:active .tchk-box {
-  opacity: 0.8;
+.tchk:active:where(:not(.tchk-disabled)) .tchk-box {
+  background-color: var(--surface-pressed);
+}
+
+.tchk-on:hover:where(:not(.tchk-disabled)) .tchk-box,
+.tchk-mixed:hover:where(:not(.tchk-disabled)) .tchk-box {
+  border-color: var(--accent-hover);
+  background-color: var(--accent-hover);
+}
+
+.tchk-on:active:where(:not(.tchk-disabled)) .tchk-box,
+.tchk-mixed:active:where(:not(.tchk-disabled)) .tchk-box {
+  border-color: var(--accent-pressed);
+  background-color: var(--accent-pressed);
 }
 
 .tchk:focus-visible .tchk-box {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tchk-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }

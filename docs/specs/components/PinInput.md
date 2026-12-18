@@ -56,8 +56,8 @@ verified_by: [library_forms_inputs, library_pininput_lowering, library_pininput_
 | State | Carried by | Painted by |
 |---|---|---|
 | invalid | `tpin-invalid` plus the error text | danger border |
-| disabled | `aria-disabled`, `tpin-disabled` | opacity |
-| focus-visible | `:focus-visible` on the input | focus-ring border and shadow |
+| disabled | `aria-disabled`, `tpin-disabled` | `--opacity-disabled` |
+| focus-visible | `:focus-visible` on the input | `--focus-ring` outline at `--focus-ring-width`/`--focus-ring-offset` |
 
 - ORD1: disabled wins over readOnly.
 - PR1: no allocation on the hot path beyond the handler's own state writes; the pointer and key handlers are pure setter and callback sequences.

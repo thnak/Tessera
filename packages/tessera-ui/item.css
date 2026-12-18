@@ -70,7 +70,7 @@
 /* ORD1: disabled beats hover and pressed, but a selected disabled row keeps its marker so the
    choice stays visible. The selected rules come last, so they win the equal-specificity order. */
 .titem.ti-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

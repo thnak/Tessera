@@ -50,9 +50,10 @@ verified_by: [library_forms_inputs, library_controls_style]
 
 | State | Carried by | Painted by |
 |---|---|---|
-| disabled | `aria-disabled`, `trs-disabled` | opacity |
-| thumb hover | `:hover` | opacity |
-| thumb focus-visible | `:focus-visible` | focus-ring border and shadow |
+| disabled | `aria-disabled`, `trs-disabled` | `--opacity-disabled` |
+| thumb hover | `:hover` | `--accent-hover` border and `--surface-hover` fill |
+| thumb active | `:active` | `--accent-pressed` border and `--surface-pressed` fill |
+| thumb focus-visible | `:focus-visible` | `--focus-ring` outline at `--focus-ring-width`/`--focus-ring-offset` |
 
 - ORD1: when both thumbs are equal a press at or right of the value moves the high thumb, left of it the low thumb.
 - PR1: no allocation on the hot path beyond the handler's own state writes; the pointer and key handlers are pure setter and callback sequences.
@@ -78,7 +79,7 @@ verified_by: [library_forms_inputs, library_controls_style]
 - **Attributes:** `role="group"`, `role="slider"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-disabled`.
 - **Variables:** none.
 - **Theme keys:** `base`, `disabled`.
-- **Tokens read:** `--accent`, `--border-strong`, `--surface-raised`, `--border-width`, `--focus-ring`, `--space-2`, `--control-height-compact`.
+- **Tokens read:** `--accent`, `--accent-hover`, `--accent-pressed`, `--border-strong`, `--surface-raised`, `--surface-hover`, `--surface-pressed`, `--border-width`, `--size-slider-track`, `--size-slider-thumb`, `--focus-ring`, `--focus-ring-width`, `--focus-ring-offset`, `--opacity-disabled`, `--space-2`, `--control-height-compact`.
 
 ## 7. Relationships
 

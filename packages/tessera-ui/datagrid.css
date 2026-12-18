@@ -87,7 +87,7 @@ DataGridNavCell {
 }
 
 .tdg-body-row:hover {
-  background-color: var(--surface-sunken);
+  background-color: var(--surface-hover);
 }
 
 .tdg-row-on {
@@ -152,9 +152,10 @@ DataGridNavCell {
 }
 
 .tdg-sortbtn:focus-visible {
-  outline-width: 2px;
+  outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tdg-sorticon {
@@ -286,8 +287,10 @@ DataGridNavCell {
 }
 
 /* A cell that is a stop of the grid focus group shows the ring on itself. */
+/* The grid cell ring is inset so it stays inside the scrolling frame; -2px keeps the ring
+   overlapping the cell edge as before. */
 .tdg-cell-nav:focus-visible {
-  outline-width: 2px;
+  outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-offset: -2px;
   outline-color: var(--focus-ring);
@@ -303,9 +306,10 @@ DataGridNavCell {
 }
 
 .tdg-mover:focus-visible {
-  outline-width: 2px;
+  outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tdg-editor {

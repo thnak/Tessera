@@ -149,6 +149,11 @@ Done against this spec:
   `library_button_style`.
 - `lg` ships: `tbtn-lg` reads `--space-10`/`--space-4` and the title font tokens, because no theme
   defines a `--control-height-*` token above the default (see the remaining gap below).
+- Derived state, disabled and focus tokens (issue #618, #1152): hover and pressed paint
+  `--accent-hover`/`--accent-pressed`, `--danger-hover`/`--danger-pressed` or
+  `--surface-hover`/`--surface-pressed` instead of an opacity dip; a disabled Button uses
+  `--opacity-disabled`; the focus ring is an outline at `--focus-ring-width` and
+  `--focus-ring-offset` in `--focus-ring`. Covered by `library_button_style`.
 
 Gaps against this spec:
 
@@ -160,7 +165,6 @@ Gaps against this spec:
 - Activation is on `click`, not on key up or release (FR2, FR3).
 - `aria-label` is always set, which hides a differing visible label from some tools; the name should
   follow AR2.
-- Hover uses `opacity: 0.92`, not an overlay token.
 - The loading `Spinner` ring reads `--accent` (its own sheet), so on a solid variant it does not
   yet take the variant's foreground; a theme override per variant is future work.
 

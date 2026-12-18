@@ -51,7 +51,7 @@
 }
 
 .tlinp-row-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
 }
 
 .tlinp-field {
@@ -72,8 +72,10 @@
 }
 
 .tlinp-field:focus-visible {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tlinp-invalid .tlinp-field {
@@ -98,12 +100,15 @@
 
 .tlinp-action:focus-visible,
 .tlinp-add:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tlinp-action-off,
 .tlinp-add-off {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
 }
 
 .tlinp-empty {
@@ -144,5 +149,5 @@
 }
 
 .tlinp-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
 }

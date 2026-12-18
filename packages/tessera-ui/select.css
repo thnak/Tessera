@@ -70,7 +70,7 @@
 }
 
 .tsel-disabled .tsel-trigger {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -144,7 +144,7 @@ SelectOption {
 }
 
 .tsel-opt.tsel-opt-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

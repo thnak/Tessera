@@ -53,8 +53,8 @@ verified_by: [library_forms_inputs, library_controls_style]
 |---|---|---|
 | on / off | glyph class `trt-on` or `trt-off` | accent or border-strong color |
 | readOnly | `trt-readonly` | default cursor |
-| disabled | `aria-disabled`, `trt-disabled` | opacity |
-| focus-visible | `:focus-visible` | focus-ring shadow |
+| disabled | `aria-disabled`, `trt-disabled` | `--opacity-disabled` |
+| focus-visible | `:focus-visible` | `--focus-ring` outline at `--focus-ring-width`/`--focus-ring-offset` |
 
 - ORD1: disabled wins over readOnly; both lock the value.
 - PR1: no allocation on the hot path beyond the handler's own state writes; the pointer and key handlers are pure setter and callback sequences.

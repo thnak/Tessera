@@ -56,7 +56,7 @@ A top navigation entry with several destinations under one heading ("Products": 
 |---|---|---|
 | open | `aria-expanded`, `tnhm-open` | accent heading |
 | current | `aria-current="page"`, `tnhm-item-on` | accent label, weight |
-| disabled | `aria-disabled`, `tnhm-item-disabled` | opacity |
+| disabled | `aria-disabled`, `tnhm-item-disabled` | `--opacity-disabled` |
 | focus-visible | `:focus-visible` | focus ring |
 
 

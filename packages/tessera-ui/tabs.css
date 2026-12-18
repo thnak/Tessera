@@ -58,20 +58,24 @@
   color: var(--on-surface);
 }
 
-.ttab:hover {
-  background-color: var(--surface-sunken);
+/* Hover and pressed paint the derived surface tokens (#618), not an opacity dip. */
+.ttab:hover:where(:not(.ttab-disabled)) {
+  background-color: var(--surface-hover);
 }
 
-.ttab:active {
-  opacity: 0.8;
+.ttab:active:where(:not(.ttab-disabled)) {
+  background-color: var(--surface-pressed);
 }
 
 .ttab:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .ttab-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

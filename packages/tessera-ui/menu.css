@@ -61,7 +61,7 @@
 }
 
 .tmenu-disabled .tmenu-trigger {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -142,7 +142,7 @@ MenuSeparator {
 }
 
 .tmenu-item-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

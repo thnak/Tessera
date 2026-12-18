@@ -46,7 +46,7 @@ When a BottomNavigation or Tabs bar has more destinations than fit, the last bar
 | State | Carried by | Painted by |
 |---|---|---|
 | selected | `aria-current="page"`, `ttbmi-on` | sunken fill, accent glyph |
-| disabled | `aria-disabled`, `ttbmi-disabled` | opacity |
+| disabled | `aria-disabled`, `ttbmi-disabled` | `--opacity-disabled` |
 | focus-visible | `:focus-visible` | focus ring |
 
 

@@ -22,7 +22,7 @@
 }
 
 .tsb-expanded {
-  width: 240px;
+  width: var(--size-sidebar);
 }
 
 .tsb-collapsed {
@@ -86,8 +86,8 @@
   color: var(--accent);
 }
 
-.tsbi:hover {
-  background-color: var(--surface-sunken);
+.tsbi:hover:where(:not(.tsbi-disabled)) {
+  background-color: var(--surface-hover);
 }
 
 .tsbi:active {
@@ -95,10 +95,13 @@
 }
 
 .tsbi:focus-visible {
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tsbi-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }

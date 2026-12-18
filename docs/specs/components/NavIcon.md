@@ -49,7 +49,7 @@ A destination in a rail or top bar where text does not fit. The label is require
 | State | Carried by | Painted by |
 |---|---|---|
 | selected | `aria-current="page"`, `tnic-on` | sunken fill, accent glyph |
-| disabled | `aria-disabled`, `tnic-disabled` | opacity |
+| disabled | `aria-disabled`, `tnic-disabled` | `--opacity-disabled` |
 | focus-visible | `:focus-visible` | focus ring |
 
 

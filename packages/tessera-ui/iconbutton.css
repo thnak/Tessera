@@ -48,40 +48,45 @@
   color: var(--on-danger);
 }
 
-.tibtn:hover {
-  opacity: 0.92;
+/* Hover and pressed use the derived role tokens (#618), not an opacity dip. */
+.tibtn-primary:hover:where(:not(.tibtn-disabled)) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
-.tibtn-ghost:hover,
-.tibtn-secondary:hover {
-  background-color: var(--surface-sunken);
+.tibtn-danger:hover:where(:not(.tibtn-disabled)) {
+  background-color: var(--danger-hover);
+  border-color: var(--danger-hover);
 }
 
-.tibtn-primary:active {
+.tibtn-ghost:hover:where(:not(.tibtn-disabled)),
+.tibtn-secondary:hover:where(:not(.tibtn-disabled)) {
+  background-color: var(--surface-hover);
+}
+
+.tibtn-primary:active:where(:not(.tibtn-disabled)) {
   background-color: var(--accent-pressed);
   border-color: var(--accent-pressed);
 }
 
-.tibtn-danger:active {
+.tibtn-danger:active:where(:not(.tibtn-disabled)) {
   background-color: var(--danger-pressed);
   border-color: var(--danger-pressed);
 }
 
-.tibtn-ghost:active,
-.tibtn-secondary:active {
+.tibtn-ghost:active:where(:not(.tibtn-disabled)),
+.tibtn-secondary:active:where(:not(.tibtn-disabled)) {
   background-color: var(--surface-pressed);
 }
 
-.tibtn:active {
-  opacity: 1;
-}
-
 .tibtn:focus-visible {
-  border-color: var(--focus-ring);
-  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .tibtn-disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
