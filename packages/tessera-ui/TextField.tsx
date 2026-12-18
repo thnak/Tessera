@@ -7,9 +7,9 @@
 // payload-free `onChange`; a string is not a scalar callback payload in V1 (component-model-v1.md
 // section 3), so a caller that needs the text binds a `bind::` member.
 // `onSubmit` (Enter, issue #1246) is forwarded as the payload-free callback the component takes;
-// the field is single-line, so Enter submits rather than inserting a line break. Focus and blur are
-// not forwarded (the focus ring is the stylesheet's `:focus-visible`) and the field has one free
-// event slot, which `onSubmit` uses.
+// the field is single-line, so Enter submits rather than inserting a line break. `onFocus` and
+// `onBlur` are forwarded on the root box (issue #1083): `Focus`/`Blur` bindings bubble from the
+// input, which keeps its one free event slot for `onSubmit`.
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
 // surrounding `Form` can satisfy (#1064, #1091). It composes the parts `Field` is made of instead:
@@ -41,6 +41,8 @@ export type TextFieldProps = {
   readOnly?: boolean;
   onChange?: () => void;
   onSubmit?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
 export function TextField({
@@ -54,10 +56,16 @@ export function TextField({
   readOnly = false,
   onChange,
   onSubmit,
+  onFocus,
+  onBlur,
 }: TextFieldProps) {
   const [value, setValue] = useState<string>(defaultValue);
   return (
-    <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"} ${readOnly ? "ttf-readonly" : "ttf-editable"}`}>
+    <View
+      className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"} ${readOnly ? "ttf-readonly" : "ttf-editable"}`}
+      onFocus={() => onFocus && onFocus()}
+      onBlur={() => onBlur && onBlur()}
+    >
       <FieldLabel label={label} className="ttf-label" />
       <TextInput
         className="ttf-input"

@@ -4292,6 +4292,17 @@ target_compile_definitions(library_text_field_submit_tests PRIVATE
     TESSERA_TEXT_AREA_FIELD_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/TextAreaField.tsx")
 add_test(NAME library_text_field_submit COMMAND library_text_field_submit_tests)
 
+# Issue #1083: the library fields forward onFocus/onBlur on their root box (Focus/Blur bubble from
+# the input), so the input keeps its event slots for the editor and `onSubmit`.
+add_executable(library_field_focus_tests
+    library_field_focus_tests.cpp)
+target_link_libraries(library_field_focus_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_field_focus_tests PRIVATE
+    TESSERA_TEXT_FIELD_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/TextField.tsx"
+    TESSERA_TEXT_AREA_FIELD_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/TextAreaField.tsx")
+add_test(NAME library_field_focus COMMAND library_field_focus_tests)
+
 # ADR-064 tier 1 (docs/specs/components/{Kbd,Code}.md): two label-in-a-box primitives lower, get
 # identity, validate and generate, and their sheets use the mono face.
 add_executable(library_kbd_code_tests

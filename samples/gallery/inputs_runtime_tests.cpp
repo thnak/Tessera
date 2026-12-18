@@ -179,31 +179,39 @@ int main() {
     check(!parts.empty(), "the invalid field's help/error texts are field-status parts");
     check(aria(*f.boxes[kDisabled], "aria-disabled") == "true", "a disabled field reports it");
 
-    // Typing reaches the caller's onChange once per committed edit and the field's own state.
+    // Typing reaches the caller's onChange once per committed edit and the field's own state;
+    // focus and blur reach the field's root box (bubbling Focus/Blur, issue #1083).
+    check(f.page.edits() == 0, "the page starts with no edits");
     f.focus(kName);
     check(f.focused(kName), "focus moves to the field");
-    check(f.page.edits() == 0, "the page starts with no edits");
+    check(f.page.edits() == 1, "focusing the field calls onFocus");
     f.type('!');
-    check(f.page.edits() == 1, "typing calls onChange");
+    check(f.page.edits() == 2, "typing calls onChange");
     f.type('?');
-    check(f.page.edits() == 2, "each edit calls onChange once");
+    check(f.page.edits() == 3, "each edit calls onChange once");
     check(f.page.child_3().text_input_editor(0).buffer().text() == "Ada Lovelace!?",
           "the field's edit buffer holds the typed text");
     f.press(key::kEnter);
-    check(f.page.edits() == 2, "Enter does not edit a single-line field");
+    check(f.page.edits() == 3, "Enter does not edit a single-line field");
 
     // A disabled field never edits: its text stays the default.
     check(f.page.child_5().text_input_editor(0).buffer().text() == "Unavailable",
           "a disabled field keeps its text");
 
-    // The multi-line field edits and breaks lines on Enter.
+    // The multi-line field edits and breaks lines on Enter; moving focus between the two fields
+    // calls the first field's onBlur and the second field's onFocus.
     f.focus(kBio);
+    check(f.focused(kBio), "focus moves to the TextArea");
+    check(f.page.edits() == 5, "blur and focus call both fields' handlers");
     f.type('a');
-    check(f.page.edits() == 3, "typing in the TextArea calls onChange");
+    check(f.page.edits() == 6, "typing in the TextArea calls onChange");
     f.press(key::kEnter);
-    check(f.page.edits() == 4, "Enter in the TextArea inserts a line break, which is an edit");
+    check(f.page.edits() == 7, "Enter in the TextArea inserts a line break, which is an edit");
     check(f.page.child_6().text_input_editor(0).buffer().text() == "Wrote the first program.a\n",
           "the TextArea buffer holds the typed text and the line break");
+    f.focus(kEmail);
+    check(f.focused(kEmail), "focus moves to the email field");
+    check(f.page.edits() == 8, "leaving the TextArea calls its onBlur");
 
     // List: a named list of three items; the selected one is current.
     std::vector<ui::Node*> lists;

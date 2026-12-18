@@ -21,6 +21,8 @@ export function InputsPage() {
         defaultValue="Ada Lovelace"
         helper="Shown on your profile."
         required={true}
+        onFocus={() => setEdits(edits + 1)}
+        onBlur={() => setEdits(edits + 1)}
         onChange={() => setEdits(edits + 1)}
       />
       <TextField
@@ -34,6 +36,8 @@ export function InputsPage() {
         label="Bio"
         defaultValue="Wrote the first program."
         rows={3}
+        onFocus={() => setEdits(edits + 1)}
+        onBlur={() => setEdits(edits + 1)}
         onChange={() => setEdits(edits + 1)}
       />
       <List label="Recent files">
