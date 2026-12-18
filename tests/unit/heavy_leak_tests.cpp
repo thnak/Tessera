@@ -153,13 +153,8 @@ void leaked_lease_trips_the_assertion() {
     appfw::FrameLease held = std::move(*acquired);
     const auto during =
         heavy_leak_test::capture_snapshot("probe_pool", &pool, nullptr, nullptr, nullptr);
-    const int failures_before = heavy_leak_test::failures;
-    expect(!heavy_leak_test::expect_no_new_leaks(baseline, during, "probe_pool"),
+    expect(!heavy_leak_test::expect_no_new_leaks(baseline, during, "probe_pool", true),
            "held lease reads as a leak, not a clean stop");
-    expect(heavy_leak_test::failures == failures_before + 1,
-           "the probe failure is counted exactly once");
-    // Reset the probe's own counter so the suite's exit code reflects real failures only.
-    heavy_leak_test::failures = failures_before;
     held.release();
     const auto after =
         heavy_leak_test::capture_snapshot("probe_pool", &pool, nullptr, nullptr, nullptr);
@@ -187,10 +182,8 @@ void leaked_registrations_trip_the_assertion() {
 
     const auto during =
         heavy_leak_test::capture_snapshot("probe_regs", nullptr, &registry, &watchdog, nullptr);
-    const int failures_before = heavy_leak_test::failures;
-    expect(!heavy_leak_test::expect_no_new_leaks(baseline, during, "probe_regs"),
+    expect(!heavy_leak_test::expect_no_new_leaks(baseline, during, "probe_regs", true),
            "surviving registrations read as leaks");
-    heavy_leak_test::failures = failures_before;
 
     if (registration.has_value()) {
         registration->unregister();
@@ -214,10 +207,8 @@ void leaked_reservation_trips_the_assertion() {
     expect(tracker.reserve(HeavyBudgetField::CpuArenaBytes, 128).has_value(), "probe reserve");
     const auto during =
         heavy_leak_test::capture_snapshot("probe_budget", nullptr, nullptr, nullptr, &tracker);
-    const int failures_before = heavy_leak_test::failures;
-    expect(!heavy_leak_test::expect_no_new_leaks(baseline, during, "probe_budget"),
+    expect(!heavy_leak_test::expect_no_new_leaks(baseline, during, "probe_budget", true),
            "unreleased reservation reads as a leak");
-    heavy_leak_test::failures = failures_before;
     expect(tracker.release(HeavyBudgetField::CpuArenaBytes, 128).has_value(), "probe release");
     const auto after =
         heavy_leak_test::capture_snapshot("probe_budget", nullptr, nullptr, nullptr, &tracker);

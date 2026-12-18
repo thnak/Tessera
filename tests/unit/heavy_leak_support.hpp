@@ -95,14 +95,25 @@ inline bool expect(bool condition, std::string_view message) {
 // The post-stop assertion: `now` must be back at `baseline` on every seam the scope used.
 // Peak/rejected figures are deliberately not compared - they are cumulative diagnostics, not
 // outstanding state. Returns false (and reports each drifted seam by name/size) on any leak.
+// `expected_probe` marks a deliberate negative test (the suite checks the helper can fail): its
+// drift is printed as an informational probe note rather than a FAIL line, and does not count as
+// a suite failure, so a green sanitizer log stops looking like a live leak report (issue #1891).
 inline bool expect_no_new_leaks(const HeavySnapshot& baseline, const HeavySnapshot& now,
-                                std::string_view scope_label) {
+                                std::string_view scope_label, bool expected_probe = false) {
     bool clean = true;
-    const auto check = [&clean, scope_label](bool ok, std::string_view seam, std::uint64_t expected,
-                                             std::uint64_t actual) {
+    const auto check = [&clean, scope_label, expected_probe](bool ok, std::string_view seam,
+                                                             std::uint64_t expected,
+                                                             std::uint64_t actual) {
         if (!ok) {
-            tessera::testing::err() << "FAIL: heavy_leak: " << scope_label << " leaked " << seam
-                                    << " (expected " << expected << ", actual " << actual << ")\n";
+            if (expected_probe) {
+                tessera::testing::err()
+                    << "note: heavy_leak probe (expected drift): " << scope_label << " " << seam
+                    << " (expected " << expected << ", actual " << actual << ")\n";
+            } else {
+                tessera::testing::err()
+                    << "FAIL: heavy_leak: " << scope_label << " leaked " << seam << " (expected "
+                    << expected << ", actual " << actual << ")\n";
+            }
             clean = false;
         }
     };
@@ -115,14 +126,22 @@ inline bool expect_no_new_leaks(const HeavySnapshot& baseline, const HeavySnapsh
     for (std::size_t index = 0; index < appfw::kHeavyBudgetFieldCount; ++index) {
         const auto field = static_cast<appfw::HeavyBudgetField>(index);
         if (now.budget_live[index] != baseline.budget_live[index]) {
-            tessera::testing::err()
-                << "FAIL: heavy_leak: " << scope_label << " leaked budget "
-                << appfw::heavy_budget_field_name(field) << " (expected "
-                << baseline.budget_live[index] << ", actual " << now.budget_live[index] << ")\n";
+            if (expected_probe) {
+                tessera::testing::err()
+                    << "note: heavy_leak probe (expected drift): " << scope_label << " budget "
+                    << appfw::heavy_budget_field_name(field) << " (expected "
+                    << baseline.budget_live[index] << ", actual " << now.budget_live[index]
+                    << ")\n";
+            } else {
+                tessera::testing::err() << "FAIL: heavy_leak: " << scope_label << " leaked budget "
+                                        << appfw::heavy_budget_field_name(field) << " (expected "
+                                        << baseline.budget_live[index] << ", actual "
+                                        << now.budget_live[index] << ")\n";
+            }
             clean = false;
         }
     }
-    if (!clean) {
+    if (!clean && !expected_probe) {
         ++failures;
     }
     return clean;
