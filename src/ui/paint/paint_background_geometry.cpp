@@ -3,6 +3,7 @@
 #include "paint_background_geometry.hpp"
 #include "paint_gradient.hpp"
 #include "paint_mask_tiles.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <type_traits>
 #include <variant>
@@ -21,9 +22,9 @@ template<typename T, typename IsInitial> bool all_initial(const T& list, IsIniti
 
 // Keeps `out` empty when every entry is the initial value: the common no-geometry node then pays
 // only three comparisons and paint's fast path has nothing to copy or tile.
-template<typename T, typename Parse, typename IsInitial>
-void read_geometry(const style::ComputedStyle& style, style::PropertyId property, T& out,
-                   Parse parse, IsInitial is_initial) {
+template<typename T, typename IsInitial>
+void read_geometry(const style::ComputedStyle& style, style::PropertyId property,
+                   style::AggregateKind kind, T& out, IsInitial is_initial) {
     const auto keep = [&out, &is_initial](const T& list) {
         if (!all_initial(list, is_initial)) {
             out = list;
@@ -59,8 +60,10 @@ void read_geometry(const style::ComputedStyle& style, style::PropertyId property
     if (text == nullptr) {
         return;
     }
-    if (const auto parsed = parse(*text)) {
-        keep(*parsed);
+    if (const auto parsed = style::aggregate_value_from_text(kind, *text)) {
+        if (const auto* typed = std::get_if<T>(&*parsed)) {
+            keep(*typed);
+        }
     }
 }
 
@@ -68,12 +71,14 @@ void read_geometry(const style::ComputedStyle& style, style::PropertyId property
 
 BackgroundGeometry resolve_background_geometry(const style::ComputedStyle& style) {
     BackgroundGeometry geometry;
-    read_geometry(style, style::PropertyId::BackgroundSize, geometry.sizes,
-                  style::parse_layer_size_list, style::is_initial_layer_size);
-    read_geometry(style, style::PropertyId::BackgroundPosition, geometry.positions,
-                  style::parse_layer_position_list, style::is_initial_layer_position);
-    read_geometry(style, style::PropertyId::BackgroundRepeat, geometry.repeats,
-                  style::parse_layer_repeat_list, style::is_initial_layer_repeat);
+    read_geometry(style, style::PropertyId::BackgroundSize, style::AggregateKind::BackgroundSize,
+                  geometry.sizes, style::is_initial_layer_size);
+    read_geometry(style, style::PropertyId::BackgroundPosition,
+                  style::AggregateKind::BackgroundPosition, geometry.positions,
+                  style::is_initial_layer_position);
+    read_geometry(style, style::PropertyId::BackgroundRepeat,
+                  style::AggregateKind::BackgroundRepeat, geometry.repeats,
+                  style::is_initial_layer_repeat);
     return geometry;
 }
 

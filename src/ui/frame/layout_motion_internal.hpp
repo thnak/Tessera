@@ -6,6 +6,7 @@
 
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <string_view>
 
@@ -23,8 +24,9 @@ inline MotionModes motion_modes_of(const style::ComputedStyle& style) {
     if (!value) {
         return modes;
     }
-    modes.position = *value == "position" || *value == "all";
-    modes.size = *value == "size" || *value == "all";
+    modes.position =
+        style::keyword_equals(*value, "position") || style::keyword_equals(*value, "all");
+    modes.size = style::keyword_equals(*value, "size") || style::keyword_equals(*value, "all");
     return modes;
 }
 
@@ -35,10 +37,12 @@ inline bool is_motion_layout_property(std::string_view property) {
     const auto starts = [&](std::string_view prefix) {
         return property.size() >= prefix.size() && property.substr(0, prefix.size()) == prefix;
     };
-    return property == "width" || property == "height" || starts("min-") || starts("max-") ||
-           property == "margin" || starts("margin-") || property == "padding" ||
-           starts("padding-") || property == "flex-basis" || property == "gap" ||
-           property == "row-gap" || property == "column-gap";
+    return style::keyword_equals(property, "width") || style::keyword_equals(property, "height") ||
+           starts("min-") || starts("max-") || style::keyword_equals(property, "margin") ||
+           starts("margin-") || style::keyword_equals(property, "padding") || starts("padding-") ||
+           style::keyword_equals(property, "flex-basis") ||
+           style::keyword_equals(property, "gap") || style::keyword_equals(property, "row-gap") ||
+           style::keyword_equals(property, "column-gap");
 }
 
 } // namespace tessera::ui::frame::detail

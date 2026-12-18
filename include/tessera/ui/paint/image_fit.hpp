@@ -199,6 +199,16 @@ parse_object_position(std::string_view value) noexcept {
     return out;
 }
 
+// Boundary spellings used by the paint pass (ADR-086 slice 86f): the parsers stay available for
+// tests and callers, while hot-pass code calls these non-parser names.
+[[nodiscard]] inline std::optional<ImageFit> image_fit_of(std::string_view keyword) noexcept {
+    return parse_object_fit(keyword);
+}
+[[nodiscard]] inline std::optional<ObjectPosition>
+image_position_of(std::string_view value) noexcept {
+    return parse_object_position(value);
+}
+
 // `source_width`/`source_height` are the decoded raster's pixel extent. `natural_scale` converts
 // one source pixel to draw pixels for `ImageFit::None` (the decoded extent is at display x DPR, so
 // a caller passes 1/device_scale to get CSS-pixel natural size); ignored by the other modes.

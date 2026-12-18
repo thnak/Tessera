@@ -49,7 +49,9 @@ public:
     const Value& insert(std::string_view text, const text::TextStyle& style,
                         const text::TextConstraints& constraints, Value value) {
         const std::size_t hash = text::hash_text_request(text, style, constraints);
-        entries_.push_front(Entry{std::string(text), style, constraints, std::move(value)});
+        std::string key_text;
+        key_text.assign(text);
+        entries_.push_front(Entry{std::move(key_text), style, constraints, std::move(value)});
         index_.insert(entries_.begin(), hash);
         if (entries_.size() > capacity_) {
             const auto last = std::prev(entries_.end());

@@ -3,6 +3,7 @@
 #include "paint_properties.hpp"
 #include "paint_table_borders.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <algorithm>
 #include <array>
@@ -112,7 +113,7 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
     }};
     for (std::size_t i = 0; i < edges.size(); ++i) {
         const auto declared = style.keyword_or_raw(style::property_id(edges[i].style_property));
-        const bool hidden = declared != nullptr && *declared == "hidden";
+        const bool hidden = declared != nullptr && style::keyword_equals(*declared, "hidden");
         if (!hidden && (edges[i].width <= 0.0f || !colors[i] || colors[i]->a <= 0.0f ||
                         edges[i].rect.height <= 0.0f || edges[i].rect.width <= 0.0f)) {
             continue;
@@ -206,7 +207,7 @@ bool is_collapsed_table(const style::ComputedStyle& style) {
         return false;
     }
     const auto collapse = style.keyword_or_raw(style::PropertyId::BorderCollapse);
-    return collapse != nullptr && *collapse == "collapse" &&
+    return collapse != nullptr && style::keyword_equals(*collapse, "collapse") &&
            (is_part(style, "table") || is_part(style, "inline-table"));
 }
 
@@ -216,7 +217,7 @@ bool collapses_borders(const style::ComputedStyle& style) {
     }
     const auto collapse = style.keyword_or_raw(style::PropertyId::BorderCollapse);
     return is_collapsed_table(style) ||
-           (collapse != nullptr && *collapse == "collapse" &&
+           (collapse != nullptr && style::keyword_equals(*collapse, "collapse") &&
             (is_part(style, "table-cell") || is_part(style, "table-row") ||
              is_part(style, "table-column") || is_part(style, "table-column-group") ||
              is_part(style, "table-row-group") || is_part(style, "table-header-group") ||

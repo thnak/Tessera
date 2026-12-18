@@ -7,8 +7,8 @@
 
 #include "paint_properties.hpp"
 #include "paint_text_shadow.hpp"
-#include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/aggregate_values.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -20,9 +20,6 @@
 
 namespace tessera::ui::paint::detail {
 
-using tessera::detail::lower;
-using tessera::detail::split_top_level;
-using tessera::detail::trim;
 namespace {
 
 // Unit offsets of the copies placed on one ring, at 45 degree steps. A table instead of
@@ -36,84 +33,6 @@ constexpr UnitOffset kRingOffsets[kTextShadowRingSamples] = {
     {1.0f, 0.0f},  {0.70710678f, 0.70710678f},   {0.0f, 1.0f},  {-0.70710678f, 0.70710678f},
     {-1.0f, 0.0f}, {-0.70710678f, -0.70710678f}, {0.0f, -1.0f}, {0.70710678f, -0.70710678f},
 };
-
-bool parse_px(std::string_view text, float& value) {
-    std::string token = lower(trim(text));
-    bool has_unit = false;
-    if (token.size() > 2 && token.substr(token.size() - 2) == "px") {
-        token.resize(token.size() - 2);
-        has_unit = true;
-    } else if (!token.empty() && std::isalpha(static_cast<unsigned char>(token.back())) != 0) {
-        return false;
-    }
-    if (token.empty()) {
-        return false;
-    }
-    char* end = nullptr;
-    const float parsed = std::strtof(token.c_str(), &end);
-    if (end == nullptr || *end != '\0' || !std::isfinite(parsed)) {
-        return false;
-    }
-    // A unit-less number is only a length when it is 0.
-    if (!has_unit && parsed != 0.0f) {
-        return false;
-    }
-    value = parsed;
-    return true;
-}
-
-bool is_length_token(std::string_view token) {
-    if (token.empty()) {
-        return false;
-    }
-    const char c = token.front();
-    return std::isdigit(static_cast<unsigned char>(c)) != 0 || c == '-' || c == '+' || c == '.';
-}
-
-// Splits at `separator` outside parentheses (a colour such as rgba(0, 0, 0, .2) has commas and
-// spaces of its own).
-
-// `[<color>? <x> <y> <blur>?]`. Unlike `box-shadow` there is no spread and no `inset` keyword
-// (CSS Text Decoration 3 section 3), so a fourth length or an `inset` token is invalid rather than
-// silently ignored.
-bool parse_one(std::string_view text, const rhi::Color& current_color, TextShadow& out) {
-    float lengths[3] = {};
-    int length_count = 0;
-    bool have_color = false;
-    out = TextShadow{};
-    out.color = current_color;
-    for (const std::string_view token : split_top_level(text, ' ')) {
-        if (lower(token) == "inset") {
-            return false; // text-shadow has no inset form
-        }
-        if (is_length_token(token)) {
-            if (length_count == 3 || !parse_px(token, lengths[length_count])) {
-                return false;
-            }
-            ++length_count;
-        } else if (lower(token) == "currentcolor") {
-            if (have_color) {
-                return false;
-            }
-            have_color = true;
-            out.color = current_color;
-        } else {
-            const style::ColorParseResult parsed = style::parse_color(token);
-            if (!parsed.ok || have_color) {
-                return false;
-            }
-            have_color = true;
-            out.color = rhi::Color{parsed.color.r, parsed.color.g, parsed.color.b, parsed.color.a};
-        }
-    }
-    if (length_count < 2) {
-        return false;
-    }
-    out.offset_x = lengths[0];
-    out.offset_y = lengths[1];
-    out.blur = length_count >= 3 ? lengths[2] : 0.0f;
-    return out.blur >= 0.0f; // a negative blur radius is invalid
-}
 
 // Standard normal CDF: the Gaussian coverage of a blurred edge at signed distance `x` outward.
 float normal_cdf(float x) {
@@ -197,7 +116,7 @@ namespace {
 const TextShadowList& own_text_shadows(const style::ComputedStyle& style) {
     return style.derived<TextShadowList>(
         style::ComputedStyle::DerivedSlot::TextShadows, [](const style::ComputedStyle& source) {
-            return parse_text_shadows_uncached(source, parsed_paint_style(source).current);
+            return text_shadows_uncached(source, parsed_paint_style(source).current);
         });
 }
 
@@ -213,19 +132,38 @@ const TextShadowList& text_shadow_list_for(const style::ComputedStyle& style,
     if (same_color(current_color, parsed_paint_style(style).current)) {
         return own_text_shadows(style);
     }
-    storage = parse_text_shadows_uncached(style, current_color);
+    storage = text_shadows_uncached(style, current_color);
     return storage;
 }
 
-TextShadowList parse_text_shadows(const style::ComputedStyle& style,
-                                  const rhi::Color& current_color) {
+TextShadowList text_shadows(const style::ComputedStyle& style, const rhi::Color& current_color) {
     TextShadowList storage;
     return text_shadow_list_for(style, current_color, storage);
 }
 
-TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
-                                           const rhi::Color& current_color) {
+namespace {
+
+TextShadowList convert_text_shadows(const style::TextShadowListValue& typed,
+                                    const rhi::Color& current_color) {
     TextShadowList list;
+    for (std::size_t i = 0; i < typed.count && i < kMaxTextShadows; ++i) {
+        const style::TextShadowValue& value = typed.items[i];
+        TextShadow shadow;
+        shadow.offset_x = value.offset_x;
+        shadow.offset_y = value.offset_y;
+        shadow.blur = value.blur;
+        shadow.color = value.current_color
+                           ? current_color
+                           : rhi::Color{value.color.r, value.color.g, value.color.b, value.color.a};
+        list.items[list.count++] = shadow;
+    }
+    return list;
+}
+
+} // namespace
+
+TextShadowList text_shadows_uncached(const style::ComputedStyle& style,
+                                     const rhi::Color& current_color) {
     const style::TextShadowListValue* typed_ref = nullptr;
     if (const auto* overlay = style.paint_overlay(); overlay != nullptr && overlay->text_shadow) {
         typed_ref = &*overlay->text_shadow;
@@ -233,43 +171,21 @@ TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
         typed_ref = std::get_if<style::TextShadowListValue>(aggregate);
     }
     if (typed_ref != nullptr) {
-        const style::TextShadowListValue* typed = typed_ref;
-        {
-            for (std::size_t i = 0; i < typed->count && i < kMaxTextShadows; ++i) {
-                const style::TextShadowValue& value = typed->items[i];
-                TextShadow shadow;
-                shadow.offset_x = value.offset_x;
-                shadow.offset_y = value.offset_y;
-                shadow.blur = value.blur;
-                shadow.color = value.current_color ? current_color
-                                                   : rhi::Color{value.color.r, value.color.g,
-                                                                value.color.b, value.color.a};
-                list.items[list.count++] = shadow;
-            }
-            return list;
-        }
+        return convert_text_shadows(*typed_ref, current_color);
     }
     if (!parsed_paint_style(style).has_text_shadow) {
-        return list;
+        return {};
     }
     const auto value = style.keyword_or_raw(style::PropertyId::TextShadow);
     if (value == nullptr) {
-        return list;
+        return {};
     }
-    const std::string_view text = trim(*value);
-    if (text.empty() || lower(text) == "none") {
-        return list;
+    const auto parsed = style::aggregate_value_from_text(style::AggregateKind::TextShadows, *value);
+    if (!parsed) {
+        return {};
     }
-    for (const std::string_view entry : split_top_level(text, ',')) {
-        TextShadow shadow;
-        if (!parse_one(trim(entry), current_color, shadow)) {
-            return TextShadowList{};
-        }
-        if (list.count < kMaxTextShadows) {
-            list.items[list.count++] = shadow;
-        }
-    }
-    return list;
+    const auto* typed = std::get_if<style::TextShadowListValue>(&*parsed);
+    return typed != nullptr ? convert_text_shadows(*typed, current_color) : TextShadowList{};
 }
 
 TextShadowOutsets text_shadow_outsets(const style::ComputedStyle& style) {

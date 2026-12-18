@@ -9,10 +9,12 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/gradient.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include <variant>
 
 namespace tessera::ui::paint::detail {
 
@@ -117,7 +119,12 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
         const auto& parsed = cache->get(*image).parsed;
         return parsed ? &*parsed : nullptr;
     }
-    storage = style::parse_background_layers(*image);
+    if (const auto aggregate =
+            style::aggregate_value_from_text(style::AggregateKind::BackgroundLayers, *image)) {
+        if (const auto* layers = std::get_if<style::BackgroundLayerList>(&*aggregate)) {
+            storage = *layers;
+        }
+    }
     return storage ? &*storage : nullptr;
 }
 

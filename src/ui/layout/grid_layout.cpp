@@ -6,6 +6,7 @@
 #include "grid_engine.hpp"
 #include "grid_typed.hpp"
 #include "layout_style.hpp"
+#include "tessera/ui/style/grid_style.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -15,60 +16,63 @@
 namespace tessera::ui::layout::detail {
 namespace {
 
-GridAlign parse_align_value(style::StyleValue value, GridAlign fallback) {
+GridAlign align_from_keyword(style::StyleValue value, GridAlign fallback) {
     if (value == nullptr) {
         return fallback;
     }
     const std::string token = lower(trim(*value));
-    if (token == "auto") {
+    if (style::keyword_equals(token, "auto")) {
         return fallback;
     }
-    if (token == "stretch" || token == "normal" || token == "legacy") {
+    if (style::keyword_equals(token, "stretch") || style::keyword_equals(token, "normal") ||
+        style::keyword_equals(token, "legacy")) {
         return GridAlign::Stretch;
     }
-    if (token == "start" || token == "flex-start") {
+    if (style::keyword_equals(token, "start") || style::keyword_equals(token, "flex-start")) {
         return GridAlign::Start;
     }
-    if (token == "end" || token == "flex-end") {
+    if (style::keyword_equals(token, "end") || style::keyword_equals(token, "flex-end")) {
         return GridAlign::End;
     }
-    if (token == "baseline") {
+    if (style::keyword_equals(token, "baseline")) {
         // V1 has no baseline alignment for grid items; it falls back to the start edge.
         return GridAlign::Start;
     }
-    if (token == "center") {
+    if (style::keyword_equals(token, "center")) {
         return GridAlign::Center;
     }
-    if (token == "left") {
+    if (style::keyword_equals(token, "left")) {
         return GridAlign::Left;
     }
-    if (token == "right") {
+    if (style::keyword_equals(token, "right")) {
         return GridAlign::Right;
     }
     return fallback;
 }
 
-GridContentAlign parse_content_align(style::StyleValue value) {
+GridContentAlign content_align_from_keyword(style::StyleValue value) {
     if (value == nullptr) {
         return GridContentAlign::Stretch;
     }
     const std::string token = lower(trim(*value));
-    if (token == "start" || token == "flex-start" || token == "left") {
+    if (style::keyword_equals(token, "start") || style::keyword_equals(token, "flex-start") ||
+        style::keyword_equals(token, "left")) {
         return GridContentAlign::Start;
     }
-    if (token == "end" || token == "flex-end" || token == "right") {
+    if (style::keyword_equals(token, "end") || style::keyword_equals(token, "flex-end") ||
+        style::keyword_equals(token, "right")) {
         return GridContentAlign::End;
     }
-    if (token == "center") {
+    if (style::keyword_equals(token, "center")) {
         return GridContentAlign::Center;
     }
-    if (token == "space-between") {
+    if (style::keyword_equals(token, "space-between")) {
         return GridContentAlign::SpaceBetween;
     }
-    if (token == "space-around") {
+    if (style::keyword_equals(token, "space-around")) {
         return GridContentAlign::SpaceAround;
     }
-    if (token == "space-evenly") {
+    if (style::keyword_equals(token, "space-evenly")) {
         return GridContentAlign::SpaceEvenly;
     }
     return GridContentAlign::Stretch;
@@ -115,7 +119,7 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
     : container_(container),
       viewport_(viewport),
       layouter_(layouter) {
-    parse_tracks();
+    read_tracks();
     const auto margin = [this](const style::ComputedStyle& style, const char* name) {
         style::GridTrackSize size;
         if (!grid_track_size_from_style(style, style::property_id(name), size)) {
@@ -132,17 +136,12 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
         }
         Item item;
         item.input = &child;
-        if (const auto value = grid_keyword_or_raw(child.style, style::PropertyId::GridColumn);
-            value != nullptr) {
-            item.column = style::parse_grid_line(*value);
-        }
-        if (const auto value = grid_keyword_or_raw(child.style, style::PropertyId::GridRow);
-            value != nullptr) {
-            item.row = style::parse_grid_line(*value);
-        }
-        item.justify_self = parse_align_value(
+        const style::GridParsedStyle& child_grid = style::grid_parsed_style(child.style);
+        item.column = child_grid.column;
+        item.row = child_grid.row;
+        item.justify_self = align_from_keyword(
             grid_keyword_or_raw(child.style, style::PropertyId::JustifySelf), justify_items_);
-        item.align_self = parse_align_value(
+        item.align_self = align_from_keyword(
             grid_keyword_or_raw(child.style, style::PropertyId::AlignSelf), align_items_);
         item.width_auto = !has_definite_size(child, "width");
         item.height_auto = !has_definite_size(child, "height");
@@ -154,39 +153,33 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
     }
 }
 
-void GridEngine::parse_tracks() {
+void GridEngine::read_tracks() {
     const style::ComputedStyle& style = container_.style;
-    const auto read_axis = [&style](Axis& axis, style::PropertyId templates,
-                                    style::PropertyId implicit) {
-        if (const auto value = style.find(templates); value != nullptr) {
-            style::GridTemplate parsed = style::parse_grid_template(*value);
-            if (parsed.auto_repeat.present) {
-                axis.source = parsed;
-            }
-            axis.explicit_tracks = std::move(parsed.tracks);
-            axis.line_names = std::move(parsed.line_names);
+    const style::GridParsedStyle& grid = style::grid_parsed_style(style);
+    const auto read_axis = [](Axis& axis, const style::GridTemplate& parsed,
+                              const style::GridTemplate& auto_parsed) {
+        if (parsed.auto_repeat.present) {
+            axis.source = parsed;
         }
-        if (const auto value = style.find(implicit); value != nullptr) {
-            axis.auto_tracks = style::parse_grid_auto_tracks(*value).tracks;
-        }
+        axis.explicit_tracks = parsed.tracks;
+        axis.line_names = parsed.line_names;
+        axis.auto_tracks = auto_parsed.tracks;
     };
-    read_axis(columns_, style::PropertyId::GridTemplateColumns, style::PropertyId::GridAutoColumns);
-    read_axis(rows_, style::PropertyId::GridTemplateRows, style::PropertyId::GridAutoRows);
-    parse_areas();
+    read_axis(columns_, grid.columns, grid.auto_columns);
+    read_axis(rows_, grid.rows, grid.auto_rows);
+    read_areas();
     rtl_ = is_property_keyword(style, style::PropertyId::Direction, "rtl");
-    if (const auto value = style.find(style::PropertyId::GridAutoFlow); value != nullptr) {
-        const style::GridAutoFlow flow = style::parse_grid_auto_flow(*value);
-        column_flow_ = flow.valid && flow.column;
-        dense_ = flow.valid && flow.dense;
-    }
-    justify_items_ = parse_align_value(grid_keyword_or_raw(style, style::PropertyId::JustifyItems),
-                                       GridAlign::Stretch);
-    align_items_ = parse_align_value(grid_keyword_or_raw(style, style::PropertyId::AlignItems),
-                                     GridAlign::Stretch);
+    const style::GridAutoFlow& flow = grid.auto_flow;
+    column_flow_ = flow.valid && flow.column;
+    dense_ = flow.valid && flow.dense;
+    justify_items_ = align_from_keyword(grid_keyword_or_raw(style, style::PropertyId::JustifyItems),
+                                        GridAlign::Stretch);
+    align_items_ = align_from_keyword(grid_keyword_or_raw(style, style::PropertyId::AlignItems),
+                                      GridAlign::Stretch);
     justify_content_ =
-        parse_content_align(grid_keyword_or_raw(style, style::PropertyId::JustifyContent));
+        content_align_from_keyword(grid_keyword_or_raw(style, style::PropertyId::JustifyContent));
     align_content_ =
-        parse_content_align(grid_keyword_or_raw(style, style::PropertyId::AlignContent));
+        content_align_from_keyword(grid_keyword_or_raw(style, style::PropertyId::AlignContent));
     // An implicit track is `auto`, so a grid that can place an item outside its explicit template
     // always needs the item's content size.
     columns_.needs_content = tracks_need_content(columns_.explicit_tracks);

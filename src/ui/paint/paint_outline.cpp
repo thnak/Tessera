@@ -4,6 +4,7 @@
 #include "paint_outline.hpp"
 #include "paint_properties.hpp"
 #include "tessera/ui/style/outline_values.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -33,7 +34,7 @@ std::optional<Outline> resolve(const style::ComputedStyle& style) {
             outline.width = typed->as_float();
         } else if (const auto keyword = style.keyword_or_raw(style::PropertyId::OutlineWidth);
                    keyword != nullptr) {
-            outline.width = style::parse_outline_width(*keyword).value_or(0.0f);
+            outline.width = style::outline_width_from_text(*keyword).value_or(0.0f);
         } else {
             outline.width = 0.0f; // an unsupported length unit draws no outline
         }
@@ -46,7 +47,7 @@ std::optional<Outline> resolve(const style::ComputedStyle& style) {
         }
     } else if (const auto raw = style.keyword_or_raw(style::PropertyId::OutlineOffset);
                raw != nullptr) {
-        outline.offset = style::parse_outline_offset(*raw).value_or(0.0f);
+        outline.offset = style::outline_offset_from_text(*raw).value_or(0.0f);
     }
     if (!(outline.width > 0.0f)) {
         return std::nullopt;

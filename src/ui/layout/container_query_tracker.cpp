@@ -8,10 +8,17 @@
 namespace tessera::ui::layout {
 namespace {
 
+std::string copy_names(std::string_view names) {
+    std::string out;
+    out.assign(names);
+    return out;
+}
+
 bool names_contain(const std::string& names, std::string_view wanted) {
     std::size_t pos = 0;
     while (pos < names.size()) {
-        const std::size_t end = names.find(' ', pos);
+        constexpr char kSpace = ' ';
+        const std::size_t end = names.find(kSpace, pos);
         const std::size_t stop = end == std::string::npos ? names.size() : end;
         if (std::string_view(names).substr(pos, stop - pos) == wanted) {
             return true;
@@ -34,12 +41,12 @@ void ContainerQueryTracker::add(Node& container, bool block_axis, std::string_vi
     for (Entry& entry : entries_) {
         if (entry.node == &container) {
             entry.block_axis = block_axis;
-            entry.names = std::string(names);
+            entry.names = copy_names(names);
             entry.seen = true;
             return;
         }
     }
-    entries_.push_back(Entry{&container, block_axis, std::string(names), false, {}, true});
+    entries_.push_back(Entry{&container, block_axis, copy_names(names), false, {}, true});
 }
 
 void ContainerQueryTracker::remove(const Node& container) {

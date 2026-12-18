@@ -4,6 +4,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -66,12 +67,12 @@ std::optional<InsideMarker> inside_marker(const Node& text, StyleProvider& style
         !tessera::detail::equals_lower(tessera::detail::trim(*position), "inside")) {
         return std::nullopt;
     }
-    const std::optional<style::ListStyleType> type = style::parse_list_style_type(*type_value);
+    const std::optional<style::ListStyleType> type = style::list_style_type_from_text(*type_value);
     std::string image;
     if (const auto image_value =
             marker.item_style.keyword_or_raw(style::PropertyId::ListStyleImage);
         image_value != nullptr) {
-        if (auto parsed = style::parse_list_style_image(*image_value)) {
+        if (auto parsed = style::list_style_image_from_text(*image_value)) {
             image = std::move(parsed->asset);
         }
     }

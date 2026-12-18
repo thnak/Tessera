@@ -2,9 +2,12 @@
 
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/perf_counters.hpp"
+#include "tessera/ui/style/aggregate_values.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <string_view>
 #include <utility>
+#include <variant>
 
 namespace tessera::ui::paint {
 namespace {
@@ -38,7 +41,12 @@ const BackgroundLayerCache::Value& BackgroundLayerCache::get(std::string_view te
     ++counters_.misses;
     perf::bump(perf::Counter::BgLayerMiss);
     Value value;
-    value.parsed = style::parse_background_layers(text);
+    if (const auto aggregate =
+            style::aggregate_value_from_text(style::AggregateKind::BackgroundLayers, text)) {
+        if (const auto* layers = std::get_if<style::BackgroundLayerList>(&*aggregate)) {
+            value.parsed = *layers;
+        }
+    }
     if (!cacheable) {
         scratch_ = std::move(value);
         return scratch_;
@@ -52,7 +60,9 @@ const BackgroundLayerCache::Value& BackgroundLayerCache::get(std::string_view te
         return scratch_;
     }
 
-    auto [inserted, ok] = entries_.try_emplace(std::string(text), Entry{});
+    std::string key;
+    key.assign(text);
+    auto [inserted, ok] = entries_.try_emplace(std::move(key), Entry{});
     (void)ok;
     inserted->second.value = std::move(value);
     inserted->second.bytes = bytes;

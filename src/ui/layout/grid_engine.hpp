@@ -182,13 +182,13 @@ private:
         bool needs_content = false;
     };
 
-    void parse_tracks();
+    void read_tracks();
     // `repeat(auto-fill|auto-fit, ...)` (issue #1305): fills `axis` with as many repetitions as fit
     // in `container_size` (one when it is not definite), then drops the empty repetitions of an
     // auto-fit after placement.
     void expand_auto_repeat(Axis& axis, float container_size, bool definite);
     void collapse_empty_repeats(Axis& axis, bool is_column);
-    void parse_areas();
+    void read_areas();
     void resolve_named_lines();
     void place_items();
     void measure_items();

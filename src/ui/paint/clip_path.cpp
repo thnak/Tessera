@@ -6,6 +6,7 @@
 
 #include "tessera/ui/paint/clip_path.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -74,10 +75,10 @@ ClipShape resolve_clip_path_value(const style::ClipPathValue& value,
     return shape;
 }
 
-ClipPathParse parse_clip_path(std::string_view value, const rendering::rhi::Rect& box) {
+ClipPathParse clip_path_from_text(std::string_view value, const rendering::rhi::Rect& box) {
     tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     ClipPathParse result;
-    const style::ClipPathValueResult parsed = style::parse_clip_path_value(value);
+    const style::ClipPathValueResult parsed = style::clip_path_value_from_text(value);
     if (parsed.invalid) {
         result.invalid = true;
         return result;

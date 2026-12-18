@@ -13,6 +13,7 @@
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/scroll_style_sync.hpp"
+#include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
@@ -56,14 +57,16 @@ int z_index_value(const style::ComputedStyle& style) {
     if (owned.empty()) {
         return 0;
     }
-    const std::string token(trim(owned));
+    std::string token;
+    token.assign(trim(owned));
     if (token.empty()) {
         return 0;
     }
     errno = 0;
     char* end = nullptr;
     const long parsed = std::strtol(token.c_str(), &end, 10);
-    if (end == nullptr || *end != '\0' || errno == ERANGE) {
+    constexpr char kTerminator = '\0';
+    if (end == nullptr || *end != kTerminator || errno == ERANGE) {
         return 0;
     }
     return static_cast<int>(std::clamp<long>(parsed, INT_MIN, INT_MAX));
@@ -205,7 +208,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
             }
             if ((effective->tag == style::ValueTag::Keyword ||
                  effective->tag == style::ValueTag::InlineKeyword) &&
-                style.typed_keyword(id) == "none") {
+                style::keyword_equals(style.typed_keyword(id), "none")) {
                 return static_cast<const style::AggregateValue*>(nullptr);
             }
             typed_ready = false;

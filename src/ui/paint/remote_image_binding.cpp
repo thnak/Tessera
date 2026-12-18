@@ -78,7 +78,9 @@ RemoteImageView RemoteImageBinding::resolve(std::string_view url) {
     if (id == 0) {
         return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::rejected, {}, 0};
     }
-    leases_.push_back(Lease{std::string(url), id});
+    std::string copied;
+    copied.assign(url);
+    leases_.push_back(Lease{std::move(copied), id});
     return source->view(id);
 }
 

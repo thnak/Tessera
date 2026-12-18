@@ -4,6 +4,7 @@
 // both have the same LRU, determinism and byte-accounting rules; only the key and the value differ.
 
 #include "tessera/ui/paint/image_media.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <utility>
 
@@ -29,7 +30,7 @@ ImageMediaQueryCache::ImageMediaQueryCache(ImageMediaQueryCacheConfig config)
 
 const ImageMediaQueryCache::Value& ImageMediaQueryCache::get(std::string_view text) {
     if (!enabled()) {
-        style::MediaQueryParseResult parsed = style::parse_media_query_list(text);
+        style::MediaQueryParseResult parsed = style::media_query_list_from_text(text);
         scratch_ = Value{};
         scratch_.ok = parsed.ok;
         if (parsed.ok) {
@@ -44,7 +45,7 @@ const ImageMediaQueryCache::Value& ImageMediaQueryCache::get(std::string_view te
         return found->second.value;
     }
     ++counters_.misses;
-    style::MediaQueryParseResult parsed = style::parse_media_query_list(text);
+    style::MediaQueryParseResult parsed = style::media_query_list_from_text(text);
     Value value;
     value.ok = parsed.ok;
     if (parsed.ok) {
@@ -55,7 +56,8 @@ const ImageMediaQueryCache::Value& ImageMediaQueryCache::get(std::string_view te
            (entries_.size() >= config_.max_entries || bytes_ + bytes > config_.max_bytes)) {
         evict_one();
     }
-    std::string key(text);
+    std::string key;
+    key.assign(text);
     const auto position = entries_.try_emplace(std::move(key), Entry{}).first;
     Entry& entry = position->second;
     entry.value = std::move(value);

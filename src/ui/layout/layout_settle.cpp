@@ -16,11 +16,13 @@ void collect_containers(const Node& node, style::SceneStyleTree& tree,
                         const style::CompiledStyleSheet& sheet, ContainerQueryTracker& tracker) {
     const style::ComputedStyle style = tree.compute(sheet, node);
     const auto type = detail::keyword_or_raw(style, style::PropertyId::ContainerType);
-    if (type != nullptr && (*type == "size" || *type == "inline-size")) {
+    if (type != nullptr &&
+        (style::keyword_equals(*type, "size") || style::keyword_equals(*type, "inline-size"))) {
         const auto name = detail::keyword_or_raw(style, style::PropertyId::ContainerName);
-        tracker.add(const_cast<Node&>(node), *type == "size",
-                    name != nullptr && *name != "none" ? std::string_view(*name)
-                                                       : std::string_view{});
+        tracker.add(const_cast<Node&>(node), style::keyword_equals(*type, "size"),
+                    name != nullptr && !style::keyword_equals(*name, "none")
+                        ? std::string_view(*name)
+                        : std::string_view{});
     }
     for (const auto& child : node.live_children()) {
         collect_containers(*child, tree, sheet, tracker);

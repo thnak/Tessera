@@ -4,6 +4,7 @@
 
 #include "anonymous_table.hpp"
 #include "layout_style.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -32,8 +33,9 @@ bool display_wraps_table_parts(style::StyleValue display) {
         return false;
     }
     const std::string_view value = *display;
-    return value == "block" || value == "flow-root" || value == "inline-block" ||
-           value == "list-item";
+    return style::keyword_equals(value, "block") || style::keyword_equals(value, "flow-root") ||
+           style::keyword_equals(value, "inline-block") ||
+           style::keyword_equals(value, "list-item");
 }
 
 bool wraps_table_parts(const LayoutInput& parent) {
@@ -53,7 +55,9 @@ LayoutInput anonymous_table(std::uint64_t id) {
     LayoutInput table;
     table.id = id;
     table.style.set("display", "table");
-    table.style.set("align-self", std::string(kInlineAlignSelf));
+    std::string inline_align;
+    inline_align.assign(kInlineAlignSelf);
+    table.style.set("align-self", std::move(inline_align));
     return table;
 }
 

@@ -25,7 +25,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
 namespace tessera::ui::style {
 
 // A recognised declaration that cannot be honoured is never silent (stylesheet-v1 section 10).
@@ -335,10 +334,10 @@ public:
     }
     // One cached 64-bit digest of the effective style (the layout signature); it lives with the
     // shared entries, so every copy of an unchanged style computes it once across frames; a
-    // mutation drops it. Zero means "not computed" (a digest of zero is stored as one).
-    // Values derived from this style alone, built on first read (the paint pass's lengths and
-    // colours, the text style). One slot per kind lives with the shared entries, so every copy and
-    // every interned node parses once; a mutation, or attaching other defaults, drops them.
+    // mutation drops it. Zero means "not computed" (a digest of zero is stored as one). Values
+    // derived from this style alone, built on first read (the paint pass's lengths and colours, the
+    // text style). One slot per kind lives with the shared entries, so every copy and every
+    // interned node parses once; a mutation, or attaching other defaults, drops them.
     // `build(style)` must depend on the style's effective content only. The reference stays valid
     // while this style is neither mutated nor destroyed: use it within the call that asked.
     enum class DerivedSlot : std::uint8_t {
@@ -350,6 +349,7 @@ public:
         BoxShadows,
         TextShadows,
         Animations,
+        Grid,
         Count
     };
     template<class T, class Build>

@@ -5,6 +5,7 @@
 
 #include "paint_sample_detail.hpp"
 #include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/symbol.hpp"
 
 #include <memory>
@@ -33,7 +34,7 @@ std::optional<T> declaration_aggregate(const style::Declaration& declaration,
         return std::nullopt;
     }
     if (typed.tag == style::ValueTag::InlineKeyword) {
-        if (style::symbols().name(style::Symbol{typed.payload}) == "none") {
+        if (style::keyword_equals(style::symbols().name(style::Symbol{typed.payload}), "none")) {
             return T{};
         }
     }

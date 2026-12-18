@@ -3,6 +3,7 @@
 #include "layout_motion_internal.hpp"
 #include "tessera/ui/frame/layout_motion.hpp"
 #include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -232,7 +233,7 @@ struct LayoutMotion::Walk {
 };
 
 LayoutMotion::LayoutMotion()
-    : easing_(animation::parse_easing("ease-out").easing) {}
+    : easing_(animation::Easing{animation::EasingKind::CubicBezier, 0.0f, 0.0f, 0.58f, 1.0f}) {}
 
 void LayoutMotion::bind(const style::CompiledStyleSheet& sheet) {
     if (bound_ == &sheet && bound_rules_ == sheet.rules().size()) {
@@ -244,9 +245,10 @@ void LayoutMotion::bind(const style::CompiledStyleSheet& sheet) {
     size_enabled_ = false;
     for (const style::CompiledRule& rule : sheet.rules()) {
         for (const style::Declaration& declaration : rule.declarations) {
-            if (declaration.property == "layout-animation") {
+            if (style::property_id(declaration.property) == style::PropertyId::LayoutAnimation) {
                 enabled_ = true;
-                if (declaration.value == "size" || declaration.value == "all") {
+                if (style::keyword_equals(declaration.value, "size") ||
+                    style::keyword_equals(declaration.value, "all")) {
                     size_enabled_ = true;
                     return;
                 }

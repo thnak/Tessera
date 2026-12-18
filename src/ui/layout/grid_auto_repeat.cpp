@@ -63,7 +63,7 @@ void GridEngine::expand_auto_repeat(Axis& axis, float container_size, bool defin
     axis.explicit_tracks = std::move(expanded.tracks);
     axis.line_names = std::move(expanded.line_names);
     // The explicit grid changed size: re-derive its count and the area lines on the new names.
-    parse_areas();
+    read_areas();
     axis.needs_content = false;
     for (const style::GridTrack& track : axis.explicit_tracks) {
         const auto content = [](const style::GridTrackSize& size) {

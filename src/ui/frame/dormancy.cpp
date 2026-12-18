@@ -55,7 +55,7 @@ void Dormancy::bind(const style::CompiledStyleSheet& sheet) {
     enabled_ = false;
     for (const style::CompiledRule& rule : sheet.rules()) {
         for (const style::Declaration& declaration : rule.declarations) {
-            if (declaration.property == "content-visibility") {
+            if (style::property_id(declaration.property) == style::PropertyId::ContentVisibility) {
                 enabled_ = true;
                 return;
             }

@@ -8,6 +8,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -24,10 +25,10 @@ inline Mode mode_of(const style::ComputedStyle& style) {
     if (!value) {
         return Mode::Visible;
     }
-    if (*value == "auto") {
+    if (style::keyword_equals(*value, "auto")) {
         return Mode::Auto;
     }
-    if (*value == "hidden") {
+    if (style::keyword_equals(*value, "hidden")) {
         return Mode::Hidden;
     }
     return Mode::Visible;
@@ -41,7 +42,7 @@ inline float px_length(std::string_view text) {
     if (space != std::string_view::npos) {
         text = text.substr(space + 1);
     }
-    if (text.size() < 3 || text.substr(text.size() - 2) != "px") {
+    if (text.size() < 3 || !text.ends_with("px")) {
         return 0.0f;
     }
     const std::string_view number = text.substr(0, text.size() - 2);

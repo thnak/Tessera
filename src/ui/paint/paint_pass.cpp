@@ -373,7 +373,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // payload produces and emits their shadows first, so every shadow sits behind every glyph.
     // Installing it here (outside the LCD tagger) keeps a shadow copy never LCD-eligible.
     const detail::TextShadowList text_shadows =
-        detail::parse_text_shadows(style, detail::current_color(style));
+        detail::text_shadows(style, detail::current_color(style));
     if (text_shadows.empty()) {
         detail::paint_text_lines(
             node, style, rect, effective_opacity, *own, stats, context,

@@ -93,6 +93,8 @@ add_library(tessera_style STATIC
     contrast.cpp
     cursor_value.cpp
     grid_values.cpp
+    grid_style.cpp
+    text_readers.cpp
     grid_template.cpp
     grid_areas.cpp
     interaction_style.cpp

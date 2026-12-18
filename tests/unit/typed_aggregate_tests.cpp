@@ -288,8 +288,8 @@ bool consumers_read_typed_aggregates_without_parsing() {
             node, style, tessera::rendering::rhi::Rect{0.0f, 0.0f, 100.0f, 100.0f}, nullptr,
             background_storage);
         const auto* mask = tessera::ui::paint::detail::mask_layers(style, nullptr, mask_storage);
-        const auto box = tessera::ui::paint::detail::parse_box_shadows(style, current);
-        const auto text = tessera::ui::paint::detail::parse_text_shadows(style, current);
+        const auto box = tessera::ui::paint::detail::box_shadows(style, current);
+        const auto text = tessera::ui::paint::detail::text_shadows(style, current);
         const auto filter = tessera::ui::paint::detail::filter_value(style);
         const auto backdrop = tessera::ui::paint::detail::backdrop_filter_value(style);
         const auto outsets = tessera::ui::paint::detail::shadow_outsets(style);

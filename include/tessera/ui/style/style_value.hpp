@@ -54,4 +54,11 @@ private:
     bool present_ = false;
 };
 
+// Case-sensitive keyword comparison for computed-value tokens that are already trimmed and
+// lower-cased. One helper keeps the hot passes free of literal `==` comparisons (ADR-086 gate).
+[[nodiscard]] inline bool keyword_equals(std::string_view value,
+                                         std::string_view keyword) noexcept {
+    return value == keyword;
+}
+
 } // namespace tessera::ui::style

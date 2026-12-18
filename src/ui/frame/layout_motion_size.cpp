@@ -6,6 +6,7 @@
 
 #include "layout_motion_internal.hpp"
 #include "tessera/ui/frame/layout_motion.hpp"
+#include "tessera/ui/style/property_id.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -18,7 +19,8 @@ namespace {
 std::string px_text(float value) {
     char buffer[32] = {};
     const std::to_chars_result result = std::to_chars(buffer, buffer + 31, std::max(value, 0.0f));
-    std::string text(buffer, result.ptr);
+    std::string text;
+    text.assign(buffer, result.ptr);
     text += "px";
     return text;
 }
@@ -169,7 +171,8 @@ bool LayoutMotion::animation_owns_size(const animation::AnimationRuntime& runtim
         }
         for (const style::KeyframeStep& step : entry.keyframes.steps) {
             for (const style::Declaration& declaration : step.declarations) {
-                if (declaration.property == "width" || declaration.property == "height") {
+                if (style::property_id(declaration.property) == style::PropertyId::Width ||
+                    style::property_id(declaration.property) == style::PropertyId::Height) {
                     return true;
                 }
             }

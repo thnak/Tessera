@@ -13,7 +13,9 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/svg_paint_values.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -53,10 +55,10 @@ PaintValue read_paint(const style::ComputedStyle& style, style::PropertyId id, c
     }
     const std::string_view keyword = style.typed_keyword(id);
     if (!keyword.empty()) {
-        if (keyword == "none") {
+        if (style::keyword_equals(keyword, "none")) {
             return PaintValue{VectorPaintOverride::none, {}};
         }
-        if (keyword == "currentcolor") {
+        if (style::keyword_equals(keyword, "currentcolor")) {
             return PaintValue{VectorPaintOverride::color, current};
         }
     }
@@ -68,13 +70,13 @@ PaintValue read_paint(const style::ComputedStyle& style, style::PropertyId id, c
     if (token.empty()) {
         return PaintValue{};
     }
-    if (token == "none") {
+    if (style::keyword_equals(token, "none")) {
         return PaintValue{VectorPaintOverride::none, {}};
     }
-    if (token == "currentcolor") {
+    if (style::keyword_equals(token, "currentcolor")) {
         return PaintValue{VectorPaintOverride::color, current};
     }
-    const style::ColorParseResult parsed = style::parse_color(*raw);
+    const style::ColorParseResult parsed = style::color_from_text(*raw);
     if (parsed.ok) {
         return PaintValue{VectorPaintOverride::color, to_rgba8(parsed.color)};
     }
@@ -89,7 +91,7 @@ std::optional<float> read_stroke_width(const style::ComputedStyle& style) {
     if (raw == nullptr) {
         return std::nullopt;
     }
-    return style::parse_stroke_width(*raw);
+    return style::stroke_width_from_text(*raw);
 }
 
 std::optional<rendering::path::LineCap> read_stroke_cap(const style::ComputedStyle& style) {
@@ -106,12 +108,12 @@ std::optional<rendering::path::LineCap> read_stroke_cap(const style::ComputedSty
     };
     const std::string_view keyword = style.typed_keyword(style::PropertyId::StrokeLinecap);
     if (!keyword.empty()) {
-        if (const auto parsed = style::parse_stroke_linecap(keyword)) {
+        if (const auto parsed = style::stroke_linecap_from_text(keyword)) {
             return map(*parsed);
         }
     }
     if (const style::StyleValue raw = style.find_normalized("stroke-linecap"); raw != nullptr) {
-        if (const auto parsed = style::parse_stroke_linecap(*raw)) {
+        if (const auto parsed = style::stroke_linecap_from_text(*raw)) {
             return map(*parsed);
         }
     }

@@ -6,6 +6,7 @@
 // placement pass runs, so placement itself never sees a name.
 
 #include "grid_engine.hpp"
+#include "tessera/ui/style/grid_style.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -131,14 +132,10 @@ void add_area_lines(Names& names, int first_line, int last_line, const std::stri
 
 } // namespace
 
-void GridEngine::parse_areas() {
+void GridEngine::read_areas() {
     columns_.explicit_count = static_cast<int>(columns_.explicit_tracks.size());
     rows_.explicit_count = static_cast<int>(rows_.explicit_tracks.size());
-    const auto value = container_.style.find(style::PropertyId::GridTemplateAreas);
-    if (value == nullptr) {
-        return;
-    }
-    const style::GridAreas areas = style::parse_grid_areas(*value);
+    const style::GridAreas& areas = style::grid_parsed_style(container_.style).areas;
     if (!areas.valid || areas.areas.empty()) {
         return;
     }

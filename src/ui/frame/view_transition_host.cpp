@@ -119,13 +119,14 @@ bool ViewTransitionReporter::observe(const animation::ViewTransitionController& 
     }
     std::string message;
     if (skipped) {
-        message = std::string(kSkippedCode) +
-                  " reason=" + std::string(animation::view_transition_skip_reason_name(reason)) +
-                  " bytes=" + std::to_string(bytes) + " limit=" + std::to_string(limit);
+        message = kSkippedCode;
+        message += " reason=";
+        message += animation::view_transition_skip_reason_name(reason);
+        message += " bytes=" + std::to_string(bytes) + " limit=" + std::to_string(limit);
     } else {
-        message = std::string(kFinishedCode) +
-                  " frames=" + std::to_string(controller.composed_frames()) +
-                  " bytes=" + std::to_string(bytes);
+        message = kFinishedCode;
+        message += " frames=" + std::to_string(controller.composed_frames()) +
+                   " bytes=" + std::to_string(bytes);
     }
     diagnostics::LogRecord record;
     record.level = loud ? diagnostics::LogLevel::Warn : diagnostics::LogLevel::Debug;

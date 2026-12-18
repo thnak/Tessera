@@ -11,6 +11,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/sampled_paint_values.hpp"
+#include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/symbol.hpp"
 #include "tessera/ui/style/transform.hpp"
 
@@ -76,7 +77,7 @@ std::optional<TransformInput> declaration_transform(const style::Declaration& de
         return std::nullopt;
     }
     if (typed.tag == style::ValueTag::InlineKeyword &&
-        style::symbols().name(style::Symbol{typed.payload}) == "none") {
+        style::keyword_equals(style::symbols().name(style::Symbol{typed.payload}), "none")) {
         return TransformInput{nullptr, true};
     }
     return std::nullopt;
@@ -280,7 +281,7 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
     style::TransformOriginValue origin_value;
     bool has_origin = false;
     for (const style::Declaration& declaration : declarations) {
-        if (declaration.property == "transform-origin") {
+        if (style::property_id(declaration.property) == style::PropertyId::TransformOrigin) {
             has_origin = declaration_transform_origin(declaration, origin_value).has_value();
         }
     }
@@ -305,7 +306,7 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             }
             continue;
         }
-        if (property == "transform") {
+        if (id == style::PropertyId::Transform) {
             const TransformInput* typed_transform = nullptr;
             TransformInput from_declaration;
             if (sampled_transform != nullptr) {
@@ -319,22 +320,22 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                     typed_transform->none ? nullptr : typed_transform->value, origin, nullptr,
                     nullptr, nullptr, scene_node.bounds().width, scene_node.bounds().height);
             }
-        } else if (property == "opacity") {
+        } else if (id == style::PropertyId::Opacity) {
             float value = 1.0f;
             if (declaration_number(declaration, value)) {
                 captured.opacity = std::clamp(value, 0.0f, 1.0f);
             }
-        } else if (property == "color") {
+        } else if (id == style::PropertyId::Color) {
             if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                 captured.color = *color;
             }
-        } else if (property == "background-color") {
+        } else if (id == style::PropertyId::BackgroundColor) {
             if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                 captured.background_color = *color;
             }
         } else {
             for (int index = 0; index < 4; ++index) {
-                if (property == kBorderColorProperties[index]) {
+                if (id == style::property_id(kBorderColorProperties[index])) {
                     if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                         captured.border_colors[static_cast<std::size_t>(index)] = *color;
                     }

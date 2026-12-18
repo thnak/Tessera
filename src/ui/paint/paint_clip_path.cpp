@@ -6,6 +6,7 @@
 
 #include "paint_properties.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <cmath>
 #include <utility>
@@ -114,11 +115,15 @@ std::optional<ShapeClipDraw> clip_path_draw(const style::ComputedStyle& style,
         if (text == nullptr) {
             return std::nullopt;
         }
-        const ClipPathParse parsed = parse_clip_path(*text, rect);
-        if (parsed.invalid || parsed.unsupported || parsed.shape.is_none()) {
+        const style::ClipPathValueResult parsed = style::clip_path_value_from_text(*text);
+        if (parsed.invalid || parsed.unsupported || parsed.value.is_none()) {
             return std::nullopt;
         }
-        shape = std::move(parsed.shape);
+        bool unsupported = false;
+        shape = resolve_clip_path_value(parsed.value, rect, unsupported);
+        if (unsupported || shape.is_none()) {
+            return std::nullopt;
+        }
     }
     ShapeClipDraw draw;
     draw.record = to_clip_record(shape, rect);
@@ -176,11 +181,15 @@ std::optional<NodeClip> clip_path_shape(const style::ComputedStyle& style, const
         if (text == nullptr) {
             return std::nullopt;
         }
-        const ClipPathParse parsed = parse_clip_path(*text, reference);
-        if (parsed.invalid || parsed.unsupported || parsed.shape.is_none()) {
+        const style::ClipPathValueResult parsed = style::clip_path_value_from_text(*text);
+        if (parsed.invalid || parsed.unsupported || parsed.value.is_none()) {
             return std::nullopt;
         }
-        shape = parsed.shape;
+        bool unsupported = false;
+        shape = resolve_clip_path_value(parsed.value, reference, unsupported);
+        if (unsupported || shape.is_none()) {
+            return std::nullopt;
+        }
     }
     NodeClip out;
     switch (shape.kind) {

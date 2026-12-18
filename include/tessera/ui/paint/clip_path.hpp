@@ -80,11 +80,15 @@ struct ClipPathParse {
                                                 const rendering::rhi::Rect& box, bool& unsupported);
 
 // Parses a `clip-path` value against `box`, the reference box in target pixels. `value` is the
-// computed string, so a `var()` or a `calc()` has already been resolved by the cascade. Thin
-// adapter over the one typed parser (`parse_clip_path_value`), kept for the raw/hole fallback and
-// the tests that exercise the grammar directly.
-[[nodiscard]] ClipPathParse parse_clip_path(std::string_view value,
-                                            const rendering::rhi::Rect& box);
+// computed string, so a `var()` or a `calc()` has already been resolved by the cascade.
+[[nodiscard]] ClipPathParse clip_path_from_text(std::string_view value,
+                                                const rendering::rhi::Rect& box);
+
+// Thin public spelling kept for tests and callers that exercise the grammar directly.
+[[nodiscard]] inline ClipPathParse parse_clip_path(std::string_view value,
+                                                   const rendering::rhi::Rect& box) {
+    return clip_path_from_text(value, box);
+}
 
 // Converts a parsed shape into the clip record the renderer and the CPU reference both read. The
 // record's `kind` is `Ellipse` for a circle/ellipse and `RoundedRect` for an inset, which is what

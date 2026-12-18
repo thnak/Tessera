@@ -26,7 +26,7 @@ using tessera::ui::paint::paint_scene;
 using tessera::ui::paint::PaintSink;
 using tessera::ui::paint::PaintStats;
 using tessera::ui::paint::StyleProvider;
-using tessera::ui::paint::detail::parse_box_shadows;
+using tessera::ui::paint::detail::box_shadows;
 using tessera::ui::paint::detail::shadow_outsets;
 using tessera::ui::style::ComputedStyle;
 
@@ -269,7 +269,7 @@ bool outsets_reach() {
 }
 
 bool list_is_bounded() {
-    const auto list = parse_box_shadows(
+    const auto list = box_shadows(
         styled({{"box-shadow", "1px 1px red, 2px 2px red, 3px 3px red, 4px 4px red, 5px 5px red"}}),
         Color{0, 0, 0, 1});
     return expect(list.count == tessera::ui::paint::detail::kMaxBoxShadows,
@@ -282,10 +282,10 @@ bool cached_parse_follows_the_asked_colour() {
     const ComputedStyle style = styled({{"box-shadow", "1px 1px 2px"}});
     const Color own{0, 0, 0, 1};
     const Color other{1, 0, 0, 1};
-    const auto first = parse_box_shadows(style, own);
-    const auto second = parse_box_shadows(style, own);
-    const auto red = parse_box_shadows(style, other);
-    const auto again = parse_box_shadows(style, own);
+    const auto first = box_shadows(style, own);
+    const auto second = box_shadows(style, own);
+    const auto red = box_shadows(style, other);
+    const auto again = box_shadows(style, own);
     return expect(first.count == 1 && second.count == 1 && red.count == 1,
                   "the shadow parses every time") &&
            expect(first.items[0].color.r == second.items[0].color.r &&

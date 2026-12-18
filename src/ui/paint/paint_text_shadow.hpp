@@ -57,10 +57,9 @@ struct TextShadowList {
 // missing property both yield no shadows. For the style's own current colour the parse is cached
 // per shared style (the DerivedSlot::TextShadows slot, the box-shadow pattern); for any other
 // colour it parses fresh into `storage`, which is returned by reference either way.
-TextShadowList parse_text_shadows(const style::ComputedStyle& style,
-                                  const rhi::Color& current_color);
-TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
-                                           const rhi::Color& current_color);
+TextShadowList text_shadows(const style::ComputedStyle& style, const rhi::Color& current_color);
+TextShadowList text_shadows_uncached(const style::ComputedStyle& style,
+                                     const rhi::Color& current_color);
 const TextShadowList& text_shadow_list_for(const style::ComputedStyle& style,
                                            const rhi::Color& current_color,
                                            TextShadowList& storage);

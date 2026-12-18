@@ -57,7 +57,7 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     if (declares_property(style, style::PropertyId::ObjectFit)) {
         if (const auto value = style.keyword_or_raw(style::PropertyId::ObjectFit);
             value != nullptr) {
-            if (const std::optional<paint::ImageFit> parsed = parse_object_fit(*value)) {
+            if (const std::optional<paint::ImageFit> parsed = image_fit_of(*value)) {
                 draw.fit = *parsed;
             }
         }
@@ -80,8 +80,8 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
         if (!parsed) {
             if (const auto value = style.keyword_or_raw(style::PropertyId::ObjectPosition);
                 value != nullptr) {
-                if (const std::optional<paint::ObjectPosition> raw = parse_object_position(
-                        tessera::detail::lower(tessera::detail::trim(*value)))) {
+                if (const std::optional<paint::ObjectPosition> raw =
+                        image_position_of(tessera::detail::lower(tessera::detail::trim(*value)))) {
                     draw.position = *raw;
                 }
             }

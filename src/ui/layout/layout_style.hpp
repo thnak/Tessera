@@ -21,7 +21,9 @@ namespace tessera::ui::layout::detail {
     return ::tessera::detail::lower(value);
 }
 [[nodiscard]] inline std::string trim(std::string_view value) {
-    return std::string(::tessera::detail::trim(value));
+    std::string out;
+    out.assign(::tessera::detail::trim(value));
+    return out;
 }
 
 // True when `value` is non-null and equals `keyword` after trim + lower-casing. Allocation-free:

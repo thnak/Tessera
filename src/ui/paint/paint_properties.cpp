@@ -7,6 +7,8 @@
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/blend_mode.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -43,7 +45,8 @@ std::string_view keyword_text(const style::ComputedStyle& style, style::Property
 
 bool paints_border(const style::ComputedStyle& style, style::PropertyId id) {
     const std::string_view keyword = keyword_text(style, id);
-    return !keyword.empty() && keyword != "none" && keyword != "hidden";
+    return !keyword.empty() && !style::keyword_equals(keyword, "none") &&
+           !style::keyword_equals(keyword, "hidden");
 }
 
 } // namespace
@@ -56,7 +59,7 @@ std::optional<float> length_value(const style::ComputedStyle& style, const char*
     return typed_px_length(style, id);
 }
 
-static float parse_opacity(const style::ComputedStyle& style) {
+static float resolve_opacity(const style::ComputedStyle& style) {
     if (const auto typed = typed_number(style, style::PropertyId::Opacity)) {
         return std::clamp(*typed, 0.0f, 1.0f);
     }
@@ -74,12 +77,14 @@ std::optional<rhi::Color> color_value(const style::ComputedStyle& style, const c
     }
     const std::string_view keyword = keyword_text(style, id);
     if (!keyword.empty()) {
-        return keyword == "currentcolor" ? std::optional<rhi::Color>{current_color} : std::nullopt;
+        return style::keyword_equals(keyword, "currentcolor")
+                   ? std::optional<rhi::Color>{current_color}
+                   : std::nullopt;
     }
     return std::nullopt;
 }
 
-static rhi::Color parse_current_color(const style::ComputedStyle& style) {
+static rhi::Color resolve_current_color(const style::ComputedStyle& style) {
     if (const auto typed = style.typed_color(style::PropertyId::Color)) {
         return from_style_color(*typed).value_or(rhi::Color{0.0f, 0.0f, 0.0f, 1.0f});
     }
@@ -101,10 +106,10 @@ float border_width(const style::ComputedStyle& style, const char* width_property
 }
 
 bool is_rtl(const style::ComputedStyle& style) {
-    return keyword_text(style, style::PropertyId::Direction) == "rtl";
+    return style::keyword_equals(keyword_text(style, style::PropertyId::Direction), "rtl");
 }
 
-static BorderWidths parse_border_widths(const style::ComputedStyle& style) {
+static BorderWidths resolve_border_widths(const style::ComputedStyle& style) {
     BorderWidths widths;
     widths.top = border_width(style, "border-top-width", "border-top-style");
     widths.bottom = border_width(style, "border-bottom-width", "border-bottom-style");
@@ -168,7 +173,7 @@ static bool same_color(const rhi::Color& a, const rhi::Color& b) {
 }
 
 static std::array<std::optional<rhi::Color>, 4>
-parse_border_colors(const style::ComputedStyle& style, const rhi::Color& current_color) {
+resolve_border_colors(const style::ComputedStyle& style, const rhi::Color& current_color) {
     const bool rtl = is_rtl(style);
     const auto inline_color = [&style, &current_color](const char* logical, const char* physical) {
         return style.contains(logical) ? color_value(style, logical, current_color)
@@ -188,7 +193,7 @@ std::array<std::optional<rhi::Color>, 4> border_colors(const style::ComputedStyl
     // `currentColor` is folded in against the style's own colour; a caller that resolves against
     // another one (none today) takes the uncached path.
     return same_color(current_color, parsed.current) ? parsed.border_colors
-                                                     : parse_border_colors(style, current_color);
+                                                     : resolve_border_colors(style, current_color);
 }
 
 std::optional<rhi::Color> background_color(const style::ComputedStyle& style,
@@ -207,7 +212,7 @@ rhi::Color current_color(const style::ComputedStyle& style) {
     return parsed_paint_style(style).current;
 }
 
-static std::optional<float> parse_uniform_radius(const style::ComputedStyle& style) {
+static std::optional<float> resolve_uniform_radius(const style::ComputedStyle& style) {
     static constexpr style::PropertyId kRadiusIds[4] = {
         style::PropertyId::BorderTopLeftRadius, style::PropertyId::BorderTopRightRadius,
         style::PropertyId::BorderBottomRightRadius, style::PropertyId::BorderBottomLeftRadius};
@@ -245,7 +250,7 @@ static bool declares_shadow(const style::ComputedStyle& style, style::PropertyId
         if (typed->tag == style::ValueTag::Keyword ||
             typed->tag == style::ValueTag::InlineKeyword) {
             const std::string_view keyword = style.typed_keyword(id);
-            return !keyword.empty() && keyword != "none";
+            return !keyword.empty() && !style::keyword_equals(keyword, "none");
         }
         return false;
     }
@@ -254,7 +259,7 @@ static bool declares_shadow(const style::ComputedStyle& style, style::PropertyId
         return false;
     }
     const std::string_view text = trim(*value);
-    return !text.empty() && lower(text) != "none";
+    return !text.empty() && !style::keyword_equals(lower(text), "none");
 }
 
 // The declared `mask-image` text (nullopt for an undeclared or empty value), stored verbatim so
@@ -277,12 +282,12 @@ static std::optional<std::string_view> declared_mask_image(const style::Computed
     return std::string_view{*image};
 }
 
-static bool parse_clips_children(const style::ComputedStyle& style) {
+static bool resolve_clips_children(const style::ComputedStyle& style) {
     static constexpr style::PropertyId kOverflowIds[2] = {style::PropertyId::OverflowX,
                                                           style::PropertyId::OverflowY};
     for (int i = 0; i < 2; ++i) {
         const std::string_view keyword = keyword_text(style, kOverflowIds[i]);
-        if (!keyword.empty() && keyword != "visible") {
+        if (!keyword.empty() && !style::keyword_equals(keyword, "visible")) {
             // hidden/clip/scroll/auto all clip: the paint pass has no scrolling, so the visible
             // child region is the border box for every non-visible overflow value.
             return true;
@@ -298,25 +303,25 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
                 "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
                 "border-bottom-left-radius"};
             ParsedPaintStyle parsed;
-            parsed.current = parse_current_color(source);
-            parsed.opacity = parse_opacity(source);
+            parsed.current = resolve_current_color(source);
+            parsed.opacity = resolve_opacity(source);
             parsed.background = color_value(source, "background-color", parsed.current);
-            parsed.uniform_radius = parse_uniform_radius(source);
+            parsed.uniform_radius = resolve_uniform_radius(source);
             for (int index = 0; index < 4; ++index) {
                 parsed.corner_radii[index] =
                     length_value(source, kRadiusProperties[index]).value_or(0.0f);
             }
-            const BorderWidths widths = parse_border_widths(source);
+            const BorderWidths widths = resolve_border_widths(source);
             parsed.border_top = widths.top;
             parsed.border_right = widths.right;
             parsed.border_bottom = widths.bottom;
             parsed.border_left = widths.left;
-            parsed.border_colors = parse_border_colors(source, parsed.current);
+            parsed.border_colors = resolve_border_colors(source, parsed.current);
             parsed.padding_left = length_value(source, "padding-left").value_or(0.0f);
             parsed.padding_right = length_value(source, "padding-right").value_or(0.0f);
             parsed.padding_top = length_value(source, "padding-top").value_or(0.0f);
             parsed.padding_bottom = length_value(source, "padding-bottom").value_or(0.0f);
-            parsed.clips_children = parse_clips_children(source);
+            parsed.clips_children = resolve_clips_children(source);
             parsed.has_box_shadow = declares_shadow(source, style::PropertyId::BoxShadow);
             parsed.has_text_shadow = declares_shadow(source, style::PropertyId::TextShadow);
             // The style's own entries, not `raw`: `raw` falls back to the registry default, which
@@ -347,12 +352,12 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
                     keyword_text(source, style::PropertyId::MixBlendMode);
                 const style::BlendMode mode = blend_keyword.empty()
                                                   ? style::BlendMode::Normal
-                                                  : style::parse_blend_mode(blend_keyword);
+                                                  : style::blend_mode_from_text(blend_keyword);
                 parsed.blend_mode =
                     static_cast<rendering::gpu::LayerBlendMode>(static_cast<unsigned char>(mode));
             }
-            parsed.border_collapse =
-                keyword_text(source, style::PropertyId::BorderCollapse) == "collapse";
+            parsed.border_collapse = style::keyword_equals(
+                keyword_text(source, style::PropertyId::BorderCollapse), "collapse");
             parsed.has_outline = source.contains("outline-style");
             parsed.has_clip_path = source.contains("clip-path") ||
                                    (overlay != nullptr && overlay->clip_path.has_value());

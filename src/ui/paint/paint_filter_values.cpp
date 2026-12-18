@@ -3,9 +3,11 @@
 // Filter list readers split out of paint_properties.cpp (source-size budget).
 
 #include "paint_properties.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <optional>
 #include <string_view>
+#include <variant>
 
 namespace tessera::ui::paint::detail {
 
@@ -32,13 +34,19 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
         if (text == nullptr) {
             return std::nullopt;
         }
-        const style::BackdropFilterParseResult parsed = style::parse_backdrop_filter(*text);
+        const auto parsed =
+            style::aggregate_value_from_text(style::AggregateKind::BackdropFilter, *text);
         // The registry drops an unsupported declaration before the cascade, so an unparseable
         // computed value can only come from a hand-built style; paint treats it as `none`.
-        if (!parsed.ok() || parsed.filter.none()) {
+        if (!parsed) {
             return std::nullopt;
         }
-        return parsed.filter;
+        if (const auto* typed = std::get_if<style::BackdropFilter>(&*parsed)) {
+            if (!typed->none()) {
+                return *typed;
+            }
+        }
+        return std::nullopt;
     };
     if (auto parsed = read(style::PropertyId::BackdropFilter)) {
         return parsed;
@@ -67,11 +75,16 @@ std::optional<style::Filter> filter_value(const style::ComputedStyle& style) {
     if (text == nullptr) {
         return std::nullopt;
     }
-    const style::FilterParseResult parsed = style::parse_filter(*text);
-    if (!parsed.ok() || parsed.filter.none()) {
+    const auto parsed = style::aggregate_value_from_text(style::AggregateKind::Filter, *text);
+    if (!parsed) {
         return std::nullopt;
     }
-    return parsed.filter;
+    if (const auto* typed = std::get_if<style::Filter>(&*parsed)) {
+        if (!typed->none()) {
+            return *typed;
+        }
+    }
+    return std::nullopt;
 }
 
 } // namespace tessera::ui::paint::detail

@@ -77,7 +77,9 @@ const text::TextLayout& TextLayoutCache::get(std::string_view text, const text::
 
     ++counters_.misses;
     text::TextLayout layout = build(text, style, constraints, source, max_lines);
-    Key key{std::string(text),
+    std::string key_text;
+    key_text.assign(text);
+    Key key{std::move(key_text),
             view.width,
             view.font_size,
             view.letter_spacing,

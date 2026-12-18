@@ -7,6 +7,8 @@
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/list_style.hpp"
+#include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
@@ -50,7 +52,7 @@ std::optional<std::int64_t> aria_integer(const Node& node, std::string_view name
 // HTML boolean attribute: present and not "false".
 bool aria_flag(const Node& node, std::string_view name) {
     const std::string_view* text = aria_value(node, name);
-    return text != nullptr && *text != "false";
+    return text != nullptr && !style::keyword_equals(*text, "false");
 }
 
 } // namespace
@@ -101,7 +103,7 @@ std::string marker_image_asset(const style::ComputedStyle& style, const PaintCon
     if (value == nullptr) {
         return {};
     }
-    std::optional<style::ListStyleImage> image = style::parse_list_style_image(*value);
+    std::optional<style::ListStyleImage> image = style::list_style_image_from_text(*value);
     if (!image || image->asset.empty()) {
         return {};
     }
@@ -154,7 +156,8 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     // (list_marker_inside.hpp); an item with no Text of its own keeps the outside marker. Inside
     // markers still paint from the item style (::marker support is outside markers only).
     const auto position = style.keyword_or_raw(style::PropertyId::ListStylePosition);
-    if (position != nullptr && *position == "inside" && first_item_text(node) != nullptr) {
+    if (position != nullptr && style::keyword_equals(*position, "inside") &&
+        first_item_text(node) != nullptr) {
         return;
     }
 
@@ -178,7 +181,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
         if (type_value == nullptr) {
             return;
         }
-        type = style::parse_list_style_type(*type_value);
+        type = style::list_style_type_from_text(*type_value);
         image = marker_image_asset(marker, context);
         if (!type || (*type == style::ListStyleType::None && image.empty())) {
             return;

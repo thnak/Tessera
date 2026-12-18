@@ -14,6 +14,7 @@
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/gradient.hpp"
 #include "tessera/ui/style/mask_layers.hpp"
+#include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>
 #include <array>
@@ -200,9 +201,17 @@ bool has_mask_image(const style::ComputedStyle& style, BackgroundLayerCache* con
                                return layer.kind != style::BackgroundLayerKind::None;
                            });
     };
-    const bool result = cache != nullptr
-                            ? paints(cache->get(*parsed.mask_image).parsed)
-                            : paints(style::parse_background_layers(*parsed.mask_image));
+    std::optional<style::BackgroundLayerList> direct;
+    if (cache == nullptr) {
+        if (const auto aggregate = style::aggregate_value_from_text(
+                style::AggregateKind::BackgroundLayers, *parsed.mask_image)) {
+            if (const auto* layers = std::get_if<style::BackgroundLayerList>(&*aggregate)) {
+                direct = *layers;
+            }
+        }
+    }
+    const bool result =
+        cache != nullptr ? paints(cache->get(*parsed.mask_image).parsed) : paints(direct);
     if (result) {
         mutable_parsed_paint_style(style).has_mask_image = true;
     }
@@ -231,7 +240,12 @@ const style::BackgroundLayerList* mask_layers(const style::ComputedStyle& style,
         const auto& value = cache->get(*parsed.mask_image);
         return value.parsed.has_value() && !value.parsed->empty() ? &*value.parsed : nullptr;
     }
-    storage = style::parse_background_layers(*parsed.mask_image);
+    if (const auto aggregate = style::aggregate_value_from_text(
+            style::AggregateKind::BackgroundLayers, *parsed.mask_image)) {
+        if (const auto* layers = std::get_if<style::BackgroundLayerList>(&*aggregate)) {
+            storage = *layers;
+        }
+    }
     return storage.has_value() && !storage->empty() ? &*storage : nullptr;
 }
 
@@ -251,7 +265,8 @@ void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, 
     }
     MaskGeometry geometry;
     const style::SampledPaintValues* const overlay = style.paint_overlay();
-    const auto read = [&style, overlay](style::PropertyId id, auto& out, auto parse) {
+    const auto read = [&style, overlay](style::PropertyId id, style::AggregateKind kind,
+                                        auto& out) {
         using List = std::decay_t<decltype(out)>;
         const List* typed_override = nullptr;
         if (overlay != nullptr) {
@@ -283,18 +298,22 @@ void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, 
         // deriving a typed view.
         const style::StyleValue text = style.keyword_or_raw(id);
         if (text != nullptr) {
-            if (auto parsed = parse(*text)) {
-                out = *parsed;
+            if (const auto parsed = style::aggregate_value_from_text(kind, *text)) {
+                if (const auto* typed = std::get_if<List>(&*parsed)) {
+                    out = *typed;
+                }
             }
         }
     };
-    read(style::PropertyId::MaskSize, geometry.sizes, style::parse_mask_size_list);
-    read(style::PropertyId::MaskPosition, geometry.positions, style::parse_mask_position_list);
-    read(style::PropertyId::MaskRepeat, geometry.repeats, style::parse_mask_repeat_list);
-    read(style::PropertyId::MaskMode, geometry.modes, style::parse_mask_mode_list);
-    read(style::PropertyId::MaskOrigin, geometry.origins, style::parse_mask_origin_list);
-    read(style::PropertyId::MaskClip, geometry.clips, style::parse_mask_clip_list);
-    read(style::PropertyId::MaskComposite, geometry.composites, style::parse_mask_composite_list);
+    read(style::PropertyId::MaskSize, style::AggregateKind::BackgroundSize, geometry.sizes);
+    read(style::PropertyId::MaskPosition, style::AggregateKind::BackgroundPosition,
+         geometry.positions);
+    read(style::PropertyId::MaskRepeat, style::AggregateKind::BackgroundRepeat, geometry.repeats);
+    read(style::PropertyId::MaskMode, style::AggregateKind::MaskMode, geometry.modes);
+    read(style::PropertyId::MaskOrigin, style::AggregateKind::MaskOrigin, geometry.origins);
+    read(style::PropertyId::MaskClip, style::AggregateKind::MaskClip, geometry.clips);
+    read(style::PropertyId::MaskComposite, style::AggregateKind::MaskComposite,
+         geometry.composites);
     resolve_mask_boxes(style, rect, geometry);
     // The mask areas are never rounded by border-radius, and the mask's own alpha is the whole
     // value, so there is no node opacity to fold in.

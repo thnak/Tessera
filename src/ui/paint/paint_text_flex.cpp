@@ -41,7 +41,8 @@ std::string_view keyword_view(const style::ComputedStyle& style, const char* pro
     }
     const std::string_view token = *value;
     const bool simple = std::all_of(token.begin(), token.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+        constexpr char kDash = '-';
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == kDash;
     });
     if (simple) {
         return token;
@@ -68,41 +69,42 @@ std::string_view keyword_view(const style::ComputedStyle& style, const char* pro
 PaintTextAlign computed_text_align(const style::ComputedStyle& style) {
     std::string storage;
     const std::string_view token = keyword_view(style, "text-align", storage);
-    if (token == "center") {
+    if (style::keyword_equals(token, "center")) {
         return PaintTextAlign::Center;
     }
-    if (token == "right") {
+    if (style::keyword_equals(token, "right")) {
         return PaintTextAlign::End;
     }
-    if (token == "left") {
+    if (style::keyword_equals(token, "left")) {
         return PaintTextAlign::Start;
     }
     std::string rtl_storage;
-    const bool rtl = keyword_view(style, "direction", rtl_storage) == "rtl";
-    const bool physical_end = (token == "end") != rtl;
+    const bool rtl = style::keyword_equals(keyword_view(style, "direction", rtl_storage), "rtl");
+    const bool physical_end = (style::keyword_equals(token, "end")) != rtl;
     return physical_end ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 
 std::optional<PaintTextAlign> computed_text_align_last(const style::ComputedStyle& style) {
     std::string storage;
     const std::string_view token = keyword_view(style, "text-align-last", storage);
-    if (token.empty() || token == "auto") {
+    if (token.empty() || style::keyword_equals(token, "auto")) {
         return std::nullopt;
     }
     // The same keywords as `text-align`, resolved the same way (logical start/end mirror under
     // RTL). `justify` is not a V1 line effect, so it falls back to the start, like `text-align`.
-    if (token == "center") {
+    if (style::keyword_equals(token, "center")) {
         return PaintTextAlign::Center;
     }
-    if (token == "right") {
+    if (style::keyword_equals(token, "right")) {
         return PaintTextAlign::End;
     }
-    if (token == "left") {
+    if (style::keyword_equals(token, "left")) {
         return PaintTextAlign::Start;
     }
     std::string rtl_storage;
-    const bool rtl = keyword_view(style, "direction", rtl_storage) == "rtl";
-    return (token == "end") != rtl ? PaintTextAlign::End : PaintTextAlign::Start;
+    const bool rtl = style::keyword_equals(keyword_view(style, "direction", rtl_storage), "rtl");
+    return (style::keyword_equals(token, "end")) != rtl ? PaintTextAlign::End
+                                                        : PaintTextAlign::Start;
 }
 
 float aligned_line_x(PaintTextAlign align, float content_left, float content_width,

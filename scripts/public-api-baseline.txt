@@ -5670,6 +5670,7 @@ struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::VectorPai
 header include/tessera/ui/paint/clip_path.hpp
 struct include/tessera/ui/paint/clip_path.hpp tessera::ui::paint::detail::ClipPathParse
 struct include/tessera/ui/paint/clip_path.hpp tessera::ui::paint::detail::ClipShape
+function include/tessera/ui/paint/clip_path.hpp tessera::ui::paint::detail::clip_path_from_text
 function include/tessera/ui/paint/clip_path.hpp tessera::ui::paint::detail::parse_clip_path
 function include/tessera/ui/paint/clip_path.hpp tessera::ui::paint::detail::resolve_clip_path_value
 function include/tessera/ui/paint/clip_path.hpp tessera::ui::paint::detail::to_clip_record
@@ -5701,7 +5702,9 @@ function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::is_h
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::is_keyword
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::is_vertical_keyword
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::position_token
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::image_fit_of
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::image_fit_placement
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::image_position_of
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::parse_object_fit
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::parse_object_position
 
@@ -6799,6 +6802,10 @@ function include/tessera/ui/style/gradient.hpp tessera::ui::style::resolve_stop_
 constant include/tessera/ui/style/gradient.hpp tessera::ui::style::kMaxGradientStops
 constant include/tessera/ui/style/gradient.hpp tessera::ui::style::kMaxRepeatingStops
 
+header include/tessera/ui/style/grid_style.hpp
+struct include/tessera/ui/style/grid_style.hpp tessera::ui::style::GridParsedStyle
+function include/tessera/ui/style/grid_style.hpp tessera::ui::style::grid_parsed_style
+
 header include/tessera/ui/style/grid_values.hpp
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridArea
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAreas
@@ -7137,6 +7144,7 @@ struct include/tessera/ui/style/style_memo.hpp tessera::ui::style::ContainerRef
 
 header include/tessera/ui/style/style_value.hpp
 class include/tessera/ui/style/style_value.hpp tessera::ui::style::StyleValue
+function include/tessera/ui/style/style_value.hpp tessera::ui::style::keyword_equals
 
 header include/tessera/ui/style/stylesheet_blob.hpp
 struct include/tessera/ui/style/stylesheet_blob.hpp tessera::ui::style::BlobError
@@ -7188,6 +7196,19 @@ constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kDecor
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kSubShiftEm
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kSuperShiftEm
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kUnderlineOffsetAuto
+
+header include/tessera/ui/style/text_readers.hpp
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::aggregate_value_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::blend_mode_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::clip_path_value_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::color_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::list_style_image_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::list_style_type_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::media_query_list_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::outline_offset_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::outline_width_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::stroke_linecap_from_text
+function include/tessera/ui/style/text_readers.hpp tessera::ui::style::stroke_width_from_text
 
 header include/tessera/ui/style/theme_asset.hpp
 struct include/tessera/ui/style/theme_asset.hpp tessera::ui::style::EmbeddedTheme

@@ -180,7 +180,7 @@ std::optional<Length> typed_length(const ComputedStyle& style, const char* name,
         return std::nullopt;
     }
     if (typed->tag == style::ValueTag::Keyword || typed->tag == style::ValueTag::InlineKeyword) {
-        return style.typed_keyword(id) == "auto"
+        return style::keyword_equals(style.typed_keyword(id), "auto")
                    ? std::optional<Length>{Length{Length::Kind::Auto, 0.0f}}
                    : std::optional<Length>{};
     }
