@@ -82,10 +82,6 @@ void start_host(Shell& shell) {
     // turns each committed edit into the scene's `TextChange`. Attaching before the host exists is
     // safe: the node is already in the tree, and the runtime only reads it on an event.
     shell.editor_runtime.attach(shell.scene->input_label);
-    // The clipboard the editor's Copy/Cut/Paste chords write through. The Android backend keeps a
-    // cache the UI thread refreshes, so the engine's synchronous seam never blocks on the UI
-    // thread.
-    shell.editor.set_clipboard(shell.clipboard.get());
     // The demo field is multi-line, so Enter inserts a newline instead of being dropped. A
     // single-line field ignores Enter by design (submit is a form concern the engine defers), which
     // on a phone reads as "the Enter key is broken" - the shell has no form to submit, so a
@@ -101,6 +97,10 @@ void start_host(Shell& shell) {
         shell.scene->root, tessera::android_shell::shell_stylesheet(), options,
         &shell.scene->scheduler);
     shell.window = shell.host->window();
+    // The editor's Copy/Cut/Paste chords borrow the platform clipboard owned by the host's group.
+    tessera::hal::Platform* const platform = shell.host->platform();
+    shell.clipboard = platform != nullptr ? &platform->clipboard() : nullptr;
+    shell.editor.set_clipboard(shell.clipboard);
     // The shell service's completions drain on this host's loop, and a worker's post wakes the
     // loop's park. A host with no usable device ignores the call, which is the same "no frame"
     // state the check below reports.
@@ -187,6 +187,8 @@ void stop_host(Shell& shell) {
         shell.host.reset();
     }
     shell.window = nullptr;
+    shell.clipboard = nullptr;
+    shell.editor.set_clipboard(nullptr);
     log_info("window host stopped");
 }
 

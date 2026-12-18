@@ -67,8 +67,7 @@ public:
 };
 
 std::unique_ptr<Clipboard> create_memory_clipboard();
-// Native backend for the platform this library was built for (Win32 today; UnsupportedClipboard
-// elsewhere). The caller owns the returned object.
-std::unique_ptr<Clipboard> create_native_clipboard();
+// The process's native clipboard is owned by `hal::Platform` and borrowed through
+// `Platform::clipboard()` (ADR-142 landing 5); there is no second free factory.
 
 } // namespace tessera::hal

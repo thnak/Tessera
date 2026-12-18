@@ -4,8 +4,8 @@
 // wake event, the source wait and the process clipboard. Windows borrow the connection; the loop
 // parks in one MsgWaitForMultipleObjectsEx(INFINITE) when settled.
 
+#include "clipboard_internal.hpp"
 #include "platform_common.hpp"
-#include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
@@ -31,7 +31,7 @@ public:
     explicit Win32Platform(PlatformDesc desc)
         : desc_(desc),
           wake_(create_wake_source()),
-          clipboard_(create_native_clipboard()),
+          clipboard_(detail::create_platform_clipboard()),
           system_window_(&events_) {
         if (connection_.valid()) {
             (void)system_window_.create();

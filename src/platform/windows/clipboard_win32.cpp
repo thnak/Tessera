@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/hal/clipboard.hpp"
+#include "clipboard_internal.hpp"
 
 #ifdef _WIN32
 
@@ -143,9 +143,11 @@ public:
 
 } // namespace
 
-std::unique_ptr<Clipboard> create_native_clipboard() {
+namespace detail {
+std::unique_ptr<Clipboard> create_platform_clipboard() {
     return std::make_unique<Win32Clipboard>();
 }
+} // namespace detail
 
 } // namespace tessera::hal
 

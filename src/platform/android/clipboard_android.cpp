@@ -16,7 +16,7 @@
 // never waits on the UI thread, and the UI thread never waits on the engine.
 
 #include "android_clipboard_text.hpp"
-#include "tessera/hal/clipboard.hpp"
+#include "clipboard_internal.hpp"
 
 #include <jni.h>
 #include <mutex>
@@ -87,9 +87,11 @@ public:
 
 } // namespace
 
-std::unique_ptr<Clipboard> create_native_clipboard() {
+namespace detail {
+std::unique_ptr<Clipboard> create_platform_clipboard() {
     return std::make_unique<AndroidClipboard>();
 }
+} // namespace detail
 
 } // namespace tessera::hal
 

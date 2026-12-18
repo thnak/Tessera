@@ -269,12 +269,11 @@ public:
     // returns immediately with stats().available == false.
     [[nodiscard]] bool available() const;
 
-    // The platform window the host owns (a borrow, invalid after the host is destroyed), or null.
-    //
-    // It exists for a platform whose input arrives through a callback the host does not own
-    // (Android's `onInputEvent`), so the shell can forward an event to the window's translator;
-    // every other platform pumps input from `run()`.
+    // The platform window the host owns (a borrow), or null; Android's shell forwards input here.
     [[nodiscard]] hal::Window* window() const;
+
+    // The process platform behind this host's group (ADR-142); null if none exists. Borrowed.
+    [[nodiscard]] hal::Platform* platform() const noexcept;
 
     // Runs until the window closes. With max_frames > 0 it stops after that many presented frames,
     // forcing a frame even when the scene is clean (the bounded CI path). Callable more than once.
@@ -438,10 +437,8 @@ public:
     // item 4): acquire an `ActivityGuard` for capture/compute/export spans ("do not suspend
     // while this runs"). While any guard is held the driver's idle park drops to the activity
     // poll (`kActivityPollSeconds`) instead of the full clamp, in both `WindowHost::run()` and
-    // the group's `next_wait_seconds()`. Thread-safe: a producing thread may hold the guard
-    // while the UI thread parks. The registry is the group's member, so a guard must not
-    // outlive the group (releasing one afterwards still settles safely, it just no longer
-    // shortens any park).
+    // the group's `next_wait_seconds()`. Thread-safe; the registry is the group's member, so a
+    // guard must not outlive the group (releasing one afterwards still settles safely).
     [[nodiscard]] ActivityRegistry& activity_registry();
     [[nodiscard]] const ActivityRegistry& activity_registry() const;
     // The RHI device this window presents through: the window's device group's device (issue #1703,

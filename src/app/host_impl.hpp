@@ -278,9 +278,11 @@ struct AppHost::Impl {
     // provider pointer dangles at the first rebuild.
     ui::paint::StyleProvider* provider_view = nullptr;
     // Static-text selection (issue #1326 slice 2): the bridge lent to the attached router, and
-    // the native clipboard it copies through. Owned here so both outlive every dispatch; the
-    // destructor clears the bridge from the router before either dies.
-    std::unique_ptr<hal::Clipboard> selection_clipboard;
+    // the clipboard it copies through: the borrowed window/platform clipboard when one is set,
+    // else the deterministic unsupported fallback owned here. The bridge is cleared before either
+    // dies.
+    hal::Clipboard* selection_clipboard = nullptr;
+    hal::UnsupportedClipboard fallback_clipboard;
     ui::StaticSelectionBridge selection_bridge{};
     // The borrowed paint metrics the selection bridge hit-tests with (slice T4): the window
     // driver lends its text stack's `FontPaintTextMetrics` - the same source paint lays text

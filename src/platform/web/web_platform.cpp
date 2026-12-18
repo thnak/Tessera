@@ -15,9 +15,9 @@
 #endif
 #endif
 
+#include "clipboard_internal.hpp"
 #include "platform_common.hpp"
 #include "system_event_queue.hpp"
-#include "tessera/hal/clipboard.hpp"
 #include "web_platform.hpp"
 
 #include <algorithm>
@@ -34,7 +34,7 @@ WebPlatform::WebPlatform(WebHostCallbacks callbacks, PlatformDesc desc)
     : callbacks_(callbacks),
       desc_(desc),
       events_(std::make_unique<detail::SystemEventQueue>()),
-      clipboard_(create_native_clipboard()) {
+      clipboard_(detail::create_platform_clipboard()) {
     // The browser owns the loop: this platform is always host-pumped, whatever descriptor mode a
     // generic caller supplied (ADR-142 section 6, landing 2).
     desc_.mode = LoopMode::HostPumped;

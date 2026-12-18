@@ -6,8 +6,8 @@
 // wake, ticked from the render thread's `run()`, and it adopts the host's ANativeWindow* through
 // `WindowDesc::surface`.
 
+#include "clipboard_internal.hpp"
 #include "platform_common.hpp"
-#include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/platform.hpp"
 #include "window_android.hpp"
 
@@ -29,7 +29,7 @@ class AndroidPlatform final : public Platform {
 public:
     explicit AndroidPlatform(PlatformDesc desc)
         : desc_(desc),
-          clipboard_(create_native_clipboard()) {}
+          clipboard_(detail::create_platform_clipboard()) {}
 
     [[nodiscard]] std::unique_ptr<Window> create_window(const WindowDesc& desc) override {
         if (!desc.surface.valid()) {

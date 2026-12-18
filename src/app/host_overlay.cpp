@@ -73,21 +73,22 @@ void AppHost::attach_input_router(ui::InputRouter& router) {
     // Static-text selection (issue #1326 slice 2): this host is the established owner of the
     // router's collaborators (wheel smoothing and the focus manager above, the behavior services
     // through `set_host_services`), so it lends the selection bridge the same way - built from
-    // this host's styles and one native clipboard, owned by `impl_` and cleared in the
-    // destructor before either dies. The paint metrics reach the bridge through the
-    // `selection_metrics` slot (slice T4): a driver with a real face (the window driver) lends
-    // its text stack's source through `set_selection_metrics`, and the bridge re-reads the slot
-    // per hit, so caret geometry follows the painted face; a host that lends nothing (headless,
-    // tests) keeps the deterministic stub, byte-identical to the pre-T4 behaviour.
-    if (!impl_->selection_clipboard) {
-        impl_->selection_clipboard = hal::create_native_clipboard();
+    // this host's styles and the platform clipboard when one was set, else the deterministic
+    // unsupported fallback; both outlive the bridge, which the destructor clears first. The
+    // paint metrics reach the bridge through the `selection_metrics` slot (slice T4): a driver
+    // with a real face (the window driver) lends its text stack's source through
+    // `set_selection_metrics`, and the bridge re-reads the slot per hit, so caret geometry follows
+    // the painted face; a host that lends nothing (headless, tests) keeps the deterministic stub.
+    if (impl_->selection_clipboard == nullptr) {
+        impl_->selection_clipboard =
+            impl_->clipboard != nullptr ? impl_->clipboard : &impl_->fallback_clipboard;
     }
     // The bridge takes the address of the provider_view slot, not the provider object:
     // rebuild_style_tree replaces the object (and republishes the slot), and a captured raw
     // pointer would dangle on the first press after a rebuild. The metrics slot is the same
     // shape for the same reason: the lender replaces its text stack across device generations.
     impl_->selection_bridge = ui::make_static_selection_bridge(
-        &impl_->provider_view, &impl_->selection_metrics, impl_->selection_clipboard.get());
+        &impl_->provider_view, &impl_->selection_metrics, impl_->selection_clipboard);
     router.set_static_selection_bridge(impl_->selection_bridge);
 }
 

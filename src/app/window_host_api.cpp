@@ -28,6 +28,10 @@ hal::Window* WindowHost::window() const {
     return impl_ != nullptr ? impl_->window.get() : nullptr;
 }
 
+hal::Platform* WindowHost::platform() const noexcept {
+    return impl_ != nullptr && impl_->group != nullptr ? impl_->group->platform() : nullptr;
+}
+
 WindowFrameStats WindowHost::run(std::uint32_t max_frames) {
     return impl_->run(max_frames);
 }

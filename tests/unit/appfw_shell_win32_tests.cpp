@@ -9,12 +9,15 @@
 #include "shell_win32.hpp"
 #include "tessera/appfw/shell.hpp"
 #include "tessera/appfw/shell_types.hpp"
+#include "tessera/hal/manual_platform.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 
 #include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -68,10 +71,11 @@ void test_url_filter() {
 }
 
 struct Rig {
+    tessera::hal::ManualPlatform platform{tessera::hal::PlatformDesc{}};
     runtime::ManualIoExecutor executor{4};
     runtime::CompletionQueue completions{16};
     std::unique_ptr<appfw::ShellBackend> backend =
-        appfw::create_win32_shell_backend(executor, completions, &fake_launcher);
+        appfw::create_win32_shell_backend(platform, executor, completions, &fake_launcher);
 
     // body, then the executor's completion, then the queue the UI thread drains
     void pump() {
@@ -140,10 +144,28 @@ void test_cancel_and_full_executor() {
     expect(calls == 0 && g_launched.empty(), "a cancelled open does nothing");
 
     runtime::ManualIoExecutor tiny{1};
-    auto backend = appfw::create_win32_shell_backend(tiny, rig.completions, &fake_launcher);
+    auto backend =
+        appfw::create_win32_shell_backend(rig.platform, tiny, rig.completions, &fake_launcher);
     expect(backend->start_open_url("https://a.example", {}, [](bool) {}), "first fits");
     expect(!backend->start_open_url("https://b.example", {}, [](bool) {}),
            "a full executor refuses, so the module reports it");
+}
+
+void test_clipboard_comes_from_platform() {
+    Rig rig;
+    expect(rig.platform.clipboard().write_text("from platform").has_value(),
+           "the platform clipboard accepts a write");
+    int calls = 0;
+    std::optional<appfw::ClipboardContent> got;
+    expect(rig.backend->start_clipboard_read({},
+                                             [&](std::optional<appfw::ClipboardContent> value) {
+                                                 ++calls;
+                                                 got = std::move(value);
+                                             }),
+           "the clipboard read is accepted");
+    rig.pump();
+    expect(calls == 1 && got.has_value() && got->text == "from platform",
+           "the shell backend reads the platform's clipboard");
 }
 
 } // namespace
@@ -153,6 +175,7 @@ int main() {
     test_open_url();
     test_failure_and_refusal();
     test_cancel_and_full_executor();
+    test_clipboard_comes_from_platform();
     if (g_failures != 0) {
         std::cerr << "appfw_shell_win32: " << g_failures << " failure(s)\n";
         return 1;

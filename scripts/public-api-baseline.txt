@@ -1636,7 +1636,6 @@ class include/tessera/hal/clipboard.hpp tessera::hal::MemoryClipboard
 class include/tessera/hal/clipboard.hpp tessera::hal::UnsupportedClipboard
 enum include/tessera/hal/clipboard.hpp tessera::hal::ClipboardError
 function include/tessera/hal/clipboard.hpp tessera::hal::create_memory_clipboard
-function include/tessera/hal/clipboard.hpp tessera::hal::create_native_clipboard
 constant include/tessera/hal/clipboard.hpp tessera::hal::kMaxClipboardBytes
 
 header include/tessera/hal/cursor.hpp
@@ -1760,6 +1759,9 @@ constant include/tessera/hal/memory_pressure.hpp tessera::hal::kAppleMemoryPress
 header include/tessera/hal/native_surface_token.hpp
 struct include/tessera/hal/native_surface_token.hpp tessera::hal::NativeSurfaceToken
 
+header include/tessera/hal/notification_host.hpp
+class include/tessera/hal/notification_host.hpp tessera::hal::NotificationHost
+
 header include/tessera/hal/os_event.hpp
 struct include/tessera/hal/os_event.hpp tessera::hal::OsEvent
 struct include/tessera/hal/os_event.hpp tessera::hal::OsEventSequence
@@ -1780,9 +1782,7 @@ function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_name
 constant include/tessera/hal/os_event.hpp tessera::hal::kOsEventTypeCount
 
 header include/tessera/hal/platform.hpp
-class include/tessera/hal/platform.hpp tessera::hal::NotificationHost
 class include/tessera/hal/platform.hpp tessera::hal::Platform
-class include/tessera/hal/platform.hpp tessera::hal::TrayHost
 function include/tessera/hal/platform.hpp tessera::hal::create_platform
 
 header include/tessera/hal/platform_desc.hpp
@@ -1868,6 +1868,9 @@ header include/tessera/hal/timer/steady_time.hpp
 function include/tessera/hal/timer/steady_time.hpp tessera::hal::seconds_until
 function include/tessera/hal/timer/steady_time.hpp tessera::hal::steady_now_seconds
 function include/tessera/hal/timer/steady_time.hpp tessera::hal::wait_until_seconds
+
+header include/tessera/hal/tray_host.hpp
+class include/tessera/hal/tray_host.hpp tessera::hal::TrayHost
 
 header include/tessera/hal/wake_source.hpp
 class include/tessera/hal/wake_source.hpp tessera::hal::WakeSource

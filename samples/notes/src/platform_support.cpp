@@ -2,6 +2,7 @@
 
 #include "platform_support.hpp"
 
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 
 #if defined(_WIN32)
@@ -24,13 +25,15 @@ double TraceClock::now_seconds() const {
 }
 
 std::unique_ptr<tessera::appfw::ShellBackend>
-create_shell_backend(tessera::runtime::IoTaskExecutor& executor,
+create_shell_backend(tessera::hal::Platform& platform, tessera::runtime::IoTaskExecutor& executor,
                      tessera::runtime::CompletionQueue& completions) {
 #if defined(_WIN32)
-    return tessera::appfw::create_win32_shell_backend(executor, completions);
+    return tessera::appfw::create_win32_shell_backend(platform, executor, completions);
 #elif defined(__linux__)
+    (void)platform;
     return tessera::appfw::create_linux_shell_backend(executor, completions);
 #else
+    (void)platform;
     class UnsupportedShellBackend final : public tessera::appfw::ShellBackend {
       public:
         [[nodiscard]] tessera::appfw::ShellBackendCapabilities capabilities() const override {

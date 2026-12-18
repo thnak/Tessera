@@ -13,6 +13,7 @@
 #ifdef _WIN32
 
 #include "tessera/appfw/shell_backend.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/io_task_executor.hpp"
 
@@ -36,10 +37,11 @@ namespace tessera::appfw {
                                       runtime::IoTaskExecutor& executor,
                                       runtime::CompletionQueue& completions);
 
-// The back end for this build. `executor` is where a blocking clipboard call runs and `completions`
-// is where its result is posted; both must outlive the returned object.
+// The back end for this build. `platform` owns the process clipboard this back end borrows;
+// `executor` is where a blocking clipboard call runs and `completions` is where its result is
+// posted. All three must outlive the returned object.
 [[nodiscard]] std::unique_ptr<ShellBackend>
-create_win32_shell_backend(runtime::IoTaskExecutor& executor,
+create_win32_shell_backend(hal::Platform& platform, runtime::IoTaskExecutor& executor,
                            runtime::CompletionQueue& completions);
 
 // The URL form `ShellExecuteW` is given, or `std::nullopt` when the back end refuses it. This is
@@ -57,8 +59,8 @@ using Win32UrlLauncher = bool (*)(const std::wstring& url);
 // As above with the launcher named, which is how the contract tests run this back end without
 // starting a browser.
 [[nodiscard]] std::unique_ptr<ShellBackend>
-create_win32_shell_backend(runtime::IoTaskExecutor& executor, runtime::CompletionQueue& completions,
-                           Win32UrlLauncher launcher);
+create_win32_shell_backend(hal::Platform& platform, runtime::IoTaskExecutor& executor,
+                           runtime::CompletionQueue& completions, Win32UrlLauncher launcher);
 
 // Section 3's external file drop, as the window's `WM_DROPFILES` handler sees it.
 //

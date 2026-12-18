@@ -6,10 +6,10 @@
 // appearance source.
 
 #include "appearance_state.hpp"
+#include "clipboard_internal.hpp"
 #include "platform_common.hpp"
 #include "platform_linux.hpp"
 #include "system_event_mapping.hpp"
-#include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
@@ -37,7 +37,7 @@ public:
     explicit WaylandPlatform(PlatformDesc desc)
         : desc_(desc),
           wake_(create_wake_source()),
-          clipboard_(create_native_clipboard()) {
+          clipboard_(detail::create_platform_clipboard()) {
         connection_.connect();
         if (connected()) {
             (void)outputs_.connect(connection_.display());

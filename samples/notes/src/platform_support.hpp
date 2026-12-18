@@ -13,6 +13,10 @@
 
 #include <memory>
 
+namespace tessera::hal {
+class Platform;
+}
+
 namespace notes {
 
 // Trace timestamps start near zero so the Perfetto timeline is the session, not uptime.
@@ -29,7 +33,7 @@ class TraceClock final : public tessera::runtime::Clock {
 // target gets a back end that claims no capability, so the picker reports Unsupported instead of
 // failing to build.
 [[nodiscard]] std::unique_ptr<tessera::appfw::ShellBackend>
-create_shell_backend(tessera::runtime::IoTaskExecutor& executor,
+create_shell_backend(tessera::hal::Platform& platform, tessera::runtime::IoTaskExecutor& executor,
                      tessera::runtime::CompletionQueue& completions);
 
 } // namespace notes

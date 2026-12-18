@@ -211,6 +211,9 @@ WindowHost::Impl::Impl(
     }
     // The first insets apply at once, so a SafeArea never animates in from zero on startup.
     host->set_window_metrics(metrics);
+    // ADR-142 landing 5: the process clipboard is borrowed from the platform and set before the
+    // router attaches, so both the context menu and static-selection copy see the same service.
+    host->set_clipboard(&platform->clipboard());
     host->attach_input_router(pump.router());
     // Slice T4: lend the text stack's real-face paint metrics to the static-selection bridge,
     // so selection hit-testing measures the face paint draws with, not the stub. The borrow is
@@ -225,10 +228,8 @@ WindowHost::Impl::Impl(
     // driven recognizers are advanced by pump_input() on every iteration.
     pump.enable_gestures();
     // Issue #1327: a surviving ContextMenu request (secondary press, Shift+F10 / Menu key, or a
-    // touch long-press) opens the host's default text menu, backed by the native clipboard.
-    // Owned here, after `host`, so the clipboard outlives every menu that borrows it.
-    clipboard = hal::create_native_clipboard();
-    host->set_clipboard(clipboard.get());
+    // touch long-press) opens the host's default text menu, backed by the platform clipboard set
+    // above; the controller and context menu borrow it for as long as the platform lives.
     pump.set_context_menu_hook(
         [](void* user, ui::Node&, const ui::InputDispatchResult& result) {
             (void)static_cast<Impl*>(user)->host->handle_context_menu_request(result);

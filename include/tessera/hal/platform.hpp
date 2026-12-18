@@ -11,18 +11,18 @@
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_source.hpp"
 #include "tessera/hal/loop_client.hpp"
+#include "tessera/hal/notification_host.hpp"
 #include "tessera/hal/platform_desc.hpp"
 #include "tessera/hal/system_event.hpp"
+#include "tessera/hal/tray_host.hpp"
 #include "tessera/hal/window.hpp"
 
 #include <cstddef>
+#include <cstdio>
 #include <memory>
 #include <span>
 
 namespace tessera::hal {
-
-class TrayHost;         // declared with its landing (ADR-142 section 6, landing 5)
-class NotificationHost; // likewise
 
 // Created, driven and destroyed on the UI thread. `wake()` and `stop()` are the only calls that
 // are legal from another thread.
@@ -68,12 +68,29 @@ public:
 
     // --- window-less OS services ---
     [[nodiscard]] virtual Clipboard& clipboard() noexcept = 0;
+    // A platform with no tray/notification implementation keeps these defaults and reports the
+    // unsupported path once per platform instance (a caller that keeps probing cannot spam).
     [[nodiscard]] virtual TrayHost* tray() noexcept {
+        if (!tray_unsupported_reported_) {
+            tray_unsupported_reported_ = true;
+            std::fputs("TESSERA_PLATFORM_UNSUPPORTED: tray is unavailable on this platform\n",
+                       stderr);
+        }
         return nullptr;
     }
     [[nodiscard]] virtual NotificationHost* notifications() noexcept {
+        if (!notification_unsupported_reported_) {
+            notification_unsupported_reported_ = true;
+            std::fputs(
+                "TESSERA_PLATFORM_UNSUPPORTED: notifications are unavailable on this platform\n",
+                stderr);
+        }
         return nullptr;
     }
+
+private:
+    bool tray_unsupported_reported_ = false;
+    bool notification_unsupported_reported_ = false;
 };
 
 // Creates the process's platform: the OS backend selected by the build/runtime, or the headless

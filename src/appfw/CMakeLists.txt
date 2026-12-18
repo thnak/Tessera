@@ -384,8 +384,8 @@ target_link_libraries(tessera_appfw_link
 
 # The Win32 back end (issue #450, section 1's Windows column). It is its own target so the platform
 # libraries are linked only where they exist, and so a Linux or Wasm build never sees a `windows.h`.
-# It depends on the module for the seam types and on `tessera_hal_clipboard` for the clipboard
-# primitive that already exists (the HAL seam is where the `OpenClipboard` retry budget lives, and
+# It depends on the module for the seam types and on `tessera_hal_platform` for the process
+# clipboard that already exists (the HAL seam is where the `OpenClipboard` retry budget lives, and
 # this back end must not grow a second copy of it).
 if (WIN32)
     add_library(tessera_appfw_shell_win32 STATIC
@@ -399,7 +399,7 @@ if (WIN32)
 
     target_link_libraries(tessera_appfw_shell_win32
         PUBLIC tessera_appfw_shell
-        PRIVATE tessera_hal_clipboard comdlg32 ole32 shell32 user32)
+        PRIVATE tessera_hal_platform comdlg32 ole32 shell32 user32)
 endif()
 
 # The Linux and Wasm OpenUrl back ends (issue #1123). Both are pure C++ over an injected launcher or
@@ -954,7 +954,7 @@ if (TESSERA_BUILD_TESTS)
         target_include_directories(appfw_shell_win32_tests PRIVATE
             ${PROJECT_SOURCE_DIR}/src/platform/windows)
         target_link_libraries(appfw_shell_win32_tests PRIVATE
-            tessera_appfw_shell_win32 tessera_runtime)
+            tessera_appfw_shell_win32 tessera_hal_platform tessera_runtime)
         add_test(NAME appfw_shell_win32 COMMAND appfw_shell_win32_tests)
     endif()
 

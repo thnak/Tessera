@@ -348,15 +348,22 @@ int main(int argc, char** argv) {
     tessera::appfw::StorageConfig storage_config;
     storage_config.root = data_dir;
     tessera::appfw::Storage storage(storage_config, executor, *files);
-    const std::unique_ptr<tessera::appfw::ShellBackend> shell_backend =
-        notes::create_shell_backend(executor, completions);
-    tessera::appfw::ShellService shell(tessera::appfw::ShellConfig{}, *shell_backend, completions);
-    notes::Persistence persistence(storage, shell, app_root.notes(), app_root.ui());
-    // The group owns the device and the font, so it takes the font path (a group built without one
-    // crashes the first window that draws text).
+    // The group owns the physical device, the process platform and the font, so it takes the font
+    // path (a group built without one crashes the first window that draws text). Built before the
+    // shell so the Win32 shell back end can borrow the platform's clipboard (ADR-142 landing 5).
     tessera::app::WindowDeviceOptions device_options;
     device_options.font_path = font;
     tessera::app::WindowDevice group(device_options);
+    std::unique_ptr<tessera::appfw::ShellBackend> shell_backend;
+    if (tessera::hal::Platform* const platform = group.platform(); platform != nullptr) {
+        shell_backend = notes::create_shell_backend(*platform, executor, completions);
+    }
+    if (shell_backend == nullptr) {
+        std::cout << "notes: skipped (no platform available)\n";
+        return 0;
+    }
+    tessera::appfw::ShellService shell(tessera::appfw::ShellConfig{}, *shell_backend, completions);
+    notes::Persistence persistence(storage, shell, app_root.notes(), app_root.ui());
     if (!group.available()) {
         std::cout << "notes: skipped (Vulkan device unavailable)\n";
         return 0;

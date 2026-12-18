@@ -19,7 +19,8 @@ target_include_directories(tessera_web_hal PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/include)
 target_include_directories(tessera_web_hal PRIVATE
-    ${PROJECT_SOURCE_DIR}/src/hal/platform)
+    ${PROJECT_SOURCE_DIR}/src/hal/platform
+    ${PROJECT_SOURCE_DIR}/src/hal/clipboard)
 target_link_libraries(tessera_web_hal PUBLIC tessera_input tessera_runtime tessera_hal_clipboard)
 target_compile_features(tessera_web_hal PUBLIC cxx_std_23)
 

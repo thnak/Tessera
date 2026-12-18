@@ -6,11 +6,9 @@
 //
 // **What this file owns, and what it deliberately does not.**
 //
-//   * Clipboard text goes through `hal::Clipboard` (`tessera_hal_clipboard`), which already owns
-//   the
-//     `OpenClipboard` retry budget and the UTF-16 conversion. This back end must not grow a second
-//     copy of that: the HAL seam is where "a busy clipboard fails as a value instead of spinning on
-//     the UI thread" is decided, and a second implementation would be a second answer.
+//   * Clipboard text goes through the process's `hal::Clipboard`, borrowed from `hal::Platform`
+//     (ADR-142 landing 5). The HAL seam already owns the `OpenClipboard` retry budget and UTF-16
+//     conversion, so this back end does not create or grow a second clipboard.
 //   * File dialogs are in `shell_win32_dialogs.cpp`, because they are the one part that needs COM
 //     (`IFileOpenDialog`) and the one part with a different failure mode.
 //   * Drag and drop is the `WM_DROPFILES` path, which is the only external-drop mechanism that
@@ -40,6 +38,7 @@
 #include "tessera/appfw/shell_types.hpp"
 #include "tessera/appfw/shell_url.hpp"
 #include "tessera/hal/clipboard.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/io_task_executor.hpp"
 
@@ -85,12 +84,12 @@ namespace {
 // dialog is modal to the app, not to a window, and the clipboard is process-wide).
 class Win32ShellBackend final : public ShellBackend {
 public:
-    Win32ShellBackend(runtime::IoTaskExecutor& executor, runtime::CompletionQueue& completions,
-                      Win32UrlLauncher launcher)
+    Win32ShellBackend(hal::Platform& platform, runtime::IoTaskExecutor& executor,
+                      runtime::CompletionQueue& completions, Win32UrlLauncher launcher)
         : executor_(&executor),
           completions_(&completions),
           launcher_(launcher),
-          clipboard_(hal::create_native_clipboard()) {}
+          clipboard_(&platform.clipboard()) {}
 
     Win32ShellBackend(const Win32ShellBackend&) = delete;
     Win32ShellBackend& operator=(const Win32ShellBackend&) = delete;
@@ -110,7 +109,7 @@ public:
         if (token.cancelled()) {
             return true; // accepted, then dropped: contract 2 allows reporting nothing
         }
-        hal::Clipboard* clipboard = clipboard_.get();
+        hal::Clipboard* clipboard = clipboard_;
         runtime::CompletionQueue* completions = completions_;
         // The result slot is shared between the two stages, because `work` and `completion` are two
         // separate callables and only the second may touch the caller's callback.
@@ -149,7 +148,7 @@ public:
         if (token.cancelled()) {
             return true;
         }
-        hal::Clipboard* clipboard = clipboard_.get();
+        hal::Clipboard* clipboard = clipboard_;
         runtime::CompletionQueue* completions = completions_;
         auto slot = std::make_shared<bool>(false);
         runtime::IoTask task;
@@ -232,18 +231,20 @@ private:
     runtime::IoTaskExecutor* executor_ = nullptr;
     runtime::CompletionQueue* completions_ = nullptr;
     Win32UrlLauncher launcher_ = nullptr;
-    std::unique_ptr<hal::Clipboard> clipboard_;
+    hal::Clipboard* clipboard_ = nullptr;
 };
 
-std::unique_ptr<ShellBackend> create_win32_shell_backend(runtime::IoTaskExecutor& executor,
+std::unique_ptr<ShellBackend> create_win32_shell_backend(hal::Platform& platform,
+                                                         runtime::IoTaskExecutor& executor,
                                                          runtime::CompletionQueue& completions,
                                                          Win32UrlLauncher launcher) {
-    return std::make_unique<Win32ShellBackend>(executor, completions, launcher);
+    return std::make_unique<Win32ShellBackend>(platform, executor, completions, launcher);
 }
 
-std::unique_ptr<ShellBackend> create_win32_shell_backend(runtime::IoTaskExecutor& executor,
+std::unique_ptr<ShellBackend> create_win32_shell_backend(hal::Platform& platform,
+                                                         runtime::IoTaskExecutor& executor,
                                                          runtime::CompletionQueue& completions) {
-    return create_win32_shell_backend(executor, completions, &win32_shell_execute_open);
+    return create_win32_shell_backend(platform, executor, completions, &win32_shell_execute_open);
 }
 
 // --- external URLs -------------------------------------------------------------------------------

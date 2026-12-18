@@ -105,8 +105,9 @@ sees; editable text never calls an OS API directly:
   An empty clipboard reads as an empty string.
 - Failure values: `Unsupported` (no backend for this platform/session), `Busy` (contention beyond
   the retry budget), `TooLarge`, `Failed`. Failures never throw and never block indefinitely.
-- Backends: `MemoryClipboard` (deterministic tests / headless), `UnsupportedClipboard` (reports
-  `Unsupported` for both operations), and `create_native_clipboard()`. Win32 implements
+- Backends: `MemoryClipboard` (deterministic tests / headless) and `UnsupportedClipboard` (reports
+  `Unsupported` for both operations); each `hal::Platform` owns the process clipboard and lends it
+  through `Platform::clipboard()` (ADR-142 landing 5). Win32 implements
   `CF_UNICODETEXT` with bounded UTF-16 <-> UTF-8 conversion and a bounded `OpenClipboard` retry:
   at most 4 attempts with 1 ms between them (<= 3 ms), then `Busy` - the UI thread never spins.
   Linux/X11 (selection protocol), macOS (`NSPasteboard`) and Android (ClipboardManager bridge)

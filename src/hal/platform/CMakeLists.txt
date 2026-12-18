@@ -12,6 +12,9 @@ add_library(tessera_hal_platform STATIC
 
 target_include_directories(tessera_hal_platform PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
+# The platform implementations construct the process clipboard through its private HAL factory.
+target_include_directories(tessera_hal_platform PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/hal/clipboard)
 
 target_link_libraries(tessera_hal_platform PUBLIC
     tessera_hal_window
@@ -66,4 +69,7 @@ if (TESSERA_BUILD_TESTS)
         LIBS tessera_hal_platform tessera_runtime)
     target_include_directories(system_event_platform_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR})
+    tessera_add_test_executable(platform_services_tests TEST platform_services
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/platform_services_tests.cpp
+        LIBS tessera_hal_platform tessera_runtime)
 endif ()

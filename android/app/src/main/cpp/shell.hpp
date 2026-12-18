@@ -15,6 +15,7 @@
 #include "shell_services.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/clipboard.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/accessibility/snapshot_provider.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -90,10 +91,10 @@ struct Shell {
     // The field's padding in logical pixels, from the same stylesheet (`padding: 12px`). The text
     // starts inside it, so a tap in the padding must clamp to the nearest caret.
     float field_pad = 12.0f;
-    // The platform clipboard. `hal::Clipboard` is a synchronous seam, so the Android backend keeps
-    // a cache the UI thread refreshes; the engine never waits on the UI thread. Created with the
-    // shell because a paste can arrive before the first frame.
-    std::unique_ptr<tessera::hal::Clipboard> clipboard = tessera::hal::create_native_clipboard();
+    // The process clipboard, borrowed from the host's platform (ADR-142 landing 5) while a host
+    // exists. `hal::Clipboard` is synchronous; the Android backend's cache keeps the UI thread out
+    // of the engine's paste path. Cleared before the host is destroyed.
+    tessera::hal::Clipboard* clipboard = nullptr;
     // The app-framework shell (issue #1160): `OpenUrl` through an `ACTION_VIEW` intent. Created
     // with the shell, not the host, so it survives a surface being recreated; `start_host` hands
     // its completion queue to each new host's loop, which drains it on the render thread, so every
