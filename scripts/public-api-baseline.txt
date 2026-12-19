@@ -4082,20 +4082,6 @@ function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::an
 function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::view_transition_radius
 constant include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::kViewTransitionPseudoNames
 
-header include/tessera/ui/animation/view_transition_pseudo_style.hpp
-class include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::style::CompiledStyleSheet
-struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionGroupVars
-struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoSelector
-struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoStyle
-struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::style::ComplexSelector
-struct include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::style::CompoundSelector
-enum include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoKind
-function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::compute_view_transition_pseudo_style
-function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::parse_view_transition_pseudo_selector
-function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_allows_property
-function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_kind_name
-function include/tessera/ui/animation/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_text
-
 header include/tessera/ui/animation/view_transition_spec.hpp
 struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionEnvironment
 struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionOrigin
@@ -4109,6 +4095,20 @@ enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animatio
 function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_skip_reason_name
 function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_texture_bytes
 function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_token_ms
+
+header include/tessera/ui/animation_style/view_transition_pseudo_style.hpp
+class include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::style::CompiledStyleSheet
+struct include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionGroupVars
+struct include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoSelector
+struct include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoStyle
+struct include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::style::ComplexSelector
+struct include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::style::CompoundSelector
+enum include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::ViewTransitionPseudoKind
+function include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::compute_view_transition_pseudo_style
+function include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::parse_view_transition_pseudo_selector
+function include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_allows_property
+function include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_kind_name
+function include/tessera/ui/animation_style/view_transition_pseudo_style.hpp tessera::ui::animation::view_transition_pseudo_text
 
 header include/tessera/ui/assets/asset_bundle.hpp
 class include/tessera/ui/assets/asset_bundle.hpp tessera::ui::assets::AssetBundle
@@ -7237,12 +7237,6 @@ class include/tessera/ui/style/stylesheet/component_parts.hpp tessera::ui::style
 struct include/tessera/ui/style/stylesheet/component_parts.hpp tessera::ui::style::ComponentParts
 function include/tessera/ui/style/stylesheet/component_parts.hpp tessera::ui::style::check_part_selectors
 
-header include/tessera/ui/style/stylesheet/keyframes.hpp
-struct include/tessera/ui/style/stylesheet/keyframes.hpp tessera::ui::style::KeyframeBlock
-struct include/tessera/ui/style/stylesheet/keyframes.hpp tessera::ui::style::KeyframeStep
-struct include/tessera/ui/style/stylesheet/keyframes.hpp tessera::ui::style::KeyframesParseResult
-function include/tessera/ui/style/stylesheet/keyframes.hpp tessera::ui::style::parse_keyframes
-
 header include/tessera/ui/style/stylesheet/prepared_stylesheet.hpp
 class include/tessera/ui/style/stylesheet/prepared_stylesheet.hpp tessera::ui::style::TypedTablesBox
 struct include/tessera/ui/style/stylesheet/prepared_stylesheet.hpp tessera::ui::style::PrepareOptions
@@ -7313,6 +7307,12 @@ constant include/tessera/ui/style/syntax/css_import.hpp tessera::ui::style::kImp
 constant include/tessera/ui/style/syntax/css_import.hpp tessera::ui::style::kImportLateCode
 constant include/tessera/ui/style/syntax/css_import.hpp tessera::ui::style::kImportNoResolverCode
 constant include/tessera/ui/style/syntax/css_import.hpp tessera::ui::style::kImportTooDeepCode
+
+header include/tessera/ui/style/syntax/keyframes.hpp
+struct include/tessera/ui/style/syntax/keyframes.hpp tessera::ui::style::KeyframeBlock
+struct include/tessera/ui/style/syntax/keyframes.hpp tessera::ui::style::KeyframeStep
+struct include/tessera/ui/style/syntax/keyframes.hpp tessera::ui::style::KeyframesParseResult
+function include/tessera/ui/style/syntax/keyframes.hpp tessera::ui::style::parse_keyframes
 
 header include/tessera/ui/style/syntax/parser.hpp
 struct include/tessera/ui/style/syntax/parser.hpp tessera::ui::style::AtRule

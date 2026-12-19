@@ -5,7 +5,7 @@
 // properties and the `view-transition-name/fit/clip` CSS properties behind them.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/animation/view_transition_pseudo_style.hpp"
+#include "tessera/ui/animation_style/view_transition_pseudo_style.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"

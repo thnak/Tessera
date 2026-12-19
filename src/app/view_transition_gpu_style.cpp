@@ -11,7 +11,7 @@
 #include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/ui/animation/shared_element.hpp"
 #include "tessera/ui/animation/view_transition.hpp"
-#include "tessera/ui/animation/view_transition_pseudo_style.hpp"
+#include "tessera/ui/animation_style/view_transition_pseudo_style.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/transform/transform.hpp"

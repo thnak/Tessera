@@ -3,7 +3,7 @@
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
-#include "tessera/ui/animation/view_transition_pseudo_style.hpp"
+#include "tessera/ui/animation_style/view_transition_pseudo_style.hpp"
 #include "tessera/ui/style/selector/selector.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 

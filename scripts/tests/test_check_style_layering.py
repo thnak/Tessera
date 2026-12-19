@@ -73,5 +73,64 @@ class CascadeFreeTests(unittest.TestCase):
         )
 
 
+class AnimationRuntimeTests(unittest.TestCase):
+    def test_parser_areas_are_allowed(self) -> None:
+        self.assertEqual(
+            problems(
+                {
+                    "src/ui/animation/a.cpp": '#include "tessera/ui/style/values/typed_parse.hpp"\n',
+                    "src/ui/animation/CMakeLists.txt": (
+                        "target_link_libraries(tessera_animation PUBLIC tessera_easing\n"
+                        "    tessera_style_computed tessera_style_assign tessera_style_values)\n"
+                    ),
+                }
+            ),
+            [],
+        )
+
+    def test_stylesheet_and_selector_includes_are_reported(self) -> None:
+        found = problems(
+            {
+                "include/tessera/ui/animation/a.hpp": (
+                    '#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"\n'
+                ),
+                "src/ui/animation/b.cpp": '#include "tessera/ui/style/selector/selector.hpp"\n',
+            }
+        )
+        self.assertEqual(len(found), 2)
+        self.assertTrue(any("'stylesheet' header" in line for line in found))
+        self.assertTrue(any("'selector' header" in line for line in found))
+
+    def test_cascade_link_is_reported_for_the_library_and_its_helpers(self) -> None:
+        found = problems(
+            {
+                "src/ui/animation/CMakeLists.txt": (
+                    "target_link_libraries(tessera_animation PUBLIC tessera_style_properties)\n"
+                    "target_link_libraries(tessera_animation_loop PUBLIC tessera_style)\n"
+                    "target_link_libraries(animation_tests PRIVATE tessera_style_theme)\n"
+                )
+            }
+        )
+        self.assertEqual(len(found), 2)
+        self.assertIn("'tessera_animation' links 'tessera_style_properties'", found[0])
+        self.assertIn("'tessera_animation_loop' links 'tessera_style'", found[1])
+
+    def test_the_style_resolver_library_may_link_the_stylesheet(self) -> None:
+        self.assertEqual(
+            problems(
+                {
+                    "src/ui/animation_style/CMakeLists.txt": (
+                        "target_link_libraries(tessera_animation_style PUBLIC\n"
+                        "    tessera_animation tessera_style_stylesheet)\n"
+                    ),
+                    "src/ui/animation_style/a.cpp": (
+                        '#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"\n'
+                    ),
+                }
+            ),
+            [],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

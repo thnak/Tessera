@@ -151,6 +151,7 @@ target_link_libraries(tessera_app PUBLIC
     tessera_hal_window
     tessera_layout
     tessera_animation
+    tessera_animation_style
     tessera_paint
     tessera_scene_style
     # The RHI seam only: ScaledTargets creates offscreen render targets through it, and stays

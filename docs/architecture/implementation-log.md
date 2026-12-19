@@ -25,7 +25,7 @@ tolerant stylesheet AST parser (`src/ui/style/syntax/parser.cpp`), selector pars
 (`src/ui/style/properties/cascade.cpp`), and the top-level stylesheet pipeline
 (`src/ui/style/stylesheet/compiled_stylesheet.cpp`), the property registry
 (`src/ui/style/properties/property_registry.cpp`), media query evaluation
-(`src/ui/style/query/media_query.cpp`), and keyframes parsing (`src/ui/style/stylesheet/keyframes.cpp`). `@media`
+(`src/ui/style/query/media_query.cpp`), and keyframes parsing (`src/ui/style/syntax/keyframes.cpp`). `@media`
 nested rules, `@keyframes`, `@layer` precedence, and the `Theme` origin are wired into the
 compiled stylesheet. The Yoga Flexbox adapter is
 `include/tessera/ui/layout/layout_engine.hpp` + `src/ui/layout/layout_engine.cpp` with vendored Yoga

@@ -21,7 +21,6 @@ add_library(tessera_style_stylesheet STATIC
     static_stylesheet_flatten.cpp
     static_stylesheet_materialize.cpp
     static_stylesheet_emit.cpp
-    keyframes.cpp
     prepared_stylesheet.cpp
     prepared_stylesheet_media.cpp
     scope_prelude.cpp

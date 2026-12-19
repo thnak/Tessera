@@ -9,8 +9,9 @@ docs/architecture/style-areas.md). A new area, or a header that has to move to a
 change to AREAS and to the area's CMakeLists.txt together.
 
 Both the public form (`tessera/ui/style/<area>/x.hpp`) and the private form (`<area>/x.hpp`,
-relative to src/ui/style) are checked. A second rule keeps the scene-side libraries (layout, paint, text, accessibility, scene) off the
-cascade: they include no `properties`, `stylesheet` or `theme` header and link none of those areas.
+relative to src/ui/style) are checked. Two more rules keep the cascade out of the readers: the scene-side libraries (layout,
+paint, text, accessibility, scene, style_apply) include and link no producing area, and the
+animation runtime includes and links no `properties`, `stylesheet`, `theme` or `selector`.
 Exit codes: 0 clean, 1 violations, 2 layout error.
 """
 
@@ -44,13 +45,44 @@ AREAS = (
 # `src/ui/scene_style`, above both.
 CASCADE_FREE = ("layout", "paint", "text", "accessibility", "scene", "style_apply")
 CASCADE_AREAS = ("properties", "stylesheet", "theme", "assign", "values", "color", "syntax", "var")
-CASCADE_FREE_TARGETS = tuple(f"tessera_{name}" for name in CASCADE_FREE)
-_CASCADE_INCLUDE = re.compile(
-    r'^\s*#\s*include\s*[<"]tessera/ui/style/(' + "|".join(CASCADE_AREAS) + r')/', re.MULTILINE
+
+# The animation runtime may parse values (they build styles from
+# declarations) but never run the cascade: no include of, and no link to, the areas that produce a
+# computed style from a sheet. What has to cascade over a stylesheet lives in `src/ui/animation_style`
+# (the view-transition pseudo-element resolver) or `src/ui/scene_style`, above both.
+RUNTIME_NO_CASCADE = ("animation",)
+RUNTIME_CASCADE_AREAS = ("properties", "stylesheet", "theme", "selector")
+
+# (directories, banned areas, why, advice). A directory's own libraries are the targets named
+# `tessera_<dir>` and `tessera_<dir>_*` in its CMakeLists.txt, not its tests.
+RULES = (
+    (
+        CASCADE_FREE,
+        CASCADE_AREAS,
+        "layout, paint, text, accessibility and scene read a computed style and never run the cascade",
+        "link tessera_style_computed and put the cascade call in src/ui/scene_style",
+    ),
+    (
+        RUNTIME_NO_CASCADE,
+        RUNTIME_CASCADE_AREAS,
+        "the animation runtime never runs the cascade",
+        "put the cascade call in src/ui/animation_style (tessera_animation_style)",
+    ),
 )
-_CASCADE_LINK = re.compile(
-    r"(?<![A-Za-z0-9_])tessera_style(?:_(?:" + "|".join(CASCADE_AREAS) + r"))?(?![A-Za-z0-9_])"
-)
+
+
+def _include_pattern(areas: tuple[str, ...]) -> re.Pattern[str]:
+    return re.compile(
+        r'^\s*#\s*include\s*[<"]tessera/ui/style/(' + "|".join(areas) + r")/", re.MULTILINE
+    )
+
+
+def _link_pattern(areas: tuple[str, ...]) -> re.Pattern[str]:
+    return re.compile(
+        r"(?<![A-Za-z0-9_])tessera_style(?:_(?:" + "|".join(areas) + r"))?(?![A-Za-z0-9_])"
+    )
+
+
 _LINK_COMMAND = re.compile(r"target_link_libraries\s*\(\s*([A-Za-z0-9_]+)")
 
 _INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
@@ -67,34 +99,37 @@ def _command_body(text: str, start: int) -> str:
 
 
 def cascade_free_problems(root: Path) -> list[str]:
-    """Includes and link lines that tie the scene-side libraries to the cascade."""
+    """Includes and link lines that tie the cascade-free libraries to the cascade."""
     problems: list[str] = []
-    for name in CASCADE_FREE:
-        for base in (root / "src" / "ui" / name, root / "include" / "tessera" / "ui" / name):
-            if not base.is_dir():
+    for names, areas, why, advice in RULES:
+        include_re = _include_pattern(areas)
+        link_re = _link_pattern(areas)
+        for name in names:
+            own = f"tessera_{name}"
+            for base in (root / "src" / "ui" / name, root / "include" / "tessera" / "ui" / name):
+                if not base.is_dir():
+                    continue
+                for path in sorted(base.rglob("*")):
+                    if path.suffix in _SUFFIXES:
+                        for match in include_re.finditer(path.read_text(encoding="utf-8")):
+                            problems.append(
+                                f"{path.relative_to(root).as_posix()}: includes a "
+                                f"'{match.group(1)}' header; {why}"
+                            )
+            cmake = root / "src" / "ui" / name / "CMakeLists.txt"
+            if not cmake.is_file():
                 continue
-            for path in sorted(base.rglob("*")):
-                if path.suffix in _SUFFIXES:
-                    for match in _CASCADE_INCLUDE.finditer(path.read_text(encoding="utf-8")):
-                        problems.append(
-                            f"{path.relative_to(root).as_posix()}: includes a '{match.group(1)}' "
-                            f"header; layout, paint, text, accessibility and scene read a "
-                            f"computed style and never run the cascade"
-                        )
-        cmake = root / "src" / "ui" / name / "CMakeLists.txt"
-        if not cmake.is_file():
-            continue
-        text = cmake.read_text(encoding="utf-8")
-        for command in _LINK_COMMAND.finditer(text):
-            if command.group(1) not in CASCADE_FREE_TARGETS:
-                continue
-            body = _command_body(text, command.end())
-            for link in _CASCADE_LINK.finditer(body):
-                problems.append(
-                    f"{cmake.relative_to(root).as_posix()}: '{command.group(1)}' links "
-                    f"'{link.group(0)}'; link tessera_style_computed and put the cascade call in "
-                    f"src/ui/scene_style"
-                )
+            text = cmake.read_text(encoding="utf-8")
+            for command in _LINK_COMMAND.finditer(text):
+                target = command.group(1)
+                if target != own and not target.startswith(own + "_"):
+                    continue
+                body = _command_body(text, command.end())
+                for link in link_re.finditer(body):
+                    problems.append(
+                        f"{cmake.relative_to(root).as_posix()}: '{target}' links "
+                        f"'{link.group(0)}'; {advice}"
+                    )
     return problems
 
 

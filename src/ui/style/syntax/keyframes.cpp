@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/stylesheet/keyframes.hpp"
+#include "tessera/ui/style/syntax/keyframes.hpp"
 
 #include <algorithm>
 #include <cctype>

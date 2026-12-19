@@ -5,7 +5,7 @@
 #include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/foundation/value/value_fwd.hpp"
 #include "tessera/ui/animation/easing.hpp"
-#include "tessera/ui/style/stylesheet/keyframes.hpp"
+#include "tessera/ui/style/syntax/keyframes.hpp"
 #include "tessera/ui/style/var/property_registration.hpp"
 
 #include <cstdint>

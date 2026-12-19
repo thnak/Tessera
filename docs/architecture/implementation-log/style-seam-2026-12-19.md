@@ -55,7 +55,7 @@ helper), so the cut is a move, not a redesign.
   libraries that names one of the areas. `nm` over the final archives: `tessera_layout`,
   `tessera_paint`, `tessera_text`, `tessera_accessibility`, `tessera_scene` reference no symbol of
   `properties`, `stylesheet` or `theme`; `tessera_frame` none either (its one use,
-  `sync_interaction_style`, moved to paint).
+  `sync_interaction_style`, lives in `tessera_style_apply`, not in paint).
 
 ## Measured (Linux box, ccache off, `-j26`, `ci` preset, touch one leaf `.cpp`)
 

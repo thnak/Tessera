@@ -10,8 +10,8 @@
 #include "tessera/ui/style/query/media_query.hpp"
 #include "tessera/ui/style/query/style_environment.hpp"
 #include "tessera/ui/style/selector/selector_match.hpp"
-#include "tessera/ui/style/stylesheet/keyframes.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/syntax/keyframes.hpp"
 #include "tessera/ui/style/syntax/parser.hpp"
 #include "tessera/ui/style/text/font_feature_values.hpp"
 

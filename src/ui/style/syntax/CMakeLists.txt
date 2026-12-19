@@ -15,7 +15,8 @@ target_compile_features(tessera_css_tokenizer PUBLIC cxx_std_23)
 
 add_library(tessera_style_syntax STATIC
     parser.cpp
-    css_import.cpp)
+    css_import.cpp
+    keyframes.cpp)
 
 target_include_directories(tessera_style_syntax
     PUBLIC ${PROJECT_SOURCE_DIR}/include

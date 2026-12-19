@@ -45,13 +45,22 @@ add_library(tessera_animation STATIC
     shared_element.cpp
     shared_element_capture.cpp
     view_transition.cpp
-    view_transition_effects.cpp
-    view_transition_pseudo_style.cpp)
+    view_transition_effects.cpp)
 
 target_include_directories(tessera_animation PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(tessera_animation PUBLIC tessera_easing tessera_style_properties)
+# Never the cascade: sampling, the runtime and the style bridges read and write a ComputedStyle and
+# parse values (values, colour, var, assign), but build no cascade. The one piece that runs the
+# cascade over a sheet (the `::view-transition-*` resolver) is `tessera_animation_style`.
+target_link_libraries(tessera_animation PUBLIC
+    tessera_easing
+    tessera_value
+    tessera_style_computed
+    tessera_style_assign
+    tessera_style_values
+    tessera_style_color
+    tessera_style_var)
 
 target_compile_features(tessera_animation PUBLIC cxx_std_23)
 

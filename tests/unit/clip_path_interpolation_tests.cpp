@@ -9,7 +9,7 @@
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
-#include "tessera/ui/style/stylesheet/keyframes.hpp"
+#include "tessera/ui/style/syntax/keyframes.hpp"
 
 #include <string>
 #include <vector>

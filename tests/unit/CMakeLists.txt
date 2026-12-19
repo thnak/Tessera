@@ -5115,7 +5115,7 @@ tessera_add_test_executable(shared_element_tests TEST shared_element
 
 tessera_add_test_executable(view_transition_pseudo_style_tests TEST view_transition_pseudo_style
     SOURCES view_transition_pseudo_style_tests.cpp
-    LIBS tessera_animation tessera_style_stylesheet)
+    LIBS tessera_animation_style)
 
 
 # View-transition capture and compose (issue #1810) on the null backend: the two images, the old

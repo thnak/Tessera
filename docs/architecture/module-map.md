@@ -135,7 +135,7 @@ Only `include/tessera/` is public. Current headers:
 | `ui/style/stylesheet/compiled_stylesheet.hpp` | parsed rules -> index -> cascade -> computed style |
 | `ui/style/properties/property_registry.hpp` | supported properties, initial values, shorthand expansion |
 | `ui/style/query/media_query.hpp` | media-query parsing/evaluation against fixed context |
-| `ui/style/stylesheet/keyframes.hpp` | `@keyframes` block parsing into offset steps |
+| `ui/style/syntax/keyframes.hpp` | `@keyframes` block parsing into offset steps |
 | `ui/style/properties/supports.hpp` | `@supports` condition parser/evaluator against the registry |
 | `ui/style/color/color.hpp` | CSS color parser/formatter + sRGB interpolation |
 | `ui/text/font_face.hpp` | FreeType-backed font file loading + design-unit metrics |
@@ -210,7 +210,8 @@ and has no public header outside the compiler tree.
 | `tessera_harfbuzz` | interface | HarfBuzz (FetchContent, pinned archive) for shaping |
 | `tessera_text` | static | font loading/metrics + shaping + measurement seam + deterministic stub + LRU cache (B2) |
 | `tessera_text_render` | static | glyph atlas + shaped text batching on `tessera_gpu` (B2) |
-| `tessera_animation` | static | easing + keyframes + runtime + springs (B2) |
+| `tessera_animation` | static | keyframes + runtime + springs (B2); builds styles from declarations, never runs the cascade |
+| `tessera_animation_style` | static | the `::view-transition-*` pseudo-element style resolver: cascades a compiled sheet, so it links the stylesheet |
 | `tessera_layout` | static | computed-style to Yoga layout adapter + text measure callback (B2) |
 | `tessera_frame` | static | per-frame animation/dirty/damage/redraw orchestration (B2) |
 | `tessera_codegen` | static | C++ codegen: the ADR-040 generated base + scaffold |
