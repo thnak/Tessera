@@ -7,7 +7,7 @@
 #pragma once
 
 #include "layout_style.hpp"
-#include "tessera/ui/style/grid_values.hpp"
+#include "tessera/ui/style/layout/grid_values.hpp"
 
 namespace tessera::ui::layout::detail {
 

@@ -144,7 +144,7 @@ What #244 landed: the paint pass emits one `PaintSink::draw_backdrop` per glass 
 segment boundary (after everything painted earlier in paint order, before the node's own box
 visuals), carrying the clamped sigma, the rounded composite clip, the folded node opacity and the
 saturate/brightness/contrast factors. The style surface lives in
-[`src/ui/style/backdrop_filter.cpp`](../../../src/ui/style/backdrop_filter.cpp): the grammar, the
+[`src/ui/style/values/backdrop_filter.cpp`](../../../src/ui/style/values/backdrop_filter.cpp): the grammar, the
 `UnsupportedValue` diagnostic that drops the whole declaration, the `-webkit-` alias, the initial
 `none` and `@supports`. High-contrast mode (`PaintContext::high_contrast`, glass-v1 section 3.5)
 drops the draw at the paint pass and the opaque fallback paints; the flag and the two glass limits
@@ -276,7 +276,7 @@ slice behavior + tests + docs, nothing user-visible until the last:
    anti-aliasing on and off, within 6 of the ideal ramp), `cpu_wide_golden`; reintroducing the
    overlap fails all three. (Superseded: gradients are now one per-fragment quad, [gradients.md](gradients.md); the overlap, bands and cell errors above no longer occur on the shader path, which measures 0-1/255 against Chromium.) Still open: the lavapipe golden.
 5c. **Mask geometry and the `mask` shorthand (landed, issue #617).** `mask-size`, `mask-position`,
-   `mask-repeat`, `mask-mode`, `mask-origin` and `mask-clip` (`include/tessera/ui/style/mask_layers.hpp`) are per-layer lists that
+   `mask-repeat`, `mask-mode`, `mask-origin` and `mask-clip` (`include/tessera/ui/style/values/mask_layers.hpp`) are per-layer lists that
    repeat cyclically over `mask-image`. `paint_mask_image` reads them and, per layer, asks
    `compute_mask_tiles` (`src/ui/paint/paint_mask_tiles.cpp`, pure arithmetic) for the tile rects: size
    resolves against the positioning area (`mask-origin`: the border, padding or content box; a gradient has no

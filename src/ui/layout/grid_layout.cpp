@@ -6,7 +6,7 @@
 #include "grid_engine.hpp"
 #include "grid_typed.hpp"
 #include "layout_style.hpp"
-#include "tessera/ui/style/grid_style.hpp"
+#include "tessera/ui/style/properties/grid_style.hpp"
 
 #include <algorithm>
 #include <cstddef>

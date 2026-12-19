@@ -7,7 +7,7 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
 #include "tessera/ui/scene/scroll_snap.hpp"
-#include "tessera/ui/style/touch_action.hpp"
+#include "tessera/ui/style/layout/touch_action.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "animation_paint_values.hpp"
-#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/color/color.hpp"
 
 #include <algorithm>
 #include <cmath>

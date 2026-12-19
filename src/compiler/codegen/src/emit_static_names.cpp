@@ -369,7 +369,7 @@ void emit_static_names_block(CppWriter& writer, const ir::IrModule& module,
     writer.line("// Build-time names of " + std::string(component_name) +
                 " (ADR-120): its literal class lists and ids as constants, and the tables the");
     writer.line("// process registry reads, so setting them neither interns nor allocates.");
-    writer.line("#include \"tessera/ui/style/static_names.hpp\"");
+    writer.line("#include \"tessera/ui/style/core/static_names.hpp\"");
     writer.line("#include <array>");
     writer.open("namespace " + std::string(module_name) + "::gen::static_names_" +
                 std::string(component_name));

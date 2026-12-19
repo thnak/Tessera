@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <optional>
 #include <string>

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
-#include "tessera/ui/style/text_decoration.hpp"
+#include "tessera/ui/style/properties/text_decoration.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"

@@ -4,7 +4,7 @@
 #include "tessera/ui/animation/animation_start.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <cmath>
 #include <string>

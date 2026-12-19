@@ -474,7 +474,7 @@ The god classes come with god functions; the longest bodies measured per file:
 | `InputRouter::dispatch` | 221 | [input_dispatch.cpp](../../src/ui/scene/input_dispatch.cpp) |
 | `emit_source` | 209 | [emit_component.cpp](../../src/compiler/codegen/src/emit_component.cpp) |
 | `GridEngine::size_axis` | 208 | [grid_tracks.cpp](../../src/ui/layout/grid_tracks.cpp) |
-| `Tokenizer::next` | 194 | [tokenizer.cpp](../../src/ui/style/tokenizer.cpp) |
+| `Tokenizer::next` | 194 | [tokenizer.cpp](../../src/ui/style/syntax/tokenizer.cpp) |
 
 `emit_node` is the highest-value split: its body is a linear sequence of emission groups separated
 by comments (element kind, metadata, id, className, automationId, role, aria, style, events,

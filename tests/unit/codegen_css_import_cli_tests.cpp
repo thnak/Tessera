@@ -6,8 +6,8 @@
 // import sits in, for a missing file, a cycle, a path outside the project and a late import.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 #include <cstdint>
 #include <cstdlib>

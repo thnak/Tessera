@@ -6,8 +6,8 @@
 // and a `StableVector` element never moves once appended.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/inline_list.hpp"
-#include "tessera/ui/style/stable_vector.hpp"
+#include "tessera/ui/style/core/inline_list.hpp"
+#include "tessera/ui/style/core/stable_vector.hpp"
 
 #include <string_view>
 #include <vector>

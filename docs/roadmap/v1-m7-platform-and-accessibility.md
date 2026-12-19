@@ -59,7 +59,7 @@ scheduling rules (farming protocol, priority tracks) stay in [`AGENTS.md`](../..
       `fullscreen_supported`), `docs/specs/window-chrome-v1.md` §8.1/§8.4, tests `window_fullscreen`,
       `window_fullscreen_fake`, `window_win32`. Wayland stays gated on #155.
 - [x] #191: Platform cursor shape on Windows and Linux — the CSS `cursor` keyword set is a shared
-      grammar (`include/tessera/ui/style/cursor_value.hpp`, `src/ui/style/cursor_value.cpp`) used by
+      grammar (`include/tessera/ui/style/properties/cursor_value.hpp`, `src/ui/style/properties/cursor_value.cpp`) used by
       the declaration validator, `@supports` and the computed-style sync; `Node::cursor` carries the
       resolved kind, `src/app/window_cursor.*` maps it onto `hal::CursorShape` and requests it only on
       a change, and `include/tessera/hal/cursor.hpp` + `WindowMetrics::cursor` are the HAL surface.

@@ -6,7 +6,7 @@
 // change the layer, restyle, answer.
 
 #include "scene_canvas_session.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <map>
 #include <set>

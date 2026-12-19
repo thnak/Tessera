@@ -62,7 +62,7 @@ std::string emit_stylesheet_header(std::string_view module_name,
     writer.line("#pragma once");
     writer.line("#include <array>");
     writer.line("#include <cstdint>");
-    writer.line("#include \"tessera/ui/style/stylesheet_blob.hpp\"");
+    writer.line("#include \"tessera/ui/style/stylesheet/stylesheet_blob.hpp\"");
     writer.open("namespace " + std::string(module_name));
 
     for (std::size_t i = 0; i < sheets.size(); ++i) {
@@ -120,7 +120,7 @@ std::string emit_style_tables_header(std::string_view module_name,
     writer.line("#include <array>");
     writer.line("#include <cstdint>");
     writer.line("#include <string_view>");
-    writer.line("#include \"tessera/ui/style/static_stylesheet.hpp\"");
+    writer.line("#include \"tessera/ui/style/stylesheet/static_stylesheet.hpp\"");
     writer.open("namespace " + std::string(module_name));
     for (const ResolvedStylesheet& sheet : sheets) {
         writer.open("namespace style_tables_" + stylesheet_identifier(sheet.id));

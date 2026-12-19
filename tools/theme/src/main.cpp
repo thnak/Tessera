@@ -10,9 +10,9 @@
 //
 // Exit codes: 0 success, 1 contrast or unsolvable-seed failure, 2 usage or IO.
 
-#include "tessera/ui/style/contrast.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
-#include "tessera/ui/style/theme_generate.hpp"
+#include "tessera/ui/style/theme/contrast.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_generate.hpp"
 
 #include <cstdio>
 #include <fstream>

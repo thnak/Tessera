@@ -10,8 +10,8 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/background_layers.hpp"
-#include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/values/background_layers.hpp"
 
 #include <cmath>
 #include <map>

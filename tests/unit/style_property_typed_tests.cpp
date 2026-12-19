@@ -6,7 +6,7 @@
 // untyped token stream it was before.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <string>
 #include <string_view>

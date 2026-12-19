@@ -17,7 +17,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
 - [x] **B2:** Pixel goldens via lavapipe/CPU — `batched2d_golden`, `batched2d_cpu_golden` in
       `tests/gpu/CMakeLists.txt`.
 - [x] **B2:** Stylesheet: `var()` substitution with inheritance, fallback and cycle detection —
-      `src/ui/style/var_resolve.cpp`, `tests/unit/cascade_tests.cpp`, `tests/unit/style_var_tests.cpp`.
+      `src/ui/style/properties/var_resolve.cpp`, `tests/unit/cascade_tests.cpp`, `tests/unit/style_var_tests.cpp`.
 - [x] **B2:** Stylesheet: `text-transform` (`uppercase`/`lowercase`/`capitalize`) — text paint
       test — `src/ui/text/text_transform.cpp`, `tests/unit/text_transform_tests.cpp`.
 - [x] **B2:** Stylesheet: `word-spacing` — `src/ui/text/text_wrap.cpp`,
@@ -163,7 +163,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
       `tests/benchmarks/cpu/` (CTest `cpu_benchmark`), `tests/golden/perf/cpu_benchmark.txt`,
       measured table and the paint trigger in `docs/design/performance.md` §9.1.
 - [x] #230: Logical properties (`*-inline-*`, `text-align: start/end`) and the direction contract —
-      `src/ui/style/logical_properties.cpp` (registry + shorthands + diagnostics),
+      `src/ui/style/properties/logical_properties.cpp` (registry + shorthands + diagnostics),
       `src/ui/layout/layout_style.cpp` (Yoga Start/End edges), `layout_signature.cpp`,
       `src/ui/paint/paint_{properties,text,pass}.cpp` (mirrored borders and `text-align`),
       `docs/specs/stylesheet-v1.md` §11.1, `docs/specs/i18n-v1.md` §4/§7/§8.1, tests
@@ -196,7 +196,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
       (source of truth, one `<kind> <name> <§11 row>` per line),
       `tests/unit/property_registry_matrix_tests.cpp` (walks both directions, names the property and
       its row, allow-lists are `kKnownGaps` — the four Grid names while #249 is open — and
-      `kEngineInternal`), `src/ui/style/property_registry_extra.cpp` (the `border` shorthand and the
+      `kEngineInternal`), `src/ui/style/properties/property_registry_extra.cpp` (the `border` shorthand and the
       animation/transition names, which made `@supports (transition: none)`/`(animation: none)` true).
 - [x] #213: Every registered property has a real effect or a recorded status —
       `docs/specs/stylesheet-property-status-v1.md` (per-longhand table, linked from
@@ -213,13 +213,13 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
 - [x] #613 `radial-gradient()` and the repeating forms — one grammar with two shape halves, radial
       painting by bounded 32×32 tessellation through the shared sink hook (so CPU and GPU emit
       identical geometry), repeating as a stop-list transform, gradient interpolation wired into
-      keyframes — `src/ui/style/gradient_radial.cpp`, `src/ui/paint/paint_gradient.cpp`,
+      keyframes — `src/ui/style/values/gradient_radial.cpp`, `src/ui/paint/paint_gradient.cpp`,
       `tests/unit/gradient_interpolation_tests.cpp` (PR #675). A layer is a whole `GradientValue`, so
       #613 and #614 compose in one stack: the paint path walks the layer list bottom to top and
       resolves each layer into the sink's own draw type.
 - [x] #614 several background layers — `background-image` is a comma-separated layer list painted
       bottom to top, the `background` shorthand puts the colour on the final layer only, `url()` is
-      rejected with a diagnostic — `src/ui/style/background_layers.cpp`,
+      rejected with a diagnostic — `src/ui/style/values/background_layers.cpp`,
       `tests/unit/background_layers_tests.cpp` (PR #676).
 - [x] #617 conic-gradient, `mask` and `filter` (dials and gauges) — decided 2026-11-20 in
       [`dials-and-gauges.md`](../../docs/design/dials-and-gauges.md): conic gradient, then `mask`, then
@@ -251,11 +251,11 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
       subtree without a class on every descendant and `:has()` lets a rule reach a nested region it
       hosts, which is what ADR-064 item 6's nested theme region needs; the `:has()` walk is bounded
       by the subtree it visits and the index still narrows by subject compound first —
-      `src/ui/style/selector_has.cpp`, `docs/design/theme-scoping.md`,
+      `src/ui/style/selector/selector_has.cpp`, `docs/design/theme-scoping.md`,
       `tests/unit/theme_scoping_tests.cpp` (PR #676).
 - [x] #620 `light-dark()` and #621 `color-mix()` — computed-value-time colour functions that resolve
       inside any value, `color-scheme` as the inherited branch selector, four interpolation spaces
-      with premultiplied alpha — `src/ui/style/color_functions.cpp`, `tests/unit/color_functions_tests.cpp`
+      with premultiplied alpha — `src/ui/style/color/color_functions.cpp`, `tests/unit/color_functions_tests.cpp`
       (PR #665).
 - [x] #612 inset `box-shadow` — the mirror of the outer shadow: painted inside the rounded border box
       above the background and below the content, one quad with the coverage inverted
@@ -308,17 +308,17 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
 
 ## Added 2026-12-15 (priority track, ADR-141)
 
-- [ ] Typed style values for every longhand, ADR-085 slices 2-7 — [#1807](https://github.com/thnak/Tessera/issues/1807); steady frame parses nothing, goldens byte-identical. Slices 2-7b landed (`src/ui/style/computed_style.cpp`, `cascade_properties.cpp`, `stylesheet_blob_write.cpp`, `aggregate_values.cpp`, `shadow_values.cpp`, `transform_value.cpp`, `computed_value.cpp`, `theme_stylesheet.cpp`, `var_resolve.cpp`, `src/ui/scene/node_metadata.cpp`, `src/ui/scene/node_metadata_inline.cpp`, `src/ui/scene/inline_value_tables.cpp`, `src/compiler/codegen/src/emit_node_attributes.cpp`, `tools/codegen/inline_style_resolver.hpp`, `src/ui/paint/paint_typed.hpp`, `src/ui/layout/layout_length.cpp`, `tests/unit/stylesheet_blob_tests.cpp`, `tests/unit/typed_style_consumers_tests.cpp`, `tests/unit/typed_aggregate_tests.cpp`, `tests/unit/typed_inline_style_tests.cpp`, `tests/unit/typed_theme_token_tests.cpp`, `tests/unit/codegen_typed_style_tests.cpp`, `tests/unit/property_id_tests.cpp`); slice 7 remains ([#1871](https://github.com/thnak/Tessera/issues/1871); 7a done: window chrome scalar geometry typed; 7b done: self-contained inline keyword/colour/aggregate values, production callers on typed setters, text-name setter renamed `set_inline_style_text`; 7c done: typed inline declarations own no canonical text — 40-byte tagged union, text derived on demand; 7d done: `StyleDefaults` string tables deleted — canonical `kPropertyTable` views, `PropertyId` ids, typed initials parsed once, `src/ui/style/style_defaults.cpp`). 7e done: `ComputedStyle` text entries are a lazy derived view (`src/ui/style/computed_style_text.cpp`), typed reads on frame paths and cross-sheet typed inheritance rebase; 7f done: typed relative length units, border-spacing/scrollbar-color aggregates, typed keyframe transform interpolation, no counted style parse in frame interpolation/layout/window chrome input — `frame_alloc_probe` reads 0 for every `ParseKind`, memory probes unchanged; 7g done: typed paint samples/overlay, clip-path/mask/object-position aggregates, typed keyframe paint/scalar interpolation, steady paint/animation parse counters 0 (`typed_paint_animation_tests`); #1871 complete.
-- [x] CSS `@import` inlined at build time — [#1804](https://github.com/thnak/Tessera/issues/1804); `src/ui/style/css_import.cpp`, `tools/codegen/css_import_resolver.cpp`, `tests/unit/css_import_tests.cpp`.
-- [x] Attached stylesheets and scope proximity — [#1805](https://github.com/thnak/Tessera/issues/1805); `src/ui/style/scene_style_attach.cpp`, `scope_resolve.cpp`, `tests/unit/scene_style_attach_tests.cpp`.
-- [x] Isolation boundary, `:host`, `::slotted` — [#1806](https://github.com/thnak/Tessera/issues/1806); `src/ui/style/compiled_stylesheet_match.cpp`, `scene_style_attach.cpp`, `tests/unit/selector_match_tests.cpp`, `tests/unit/scene_style_attach_tests.cpp`.
+- [ ] Typed style values for every longhand, ADR-085 slices 2-7 — [#1807](https://github.com/thnak/Tessera/issues/1807); steady frame parses nothing, goldens byte-identical. Slices 2-7b landed (`src/ui/style/properties/computed_style.cpp`, `cascade_properties.cpp`, `stylesheet_blob_write.cpp`, `aggregate_values.cpp`, `shadow_values.cpp`, `transform_value.cpp`, `computed_value.cpp`, `theme_stylesheet.cpp`, `var_resolve.cpp`, `src/ui/scene/node_metadata.cpp`, `src/ui/scene/node_metadata_inline.cpp`, `src/ui/scene/inline_value_tables.cpp`, `src/compiler/codegen/src/emit_node_attributes.cpp`, `tools/codegen/inline_style_resolver.hpp`, `src/ui/paint/paint_typed.hpp`, `src/ui/layout/layout_length.cpp`, `tests/unit/stylesheet_blob_tests.cpp`, `tests/unit/typed_style_consumers_tests.cpp`, `tests/unit/typed_aggregate_tests.cpp`, `tests/unit/typed_inline_style_tests.cpp`, `tests/unit/typed_theme_token_tests.cpp`, `tests/unit/codegen_typed_style_tests.cpp`, `tests/unit/property_id_tests.cpp`); slice 7 remains ([#1871](https://github.com/thnak/Tessera/issues/1871); 7a done: window chrome scalar geometry typed; 7b done: self-contained inline keyword/colour/aggregate values, production callers on typed setters, text-name setter renamed `set_inline_style_text`; 7c done: typed inline declarations own no canonical text — 40-byte tagged union, text derived on demand; 7d done: `StyleDefaults` string tables deleted — canonical `kPropertyTable` views, `PropertyId` ids, typed initials parsed once, `src/ui/style/properties/style_defaults.cpp`). 7e done: `ComputedStyle` text entries are a lazy derived view (`src/ui/style/properties/computed_style_text.cpp`), typed reads on frame paths and cross-sheet typed inheritance rebase; 7f done: typed relative length units, border-spacing/scrollbar-color aggregates, typed keyframe transform interpolation, no counted style parse in frame interpolation/layout/window chrome input — `frame_alloc_probe` reads 0 for every `ParseKind`, memory probes unchanged; 7g done: typed paint samples/overlay, clip-path/mask/object-position aggregates, typed keyframe paint/scalar interpolation, steady paint/animation parse counters 0 (`typed_paint_animation_tests`); #1871 complete.
+- [x] CSS `@import` inlined at build time — [#1804](https://github.com/thnak/Tessera/issues/1804); `src/ui/style/syntax/css_import.cpp`, `tools/codegen/css_import_resolver.cpp`, `tests/unit/css_import_tests.cpp`.
+- [x] Attached stylesheets and scope proximity — [#1805](https://github.com/thnak/Tessera/issues/1805); `src/ui/style/stylesheet/scene_style_attach.cpp`, `scope_resolve.cpp`, `tests/unit/scene_style_attach_tests.cpp`.
+- [x] Isolation boundary, `:host`, `::slotted` — [#1806](https://github.com/thnak/Tessera/issues/1806); `src/ui/style/stylesheet/compiled_stylesheet_match.cpp`, `scene_style_attach.cpp`, `tests/unit/selector_match_tests.cpp`, `tests/unit/scene_style_attach_tests.cpp`.
 
 ## Added 2026-12-17 (foundation gaps, Instrument mock)
 
-- [x] `var()` in background/border/outline shorthands — [#1880](https://github.com/thnak/Tessera/issues/1880); `src/ui/style/deferred_shorthand.cpp`, `src/ui/style/property_registry.cpp`, `tests/unit/style_deferred_shorthand_tests.cpp`.
-- [x] `calc()` in gradient stop positions — [#1881](https://github.com/thnak/Tessera/issues/1881); `src/ui/style/gradient_mixed.cpp`, `tests/unit/gradient_stop_positions_tests.cpp`.
-- [x] Per-side border shorthands — [#1882](https://github.com/thnak/Tessera/issues/1882); `src/ui/style/property_registry_extra.cpp`, `tests/unit/property_registry_matrix_tests.cpp`.
-- [x] Remaining Instrument property gaps — [#1883](https://github.com/thnak/Tessera/issues/1883). Slices 1-6 landed: `inset-block*` (`src/ui/style/logical_properties.cpp`), `font` shorthand (`src/ui/style/property_font.cpp`, `tests/unit/style_font_shorthand_tests.cpp`), ignored font-smoothing/`clip` (`tests/unit/style_ignored_legacy_tests.cpp`), `var()` in filter/backdrop-filter (`tests/unit/filter_value_tests.cpp`), `background-size`/`background-position`/`background-repeat` (`src/ui/style/layer_geometry.cpp`, `src/ui/style/property_background.cpp`, `src/ui/paint/paint_background_geometry.cpp`, `tests/unit/background_geometry_tests.cpp`, `tests/unit/paint_background_geometry_tests.cpp`; `docs/design/background-layer-geometry.md`), and SVG paint properties `fill`, `stroke`, `stroke-width`, `stroke-linecap` (`include/tessera/ui/style/property_list.def`, `src/ui/style/svg_paint_values.cpp`, `src/ui/paint/paint_vector.cpp`, `src/ui/paint/paint_sinks.cpp`, `tests/unit/paint_vector_css_tests.cpp`, `tests/unit/property_registry_tests.cpp`).
+- [x] `var()` in background/border/outline shorthands — [#1880](https://github.com/thnak/Tessera/issues/1880); `src/ui/style/properties/deferred_shorthand.cpp`, `src/ui/style/properties/property_registry.cpp`, `tests/unit/style_deferred_shorthand_tests.cpp`.
+- [x] `calc()` in gradient stop positions — [#1881](https://github.com/thnak/Tessera/issues/1881); `src/ui/style/values/gradient_mixed.cpp`, `tests/unit/gradient_stop_positions_tests.cpp`.
+- [x] Per-side border shorthands — [#1882](https://github.com/thnak/Tessera/issues/1882); `src/ui/style/properties/property_registry_extra.cpp`, `tests/unit/property_registry_matrix_tests.cpp`.
+- [x] Remaining Instrument property gaps — [#1883](https://github.com/thnak/Tessera/issues/1883). Slices 1-6 landed: `inset-block*` (`src/ui/style/properties/logical_properties.cpp`), `font` shorthand (`src/ui/style/properties/property_font.cpp`, `tests/unit/style_font_shorthand_tests.cpp`), ignored font-smoothing/`clip` (`tests/unit/style_ignored_legacy_tests.cpp`), `var()` in filter/backdrop-filter (`tests/unit/filter_value_tests.cpp`), `background-size`/`background-position`/`background-repeat` (`src/ui/style/values/layer_geometry.cpp`, `src/ui/style/properties/property_background.cpp`, `src/ui/paint/paint_background_geometry.cpp`, `tests/unit/background_geometry_tests.cpp`, `tests/unit/paint_background_geometry_tests.cpp`; `docs/design/background-layer-geometry.md`), and SVG paint properties `fill`, `stroke`, `stroke-width`, `stroke-linecap` (`include/tessera/ui/style/core/property_list.def`, `src/ui/style/values/svg_paint_values.cpp`, `src/ui/paint/paint_vector.cpp`, `src/ui/paint/paint_sinks.cpp`, `tests/unit/paint_vector_css_tests.cpp`, `tests/unit/property_registry_tests.cpp`).
 - [x] `capture_frame` advances CSS keyframe animations under `advance_seconds` — [#1744](https://github.com/thnak/Tessera/issues/1744); verified by PR #1762: the stepped capture clock already samples animations at accumulated time (`tests/unit/app_capture_animation_tests.cpp`, `AppHost::interpolation_view()`).
 
 ## Added 2026-12-18 (ADR-142 process platform, landing 2)

@@ -5,9 +5,9 @@
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/scroll_timeline.hpp"
 #include "tessera/ui/dirty.hpp"
-#include "tessera/ui/style/property_id.hpp"
-#include "tessera/ui/style/symbol.hpp"
-#include "tessera/ui/style/transform.hpp"
+#include "tessera/ui/style/core/property_id.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
+#include "tessera/ui/style/values/transform.hpp"
 
 #include <cstddef>
 #include <cstdint>

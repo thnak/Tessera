@@ -6,7 +6,7 @@
 #include "style_coverage.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <string>
 #include <vector>

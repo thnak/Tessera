@@ -438,8 +438,8 @@ AttributeInfo resolve_attribute(const ElementInfo& element, std::string_view nam
 
 // A CSS `<dashed-ident>` custom property name: `--` followed by ident characters. The check is
 // local because the lowering must not depend on the UI style module, which has the runtime twin
-// (src/ui/style/ui_misc_values.cpp). Custom properties are an opaque token stream, so they are not
-// rows of the style table and never get the px rule.
+// (src/ui/style/properties/ui_misc_values.cpp). Custom properties are an opaque token stream, so
+// they are not rows of the style table and never get the px rule.
 bool is_custom_property_name(std::string_view name) {
     if (name.size() <= 2 || name[0] != '-' || name[1] != '-') {
         return false;

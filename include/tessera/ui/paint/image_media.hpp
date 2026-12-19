@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/ui/paint/image_source.hpp"
-#include "tessera/ui/style/media_query.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
 
 #include <charconv>
 #include <cstddef>

@@ -11,9 +11,9 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
-#include "tessera/ui/style/class_list.hpp"
-#include "tessera/ui/style/static_names.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/class_list.hpp"
+#include "tessera/ui/style/core/static_names.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
 
 #include <cstddef>
 #include <cstdint>

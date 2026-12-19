@@ -8,7 +8,7 @@
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/selector/pseudo_state.hpp"
 
 #include <cmath>
 #include <cstddef>

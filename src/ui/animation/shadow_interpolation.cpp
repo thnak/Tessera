@@ -8,7 +8,7 @@
 #include "animation_paint_values.hpp"
 #include "shadow_interpolation.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/aggregate_values.hpp"
+#include "tessera/ui/style/values/aggregate_values.hpp"
 
 #include <optional>
 #include <string>

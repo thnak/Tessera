@@ -11,9 +11,9 @@
 #include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/animation/view_transition_pseudo_style.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/style_value.hpp"
-#include "tessera/ui/style/transform.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/values/transform.hpp"
 
 #include <algorithm>
 #include <cctype>

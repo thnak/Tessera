@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/media_query.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
 
 #include <string>
 #include <string_view>

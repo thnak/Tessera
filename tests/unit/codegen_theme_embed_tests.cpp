@@ -9,7 +9,7 @@
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cstdint>
 #include <cstdlib>
@@ -149,7 +149,7 @@ void test_theme_header_is_pinned() {
         "#include <array>\n"
         "#include <cstdint>\n"
         "#include <span>\n"
-        "#include \"tessera/ui/style/theme_asset.hpp\"\n"
+        "#include \"tessera/ui/style/theme/theme_asset.hpp\"\n"
         "namespace demo {\n"
         "  inline constexpr std::array<std::uint8_t, 4> kThemeBlob = {\n"
         "    0x00, 0x01, 0xfe, 0xff,\n"
@@ -310,7 +310,7 @@ void test_cli_embeds_and_loads(const fs::path& cli) {
     const fs::path header_path = project.out / "demo_theme.hpp";
     check(fs::exists(header_path), "the run writes <module>_theme.hpp");
     const std::string header = read_file(header_path);
-    check(header.find("#include \"tessera/ui/style/theme_asset.hpp\"") != std::string::npos,
+    check(header.find("#include \"tessera/ui/style/theme/theme_asset.hpp\"") != std::string::npos,
           "the header includes the engine theme header");
     check(header.find("tessera::ui::style::EmbeddedTheme kEmbeddedTheme") != std::string::npos,
           "the header defines kEmbeddedTheme");

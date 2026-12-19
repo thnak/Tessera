@@ -6,9 +6,9 @@
 #include "tessera/ui/layout/table_span.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
-#include "tessera/ui/style/safe_area_style.hpp"
-#include "tessera/ui/style/scene_style.hpp"
-#include "tessera/ui/style/window_environment.hpp"
+#include "tessera/ui/style/properties/safe_area_style.hpp"
+#include "tessera/ui/style/query/window_environment.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -10,7 +10,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/media_query_match.hpp"
 #include "tessera/ui/responsive/size_class.hpp"
-#include "tessera/ui/style/media_query.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
 
 #include <string>
 #include <string_view>

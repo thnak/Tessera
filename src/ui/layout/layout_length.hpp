@@ -12,8 +12,8 @@
 #pragma once
 
 #include "tessera/ui/layout/layout_engine.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <cstdint>
 #include <optional>

@@ -6,8 +6,8 @@
 // Deterministic: no clock, no GPU, no font.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/class_list.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/class_list.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
 
 #include <string>
 #include <string_view>

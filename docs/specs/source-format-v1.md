@@ -193,7 +193,7 @@ std::string format_edits_json(FileKind kind, std::string_view text, const Format
 ## 12. CSS (slice 3)
 
 The CSS printer is token based like the TSX one (section 1): it prints from the stylesheet engine's own
-tokenizer (`src/ui/style/tokenizer.cpp`, comments included), so token boundaries are the engine's. It
+tokenizer (`src/ui/style/syntax/tokenizer.cpp`, comments included), so token boundaries are the engine's. It
 never rewrites a token; it decides only whitespace, line breaks and the closing semicolon.
 
 | Topic | Rule |

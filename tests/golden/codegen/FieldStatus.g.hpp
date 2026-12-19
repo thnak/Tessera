@@ -20,7 +20,7 @@
 
 // Build-time names of FieldStatus (ADR-120): its literal class lists and ids as constants, and the tables the
 // process registry reads, so setting them neither interns nor allocates.
-#include "tessera/ui/style/static_names.hpp"
+#include "tessera/ui/style/core/static_names.hpp"
 #include <array>
 #include <utility>
 #include <charconv>

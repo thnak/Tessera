@@ -5,7 +5,7 @@
 // a returned view stays valid, and whose published prefix is read without the lock.
 
 #include "tessera/ui/scene/element_kind.hpp"
-#include "tessera/ui/style/string_op_counters.hpp"
+#include "tessera/ui/style/core/string_op_counters.hpp"
 
 #include <algorithm>
 #include <array>

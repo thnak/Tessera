@@ -4,7 +4,7 @@
 // exactly what the unprefixed one does, and the two must not be able to fight in the cascade.
 //
 // **Why an alias and not a second implementation.** `mask-image` and its seven longhands are
-// implemented once (`src/ui/style/mask_layers.cpp`, `property_mask.cpp`, the paint path in
+// implemented once (`src/ui/style/values/mask_layers.cpp`, `property_mask.cpp`, the paint path in
 // `paint_pass.cpp`). A browser needs the prefixed spelling because real stylesheets use it, but a
 // second registered name would mean a second computed value, a second paint field and two spellings
 // that can disagree - the same reason `-webkit-backdrop-filter` is folded at the registry's expand
@@ -16,8 +16,8 @@
 // to `mask` and the shorthand is expanded from the canonical name, not from the alias.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <algorithm>
 #include <string>

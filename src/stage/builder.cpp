@@ -3,7 +3,7 @@
 #include "builder_internal.hpp"
 #include "tessera/diagnostics/trace.hpp"
 #include "tessera/stage/builder.hpp"
-#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tier0_mesh.hpp"
 
 #include <algorithm>

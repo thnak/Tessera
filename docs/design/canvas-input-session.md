@@ -216,7 +216,7 @@ sheet the offset is an offset into, stamped by the ordered-combination construct
 section 5 defines the versioned blob; adding the two fields would bump `format_version` and
 regenerate every committed blob golden for a field only a design-time query reads. A blob-loaded
 sheet therefore has no authored text and no source file, so the resolve step prints the selector back
-from the parsed list (`src/ui/style/selector_text.cpp`, not installed) and reports offset 0. The
+from the parsed list (`src/ui/style/selector/selector_text.cpp`, not installed) and reports offset 0. The
 inspector's answer is the same either way for the selector, which is what a developer reads; the
 span is empty because a build artifact has no source file to point into. The decision is asserted in
 `tests/unit/stylesheet_blob_tests.cpp` (`provenance_survives_a_blob_as_text_only`).

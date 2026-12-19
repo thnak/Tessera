@@ -15,7 +15,7 @@
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/selector/pseudo_state.hpp"
 
 #include <array>
 #include <string>

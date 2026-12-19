@@ -4,7 +4,7 @@
 
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 // CSS `outline` (issue #1311). Internal to the paint library. Not installed.
 namespace tessera::ui::paint::detail {

@@ -177,7 +177,7 @@ Raw data: `/tmp/adr-{menu,filter,sort}.data` on thnak-remote (not kept in the re
 Two measurements the ADR gates need, added to the existing probe rather than a new tool.
 
 - **Parse counters** (ADR-085 gate 1, ADR-086 gate 1).
-  [`parse_counters.hpp`](../../include/tessera/ui/style/parse_counters.hpp) counts calls of the
+  [`parse_counters.hpp`](../../include/tessera/ui/style/core/parse_counters.hpp) counts calls of the
   `parse_color`, `parse_length`, `parse_number` and `parse_time` definitions (18 sites in style,
   layout, paint, text, animation and frame; a top-level `parse_color` counts once, nested colours do
   not). Compiled in with `-DTESSERA_PARSE_COUNTERS=ON` (on in the `dev` and `ci` presets, off by

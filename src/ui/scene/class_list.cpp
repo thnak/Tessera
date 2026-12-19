@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/ui/style/class_list.hpp"
-#include "tessera/ui/style/static_names.hpp"
-#include "tessera/ui/style/string_op_counters.hpp"
+#include "tessera/ui/style/core/class_list.hpp"
+#include "tessera/ui/style/core/static_names.hpp"
+#include "tessera/ui/style/core/string_op_counters.hpp"
 
 #include <cctype>
 

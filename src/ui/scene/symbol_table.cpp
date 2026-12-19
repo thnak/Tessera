@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/ui/style/static_names.hpp"
-#include "tessera/ui/style/string_op_counters.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/static_names.hpp"
+#include "tessera/ui/style/core/string_op_counters.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
 
 namespace tessera::ui::style {
 

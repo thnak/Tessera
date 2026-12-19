@@ -18,14 +18,14 @@ trusting a sentence here. Paths in backticks are relative to the repository root
 (`src/ui/scene/input_dispatch.cpp`), scene dirty-domain flags/ancestor aggregation
 (`include/tessera/ui/dirty.hpp`, `src/ui/scene/node.cpp`), and pruned dirty collect/clear
 (`src/ui/scene/dirty_pass.cpp`), and damage accumulation
-(`src/rendering/damage/damage.cpp`), CSS tokenization (`src/ui/style/tokenizer.cpp`), and the
-tolerant stylesheet AST parser (`src/ui/style/parser.cpp`), selector parsing/specificity
-(`src/ui/style/selector.cpp`), right-to-left matching/indexing
-(`src/ui/style/selector_match.cpp`), cascade/computed-style/inheritance
-(`src/ui/style/cascade.cpp`), and the top-level stylesheet pipeline
-(`src/ui/style/compiled_stylesheet.cpp`), the property registry
-(`src/ui/style/property_registry.cpp`), media query evaluation
-(`src/ui/style/media_query.cpp`), and keyframes parsing (`src/ui/style/keyframes.cpp`). `@media`
+(`src/rendering/damage/damage.cpp`), CSS tokenization (`src/ui/style/syntax/tokenizer.cpp`), and the
+tolerant stylesheet AST parser (`src/ui/style/syntax/parser.cpp`), selector parsing/specificity
+(`src/ui/style/selector/selector.cpp`), right-to-left matching/indexing
+(`src/ui/style/selector/selector_match.cpp`), cascade/computed-style/inheritance
+(`src/ui/style/properties/cascade.cpp`), and the top-level stylesheet pipeline
+(`src/ui/style/stylesheet/compiled_stylesheet.cpp`), the property registry
+(`src/ui/style/properties/property_registry.cpp`), media query evaluation
+(`src/ui/style/query/media_query.cpp`), and keyframes parsing (`src/ui/style/stylesheet/keyframes.cpp`). `@media`
 nested rules, `@keyframes`, `@layer` precedence, and the `Theme` origin are wired into the
 compiled stylesheet. The Yoga Flexbox adapter is
 `include/tessera/ui/layout/layout_engine.hpp` + `src/ui/layout/layout_engine.cpp` with vendored Yoga

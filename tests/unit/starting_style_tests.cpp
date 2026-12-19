@@ -11,11 +11,11 @@
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/media_query.hpp"
-#include "tessera/ui/style/scene_style.hpp"
-#include "tessera/ui/style/static_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/static_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 #include <cmath>
 #include <memory>

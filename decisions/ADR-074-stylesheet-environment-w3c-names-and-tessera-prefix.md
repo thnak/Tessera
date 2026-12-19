@@ -4,7 +4,7 @@
 - Date: 2026-11-25
 - Area: styling
 - Issues: none
-- Evidence: [style_environment.cpp](../src/ui/style/style_environment.cpp) and [window_environment.cpp](../src/ui/style/window_environment.cpp) implement the standard env(), `--tessera-` variables and fold media features.
+- Evidence: [style_environment.cpp](../src/ui/style/query/style_environment.cpp) and [window_environment.cpp](../src/ui/style/query/window_environment.cpp) implement the standard env(), `--tessera-` variables and fold media features.
 - Related: [ADR-073](ADR-073-window-presets-in-project-config.md) (simulated fold posture and hinge
   angle in window presets; its section 5 is the reason this ADR exists),
   [ADR-023](ADR-023-os-event-normalization-and-foldables.md) (`FoldInfo`),

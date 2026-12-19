@@ -7,14 +7,14 @@
 //
 // The **node** half of SafeArea - which nodes are `SafeArea` instances, what their class tokens
 // say, and how resolved insets become `padding-*`/`margin-*` - is
-// `tessera/ui/style/safe_area_style.hpp` since issue #408. It moved there because the design-time
-// preview is a second layout consumer and must resolve a `SafeArea` through the same code the app
-// does. What remains here is the part a preview cannot have: an ease-out over successive frames,
-// which needs a clock.
+// `tessera/ui/style/properties/safe_area_style.hpp` since issue #408. It moved there because the
+// design-time preview is a second layout consumer and must resolve a `SafeArea` through the same
+// code the app does. What remains here is the part a preview cannot have: an ease-out over
+// successive frames, which needs a clock.
 
 #include "tessera/hal/safe_area.hpp"
 #include "tessera/hal/window.hpp"
-#include "tessera/ui/style/safe_area_style.hpp"
+#include "tessera/ui/style/properties/safe_area_style.hpp"
 
 namespace tessera::app {
 

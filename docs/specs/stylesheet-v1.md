@@ -3,15 +3,15 @@
 Status: **proposed** (Big Step B2, the runtime slice; see [`AGENTS.md`](../../AGENTS.md#big-steps-group-work-dont-micro-step)).
 Normative for `ui/style`. The CSS tokenizer (offsets, comments, escapes, strings, numbers,
 dimensions, percentages, functions, at-keywords, hashes, match tokens, Unicode ranges) is
-implemented in `src/ui/style/tokenizer.cpp`, and the tolerant rule/declaration/at-rule parser in
-`src/ui/style/parser.cpp`; selector parsing/specificity is implemented in
-`src/ui/style/selector.cpp`, with right-to-left matching and id/class/tag indexing in
-`src/ui/style/selector_match.cpp`, and the origin/importance/specificity/source-order cascade plus
-inheritance/computed-style model in `src/ui/style/cascade.cpp`; the top-level pipeline
-(parse -> selector index -> cascade -> computed style) is in `src/ui/style/compiled_stylesheet.cpp`.
+implemented in `src/ui/style/syntax/tokenizer.cpp`, and the tolerant rule/declaration/at-rule parser in
+`src/ui/style/syntax/parser.cpp`; selector parsing/specificity is implemented in
+`src/ui/style/selector/selector.cpp`, with right-to-left matching and id/class/tag indexing in
+`src/ui/style/selector/selector_match.cpp`, and the origin/importance/specificity/source-order cascade plus
+inheritance/computed-style model in `src/ui/style/properties/cascade.cpp`; the top-level pipeline
+(parse -> selector index -> cascade -> computed style) is in `src/ui/style/stylesheet/compiled_stylesheet.cpp`.
 The property registry (supported properties, initial values, box/pair/flex shorthand expansion,
-and diagnostics) is `src/ui/style/property_registry.cpp`; CSS color parsing/SRGB interpolation is
-`src/ui/style/color.cpp` (named/hex/rgb/rgba/hsl/hsla). At-rule application for `@media`
+and diagnostics) is `src/ui/style/properties/property_registry.cpp`; CSS color parsing/SRGB interpolation is
+`src/ui/style/color/color.cpp` (named/hex/rgb/rgba/hsl/hsla). At-rule application for `@media`
 (width/height/resolution/orientation/color-scheme/reduced-motion/aspect-ratio/hover/pointer/
 device-posture/viewport-segments, `min-`/`max-` and the range form) is in `media_query.cpp`, `keyframes.cpp`, `supports.cpp` and
 `compiled_stylesheet.cpp`. `@supports` evaluates registry-level declarations with `not`/`and`/`or`.

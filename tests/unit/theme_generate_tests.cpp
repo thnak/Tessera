@@ -12,10 +12,10 @@
 // solved against one floor and asserted against another.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color_oklch.hpp"
-#include "tessera/ui/style/contrast.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
-#include "tessera/ui/style/theme_generate.hpp"
+#include "tessera/ui/style/color/color_oklch.hpp"
+#include "tessera/ui/style/theme/contrast.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_generate.hpp"
 
 #include <algorithm>
 #include <cmath>

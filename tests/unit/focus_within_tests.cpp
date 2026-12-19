@@ -7,10 +7,10 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/scene_style.hpp"
-#include "tessera/ui/style/selector.hpp"
-#include "tessera/ui/style/selector_match.hpp"
+#include "tessera/ui/style/selector/selector.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <memory>
 #include <string>

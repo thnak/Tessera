@@ -6,9 +6,9 @@
 // the family drives the controller (see scroll_snap_tests).
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/supports.hpp"
-#include "tessera/ui/style/transform.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/properties/supports.hpp"
+#include "tessera/ui/style/values/transform.hpp"
 
 #include <cmath>
 #include <string>

@@ -3,7 +3,7 @@
 #include "composition_apply.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/animation/runtime.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -7,7 +7,7 @@ group A, issue #541). Normative property rows:
 
 ## 1. Properties and grammar
 
-One grammar (`include/tessera/ui/style/list_style.hpp`), shared by the registry validator, `@supports`,
+One grammar (`include/tessera/ui/style/text/list_style.hpp`), shared by the registry validator, `@supports`,
 the shorthand and the painter.
 
 | Property | Accepted | Rejected (declaration dropped, diagnostic reported) |

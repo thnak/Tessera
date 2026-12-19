@@ -6,8 +6,8 @@
 // indicator/background token pair of each theme (high-contrast text meets 7:1).
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -15,7 +15,7 @@
 #pragma once
 
 #include "benchmark_counters.hpp"
-#include "tessera/ui/style/media_query.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
 
 #include <cstddef>
 #include <cstdint>

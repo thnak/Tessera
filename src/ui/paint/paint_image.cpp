@@ -12,8 +12,8 @@
 #include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/aggregate_values.hpp"
-#include "tessera/ui/style/layer_geometry.hpp"
+#include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/ui/style/values/layer_geometry.hpp"
 
 #include <variant>
 

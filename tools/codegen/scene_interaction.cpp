@@ -4,7 +4,7 @@
 #include "scene_interaction.hpp"
 #include "scene_stylesheet.hpp"
 #include "tessera/compiler/eval/number_text.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <array>
 #include <charconv>

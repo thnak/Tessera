@@ -5,8 +5,8 @@
 // pointer-like surface the call sites use.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <string>
 #include <string_view>

@@ -5,9 +5,9 @@
 // text-layer seam that applies the resolved tags. Deterministic; no font file needed.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
-#include "tessera/ui/style/font_variant_alternates.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
+#include "tessera/ui/style/text/font_variant_alternates.hpp"
 #include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 

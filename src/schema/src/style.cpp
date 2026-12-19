@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 // The style property table (docs/specs/jsx-intrinsics-v1/machine-readable.md section 5). The rows
-// are the longhands of src/ui/style/property_registry.cpp (the physical table there plus
+// are the longhands of src/ui/style/properties/property_registry.cpp (the physical table there plus
 // `logical_properties.cpp` and `property_registry_extra.cpp`), grouped by that file's sections so
 // the two can be read side by side; the kind decides whether a number in an inline `style` object
 // becomes "<n>px" (decision 10 of docs/design/jsx-ir-lowering.md).
@@ -324,9 +324,10 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
     return true;
 }
 
-// The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
-// and `property_registry_extra.cpp`) lists 141 longhands; the `schema_style_registry` test in that
-// module checks that this table and the registry agree name for name and kind for grammar.
+// The registry of src/ui/style/properties/property_registry.cpp (the physical table,
+// `logical_properties.cpp` and `property_registry_extra.cpp`) lists 141 longhands; the
+// `schema_style_registry` test in that module checks that this table and the registry agree name
+// for name and kind for grammar.
 static_assert(std::size(kStyleProperties) == 228, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 

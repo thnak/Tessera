@@ -5,9 +5,9 @@
 // (docs/design/performance-findings.md).
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/layout_digest.hpp"
-#include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/properties/layout_digest.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <cstddef>
 #include <initializer_list>

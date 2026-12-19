@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: MIT
+
+#include "scope_resolve.hpp"
+#include "selector/selector_locality.hpp"
+#include "selector/selector_text.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/values/typed_tables.hpp"
+#include "values/typed_tables_internal.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <limits>
+#include <utility>
+#include <vector>
+
+namespace tessera::ui::style {
+namespace {
+
+bool selectors_cross_part(const SelectorList& selectors) {
+    return std::any_of(
+        selectors.selectors.begin(), selectors.selectors.end(), [](const ComplexSelector& complex) {
+            return !complex.compounds.empty() && has_part_pseudo(complex.compounds.back());
+        });
+}
+
+// Whether any dimension token of `value` uses a container-query unit. Only the five unit suffixes
+// matter; the character after one must end the token, so `cqw` inside an identifier does not
+// match. Scanning at compile time is what lets the settle loop open for a sheet that uses `cq*`
+// without any `@container` rule (the units still need the read model's per-container size and the
+// re-layout on a resize).
+bool uses_container_units(std::string_view value) {
+    constexpr std::string_view kUnits[] = {"cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax"};
+    // CSS units are ASCII case-insensitive; `parse_length` lower-cases the token, so the gate has
+    // to see `50CQW` too.
+    const auto lower_ascii = [](char c) {
+        return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+    };
+    for (std::size_t at = 0; at + 2 < value.size(); ++at) {
+        if (lower_ascii(value[at]) != 'c' || lower_ascii(value[at + 1]) != 'q') {
+            continue;
+        }
+        for (const std::string_view unit : kUnits) {
+            if (value.size() - at < unit.size()) {
+                continue;
+            }
+            bool matches = true;
+            for (std::size_t i = 0; i < unit.size(); ++i) {
+                if (lower_ascii(value[at + i]) != unit[i]) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (!matches) {
+                continue;
+            }
+            const std::size_t end = at + unit.size();
+            const bool delimiter = end == value.size() || value[end] == ' ' || value[end] == ',' ||
+                                   value[end] == ')' || value[end] == '/' || value[end] == '\t';
+            if (delimiter) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool declarations_use_container_units(const std::vector<Declaration>& declarations) {
+    return std::any_of(
+        declarations.begin(), declarations.end(),
+        [](const Declaration& declaration) { return uses_container_units(declaration.value); });
+}
+
+bool declarations_use_counters(const std::vector<Declaration>& declarations) {
+    return std::any_of(declarations.begin(), declarations.end(),
+                       [](const Declaration& declaration) {
+                           const std::string_view property = declaration.property;
+                           return property == "counter-reset" || property == "counter-increment" ||
+                                  property == "counter-set" || property == "content";
+                       });
+}
+
+} // namespace
+
+CompiledStyleSheet::CompiledStyleSheet(StyleSheet sheet, Origin origin, PropertyRegistry registry,
+                                       MediaContext media)
+    : origin_(origin),
+      registry_(std::move(registry)),
+      typed_tables_(std::make_shared<TypedTables>()),
+      media_(media) {
+    resolve(prepare_stylesheet(sheet, registry_));
+}
+
+CompiledStyleSheet::CompiledStyleSheet(const PreparedStyleSheet& prepared, Origin origin,
+                                       PropertyRegistry registry, MediaContext media)
+    : origin_(origin),
+      registry_(std::move(registry)),
+      typed_tables_(std::make_shared<TypedTables>()),
+      media_(media) {
+    resolve(prepared);
+}
+
+CompiledStyleSheet::CompiledStyleSheet(std::span<const StylesheetSource> sheets,
+                                       PropertyRegistry registry, MediaContext media)
+    : registry_(std::move(registry)),
+      typed_tables_(std::make_shared<TypedTables>()),
+      media_(media) {
+    if (!sheets.empty()) {
+        origin_ = sheets.back().origin;
+    }
+    // Library CSS first: `@layer tessera-ui` and its nested layers must take the lowest slots, so
+    // every app layer (layered or not) outranks them. Inside each pass the given order is kept,
+    // which is the import-graph order of the app sheets.
+    for (const bool library : std::array<bool, 2>{true, false}) {
+        for (const StylesheetSource& source : sheets) {
+            if (source.prepared == nullptr || source.library != library) {
+                continue;
+            }
+            // The rules this source contributes are the tail of `rules_`; stamping the path here is
+            // what lets `style.info` name the file a rule's offset is an offset into, without
+            // threading a path through `append_sheet`'s signature.
+            const std::size_t first = rules_.size();
+            append_sheet(*source.prepared, source.origin, source.library);
+            for (std::size_t index = first; index < rules_.size(); ++index) {
+                rules_[index].source_path = source.path;
+            }
+        }
+    }
+}
+
+std::uint32_t CompiledStyleSheet::layer_slot(std::string_view name, std::string_view prefix) {
+    std::string key;
+    if (!prefix.empty()) {
+        key.reserve(prefix.size() + 1 + name.size());
+        key.append(prefix);
+        key.push_back('.');
+    }
+    key.append(name);
+    const auto found = layer_order_.find(key);
+    if (found != layer_order_.end()) {
+        return found->second;
+    }
+    const std::uint32_t slot = next_layer_++;
+    layer_order_.emplace(std::move(key), slot);
+    return slot;
+}
+
+void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
+    constexpr std::uint32_t kUnassigned = UINT32_MAX;
+    std::vector<std::uint32_t> layer_ids(prepared.layers.size(), kUnassigned);
+    // Layer order follows the first applicable appearance, so a layer that only appears inside a
+    // non-matching `@media` never takes a slot.
+    const auto assign_layer = [&](std::uint32_t index) {
+        if (index >= layer_ids.size()) {
+            return kUnlayeredLayer;
+        }
+        if (layer_ids[index] == kUnassigned) {
+            const std::string& name = prepared.layers[index];
+            layer_ids[index] = name.empty() ? next_layer_++ : layer_slot(name, {});
+        }
+        return layer_ids[index];
+    };
+
+    // A fresh resolve owns the sheet's tables: copy them in entry order so every typed index the
+    // prepared declarations carry stays valid.
+    detail::copy_typed_tables(*typed_tables_, *prepared.typed_tables);
+    diagnostics_ = prepared.diagnostics;
+    property_registrations_.insert(property_registrations_.end(),
+                                   prepared.property_registrations.begin(),
+                                   prepared.property_registrations.end());
+    for (const PreparedItem& item : prepared.items) {
+        const bool applies =
+            std::all_of(item.media.begin(), item.media.end(),
+                        [&](const MediaQueryList& list) { return evaluate(list, media_); });
+        if (!applies) {
+            continue;
+        }
+        switch (item.kind) {
+        case PreparedItemKind::Rule: {
+            const std::size_t rule_index = rules_.size();
+            const std::uint32_t layer =
+                item.layer == kUnlayeredLayer ? kUnlayeredLayer : assign_layer(item.layer);
+            // The authored selector text is carried when the sheet was prepared from source; a
+            // blob-loaded sheet has none, so it is printed back from the parsed list. Either way
+            // `style.info` names the rule a developer would recognise.
+            std::string selector = item.selector;
+            if (selector.empty()) {
+                selector = selector_list_text(item.selectors);
+            }
+            if (origin_ == Origin::Theme) {
+                for (const Declaration& declaration : item.declarations) {
+                    if (declaration.property.size() >= 2 && declaration.property[0] == '-' &&
+                        declaration.property[1] == '-' && declaration.typed.tag != ValueTag::None) {
+                        typed_tokens_[declaration.property] =
+                            TypedThemeToken{declaration.value, declaration.typed};
+                    }
+                }
+            }
+            rules_.push_back(CompiledRule{.declarations = item.declarations,
+                                          .source_order = next_source_order_,
+                                          .layer = layer,
+                                          .part_crossing = selectors_cross_part(item.selectors),
+                                          .containers = item.containers,
+                                          .scopes = item.scopes,
+                                          .starting_style = item.starting_style,
+                                          .origin = origin_,
+                                          .selector = std::move(selector),
+                                          .offset = item.offset,
+                                          .source_path = {}});
+            has_container_queries_ = has_container_queries_ || !item.containers.empty();
+            has_container_units_ =
+                has_container_units_ || declarations_use_container_units(item.declarations);
+            has_counter_features_ =
+                has_counter_features_ || declarations_use_counters(item.declarations);
+            has_starting_style_ = has_starting_style_ || item.starting_style;
+            next_source_order_ += item.declarations.size();
+            const std::optional<SelectorList> resolved =
+                resolve_scope_pseudo(item.selectors, item.scopes);
+            const SelectorList& selectors = resolved ? *resolved : item.selectors;
+            subtree_local_ = subtree_local_ && selector_list_is_subtree_local(selectors);
+            index_.add(selectors, rule_index);
+            break;
+        }
+        case PreparedItemKind::Layer:
+            for (const std::uint32_t ref : item.layer_refs) {
+                (void)assign_layer(ref);
+            }
+            break;
+        case PreparedItemKind::Container:
+            container_queries_.push_back(item.container);
+            break;
+        case PreparedItemKind::Keyframes:
+            // An animated `cq*` value reaches layout through the style overlay, so it needs the
+            // same settle-loop gate as a static declaration.
+            for (const KeyframeStep& step : item.keyframes.steps) {
+                has_container_units_ =
+                    has_container_units_ || declarations_use_container_units(step.declarations);
+            }
+            keyframes_.push_back(item.keyframes);
+            break;
+        }
+    }
+
+    // `@font-feature-values` blocks are resolved as a whole: a family's aliases apply only when
+    // every media query enclosing the block holds.
+    for (const FontFeatureValuesBlock& block : prepared.font_feature_values) {
+        const bool applies =
+            std::all_of(block.media.begin(), block.media.end(),
+                        [&](const MediaQueryList& list) { return evaluate(list, media_); });
+        if (applies) {
+            font_feature_values_.add(block);
+        }
+    }
+}
+
+std::optional<ComputedStyle>
+CompiledStyleSheet::compute_pseudo_element(const StyleNode& node, std::string_view element,
+                                           const ComputedStyle& element_style,
+                                           const ContainerSizeSource* containers) const {
+    if (element.empty()) {
+        return std::nullopt;
+    }
+    const std::vector<MatchedRule> matched = matched_rules(node, containers, element);
+    if (matched.empty()) {
+        return std::nullopt;
+    }
+    CascadeTable table;
+    table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
+    for (const MatchedRule& match : matched) {
+        std::uint64_t source_order = match.rule->source_order;
+        table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                               source_order, match.rule->layer);
+    }
+    // Not memoised: it is read only while a selection is painted, never once per node per pass.
+    return interner_->intern(registry_.compute_with_initial(
+        &element_style, table, environment_.get(), &property_registrations_));
+}
+
+CascadeTable CompiledStyleSheet::cascade(const StyleNode& node,
+                                         const ContainerSizeSource* containers) const {
+    CascadeTable table;
+    table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
+    add_to_cascade(node, table, containers);
+    return table;
+}
+
+ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedStyle* parent,
+                                          const ContainerSizeSource* containers,
+                                          const std::vector<Declaration>* inline_customs) const {
+    const bool has_inline = inline_customs != nullptr && !inline_customs->empty();
+    // The result depends only on the parent style, the matched rules (with their specificity) and
+    // the environment, so equal inputs share one resolve.
+    const std::vector<MatchedRule> matched = matched_rules(node, containers);
+    memo_items_.clear();
+    for (const MatchedRule& match : matched) {
+        memo_items_.push_back(
+            {static_cast<std::uint32_t>(match.rule - rules_.data()), match.specificity});
+    }
+    if (node.component_host) {
+        // Sentinel: a universal/class selector matches hosts and plain nodes alike, so the matched
+        // list alone would share a memo entry (and its `display`) across the two.
+        memo_items_.push_back({UINT32_MAX, Specificity{}});
+    }
+    ++compute_stats_.matches;
+    if (const ComputedStyle* hit = has_inline ? nullptr : memo_.find(parent, memo_items_)) {
+        ++compute_stats_.memo_hits;
+        return *hit;
+    }
+    CascadeTable table;
+    table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
+    for (const MatchedRule& match : matched) {
+        std::uint64_t source_order = match.rule->source_order;
+        table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                               source_order, match.rule->layer);
+    }
+    add_host_display(node, table); // the memo sentinel above keys this declaration
+    if (has_inline) {
+        // After every rule in source order; the origin already ranks inline above author rules.
+        std::uint64_t source_order = std::numeric_limits<std::uint64_t>::max() / 2;
+        table.add_declarations(*inline_customs, Origin::Inline, Specificity{}, source_order,
+                               kUnlayeredLayer);
+    }
+    ComputedStyle result = interner_->intern(registry_.compute_with_initial(
+        parent, table, environment_.get(), &property_registrations_));
+    if (!has_inline) {
+        memo_.store(parent, memo_items_, result);
+    }
+    return result;
+}
+
+ComputedStyle
+CompiledStyleSheet::compute_starting(const StyleNode& node, const ComputedStyle* parent,
+                                     const ContainerSizeSource* containers,
+                                     const std::vector<Declaration>* inline_customs) const {
+    const std::vector<MatchedRule> matched =
+        matched_rules_scoped(node, containers, {}, nullptr, false, true);
+    CascadeTable table;
+    table.set_typed_tables(typed_tables_);
+    table.set_typed_tokens(&typed_tokens_);
+    for (const MatchedRule& match : matched) {
+        std::uint64_t source_order = match.rule->source_order;
+        table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                               source_order, match.rule->layer);
+    }
+    add_host_display(node, table);
+    if (inline_customs != nullptr && !inline_customs->empty()) {
+        std::uint64_t source_order = std::numeric_limits<std::uint64_t>::max() / 2;
+        table.add_declarations(*inline_customs, Origin::Inline, Specificity{}, source_order,
+                               kUnlayeredLayer);
+    }
+    return interner_->intern(registry_.compute_with_initial(parent, table, environment_.get(),
+                                                            &property_registrations_));
+}
+
+CompiledStyleSheet compile_stylesheet(std::string_view source, Origin origin,
+                                      PropertyRegistry registry, MediaContext media) {
+    return CompiledStyleSheet{parse_stylesheet(source), origin, std::move(registry), media};
+}
+
+} // namespace tessera::ui::style

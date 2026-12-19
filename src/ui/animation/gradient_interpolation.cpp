@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "gradient_interpolation.hpp"
-#include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/gradient.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/values/gradient.hpp"
 
 #include <algorithm>
 #include <array>

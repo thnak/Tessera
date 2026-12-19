@@ -5,9 +5,9 @@
 // cascade like the longhands it stands for.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/properties/supports.hpp"
 
 #include <algorithm>
 #include <string>

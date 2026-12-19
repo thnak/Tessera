@@ -9,7 +9,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/gradient.hpp"
+#include "tessera/ui/style/values/gradient.hpp"
 
 #include <array>
 #include <cmath>

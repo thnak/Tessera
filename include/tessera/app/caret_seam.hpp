@@ -21,7 +21,7 @@
 #pragma once
 
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/selector/pseudo_state.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 

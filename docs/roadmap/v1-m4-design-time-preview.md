@@ -116,7 +116,7 @@ functions and #944's retained layers.
       one list `add_to_cascade()` consumes, so a rule the inspector names is a rule the cascade used.
       `overridden` is the cascade's own `cascades_over()` answer, never source order. The blob format
       is **unchanged**: the two fields stay out of it, a blob-loaded rule prints its selector back
-      (`src/ui/style/selector_text.cpp`) and reports offset 0, and
+      (`src/ui/style/selector/selector_text.cpp`) and reports offset 0, and
       `compiled-stylesheet-v1.md` §5.1 records why. The page draws the panel in a page element beside
       the canvas, off by default and armed by an `Inspector` toggle, and it consumes the click it
       inspects (capture-phase `stopPropagation`) so the engine's pointer path never sees it.

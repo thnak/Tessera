@@ -2,9 +2,9 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/typed_value.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/core/typed_value.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <algorithm>
 #include <cctype>

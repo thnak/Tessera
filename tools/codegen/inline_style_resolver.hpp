@@ -10,11 +10,11 @@
 // adding a compiled source.
 
 #include "tessera/compiler/codegen/codegen.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/property_id.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
-#include "tessera/ui/style/typed_tables.hpp"
+#include "tessera/ui/style/core/property_id.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
+#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <cctype>

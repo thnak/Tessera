@@ -8,7 +8,7 @@
 // Deterministic: no clock, no GPU, no font.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/selector_match.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
 
 #include <algorithm>
 #include <string>

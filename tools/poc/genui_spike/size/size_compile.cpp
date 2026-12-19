@@ -8,7 +8,7 @@
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cstdio>
 #include <memory>

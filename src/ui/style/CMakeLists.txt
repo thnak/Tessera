@@ -2,184 +2,185 @@
 
 # The CSS tokenizer is scene-free (it includes only its own header, `<cstdlib>` and `<string>`), so
 # it is its own target: the compiler's CSS-module scan tokenizes a module file without linking the
-# scene graph, the cascade or the rest of the style engine. The headers stay where they are
-# (`include/tessera/ui/style/{token,tokenizer}.hpp`), so the public API baseline does not move.
-add_library(tessera_css_tokenizer STATIC tokenizer.cpp)
+# scene graph, the cascade or the rest of the style engine. The headers live beside the
+# parser area (`include/tessera/ui/style/syntax/{token,tokenizer}.hpp`).
+add_library(tessera_css_tokenizer STATIC syntax/tokenizer.cpp)
 target_include_directories(tessera_css_tokenizer PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_css_tokenizer PUBLIC cxx_std_23)
 
 add_library(tessera_style STATIC
-    accent_signal.cpp
-    backdrop_filter.cpp
-    blend_mode.cpp
-    filter_value.cpp
-    math_function.cpp
-    cascade.cpp
-    computed_style.cpp
-    computed_style_text.cpp
-    computed_value_text.cpp
-    computed_value.cpp
+    properties/accent_signal.cpp
+    values/backdrop_filter.cpp
+    values/blend_mode.cpp
+    values/filter_value.cpp
+    core/math_function.cpp
+    properties/cascade.cpp
+    properties/computed_style.cpp
+    properties/computed_style_text.cpp
+    values/computed_value_text.cpp
+    values/computed_value.cpp
     # Typed `NodeMetadata` inline-style setters (ADR-085 slice 6); they call this library's
     # canonical text/parse helpers, so they cannot live in `tessera_scene`.
-    inline_style_setters.cpp
-    aggregate_table.cpp
-    typed_tables_box.cpp
-    aggregate_values.cpp
-    clip_path_values.cpp
-    shadow_values.cpp
-    transform_value.cpp
-    transform_eval.cpp
-    style_interner.cpp
-    matched_style_memo.cpp
-    inherited_property.cpp
+    stylesheet/inline_style_setters.cpp
+    values/aggregate_table.cpp
+    stylesheet/typed_tables_box.cpp
+    values/aggregate_values.cpp
+    values/clip_path_values.cpp
+    values/shadow_values.cpp
+    values/transform_value.cpp
+    values/transform_eval.cpp
+    properties/style_interner.cpp
+    properties/matched_style_memo.cpp
+    properties/inherited_property.cpp
     # The effective-style view of a computed style: the delta merged with the shared defaults, as a
     # two-range merge that allocates nothing (issue #735, slice F).
-    cascade_properties.cpp
-    cascade_typed_readers.cpp
-    cascade_aggregate.cpp
-    font_size.cpp
-    font_misc_values.cpp
-    font_pack.cpp
-    color.cpp
-    color_functions.cpp
-    color_spaces.cpp
-    color_relative.cpp
-    color_relative_origin.cpp
-    color_relative_substitute.cpp
-    color_space_convert.cpp
-    gradient.cpp
-    background_layers.cpp
-    layer_geometry.cpp
-    mask_layers.cpp
-    property_mask.cpp
-    gradient_internal.cpp
-    gradient_mixed.cpp
-    gradient_linear.cpp
-    gradient_radial.cpp
-    gradient_conic.cpp
-    property_background.cpp
-    list_style.cpp
-    property_list_style.cpp
-    counters.cpp
-    scene_style_counters.cpp
-    property_text_decoration.cpp
-    property_container.cpp
-    property_registration.cpp
+    properties/cascade_properties.cpp
+    properties/cascade_typed_readers.cpp
+    properties/cascade_aggregate.cpp
+    properties/font_size.cpp
+    text/font_misc_values.cpp
+    theme/font_pack.cpp
+    color/color.cpp
+    color/color_functions.cpp
+    color/color_spaces.cpp
+    color/color_relative.cpp
+    color/color_relative_origin.cpp
+    color/color_relative_substitute.cpp
+    color/color_space_convert.cpp
+    values/gradient.cpp
+    values/background_layers.cpp
+    values/layer_geometry.cpp
+    values/mask_layers.cpp
+    properties/property_mask.cpp
+    values/gradient_internal.cpp
+    values/gradient_mixed.cpp
+    values/gradient_linear.cpp
+    values/gradient_radial.cpp
+    values/gradient_conic.cpp
+    properties/property_background.cpp
+    text/list_style.cpp
+    properties/property_list_style.cpp
+    text/counters.cpp
+    stylesheet/scene_style_counters.cpp
+    properties/property_text_decoration.cpp
+    properties/property_container.cpp
+    var/property_registration.cpp
     # The `@property` syntax grammar and canonical serializer, shared by registration-time
     # `initial-value` validation and typed computed values, plus the computed-value lookup/typing
     # entry point (issue #1307 V1.1).
-    property_syntax.cpp
-    custom_property_typed.cpp
+    var/property_syntax.cpp
+    var/custom_property_typed.cpp
     # Typed interpolation of a registered custom property (animation of `@property`).
-    custom_property_interpolate.cpp
-    font_variant.cpp
-    font_feature_values.cpp
-    font_variant_alternates.cpp
-    property_font.cpp
-    property_font_variant.cpp
-    text_decoration.cpp
-    color_names.cpp
-    color_oklch.cpp
-    component_parts.cpp
-    compiled_stylesheet.cpp
-    compiled_stylesheet_append.cpp
-    compiled_stylesheet_match.cpp
+    var/custom_property_interpolate.cpp
+    text/font_variant.cpp
+    text/font_feature_values.cpp
+    text/font_variant_alternates.cpp
+    properties/property_font.cpp
+    properties/property_font_variant.cpp
+    properties/text_decoration.cpp
+    color/color_names.cpp
+    color/color_oklch.cpp
+    stylesheet/component_parts.cpp
+    stylesheet/compiled_stylesheet.cpp
+    stylesheet/compiled_stylesheet_append.cpp
+    stylesheet/compiled_stylesheet_match.cpp
     # The component-host `display: contents` default (issue #1237, ADR-136), split out so the
     # cascade file stays under the source-size gate.
-    host_display.cpp
-    static_stylesheet_flatten.cpp
-    static_stylesheet_materialize.cpp
-    static_stylesheet_emit.cpp
-    container_query.cpp
-    contrast.cpp
-    cursor_value.cpp
-    grid_values.cpp
-    grid_style.cpp
-    text_readers.cpp
-    grid_template.cpp
-    grid_areas.cpp
-    interaction_style.cpp
-    interaction_values.cpp
-    touch_action.cpp
-    keyframes.cpp
-    logical_properties.cpp
-    media_query.cpp
-    media_query_parse.cpp
-    viewport_units.cpp
-    parser.cpp
-    prepared_stylesheet.cpp
-    prepared_stylesheet_media.cpp
-    css_import.cpp
-    scope_prelude.cpp
-    scope_resolve.cpp
-    compiled_stylesheet_attached.cpp
-    scene_style_attach.cpp
-    style_environment.cpp
-    window_environment.cpp
-    var_color.cpp
-    var_scan.cpp
-    deferred_shorthand.cpp
-    stylesheet_blob_read.cpp
-    stylesheet_blob_write.cpp
-    property_registry.cpp
-    property_registry_expand.cpp
-    property_registry_extra.cpp
-    property_value_validation.cpp
+    stylesheet/host_display.cpp
+    stylesheet/static_stylesheet_flatten.cpp
+    stylesheet/static_stylesheet_materialize.cpp
+    stylesheet/static_stylesheet_emit.cpp
+    query/container_query.cpp
+    theme/contrast.cpp
+    properties/cursor_value.cpp
+    layout/grid_values.cpp
+    properties/grid_style.cpp
+    text/text_readers.cpp
+    layout/grid_template.cpp
+    properties/grid_areas.cpp
+    properties/interaction_style.cpp
+    properties/interaction_values.cpp
+    layout/touch_action.cpp
+    stylesheet/keyframes.cpp
+    properties/logical_properties.cpp
+    query/media_query.cpp
+    query/media_query_parse.cpp
+    query/viewport_units.cpp
+    syntax/parser.cpp
+    stylesheet/prepared_stylesheet.cpp
+    stylesheet/prepared_stylesheet_media.cpp
+    syntax/css_import.cpp
+    stylesheet/scope_prelude.cpp
+    stylesheet/scope_resolve.cpp
+    stylesheet/compiled_stylesheet_attached.cpp
+    stylesheet/scene_style_attach.cpp
+    query/style_environment.cpp
+    query/window_environment.cpp
+    properties/var_color.cpp
+    var/var_scan.cpp
+    properties/deferred_shorthand.cpp
+    stylesheet/stylesheet_blob_read.cpp
+    stylesheet/stylesheet_blob_write.cpp
+    properties/property_registry.cpp
+    properties/property_registry_expand.cpp
+    properties/property_registry_extra.cpp
+    properties/property_value_validation.cpp
     # The registry's initial values, indexed by the stable small id a computed style's delta is read
     # against (issue #735, slices E and F). Its own translation unit so the registry table and the
     # lookup stay under the source line limit.
-    style_defaults.cpp
+    properties/style_defaults.cpp
     # The node half of SafeArea (safe-area-v1.md sections 3 and 11, issue #408): the `tsafe` token
     # parsing and the one padding/margin writer the app host AND the design-time preview both call.
     # It lives here so the two layout consumers share one implementation instead of a preview-only
     # copy, which is the "no parallel layout path" rule in issue #408.
-    safe_area_style.cpp
+    properties/safe_area_style.cpp
     # The layout half of a computed style, as a digest (issue #735, slice A). It lives here rather
     # than in `tessera_layout` because layout depends on style, not the other way round; the layout
     # signature folds it in and the layout-unchanged gate compares it across a restyle.
-    layout_digest.cpp
-    scene_style.cpp
-    slot_table.cpp
-    scene_style_capture.cpp
-    scroll_snap_style.cpp
-    scroll_snap_values.cpp
-    outline_values.cpp
-    svg_paint_values.cpp
-    property_all.cpp
-    property_outline.cpp
-    ui_misc_values.cpp
-    text_flow_values.cpp
-    scroll_style_sync.cpp
-    supports.cpp
-    supports_parser.cpp
-    selector.cpp
-    selector_locality.cpp
-    selector_specificity.cpp
-    selector_index.cpp
-    selector_match.cpp
-    selector_match_helpers.cpp
-    selector_has.cpp
-    selector_parts.cpp
+    properties/layout_digest.cpp
+    stylesheet/scene_style.cpp
+    stylesheet/slot_table.cpp
+    stylesheet/scene_style_capture.cpp
+    properties/scroll_snap_style.cpp
+    layout/scroll_snap_values.cpp
+    values/outline_values.cpp
+    values/svg_paint_values.cpp
+    properties/property_all.cpp
+    properties/property_outline.cpp
+    properties/ui_misc_values.cpp
+    text/text_flow_values.cpp
+    stylesheet/scroll_style_sync.cpp
+    properties/supports.cpp
+    properties/supports_parser.cpp
+    selector/selector.cpp
+    selector/selector_locality.cpp
+    selector/selector_specificity.cpp
+    selector/selector_index.cpp
+    selector/selector_match.cpp
+    selector/selector_match_helpers.cpp
+    selector/selector_has.cpp
+    selector/selector_parts.cpp
     # The selector list printed back from its parsed form: the fallback for a sheet that arrived as
     # a blob, whose authored text is not carried (docs/specs/compiled-stylesheet-v1.md section 5).
-    selector_text.cpp
-    selector_support.cpp
-    theme_asset.cpp
-    theme_asset_blob.cpp
-    theme_generate.cpp
-    theme_generate_json.cpp
-    theme_generate_roles.cpp
-    theme_generate_tokens.cpp
-    theme_solve.cpp
-    theme_source_build.cpp
-    theme_source_parse.cpp
-    theme_stylesheet.cpp
-    transform.cpp
-    ua_stylesheet.cpp
-    var_resolve.cpp)
+    selector/selector_text.cpp
+    selector/selector_support.cpp
+    theme/theme_asset.cpp
+    theme/theme_asset_blob.cpp
+    theme/theme_generate.cpp
+    theme/theme_generate_json.cpp
+    theme/theme_generate_roles.cpp
+    theme/theme_generate_tokens.cpp
+    theme/theme_solve.cpp
+    theme/theme_source_build.cpp
+    theme/theme_source_parse.cpp
+    theme/theme_stylesheet.cpp
+    values/transform.cpp
+    stylesheet/ua_stylesheet.cpp
+    properties/var_resolve.cpp)
 
 target_include_directories(tessera_style PUBLIC
-    ${PROJECT_SOURCE_DIR}/include)
+    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src/ui/style)
 
 target_link_libraries(tessera_style PUBLIC tessera_scene)
 # The tokenizer split above: `tessera_style` keeps its own tokenizer, and the compiler's CSS-module
@@ -212,7 +213,7 @@ target_link_libraries(tessera_theme PRIVATE tessera_style)
 # modularized with no entry point, like tessera_format (tools/fmt/CMakeLists.txt). Only the Wasm lane
 # links it; the host lanes build the same entry into theme_generate_entry_tests below.
 if (EMSCRIPTEN)
-    add_executable(tessera_theme_wasm ${CMAKE_CURRENT_SOURCE_DIR}/theme_generate_entry.cpp)
+    add_executable(tessera_theme_wasm ${CMAKE_CURRENT_SOURCE_DIR}/theme/theme_generate_entry.cpp)
     target_link_libraries(tessera_theme_wasm PRIVATE tessera_style)
     set_target_properties(tessera_theme_wasm PROPERTIES OUTPUT_NAME tessera_theme_gen)
     target_link_options(tessera_theme_wasm PRIVATE
@@ -333,8 +334,8 @@ if (TESSERA_BUILD_TESTS)
     # The generator's C ABI, the same functions the Studio's Wasm module exports (issue #1017).
     add_executable(theme_generate_entry_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/theme_generate_entry_tests.cpp
-        theme_generate_entry.cpp)
-    target_include_directories(theme_generate_entry_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        theme/theme_generate_entry.cpp)
+    target_include_directories(theme_generate_entry_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/theme)
     target_link_libraries(theme_generate_entry_tests PRIVATE tessera_style)
     target_compile_definitions(theme_generate_entry_tests PRIVATE
         TESSERA_THEME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/theme")

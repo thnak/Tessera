@@ -34,7 +34,7 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <cmath>
 #include <cstdint>

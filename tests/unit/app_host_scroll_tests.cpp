@@ -15,7 +15,7 @@
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cmath>
 #include <cstddef>

@@ -25,7 +25,7 @@
 
 #include "tessera/schema/style.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <algorithm>
 #include <cstddef>

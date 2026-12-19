@@ -6,9 +6,9 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/scene_style.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 #include "tessera/ui/virtual/inline_px.hpp"
 
 #include <cstddef>

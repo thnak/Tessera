@@ -49,8 +49,8 @@ stored.
 - `tests/unit/instrument_theme_tests.cpp`: the shipped Instrument theme is version `1.1.0` (1.1.0 added state, subtle and data roles and size tokens, #618) in all
   three themes and satisfies pin `1`.
 - `tests/unit/font_pack_tests.cpp`: section 5 (manifest, hashes, license text, exact pins, tabular figures).
-- Implementation: `include/tessera/ui/style/theme_asset.hpp` (`is_theme_version`,
-  `theme_version_satisfies_pin`, `check_theme_pins`), `src/ui/style/theme_asset.cpp`,
+- Implementation: `include/tessera/ui/style/theme/theme_asset.hpp` (`is_theme_version`,
+  `theme_version_satisfies_pin`, `check_theme_pins`), `src/ui/style/theme/theme_asset.cpp`,
   `tools/codegen/project_identity.cpp`, `tools/codegen/regenerate.cpp`.
 
 ## 5. Bundled font pack and its pin
@@ -72,8 +72,8 @@ TTFs and the license text (`OFL.txt`, OFL-1.1, Reserved Font Name "Plex"; entrie
   must equal the pack's version. A pin naming an unknown theme, an unversioned theme, another pack id or
   another version is `TESSERA_FONT_PACK_PIN`, naming the theme and both versions. Taking a new pack
   version is therefore a deliberate theme edit (and a theme version bump with reviewed goldens, section 1).
-- Implementation: `include/tessera/ui/style/font_pack.hpp` (`parse_font_pack`, `read_theme_font_pins`,
-  `check_theme_font_pins`), `src/ui/style/font_pack.cpp`. `tools/codegen` runs the check when the project
+- Implementation: `include/tessera/ui/style/theme/font_pack.hpp` (`parse_font_pack`, `read_theme_font_pins`,
+  `check_theme_font_pins`), `src/ui/style/theme/font_pack.cpp`. `tools/codegen` runs the check when the project
   config names the manifest in `assets.fontPack` (a project-relative path to `font-pack.json`, #970), right
   after `assets.themePins`: a pin the pack does not satisfy exits 1 with `TESSERA_FONT_PACK_PIN`, an unreadable
   or malformed manifest with `TESSERA_FONT_PACK_MANIFEST`, and no theme header is written. An app that names no

@@ -24,7 +24,7 @@ Identifiers reach the per-frame passes as strings and are compared as strings.
 
 | Where | What is a string today | Evidence |
 |---|---|---|
-| selector matching | `CompoundSelector{std::string tag; std::string id; std::vector<std::string> classes; ...}` compared with `!=` and `std::find` per node per rule | `include/tessera/ui/style/selector.hpp`, `src/ui/style/selector_match.cpp` (`matches_compound`, `has_class`); `SelectorIndex::match` 1.6% of self time |
+| selector matching | `CompoundSelector{std::string tag; std::string id; std::vector<std::string> classes; ...}` compared with `!=` and `std::find` per node per rule | `include/tessera/ui/style/selector/selector.hpp`, `src/ui/style/selector/selector_match.cpp` (`matches_compound`, `has_class`); `SelectorIndex::match` 1.6% of self time |
 | node metadata | `element_tag`, `element_id`, `class_name`, `part`, `component`, role and automation id as `string_view`; classes split to a three-slot `InlineList<string_view>` | `include/tessera/ui/scene/node_metadata.hpp`; `NodeMetadata::element_tag` 0.6% |
 | aria | a bounded table of `{name, value}` views; `aria_hidden(node)` scans names, trims a value and parses it for every node on every a11y rebuild | `src/ui/accessibility/a11y_tree.cpp`; `aria_hidden` 1.3% |
 | style | property and custom-property names (see [ADR-085](ADR-085-typed-style-values.md)) | about 20% of self time with the values |

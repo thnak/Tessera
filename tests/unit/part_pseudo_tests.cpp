@@ -6,14 +6,14 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/component_parts.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/scene_style.hpp"
-#include "tessera/ui/style/selector.hpp"
-#include "tessera/ui/style/selector_match.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
-#include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/properties/supports.hpp"
+#include "tessera/ui/style/selector/selector.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/component_parts.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 #include <cstdint>
 #include <memory>

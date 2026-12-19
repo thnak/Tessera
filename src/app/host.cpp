@@ -11,9 +11,9 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
-#include "tessera/ui/style/property_id.hpp"
-#include "tessera/ui/style/typed_value.hpp"
-#include "tessera/ui/style/ua_stylesheet.hpp"
+#include "tessera/ui/style/core/property_id.hpp"
+#include "tessera/ui/style/core/typed_value.hpp"
+#include "tessera/ui/style/stylesheet/ua_stylesheet.hpp"
 
 #include <algorithm>
 #include <cmath>

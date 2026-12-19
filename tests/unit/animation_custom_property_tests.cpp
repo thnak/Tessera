@@ -18,8 +18,8 @@
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/animation/transition.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <string>
 #include <string_view>

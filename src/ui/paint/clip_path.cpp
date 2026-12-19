@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 //
 // Adapter from the typed `clip-path` basic-shape value (ADR-085 slice 7) to the paint pass's
-// resolved shape. The grammar itself lives in `src/ui/style/clip_path_values.cpp`, parsed once at
-// prepare or an inline setter; this file only resolves percentages against the reference box.
+// resolved shape. The grammar itself lives in `src/ui/style/values/clip_path_values.cpp`, parsed
+// once at prepare or an inline setter; this file only resolves percentages against the reference
+// box.
 
 #include "tessera/ui/paint/clip_path.hpp"
-#include "tessera/ui/style/parse_counters.hpp"
-#include "tessera/ui/style/text_readers.hpp"
+#include "tessera/ui/style/core/parse_counters.hpp"
+#include "tessera/ui/style/text/text_readers.hpp"
 
 #include <algorithm>
 #include <cmath>

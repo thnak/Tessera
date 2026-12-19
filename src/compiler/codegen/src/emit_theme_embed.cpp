@@ -35,7 +35,7 @@ std::string emit_theme_header(std::string_view module_name, std::span<const std:
     writer.line("#include <array>");
     writer.line("#include <cstdint>");
     writer.line("#include <span>");
-    writer.line("#include \"tessera/ui/style/theme_asset.hpp\"");
+    writer.line("#include \"tessera/ui/style/theme/theme_asset.hpp\"");
     writer.open("namespace " + std::string(module_name));
 
     writer.line("inline constexpr std::array<std::uint8_t, " + std::to_string(bytes.size()) +

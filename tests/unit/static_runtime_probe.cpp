@@ -12,7 +12,7 @@
 #include "tessera/runtime/fixed_step.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <cstddef>
 #include <memory>

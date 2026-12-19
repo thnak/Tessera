@@ -16,7 +16,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cstdint>
 #include <optional>

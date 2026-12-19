@@ -3,7 +3,7 @@
 // The `assets` object readers of `tessera.json`. See project_assets.hpp.
 
 #include "project_assets.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <algorithm>
 #include <cstdint>

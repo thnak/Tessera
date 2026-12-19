@@ -57,8 +57,8 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <chrono>
 #include <cstddef>

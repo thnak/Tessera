@@ -13,11 +13,11 @@
 #include "diagnostic_record.hpp"
 #include "scene_evaluate.hpp"
 #include "scene_stylesheet.hpp"
-#include "tessera/ui/style/media_query.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
-#include "tessera/ui/style/ua_stylesheet.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/ua_stylesheet.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -15,7 +15,7 @@
 #include "clip_shape_scene.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
-#include "tessera/ui/style/keyframes.hpp"
+#include "tessera/ui/style/stylesheet/keyframes.hpp"
 
 #include <string>
 #include <vector>

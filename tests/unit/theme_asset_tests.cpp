@@ -5,8 +5,8 @@
 // versioned deterministic blob round-trip. Deterministic: no files, clock or environment.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cstddef>
 #include <cstdint>

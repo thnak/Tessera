@@ -6,8 +6,8 @@
 // primaries, so a matrix typo cannot pass unnoticed.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color_oklch.hpp"
-#include "tessera/ui/style/contrast.hpp"
+#include "tessera/ui/style/color/color_oklch.hpp"
+#include "tessera/ui/style/theme/contrast.hpp"
 
 #include <cmath>
 #include <cstdio>

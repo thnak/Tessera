@@ -2,7 +2,7 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <cmath>
 #include <string>

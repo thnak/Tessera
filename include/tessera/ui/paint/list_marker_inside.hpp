@@ -3,8 +3,8 @@
 #pragma once
 
 #include "tessera/ui/paint/paint_pass.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/list_style.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/text/list_style.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 

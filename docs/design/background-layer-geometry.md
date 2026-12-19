@@ -1,7 +1,7 @@
 # Background layer geometry: size, position, repeat (issue #1883)
 
-Status: implemented (#1883 slice 5; `include/tessera/ui/style/layer_geometry.hpp`,
-`src/ui/style/layer_geometry.cpp`, `src/ui/style/property_background.cpp`,
+Status: implemented (#1883 slice 5; `include/tessera/ui/style/values/layer_geometry.hpp`,
+`src/ui/style/values/layer_geometry.cpp`, `src/ui/style/properties/property_background.cpp`,
 `src/ui/paint/paint_background_geometry.cpp`, `src/ui/animation/layer_geometry_interpolation.cpp`).
 Paint-pass context: [paint-pass.md](paint-pass.md) section 13; the layer model:
 [background-layers.md](background-layers.md).

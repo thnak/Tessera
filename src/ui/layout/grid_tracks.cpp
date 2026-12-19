@@ -9,7 +9,7 @@
 #include "grid_engine.hpp"
 #include "grid_typed.hpp"
 #include "layout_style.hpp"
-#include "tessera/ui/style/viewport_units.hpp"
+#include "tessera/ui/style/query/viewport_units.hpp"
 
 #include <algorithm>
 #include <cstddef>

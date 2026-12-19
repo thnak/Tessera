@@ -7,7 +7,7 @@
 #include "layout_style.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
-#include "tessera/ui/style/viewport_units.hpp"
+#include "tessera/ui/style/query/viewport_units.hpp"
 
 #include <algorithm>
 #include <cctype>

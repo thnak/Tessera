@@ -5,7 +5,7 @@
 // and the version surviving the blob round trip. Deterministic: no files, clock or environment.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <string>
 #include <string_view>

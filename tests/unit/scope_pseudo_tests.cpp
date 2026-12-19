@@ -5,10 +5,10 @@
 // no explicit start it is the attachment root (`StyleNode::scope_root`), else the tree root.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/selector.hpp"
-#include "tessera/ui/style/selector_match.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/selector/selector.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 #include <string>
 #include <string_view>

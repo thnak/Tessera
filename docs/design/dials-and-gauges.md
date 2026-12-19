@@ -20,7 +20,7 @@ reference draws knob arcs, tick marks and glow with a conic gradient masked to a
 | Capability | State | Where |
 |---|---|---|
 | `linear-gradient()`, `radial-gradient()`, both `repeating-` forms | shipped, layered, golden-tested | `src/ui/style/gradient_*.cpp`, `src/ui/paint/paint_gradient.cpp` |
-| `background-image` as a layer list | shipped | `src/ui/style/background_layers.cpp` |
+| `background-image` as a layer list | shipped | `src/ui/style/values/background_layers.cpp` |
 | `box-shadow` (outer and inset), `text-shadow` | shipped | `src/ui/paint/paint_shadow.cpp`, `paint_text_shadow.cpp` |
 | `backdrop-filter` (`blur`/`saturate`/`brightness`/`contrast`) | shipped | `src/ui/paint/` glass path |
 | `clip-path` basic shapes | blocked on ADR-068 (Proposed) | — |

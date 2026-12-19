@@ -10,7 +10,7 @@
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <cstddef>
 #include <cstdint>

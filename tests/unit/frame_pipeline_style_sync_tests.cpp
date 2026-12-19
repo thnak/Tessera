@@ -13,9 +13,9 @@
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/sampled_paint_values.hpp"
-#include "tessera/ui/style/transform.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/values/sampled_paint_values.hpp"
+#include "tessera/ui/style/values/transform.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cmath>
 #include <initializer_list>

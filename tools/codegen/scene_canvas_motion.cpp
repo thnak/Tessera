@@ -3,7 +3,7 @@
 #include "scene_canvas_motion.hpp"
 #include "scene_canvas_session.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <algorithm>
 #include <cstdio>

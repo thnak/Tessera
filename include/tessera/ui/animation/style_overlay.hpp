@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/ui/animation/runtime.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <cstdint>
 #include <map>

@@ -6,8 +6,8 @@
 // every longhand per layer.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/mask_layers.hpp"
-#include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/values/mask_layers.hpp"
 
 #include <cmath>
 #include <string>

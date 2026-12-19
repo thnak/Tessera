@@ -3,8 +3,8 @@
 #include "benchmark_driver.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <chrono>
 #include <string>

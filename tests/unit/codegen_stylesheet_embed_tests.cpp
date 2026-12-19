@@ -8,8 +8,8 @@
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -163,7 +163,7 @@ void test_embedded_header_is_pinned() {
         "#pragma once\n"
         "#include <array>\n"
         "#include <cstdint>\n"
-        "#include \"tessera/ui/style/stylesheet_blob.hpp\"\n"
+        "#include \"tessera/ui/style/stylesheet/stylesheet_blob.hpp\"\n"
         "namespace demo {\n"
         "  inline constexpr std::array<std::uint8_t, 4> kStylesheetBlob_css_ui_app = {\n"
         "    0x00, 0x01, 0xfe, 0xff,\n"

@@ -7,9 +7,9 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
-#include "tessera/ui/style/class_list.hpp"
-#include "tessera/ui/style/string_op_counters.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/class_list.hpp"
+#include "tessera/ui/style/core/string_op_counters.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
 
 #include <cstdint>
 

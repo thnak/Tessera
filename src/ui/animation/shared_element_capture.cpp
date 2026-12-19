@@ -3,8 +3,8 @@
 #include "tessera/ui/animation/shared_element.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <algorithm>
 #include <cctype>

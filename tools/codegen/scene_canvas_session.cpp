@@ -7,8 +7,8 @@
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/selector/pseudo_state.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <array>
 #include <optional>

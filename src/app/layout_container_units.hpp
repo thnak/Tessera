@@ -10,7 +10,7 @@
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <optional>
 

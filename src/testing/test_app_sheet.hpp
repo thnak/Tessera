@@ -4,7 +4,7 @@
 #pragma once
 
 #include "tessera/testing/test_app.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 namespace tessera::testing {
 

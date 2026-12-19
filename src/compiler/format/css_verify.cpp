@@ -5,7 +5,7 @@
 // answer.
 
 #include "other_formats.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <utility>
 #include <vector>

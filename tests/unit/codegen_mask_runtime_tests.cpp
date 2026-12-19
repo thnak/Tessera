@@ -11,7 +11,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <algorithm>
 #include <functional>

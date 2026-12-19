@@ -8,8 +8,8 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
 #include <initializer_list>

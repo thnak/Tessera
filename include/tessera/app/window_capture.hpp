@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/app/host.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cstdint>
 #include <functional>

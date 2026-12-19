@@ -3,7 +3,7 @@
 #include "app_files.hpp"
 
 #include "tessera/app/host.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <chrono>
 #include <ctime>

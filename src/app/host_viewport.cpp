@@ -28,7 +28,7 @@
 
 #include "host_impl.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/window_environment.hpp"
+#include "tessera/ui/style/query/window_environment.hpp"
 
 #include <algorithm>
 #include <cmath>

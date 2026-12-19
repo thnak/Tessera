@@ -11,7 +11,7 @@ but do not shrink there (the rows are `partial` for that reason).
 ## 1. Properties and grammar
 
 One grammar, shared by the registry validator, `@supports`, the shorthand and `text_style_from`
-(`include/tessera/ui/style/text_decoration.hpp`).
+(`include/tessera/ui/style/properties/text_decoration.hpp`).
 
 | Property | Accepted | Rejected (declaration dropped, diagnostic reported) |
 |---|---|---|

@@ -6,8 +6,8 @@
 // theme and the high-contrast theme restyle it), and has a rule for every class its component sets.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <fstream>
 #include <set>

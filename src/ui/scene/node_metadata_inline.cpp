@@ -2,8 +2,8 @@
 //
 // The inline-style storage primitive of `NodeMetadata` (ADR-085 slices 6 and 7c). Split from
 // node_metadata.cpp to keep that TU under the source-size limit. The typed setters live in
-// `tessera_style` (`src/ui/style/inline_style_setters.cpp`) because `tessera_style` links
-// `tessera_scene` and not the reverse; this TU stays free of style-library symbols.
+// `tessera_style` (`src/ui/style/stylesheet/inline_style_setters.cpp`) because `tessera_style`
+// links `tessera_scene` and not the reverse; this TU stays free of style-library symbols.
 //
 // A typed declaration stores only its `PropertyId` and eight-byte `ComputedValue`; its name is the
 // static canonical property name and its text is derived on demand, so the node owns no canonical
@@ -11,7 +11,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
-#include "tessera/ui/style/typed_tables.hpp"
+#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <cstddef>

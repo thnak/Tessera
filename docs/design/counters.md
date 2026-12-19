@@ -19,7 +19,7 @@ Implemented:
 Deferred, explicitly:
 
 - **`@counter-style`**. The parser and the counter formatter only know the built-in styles of
-  [`list_style.hpp`](../../include/tessera/ui/style/list_style.hpp) (`decimal`, the alphabetic and
+  [`list_style.hpp`](../../include/tessera/ui/style/text/list_style.hpp) (`decimal`, the alphabetic and
   roman pairs). A custom style name falls back to `decimal` in `counter()` and is rejected by
   `list-style-type` with a diagnostic. This is a self-contained follow-up: a `@counter-style` rule
   table, a `symbols`-based formatter and a name lookup in `counter_text`.
@@ -43,7 +43,7 @@ The seam is therefore the style generation:
    `counter-reset`, `counter-set`, `counter-increment` or `content`. A sheet without one pays
    nothing.
 2. The first `::marker` content query after a restyle calls
-   `SceneStyleTree::build_counter_cache` (`src/ui/style/scene_style_counters.cpp`). It walks the
+   `SceneStyleTree::build_counter_cache` (`src/ui/style/stylesheet/scene_style_counters.cpp`). It walks the
    captured slot tree in document order, resolves each node's memoised style, applies that node's
    counter properties to a `CounterScope`, and caches a **copy of the in-scope stack** per slot.
 3. `resolve_marker_content` wraps that copy in a `SnapshotLookup` and substitutes the `content`
@@ -56,7 +56,7 @@ node for a sheet that uses counters, bounded by the same depth budget as every o
 
 ## 3. Counter semantics
 
-`CounterScope` (`include/tessera/ui/style/counters.hpp`) is a stack of
+`CounterScope` (`include/tessera/ui/style/text/counters.hpp`) is a stack of
 `{name, value, scope_depth}`. On entering an element at depth `d` the properties apply in this
 order, matching CSS Lists 3:
 

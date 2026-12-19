@@ -5,8 +5,8 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
-#include "tessera/ui/style/background_layers.hpp"
-#include "tessera/ui/style/layer_geometry.hpp"
+#include "tessera/ui/style/values/background_layers.hpp"
+#include "tessera/ui/style/values/layer_geometry.hpp"
 
 #include <cstddef>
 

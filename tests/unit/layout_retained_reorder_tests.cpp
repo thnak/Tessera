@@ -14,7 +14,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/perf_counters.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <algorithm>
 #include <cmath>

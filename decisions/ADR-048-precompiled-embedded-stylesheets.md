@@ -4,7 +4,7 @@
 - Date: 2026-11-12
 - Area: styling
 - Issues: #78, #80, #81
-- Evidence: [compiled_stylesheet.cpp](../src/ui/style/compiled_stylesheet.cpp) and the blob serializer/loader embed precompiled stylesheets in import-graph order.
+- Evidence: [compiled_stylesheet.cpp](../src/ui/style/stylesheet/compiled_stylesheet.cpp) and the blob serializer/loader embed precompiled stylesheets in import-graph order.
 - Resolves: the open question "build-time precompilation format: binary AST vs generated C++
   tables" in [`stylesheet-v1.md`](../docs/specs/stylesheet-v1.md) section 17.
 - Related: [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (determinism),

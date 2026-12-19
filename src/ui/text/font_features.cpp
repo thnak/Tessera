@@ -2,9 +2,9 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/perf_counters.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
-#include "tessera/ui/style/font_variant.hpp"
-#include "tessera/ui/style/font_variant_alternates.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
+#include "tessera/ui/style/text/font_variant.hpp"
+#include "tessera/ui/style/text/font_variant_alternates.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
 #include <atomic>

@@ -6,8 +6,8 @@
 // same value.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
-#include "tessera/ui/style/typed_tables.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
+#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <cstdint>
 #include <string>

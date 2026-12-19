@@ -6,7 +6,7 @@
 #include "scene_session_slots.hpp"
 #include "scene_stylesheet.hpp"
 #include "tessera/ui/scene/focus.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/selector/pseudo_state.hpp"
 
 #include <algorithm>
 #include <cstdint>

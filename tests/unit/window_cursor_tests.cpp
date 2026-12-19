@@ -7,10 +7,10 @@
 // declaration. Display-free: no window, no HAL, no platform.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/cursor_value.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/properties/cursor_value.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/properties/supports.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <array>
 #include <cstddef>

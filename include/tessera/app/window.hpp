@@ -21,7 +21,7 @@
 #include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <cstdint>
 #include <functional>

@@ -118,8 +118,8 @@ parsed" because it tests `root == nullptr` before looking at `parsed.diagnostics
 
 **Finding S1 (high).** `SelectorParser::parse_pseudo` recurses through `parse_selector_list` for
 `not`/`is`/`where`/`has` with no depth budget
-(`src/ui/style/selector.cpp:357-363`, re-entering at `:405-409`). `parse_selector_list` is what
-`prepare_stylesheet` calls for every rule (`src/ui/style/prepared_stylesheet.cpp:109`), and what the
+(`src/ui/style/selector/selector.cpp:357-363`, re-entering at `:405-409`). `parse_selector_list` is what
+`prepare_stylesheet` calls for every rule (`src/ui/style/stylesheet/prepared_stylesheet.cpp:109`), and what the
 codegen CLI reaches for every side-effect CSS import (`tools/codegen/regenerate_assets.cpp:133`).
 
 Probe (`probe_style.exe`, throwaway, linked against the workspace's `tessera_style.lib`):
@@ -142,14 +142,14 @@ its letter; the stylesheet engine has no equivalent invariant and no hostile-inp
 `tests/unit/compiler_limits_tests.cpp`.
 
 The blob **reader** does have a budget — `kMaxSelectorDepth = 16`
-(`src/ui/style/blob_io.hpp:19`, enforced at `stylesheet_blob_read.cpp:84`) — so a compiled stylesheet
+(`src/ui/style/core/blob_io.hpp:19`, enforced at `stylesheet_blob_read.cpp:84`) — so a compiled stylesheet
 is safe to load. The *parser* that produces one is not.
 
 ### 4.3 Stylesheet at-rules: unbounded recursion in prepare, confirmed process crash
 
 **Finding S2 (high).** `Preparer::at_rule` recurses into `rules(parse_stylesheet(source.block), …)`
 for `@media`, `@container`, `@supports` and `@layer`
-(`src/ui/style/prepared_stylesheet.cpp:166,178,192,207`; `layer_at_rule` at `:166`). Nothing caps the
+(`src/ui/style/stylesheet/prepared_stylesheet.cpp:166,178,192,207`; `layer_at_rule` at `:166`). Nothing caps the
 nesting, and `parse_stylesheet` itself returns a *flat* AST (the nested block is kept as an
 `AtRule::block` string), so the parser alone survives while prepare recurses.
 
@@ -382,8 +382,8 @@ guard in `parse_selector_list` does not fix `Preparer::rules`. Issue numbers are
 
 | id | Severity | Finding | Evidence | Confirmed by probe |
 |---|---|---|---|---|
-| S1 | high | Nested `:not(`/`:is(`/`:where(`/`:has(` in a stylesheet overflows the stack in `parse_selector_list`; a 7 KB project CSS import kills `tessera_codegen` | `src/ui/style/selector.cpp:357-363`, `:405`; reaches the CLI through `tools/codegen/regenerate_assets.cpp:133` | yes — 0xC00000FD at depth 1200, and through the CLI |
-| S2 | high | Nested `@media`/`@layer`/`@container`/`@supports` overflows the stack in `prepare_stylesheet` | `src/ui/style/prepared_stylesheet.cpp:166,178,192,207` | yes — 0xC00000FD at depth 200 |
+| S1 | high | Nested `:not(`/`:is(`/`:where(`/`:has(` in a stylesheet overflows the stack in `parse_selector_list`; a 7 KB project CSS import kills `tessera_codegen` | `src/ui/style/selector/selector.cpp:357-363`, `:405`; reaches the CLI through `tools/codegen/regenerate_assets.cpp:133` | yes — 0xC00000FD at depth 1200, and through the CLI |
+| S2 | high | Nested `@media`/`@layer`/`@container`/`@supports` overflows the stack in `prepare_stylesheet` | `src/ui/style/stylesheet/prepared_stylesheet.cpp:166,178,192,207` | yes — 0xC00000FD at depth 200 |
 | S3 | high | Lowering is O(line length) per node via `SourceMap::locate`; a legal 1 MiB single-line file takes 28 s | `src/compiler/analyzer/src/source_map.cpp:26-33`, `src/compiler/lowering/src/source_span.cpp:14` | yes — 28 504 ms vs 47 ms |
 | S5 | medium | `Storage` entry names alias: `trail`/`trail.`, `Settings`/`settings`, `nav.state`/`nav.state ` are one file; `NUL` is accepted and silently writes nowhere | `src/appfw/storage_atomic.cpp:56-77` | yes — overwrite read back, `NUL` `exists=0` |
 | S6 | medium | A cross-origin redirect drops `Authorization` but keeps `Cookie` and `Proxy-Authorization` | `src/appfw/net_redirect.cpp:71-75`; spec gap `docs/specs/networking-v1.md` §3 item 2 | yes — both headers reached `other.example` |
@@ -490,8 +490,8 @@ third pass on the D-Bus reply path added S15 below.
 | S13 | medium | JSON duplicate-key detection scanned every prior member, so a wide object was quadratic: a 1 MiB line of ~87 000 short keys cost ~3.8e9 comparisons, a repeatable CPU denial of service on the harness and MCP streams | a side `std::unordered_set` per object in `src/harness/json_parse.cpp`; `tests/unit/harness/json_tests.cpp` |
 | S14 | medium | `find_visible` and `find_visible_item` recursed over the scene with no depth cap, unlike the snapshot walk (64) and the accessibility walk (128). A manifest bounds the node *count* but not the tree *depth*, so a long parent chain reached this recursion before any snapshot ran | both finders stop at `kMaxSnapshotDepth` and return `nullptr`, which surfaces the existing `UiIdNotFound`; `tests/unit/harness/engine_host_tests.cpp` |
 | S15 | high | Both synchronous D-Bus clients (`SecretBus`, the portal `OpenURI` launcher) accepted a `MethodReturn`/`Error` matched by `reply_serial` alone. A serial is visible on the wire, so any same-user process on the session bus could race a forged reply into a keyring read or a launch. `SecretBus`'s wait also decremented its poll budget only on `WouldBlock`, so a peer that always had a complete message (signals, unrelated calls) pinned the I/O worker forever | `dbus::reply_sender_ok` compares the reply's bus-stamped `sender` to the unique name the call was addressed to (the portal/service owner resolved with `GetNameOwner`; the daemon accepted for its own answers), and `dbus::PollBudget` adds a wall-clock deadline on top of the poll count (`include/tessera/dbus/reply.hpp`, `poll_budget.hpp`); `a11y_dbus_reply`, `appfw_secret_service`, `appfw_shell_portal` |
-| S16 | high | `match_at` recurses once per descendant compound of a complex selector with no cap, and `parse_complex` appended compounds without a count limit (only functional pseudo-class nesting was capped). A stylesheet with thousands of ` .a` compounds matched against a deep node chain segfaulted (200 000 compounds), and a smaller one was a CPU denial of service (quadratic in the descendant walk) | `kMaxSelectorCompounds` (64) rejected at parse time in `src/ui/style/selector_limits.hpp` and re-checked in `matches`/`matches_pseudo_element`, so a stylesheet blob that bypasses the parser is refused too; `tests/unit/selector_tests.cpp`, `selector_match_tests.cpp` |
-| S17 | medium | `parse_length` in `src/ui/style/filter_value.cpp` checked `std::isfinite` on the `double` before narrowing to `float`, so `1e300` became `+inf` while `ok()` stayed true; the renderer then cast a drop-shadow offset to int32 through `std::ceil(margin)`, which is UB for an infinity | the folded length is required to be finite after narrowing, and a drop-shadow offset/sigma is clamped to `kMaxDropShadowOffset` (4096 px); `tests/unit/filter_value_tests.cpp` |
+| S16 | high | `match_at` recurses once per descendant compound of a complex selector with no cap, and `parse_complex` appended compounds without a count limit (only functional pseudo-class nesting was capped). A stylesheet with thousands of ` .a` compounds matched against a deep node chain segfaulted (200 000 compounds), and a smaller one was a CPU denial of service (quadratic in the descendant walk) | `kMaxSelectorCompounds` (64) rejected at parse time in `src/ui/style/selector/selector_limits.hpp` and re-checked in `matches`/`matches_pseudo_element`, so a stylesheet blob that bypasses the parser is refused too; `tests/unit/selector_tests.cpp`, `selector_match_tests.cpp` |
+| S17 | medium | `parse_length` in `src/ui/style/values/filter_value.cpp` checked `std::isfinite` on the `double` before narrowing to `float`, so `1e300` became `+inf` while `ok()` stayed true; the renderer then cast a drop-shadow offset to int32 through `std::ceil(margin)`, which is UB for an infinity | the folded length is required to be finite after narrowing, and a drop-shadow offset/sigma is clamped to `kMaxDropShadowOffset` (4096 px); `tests/unit/filter_value_tests.cpp` |
 
 ### 12.1 What the second pass found clean
 

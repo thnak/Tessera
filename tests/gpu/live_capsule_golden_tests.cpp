@@ -16,7 +16,7 @@
 #include "tessera/ui/capsule/live_capsule.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/font_text_measurer.hpp"
 

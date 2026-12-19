@@ -6,10 +6,10 @@
 // contract a stylesheet can rely on.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/grid_values.hpp"
-#include "tessera/ui/style/parser.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/layout/grid_values.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/properties/supports.hpp"
+#include "tessera/ui/style/syntax/parser.hpp"
 
 #include <string>
 #include <string_view>

@@ -17,7 +17,7 @@
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <array>
 #include <cstdint>

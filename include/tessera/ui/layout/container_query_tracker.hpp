@@ -4,7 +4,7 @@
 
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/container_query.hpp"
+#include "tessera/ui/style/query/container_query.hpp"
 
 #include <cstddef>
 #include <string>

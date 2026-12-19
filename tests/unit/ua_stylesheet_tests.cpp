@@ -4,9 +4,9 @@
 // does, and any author declaration beats it regardless of specificity or order.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/ua_stylesheet.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/ua_stylesheet.hpp"
 
 #include <array>
 #include <span>

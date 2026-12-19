@@ -5,8 +5,8 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/hit_test.hpp"
 
 #include <cstddef>

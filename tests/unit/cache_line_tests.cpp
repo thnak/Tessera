@@ -27,9 +27,9 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 #include "tessera/ui/input.hpp"
-#include "tessera/ui/style/media_query.hpp"
-#include "tessera/ui/style/parser.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
+#include "tessera/ui/style/syntax/parser.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <atomic>
 #include <cstddef>

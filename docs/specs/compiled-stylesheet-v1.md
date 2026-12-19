@@ -5,8 +5,8 @@ Normative format of the precompiled stylesheet blob decided in
 specified in [`stylesheet-v1.md`](stylesheet-v1.md); this document only defines the serialized
 form of a **prepared stylesheet** and its compatibility rules.
 
-Implementation: `include/tessera/ui/style/prepared_stylesheet.hpp` (model and `prepare_stylesheet`),
-`include/tessera/ui/style/stylesheet_blob.hpp` (`serialize_stylesheet`, `load_stylesheet_blob`),
+Implementation: `include/tessera/ui/style/stylesheet/prepared_stylesheet.hpp` (model and `prepare_stylesheet`),
+`include/tessera/ui/style/stylesheet/stylesheet_blob.hpp` (`serialize_stylesheet`, `load_stylesheet_blob`),
 `src/ui/style/stylesheet_blob_{write,read}.cpp`.
 
 ## 1. Pipeline
@@ -166,7 +166,7 @@ exist for the designer's `style.info` ([`designer-protocol-v1.md`](designer-prot
 They stay out of the blob on purpose:
 
 - **The text is reconstructible.** The parsed `SelectorList` is the whole meaning of a selector, so
-  the resolve step prints it back (`src/ui/style/selector_text.cpp`, not installed) when a rule has
+  the resolve step prints it back (`src/ui/style/selector/selector_text.cpp`, not installed) when a rule has
   no authored text. A blob-loaded sheet therefore reports the same selector text a source-prepared
   one does, which is the field a developer reads.
 - **The offset is meaningless in a build artifact.** A blob has no source file to point into, so a
@@ -215,11 +215,11 @@ The root namespace of the module is the C++ namespace of the file.
 
 **Symbols.** One byte array per embedded sheet, then the registration table. The record type is
 `tessera::ui::style::EmbeddedStylesheet` from
-`include/tessera/ui/style/stylesheet_blob.hpp`, so the generated file includes that header and names
+`include/tessera/ui/style/stylesheet/stylesheet_blob.hpp`, so the generated file includes that header and names
 the type fully qualified (generated code is built into an app that links the engine):
 
 ```cpp
-#include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 namespace <module.name> {
   inline constexpr std::array<std::uint8_t, N> kStylesheetBlob_<id> = { /* N bytes */ };
@@ -307,9 +307,9 @@ the per-file values are produced.
 ## 11. Theme asset blob
 
 The embedded form of the **theme asset** ([`stylesheet-v1.md`](stylesheet-v1.md) section 9.1).
-Implementation: `include/tessera/ui/style/theme_asset.hpp` (`ThemeAsset`, `parse_theme_asset`,
-`serialize_theme_asset`, `load_theme_asset_blob`), `src/ui/style/theme_asset.cpp` (build-time
-parse), `src/ui/style/theme_asset_blob.cpp` (blob), `src/ui/style/theme_stylesheet.cpp` (the
+Implementation: `include/tessera/ui/style/theme/theme_asset.hpp` (`ThemeAsset`, `parse_theme_asset`,
+`serialize_theme_asset`, `load_theme_asset_blob`), `src/ui/style/theme/theme_asset.cpp` (build-time
+parse), `src/ui/style/theme/theme_asset_blob.cpp` (blob), `src/ui/style/theme/theme_stylesheet.cpp` (the
 generated `:root` rule).
 
 ```text
@@ -377,7 +377,7 @@ failure fails the regeneration with `<path>: <typed code>: <message>` (the codes
 When a theme is present, `generate` appends exactly one file, `<module.name>_theme.hpp`:
 
 ```cpp
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 namespace <module.name> {
   inline constexpr std::array<std::uint8_t, N> kThemeBlob = { /* N bytes */ };
@@ -439,14 +439,14 @@ same for both, and a table materializes into exactly the model a blob loads into
 - **Shape.** About twenty flat arrays, each element a trivially copyable struct: items, declarations,
   selector lists, complex selectors, compounds, classes, attributes, pseudos, combinators, media
   lists, queries and conditions, container queries and conditions, `@scope` regions, keyframe steps,
-  diagnostics and layer names (`include/tessera/ui/style/static_stylesheet.hpp`). A list is a
+  diagnostics and layer names (`include/tessera/ui/style/stylesheet/static_stylesheet.hpp`). A list is a
   `(begin, count)` range into one array, so a sheet is arrays and no pointers. `@scope`, `::part()`,
   nested `:not()`/`:is()` lists, `@layer` order, `@container` and `@media` survive: the corpus test
   compares the materialized model with `prepare_stylesheet` field by field and byte for byte after
   `serialize_stylesheet`.
 - **Symbols, not strings.** A tag, id or class in a compound is a build-time symbol
   ([ADR-086](../../decisions/ADR-086-symbols-not-strings.md)): a 31-bit content id with the top bit set
-  (`tessera/ui/style/static_names.hpp`). The generated header lists the names and installs them in the
+  (`tessera/ui/style/core/static_names.hpp`). The generated header lists the names and installs them in the
   process registry from an `inline const bool`, so the engine's `symbols()` answers the same id for the
   same text and a selector compares integers. A hash collision between two names of a module is a
   build error (`TESSERA_CODEGEN_NAME_COLLISION`).

@@ -3,7 +3,7 @@
 #include "paint_properties.hpp"
 #include "paint_table_borders.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
 
 #include <algorithm>
 #include <array>

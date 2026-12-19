@@ -98,13 +98,13 @@ registry-default probe) before looking at the children. A leaf has nothing to wr
 `children.empty()` first and reads `display` once per container. Behaviour is identical (same predicate,
 cheaper evaluation order); the anonymous-table tests are unchanged.
 
-### 3.3 `layout_digest` (`src/ui/style/layout_digest.cpp`)
+### 3.3 `layout_digest` (`src/ui/style/properties/layout_digest.cpp`)
 
 The digest folds the layout-affecting properties of the effective style, which is sorted by name, as is
 the 85-name table. A forward cursor over the table replaces a binary search per property. The hashed
 bytes, and so the digest values, are unchanged.
 
-### 3.4 `is_inherited_property` (`src/ui/style/cascade.cpp`)
+### 3.4 `is_inherited_property` (`src/ui/style/properties/cascade.cpp`)
 
 A 26-entry first-letter index into the sorted inherited-name table replaces the binary search; the
 `--` custom-property and `font-` prefix rules are kept as they were. `tests/unit/style_hot_path_tests.cpp` (CTest `style_hot_path`) is a
@@ -163,7 +163,7 @@ about 5x slower than the plain run) put the **peak live heap at 95 MB** for 12 0
 
 Siblings of one class under one parent resolve to the same delta (9 250 `records-cell`, 2 313
 `records-row`), yet each node owned its own copy. `StyleInterner`
-([style_interner.hpp](../../include/tessera/ui/style/style_interner.hpp)) is a table of weak references
+([style_interner.hpp](../../include/tessera/ui/style/properties/style_interner.hpp)) is a table of weak references
 keyed by a hash of the delta and the defaults pointer; `CompiledStyleSheet::compute` routes its result
 through it, so an equal style reuses the earlier storage. `ComputedStyle` is copy-on-write, so a later
 mutation clones and no reader sees the sharing. The table never keeps a style alive, verifies equality

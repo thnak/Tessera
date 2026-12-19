@@ -17,7 +17,7 @@
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/scroll.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cstdlib>
 #include <fstream>

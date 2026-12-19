@@ -5,8 +5,8 @@
 // (TESSERA_PARSE_COUNTERS=OFF) the reads are 0 and the test checks only that.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/core/parse_counters.hpp"
 
 namespace {
 

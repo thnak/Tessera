@@ -14,7 +14,7 @@
 #include "tessera/hal/cutout.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/cursor_value.hpp"
+#include "tessera/ui/style/properties/cursor_value.hpp"
 
 #include <cstddef>
 #include <string>

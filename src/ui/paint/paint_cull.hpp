@@ -35,7 +35,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -5,8 +5,8 @@
 #pragma once
 
 #include "tessera/ui/frame_interpolation.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/sampled_paint_values.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <cstddef>
 #include <memory>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/animation/animation_start.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <algorithm>
 #include <cmath>

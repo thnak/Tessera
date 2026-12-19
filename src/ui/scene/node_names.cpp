@@ -4,8 +4,8 @@
 // tables, which node_identity.hpp deliberately does not include.
 
 #include "tessera/ui/scene/node_identity.hpp"
-#include "tessera/ui/style/class_list.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/class_list.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
 
 #include <string_view>
 

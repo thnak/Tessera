@@ -2,8 +2,8 @@
 
 #include "scene_canvas_inspect.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <algorithm>
 #include <cctype>

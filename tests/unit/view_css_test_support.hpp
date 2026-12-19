@@ -19,7 +19,7 @@
 #include "tessera/ui/animation/view_timeline.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <cmath>
 #include <cstddef>

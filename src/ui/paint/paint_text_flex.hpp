@@ -6,7 +6,7 @@
 #include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cstddef>

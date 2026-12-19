@@ -5,7 +5,7 @@
 // mask their classifier returns.
 
 #include "i18n_scope_internal.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <algorithm>
 #include <cstddef>

@@ -6,7 +6,7 @@
 
 #include "emit_static_names.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/static_names.hpp"
+#include "tessera/ui/style/core/static_names.hpp"
 
 #include <cstdint>
 #include <string>

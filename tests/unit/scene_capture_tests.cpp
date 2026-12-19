@@ -17,7 +17,7 @@
 #include "scene_capture.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <array>
 #include <filesystem>

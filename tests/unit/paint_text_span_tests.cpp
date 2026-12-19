@@ -10,7 +10,7 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
 #include <cmath>

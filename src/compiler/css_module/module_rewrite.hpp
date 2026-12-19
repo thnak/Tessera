@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/compiler/css_module/module_scan.hpp"
-#include "tessera/ui/style/token.hpp"
+#include "tessera/ui/style/syntax/token.hpp"
 
 #include <cstddef>
 #include <expected>

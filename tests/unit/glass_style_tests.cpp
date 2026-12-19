@@ -5,9 +5,9 @@
 // ignores the whole declaration, the initial value, the alias rewrite and `@supports`.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/backdrop_filter.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/properties/supports.hpp"
+#include "tessera/ui/style/values/backdrop_filter.hpp"
 
 #include <cmath>
 #include <string>

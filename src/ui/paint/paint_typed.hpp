@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <cmath>
 #include <cstdint>

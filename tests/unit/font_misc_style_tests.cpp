@@ -6,8 +6,8 @@
 // `@supports`, and the feature the kerning value produces.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/properties/supports.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
 #include <string>

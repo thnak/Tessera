@@ -6,7 +6,7 @@
 
 #include "anonymous_table.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
-#include "tessera/ui/style/layout_digest.hpp"
+#include "tessera/ui/style/properties/layout_digest.hpp"
 
 #include <bit>
 #include <cstddef>

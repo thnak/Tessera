@@ -16,7 +16,7 @@
 #include "shell.hpp"
 #include "tessera/runtime/steady_clock.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/selector/pseudo_state.hpp"
 
 #include <algorithm>
 #include <string_view>

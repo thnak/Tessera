@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "builder_internal.hpp"
-#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/color/color.hpp"
 
 #include <algorithm>
 #include <cmath>

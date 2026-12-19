@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/keyframes.hpp"
+#include "tessera/ui/style/stylesheet/keyframes.hpp"
 
 namespace {
 

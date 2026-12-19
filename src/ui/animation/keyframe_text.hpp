@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/property_registration.hpp"
+#include "tessera/ui/style/var/property_registration.hpp"
 
 #include <string>
 #include <string_view>

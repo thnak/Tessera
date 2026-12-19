@@ -164,7 +164,7 @@ The token names the generator defines, beyond the static design tokens:
 
 ### 6.1 Derived roles (issue #618)
 
-Solved after the primary roles from the same table (`src/ui/style/theme_generate_roles.cpp`), so each
+Solved after the primary roles from the same table (`src/ui/style/theme/theme_generate_roles.cpp`), so each
 clears its floor on its own. They answer the gaps the reference mock found: hover and pressed were an
 opacity change, invisible on a primary or danger button and in high contrast; there was no tinted status
 background, no selected-row color and no data palette.

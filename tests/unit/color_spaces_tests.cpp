@@ -7,8 +7,8 @@
 // colour syntax (`from <color>`) is covered by `relative_syntax()` below.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/color_oklch.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/color/color_oklch.hpp"
 
 #include <cmath>
 #include <cstdio>

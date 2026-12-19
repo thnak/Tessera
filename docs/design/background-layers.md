@@ -1,7 +1,7 @@
 # Several background layers (issue #614)
 
-Status: implemented (`include/tessera/ui/style/background_layers.hpp`,
-`src/ui/style/background_layers.cpp`, `src/ui/style/property_background.cpp`,
+Status: implemented (`include/tessera/ui/style/values/background_layers.hpp`,
+`src/ui/style/values/background_layers.cpp`, `src/ui/style/properties/property_background.cpp`,
 `src/ui/paint/paint_gradient.cpp`). Paint-pass context: [paint-pass.md](paint-pass.md) section 13;
 the single-gradient grammar: [`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 11.
 

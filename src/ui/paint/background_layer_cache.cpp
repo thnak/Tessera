@@ -2,8 +2,8 @@
 
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/perf_counters.hpp"
-#include "tessera/ui/style/aggregate_values.hpp"
-#include "tessera/ui/style/text_readers.hpp"
+#include "tessera/ui/style/text/text_readers.hpp"
+#include "tessera/ui/style/values/aggregate_values.hpp"
 
 #include <string_view>
 #include <utility>

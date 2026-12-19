@@ -4,7 +4,7 @@
 
 #include "anonymous_table.hpp"
 #include "layout_style.hpp"
-#include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
 
 #include <algorithm>
 #include <cstddef>

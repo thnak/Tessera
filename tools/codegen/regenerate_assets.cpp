@@ -13,13 +13,13 @@
 #include "regenerate_assets.hpp"
 #include "tessera/compiler/ir/node.hpp"
 #include "tessera/compiler/lowering/library_components.hpp"
-#include "tessera/ui/style/component_parts.hpp"
-#include "tessera/ui/style/font_pack.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/static_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/stylesheet/component_parts.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/static_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
+#include "tessera/ui/style/theme/font_pack.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <algorithm>
 #include <filesystem>

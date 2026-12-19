@@ -5,7 +5,7 @@
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_feature_runs.hpp"
 

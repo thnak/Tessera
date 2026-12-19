@@ -7,7 +7,7 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 #include "window_image.hpp"
 #include "window_internal.hpp"
 #include "window_vector.hpp"

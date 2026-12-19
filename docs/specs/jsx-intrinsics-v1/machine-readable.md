@@ -119,7 +119,7 @@ even when it does not evaluate it.
 - **Style properties.** [`jsx-ir-lowering.md`](../../design/jsx-ir-lowering.md) decision 10 needs a
   "length vs unitless" table "from one source shared with the runtime property registry". That is a second
   table in the same `tessera_schema` library (`style` section: name, `kind` in `length`, `number`,
-  `color`, `keyword`, `list`). `src/ui/style/property_registry.cpp` keeps initial values and
+  `color`, `keyword`, `list`). `src/ui/style/properties/property_registry.cpp` keeps initial values and
   inheritance (data the compiler must not need) and a unit test checks that every name of the schema
   style table exists in the registry and the reverse. The registry is not rewritten to consume the
   schema in the first slice.
@@ -186,7 +186,7 @@ Rows that needed a decision, all resolved in the least committal way:
    `font-family` is a `list`; colors and keywords as named, and a multi-part value (a shadow,
    transform or track list) is a `list` so a bare number does not become a px length. The
    `schema_style_registry` test in the UI module checks the names and the kinds against
-   `src/ui/style/property_registry.cpp` (section 5).
+   `src/ui/style/properties/property_registry.cpp` (section 5).
 2. **Unsupported aliases** are expanded to one row per tag (74 rows) so a consumer needs no group
    lookup; the `alternative` text is the group text of section 5.
 3. **Alias attribute rewrites** are rows with `aliasAttrKind` `keep`/`rename`/`reject`/`toStyle`/

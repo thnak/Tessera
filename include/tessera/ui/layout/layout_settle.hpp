@@ -9,8 +9,8 @@
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <cstddef>
 #include <cstdint>

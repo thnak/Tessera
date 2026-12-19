@@ -29,11 +29,11 @@
 #include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/static_selection.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/scene_style.hpp"
-#include "tessera/ui/style/static_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/static_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cstddef>
 #include <cstdint>

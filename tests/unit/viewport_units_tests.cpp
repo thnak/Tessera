@@ -9,8 +9,8 @@
 // evaluate, including the two-sided form and the feature-on-the-right form.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/media_query.hpp"
-#include "tessera/ui/style/viewport_units.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
+#include "tessera/ui/style/query/viewport_units.hpp"
 
 #include <string_view>
 

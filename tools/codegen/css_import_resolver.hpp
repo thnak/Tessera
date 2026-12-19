@@ -3,7 +3,7 @@
 #pragma once
 
 #include "project_identity.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <filesystem>
 #include <map>

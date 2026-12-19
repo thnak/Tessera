@@ -16,9 +16,9 @@
 // so the CSS module hash is the pinned `0b82a5` (css_module_scan_tests pins the same vector).
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/selector.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/selector/selector.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 #include <cstdint>
 #include <cstdlib>

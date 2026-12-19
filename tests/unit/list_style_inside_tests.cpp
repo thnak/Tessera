@@ -7,7 +7,7 @@
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"

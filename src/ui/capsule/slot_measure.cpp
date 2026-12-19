@@ -3,7 +3,7 @@
 #include "tessera/ui/capsule/slot_measure.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/typed_value.hpp"
+#include "tessera/ui/style/core/typed_value.hpp"
 
 #include <algorithm>
 #include <charconv>

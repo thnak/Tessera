@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/ui/style/static_names.hpp"
+#include "tessera/ui/style/core/static_names.hpp"
 
 #include <atomic>
 #include <cstdio>

@@ -4,7 +4,7 @@ Status: spike, off by default (issue #662, ADR-064 item 6). Nothing here runs in
 theme is built at authoring time and the app loads the resulting CSS or theme asset blob exactly as
 it does today. The point of the spike is to measure the model, not to add a runtime.
 
-Implementation: `include/tessera/ui/style/theme_source.hpp`,
+Implementation: `include/tessera/ui/style/theme/theme_source.hpp`,
 `src/ui/style/theme_source_{parse,build}.cpp`, test `theme_source`
 (`tests/unit/theme_source_tests.cpp`), fixture
 `tests/fixtures/themes/spike-instrument.theme.json`.

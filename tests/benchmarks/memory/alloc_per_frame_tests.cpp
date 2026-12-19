@@ -37,9 +37,9 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/parse_counters.hpp"
-#include "tessera/ui/style/string_op_counters.hpp"
+#include "tessera/ui/style/core/parse_counters.hpp"
+#include "tessera/ui/style/core/string_op_counters.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cstddef>
 #include <cstdint>

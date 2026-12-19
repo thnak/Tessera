@@ -5,8 +5,8 @@
 // checker's own behaviour on a token set that is deliberately broken.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/contrast.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/contrast.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cmath>
 #include <iterator>

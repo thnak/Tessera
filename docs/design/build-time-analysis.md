@@ -63,14 +63,14 @@ change to it rebuilds. Ten headers are included by more than 25% of all TUs.
 |---|---|---|---|
 | `include/tessera/detail/cache_line.hpp` | 1307 | 43.7 | 94 |
 | `include/tessera/rendering/rhi/types.hpp` | 1251 | 41.8 | 474 |
-| `include/tessera/ui/style/symbol.hpp` | 1005 | 33.6 | 68 |
-| `include/tessera/ui/style/parser.hpp` | 821 | 27.4 | 53 |
-| `include/tessera/ui/style/property_id.hpp` | 804 | 26.9 | 80 |
-| `include/tessera/ui/style/selector.hpp` | 788 | 26.3 | 127 |
-| `include/tessera/ui/style/style_environment.hpp` | 779 | 26.0 | 92 |
-| `include/tessera/ui/style/cascade.hpp` | 776 | 25.9 | 451 |
-| `include/tessera/ui/style/style_defaults.hpp` | 776 | 25.9 | 96 |
-| `include/tessera/ui/style/style_value.hpp` | 776 | 25.9 | 57 |
+| `include/tessera/ui/style/core/symbol.hpp` | 1005 | 33.6 | 68 |
+| `include/tessera/ui/style/syntax/parser.hpp` | 821 | 27.4 | 53 |
+| `include/tessera/ui/style/core/property_id.hpp` | 804 | 26.9 | 80 |
+| `include/tessera/ui/style/selector/selector.hpp` | 788 | 26.3 | 127 |
+| `include/tessera/ui/style/query/style_environment.hpp` | 779 | 26.0 | 92 |
+| `include/tessera/ui/style/properties/cascade.hpp` | 776 | 25.9 | 451 |
+| `include/tessera/ui/style/properties/style_defaults.hpp` | 776 | 25.9 | 96 |
+| `include/tessera/ui/style/core/style_value.hpp` | 776 | 25.9 | 57 |
 | `include/tessera/hal/geometry.hpp` | 765 | 25.6 | 30 |
 | `include/tessera/ui/scene/node_types.hpp` | 756 | 25.3 | 76 |
 

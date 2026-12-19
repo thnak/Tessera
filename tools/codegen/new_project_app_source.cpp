@@ -92,9 +92,9 @@ std::string main_source(const Options& options, bool library) {
     text += "#include \"tessera/harness/image_compare.hpp\"\n";
     text += "#include \"tessera/ui/scene/node.hpp\"\n";
     text += "#include \"tessera/ui/scene/update_scheduler.hpp\"\n";
-    text += "#include \"tessera/ui/style/compiled_stylesheet.hpp\"\n";
+    text += "#include \"tessera/ui/style/stylesheet/compiled_stylesheet.hpp\"\n";
     if (library) {
-        text += "#include \"tessera/ui/style/theme_asset.hpp\"\n";
+        text += "#include \"tessera/ui/style/theme/theme_asset.hpp\"\n";
     }
     text += "\n";
     text += "#include <cstdint>\n";

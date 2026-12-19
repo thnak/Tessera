@@ -3,9 +3,9 @@
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/view_transition_pseudo_style.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/selector.hpp"
-#include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
+#include "tessera/ui/style/selector/selector.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <algorithm>
 #include <cctype>

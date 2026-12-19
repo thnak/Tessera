@@ -11,8 +11,8 @@
 // test.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/background_layers.hpp"
-#include "tessera/ui/style/gradient.hpp"
+#include "tessera/ui/style/values/background_layers.hpp"
+#include "tessera/ui/style/values/gradient.hpp"
 
 #include <cstddef>
 

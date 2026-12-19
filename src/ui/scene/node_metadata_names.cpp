@@ -6,8 +6,8 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
-#include "tessera/ui/style/class_list.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/class_list.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
 
 #include <algorithm>
 #include <cstddef>

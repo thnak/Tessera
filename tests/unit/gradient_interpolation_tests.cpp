@@ -6,7 +6,7 @@
 
 #include "../../src/ui/animation/gradient_interpolation.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/gradient.hpp"
+#include "tessera/ui/style/values/gradient.hpp"
 
 #include <cmath>
 #include <string>

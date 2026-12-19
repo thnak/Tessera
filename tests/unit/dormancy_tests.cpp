@@ -8,7 +8,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dormancy.hpp"
 #include "tessera/ui/scene/dirty_pass.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cmath>
 #include <map>

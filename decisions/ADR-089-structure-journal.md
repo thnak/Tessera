@@ -91,7 +91,7 @@ before it is landed, and none is a reason by itself to change the representation
    (`paint_properties.cpp`: `raw(style, "opacity")`).
 2. **Values are re-parsed at every use.** Paint reads a colour as text and calls `parse_color`,
    which allocates a lower-cased, trimmed copy and looks it up in an `unordered_map<string, ...>`
-   of named colours (`src/ui/style/color.cpp`, `paint_properties.cpp`). Thousands of siblings
+   of named colours (`src/ui/style/color/color.cpp`, `paint_properties.cpp`). Thousands of siblings
    share one interned style, so the same few strings are parsed thousands of times per repaint.
    This is the likely source of `isspace`, `trim` and the string-keyed `_Hash` in the profile.
 3. **Several walks, one cache miss each.** The paint style sync, the animation bridge, the

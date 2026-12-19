@@ -3,7 +3,7 @@
 #include "composition_apply.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/composition.hpp"
-#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/color/color.hpp"
 
 #include <algorithm>
 #include <bit>

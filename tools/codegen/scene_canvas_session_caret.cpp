@@ -8,7 +8,7 @@
 
 #include "scene_canvas_session.hpp"
 #include "tessera/ui/paint/text_field_geometry.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 namespace tessera::compiler::codegen::cli {
 

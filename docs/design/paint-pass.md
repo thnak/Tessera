@@ -83,7 +83,7 @@ Parsing rules:
 
 - Lengths accept `px` and bare numbers; percentages, `em`, and other units are unsupported and the
   property is ignored. Missing lengths use the property's initial value (0 for widths/radii).
-- Colors use [`style::parse_color`](../../src/ui/style/color.cpp), so named/hex/rgb/rgba/hsl work.
+- Colors use [`style::parse_color`](../../src/ui/style/color/color.cpp), so named/hex/rgb/rgba/hsl work.
   `transparent` and any zero-alpha color are skipped, as are unparseable values.
 - `opacity` is not inherited, but its effect composites the node's whole subtree: see
   [§14.1](#141-effective-opacity-issue-227).

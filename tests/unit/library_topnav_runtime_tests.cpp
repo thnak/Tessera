@@ -19,7 +19,7 @@
 #include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cmath>
 #include <fstream>

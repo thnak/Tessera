@@ -5,8 +5,8 @@
 // styles nobody holds any more.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/style_interner.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/properties/style_interner.hpp"
 
 #include <cstddef>
 #include <string>

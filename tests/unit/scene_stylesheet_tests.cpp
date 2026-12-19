@@ -30,7 +30,7 @@
 #include "scene_stylesheet.hpp"
 #include "scene_stylesheet_test_support.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <string>
 #include <string_view>
@@ -171,8 +171,9 @@ void test_nested_at_rules_are_bounded() {
 void test_nested_supports_conditions_are_bounded() {
     // The gap #410 did not cover: a `@supports` condition nests through TWO recursions -- a
     // parenthesised group (a nested parser) and a run of `not` (parse_unary). Before the bound in
-    // src/ui/style/supports.cpp, 20000 `not`s or 20000 `(`s crashed `tessera_codegen` with a stack
-    // overflow (0xC00000FD); this is the case that proves the preview path cannot be handed one.
+    // src/ui/style/properties/supports.cpp, 20000 `not`s or 20000 `(`s crashed `tessera_codegen`
+    // with a stack overflow (0xC00000FD); this is the case that proves the preview path cannot be
+    // handed one.
     for (const int depth : {2000, 20000}) {
         const std::string nots = repeat_open("not ", "(display: block)", "", depth);
         const std::string parens = repeat_open("(", "display: block", ")", depth);

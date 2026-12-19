@@ -5,7 +5,7 @@
 #include "regenerate_emit.hpp"
 #include "style_coverage.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <filesystem>
 #include <fstream>

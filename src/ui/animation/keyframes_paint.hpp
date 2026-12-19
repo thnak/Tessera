@@ -6,7 +6,7 @@
 #pragma once
 
 #include "tessera/ui/animation/keyframes.hpp"
-#include "tessera/ui/style/sampled_paint_values.hpp"
+#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <memory>
 #include <string_view>

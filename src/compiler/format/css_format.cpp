@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 //
 // The CSS printer (ADR-061 slice 3). It prints from the stylesheet engine's own token stream
-// (src/ui/style/tokenizer.cpp), so token boundaries are the engine's. It never rewrites a token: it
-// only decides whitespace, line breaks and the closing semicolon, and it prints the engine's
-// comment tokens where they stand. Comments inside a declaration or a prelude stay inline, so no
-// comment is ever dropped or moved to another construct. The result is verified by re-tokenizing.
+// (src/ui/style/syntax/tokenizer.cpp), so token boundaries are the engine's. It never rewrites a
+// token: it only decides whitespace, line breaks and the closing semicolon, and it prints the
+// engine's comment tokens where they stand. Comments inside a declaration or a prelude stay inline,
+// so no comment is ever dropped or moved to another construct. The result is verified by
+// re-tokenizing.
 
 #include "other_formats.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <utility>
 #include <vector>

@@ -5,7 +5,7 @@
 - Area: components
 - Issues: #70
 - Amends: ADR-032
-- Evidence: [theme_versions-v1.md](../docs/specs/theme-versions-v1.md) and [theme_source.cpp](../src/ui/style/theme_source_build.cpp) implement library layers and theme versioning; item 5 is amended by ADR-064.
+- Evidence: [theme_versions-v1.md](../docs/specs/theme-versions-v1.md) and [theme_source.cpp](../src/ui/style/theme/theme_source_build.cpp) implement library layers and theme versioning; item 5 is amended by ADR-064.
 - Related: [ADR-004](ADR-004-buy-vector-path-rasterization.md) (vector paths),
   [ADR-014](ADR-014-project-config-format.md) (project config),
   [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine),

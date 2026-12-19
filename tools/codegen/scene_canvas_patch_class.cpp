@@ -15,7 +15,7 @@
 // into it, and one inserted before a `@layer` statement would change the layer order.
 
 #include "scene_canvas_patch_internal.hpp"
-#include "tessera/ui/style/parser.hpp"
+#include "tessera/ui/style/syntax/parser.hpp"
 
 #include <cstdint>
 #include <expected>

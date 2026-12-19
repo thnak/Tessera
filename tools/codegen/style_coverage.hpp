@@ -14,7 +14,7 @@
 #pragma once
 
 #include "tessera/compiler/ir/module.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <cstddef>
 #include <cstdint>

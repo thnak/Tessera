@@ -4,7 +4,7 @@
 - Date: 2026-11-20
 - Area: styling
 - Issues: #602
-- Evidence: [cascade.cpp](../src/ui/style/cascade.cpp) and the user-agent stylesheet tests implement browser-matching default styles.
+- Evidence: [cascade.cpp](../src/ui/style/properties/cascade.cpp) and the user-agent stylesheet tests implement browser-matching default styles.
 - Related: [`stylesheet-v1.md`](../docs/specs/stylesheet-v1.md) sections 3 and 7.1,
   [ADR-047](ADR-047-component-library-layers-and-design-language.md) (library CSS in `@layer tessera-ui`),
   [`studio-page.md`](../docs/design/studio-page.md), issue #602
@@ -23,7 +23,7 @@ that difference as a bug in one of them.
 ## Decision
 
 1. **There is one user-agent stylesheet**, `ui::style::ua_stylesheet_text()`
-   (`include/tessera/ui/style/ua_stylesheet.hpp`), prepared once and appended to every cascade with
+   (`include/tessera/ui/style/stylesheet/ua_stylesheet.hpp`), prepared once and appended to every cascade with
    `Origin::UserAgent`: the app host's (`AppHost::Impl::rebuild_cascade`) and the design-time preview's
    (`PreparedPreviewSheets::resolve`). The two share the same object, so they cannot disagree about a
    default.

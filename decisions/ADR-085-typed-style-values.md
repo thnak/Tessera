@@ -5,7 +5,7 @@
 - Area: styling
 - Issues: #701, #711, #731, #732, #735, #1281
 - Amends: ADR-016, ADR-048
-- Evidence: [cascade_typed_readers.cpp](../src/ui/style/cascade_typed_readers.cpp) and [computed_style_text.cpp](../src/ui/style/computed_style_text.cpp) implement typed style values and property ids (#1871 complete).
+- Evidence: [cascade_typed_readers.cpp](../src/ui/style/properties/cascade_typed_readers.cpp) and [computed_style_text.cpp](../src/ui/style/properties/computed_style_text.cpp) implement typed style values and property ids (#1871 complete).
 - Related: [ADR-089](ADR-089-structure-journal.md) (the structural cost this does not address),
   [ADR-086](ADR-086-symbols-not-strings.md) (identifiers as symbols; this ADR's property ids are the
   style half of it), issues #711, #735 slices E and F, #731, #732, #701,
@@ -34,7 +34,7 @@ blob --load--> PreparedStyleSheet --resolve--> CascadeDeclaration{string, string
   call sites, `parse_number` 48, `parse_color` 18, `parse_time` 7 and `parse_gradient` 7. Paint reads a
   colour as text, then `parse_color` allocates `lower(trim(text))` and looks it up in an
   `unordered_map<string, ...>` of named colours (`src/ui/paint/paint_properties.cpp`,
-  `src/ui/style/color.cpp`).
+  `src/ui/style/color/color.cpp`).
 - A style entry is a `pair<string, string>`: 64 bytes on MSVC x64 (80 in Debug), usually spanning two cache lines in a vector, found by
   name. #735 slices E and F stored the delta over a shared defaults table and interned property ids
   inside `StyleDefaults`, but the hot callers still pass names (`raw(style, "opacity")`), so a read is
@@ -228,7 +228,7 @@ accepted.
 
 ## Implementation notes
 
-- **Slice 1 (done).** `include/tessera/ui/style/property_list.def` is the one canonical list: 158
+- **Slice 1 (done).** `include/tessera/ui/style/core/property_list.def` is the one canonical list: 158
   longhands (the 120 physical ones plus the logical, animation, transition, text-decoration, list and
   table ones that used to be registered in three other files), each with its initial value and
   inheritance, sorted by name. `property_id.hpp` builds `PropertyId`, `kPropertyTable` and a

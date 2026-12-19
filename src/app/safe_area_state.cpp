@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 // The node half of SafeArea (the `tsafe` token parsing, `SafeAreaSpec`, and the padding/margin
-// writer) lives in `src/ui/style/safe_area_style.cpp` since issue #408: the design-time preview is
-// a second layout consumer and must resolve a `SafeArea` through the SAME code the app does, or a
-// foldable would preview differently from the device. What stays here is only the app's part - the
-// per-edge easing of an inset change - because a preview has no clock and applies a posture at
-// once.
+// writer) lives in `src/ui/style/properties/safe_area_style.cpp` since issue #408: the design-time
+// preview is a second layout consumer and must resolve a `SafeArea` through the SAME code the app
+// does, or a foldable would preview differently from the device. What stays here is only the app's
+// part - the per-edge easing of an inset change - because a preview has no clock and applies a
+// posture at once.
 
 #include "safe_area_state.hpp"
 

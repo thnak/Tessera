@@ -10,9 +10,9 @@
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
 #include "tessera/ui/scene/node_types.hpp"
-#include "tessera/ui/style/name_ids.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
-#include "tessera/ui/style/touch_action.hpp"
+#include "tessera/ui/style/core/name_ids.hpp"
+#include "tessera/ui/style/layout/touch_action.hpp"
+#include "tessera/ui/style/selector/pseudo_state.hpp"
 
 #include <algorithm>
 #include <cstddef>

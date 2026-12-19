@@ -12,7 +12,7 @@
 #include "tessera/hal/chrome.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/runtime/window_config.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <array>
 #include <cstdint>

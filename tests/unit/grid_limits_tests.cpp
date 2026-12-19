@@ -9,7 +9,7 @@
 #include "grid_engine.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
-#include "tessera/ui/style/grid_values.hpp"
+#include "tessera/ui/style/layout/grid_values.hpp"
 
 #include <algorithm>
 #include <cstdint>

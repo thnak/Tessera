@@ -5,8 +5,8 @@
 // or length unresolved), and every class the Button sets has a rule.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <fstream>
 #include <set>

@@ -5,7 +5,7 @@
 - Area: components
 - Issues: #612, #618, #622, #662, #688
 - Amends: ADR-047
-- Evidence: Proposed with item 6 (theme model) accepted; [theme_source.cpp](../src/ui/style/theme_source_build.cpp) and [behavior_registry_tests.cpp](../tests/unit/behavior_registry_tests.cpp) cover the landed item 6, while the catalogue and behavior-hook items remain proposed.
+- Evidence: Proposed with item 6 (theme model) accepted; [theme_source.cpp](../src/ui/style/theme/theme_source_build.cpp) and [behavior_registry_tests.cpp](../tests/unit/behavior_registry_tests.cpp) cover the landed item 6, while the catalogue and behavior-hook items remain proposed.
 - Related: [ADR-047](ADR-047-component-library-layers-and-design-language.md),
   [ADR-063](ADR-063-browser-matching-user-agent-defaults.md) (UA defaults, library CSS in
   `@layer tessera-ui`), [ADR-016](ADR-016-stylesheet-engine.md), [ADR-024](ADR-024-native-first-boundaries.md)
@@ -198,7 +198,7 @@ This ADR stays Proposed until measured evidence exists. Spike [#658](https://git
 
 ### Spike #662 evidence (item 6, recorded 2026-11-21)
 
-Built off by default: `include/tessera/ui/style/theme_source.hpp`,
+Built off by default: `include/tessera/ui/style/theme/theme_source.hpp`,
 `src/ui/style/theme_source_{parse,build}.cpp`, test `theme_source`, fixture
 `tests/fixtures/themes/spike-instrument.theme.json`. Normative rules:
 [`theme-source-v1.md`](../docs/specs/theme-source-v1.md). Nothing runs in a shipped app; the build is

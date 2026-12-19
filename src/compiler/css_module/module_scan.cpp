@@ -2,7 +2,7 @@
 
 #include "module_rewrite.hpp"
 #include "tessera/compiler/css_module/module_scan.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <expected>
 #include <string>

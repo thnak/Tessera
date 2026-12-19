@@ -6,7 +6,7 @@
 #include "tessera/compiler/css_module/module_scan.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/hal/fold_posture.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cstddef>
 #include <cstdint>

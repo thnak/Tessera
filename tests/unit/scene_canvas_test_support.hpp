@@ -17,8 +17,8 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <cstdint>
 #include <memory>

@@ -5,10 +5,10 @@
 // match the table, and the name to id lookup works at compile time.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/property_id.hpp"
-#include "tessera/ui/style/property_registry.hpp"
-#include "tessera/ui/style/style_defaults.hpp"
+#include "tessera/ui/style/core/property_id.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/properties/style_defaults.hpp"
 
 #include <cstdint>
 #include <string_view>

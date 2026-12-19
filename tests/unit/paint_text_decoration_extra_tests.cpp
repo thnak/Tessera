@@ -7,7 +7,7 @@
 #include "paint_text_decoration_test_util.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/text_field_geometry.hpp"
-#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 

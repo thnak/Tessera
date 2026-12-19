@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "benchmark_paths.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <cstdint>
 #include <cstdio>

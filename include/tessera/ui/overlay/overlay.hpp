@@ -8,7 +8,7 @@
 
 #include "tessera/ui/overlay/placement.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/color/color.hpp"
 
 #include <array>
 #include <cstddef>

@@ -4,8 +4,8 @@
 // inlined result against a hand-inlined sheet byte for byte, and every refusal as a diagnostic.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
 
 #include <map>
 #include <string>

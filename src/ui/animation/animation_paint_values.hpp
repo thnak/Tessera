@@ -2,10 +2,10 @@
 
 #pragma once
 
-#include "tessera/ui/style/aggregate_values.hpp"
-#include "tessera/ui/style/background_layers.hpp"
-#include "tessera/ui/style/clip_path_values.hpp"
-#include "tessera/ui/style/layer_geometry.hpp"
+#include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/ui/style/values/background_layers.hpp"
+#include "tessera/ui/style/values/clip_path_values.hpp"
+#include "tessera/ui/style/values/layer_geometry.hpp"
 
 #include <optional>
 #include <string>

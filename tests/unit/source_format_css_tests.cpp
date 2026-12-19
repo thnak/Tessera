@@ -8,8 +8,8 @@
 #include "source_format_test_support.hpp"
 #include "tessera/compiler/format/edits.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/parser.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/syntax/parser.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <algorithm>
 #include <filesystem>

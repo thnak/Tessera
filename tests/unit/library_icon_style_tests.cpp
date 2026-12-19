@@ -6,9 +6,9 @@
 // computed `direction` is rtl, set by the engine), and `ticon-fixed` has no transform.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/selector_match.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <fstream>
 #include <sstream>

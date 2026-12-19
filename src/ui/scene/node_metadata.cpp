@@ -11,7 +11,7 @@
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/core/symbol.hpp"
 
 #include <algorithm>
 #include <cstddef>

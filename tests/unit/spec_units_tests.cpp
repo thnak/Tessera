@@ -17,7 +17,7 @@
 // rather than skipping: a check that cannot run is not a pass.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/viewport_units.hpp"
+#include "tessera/ui/style/query/viewport_units.hpp"
 
 #include <array>
 #include <cstdio>

@@ -7,9 +7,9 @@
 
 #include "paint_properties.hpp"
 #include "paint_text_shadow.hpp"
-#include "tessera/ui/style/aggregate_values.hpp"
-#include "tessera/ui/style/sampled_paint_values.hpp"
-#include "tessera/ui/style/text_readers.hpp"
+#include "tessera/ui/style/text/text_readers.hpp"
+#include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <algorithm>
 #include <cctype>

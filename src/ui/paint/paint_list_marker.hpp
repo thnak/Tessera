@@ -5,7 +5,7 @@
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
-#include "tessera/ui/style/list_style.hpp"
+#include "tessera/ui/style/text/list_style.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cstdint>

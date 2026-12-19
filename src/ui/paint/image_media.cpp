@@ -4,7 +4,7 @@
 // both have the same LRU, determinism and byte-accounting rules; only the key and the value differ.
 
 #include "tessera/ui/paint/image_media.hpp"
-#include "tessera/ui/style/text_readers.hpp"
+#include "tessera/ui/style/text/text_readers.hpp"
 
 #include <utility>
 

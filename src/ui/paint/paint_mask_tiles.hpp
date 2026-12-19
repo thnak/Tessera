@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/ui/paint/paint_sink.hpp"
-#include "tessera/ui/style/mask_layers.hpp"
+#include "tessera/ui/style/values/mask_layers.hpp"
 
 #include <array>
 #include <cstddef>

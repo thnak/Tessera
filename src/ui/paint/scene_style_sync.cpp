@@ -12,10 +12,10 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/aggregate_values.hpp"
-#include "tessera/ui/style/scroll_style_sync.hpp"
-#include "tessera/ui/style/style_value.hpp"
-#include "tessera/ui/style/transform.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
+#include "tessera/ui/style/stylesheet/scroll_style_sync.hpp"
+#include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/ui/style/values/transform.hpp"
 
 #include <algorithm>
 #include <cctype>

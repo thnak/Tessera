@@ -9,7 +9,7 @@
 #include "tessera/ui/chart/tree_chart.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
-#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cstdio>
 #include <cstdlib>

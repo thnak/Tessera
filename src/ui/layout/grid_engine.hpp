@@ -8,7 +8,7 @@
 #pragma once
 
 #include "tessera/ui/layout/layout_engine.hpp"
-#include "tessera/ui/style/grid_values.hpp"
+#include "tessera/ui/style/layout/grid_values.hpp"
 
 #include <cstddef>
 #include <cstdint>

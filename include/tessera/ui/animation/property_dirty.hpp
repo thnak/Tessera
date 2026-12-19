@@ -3,8 +3,8 @@
 #pragma once
 
 #include "tessera/ui/dirty.hpp"
-#include "tessera/ui/style/keyframes.hpp"
-#include "tessera/ui/style/parser.hpp"
+#include "tessera/ui/style/stylesheet/keyframes.hpp"
+#include "tessera/ui/style/syntax/parser.hpp"
 
 #include <string_view>
 #include <vector>

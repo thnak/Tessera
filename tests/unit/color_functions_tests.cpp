@@ -8,9 +8,9 @@
 // one reads.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <cmath>
 #include <string>

@@ -19,7 +19,7 @@
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
-#include "tessera/ui/style/interaction_style.hpp"
+#include "tessera/ui/style/properties/interaction_style.hpp"
 
 #include <algorithm>
 #include <array>

@@ -26,7 +26,7 @@
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/filter_value.hpp"
+#include "tessera/ui/style/values/filter_value.hpp"
 
 #include <array>
 #include <cstddef>

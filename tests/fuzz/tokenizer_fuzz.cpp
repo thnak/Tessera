@@ -11,7 +11,7 @@
 // source builds as a standalone runner that reads one file argument, so the harness can be run
 // locally without the sanitizer runtime.
 
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <cstddef>
 #include <cstdint>

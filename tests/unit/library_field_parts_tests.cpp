@@ -17,7 +17,7 @@
 #include "scene_project.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <array>

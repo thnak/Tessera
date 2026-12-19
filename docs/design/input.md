@@ -7,7 +7,7 @@ model, bounded SPSC queue, and per-tick adjacent-move coalescing are implemented
 capture are implemented in `src/ui/scene/input_dispatch.cpp`; focus plus keyboard dispatch are
 implemented in `include/tessera/ui/scene/focus.hpp` and `src/ui/scene/focus.cpp`; and the
 `:focus` pseudo-state bridge to selector matching/computed style is implemented in
-`include/tessera/ui/style/scene_style.hpp` and `src/ui/style/scene_style.cpp`. Tab-index ordering,
+`include/tessera/ui/style/stylesheet/scene_style.hpp` and `src/ui/style/stylesheet/scene_style.cpp`. Tab-index ordering,
 `:focus` style re-evaluation, and modal focus trapping/restoration are part of that implementation.
 Wheel and text routing, window focus/blur handling, the Tab/Shift+Tab default focus action with
 `prevent_default`, and the scene-event pointer payload are implemented in

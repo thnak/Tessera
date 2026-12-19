@@ -4,10 +4,10 @@
 // of standard variables, and the "re-resolve only when a name this sheet reads changed" answer.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/prepared_stylesheet.hpp"
-#include "tessera/ui/style/style_environment.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/query/style_environment.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <memory>
 #include <string>

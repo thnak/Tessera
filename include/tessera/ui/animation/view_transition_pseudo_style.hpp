@@ -10,7 +10,7 @@
 // allowed property set is reported in `unsupported_properties` and dropped.
 
 #include "tessera/ui/animation/view_transition_pseudo.hpp"
-#include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <optional>
 #include <string>

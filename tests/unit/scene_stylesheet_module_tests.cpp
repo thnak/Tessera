@@ -18,8 +18,8 @@
 #include "scene_stylesheet.hpp"
 #include "scene_stylesheet_test_support.hpp"
 #include "tessera/compiler/css_module/module_scan.hpp"
-#include "tessera/ui/style/scene_style.hpp"
-#include "tessera/ui/style/selector_match.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
+#include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <optional>
 #include <string>

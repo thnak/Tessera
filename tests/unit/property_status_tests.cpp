@@ -19,7 +19,7 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
-#include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <cstddef>
 #include <fstream>

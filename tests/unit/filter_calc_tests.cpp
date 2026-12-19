@@ -5,7 +5,7 @@
 // division by zero, a negative blur or amount).
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/filter_value.hpp"
+#include "tessera/ui/style/values/filter_value.hpp"
 
 #include <cmath>
 #include <string>

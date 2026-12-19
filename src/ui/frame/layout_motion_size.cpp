@@ -6,7 +6,7 @@
 
 #include "layout_motion_internal.hpp"
 #include "tessera/ui/frame/layout_motion.hpp"
-#include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/core/property_id.hpp"
 
 #include <algorithm>
 #include <charconv>

@@ -1,7 +1,7 @@
 # Header reach diet (2026-12-19)
 
 Part of the [implementation log](../implementation-log.md). Editing one CSS value header rebuilt a
-quarter of the repository: `include/tessera/ui/style/color.hpp` was reached by 1531 of 4043
+quarter of the repository: `include/tessera/ui/style/color/color.hpp` was reached by 1531 of 4043
 translation units, and about fifteen style headers (colour, gradient, background layers, transform,
 clip path, layer geometry, filter, mask, backdrop filter, `aggregate_values.hpp`, `computed_value.hpp`)
 each reached more than 1480. The cause was one chain: `scene/node_metadata.hpp` (so every scene

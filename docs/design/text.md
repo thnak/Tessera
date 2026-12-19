@@ -316,7 +316,7 @@ segment-sum-equals-line-width invariant live in `tests/unit/text_paint_tests.cpp
 ### 6.3 `text-overflow: ellipsis` (paint-side truncation)
 
 `text-overflow` is a registered, non-inherited property with initial `clip`
-(`src/ui/style/property_registry.cpp`); `text_style_from()` maps `ellipsis` to
+(`src/ui/style/properties/property_registry.cpp`); `text_style_from()` maps `ellipsis` to
 `TextStyle::text_overflow` and everything else to `TextOverflow::Clip`. Measurement is untouched:
 the field is deliberately absent from both cache keys (the measure cache and the paint text-layout
 cache), because it changes no glyph advance, line box, or baseline.

@@ -6,9 +6,9 @@
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/list_style.hpp"
-#include "tessera/ui/style/style_value.hpp"
-#include "tessera/ui/style/text_readers.hpp"
+#include "tessera/ui/style/core/style_value.hpp"
+#include "tessera/ui/style/text/list_style.hpp"
+#include "tessera/ui/style/text/text_readers.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "resources.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <fstream>
 #include <iostream>

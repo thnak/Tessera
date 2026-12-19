@@ -2,7 +2,7 @@
 
 #include "tessera/detail/aligned_alloc.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/selector_match.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
 
 #include <cstddef>
 #include <cstdlib>

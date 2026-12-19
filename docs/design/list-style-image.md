@@ -7,7 +7,7 @@ Design note for `list-style-image` and the `url()` component of the `list-style`
 ## 1. Grammar
 
 `list-style-image` is `none` or one `url()` (`parse_list_style_image`,
-`include/tessera/ui/style/list_style.hpp`). The url is unquoted or single/double quoted, names an
+`include/tessera/ui/style/text/list_style.hpp`). The url is unquoted or single/double quoted, names an
 embedded asset the way an `Image` source does, and keeps its case. `image-set()`, a gradient, an empty
 url or a second image drops the declaration with a diagnostic. The property is inherited, initial
 `none`, a layout property (an inside marker reserves a box) and discrete under animation. The

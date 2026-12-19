@@ -6,8 +6,8 @@
 #include "package_manifest.hpp"
 #include "regenerate_assets.hpp"
 #include "regenerate_stylesheets.hpp"
-#include "tessera/ui/style/token.hpp"
-#include "tessera/ui/style/tokenizer.hpp"
+#include "tessera/ui/style/syntax/token.hpp"
+#include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <algorithm>
 #include <cctype>

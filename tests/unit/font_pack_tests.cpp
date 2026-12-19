@@ -8,8 +8,8 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/sha256.hpp"
-#include "tessera/ui/style/font_pack.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/theme/font_pack.hpp"
+#include "tessera/ui/style/theme/theme_asset.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/harfbuzz_shaper.hpp"
 

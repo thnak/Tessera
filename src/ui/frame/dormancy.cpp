@@ -6,7 +6,7 @@
 #include "tessera/ui/dormancy.hpp"
 #include "tessera/ui/scene/structure_journal.hpp"
 #include "tessera/ui/scene/wide_children.hpp"
-#include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/core/property_id.hpp"
 
 #include <algorithm>
 #include <bit>
