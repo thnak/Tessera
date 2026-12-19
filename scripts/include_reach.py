@@ -97,7 +97,8 @@ def main(argv: list[str] | None = None) -> int:
         if default is None:
             default = load_budget(budget_path)[0] if budget_path.exists() else DEFAULT_CAP
         entries = {n: v + headroom(v) for n, v in ranked if v > default}
-        budget_path.write_text(render_budget(default, entries), encoding="utf-8")
+        with budget_path.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(render_budget(default, entries))
         print(f"wrote {budget_path.name}: default {default}, {len(entries)} header(s) above it")
         return 0
 

@@ -34,6 +34,7 @@ GATE_FILES = {
     "docs": "check_docs.py",
     "decisions": "check_decisions.py",
     "source-size": "check_source_size.py",
+    "include-reach": "include_reach.py",
     "hot-path-strings": "check_hot_path_strings.py",
     "enum-size": "check_enum_size.py",
     "nodiscard": "check_nodiscard.py",

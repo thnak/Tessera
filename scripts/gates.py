@@ -15,6 +15,7 @@ Gate order:
   6. docs            relative links/anchors, docs index, fences, sizes, ADRs
   6b. decisions      ADR metadata, supersede/amend relations, cycles, generated index/graph (#1856)
   7. source-size     C++ files within the 500-line hard limit (ratchet baseline, #327)
+  7a. include-reach  no header rebuilds more translation units than its budget (include_reach.py)
   7b. hot-path-strings  hot-path string operations stay within the allowlist ratchet (ADR-086)
   8. enum-size       every enum class names an explicit base type (issue #734)
   9. switch-exhaustive  a switch over an enum handles every enumerator or has a `default:`
@@ -105,6 +106,12 @@ BASE_GATES: List[Gate] = [
         "check_source_size.py",
         (),
         "C++ files stay within the 500-line hard limit (ratchet baseline, issue #327)",
+    ),
+    Gate(
+        "include-reach",
+        "include_reach.py",
+        ("--check",),
+        "no header is included by more translation units than scripts/include_reach_budget.json allows",
     ),
     Gate(
         "hot-path-strings",

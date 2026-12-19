@@ -238,7 +238,7 @@ accepted.
   equals the `PropertyId` for every property, and that initial values and inheritance match. Shorthands
   stay in the registry. Comments that sat above entries of the old table now sit above whichever entry
   followed them in the sorted list.
-- **Slice 2, first step (done).** `computed_value.hpp`: the eight-byte `ComputedValue` (`PropertyId`,
+- **Slice 2, first step (done).** `typed_value.hpp`: the eight-byte `ComputedValue` (`PropertyId`,
   `ValueTag`, `Unit`, payload), a shared `KeywordTable`, a `ColorTable` of float RGBA entries
   (deduplicated by exact bits), `parse_typed_value` for the scalar forms (keyword, number, px length,
   percentage, time, angle, colour) and `value_to_text`. Anything that needs a hole (`var()`, `calc()`,
@@ -335,7 +335,7 @@ slimmer retained layout node attack, not this ADR.
   parses in paint, text and layout, and raw `var()` fallback), `style_delta`, `stylesheet_blob`,
   `layout`, `table_layout`, `text_measure`, `a11y_tree`.
 - **Slice 5 (done, 2026-12-15).** `TypedTables::aggregates` (`AggregateTable` in
-  `computed_value.hpp`) stores `AggregateKind` + canonical text + the parsed value (`BackgroundLayerList`,
+  `typed_tables.hpp`) stores `AggregateKind` + canonical text + the parsed value (`BackgroundLayerList`,
   box/text shadow lists, `Filter`, `BackdropFilter` and the parsed transform-family specs in
   `transform.hpp`), deduplicated by kind and trimmed text in first-use order; `ValueTag::Ref`
   payload indexes it and `value_to_text` returns the text. Prepare parses background/mask layers,
@@ -395,7 +395,7 @@ slimmer retained layout node attack, not this ADR.
   7b (done, 2026-12-18): self-contained typed inline keyword, colour and aggregate values.
   `ValueTag` gains `InlineKeyword` (an ADR-086 `Symbol` in the payload), `InlineColor` and
   `InlineRef`, whose payloads index the process-wide append-only `inline_typed_tables()`
-  (`computed_value.hpp`; defined in `tessera_scene`, `src/ui/scene/inline_value_tables.cpp`, with the
+  (`typed_tables.hpp`; defined in `tessera_scene`, `src/ui/scene/inline_value_tables.cpp`, with the
   `inline_keyword_value`/`inline_color_value` builders). `parse_inline_typed_value` parses a
   keyword, colour or aggregate once at the setter call into those forms; `ComputedStyle::typed_keyword`/`typed_color`/`aggregate` and the layout/paint readers accept the
   inline tags, and

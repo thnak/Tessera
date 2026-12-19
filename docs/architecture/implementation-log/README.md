@@ -7,6 +7,9 @@ to 2026-11-21). It is at its 600-line hard limit, so later days are split out he
   path: the viewport clamp (#690 slice a), the device scale the preview never applied (#599), the
   page-side size gate and #598 that did not reproduce, the drag-resize handles (#690 slice b), and the
   `-webkit-mask*` aliases that closed #617.
+- [`header-reach-2026-12-19.md`](header-reach-2026-12-19.md) — `scripts/include_reach.py` and its budget;
+  `computed_value.hpp` split so a colour or aggregate edit no longer rebuilds every scene node user
+  (`color.hpp` 1531 to 443 TUs).
 - [`codegen-compile-once-2026-12-19.md`](codegen-compile-once-2026-12-19.md) — each generated base is
   compiled once, in the developer `X.cpp` (`extern template` plus explicit instantiation in the CLI
   scaffold): design answers and the gallery build-time numbers.

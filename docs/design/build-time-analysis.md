@@ -28,6 +28,11 @@ long tail of about 3000 ordinary TUs, which is where a broad change (PCH, fewer 
   (fan-in, size-weighted fan-in, std header counts, heavy std headers inside headers, parse volume per TU).
   Tests: [`scripts/tests/test_include_fanin.py`](../../scripts/tests/test_include_fanin.py). Run
   `python scripts/include_fanin.py --json out.json > report.md`.
+- [`scripts/include_reach.py`](../../scripts/include_reach.py): per-header reach (the translation units a header
+  edit rebuilds) with a budget, [`scripts/include_reach_budget.json`](../../scripts/include_reach_budget.json), checked
+  by the `include-reach` gate of `scripts/gates.py`. `python scripts/include_reach.py --top 60` prints the worst
+  headers, `--update` rewrites the budget. Tests: [`scripts/tests/test_include_reach.py`](../../scripts/tests/test_include_reach.py).
+  The first diet it drove: [`header-reach-2026-12-19.md`](../architecture/implementation-log/header-reach-2026-12-19.md).
 - [`scripts/trace_summary.py`](../../scripts/trace_summary.py): summarises clang `-ftime-trace` JSON (frontend vs
   backend, headers by self parse time, instantiations by self time, std::format / stream / map /
   function families, slowest optimised functions) without ClangBuildAnalyzer. Tests:

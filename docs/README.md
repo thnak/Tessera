@@ -211,7 +211,7 @@ This page is the map and reading order for the framework.
 
 ## 4. Design
 
-- [`design/renderer.md`](design/renderer.md) — B1 renderer summary, batched 2D, Vulkan backend; build-time analysis (include fan-in, slow TUs, PCH/ccache/linker ranking; `scripts/include_fanin.py`, `scripts/trace_summary.py`): [`design/build-time-analysis.md`](design/build-time-analysis.md)
+- [`design/renderer.md`](design/renderer.md) — B1 renderer summary, batched 2D, Vulkan backend; build-time analysis (include fan-in, slow TUs, PCH/ccache/linker ranking; `scripts/include_fanin.py`, `scripts/include_reach.py`, `scripts/trace_summary.py`): [`design/build-time-analysis.md`](design/build-time-analysis.md)
 - [`design/paint-pass.md`](design/paint-pass.md) — computed-style box paint: background/border quads, rounded overflow clips, `PaintData` text runs, source coordinates, sink seam, limits; [`design/paint-cull-measurement.md`](design/paint-cull-measurement.md) — why the cull needs no cache (#789)
 - [`design/background-layers.md`](design/background-layers.md) — `background-image` layer list: parse, bottom-to-top order, interpolation, baselines (#614); [`background-layer-geometry.md`](design/background-layer-geometry.md) — per-layer `background-size`/`-position`/`-repeat` (#1883 slice 5, implemented)
 - [`design/theme-scoping.md`](design/theme-scoping.md) — nested theme regions: the `:has()`/`@scope` decision, matching cost, `@layer`/source-order interaction (#622)
