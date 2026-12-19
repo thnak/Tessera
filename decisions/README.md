@@ -205,6 +205,7 @@ answers it in the source spec or design note.
 | [ADR-145](ADR-145-startup-caches-across-launches.md) | Caches for the next launch: build-time GPU textures and glyphs, pipeline cache blobs, a decoded-image disk tier and one shared `CacheStore` policy | Accepted | app-framework |
 | [ADR-146](ADR-146-frame-graph-and-os-compositor.md) | A frame graph above the RHI replaces the four hand-written frame paths; OS compositor layers for special surfaces | Accepted | rendering |
 | [ADR-147](ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md) | Responsiveness under disk saturation: bounded shutdown, cancellable I/O and I/O lanes | Accepted | runtime |
+| [ADR-148](ADR-148-foundation-value-layer.md) | A foundation value layer below the style engine | Implemented | styling |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -360,6 +361,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-145** (app-framework): links ADR-019, ADR-021, ADR-043, ADR-050
 - **ADR-146** (rendering): supersedes ADR-083; amends ADR-003, ADR-018, ADR-020; links ADR-021, ADR-049, ADR-050, ADR-053, ADR-084, ADR-142
 - **ADR-147** (runtime): amends ADR-021; links ADR-022, ADR-050, ADR-145
+- **ADR-148** (styling): links ADR-085, ADR-086, ADR-120
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR

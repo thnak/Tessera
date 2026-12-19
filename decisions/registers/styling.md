@@ -18,6 +18,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-113](../ADR-113-dynamic-style-values-via-custom-properties.md) — Dynamic style values through CSS custom properties, and the sx classifier — **Implemented**.
 - [ADR-136](../ADR-136-component-host-display-contents.md) — A component host is `display: contents` by default — **Implemented**.
 - [ADR-141](../ADR-141-css-import-scoped-sheets-isolation.md) — CSS `@import` resolved at build time, stylesheets attached to subtrees, a real isolation boundary for untrusted units, and typed style values before V1 — **Accepted** (amends ADR-048).
+- [ADR-148](../ADR-148-foundation-value-layer.md) — A foundation value layer below the style engine — **Implemented**.
 
 ### Proposed
 

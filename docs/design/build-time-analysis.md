@@ -67,14 +67,14 @@ change to it rebuilds. Ten headers are included by more than 25% of all TUs.
 |---|---|---|---|
 | `include/tessera/detail/cache_line.hpp` | 1307 | 43.7 | 94 |
 | `include/tessera/rendering/rhi/types.hpp` | 1251 | 41.8 | 474 |
-| `include/tessera/ui/style/core/symbol.hpp` | 1005 | 33.6 | 68 |
+| `include/tessera/foundation/value/symbol.hpp` | 1005 | 33.6 | 68 |
 | `include/tessera/ui/style/syntax/parser.hpp` | 821 | 27.4 | 53 |
-| `include/tessera/ui/style/core/property_id.hpp` | 804 | 26.9 | 80 |
+| `include/tessera/foundation/value/property_id.hpp` | 804 | 26.9 | 80 |
 | `include/tessera/ui/style/selector/selector.hpp` | 788 | 26.3 | 127 |
 | `include/tessera/ui/style/query/style_environment.hpp` | 779 | 26.0 | 92 |
 | `include/tessera/ui/style/properties/cascade.hpp` | 776 | 25.9 | 451 |
 | `include/tessera/ui/style/computed/style_defaults.hpp` | 776 | 25.9 | 96 |
-| `include/tessera/ui/style/core/style_value.hpp` | 776 | 25.9 | 57 |
+| `include/tessera/foundation/value/style_value.hpp` | 776 | 25.9 | 57 |
 | `include/tessera/hal/geometry.hpp` | 765 | 25.6 | 30 |
 | `include/tessera/ui/scene/node_types.hpp` | 756 | 25.3 | 76 |
 
@@ -92,7 +92,7 @@ How they get everywhere (direct header includers, from the same graph):
   `app/window.hpp`. Anything that only needs a handle or enum name pays for 474 lines and `<cmath>`.
 - `style/properties/cascade.hpp` (451 lines) has 40 header includers (layout engine, paint caches, animation,
   accessibility tree, dormancy). Most of them need a computed-style type name, not the cascade.
-- `style/core/symbol.hpp` rides in through `scene/node_identity.hpp`, so every file that touches a scene node
+- `foundation/value/symbol.hpp` rides in through `scene/node_identity.hpp`, so every file that touches a scene node
   gets the selector-engine front.
 
 ### Standard library (transitive TU counts, of 2993)
@@ -346,7 +346,7 @@ rebuilt in the libs set):
 | Clang 21.1 (runs 1, 2, CPU s) | | 1149.2, 1670.6 | 2030.9, 2644.5 (1550 steps) |
 
 **Second PCH tier, project headers: not kept.** A PCH holding the std set plus `detail/cache_line.hpp`,
-`rhi/types.hpp`, `style/core/symbol.hpp`, `style/properties/cascade.hpp` and `scene/node.hpp` (Clang, libs set, one cold run)
+`rhi/types.hpp`, `foundation/value/symbol.hpp`, `style/properties/cascade.hpp` and `scene/node.hpp` (Clang, libs set, one cold run)
 cost 2308 CPU s against 2462 for the std-only PCH, about 6% less, inside the noise of this box. But every
 translation unit then depends on the PCH, so touching `cache_line.hpp` rebuilt 1550 of 1998 steps instead of
 581 and cost 1.6 to 1.8 times the CPU of the std-only variant. The project headers parse much faster than the standard library, which is why the gain is small, and a tier whose every

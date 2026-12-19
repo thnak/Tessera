@@ -142,7 +142,7 @@ its letter; the stylesheet engine has no equivalent invariant and no hostile-inp
 `tests/unit/compiler_limits_tests.cpp`.
 
 The blob **reader** does have a budget — `kMaxSelectorDepth = 16`
-(`src/ui/style/core/blob_io.hpp:19`, enforced at `stylesheet_blob_read.cpp:84`) — so a compiled stylesheet
+(`src/ui/style/stylesheet/blob_io.hpp:19`, enforced at `stylesheet_blob_read.cpp:84`) — so a compiled stylesheet
 is safe to load. The *parser* that produces one is not.
 
 ### 4.3 Stylesheet at-rules: unbounded recursion in prepare, confirmed process crash

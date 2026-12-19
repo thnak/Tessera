@@ -1,12 +1,15 @@
 # Style areas
 
 The CSS-compatible style engine lives in `src/ui/style/` and `include/tessera/ui/style/`, split into
-thirteen **areas**. Each area is a folder in both trees and its own static library, so an edit
+fifteen **areas**. Each area is a folder in both trees and its own static library, so an edit
 rebuilds and relinks its own area and the areas above it, not the whole engine. The split replaced
 one flat folder of 196 files (and one `tessera_style` library) on 2026-12-19; the measured effect is in
 [the implementation-log entry](implementation-log/style-areas-2026-12-19.md).
 
 ## Areas, bottom to top
+
+Beneath every area is the [foundation value layer](foundation-value.md) (`tessera_value`): the value types, tables
+and small reader functions the areas and the scene are built from.
 
 An area may include and link only the areas beneath it. [`scripts/check_style_layering.py`](../../scripts/check_style_layering.py)
 (the `style-layering` gate) enforces the include rule; the area `CMakeLists.txt` files carry the
@@ -14,32 +17,35 @@ link edges, listed here as the direct (transitively reduced) dependencies.
 
 | Area | Library | Links | .cpp | private .hpp | public .hpp |
 |---|---|---|---|---|---|
-| `core` | `tessera_style_core` | — | 1 | 2 | 16 |
-| `color` | `tessera_style_color` | `core` | 9 | 7 | 2 |
-| `syntax` | `tessera_style_syntax` | `core` | 3 | 0 | 4 |
-| `query` | `tessera_style_query` | `core` | 6 | 1 | 5 |
-| `values` | `tessera_style_values` | `color`, `syntax`, `query` | 23 | 5 | 15 |
-| `text` | `tessera_style_text` | `values` | 8 | 2 | 6 |
+| `color` | `tessera_style_color` | foundation | 10 | 8 | 2 |
+| `syntax` | `tessera_style_syntax` | foundation | 3 | 0 | 4 |
+| `query` | `tessera_style_query` | foundation | 6 | 1 | 5 |
+| `transform` | `tessera_style_transform` | foundation | 2 | 0 | 1 |
+| `values` | `tessera_style_values` | `color`, `syntax`, `query` | 18 | 4 | 12 |
+| `text` | `tessera_style_text` | foundation, `query` | 9 | 3 | 6 |
 | `layout` | `tessera_style_layout` | `query` | 5 | 2 | 2 |
 | `var` | `tessera_style_var` | `color`, `syntax`, `query` | 5 | 5 | 1 |
 | `selector` | `tessera_style_selector` | `syntax` | 10 | 4 | 3 |
-| `computed` | `tessera_style_computed` | `values`, `layout` | 10 | 0 | 7 |
-| `properties` | `tessera_style_properties` | `computed`, `text`, `layout`, `var`, `selector` | 29 | 16 | 8 |
-| `stylesheet` | `tessera_style_stylesheet` | `properties` | 24 | 2 | 10 |
-| `theme` | `tessera_style_theme` | `stylesheet` | 13 | 2 | 5 |
+| `computed` | `tessera_style_computed` | foundation, `layout` | 10 | 0 | 7 |
+| `assign` | `tessera_style_assign` | `computed`, `values` | 2 | 0 | 0 |
+| `properties` | `tessera_style_properties` | `assign`, `computed`, `values`, `transform`, `text`, `layout`, `var`, `selector` | 29 | 16 | 8 |
+| `stylesheet` | `tessera_style_stylesheet` | `properties` | 24 | 3 | 10 |
+| `theme` | `tessera_style_theme` | `stylesheet` | 13 | 1 | 5 |
 
 What lives where:
 
-- **core**: ids and symbols (`property_id`, `symbol`, `name_ids`), the eight-byte typed value
-  (`typed_value`), small containers and counters, `value_fwd.hpp`. Everything includes it.
-- **color**: colour parsing and formatting, colour spaces and conversion, relative colour syntax,
-  OKLCH, named colours.
+- **color**: colour *parsing*, colour spaces and conversion, relative colour syntax, OKLCH, named
+  colours, `calc()` helpers (`math_function`). The colour value, its text and its blend are the foundation.
 - **syntax**: tokenizer (also the standalone `tessera_css_tokenizer`, which the compiler's CSS-module
   scan links without the scene), the stylesheet AST parser and `@import`.
 - **query**: media and container queries, viewport units and the style/window environments.
-- **values**: typed value grammars and tables: gradients, background and mask layers, filters,
-  transforms, shadows, clip paths, outlines, SVG paint, aggregates, `typed_parse`/`typed_tables`
-  and the computed-value representation.
+- **values**: the typed value *parsers*: gradients, background and mask layers, filters, transforms,
+  shadows, clip paths, outlines, SVG paint, aggregates and `typed_parse`. The value types, the tables
+  and the eight-byte typed value are the [foundation](foundation-value.md), not an area.
+- **transform**: the transform text grammar and `compute_transform` (Mat3); self-contained, read by paint
+  and the frame.
+- **assign**: `ComputedStyle::set` from text, `set_normalized`, `merge_missing` and the `StyleDefaults`
+  constructor. They parse CSS text, so a program that only reads a style does not link them.
 - **text**, **layout**: font/text/list value grammars; grid, scroll-snap and touch-action value
   grammars. ("layout" here is style-side value parsing; the Yoga adapter is `src/ui/layout`.)
 - **var**: custom properties, `var()` scanning and substitution, `@property` syntax.
@@ -56,7 +62,7 @@ What lives where:
 
 ## Linking the areas
 
-`tessera_style` is an `INTERFACE` umbrella over all thirteen areas. **Do not link it.** A target links
+`tessera_style` is an `INTERFACE` umbrella over all fifteen areas. **Do not link it.** A target links
 the `tessera_style_<area>` libraries whose symbols it calls, at the highest area it needs (the area
 dependency table above supplies the lower ones): the tokenizer test links `tessera_css_tokenizer`,
 colour math `color`, the cascade `properties`, the stylesheet pipeline `stylesheet`, themes `theme`.
@@ -83,12 +89,19 @@ Headers are not a link reason: every area carries the `include/` path.
   computed-style-to-scene writers (`style_apply::apply_scroll_style`, `style_apply::sync_interaction_style`) are in
   `tessera_style_apply` (`src/ui/style_apply`, also cascade-free). What still links the cascade is `tessera_animation` (it builds styles from
   declarations), the app host, the harness, the stylesheet tools and the tests that compile a sheet.
+- **The readers link the foundation, not the parsers.** The value types, the tables and the small functions a
+  reader calls are `tessera_value` ([foundation-value.md](foundation-value.md)); `values`, `color`,
+  `assign`, `syntax` and `var` are the parsers, and the `style-layering` gate also bans them from the
+  scene-side libraries. `tessera_paint` links `style_apply`, `computed`, `text`, `transform` and `query`.
+  A program that calls `ComputedStyle::set` links `tessera_style_assign`, one that hands text to the
+  boundary readers links a parser (or calls `install_text_parsers()`).
 - Effect, measured (relinked executables of 1807 after touching one leaf `.cpp`; method and tables in
-  [the seam log entry](implementation-log/style-seam-2026-12-19.md)): `theme` 268, `stylesheet` 368,
-  `properties` 624, `selector` 627, `values` 908, `color` 920. `values` and `color` sit below the
-  `computed` seam, so every style reader still relinks on them; `properties` and above no longer reach
-  layout, paint, text and frame. The largest part of what is left is `tessera_animation` (437 of the
-  624 `properties` relinks).
+  [the foundation entry](implementation-log/foundation-value-2026-12-19.md) and
+  [the seam entry](implementation-log/style-seam-2026-12-19.md)): `theme` 268, `stylesheet` 368,
+  `properties` 518, `selector` 521, `assign` 625, `values` 632, `transform` 632, `color` 644,
+  `computed` 823, the foundation 1025. Before the foundation: `values` 908, `color` 920, `properties` 624.
+  What is left of the 518 is `tessera_animation` (it builds styles from declarations); only four of its
+  objects need the cascade, so splitting them from its curves is the next lever.
 
 ## Include conventions
 

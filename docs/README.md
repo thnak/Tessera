@@ -27,7 +27,7 @@ This page is the map and reading order for the framework.
   god enums and god functions (Node, VirtualRange, Event, Role, NodeKind, ...), with a
   standard-pattern split and an ordered, independently landable slice plan
 - [`architecture/module-map.md`](architecture/module-map.md) — source tree, build targets,
-  ownership, dependency direction; style areas and how consumers link them: [`architecture/style-areas.md`](architecture/style-areas.md).
+  ownership, dependency direction; style areas and how consumers link them: [`architecture/style-areas.md`](architecture/style-areas.md); the foundation value layer below them: [`architecture/foundation-value.md`](architecture/foundation-value.md).
 - [`architecture/implementation-log.md`](architecture/implementation-log.md) — historical status
   narrative (formerly AGENTS.md "Current focus"); the worklist is [`roadmap/`](roadmap/README.md).
 

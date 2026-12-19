@@ -446,7 +446,7 @@ same for both, and a table materializes into exactly the model a blob loads into
   `serialize_stylesheet`.
 - **Symbols, not strings.** A tag, id or class in a compound is a build-time symbol
   ([ADR-086](../../decisions/ADR-086-symbols-not-strings.md)): a 31-bit content id with the top bit set
-  (`tessera/ui/style/core/static_names.hpp`). The generated header lists the names and installs them in the
+  (`tessera/foundation/value/static_names.hpp`). The generated header lists the names and installs them in the
   process registry from an `inline const bool`, so the engine's `symbols()` answers the same id for the
   same text and a selector compares integers. A hash collision between two names of a module is a
   build error (`TESSERA_CODEGEN_NAME_COLLISION`).
