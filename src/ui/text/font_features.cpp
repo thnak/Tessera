@@ -28,7 +28,7 @@ bool is_blank(char c) {
 }
 
 // Applies one font-variant group value; false (and 'out' untouched) when it is invalid. The
-// keyword grammar and the feature each keyword selects live in style/font_variant.cpp.
+// keyword grammar and the feature each keyword selects live in style/text/font_variant.cpp.
 bool apply_group(style::FontVariantGroup group, std::string_view value, FontFeatures& out) {
     const auto parsed = style::parse_font_variant_value(group, value);
     if (!parsed) {

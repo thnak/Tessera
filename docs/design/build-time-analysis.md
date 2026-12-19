@@ -75,20 +75,20 @@ change to it rebuilds. Ten headers are included by more than 25% of all TUs.
 | `include/tessera/ui/scene/node_types.hpp` | 756 | 25.3 | 76 |
 
 The full top 40, the size-weighted top 40 and the per-TU volume list come from the script. The
-size-weighted leaders are `rhi/types.hpp` (about 590k line-includes), `style/cascade.hpp`,
+size-weighted leaders are `rhi/types.hpp` (about 590k line-includes), `style/properties/cascade.hpp`,
 `rhi/device.hpp`, `scene/paint_data.hpp`, `scene/node.hpp`, `paint/paint_sink.hpp`,
 `paint/paint_cache.hpp` and `hal/window.hpp`.
 
 How they get everywhere (direct header includers, from the same graph):
 
 - `cache_line.hpp` is reached through only 9 headers, among them `scene/node.hpp`, `ui/input.hpp`,
-  `style/parser.hpp` and `gpu/vertex2d.hpp`; it is tiny, so its cost is the include edge it rides, not its
+  `style/syntax/parser.hpp` and `gpu/vertex2d.hpp`; it is tiny, so its cost is the include edge it rides, not its
   own parse.
 - `rhi/types.hpp` has 95 header includers, including `rhi/device.hpp`, the whole `gpu/` family and
   `app/window.hpp`. Anything that only needs a handle or enum name pays for 474 lines and `<cmath>`.
-- `style/cascade.hpp` (451 lines) has 40 header includers (layout engine, paint caches, animation,
+- `style/properties/cascade.hpp` (451 lines) has 40 header includers (layout engine, paint caches, animation,
   accessibility tree, dormancy). Most of them need a computed-style type name, not the cascade.
-- `style/symbol.hpp` rides in through `scene/node_identity.hpp`, so every file that touches a scene node
+- `style/core/symbol.hpp` rides in through `scene/node_identity.hpp`, so every file that touches a scene node
   gets the selector-engine front.
 
 ### Standard library (transitive TU counts, of 2993)
@@ -127,7 +127,7 @@ Heavy standard headers inside project **headers** (not .cpp), each one taxes eve
 |---|---|
 | `<functional>` | 105 (`app/window.hpp`, most of `appfw/`, ...) |
 | `<iostream>` | 51 in headers (test support); 1084 test `.cpp` include it directly |
-| `<map>` | 42 (`style/cascade.hpp`, paint caches, `appfw/`) |
+| `<map>` | 42 (`style/properties/cascade.hpp`, paint caches, `appfw/`) |
 | `<unordered_map>` | 38 (`ui/frame_pipeline.hpp`, caches, `damage_pass.hpp`) |
 | `<filesystem>` | 12, mostly `tools/codegen` and test support |
 | `<chrono>` | 11 |
@@ -342,7 +342,7 @@ rebuilt in the libs set):
 | Clang 21.1 (runs 1, 2, CPU s) | | 1149.2, 1670.6 | 2030.9, 2644.5 (1550 steps) |
 
 **Second PCH tier, project headers: not kept.** A PCH holding the std set plus `detail/cache_line.hpp`,
-`rhi/types.hpp`, `style/symbol.hpp`, `style/cascade.hpp` and `scene/node.hpp` (Clang, libs set, one cold run)
+`rhi/types.hpp`, `style/core/symbol.hpp`, `style/properties/cascade.hpp` and `scene/node.hpp` (Clang, libs set, one cold run)
 cost 2308 CPU s against 2462 for the std-only PCH, about 6% less, inside the noise of this box. But every
 translation unit then depends on the PCH, so touching `cache_line.hpp` rebuilt 1550 of 1998 steps instead of
 581 and cost 1.6 to 1.8 times the CPU of the std-only variant. The project headers parse much faster than the standard library, which is why the gain is small, and a tier whose every
@@ -454,7 +454,7 @@ Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the res
 |---|---|---|---|
 | 1 | Shared std PCH (`TESSERA_PRECOMPILE_STD_HEADERS`, one PCH per flag group, every first-party target, ON in `dev` and `ci`) | **Measured, whole libs build (1996 steps)**: GCC 15 -18.1%, Clang 21 -33.8%, MSVC -19.7% CPU, cold; incremental edit of `cache_line.hpp` about -15% (GCC); 1821 of 1829 GCC objects byte-identical, the rest differ in function order only. A project-header second tier was measured and dropped (rebuilds 1550 of 1998 steps per edit) | Low: no source change; ccache needs sloppiness (set by the CMake launcher and the CI action); MSVC with a compiler cache stays OFF (sccache cannot cache MSVC PCH compiles) |
 | 2 | Stop including heavy std headers from headers: `<functional>` (105 headers), `<map>` (42), `<unordered_map>` (38), `<iostream>` (51, mainly test support) | `<iostream>` costs about 0.68 s CPU per TU and 1084 test files include it directly (about 735 s of CPU); the fix is a light test output header (test-err-stream work) or adding `<iostream>` to a test-only PCH. Overlaps with 1: a PCH that holds `<iostream>` hides most of that cost | Low-medium |
-| 3 | Cut the widest project headers (`rhi/types.hpp`, `style/cascade.hpp`, `scene/node_identity.hpp`) | Fewer TUs rebuilt per edit; in time a few percent; project headers did not appear among the leaders in the traces | Medium: public-API churn |
+| 3 | Cut the widest project headers (`rhi/types.hpp`, `style/properties/cascade.hpp`, `scene/node_identity.hpp`) | Fewer TUs rebuilt per edit; in time a few percent; project headers did not appear among the leaders in the traces | Medium: public-API churn |
 | 4 | Fix the slow TU bodies | **Measured: not worth it.** The ten TUs are 38 s CPU in total (about 1%), 2.6-7.1 s each, and neither `std::format` nor streams appear in them. Only splitting the backend-heavy emitters (`emit_window`, `emit_forms`) would shorten the critical path, a few seconds | Low |
 | 5 | Third-party single TUs at `-O1`/`-O2` | **Measured: not worth it.** harfbuzz.cc 38.7 s to 31.8 s at `-O1` (0.2%); no override added | Low-medium |
 | 6 | ccache: raise the hit rate from 63% (warm shared cache, `CCACHE_BASEDIR`, direct mode, remote storage for CI, `pch_defines,time_macros` with row 1) | Each hit point is about 35 s of CPU; going to 80% would save about 17% of a repeat build. A full hit costs 1.2-3.3 s for the two libraries | Low |

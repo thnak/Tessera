@@ -39,7 +39,7 @@ minimum (`minmax(1fr, 2fr)`) is invalid, as in CSS.
 A value outside this grammar is **never silent**: the declaration validator drops it and reports
 `UnsupportedValue` with a message that names the unsupported forms, and `@supports` answers `false`
 for it. The same parser serves the validator, `@supports` and the layout engine
-(`ui/style/grid_values.hpp`), so the three cannot disagree.
+(`ui/style/layout/grid_values.hpp`), so the three cannot disagree.
 
 ## 2. Track sizing
 

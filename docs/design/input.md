@@ -300,7 +300,7 @@ Implemented focus rules (`ui/scene/focus.hpp` + `FocusManager`):
   the same capture/target/bubble path as pointer events, so ancestors observe them.
 - Focus updates the target's `PseudoState::Focus` bit: the old target loses it before `Blur` and
   the new target gains it before `Focus`. The change marks the `Style` dirty domain so
-  `:focus`/`:not(:focus)` rules re-resolve; `ui/style/scene_style.hpp` exposes that state to
+  `:focus`/`:not(:focus)` rules re-resolve; `ui/style/stylesheet/scene_style.hpp` exposes that state to
   selector matching.
 - `:focus-visible` (implemented heuristic): `FocusManager` also owns the
   `PseudoState::FocusVisible` bit. `request_focus` clears it on the node it focuses and on the

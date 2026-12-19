@@ -48,7 +48,7 @@ See [`dirty-rendering.md`](dirty-rendering.md).
 ## Style and input state
 
 Nodes currently expose pseudo-state bits (`style::PseudoState`) and tab order (`tab_index`).
-`ui/style/scene_style.hpp` materializes a `StyleNode` view from a scene subtree for selector
+`ui/style/stylesheet/scene_style.hpp` materializes a `StyleNode` view from a scene subtree for selector
 matching, including parent/sibling structure and pseudo-state; tag, id, class, attribute, inline
 style, and theme scope bindings arrive with the element layer. The input dispatcher updates
 `:focus` (and, later, `:hover`/`:active`/`:focus-visible`) before style resolution; those changes

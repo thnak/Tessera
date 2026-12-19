@@ -20,7 +20,7 @@ implemented feature. In the Status columns, B1, B2, and B3 are the phases of [Bi
 | `src/platform/` | Windows/X11/Wayland/Cocoa/Android implementations of HAL (hardware/OS abstraction layer) | Win32 + Linux/X11 window B3; Wayland/Cocoa/Android planned |
 | `src/ui/` | view, scene, layout, style, animation, responsive, text, editing, overlay, forms, accessibility | scene B1; style/layout/text/input/animation B2 core; view/responsive/accessibility planned |
 | `src/ui/input/` | normalized input event, bounded queue, move coalescing | B2 core |
-| `src/ui/style/` | CSS tokenizer, parser, selectors, cascade, media queries, `@supports`, keyframes, property registry | B2 core |
+| `src/ui/style/` | CSS tokenizer, parser, selectors, cascade, media queries, `@supports`, keyframes, property registry; twelve area folders/libraries (`core` ... `theme`), see [style-areas.md](style-areas.md) | B2 core |
 | `src/ui/media/` | `MediaProvider` seam, deterministic `FakeMediaProvider`, `MediaResourceGovernor`, `MediaPlayer` (Video/AudioPlayer state machine, preload, streaming controls, events) | #1793 component logic; platform providers and streaming engine follow ADR-138 |
 | `src/app/` | app host (`tessera_app`) + window driver (`tessera_app_window`: window, Vulkan swapchain, renderer, text, capture) | implemented; input polish next |
 | `src/rendering/rhi/` | thin RHI (render hardware interface) interfaces | B1; swapchain seam B3 |
@@ -125,18 +125,18 @@ Only `include/tessera/` is public. Current headers:
 | `ui/scene/input_dispatch.hpp` | pointer/keyboard input -> scene dispatch, focus + capture router |
 | `ui/dirty.hpp` | style/layout/paint/render/resource/GPU dirty bitmask |
 | `ui/input.hpp` | normalized input event, bounded SPSC queue, sampler |
-| `ui/style/token.hpp` | CSS token types and source slices |
-| `ui/style/tokenizer.hpp` | streaming CSS tokenizer with source offsets |
-| `ui/style/parser.hpp` | tolerant rule/declaration/at-rule AST |
-| `ui/style/selector.hpp` | selector AST, combinators, attributes, specificity |
-| `ui/style/selector_match.hpp` | StyleNode view, right-to-left matcher, selector index |
-| `ui/style/cascade.hpp` | cascade ordering, computed style, inheritance/keywords |
-| `ui/style/compiled_stylesheet.hpp` | parsed rules -> index -> cascade -> computed style |
-| `ui/style/property_registry.hpp` | supported properties, initial values, shorthand expansion |
-| `ui/style/media_query.hpp` | media-query parsing/evaluation against fixed context |
-| `ui/style/keyframes.hpp` | `@keyframes` block parsing into offset steps |
-| `ui/style/supports.hpp` | `@supports` condition parser/evaluator against the registry |
-| `ui/style/color.hpp` | CSS color parser/formatter + sRGB interpolation |
+| `ui/style/syntax/token.hpp` | CSS token types and source slices |
+| `ui/style/syntax/tokenizer.hpp` | streaming CSS tokenizer with source offsets |
+| `ui/style/syntax/parser.hpp` | tolerant rule/declaration/at-rule AST |
+| `ui/style/selector/selector.hpp` | selector AST, combinators, attributes, specificity |
+| `ui/style/selector/selector_match.hpp` | StyleNode view, right-to-left matcher, selector index |
+| `ui/style/properties/cascade.hpp` | cascade ordering, computed style, inheritance/keywords |
+| `ui/style/stylesheet/compiled_stylesheet.hpp` | parsed rules -> index -> cascade -> computed style |
+| `ui/style/properties/property_registry.hpp` | supported properties, initial values, shorthand expansion |
+| `ui/style/query/media_query.hpp` | media-query parsing/evaluation against fixed context |
+| `ui/style/stylesheet/keyframes.hpp` | `@keyframes` block parsing into offset steps |
+| `ui/style/properties/supports.hpp` | `@supports` condition parser/evaluator against the registry |
+| `ui/style/color/color.hpp` | CSS color parser/formatter + sRGB interpolation |
 | `ui/text/font_face.hpp` | FreeType-backed font file loading + design-unit metrics |
 | `ui/text/font_metrics.hpp` | ascent/descent/line-gap provider + deterministic stub |
 | `ui/text/freetype_metrics.hpp` | real ascent/descent/line-gap scaled from a loaded face |

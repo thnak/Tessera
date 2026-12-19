@@ -90,9 +90,9 @@ V1 text style properties:
 - `color`, `opacity`
 - `direction`, `writing-mode` (parsed; vertical layout is not in V1, see section 12)
 - OpenType features (#966, #998, #1011): `font-feature-settings`, the `font-variant-ligatures/-numeric/-caps/
-  -east-asian/-position` longhands and `font-variant-alternates` (`style/font_variant_alternates.cpp`: `swash` =
+  -east-asian/-position` longhands and `font-variant-alternates` (`style/text/font_variant_alternates.cpp`: `swash` =
   `swsh`+`cswh`, `styleset` = `ss01..20`, `character-variant` = `cv01..99`; a name resolves against the
-  `@font-feature-values` table the compiled sheet retains (`style/font_feature_values.cpp`, per-family) to the same tags, and an unknown or other-family name selects nothing; the table is not in a blob, and every `StyleProvider::font_feature_values()` consumer resolves against it (main paint text, spanned paint, the layout input builder, inside/outside list markers, field/caret geometry and static selection); a style that sets `font-variant-alternates` re-resolves its features when a non-empty table is supplied, while the derived `TextStyle` cache stays keyed on the style alone, so a table-resolved answer is never stored there). One keyword table (`style/font_variant.cpp`) owns the
+  `@font-feature-values` table the compiled sheet retains (`style/text/font_feature_values.cpp`, per-family) to the same tags, and an unknown or other-family name selects nothing; the table is not in a blob, and every `StyleProvider::font_feature_values()` consumer resolves against it (main paint text, spanned paint, the layout input builder, inside/outside list markers, field/caret geometry and static selection); a style that sets `font-variant-alternates` re-resolves its features when a non-empty table is supplied, while the derived `TextStyle` cache stays keyed on the style alone, so a table-resolved answer is never stored there). One keyword table (`style/text/font_variant.cpp`) owns the
   grammar and tags (e.g. `all-small-caps` = `smcp` + `c2sc`); the registry rejects an invalid or conflicting value
   whole, and the `font-variant` shorthand expands to the six longhands (omitted groups reset to `normal`).
   `font_features.cpp` merges them in CSS order into an interned `TextStyle::features` (raw settings win) for the

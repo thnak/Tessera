@@ -559,7 +559,7 @@ caret/selection use `bidi_offset_x` (`text.md`); RTL click-to-position is deferr
 ### 13. Gradients (task-76, issues #457 and #613)
 
 `PaintData::gradient`, or else the stylesheet's `background-image` (#457/#613/#614, grammar in
-`style/gradient.hpp`, corner directions use square-box angles) (1-8 stops; positions are percentages or lengths, or angles on conic, and a stop may carry two;
+`style/values/gradient.hpp`, corner directions use square-box angles) (1-8 stops; positions are percentages or lengths, or angles on conic, and a stop may carry two;
 offsets sorted but not clamped, later duplicate wins; CSS angle 0=top, 90=right, 180=bottom) paints after `background-color`, before
 borders/content, inside border radius; opacity folds into stop alphas. Interpolation is encoded-space
 sRGB (V1); stops are interpolated premultiplied. A gradient layer is one quad evaluated per fragment (RHI 1.20,
