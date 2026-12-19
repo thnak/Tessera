@@ -509,7 +509,7 @@ add_test(NAME layout_retained_reorder COMMAND layout_retained_reorder_tests)
 # every ancestor.
 tessera_add_test_executable(scoped_sync_tests TEST scoped_sync
     SOURCES scoped_sync_tests.cpp
-    LIBS tessera_paint tessera_style_stylesheet)
+    LIBS tessera_scene_style tessera_paint tessera_style_stylesheet)
 
 # SyncMemo's walk bracket: sweep drops exactly the untouched entries, and a walk that touched all of
 # them skips the scan without keeping a stale one.
@@ -1744,7 +1744,7 @@ add_test(NAME scene_style_reconcile COMMAND scene_style_reconcile_tests)
 
 tessera_add_test_executable(selection_style_tests TEST selection_style
     SOURCES selection_style_tests.cpp
-    LIBS tessera_paint tessera_style_stylesheet tessera_scene)
+    LIBS tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
 
 tessera_add_test_executable(stylesheet_blob_tests TEST stylesheet_blob
     SOURCES stylesheet_blob_tests.cpp
@@ -2403,7 +2403,7 @@ add_executable(font_features_tests
 add_executable(font_features_caps_tests
     font_features_caps_tests.cpp)
 
-target_link_libraries(font_features_tests PRIVATE tessera_paint tessera_text)
+target_link_libraries(font_features_tests PRIVATE tessera_paint tessera_text tessera_style_stylesheet)
 
 add_test(NAME font_features COMMAND font_features_tests "${TESSERA_FONT_FIXTURE}")
 
@@ -2494,12 +2494,12 @@ tessera_add_test_executable(word_spacing_tests TEST word_spacing
 # at the text layer, layout invariance, and the end-to-end paint path.
 tessera_add_test_executable(text_overflow_tests TEST text_overflow
     SOURCES text_overflow_tests.cpp
-    LIBS tessera_paint tessera_text)
+    LIBS tessera_paint tessera_text tessera_style_stylesheet)
 
 # The line-breaking properties (docs/design/text-line-flow.md).
 tessera_add_test_executable(text_flow_tests TEST text_flow
     SOURCES text_flow_tests.cpp
-    LIBS tessera_paint tessera_text)
+    LIBS tessera_paint tessera_text tessera_style_stylesheet)
 
 # CSS `text-transform` (docs/design/text.md section 6.5): the computed-value mapping, the shared
 # ASCII 1:1 transform, the layout/measure seam, hit testing, both cache keys, and the end-to-end
@@ -2693,13 +2693,13 @@ tessera_add_test_executable(frame_pipeline_shadow_damage_tests TEST frame_pipeli
 # sampled overlay moves the computed value, and the same call drives the `animation-*` bridge.
 tessera_add_test_executable(transition_wiring_tests TEST transition_wiring
     SOURCES transition_wiring_tests.cpp
-    LIBS tessera_frame tessera_runtime)
+    LIBS tessera_scene_style tessera_frame tessera_runtime)
 
 # `@starting-style` entry transitions (issue #1313): prepare/cascade/blob/static and the pipeline
 # path from a node entering the rendered tree to the running transition.
 tessera_add_test_executable(starting_style_tests TEST starting_style
     SOURCES starting_style_tests.cpp
-    LIBS tessera_frame tessera_runtime)
+    LIBS tessera_scene_style tessera_frame tessera_runtime)
 
 # The scoped interaction sync and transition bridge walk only the restyled roots, and fall back to
 # the whole tree after a visible() flip or a shape change (issue #735).
@@ -3132,6 +3132,7 @@ add_executable(paint_pass_tests
     paint_pass_tests.cpp)
 
 target_link_libraries(paint_pass_tests PRIVATE
+    tessera_scene_style
     tessera_paint
     tessera_rhi_null)
 
@@ -3561,7 +3562,7 @@ tessera_add_test_executable(scroll_pan_tests TEST scroll_pan
 
 tessera_add_test_executable(touch_action_tests TEST touch_action
     SOURCES touch_action_tests.cpp
-    LIBS tessera_input_pump tessera_style_properties)
+    LIBS tessera_input_pump tessera_paint tessera_style_properties)
 
 tessera_add_test_executable(scroll_focus_tests TEST scroll_focus
     SOURCES scroll_focus_tests.cpp
@@ -3785,7 +3786,7 @@ tessera_add_test_executable(container_units_tests TEST container_units
 
 tessera_add_test_executable(container_query_settle_tests TEST container_query_settle
     SOURCES container_query_settle_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_scene_style tessera_layout)
 
 add_executable(tofu_placeholder_tests
     tofu_placeholder_tests.cpp)
@@ -5130,7 +5131,7 @@ tessera_add_test_executable(app_host_view_transition_tests TEST app_host_view_tr
 
 tessera_add_test_executable(outline_paint_tests TEST outline_paint
     SOURCES outline_paint_tests.cpp
-    LIBS tessera_paint tessera_style_stylesheet tessera_scene)
+    LIBS tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
 
 tessera_add_test_executable(ui_misc_style_tests TEST ui_misc_style
     SOURCES ui_misc_style_tests.cpp

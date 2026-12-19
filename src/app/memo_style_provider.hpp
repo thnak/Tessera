@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/scene_style/scene_style_provider.hpp"
 
 namespace tessera::app {
 

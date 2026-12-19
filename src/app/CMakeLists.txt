@@ -152,6 +152,7 @@ target_link_libraries(tessera_app PUBLIC
     tessera_layout
     tessera_animation
     tessera_paint
+    tessera_scene_style
     # The RHI seam only: ScaledTargets creates offscreen render targets through it, and stays
     # backend-agnostic (the null backend in tests, Vulkan in the window driver).
     tessera_rhi

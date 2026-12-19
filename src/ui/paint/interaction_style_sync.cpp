@@ -6,17 +6,20 @@
 // transform, shadow reach, glass) stays in `paint::sync_scene_style`.
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/paint/interaction_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/computed/cursor_value.hpp"
 #include "tessera/ui/style/layout/touch_action.hpp"
-#include "tessera/ui/style/properties/cursor_value.hpp"
-#include "tessera/ui/style/properties/interaction_style.hpp"
 
 #include <cctype>
 #include <string>
 #include <string_view>
 
-namespace tessera::ui::style {
+namespace tessera::ui::paint {
 
+// The value types and grammars below are the style engine's; this file is the half that writes the
+// scene (the cascade that produced the style is not linked).
+using namespace tessera::ui::style;
 using tessera::detail::trim;
 namespace {
 
@@ -230,4 +233,4 @@ InteractionStyleSyncResult sync_interaction_style(Node& root, InteractionStyleFn
     return result;
 }
 
-} // namespace tessera::ui::style
+} // namespace tessera::ui::paint

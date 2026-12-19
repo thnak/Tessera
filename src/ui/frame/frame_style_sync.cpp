@@ -15,11 +15,11 @@
 #include "tessera/ui/animation/loop_bridge.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
+#include "tessera/ui/paint/interaction_style_sync.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
-#include "tessera/ui/style/properties/interaction_style.hpp"
 
 #include <algorithm>
 #include <array>
@@ -116,14 +116,15 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
         styles.has_starting_style() ? &starting_style_thunk : nullptr;
     ui::perf::bump(scoped_walks ? ui::perf::Counter::ScopedSync : ui::perf::Counter::WholeWalkSync);
     if (scoped_walks) {
-        sync_interaction_style_scoped(roots, &interaction_style_thunk, &styles,
-                                      &interaction_sync_memo_);
+        paint::sync_interaction_style_scoped(roots, &interaction_style_thunk, &styles,
+                                             &interaction_sync_memo_);
         style_bridge_snapshot_ = style_bridge_state_.sync_scoped(
             *animations_, roots, &interaction_style_thunk, &styles, keyframes, {},
             timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this),
             suppress_presence_, starting_style, &styles);
     } else {
-        sync_interaction_style(root, &interaction_style_thunk, &styles, &interaction_sync_memo_);
+        paint::sync_interaction_style(root, &interaction_style_thunk, &styles,
+                                      &interaction_sync_memo_);
         style_bridge_snapshot_ = style_bridge_state_.sync(
             *animations_, root, &interaction_style_thunk, &styles, keyframes, {},
             timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this),
@@ -171,7 +172,7 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
     }
     // Interaction state the scene consumes (`pointer-events`, `user-select`; stylesheet-v1 section
     // 11, issue #247), same seam and frame so the halves never disagree about a restyled node.
-    sync_interaction_style(root, &interaction_style_thunk, &styles, &interaction_sync_memo_);
+    paint::sync_interaction_style(root, &interaction_style_thunk, &styles, &interaction_sync_memo_);
     // Transition and animation declarations become real here (issue #271): the diff against the
     // previous style starts the transitions the new style declares, and the animation sync
     // reconciles the running set against `animation-*`. Both feed the runtime the next tick

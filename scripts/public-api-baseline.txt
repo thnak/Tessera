@@ -5613,6 +5613,8 @@ class include/tessera/ui/layout/layout_scheduler.hpp tessera::ui::layout::Layout
 
 header include/tessera/ui/layout/layout_settle.hpp
 class include/tessera/ui/layout/layout_settle.hpp tessera::ui::layout::LayoutSettle
+struct include/tessera/ui/layout/layout_settle.hpp tessera::ui::layout::ContainerBinding
+struct include/tessera/ui/layout/layout_settle.hpp tessera::ui::layout::ContainerSheet
 struct include/tessera/ui/layout/layout_settle.hpp tessera::ui::layout::LayoutSettleResult
 
 header include/tessera/ui/layout/layout_signature.hpp
@@ -5888,6 +5890,12 @@ function include/tessera/ui/paint/image_src.hpp tessera::ui::paint::classify_ima
 function include/tessera/ui/paint/image_src.hpp tessera::ui::paint::image_src_lower
 constant include/tessera/ui/paint/image_src.hpp tessera::ui::paint::kMaxImageUrlBytes
 
+header include/tessera/ui/paint/interaction_style_sync.hpp
+struct include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::InteractionStyleSyncResult
+alias include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::InteractionStyleFn
+function include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::sync_interaction_style
+function include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::sync_interaction_style_scoped
+
 header include/tessera/ui/paint/layer_promotion.hpp
 class include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotion
 struct include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotionConfig
@@ -5948,7 +5956,6 @@ header include/tessera/ui/paint/paint_pass.hpp
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::BackgroundLayerCache
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::NodePaintHook
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintView
-class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::SceneStyleProvider
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::StyleProvider
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::style::FontFeatureValuesTable
 struct include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintContext
@@ -6009,6 +6016,9 @@ header include/tessera/ui/paint/scene_style_sync.hpp
 struct include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::SceneStyleSyncResult
 function include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::sync_scene_style
 function include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::sync_scene_style_scoped
+
+header include/tessera/ui/paint/scroll_style_apply.hpp
+function include/tessera/ui/paint/scroll_style_apply.hpp tessera::ui::paint::apply_scroll_style
 
 header include/tessera/ui/paint/shape_clip_draw.hpp
 struct include/tessera/ui/paint/shape_clip_draw.hpp tessera::ui::paint::ShapeClipDraw
@@ -6712,6 +6722,22 @@ function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::subtree_holds
 header include/tessera/ui/scene/z_order.hpp
 function include/tessera/ui/scene/z_order.hpp tessera::ui::for_each_by_z
 
+header include/tessera/ui/scene_style/scene_style_provider.hpp
+class include/tessera/ui/scene_style/scene_style_provider.hpp tessera::ui::paint::SceneStyleProvider
+class include/tessera/ui/scene_style/scene_style_provider.hpp tessera::ui::style::CompiledStyleSheet
+
+header include/tessera/ui/scene_style/scroll_style_sync.hpp
+class include/tessera/ui/scene_style/scroll_style_sync.hpp tessera::ui::style::CompiledStyleSheet
+class include/tessera/ui/scene_style/scroll_style_sync.hpp tessera::ui::style::SceneStyleTree
+struct include/tessera/ui/scene_style/scroll_style_sync.hpp tessera::ui::style::ScrollStyleSyncResult
+function include/tessera/ui/scene_style/scroll_style_sync.hpp tessera::ui::style::sync_scroll_style
+
+header include/tessera/ui/scene_style/settle_style.hpp
+class include/tessera/ui/scene_style/settle_style.hpp tessera::ui::style::CompiledStyleSheet
+class include/tessera/ui/scene_style/settle_style.hpp tessera::ui::style::SceneStyleTree
+function include/tessera/ui/scene_style/settle_style.hpp tessera::ui::layout::install_container_source
+function include/tessera/ui/scene_style/settle_style.hpp tessera::ui::layout::register_containers
+
 header include/tessera/ui/style/color/color.hpp
 struct include/tessera/ui/style/color/color.hpp tessera::ui::style::ColorContext
 struct include/tessera/ui/style/color/color.hpp tessera::ui::style::ColorParseResult
@@ -6739,6 +6765,13 @@ class include/tessera/ui/style/computed/computed_style.hpp tessera::ui::style::C
 function include/tessera/ui/style/computed/computed_style.hpp tessera::ui::style::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/style/computed/computed_style.hpp tessera::ui::style::normalize_property
 
+header include/tessera/ui/style/computed/cursor_value.hpp
+enum include/tessera/ui/style/computed/cursor_value.hpp tessera::ui::style::CursorKind
+function include/tessera/ui/style/computed/cursor_value.hpp tessera::ui::style::cursor_kind_name
+function include/tessera/ui/style/computed/cursor_value.hpp tessera::ui::style::is_cursor_keyword
+function include/tessera/ui/style/computed/cursor_value.hpp tessera::ui::style::is_supported_cursor_value
+function include/tessera/ui/style/computed/cursor_value.hpp tessera::ui::style::parse_cursor_kind
+
 header include/tessera/ui/style/computed/grid_style.hpp
 struct include/tessera/ui/style/computed/grid_style.hpp tessera::ui::style::GridParsedStyle
 function include/tessera/ui/style/computed/grid_style.hpp tessera::ui::style::grid_parsed_style
@@ -6749,6 +6782,9 @@ function include/tessera/ui/style/computed/layout_digest.hpp tessera::ui::style:
 
 header include/tessera/ui/style/computed/style_defaults.hpp
 class include/tessera/ui/style/computed/style_defaults.hpp tessera::ui::style::StyleDefaults
+
+header include/tessera/ui/style/computed/sync_memo.hpp
+class include/tessera/ui/style/computed/sync_memo.hpp tessera::ui::style::SyncMemo
 
 header include/tessera/ui/style/computed/text_decoration.hpp
 function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::is_supported_text_decoration_style
@@ -6914,21 +6950,6 @@ function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::res
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::resolve_variables
 constant include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::kUnlayeredLayer
 
-header include/tessera/ui/style/properties/cursor_value.hpp
-struct include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::StyleDiagnostic
-enum include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::CursorKind
-function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::cursor_kind_name
-function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::is_cursor_keyword
-function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::is_supported_cursor_value
-function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::parse_cursor_kind
-function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::report_unsupported_cursor_value
-
-header include/tessera/ui/style/properties/interaction_style.hpp
-struct include/tessera/ui/style/properties/interaction_style.hpp tessera::ui::style::InteractionStyleSyncResult
-alias include/tessera/ui/style/properties/interaction_style.hpp tessera::ui::style::InteractionStyleFn
-function include/tessera/ui/style/properties/interaction_style.hpp tessera::ui::style::sync_interaction_style
-function include/tessera/ui/style/properties/interaction_style.hpp tessera::ui::style::sync_interaction_style_scoped
-
 header include/tessera/ui/style/properties/interaction_values.hpp
 function include/tessera/ui/style/properties/interaction_values.hpp tessera::ui::style::is_interaction_value_property
 function include/tessera/ui/style/properties/interaction_values.hpp tessera::ui::style::is_supported_interaction_value
@@ -6961,9 +6982,6 @@ struct include/tessera/ui/style/properties/supports.hpp tessera::ui::style::Supp
 enum include/tessera/ui/style/properties/supports.hpp tessera::ui::style::SupportsKind
 function include/tessera/ui/style/properties/supports.hpp tessera::ui::style::evaluate_supports
 function include/tessera/ui/style/properties/supports.hpp tessera::ui::style::parse_supports_condition
-
-header include/tessera/ui/style/properties/sync_memo.hpp
-class include/tessera/ui/style/properties/sync_memo.hpp tessera::ui::style::SyncMemo
 
 header include/tessera/ui/style/query/container_query.hpp
 class include/tessera/ui/style/query/container_query.hpp tessera::ui::style::ContainerSizeSource
@@ -7094,13 +7112,6 @@ header include/tessera/ui/style/stylesheet/scene_style.hpp
 class include/tessera/ui/style/stylesheet/scene_style.hpp tessera::ui::style::SceneStyleTree
 enum include/tessera/ui/style/stylesheet/scene_style.hpp tessera::ui::style::AttachmentKind
 constant include/tessera/ui/style/stylesheet/scene_style.hpp tessera::ui::style::kMaxStyleTreeDepth
-
-header include/tessera/ui/style/stylesheet/scroll_style_sync.hpp
-class include/tessera/ui/style/stylesheet/scroll_style_sync.hpp tessera::ui::style::CompiledStyleSheet
-class include/tessera/ui/style/stylesheet/scroll_style_sync.hpp tessera::ui::style::SceneStyleTree
-struct include/tessera/ui/style/stylesheet/scroll_style_sync.hpp tessera::ui::style::ScrollStyleSyncResult
-function include/tessera/ui/style/stylesheet/scroll_style_sync.hpp tessera::ui::style::apply_scroll_style
-function include/tessera/ui/style/stylesheet/scroll_style_sync.hpp tessera::ui::style::sync_scroll_style
 
 header include/tessera/ui/style/stylesheet/slot_table.hpp
 class include/tessera/ui/style/stylesheet/slot_table.hpp tessera::ui::style::SlotTable

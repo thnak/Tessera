@@ -33,7 +33,6 @@ add_library(tessera_style_stylesheet STATIC
     scene_style.cpp
     slot_table.cpp
     scene_style_capture.cpp
-    scroll_style_sync.cpp
     ua_stylesheet.cpp)
 
 target_include_directories(tessera_style_stylesheet

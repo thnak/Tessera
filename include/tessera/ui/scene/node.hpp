@@ -22,7 +22,7 @@
 #include "tessera/ui/scene/node_scroll_style.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 #include "tessera/ui/scene/wide_children.hpp"
-#include "tessera/ui/style/properties/cursor_value.hpp"
+#include "tessera/ui/style/computed/cursor_value.hpp"
 #include "tessera/ui/style/selector/pseudo_state.hpp"
 
 #include <cstddef>

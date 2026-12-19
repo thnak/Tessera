@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/scene_style/scene_style_provider.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 namespace tessera::ui::paint {

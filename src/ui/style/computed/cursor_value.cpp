@@ -5,8 +5,7 @@
 // `@supports (cursor: pointer)` agree with what the validator accepts and what the scene stores.
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
-#include "tessera/ui/style/properties/cursor_value.hpp"
+#include "tessera/ui/style/computed/cursor_value.hpp"
 
 #include <array>
 #include <cctype>
@@ -138,25 +137,6 @@ std::string_view cursor_kind_name(CursorKind kind) noexcept {
         }
     }
     return kUnknownKeyword;
-}
-
-void report_unsupported_cursor_value(std::string_view value, std::size_t offset,
-                                     std::vector<StyleDiagnostic>& out) {
-    const std::string_view normalized = trim(value);
-    // CSS-wide keywords are the cascade's business, and a `var()` reference is judged after
-    // substitution: neither is a value-form diagnostic here.
-    if (normalized.empty() || equals_lower(normalized, "inherit") ||
-        equals_lower(normalized, "initial") || equals_lower(normalized, "unset") ||
-        equals_lower(normalized, "revert") || equals_lower(normalized, "revert-layer") ||
-        normalized.find("var(") != std::string_view::npos ||
-        is_supported_cursor_value(normalized)) {
-        return;
-    }
-    std::string message = "cursor does not support the value `";
-    message += normalized;
-    message += "` (V1 implements the CSS cursor keywords; `url()` cursor lists are not supported)";
-    out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, offset, "cursor",
-                                  std::move(message)});
 }
 
 } // namespace tessera::ui::style

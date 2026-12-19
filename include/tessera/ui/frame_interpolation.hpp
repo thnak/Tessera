@@ -8,6 +8,7 @@
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/core/value_fwd.hpp"
+#include "tessera/ui/style/syntax/parser.hpp"
 #include "tessera/ui/style/values/transform.hpp"
 
 #include <algorithm>

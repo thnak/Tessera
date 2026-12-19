@@ -6,7 +6,7 @@
 // the cascade
 // (`scroll_snap_values.cpp`), so a form this does not model leaves the property at its default.
 
-#include "scroll_snap_style.hpp"
+#include "scroll_snap_apply.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_snap.hpp"
@@ -18,8 +18,13 @@
 #include <string>
 #include <string_view>
 
-namespace tessera::ui::style {
+namespace tessera::ui::paint {
 namespace {
+
+using style::ComputedStyle;
+using style::PropertyId;
+using style::Unit;
+using style::ValueTag;
 
 using tessera::detail::equals_lower;
 using tessera::detail::trim;
@@ -201,4 +206,4 @@ bool apply_scroll_snap_style(Node& node, const ComputedStyle& style) {
     return container || area || margin || padding;
 }
 
-} // namespace tessera::ui::style
+} // namespace tessera::ui::paint

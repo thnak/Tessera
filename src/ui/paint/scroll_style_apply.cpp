@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: MIT
 //
-// Computed style -> scroll runtime inputs (docs/specs/stylesheet-v1.md section 11): the properties
-// that feed the scroll controller (`src/ui/scene/scroll.cpp`) and never trigger layout.
-// `scrollbar-gutter` stays a layout input and is read directly by layout_style.cpp.
+// Computed style -> the scene node's scroll runtime inputs (docs/specs/stylesheet-v1.md section
+// 11). Paint-side because it writes the scene graph; the cascade that produced the style is not
+// linked.
 
-#include "properties/scroll_snap_style.hpp"
+#include "scroll_snap_apply.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/paint/scroll_style_apply.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/core/typed_value.hpp"
-#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet/scene_style.hpp"
-#include "tessera/ui/style/stylesheet/scroll_style_sync.hpp"
 #include "tessera/ui/style/values/aggregate_values.hpp"
 
 #include <algorithm>
@@ -19,7 +17,13 @@
 #include <string_view>
 #include <variant>
 
-namespace tessera::ui::style {
+namespace tessera::ui::paint {
+
+using style::AggregateValue;
+using style::ComputedStyle;
+using style::PropertyId;
+using style::ScrollbarColorValue;
+using style::ValueTag;
 
 using tessera::detail::trim;
 namespace {
@@ -136,27 +140,4 @@ bool apply_scroll_style(Node& node, const ComputedStyle& style) {
     return changed;
 }
 
-namespace {
-
-void sync_node(Node& node, SceneStyleTree& tree, const CompiledStyleSheet& sheet,
-               ScrollStyleSyncResult& result) {
-    const ComputedStyle computed = tree.compute(sheet, node);
-    ++result.nodes;
-    if (apply_scroll_style(node, computed)) {
-        ++result.changed;
-    }
-    for (const auto& child : node.live_children()) {
-        sync_node(*child, tree, sheet, result);
-    }
-}
-
-} // namespace
-
-ScrollStyleSyncResult sync_scroll_style(Node& root, SceneStyleTree& tree,
-                                        const CompiledStyleSheet& sheet) {
-    ScrollStyleSyncResult result;
-    sync_node(root, tree, sheet, result);
-    return result;
-}
-
-} // namespace tessera::ui::style
+} // namespace tessera::ui::paint

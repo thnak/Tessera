@@ -13,6 +13,7 @@ add_library(tessera_style_computed STATIC
     cascade_properties.cpp
     cascade_typed_readers.cpp
     cascade_aggregate.cpp
+    cursor_value.cpp
     style_defaults.cpp
     layout_digest.cpp
     grid_style.cpp

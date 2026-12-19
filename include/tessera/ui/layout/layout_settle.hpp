@@ -9,11 +9,12 @@
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/stylesheet/scene_style.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
+#include "tessera/ui/style/query/container_query.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace tessera::ui::layout {
@@ -28,6 +29,30 @@ struct LayoutSettleResult {
     // True when the loop left work due (a round-limit hit or a deferred observation): the caller
     // must ask the runtime loop for another frame.
     bool deferred = false;
+};
+
+// What one style pass hands the settle loop. The loop never runs the cascade: it asks `style_of`
+// for a node's computed style (the style pass's own walk, so a container is registered with the
+// style it will be queried under) and reads the two container gates and the `@container` conditions
+// from here. `tessera_scene_style` fills it from a `CompiledStyleSheet` and a `SceneStyleTree`.
+struct ContainerSheet {
+    using StyleFn = style::ComputedStyle (*)(void* context, const Node& node);
+
+    // `CompiledStyleSheet::has_container_queries()` and `has_container_units()`.
+    bool has_container_queries = false;
+    bool has_container_units = false;
+    // The sheet's `@container` conditions; the settle loop copies them.
+    std::span<const style::ContainerQuery> queries;
+    StyleFn style_of = nullptr;
+    void* context = nullptr;
+};
+
+// The container size source a style tree is pointed at (`SceneStyleTree::set_container_source`):
+// both null while the gate is closed.
+struct ContainerBinding {
+    using SizeFn = bool (*)(void* context, const Node& container, style::ContainerSize& out);
+    SizeFn size = nullptr;
+    void* context = nullptr;
 };
 
 // The one implementation of ADR-041's layout settle loop that every host shares (issue #693): the
@@ -83,11 +108,13 @@ public:
     // `run`. `dpi_scale` is the window's device scale for this layout.
     void publish(const LayoutResult& result, float dpi_scale);
 
-    // Points `tree`'s `@container` resolution at this loop's published layout. Call it on every
-    // style tree, before the style pass: a host that rebuilds the tree per pass (the Studio canvas
-    // session does) must re-install it, and a host that keeps one tree across frames installs it
-    // once. A no-op while the gate is closed, so a sheet without `@container` never pays for it.
-    void install_container_source(style::SceneStyleTree& tree);
+    // The size source a style tree's `@container` resolution reads: this loop's published layout.
+    // Install it on every style tree before the style pass: a host that rebuilds the tree per pass
+    // (the Studio canvas session does) must re-install it, and a host that keeps one tree across
+    // frames installs it once. Both members are null while the gate is closed, so a sheet without
+    // `@container` never pays for it. `install_container_source` in `tessera/ui/scene_style` does
+    // it.
+    [[nodiscard]] ContainerBinding container_binding() noexcept;
 
     // Re-registers the query containers from the style pass (issue #693 decision 2). Call it after
     // every style pass. `tree_rebuilt` says whether the selector tree was rebuilt or only restyled
@@ -96,9 +123,8 @@ public:
     // rule keeps its tree reconcile-reusable across removals). A surviving container keeps the size
     // it was last styled at, so a resize inside one condition still costs no engine round. `sheet`
     // decides whether the gate is open at all, and is re-tested here so a theme that adds
-    // `@container` opens it later.
-    void register_containers(const Node& root, style::SceneStyleTree& tree,
-                             const style::CompiledStyleSheet& sheet, bool tree_rebuilt);
+    // `@container` opens it later. Re-install `container_binding()` on the style tree afterwards.
+    void register_containers(const Node& root, const ContainerSheet& sheet, bool tree_rebuilt);
     // One tick's settle step: the engine observer first, then the app observations, in bounded
     // rounds. Call it right after the tick's first layout was applied and published.
     LayoutSettleResult run();

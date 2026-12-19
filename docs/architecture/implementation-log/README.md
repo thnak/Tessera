@@ -19,6 +19,9 @@ to 2026-11-21). It is at its 600-line hard limit, so later days are split out he
 - [`style-consumers-2026-12-19.md`](style-consumers-2026-12-19.md) — every target links the style areas it
   calls (found with `nm`), the `style-consumers` gate, the consumer matrix and the relink numbers
   (theme edit 1185 to 534 executables; values/selector/colour/properties barely move, and why).
+- [`style-seam-2026-12-19.md`](style-seam-2026-12-19.md) — a `computed` style area below the cascade,
+  `tessera_scene_style` glue, layout/paint/text/frame linking no cascade: selector and properties edits
+  906 to 627 and 903 to 624 relinked executables, what `values`/`color` and `tessera_animation` still cost.
 - [`generator-writes-2026-12-19.md`](generator-writes-2026-12-19.md) — build-time generators write only
   when the content differs (`tessera::detail::write_if_changed`): a theme edit goes from 534 relinks and
   56 recompiles to 268 and 1, a properties edit from 1149 to 903 relinks.

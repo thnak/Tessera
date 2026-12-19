@@ -8,6 +8,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/style_mark_log.hpp"
+#include "tessera/ui/scene_style/scene_style_provider.hpp"
 
 #include <utility>
 

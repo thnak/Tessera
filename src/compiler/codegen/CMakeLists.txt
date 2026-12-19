@@ -501,6 +501,7 @@ if (NOT EMSCRIPTEN)
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
+        tessera_scene_style
         tessera_layout
         tessera_lowering
         tessera_scene
@@ -513,6 +514,7 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(tessera_canvas_session PUBLIC
         tessera_scene_preview
         tessera_gpu
+        tessera_scene_style
         tessera_paint
         tessera_rhi
         tessera_rhi_null
@@ -603,6 +605,7 @@ if (NOT EMSCRIPTEN)
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
+        tessera_scene_style
         tessera_layout
         tessera_lowering
         tessera_paint
@@ -694,6 +697,7 @@ if (NOT EMSCRIPTEN)
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
+        tessera_scene_style
         tessera_layout
         tessera_lowering
         tessera_paint
@@ -725,6 +729,7 @@ if (NOT EMSCRIPTEN)
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
+        tessera_scene_style
         tessera_layout
         tessera_lowering
         tessera_paint
@@ -785,6 +790,7 @@ else ()
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
+        tessera_scene_style
         tessera_layout
         tessera_lowering
         tessera_scene
@@ -866,6 +872,7 @@ else ()
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
+        tessera_scene_style
         tessera_layout
         tessera_lowering
         tessera_paint

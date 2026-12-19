@@ -77,7 +77,7 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(scroll_properties_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_properties_tests.cpp)
-    target_link_libraries(scroll_properties_tests PRIVATE tessera_layout tessera_style_stylesheet)
+    target_link_libraries(scroll_properties_tests PRIVATE tessera_scene_style tessera_layout tessera_style_stylesheet)
     add_test(NAME scroll_properties COMMAND scroll_properties_tests)
 
     add_executable(scroll_wheel_smooth_tests
@@ -87,7 +87,7 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(scrollbar_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_tests.cpp)
-    target_link_libraries(scrollbar_tests PRIVATE tessera_paint tessera_style_stylesheet tessera_scene)
+    target_link_libraries(scrollbar_tests PRIVATE tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
     add_test(NAME scrollbar COMMAND scrollbar_tests)
 
     add_executable(scrollbar_pointer_tests
@@ -102,17 +102,17 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(scroll_fling_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_fling_tests.cpp)
-    target_link_libraries(scroll_fling_tests PRIVATE tessera_input_pump tessera_paint tessera_style_stylesheet tessera_scene)
+    target_link_libraries(scroll_fling_tests PRIVATE tessera_input_pump tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
     add_test(NAME scroll_fling COMMAND scroll_fling_tests)
 
     add_executable(scroll_snap_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_snap_tests.cpp)
-    target_link_libraries(scroll_snap_tests PRIVATE tessera_input_pump tessera_paint tessera_style_stylesheet tessera_scene)
+    target_link_libraries(scroll_snap_tests PRIVATE tessera_input_pump tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
     add_test(NAME scroll_snap COMMAND scroll_snap_tests)
 
     add_executable(scroll_snap_input_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_snap_input_tests.cpp)
-    target_link_libraries(scroll_snap_input_tests PRIVATE tessera_style_stylesheet tessera_scene)
+    target_link_libraries(scroll_snap_input_tests PRIVATE tessera_scene_style tessera_style_stylesheet tessera_scene)
     add_test(NAME scroll_snap_input COMMAND scroll_snap_input_tests)
 
     add_executable(key_scroll_tests
@@ -122,6 +122,6 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(scrollbar_look_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_look_tests.cpp)
-    target_link_libraries(scrollbar_look_tests PRIVATE tessera_paint tessera_style_stylesheet tessera_scene)
+    target_link_libraries(scrollbar_look_tests PRIVATE tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
     add_test(NAME scrollbar_look COMMAND scrollbar_look_tests)
 endif()

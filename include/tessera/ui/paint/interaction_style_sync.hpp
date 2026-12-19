@@ -3,19 +3,19 @@
 #pragma once
 
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
-#include "tessera/ui/style/properties/sync_memo.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
+#include "tessera/ui/style/computed/sync_memo.hpp"
 
 #include <cstddef>
 #include <span>
 
-namespace tessera::ui::style {
+namespace tessera::ui::paint {
 
 // Computes one node's style for the sync below. The frame pipeline binds its
 // `paint::StyleProvider`; tests pass a stub. Never null.
 // Returns a reference so a provider that memoises (issue #711) is read without copying the map. It
 // must stay valid until the next call.
-using InteractionStyleFn = const ComputedStyle& (*)(void* context, const Node& node);
+using InteractionStyleFn = const style::ComputedStyle& (*)(void* context, const Node& node);
 
 struct InteractionStyleSyncResult {
     std::size_t nodes = 0;                  // visible nodes whose style was inspected
@@ -60,7 +60,7 @@ struct InteractionStyleSyncResult {
 // an unrecognised keyword or an unsupported `url()` list to `auto`, so V1 never hands the platform
 // a shape it did not implement.
 InteractionStyleSyncResult sync_interaction_style(Node& root, InteractionStyleFn compute,
-                                                  void* context, SyncMemo* memo = nullptr);
+                                                  void* context, style::SyncMemo* memo = nullptr);
 // With a `memo` a node whose style is unchanged since the last call is not re-read; its hidden
 // state decides whether the walk goes on below it.
 
@@ -70,6 +70,6 @@ InteractionStyleSyncResult sync_interaction_style(Node& root, InteractionStyleFn
 // left alone survive.
 InteractionStyleSyncResult sync_interaction_style_scoped(std::span<const Node* const> roots,
                                                          InteractionStyleFn compute, void* context,
-                                                         SyncMemo* memo = nullptr);
+                                                         style::SyncMemo* memo = nullptr);
 
-} // namespace tessera::ui::style
+} // namespace tessera::ui::paint

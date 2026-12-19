@@ -3,8 +3,8 @@
 #pragma once
 
 #include "tessera/ui/scene/node_types.hpp"
+#include "tessera/ui/style/computed/cursor_value.hpp"
 #include "tessera/ui/style/layout/touch_action.hpp"
-#include "tessera/ui/style/properties/cursor_value.hpp"
 #include "tessera/ui/style/selector/pseudo_state.hpp"
 
 // Interaction-policy surface of `ui::Node` (docs/architecture/god-type-audit-v1.md section 3.1):

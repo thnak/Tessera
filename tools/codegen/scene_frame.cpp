@@ -9,6 +9,7 @@
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
+#include "tessera/ui/scene_style/scene_style_provider.hpp"
 #include "tessera/ui/style/stylesheet/scene_style.hpp"
 
 #include <algorithm>

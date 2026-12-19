@@ -20,12 +20,12 @@ link edges, listed here as the direct (transitively reduced) dependencies.
 | `query` | `tessera_style_query` | `core` | 6 | 1 | 5 |
 | `values` | `tessera_style_values` | `color`, `syntax`, `query` | 23 | 5 | 15 |
 | `text` | `tessera_style_text` | `values` | 8 | 2 | 6 |
-| `layout` | `tessera_style_layout` | `query` | 4 | 2 | 2 |
+| `layout` | `tessera_style_layout` | `query` | 5 | 2 | 2 |
 | `var` | `tessera_style_var` | `color`, `syntax`, `query` | 5 | 5 | 1 |
 | `selector` | `tessera_style_selector` | `syntax` | 10 | 4 | 3 |
-| `computed` | `tessera_style_computed` | `values`, `layout` | 9 | 0 | 5 |
-| `properties` | `tessera_style_properties` | `computed`, `text`, `layout`, `var`, `selector` | 32 | 17 | 11 |
-| `stylesheet` | `tessera_style_stylesheet` | `properties` | 25 | 2 | 11 |
+| `computed` | `tessera_style_computed` | `values`, `layout` | 10 | 0 | 7 |
+| `properties` | `tessera_style_properties` | `computed`, `text`, `layout`, `var`, `selector` | 29 | 16 | 8 |
+| `stylesheet` | `tessera_style_stylesheet` | `properties` | 24 | 2 | 10 |
 | `theme` | `tessera_style_theme` | `stylesheet` | 13 | 2 | 5 |
 
 What lives where:
@@ -45,9 +45,8 @@ What lives where:
 - **var**: custom properties, `var()` scanning and substitution, `@property` syntax.
 - **selector**: parse, specificity, index, match, `:has()`, `::part()`, printing.
 - **computed**: the value-only result of the cascade and its readers: `ComputedStyle` (copy-on-write,
-  delta over the registry's defaults), `StyleDefaults`, the typed readers, the layout digest, the
-  grid and text-decoration readers. No registry, cascade or stylesheet. Layout, paint and text link
-  this area, so an edit to the cascade does not relink them.
+  delta over the registry's defaults), `StyleDefaults`, `SyncMemo`, the typed readers, the layout
+  digest, the grid, text-decoration and cursor readers. No registry, cascade or stylesheet.
 - **properties**: property registry and shorthands, the cascade that produces a computed style and
   `@supports`. The registry, the cascade and the `property_*` value hooks
   reference each other (one strongly connected include cycle of 21 stems), so they are one library.
@@ -71,11 +70,25 @@ Headers are not a link reason: every area carries the `include/` path.
 - [`scripts/check_style_consumers.py`](../../scripts/check_style_consumers.py) (the `style-consumers`
   gate) fails a CMake target that links the umbrella, except the Wasm targets in
   [`scripts/style_consumers_allow.txt`](../../scripts/style_consumers_allow.txt).
-- Effect, measured: a `theme` edit relinks 534 executables instead of 1185 and a `stylesheet` edit
-  326 fewer than before in the link closure; `values`, `color`, `selector` and `properties` edits
-  still reach about 1150 because `tessera_layout`, `tessera_paint` and `tessera_text` call into
-  `properties`. Roughly half of any style edit's relinks are codegen emitters and generated-code
-  tests downstream of `tessera_codegen`, not style consumers.
+- **Scene-side libraries do not link the cascade.** `tessera_layout`, `tessera_paint`, `tessera_text`,
+  `tessera_accessibility`, `tessera_scene` and `tessera_frame` read a node's style through
+  `ComputedStyle` (the `computed` area) and link `computed` and the value areas below it, never
+  `properties`, `stylesheet` or `theme`. The `style-layering` gate enforces it (no include of those
+  areas from `src/ui/{layout,paint,text,accessibility,scene}`, no link line naming them). Whatever
+  has to ask a `SceneStyleTree` for a style lives in `tessera_scene_style`
+  (`src/ui/scene_style`), above both sides: the paint pass's `SceneStyleProvider`, `sync_scroll_style`
+  and the layout settle loop's container registration (`layout::register_containers`). Link it from a
+  host, a tool or a test that drives a stylesheet over a scene; `tessera_layout` takes a
+  `ContainerSheet` and hands out a `ContainerBinding` instead of touching the stylesheet, and the
+  computed-style-to-scene writers (`paint::apply_scroll_style`, `paint::sync_interaction_style`) are in
+  `tessera_paint`. What still links the cascade is `tessera_animation` (it builds styles from
+  declarations), the app host, the harness, the stylesheet tools and the tests that compile a sheet.
+- Effect, measured (relinked executables of 1807 after touching one leaf `.cpp`; method and tables in
+  [the seam log entry](implementation-log/style-seam-2026-12-19.md)): `theme` 268, `stylesheet` 368,
+  `properties` 624, `selector` 627, `values` 908, `color` 920. `values` and `color` sit below the
+  `computed` seam, so every style reader still relinks on them; `properties` and above no longer reach
+  layout, paint, text and frame. The largest part of what is left is `tessera_animation` (437 of the
+  624 `properties` relinks).
 
 ## Include conventions
 

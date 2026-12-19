@@ -15,7 +15,7 @@
 #include "tessera/hal/cursor.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/properties/cursor_value.hpp"
+#include "tessera/ui/style/computed/cursor_value.hpp"
 
 namespace tessera::app::detail {
 

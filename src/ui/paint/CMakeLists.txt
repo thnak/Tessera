@@ -46,7 +46,9 @@ add_library(tessera_paint STATIC
     paint_text_runs.cpp
     paint_text_shadow.cpp
     paint_text_spans.cpp
-    scene_style_provider.cpp
+    interaction_style_sync.cpp
+    scroll_snap_apply.cpp
+    scroll_style_apply.cpp
     text_field_geometry.cpp
     scene_style_sync.cpp
     subtree_paint_cache.cpp
@@ -63,7 +65,11 @@ target_include_directories(tessera_paint PUBLIC
 
 target_link_libraries(tessera_paint PUBLIC
     tessera_scene
-    tessera_style_stylesheet
+    tessera_style_computed
+    tessera_style_text
+    tessera_style_values
+    tessera_style_color
+    tessera_style_query
     tessera_gpu
     tessera_text_render
     tessera_asset_svg
@@ -102,6 +108,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(paint_vector_css_tests PRIVATE
         tessera_paint
+        tessera_style_stylesheet
         tessera_rhi_null)
     add_test(NAME paint_vector_css COMMAND paint_vector_css_tests)
 
@@ -314,6 +321,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/src/ui/paint)
     target_link_libraries(paint_image_sources_tests PRIVATE
         tessera_paint
+        tessera_style_stylesheet
         tessera_rhi_null)
     add_test(NAME paint_image_sources COMMAND paint_image_sources_tests)
 

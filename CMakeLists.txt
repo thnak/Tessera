@@ -333,6 +333,7 @@ add_subdirectory(src/ui/animation)
 add_subdirectory(src/ui/layout)
 add_subdirectory(src/ui/frame)
 add_subdirectory(src/ui/paint)
+add_subdirectory(src/ui/scene_style)
 add_subdirectory(src/ui/markdown)
 add_subdirectory(src/ui/chart)
 # 3D viewer loader (slice 1, ADR-099): built only with the vendored parser target.

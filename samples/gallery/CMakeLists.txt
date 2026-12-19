@@ -410,7 +410,7 @@ add_library(gallery_pages OBJECT ${_gallery_outputs})
 target_include_directories(gallery_pages PUBLIC ${_gallery_gen})
 # The generated bases are compiled once, in each component's own .cpp (the scaffold's explicit
 # instantiation), so every object here links what the whole base needs, not just what a test calls.
-target_link_libraries(gallery_pages PUBLIC tessera_scene tessera_behavior tessera_text_edit tessera_animation
+target_link_libraries(gallery_pages PUBLIC tessera_style_stylesheet tessera_scene tessera_behavior tessera_text_edit tessera_animation
     tessera_virtual tessera_appfw_core)
 target_compile_features(gallery_pages PUBLIC cxx_std_23)
 

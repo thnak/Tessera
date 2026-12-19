@@ -11,9 +11,9 @@
 #include "paint_text_shadow.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
+#include "tessera/ui/paint/scroll_style_apply.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/core/style_value.hpp"
-#include "tessera/ui/style/stylesheet/scroll_style_sync.hpp"
 #include "tessera/ui/style/values/aggregate_values.hpp"
 #include "tessera/ui/style/values/transform.hpp"
 
@@ -159,7 +159,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         // That is what puts a node's snap role back after a memo eviction, a hidden pass, or a
         // style swap that kept the memo entry's identity: `apply_scroll_style` reports no
         // change when the record already matches, so this costs the side-table lookups only.
-        (void)style::apply_scroll_style(node, style);
+        (void)apply_scroll_style(node, style);
         // The clip shape lives outside the memo: re-assert it like the scroll snap (issue #615).
         sync_clip_shape(node, style, result);
         SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f,
@@ -178,7 +178,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
 
     // The scroll runtime inputs (`scroll-behavior`, `overscroll-*`, `scrollbar-*`, direction) reach
     // the node here, so a window honours them, not only the tests that call the sync directly.
-    (void)style::apply_scroll_style(node, style);
+    (void)apply_scroll_style(node, style);
 
     const int z_index = z_index_value(style);
     if (z_index != node.z_index()) {

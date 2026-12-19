@@ -6,6 +6,7 @@
 #include "tessera/ui/layout/table_span.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
+#include "tessera/ui/scene_style/settle_style.hpp"
 #include "tessera/ui/style/properties/safe_area_style.hpp"
 #include "tessera/ui/style/query/window_environment.hpp"
 #include "tessera/ui/style/stylesheet/scene_style.hpp"
@@ -133,7 +134,7 @@ SceneLayoutResult layout_scene(ui::Node& root, const ui::style::CompiledStyleShe
     // the documented first-frame cost: the engine observer counts the container as changed and the
     // settle round re-styles it in the same tick.
     if (settle != nullptr) {
-        settle->install_container_source(tree);
+        ui::layout::install_container_source(*settle, tree);
     }
     // A memoised pass resolves each node once against the installed container source: the plain
     // `compute(sheet, node)` takes no source, so without this an `@container` rule never matched
@@ -170,7 +171,7 @@ SceneLayoutResult layout_scene(ui::Node& root, const ui::style::CompiledStyleShe
         // caller's `run()` sees the boxes it just wrote (ADR-041 steps 4a and 4b). The style tree
         // is built fresh for every pass here, so the tracker is always re-registered from scratch.
         settle->publish(laid_out, result.metrics.dpi_scale);
-        settle->register_containers(root, tree, sheet, true);
+        ui::layout::register_containers(*settle, root, tree, sheet, true);
     }
     return result;
 }

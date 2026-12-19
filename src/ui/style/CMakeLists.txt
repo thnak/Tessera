@@ -67,7 +67,7 @@ if (TESSERA_BUILD_TESTS)
     # selection gate, @supports answers and the unsupported-value diagnostics.
     add_executable(interaction_style_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/interaction_style_tests.cpp)
-    target_link_libraries(interaction_style_tests PRIVATE tessera_style_stylesheet)
+    target_link_libraries(interaction_style_tests PRIVATE tessera_paint tessera_style_stylesheet)
     add_test(NAME interaction_style COMMAND interaction_style_tests)
 
     # CSS Grid subset (issue #249): the registry entries, the `gap`/`place-self` shorthands, the

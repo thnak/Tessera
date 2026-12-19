@@ -8,6 +8,7 @@
 #include "host_impl.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene_style/scene_style_provider.hpp"
 
 #include <string>
 #include <vector>

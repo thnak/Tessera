@@ -6,6 +6,7 @@
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene_style/scene_style_provider.hpp"
 
 #include <cmath>
 #include <map>

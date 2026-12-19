@@ -3,9 +3,9 @@
 #include "layout/scroll_snap_values.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/computed/cursor_value.hpp"
 #include "tessera/ui/style/computed/text_decoration.hpp"
 #include "tessera/ui/style/layout/grid_values.hpp"
-#include "tessera/ui/style/properties/cursor_value.hpp"
 #include "tessera/ui/style/properties/property_value_validation.hpp"
 #include "tessera/ui/style/text/counters.hpp"
 #include "tessera/ui/style/text/font_variant.hpp"
@@ -149,6 +149,31 @@ const char* text_decoration_value_error(std::string_view property, std::string_v
                      "length; text-top, text-bottom and percentages are not supported";
     }
     return nullptr;
+}
+
+// The diagnostic for a `cursor` form V1 does not implement (the grammar is
+// `computed/cursor_value.hpp`). Appends exactly one `UnsupportedValue` for a `url(...)` list or an
+// unknown keyword; a supported keyword, a CSS-wide keyword and a `var()` reference are not judged
+// here.
+void report_unsupported_cursor_value(std::string_view value, std::size_t offset,
+                                     std::vector<StyleDiagnostic>& out) {
+    const std::string_view normalized = trim(value);
+    // CSS-wide keywords are the cascade's business, and a `var()` reference is judged after
+    // substitution: neither is a value-form diagnostic here.
+    if (normalized.empty() || tessera::detail::equals_lower(normalized, "inherit") ||
+        tessera::detail::equals_lower(normalized, "initial") ||
+        tessera::detail::equals_lower(normalized, "unset") ||
+        tessera::detail::equals_lower(normalized, "revert") ||
+        tessera::detail::equals_lower(normalized, "revert-layer") ||
+        normalized.find("var(") != std::string_view::npos ||
+        is_supported_cursor_value(normalized)) {
+        return;
+    }
+    std::string message = "cursor does not support the value `";
+    message += normalized;
+    message += "` (V1 implements the CSS cursor keywords; `url()` cursor lists are not supported)";
+    out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, offset, "cursor",
+                                  std::move(message)});
 }
 
 } // namespace

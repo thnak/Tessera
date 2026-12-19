@@ -22,6 +22,7 @@
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
+#include "tessera/ui/scene_style/scene_style_provider.hpp"
 
 #include <array>
 #include <cstddef>

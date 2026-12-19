@@ -20,9 +20,7 @@ add_library(tessera_style_properties STATIC
     property_container.cpp
     property_font.cpp
     property_font_variant.cpp
-    cursor_value.cpp
     grid_areas.cpp
-    interaction_style.cpp
     interaction_values.cpp
     logical_properties.cpp
     var_color.cpp
@@ -36,7 +34,6 @@ add_library(tessera_style_properties STATIC
     # It lives here so the two layout consumers share one implementation instead of a preview-only
     # copy, which is the "no parallel layout path" rule in issue #408.
     safe_area_style.cpp
-    scroll_snap_style.cpp
     property_all.cpp
     property_outline.cpp
     ui_misc_values.cpp

@@ -9,6 +9,7 @@
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/style_mark_log.hpp"
+#include "tessera/ui/scene_style/settle_style.hpp"
 
 namespace tessera::app {
 
@@ -101,7 +102,7 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     // The tracker holds `Node*` and a REBUILT selector tree can change the shape, so the containers
     // are re-registered from this style pass (issue #693 decision 2). A restyle in place keeps the
     // tracker's entries, so a container remembers the size it was last styled at.
-    settle.register_containers(root, *tree, sheet, !incremental);
+    ui::layout::register_containers(settle, root, *tree, sheet, !incremental);
 }
 
 void AppHost::Impl::publish_layout() {

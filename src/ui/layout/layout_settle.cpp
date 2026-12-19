@@ -12,9 +12,9 @@ namespace {
 // The containers of one style pass: every node whose computed `container-type` is `size` or
 // `inline-size`. The walk is the style pass's own, so a container is registered with the style it
 // will be queried under.
-void collect_containers(const Node& node, style::SceneStyleTree& tree,
-                        const style::CompiledStyleSheet& sheet, ContainerQueryTracker& tracker) {
-    const style::ComputedStyle style = tree.compute(sheet, node);
+void collect_containers(const Node& node, const ContainerSheet& sheet,
+                        ContainerQueryTracker& tracker) {
+    const style::ComputedStyle style = sheet.style_of(sheet.context, node);
     const auto type = detail::keyword_or_raw(style, style::PropertyId::ContainerType);
     if (type != nullptr &&
         (style::keyword_equals(*type, "size") || style::keyword_equals(*type, "inline-size"))) {
@@ -25,7 +25,7 @@ void collect_containers(const Node& node, style::SceneStyleTree& tree,
                         : std::string_view{});
     }
     for (const auto& child : node.live_children()) {
-        collect_containers(*child, tree, sheet, tracker);
+        collect_containers(*child, sheet, tracker);
     }
 }
 
@@ -57,15 +57,15 @@ void LayoutSettle::publish(const LayoutResult& result, float dpi_scale) {
     model_.publish(result, dpi_scale);
 }
 
-void LayoutSettle::install_container_source(style::SceneStyleTree& tree) {
+ContainerBinding LayoutSettle::container_binding() noexcept {
     if (!gate_open_) {
-        return;
+        return {};
     }
-    tree.set_container_source(&ContainerQueryTracker::content_size, &model_);
+    return ContainerBinding{&ContainerQueryTracker::content_size, &model_};
 }
 
-void LayoutSettle::register_containers(const Node& root, style::SceneStyleTree& tree,
-                                       const style::CompiledStyleSheet& sheet, bool tree_rebuilt) {
+void LayoutSettle::register_containers(const Node& root, const ContainerSheet& sheet,
+                                       bool tree_rebuilt) {
     // The tracker holds `Node*`, so a changed scene shape can leave an entry pointing at a node
     // that is gone. Every pass marks what it finds and drops the rest, so a container that survived
     // keeps the size it was last styled at: a resize inside one condition still costs no engine
@@ -77,25 +77,24 @@ void LayoutSettle::register_containers(const Node& root, style::SceneStyleTree& 
     // The gate is a container query OR a container-query length unit: a `cq*` length needs the
     // same published size and the same re-layout on a container resize, even with no `@container`
     // rule in the sheet.
-    const bool gate = sheet.has_container_queries() || sheet.has_container_units();
+    const bool gate = sheet.has_container_queries || sheet.has_container_units;
     if (!gate) {
         tracker_.clear();
         queries_.clear();
         gate_open_ = false;
         units_in_use_ = false;
-        tree.set_container_source(nullptr, nullptr);
         return;
     }
     gate_open_ = true;
-    queries_ = sheet.container_queries();
-    units_in_use_ = sheet.has_container_units();
+    queries_.assign(sheet.queries.begin(), sheet.queries.end());
+    units_in_use_ = sheet.has_container_units;
     (void)tree_rebuilt; // retained for call-site compatibility; pruning no longer depends on it
     tracker_.begin_pass();
-    collect_containers(root, tree, sheet, tracker_);
+    collect_containers(root, sheet, tracker_);
     tracker_.end_pass();
     // The style pass resolves `@container` against the published layout through the tracker's own
-    // static adapter, so the two halves cannot disagree about what a container's size is.
-    install_container_source(tree);
+    // static adapter (`container_binding`), so the two halves cannot disagree about what a
+    // container's size is.
 }
 
 LayoutSettleResult LayoutSettle::run() {
