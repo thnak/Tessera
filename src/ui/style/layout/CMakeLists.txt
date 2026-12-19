@@ -7,6 +7,7 @@
 add_library(tessera_style_layout STATIC
     grid_values.cpp
     grid_template.cpp
+    grid_template_areas.cpp
     touch_action.cpp
     scroll_snap_values.cpp)
 
