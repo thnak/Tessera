@@ -35,8 +35,9 @@ public:
     // hoisted first). `type_of` gives its text family: a number or bool is returned by value (a
     // call such as `std::clamp` yields a reference into its own temporaries, which must not
     // outlive the full expression), a string keeps whatever the expression yields so a member read
-    // is not copied. An unknown type stays inline. Nullopt means "emit inline"; an emission error
-    // is returned as is.
+    // is not copied. A conditional is the exception: it returns an owning std::string, because one
+    // branch may be a std::string converted to the other branch's view type. An unknown type stays
+    // inline. Nullopt means "emit inline"; an emission error is returned as is.
     [[nodiscard]] std::optional<ExprEmission>
     hoist(const ir::Expr& expr, const std::function<ExprEmission()>& emit,
           const std::function<std::optional<TextValueType>()>& type_of);
@@ -60,6 +61,10 @@ private:
         std::string name;
         std::string body;
         bool by_value = true;
+        // Emit the body into a std::string local and return that: a string conditional can mix an
+        // owning branch with a view branch, and the ternary's view would otherwise outlive the
+        // temporary it points at.
+        bool materialize_string = false;
     };
 
     Info analyze(const ir::Expr& expr);

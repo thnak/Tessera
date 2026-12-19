@@ -326,18 +326,18 @@ namespace pininput_demo {
       // that called it reads it back and marks the scene event prevent_default.
       bool prevent_default_requested_ = false;
       // Pure subexpressions emitted once and called from every use (expr_hoist.hpp).
-      auto tessera_expr_1() const -> decltype(auto);
-      auto tessera_expr_2() const -> decltype(auto);
+      auto tessera_expr_1() const;
+      auto tessera_expr_2() const;
       auto tessera_expr_3() const -> decltype(auto);
-      auto tessera_expr_4() const -> decltype(auto);
+      auto tessera_expr_4() const;
       auto tessera_expr_5() const -> decltype(auto);
-      auto tessera_expr_6() const -> decltype(auto);
+      auto tessera_expr_6() const;
       auto tessera_expr_7() const -> decltype(auto);
-      auto tessera_expr_8() const -> decltype(auto);
+      auto tessera_expr_8() const;
       auto tessera_expr_9() const -> decltype(auto);
-      auto tessera_expr_10() const -> decltype(auto);
+      auto tessera_expr_10() const;
       auto tessera_expr_11() const -> decltype(auto);
-      auto tessera_expr_12() const -> decltype(auto);
+      auto tessera_expr_12() const;
       auto tessera_expr_13() const -> decltype(auto);
       auto tessera_expr_14() const;
       auto tessera_expr_15() const;
@@ -393,49 +393,49 @@ namespace pininput_demo {
       auto tessera_expr_65() const;
       auto tessera_expr_66() const;
       auto tessera_expr_67() const;
-      auto tessera_expr_68() const -> decltype(auto);
-      auto tessera_expr_69() const -> decltype(auto);
-      auto tessera_expr_70() const -> decltype(auto);
-      auto tessera_expr_71() const -> decltype(auto);
-      auto tessera_expr_72() const -> decltype(auto);
-      auto tessera_expr_73() const -> decltype(auto);
-      auto tessera_expr_74() const -> decltype(auto);
-      auto tessera_expr_75() const -> decltype(auto);
-      auto tessera_expr_76() const -> decltype(auto);
-      auto tessera_expr_77() const -> decltype(auto);
-      auto tessera_expr_78() const -> decltype(auto);
-      auto tessera_expr_79() const -> decltype(auto);
-      auto tessera_expr_80() const -> decltype(auto);
-      auto tessera_expr_81() const -> decltype(auto);
-      auto tessera_expr_82() const -> decltype(auto);
-      auto tessera_expr_83() const -> decltype(auto);
-      auto tessera_expr_84() const -> decltype(auto);
-      auto tessera_expr_85() const -> decltype(auto);
-      auto tessera_expr_86() const -> decltype(auto);
-      auto tessera_expr_87() const -> decltype(auto);
-      auto tessera_expr_88() const -> decltype(auto);
-      auto tessera_expr_89() const -> decltype(auto);
-      auto tessera_expr_90() const -> decltype(auto);
-      auto tessera_expr_91() const -> decltype(auto);
-      auto tessera_expr_92() const -> decltype(auto);
-      auto tessera_expr_93() const -> decltype(auto);
-      auto tessera_expr_94() const -> decltype(auto);
-      auto tessera_expr_95() const -> decltype(auto);
-      auto tessera_expr_96() const -> decltype(auto);
-      auto tessera_expr_97() const -> decltype(auto);
-      auto tessera_expr_98() const -> decltype(auto);
-      auto tessera_expr_99() const -> decltype(auto);
-      auto tessera_expr_100() const -> decltype(auto);
-      auto tessera_expr_101() const -> decltype(auto);
-      auto tessera_expr_102() const -> decltype(auto);
-      auto tessera_expr_103() const -> decltype(auto);
-      auto tessera_expr_104() const -> decltype(auto);
-      auto tessera_expr_105() const -> decltype(auto);
-      auto tessera_expr_106() const -> decltype(auto);
-      auto tessera_expr_107() const -> decltype(auto);
-      auto tessera_expr_108() const -> decltype(auto);
-      auto tessera_expr_109() const -> decltype(auto);
-      auto tessera_expr_110() const -> decltype(auto);
+      auto tessera_expr_68() const;
+      auto tessera_expr_69() const;
+      auto tessera_expr_70() const;
+      auto tessera_expr_71() const;
+      auto tessera_expr_72() const;
+      auto tessera_expr_73() const;
+      auto tessera_expr_74() const;
+      auto tessera_expr_75() const;
+      auto tessera_expr_76() const;
+      auto tessera_expr_77() const;
+      auto tessera_expr_78() const;
+      auto tessera_expr_79() const;
+      auto tessera_expr_80() const;
+      auto tessera_expr_81() const;
+      auto tessera_expr_82() const;
+      auto tessera_expr_83() const;
+      auto tessera_expr_84() const;
+      auto tessera_expr_85() const;
+      auto tessera_expr_86() const;
+      auto tessera_expr_87() const;
+      auto tessera_expr_88() const;
+      auto tessera_expr_89() const;
+      auto tessera_expr_90() const;
+      auto tessera_expr_91() const;
+      auto tessera_expr_92() const;
+      auto tessera_expr_93() const;
+      auto tessera_expr_94() const;
+      auto tessera_expr_95() const;
+      auto tessera_expr_96() const;
+      auto tessera_expr_97() const;
+      auto tessera_expr_98() const;
+      auto tessera_expr_99() const;
+      auto tessera_expr_100() const;
+      auto tessera_expr_101() const;
+      auto tessera_expr_102() const;
+      auto tessera_expr_103() const;
+      auto tessera_expr_104() const;
+      auto tessera_expr_105() const;
+      auto tessera_expr_106() const;
+      auto tessera_expr_107() const;
+      auto tessera_expr_108() const;
+      auto tessera_expr_109() const;
+      auto tessera_expr_110() const;
       auto tessera_expr_111() const;
       auto tessera_expr_112() const;
       auto tessera_expr_113() const;
@@ -2365,15 +2365,17 @@ namespace pininput_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_1() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_1() const {
       using namespace PinInput_detail;
-      return ((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 0, 1)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 0, 1) : ""));
+      std::string tessera_value((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 0, 1)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 0, 1) : ""));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_2() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_2() const {
       using namespace PinInput_detail;
-      return ((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 1, 2)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 1, 2) : ""));
+      std::string tessera_value((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 1, 2)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 1, 2) : ""));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
@@ -2383,9 +2385,10 @@ namespace pininput_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_4() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_4() const {
       using namespace PinInput_detail;
-      return ((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 2, 3)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 2, 3) : ""));
+      std::string tessera_value((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 2, 3)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 2, 3) : ""));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
@@ -2395,9 +2398,10 @@ namespace pininput_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_6() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_6() const {
       using namespace PinInput_detail;
-      return ((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 3, 4)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 3, 4) : ""));
+      std::string tessera_value((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 3, 4)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 3, 4) : ""));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
@@ -2407,9 +2411,10 @@ namespace pininput_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_8() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_8() const {
       using namespace PinInput_detail;
-      return ((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 4, 5)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 4, 5) : ""));
+      std::string tessera_value((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 4, 5)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 4, 5) : ""));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
@@ -2419,9 +2424,10 @@ namespace pininput_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_10() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_10() const {
       using namespace PinInput_detail;
-      return ((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 5, 6)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 5, 6) : ""));
+      std::string tessera_value((tessera::ui::string_includes("0123456789", tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 5, 6)) ? tessera::ui::string_slice(((state_distText_ != "") ? state_distText_ : beh_clip_text()), 5, 6) : ""));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
@@ -2431,9 +2437,10 @@ namespace pininput_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_12() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_12() const {
       using namespace PinInput_detail;
-      return ((prop_numeric_ ? tessera_expr_11() : ((state_distText_ != "") ? state_distText_ : beh_clip_text())));
+      std::string tessera_value((prop_numeric_ ? tessera_expr_11() : ((state_distText_ != "") ? state_distText_ : beh_clip_text())));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
@@ -2767,261 +2774,304 @@ namespace pininput_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_68() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_68() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_15() ? tessera_expr_13() : state_c1_));
+      std::string tessera_value((tessera_expr_15() ? tessera_expr_13() : state_c1_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_69() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_69() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_17() ? tessera_expr_16() : state_c2_));
+      std::string tessera_value((tessera_expr_17() ? tessera_expr_16() : state_c2_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_70() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_70() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_14() ? tessera_expr_13() : state_c2_));
+      std::string tessera_value((tessera_expr_14() ? tessera_expr_13() : state_c2_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_71() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_71() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_70() : state_c2_));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_70() : state_c2_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_72() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_72() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_69() : tessera_expr_71()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_69() : tessera_expr_71()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_73() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_73() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_23() ? tessera_expr_22() : state_c3_));
+      std::string tessera_value((tessera_expr_23() ? tessera_expr_22() : state_c3_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_74() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_74() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_17() ? tessera_expr_16() : state_c3_));
+      std::string tessera_value((tessera_expr_17() ? tessera_expr_16() : state_c3_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_75() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_75() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_14() ? tessera_expr_13() : state_c3_));
+      std::string tessera_value((tessera_expr_14() ? tessera_expr_13() : state_c3_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_76() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_76() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_75() : state_c3_));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_75() : state_c3_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_77() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_77() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_74() : tessera_expr_76()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_74() : tessera_expr_76()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_78() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_78() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_73() : tessera_expr_77()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_73() : tessera_expr_77()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_79() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_79() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_31() ? tessera_expr_30() : state_c4_));
+      std::string tessera_value((tessera_expr_31() ? tessera_expr_30() : state_c4_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_80() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_80() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_23() ? tessera_expr_22() : state_c4_));
+      std::string tessera_value((tessera_expr_23() ? tessera_expr_22() : state_c4_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_81() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_81() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_17() ? tessera_expr_16() : state_c4_));
+      std::string tessera_value((tessera_expr_17() ? tessera_expr_16() : state_c4_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_82() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_82() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_14() ? tessera_expr_13() : state_c4_));
+      std::string tessera_value((tessera_expr_14() ? tessera_expr_13() : state_c4_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_83() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_83() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 4) ? tessera_expr_82() : state_c4_));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 4) ? tessera_expr_82() : state_c4_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_84() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_84() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_81() : tessera_expr_83()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_81() : tessera_expr_83()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_85() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_85() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_80() : tessera_expr_84()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_80() : tessera_expr_84()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_86() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_86() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_79() : tessera_expr_85()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_79() : tessera_expr_85()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_87() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_87() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_41() ? tessera_expr_40() : state_c5_));
+      std::string tessera_value((tessera_expr_41() ? tessera_expr_40() : state_c5_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_88() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_88() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_31() ? tessera_expr_30() : state_c5_));
+      std::string tessera_value((tessera_expr_31() ? tessera_expr_30() : state_c5_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_89() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_89() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_23() ? tessera_expr_22() : state_c5_));
+      std::string tessera_value((tessera_expr_23() ? tessera_expr_22() : state_c5_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_90() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_90() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_17() ? tessera_expr_16() : state_c5_));
+      std::string tessera_value((tessera_expr_17() ? tessera_expr_16() : state_c5_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_91() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_91() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_14() ? tessera_expr_13() : state_c5_));
+      std::string tessera_value((tessera_expr_14() ? tessera_expr_13() : state_c5_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_92() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_92() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 5) ? tessera_expr_91() : state_c5_));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 5) ? tessera_expr_91() : state_c5_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_93() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_93() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 4) ? tessera_expr_90() : tessera_expr_92()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 4) ? tessera_expr_90() : tessera_expr_92()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_94() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_94() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_89() : tessera_expr_93()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_89() : tessera_expr_93()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_95() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_95() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_88() : tessera_expr_94()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_88() : tessera_expr_94()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_96() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_96() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_87() : tessera_expr_95()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_87() : tessera_expr_95()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_97() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_97() const {
       using namespace PinInput_detail;
-      return (((prop_length_ >= 5) ? tessera_expr_96() : state_c5_));
+      std::string tessera_value(((prop_length_ >= 5) ? tessera_expr_96() : state_c5_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_98() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_98() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_54() ? tessera_expr_53() : state_c6_));
+      std::string tessera_value((tessera_expr_54() ? tessera_expr_53() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_99() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_99() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_41() ? tessera_expr_40() : state_c6_));
+      std::string tessera_value((tessera_expr_41() ? tessera_expr_40() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_100() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_100() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_31() ? tessera_expr_30() : state_c6_));
+      std::string tessera_value((tessera_expr_31() ? tessera_expr_30() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_101() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_101() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_23() ? tessera_expr_22() : state_c6_));
+      std::string tessera_value((tessera_expr_23() ? tessera_expr_22() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_102() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_102() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_17() ? tessera_expr_16() : state_c6_));
+      std::string tessera_value((tessera_expr_17() ? tessera_expr_16() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_103() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_103() const {
       using namespace PinInput_detail;
-      return ((tessera_expr_14() ? tessera_expr_13() : state_c6_));
+      std::string tessera_value((tessera_expr_14() ? tessera_expr_13() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_104() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_104() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 6) ? tessera_expr_103() : state_c6_));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 6) ? tessera_expr_103() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_105() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_105() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 5) ? tessera_expr_102() : tessera_expr_104()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 5) ? tessera_expr_102() : tessera_expr_104()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_106() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_106() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 4) ? tessera_expr_101() : tessera_expr_105()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 4) ? tessera_expr_101() : tessera_expr_105()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_107() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_107() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_100() : tessera_expr_106()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 3) ? tessera_expr_100() : tessera_expr_106()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_108() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_108() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_99() : tessera_expr_107()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 2) ? tessera_expr_99() : tessera_expr_107()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_109() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_109() const {
       using namespace PinInput_detail;
-      return (((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_98() : tessera_expr_108()));
+      std::string tessera_value(((((state_distText_ != "") ? state_distFrom_ : state_pasteCell_) == 1) ? tessera_expr_98() : tessera_expr_108()));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto PinInputBase<Self>::tessera_expr_110() const -> decltype(auto) {
+    inline auto PinInputBase<Self>::tessera_expr_110() const {
       using namespace PinInput_detail;
-      return (((prop_length_ >= 6) ? tessera_expr_109() : state_c6_));
+      std::string tessera_value(((prop_length_ >= 6) ? tessera_expr_109() : state_c6_));
+      return tessera_value;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>

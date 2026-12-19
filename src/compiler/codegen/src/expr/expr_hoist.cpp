@@ -117,7 +117,17 @@ ExprHoister::hoist(const ir::Expr& expr, const std::function<ExprEmission()>& em
     // before the function that calls it.
     std::string name = "tessera_expr_" + std::to_string(functions_.size() + 1);
     function_of_.emplace(info.id, functions_.size());
-    functions_.push_back(Function{name, std::move(body.text), *type != TextValueType::String});
+    // A conditional returns by value even for strings. Its result type can be a view of a
+    // temporary materialized from one branch (a std::string operand against a string_view one),
+    // and `decltype(auto)` would hand the caller a view of a destroyed temporary. `auto` alone is
+    // not enough: the conversion to the view already happens inside the ternary. Materializing
+    // into a std::string is safe because the temporary still lives until the end of that
+    // initializer's full expression, and the hoist threshold keeps this to large expressions
+    // (small conditionals stay inline, where the view cannot outlive its temporary).
+    const bool conditional_string =
+        *type == TextValueType::String && expr.kind == ir::ExprKind::Conditional;
+    const bool by_value = *type != TextValueType::String || conditional_string;
+    functions_.push_back(Function{name, std::move(body.text), by_value, conditional_string});
     return ExprEmission{std::move(name) + "()", {}};
 }
 
@@ -126,7 +136,12 @@ void ExprHoister::write_definitions(CppWriter& writer, const std::string& class_
         writer.line("// A pure subexpression shared by every use (see expr_hoist.hpp).");
         writer.open("auto " + class_name + "::" + function.name + "() const" +
                     (function.by_value ? "" : " -> decltype(auto)"));
-        writer.line("return (" + function.body + ");");
+        if (function.materialize_string) {
+            writer.line("std::string tessera_value(" + function.body + ");");
+            writer.line("return tessera_value;");
+        } else {
+            writer.line("return (" + function.body + ");");
+        }
         writer.close("");
         writer.line("");
     }
