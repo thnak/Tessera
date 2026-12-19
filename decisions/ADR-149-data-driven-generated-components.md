@@ -1,0 +1,88 @@
+# ADR-149: Data-driven generated components
+
+- Status: Proposed
+- Date: 2026-12-19
+- Area: compiler
+- Issues: #1893
+- Evidence: none yet; Phase 0 of [issue #1893](https://github.com/thnak/Tessera/issues/1893) is the measuring spike.
+- Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class), [ADR-085](ADR-085-typed-style-values.md) (typed style values), [ADR-120](ADR-120-build-time-names-and-style-tables.md) (build-time names and style tables), [ADR-140](ADR-140-tsx-interpreter-tier.md) (interpreter tier), [ADR-148](ADR-148-foundation-value-layer.md) (foundation value layer), [compiler.md](../docs/design/compiler.md) section 11.
+
+## Context
+
+Compile cost grows with application size because generated code is *code*. `WaveCPage.g.hpp` is
+5,878 lines from 411 lines of TSX: `apply_props` is 37% (158 prop blocks, 145 of them constants that
+need no dirty tracking), `build` is 719 lines, `apply_state` 307, and every child component adds
+about eight lifecycle lines. The same pages compile once per translation unit that includes their
+base, and the component PCH only hides the framework headers, not the generated bodies.
+
+The content of almost all of that code is known when the compiler runs: a static node tree with
+constant attributes, constant props, class lists, and a small set of expressions that read state.
+Only the expressions and the developer's bindings are genuinely dynamic. Emitting the known part as
+C++ hands the same information to every build of every application, and the C++ compiler must parse,
+instantiate and optimise it again.
+
+The owner direction on issue #1893 accepts a large architecture change, with one constraint: the
+compiler's own speed and ability must not regress, and the generated application's steady-frame
+behaviour (no hidden allocation on the hot path, the 40-byte `InlineStyleDeclaration`) is fixed.
+
+## Decision
+
+1. **A static template is data.** The generated `<Name>.g.data.cpp` holds one `constexpr`
+   component template: one row per node with kind, parent index, element/class symbol, id, role,
+   aria and event slot, plus the constant prop rows. One framework `instantiate(template, node)`
+   builds the tree. Constant props and node attributes are applied by framework functions from the
+   same table; only expressions that read state or props stay as generated code.
+2. **A non-template core compiled once.** The component core (props, state, `build`, `apply_*`) is a
+   non-template class defined in `<Name>.g.cpp`; the `gen::<Name>Base<Self>` header is a thin layer
+   that forwards to it, and handlers and bindings are reached through a small slot table. The
+   compile-once pair (`extern template` in the header, `template struct` in the developer `.cpp`)
+   stays. The header keeps declarations only; bodies leave it.
+3. **Split the generated output by kind.** `<Name>.g.hpp` declares, `<Name>.g.cpp` holds dynamic
+   bodies, `<Name>.g.data.cpp` holds tables. An edit recompiles only the part that changed, and the
+   data unit is cheap to compile. A per-project unit may hold tables shared by several components.
+4. **The foundation value layer is the value vocabulary.** Table values are `PropertyId` plus the
+   typed value types of ADR-085/ADR-148; the applier is the same one the stylesheet engine uses.
+   No table row allocates on apply; aggregates live in the process-wide tables.
+5. **Child lifecycle is a framework list.** A child component row instantiates and schedules through
+   one framework helper, replacing the per-child lines in every generated file.
+6. **Source mapping is preserved.** Every table row carries its TSX file/line/column, and the
+   generated units keep the existing `#line` directives so a diagnostic or debugger frame still
+   points at the TSX statement.
+
+## Consequences
+
+- Generated text per component falls sharply, and the C++ compiler parses declarations and
+  expressions instead of whole trees. The expected effect is a smaller per-component TU and a
+  gallery cold build that scales with bindings rather than nodes.
+- A generated frame is harder to step through than straight-line code; the line map and a
+  readable `--dump-template` mode are the mitigation, and the issue flags this as a risk.
+- `instantiate()` runs at mount time instead of the generated straight-line `build`; it must stay
+  within the steady-frame and fixed-step budgets. This is measured before the decision moves from
+  Proposed to Accepted.
+- The codegen golden corpus changes shape. The goldens are regenerated once and the codegen tests
+  assert the table form; the runtime tests keep asserting behaviour.
+- Web and Wasm are out of scope for this decision; the native pipeline is the target.
+
+## Phases and gates
+
+- **Phase 0 (measure):** implement the template table and `instantiate()` for `WaveCPage` and
+  `Countdown` only, keep the current emitter for everything else, and measure generated lines,
+  compile time and object size against today. Go ahead only on a clear win; record the numbers in
+  `docs/design/build-time-analysis.md`.
+- **Phase 1:** this ADR accepted; table format and slot layout frozen.
+- **Phase 2:** framework runtime (`instantiate`, prop applier, child list) with tests, on
+  `tessera_value` and the scene API, keeping the hot-path rules.
+- **Phase 3:** codegen emits tables and slots; shrink `apply_list`, `build`, `apply_state`; split the
+  generated files; regenerate goldens and the gallery.
+- **Phase 4:** full ctest, pixel goldens, MSVC, gallery from-scratch time and binary size; a
+  generated-size budget gate.
+
+## Alternatives considered
+
+- **Keep the current emitter and lean on compiler flags** (the PCH and `-O2` work): already landed;
+  it buys a constant factor and does not change the per-node cost.
+- **A fluent builder instead of tables:** the issue expects it to be no better than today's
+  straight-line code and asks the spike to include it as a control.
+- **Run everything through the ADR-140 interpreter:** removes the C++ compile from the inner loop
+  entirely, but its hot reload is not implemented and it trades steady-frame predictability for
+  interpretation; the table form keeps AOT code for the dynamic parts.
