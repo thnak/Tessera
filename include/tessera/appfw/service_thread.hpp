@@ -56,7 +56,6 @@
 #include <condition_variable>
 #include <cstdint>
 #include <expected>
-#include <functional>
 #include <memory>
 #include <mutex>
 #include <thread>

@@ -547,6 +547,16 @@ That build's profile is the compiler stack: analyzer, lowering, codegen, IR and 
 the remaining cost is a long tail. That is why the broad PCH move is the right first framework lever;
 the per-TU and header-diet work below is where the rest is.
 
+Two follow-ups were measured and rejected. Extending `cmake/tessera_std_pch.hpp` with the rest of the
+widely reached heavy set (`<functional>`, `<map>`, `<unordered_map>`, `<variant>`, `<deque>`, ...)
+nearly doubled the shared PCH (52 -> 99 MB) and **regressed** the same build to 125.9 s wall /
+2,967 s CPU: the per-TU PCH load cost outweighs the removed parse. Removing five genuinely unused
+heavy includes (`<map>` from `computed_style.hpp`, 1,060-TU reach; `<cmath>` from
+`layer_filter.hpp`; `<functional>` from three headers; `<unordered_map>` from
+`image_decode_cache.hpp`) was **neutral** on this build (108.6 s / 2,547 s CPU against 108.9 s /
+2,549 s) because the same TUs reach those headers by other paths; the removal is kept as
+include-what-you-use cleanup, not as a build-time win.
+
 Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
 without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
 `PinInput.g.hpp` where GCC stays silent; the gallery is built with GCC, so the warning has not been

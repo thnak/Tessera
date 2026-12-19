@@ -10,7 +10,6 @@
 #include <list>
 #include <memory>
 #include <span>
-#include <unordered_map>
 
 namespace tessera::rendering::image {
 
