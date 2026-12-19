@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <cstddef>
 #include <string>

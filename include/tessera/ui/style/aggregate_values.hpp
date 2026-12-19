@@ -113,12 +113,17 @@ enum class AggregateKind : std::uint8_t {
     ObjectPosition,
 };
 
-using AggregateValue =
-    std::variant<std::monostate, BackgroundLayerList, BoxShadowListValue, TextShadowListValue,
-                 Filter, BackdropFilter, TransformValue, TransformOriginValue, TranslateValue,
-                 RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList,
-                 BorderSpacingValue, ScrollbarColorValue, ClipPathValue, LayerValueList<MaskMode>,
-                 LayerValueList<MaskBox>, LayerValueList<MaskComposite>>;
+// A class rather than an alias so a header that only names a pointer to one (`ComputedStyle`)
+// forward-declares `struct AggregateValue;` and does not include every aggregate type.
+struct AggregateValue
+    : std::variant<std::monostate, BackgroundLayerList, BoxShadowListValue, TextShadowListValue,
+                   Filter, BackdropFilter, TransformValue, TransformOriginValue, TranslateValue,
+                   RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList,
+                   BorderSpacingValue, ScrollbarColorValue, ClipPathValue, LayerValueList<MaskMode>,
+                   LayerValueList<MaskBox>, LayerValueList<MaskComposite>> {
+    using variant::variant;
+    using variant::operator=;
+};
 
 // The aggregate family of a registered longhand, or `None` when the property is scalar/string.
 [[nodiscard]] AggregateKind aggregate_kind_for(PropertyId property) noexcept;

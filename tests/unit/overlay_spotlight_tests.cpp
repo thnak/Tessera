@@ -9,7 +9,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/overlay/overlay_binding.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
 
 #include <cmath>
 #include <string>

@@ -4,8 +4,9 @@
 // (docs/specs/stylesheet-v1.md sections 9.1 and 9.2). The sheet is resolved through the ordinary
 // cascade with `Origin::Theme`; there is no separate token lookup at paint time.
 
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <string>
 #include <string_view>
@@ -22,7 +23,7 @@ void append_token(PreparedStyleSheet& prepared, PreparedItem& item, std::string_
     // `prepared.typed_tables`, and every node reading `var(--token)` later takes the typed value
     // without reparsing. Values whose typing depends on the element (color-scheme functions) or
     // that are not a typed scalar stay raw.
-    if (const auto typed = parse_typed_token_value(value, prepared.typed_tables)) {
+    if (const auto typed = parse_typed_token_value(value, *prepared.typed_tables)) {
         declaration.typed = *typed;
     }
     item.declarations.push_back(std::move(declaration));

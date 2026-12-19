@@ -5,13 +5,17 @@
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 #include "tessera/ui/style/property_registration.hpp"
-#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>
+
+namespace tessera::ui::style {
+struct SampledPaintValues;
+struct SampledRawPaintValues;
+} // namespace tessera::ui::style
 
 namespace tessera::ui::animation {
 

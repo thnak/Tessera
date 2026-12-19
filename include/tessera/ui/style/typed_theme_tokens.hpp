@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <map>
 #include <string>

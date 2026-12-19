@@ -7,6 +7,7 @@
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 #include "typed_parse_internal.hpp"
 
 #include <cstddef>
@@ -15,7 +16,8 @@
 
 namespace tessera::ui::style {
 
-StyleDefaults::StyleDefaults() {
+StyleDefaults::StyleDefaults()
+    : typed_tables_(std::make_unique<TypedTables>()) {
     for (std::size_t i = 0; i < kPropertyCount; ++i) {
         const std::string_view initial(kPropertyTable[i].initial);
         if (initial.empty()) {
@@ -23,11 +25,13 @@ StyleDefaults::StyleDefaults() {
         }
         const PropertyId property = static_cast<PropertyId>(i);
         if (const auto typed =
-                detail::parse_typed_default_value(property, initial, typed_tables_)) {
+                detail::parse_typed_default_value(property, initial, *typed_tables_)) {
             typed_initials_[i] = *typed;
         }
     }
 }
+
+StyleDefaults::~StyleDefaults() = default;
 
 std::uint16_t StyleDefaults::id(std::string_view name) const {
     const PropertyId property = property_id(name);

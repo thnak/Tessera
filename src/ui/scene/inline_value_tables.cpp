@@ -5,8 +5,9 @@
 // can build a typed keyword/colour value without referencing the style library; `tessera_style`
 // links this library and uses the same table in `parse_inline_typed_value` and its readers.
 
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <cctype>

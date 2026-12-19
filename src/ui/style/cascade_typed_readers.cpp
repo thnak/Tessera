@@ -7,6 +7,7 @@
 
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <optional>

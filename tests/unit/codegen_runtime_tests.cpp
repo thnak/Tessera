@@ -10,6 +10,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
 
 #include <cstdint>
 #include <string>

@@ -3,7 +3,7 @@
 #include "overlay_entry.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
 
 #include <algorithm>
 #include <exception>

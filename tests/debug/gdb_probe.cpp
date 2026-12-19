@@ -17,8 +17,8 @@
 #include "tessera/ui/scene/string_map.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/inline_list.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 #include "tessera/ui/virtual/virtual_item.hpp"
 
 #include <memory>

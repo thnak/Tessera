@@ -20,6 +20,7 @@ add_library(tessera_scene STATIC
     inline_value_tables.cpp
     node_metadata.cpp
     node_metadata_inline.cpp
+    node_names.cpp
     node_metadata_aria.cpp
     node_metadata_component.cpp
     node_metadata_names.cpp

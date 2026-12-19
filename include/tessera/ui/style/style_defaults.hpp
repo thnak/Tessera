@@ -2,17 +2,20 @@
 
 #pragma once
 
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/style_value.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string_view>
 
 namespace tessera::ui::style {
+
+struct TypedTables;
 
 // The registry's initial values, shared by every computed style it computes (issue #735, slices E
 // and F).
@@ -31,6 +34,9 @@ namespace tessera::ui::style {
 class StyleDefaults {
 public:
     StyleDefaults();
+    ~StyleDefaults();
+    StyleDefaults(const StyleDefaults&) = delete;
+    StyleDefaults& operator=(const StyleDefaults&) = delete;
 
     // The initial value of `name`, or nullptr when the property has none: absent until declared
     // (the animation and transition names), or not a registered longhand at all (a custom
@@ -48,7 +54,7 @@ public:
     // indexes `typed_tables()`), or null when the property is absent or its initial is a hole.
     [[nodiscard]] const ComputedValue* typed_initial_of(std::uint16_t id) const noexcept;
     [[nodiscard]] const TypedTables& typed_tables() const noexcept {
-        return typed_tables_;
+        return *typed_tables_;
     }
     [[nodiscard]] const ComputedValue* typed_initial_for(PropertyId property) const noexcept {
         return typed_initial_of(static_cast<std::uint16_t>(property));
@@ -77,7 +83,9 @@ private:
     // The initial values' scalar typed forms (ADR-085 slice 4), indexed by `PropertyId`: defaults
     // themselves are parsed once here, so consumers of an undeclared property do not parse its
     // text per read.
-    TypedTables typed_tables_;
+    // Behind a pointer so this header, which every style consumer includes, does not pull in the
+    // aggregate value types the tables hold by value.
+    std::unique_ptr<TypedTables> typed_tables_;
     std::array<ComputedValue, kPropertyCount> typed_initials_{};
     mutable std::atomic<std::uint64_t> layout_base_{0};
 };

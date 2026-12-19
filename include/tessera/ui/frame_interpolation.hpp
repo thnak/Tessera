@@ -7,7 +7,6 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
@@ -28,6 +27,11 @@
 // Only paint-time visual state is sampled: transform, opacity and colors. Layout boxes, scroll
 // offsets that feed layout, and text advances are never part of a sample, so no render-rate pass
 // can move a box or change what hit testing sees. The scene graph stays authoritative for geometry.
+namespace tessera::ui::style {
+struct SampledPaintValues;
+struct SampledRawPaintValues;
+} // namespace tessera::ui::style
+
 namespace tessera::ui::frame {
 
 // One node's paint-only visual state at one simulation tick. Absent fields keep whatever the

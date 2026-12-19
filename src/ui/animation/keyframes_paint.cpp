@@ -6,8 +6,8 @@
 #include "animation_paint_values.hpp"
 #include "clip_path_interpolation.hpp"
 #include "keyframes_paint.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <optional>
 #include <string>

@@ -8,6 +8,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/capsule/live_capsule.hpp"
 #include "tessera/ui/capsule/slot_measure.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <memory>

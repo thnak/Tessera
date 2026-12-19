@@ -10,6 +10,7 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cmath>

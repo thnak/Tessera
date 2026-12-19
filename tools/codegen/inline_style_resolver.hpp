@@ -11,9 +11,10 @@
 
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <cctype>

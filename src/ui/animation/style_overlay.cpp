@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/animation/style_overlay.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 
 namespace tessera::ui::animation {
 

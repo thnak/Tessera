@@ -4,7 +4,7 @@
 #include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <algorithm>
 #include <cctype>

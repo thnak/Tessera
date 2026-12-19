@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/static_stylesheet.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -19,14 +22,14 @@ public:
         out_.source_hash = prepared.source_hash;
         // The prepared sheet already parsed its scalar values once; adopt its tables and values
         // (ADR-085 slice 3) so flattening parses nothing and the indices agree with the blob.
-        for (std::uint32_t i = 0; i < prepared.typed_tables.keywords.size(); ++i) {
-            (void)tables_.keywords.intern(prepared.typed_tables.keywords.text(i));
+        for (std::uint32_t i = 0; i < prepared.typed_tables->keywords.size(); ++i) {
+            (void)tables_.keywords.intern(prepared.typed_tables->keywords.text(i));
         }
-        for (std::uint32_t i = 0; i < prepared.typed_tables.colors.size(); ++i) {
-            (void)tables_.colors.intern(prepared.typed_tables.colors.at(i));
+        for (std::uint32_t i = 0; i < prepared.typed_tables->colors.size(); ++i) {
+            (void)tables_.colors.intern(prepared.typed_tables->colors.at(i));
         }
-        for (std::uint32_t i = 0; i < prepared.typed_tables.aggregates.size(); ++i) {
-            const AggregateTable::Entry& entry = prepared.typed_tables.aggregates.at(i);
+        for (std::uint32_t i = 0; i < prepared.typed_tables->aggregates.size(); ++i) {
+            const AggregateTable::Entry& entry = prepared.typed_tables->aggregates.at(i);
             (void)tables_.aggregates.intern(entry.kind, entry.text, entry.value);
         }
         for (const std::string& layer : prepared.layers) {

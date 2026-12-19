@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "blob_io.hpp"
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <cstddef>
 
@@ -186,7 +188,7 @@ std::vector<std::uint8_t> serialize_stylesheet(const PreparedStyleSheet& prepare
     // The body is written first so the string table fills in order of first use; the table is then
     // emitted ahead of it.
     Writer out;
-    write_typed_tables(out, prepared.typed_tables);
+    write_typed_tables(out, *prepared.typed_tables);
     out.count(prepared.layers.size());
     for (const std::string& layer : prepared.layers) {
         out.str(layer);

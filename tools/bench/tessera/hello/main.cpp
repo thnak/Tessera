@@ -3,7 +3,7 @@
 // scene that keeps presenting frames. The rotation is a 2 s turn driven by the frame dt.
 
 #include "../bench_common.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <cmath>
 #include <string>

@@ -8,11 +8,12 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/layout_digest.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 #include "tessera/ui/style/style_interner.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <memory>

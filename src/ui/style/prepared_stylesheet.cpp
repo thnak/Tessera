@@ -4,6 +4,8 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/supports.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -11,6 +13,21 @@
 #include <utility>
 
 namespace tessera::ui::style {
+
+TypedTablesBox::TypedTablesBox()
+    : tables_(std::make_unique<TypedTables>()) {}
+TypedTablesBox::~TypedTablesBox() = default;
+TypedTablesBox::TypedTablesBox(const TypedTablesBox& other)
+    : tables_(std::make_unique<TypedTables>(*other.tables_)) {}
+TypedTablesBox::TypedTablesBox(TypedTablesBox&& other) noexcept = default;
+
+TypedTablesBox& TypedTablesBox::operator=(const TypedTablesBox& other) {
+    if (this != &other) {
+        tables_ = std::make_unique<TypedTables>(*other.tables_);
+    }
+    return *this;
+}
+TypedTablesBox& TypedTablesBox::operator=(TypedTablesBox&& other) noexcept = default;
 
 using tessera::detail::lower;
 namespace {
@@ -266,7 +283,7 @@ void Preparer::rule(const Rule& source, std::uint32_t layer) {
     if (expanded.declarations.empty()) {
         return;
     }
-    type_declarations(expanded.declarations, out_.typed_tables);
+    type_declarations(expanded.declarations, *out_.typed_tables);
     PreparedItem item = make_item(PreparedItemKind::Rule);
     item.selectors = std::move(parsed.list);
     // The authored text and the rule's offset, kept for the designer's `style.info`
@@ -446,7 +463,7 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
         }
         if (!keyframes.keyframes.steps.empty()) {
             for (KeyframeStep& step : keyframes.keyframes.steps) {
-                type_declarations(step.declarations, out_.typed_tables);
+                type_declarations(step.declarations, *out_.typed_tables);
             }
             PreparedItem item = make_item(PreparedItemKind::Keyframes);
             item.keyframes = std::move(keyframes.keyframes);

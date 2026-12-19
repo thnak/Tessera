@@ -12,9 +12,11 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/static_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <array>
 #include <cstddef>

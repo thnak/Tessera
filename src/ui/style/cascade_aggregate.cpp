@@ -2,7 +2,9 @@
 //
 // `ComputedStyle::aggregate`, split out of cascade_properties.cpp for the source-size budget.
 
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <optional>

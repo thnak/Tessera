@@ -16,6 +16,7 @@
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/interaction_style.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 
 #include <algorithm>
 #include <array>

@@ -16,6 +16,7 @@
 #include "tessera/ui/frame_stage_timer.hpp"
 #include "tessera/ui/frame_types.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
+#include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"

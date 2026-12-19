@@ -8,8 +8,8 @@
 #include "tessera/appfw/i18n_scope.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
 
 #include <memory>
 #include <string>

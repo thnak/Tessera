@@ -3,6 +3,7 @@
 #include "paint_properties.hpp"
 #include "paint_shadow.hpp"
 #include "tessera/ui/style/aggregate_values.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/text_readers.hpp"
 
 #include <algorithm>

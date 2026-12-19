@@ -19,7 +19,7 @@
 #include "tessera/ui/behavior/instance.hpp"
 #include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/layout/layout_observer.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 
 #include <cstddef>

@@ -8,8 +8,9 @@
 #include "computed_value_internal.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <algorithm>
 #include <cstddef>

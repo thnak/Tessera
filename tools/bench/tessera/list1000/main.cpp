@@ -5,7 +5,7 @@
 // the painter's. The design note records that difference beside the numbers.
 
 #include "../bench_common.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <string>
 #include <string_view>

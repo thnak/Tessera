@@ -10,8 +10,8 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_snap.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <array>
 #include <cctype>

@@ -3,6 +3,7 @@
 #include "paint_background_geometry.hpp"
 #include "paint_gradient.hpp"
 #include "paint_mask_tiles.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/text_readers.hpp"
 
 #include <type_traits>

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/ui/style/name_ids.hpp"
 #include "tessera/ui/style/symbol.hpp"
 
 #include <cstddef>
@@ -16,11 +17,6 @@
 #include <vector>
 
 namespace tessera::ui::style {
-
-// A whole `class` attribute value, interned (ADR-086 slice 4): a node stores this four-byte handle
-// instead of the text, and the class symbols were split out once when the value was first seen.
-// Capturing the node for style then copies symbols; it neither tokenizes nor hashes a name.
-enum class ClassList : std::uint32_t { None = 0 };
 
 // The append-only table of class attribute values. Equal text gives an equal handle, so a node that
 // is given the same class string again (a re-render, a recycled row) costs one lookup and no

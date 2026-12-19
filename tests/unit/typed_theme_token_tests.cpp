@@ -5,6 +5,7 @@
 // switch parses nothing.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/theme_asset.hpp"

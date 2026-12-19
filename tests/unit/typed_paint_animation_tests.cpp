@@ -10,6 +10,7 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 
 #include <limits>
 #include <map>

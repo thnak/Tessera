@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/parser.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <cstdint>
 #include <cstring>

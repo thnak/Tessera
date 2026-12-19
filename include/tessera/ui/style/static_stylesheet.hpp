@@ -3,10 +3,10 @@
 #pragma once
 
 #include "tessera/ui/style/color.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/static_names.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <cstdint>
 #include <deque>

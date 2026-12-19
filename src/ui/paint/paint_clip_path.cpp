@@ -6,6 +6,7 @@
 
 #include "paint_properties.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/text_readers.hpp"
 
 #include <cmath>

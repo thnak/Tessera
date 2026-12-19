@@ -11,9 +11,16 @@
 #include "../../src/ui/paint/paint_text_shadow.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/filter_value.hpp"
+#include "tessera/ui/style/layer_geometry.hpp"
+#include "tessera/ui/style/mask_layers.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/transform.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -162,7 +169,7 @@ bool prepare_types_aggregates_and_counts_once() {
     ok = expect(parse_count(ParseKind::Length) >= 2 && parse_count(ParseKind::Number) >= 1,
                 "prepare parses aggregate numbers/lengths once") &&
          ok;
-    ok = expect(prepared.typed_tables.aggregates.size() >= 4,
+    ok = expect(prepared.typed_tables->aggregates.size() >= 4,
                 "the prepared aggregate table holds every declaration") &&
          ok;
     for (const Declaration& declaration : prepared.items[0].declarations) {
@@ -190,8 +197,8 @@ bool blob_round_trip_and_old_version_rejected() {
     const auto loaded = load_stylesheet_blob(bytes);
     bool ok = expect(loaded.has_value(), "a v4 aggregate blob loads");
     if (loaded) {
-        ok = expect(prepared.typed_tables.aggregates.size() >= 8 &&
-                        prepared.typed_tables.aggregates.equals(loaded->typed_tables.aggregates),
+        ok = expect(prepared.typed_tables->aggregates.size() >= 8 &&
+                        prepared.typed_tables->aggregates.equals(loaded->typed_tables->aggregates),
                     "the aggregate table round-trips exactly") &&
              ok;
         ok = expect(loaded->items.size() == prepared.items.size(),

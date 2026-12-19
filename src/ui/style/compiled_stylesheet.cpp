@@ -4,6 +4,7 @@
 #include "selector_locality.hpp"
 #include "selector_text.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 #include "typed_tables_internal.hpp"
 
 #include <algorithm>
@@ -85,6 +86,7 @@ CompiledStyleSheet::CompiledStyleSheet(StyleSheet sheet, Origin origin, Property
                                        MediaContext media)
     : origin_(origin),
       registry_(std::move(registry)),
+      typed_tables_(std::make_shared<TypedTables>()),
       media_(media) {
     resolve(prepare_stylesheet(sheet, registry_));
 }
@@ -93,6 +95,7 @@ CompiledStyleSheet::CompiledStyleSheet(const PreparedStyleSheet& prepared, Origi
                                        PropertyRegistry registry, MediaContext media)
     : origin_(origin),
       registry_(std::move(registry)),
+      typed_tables_(std::make_shared<TypedTables>()),
       media_(media) {
     resolve(prepared);
 }
@@ -100,6 +103,7 @@ CompiledStyleSheet::CompiledStyleSheet(const PreparedStyleSheet& prepared, Origi
 CompiledStyleSheet::CompiledStyleSheet(std::span<const StylesheetSource> sheets,
                                        PropertyRegistry registry, MediaContext media)
     : registry_(std::move(registry)),
+      typed_tables_(std::make_shared<TypedTables>()),
       media_(media) {
     if (!sheets.empty()) {
         origin_ = sheets.back().origin;
@@ -159,7 +163,7 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
 
     // A fresh resolve owns the sheet's tables: copy them in entry order so every typed index the
     // prepared declarations carry stays valid.
-    detail::copy_typed_tables(*typed_tables_, prepared.typed_tables);
+    detail::copy_typed_tables(*typed_tables_, *prepared.typed_tables);
     diagnostics_ = prepared.diagnostics;
     property_registrations_.insert(property_registrations_.end(),
                                    prepared.property_registrations.begin(),

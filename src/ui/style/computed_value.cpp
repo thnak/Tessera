@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "color_names.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
 #include <algorithm>

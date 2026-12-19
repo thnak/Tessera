@@ -329,7 +329,7 @@ private:
     PropertyRegistry registry_;
     // Shared with every computed style whose typed delta indexes it (ADR-085 slice 4); append_sheet
     // copies the table before extending it, so styles keep the immutable table they were built on.
-    std::shared_ptr<TypedTables> typed_tables_ = std::make_shared<TypedTables>();
+    std::shared_ptr<TypedTables> typed_tables_;
     // Typed theme tokens collected from the theme-origin sheets of this cascade; keys are token
     // names, values carry canonical text and a typed value indexing `typed_tables_`.
     TypedThemeTokens typed_tokens_;

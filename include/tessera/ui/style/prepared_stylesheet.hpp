@@ -15,11 +15,14 @@
 #include "tessera/ui/style/style_environment.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace tessera::ui::style {
+
+struct TypedTables;
 
 // The media-independent stage of stylesheet compilation (ADR-048 decision 2). Prepare parses
 // selectors, expands shorthands, parses at-rule blocks, evaluates `@supports` and fixes layer and
@@ -82,13 +85,43 @@ struct PreparedItem {
     KeyframeBlock keyframes;
 };
 
+// The sheet's typed tables behind one pointer, so this header does not include the colour and
+// aggregate value types the tables hold by value. Always non-null except after a move; copying
+// copies the tables, exactly as the by-value member it replaces did. The special members are in
+// `prepared_stylesheet.cpp`, where `TypedTables` is complete.
+class TypedTablesBox {
+public:
+    TypedTablesBox();
+    ~TypedTablesBox();
+    TypedTablesBox(const TypedTablesBox& other);
+    TypedTablesBox(TypedTablesBox&& other) noexcept;
+    TypedTablesBox& operator=(const TypedTablesBox& other);
+    TypedTablesBox& operator=(TypedTablesBox&& other) noexcept;
+
+    [[nodiscard]] TypedTables& operator*() noexcept {
+        return *tables_;
+    }
+    [[nodiscard]] const TypedTables& operator*() const noexcept {
+        return *tables_;
+    }
+    [[nodiscard]] TypedTables* operator->() noexcept {
+        return tables_.get();
+    }
+    [[nodiscard]] const TypedTables* operator->() const noexcept {
+        return tables_.get();
+    }
+
+private:
+    std::unique_ptr<TypedTables> tables_;
+};
+
 struct PreparedStyleSheet {
     // Content hash of the inputs (FNV-1a 64 of the CSS text); 0 when prepared from a parsed tree.
     std::uint64_t source_hash = 0;
     // The keyword and colour tables this sheet's typed declaration values index (ADR-085 slice 3).
     // Sheet-local and ordered by first use while preparing; the blob carries them and a resolved
     // `CompiledStyleSheet` adopts them into one table for every combined sheet.
-    TypedTables typed_tables;
+    TypedTablesBox typed_tables;
     // Layer names by first use; an empty name is an anonymous layer.
     std::vector<std::string> layers;
     std::vector<PreparedItem> items;

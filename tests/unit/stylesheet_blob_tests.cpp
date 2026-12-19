@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/style/aggregate_values.hpp"
+#include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <cstdint>
 #include <span>
@@ -329,9 +332,9 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
     if (prepared.items.size() != 2) {
         return;
     }
-    expect(prepared.typed_tables.keywords.size() >= 1, "the keyword table is populated");
-    expect(prepared.typed_tables.colors.size() >= 1, "the colour table is populated");
-    expect(prepared.typed_tables.aggregates.size() >= 1, "the aggregate table is populated");
+    expect(prepared.typed_tables->keywords.size() >= 1, "the keyword table is populated");
+    expect(prepared.typed_tables->colors.size() >= 1, "the colour table is populated");
+    expect(prepared.typed_tables->aggregates.size() >= 1, "the aggregate table is populated");
 
     auto declaration_of = [](const PreparedItem& item,
                              std::string_view name) -> const Declaration* {
@@ -367,11 +370,11 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
                duration->typed.unit == Unit::Millis && duration->typed.as_float() == 150.0f,
            "time is typed at prepare");
     expect(rotate != nullptr && rotate->typed.tag == ValueTag::Ref &&
-               prepared.typed_tables.aggregates.at(rotate->typed.payload).kind ==
+               prepared.typed_tables->aggregates.at(rotate->typed.payload).kind ==
                    AggregateKind::Rotate,
            "rotate is a typed aggregate at prepare");
     expect(display != nullptr && display->typed.tag == ValueTag::Keyword &&
-               prepared.typed_tables.keywords.text(display->typed.payload) == "flex",
+               prepared.typed_tables->keywords.text(display->typed.payload) == "flex",
            "keyword is typed at prepare");
     const Declaration* hole_width = declaration_of(prepared.items[1], "width");
     const Declaration* hole_transform = declaration_of(prepared.items[1], "transform");
@@ -381,7 +384,7 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
     expect(hole_mask != nullptr && hole_mask->typed.tag == ValueTag::None,
            "a var() aggregate stays an untyped hole");
     expect(hole_transform != nullptr && hole_transform->typed.tag == ValueTag::Ref &&
-               prepared.typed_tables.aggregates.at(hole_transform->typed.payload).kind ==
+               prepared.typed_tables->aggregates.at(hole_transform->typed.payload).kind ==
                    AggregateKind::Transform,
            "transform is typed at prepare");
 
@@ -391,7 +394,7 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
     if (!loaded) {
         return;
     }
-    expect(same_typed_tables(prepared.typed_tables, loaded->typed_tables),
+    expect(same_typed_tables(*prepared.typed_tables, *loaded->typed_tables),
            "the typed tables round-trip exactly");
     expect(loaded->items.size() == prepared.items.size(), "declarations round-trip");
     for (std::size_t i = 0; i < loaded->items.size() && i < prepared.items.size(); ++i) {
@@ -430,7 +433,7 @@ void typed_scalars_survive_prepare_blob_and_cascade() {
                sheet.typed_tables().keywords.text(typed_display->payload) == "flex",
            "cascade stores the typed keyword");
     expect(typed_color && typed_color->tag == ValueTag::Color &&
-               same_typed_tables(sheet.typed_tables(), loaded->typed_tables),
+               same_typed_tables(sheet.typed_tables(), *loaded->typed_tables),
            "cascade stores the typed colour against the compiled sheet's tables");
     // The scalar kinds are parsed at prepare only. Colour mention scanning over aggregate text
     // (`rotate(45deg)` in `.hole`) belongs to the aggregate slices; scalar-only compute is covered

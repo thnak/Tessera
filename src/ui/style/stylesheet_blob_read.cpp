@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "blob_io.hpp"
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <memory>
 #include <utility>
@@ -307,7 +309,7 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
     for (std::size_t i = 0; i < keywords && !in.failed(); ++i) {
         const std::string keyword = in.str();
         if (in.failed() ||
-            prepared.typed_tables.keywords.intern(keyword) != static_cast<std::uint32_t>(i)) {
+            prepared.typed_tables->keywords.intern(keyword) != static_cast<std::uint32_t>(i)) {
             in.fail();
         }
     }
@@ -319,7 +321,7 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
         color.b = in.f32();
         color.a = in.f32();
         if (in.failed() ||
-            prepared.typed_tables.colors.intern(color) != static_cast<std::uint32_t>(i)) {
+            prepared.typed_tables->colors.intern(color) != static_cast<std::uint32_t>(i)) {
             in.fail();
         }
     }
@@ -331,7 +333,8 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
             in.fail();
             break;
         }
-        if (const auto index = prepared.typed_tables.aggregates.parse_and_intern(kind, text, false);
+        if (const auto index =
+                prepared.typed_tables->aggregates.parse_and_intern(kind, text, false);
             !index || *index != static_cast<std::uint32_t>(i)) {
             in.fail();
         }
@@ -352,8 +355,8 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
     const std::size_t items = in.count();
     for (std::size_t i = 0; i < items && !in.failed(); ++i) {
         prepared.items.push_back(read_item(
-            in, prepared.layers.size(), prepared.typed_tables.keywords.size(),
-            prepared.typed_tables.colors.size(), prepared.typed_tables.aggregates.size()));
+            in, prepared.layers.size(), prepared.typed_tables->keywords.size(),
+            prepared.typed_tables->colors.size(), prepared.typed_tables->aggregates.size()));
     }
     if (in.failed()) {
         return error(BlobErrorCode::Corrupt, "stylesheet blob is truncated or malformed");

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/static_stylesheet.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -17,15 +19,15 @@ public:
         PreparedStyleSheet prepared;
         prepared.source_hash = view_.source_hash;
         for (const std::string_view keyword : view_.keywords) {
-            (void)prepared.typed_tables.keywords.intern(keyword);
+            (void)prepared.typed_tables->keywords.intern(keyword);
         }
         for (const ColorRgba& color : view_.colors) {
-            (void)prepared.typed_tables.colors.intern(color);
+            (void)prepared.typed_tables->colors.intern(color);
         }
         for (const StaticAggregate& aggregate : view_.aggregates) {
             const auto kind = static_cast<AggregateKind>(aggregate.kind);
-            if (!prepared.typed_tables.aggregates.parse_and_intern(kind, aggregate.text, false)) {
-                (void)prepared.typed_tables.aggregates.intern(kind, aggregate.text, {});
+            if (!prepared.typed_tables->aggregates.parse_and_intern(kind, aggregate.text, false)) {
+                (void)prepared.typed_tables->aggregates.intern(kind, aggregate.text, {});
             }
         }
         prepared.layers.reserve(view_.layers.size());

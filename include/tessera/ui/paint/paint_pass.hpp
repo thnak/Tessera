@@ -3,7 +3,6 @@
 #pragma once
 
 #include "tessera/rendering/gpu/glass_blur.hpp"
-#include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
@@ -24,6 +23,8 @@ class FontFeatureValuesTable;
 } // namespace tessera::ui::style
 
 namespace tessera::ui::paint {
+
+class BackgroundLayerCache;
 
 // Resolves the computed style of one scene node. The paint pass never parses CSS; the caller
 // owns the stylesheet and decides how a style is produced (a compiled stylesheet, an animation

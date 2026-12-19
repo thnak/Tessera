@@ -6,9 +6,10 @@
 #include "tessera/ui/scene/aria_key.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/event_type.hpp"
-#include "tessera/ui/style/class_list.hpp"
-#include "tessera/ui/style/computed_value.hpp"
-#include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/name_ids.hpp"
+#include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <array>
 #include <cstddef>

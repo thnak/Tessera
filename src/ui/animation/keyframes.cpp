@@ -6,10 +6,11 @@
 #include "keyframes_paint.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/property_registration.hpp"
 #include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 #include "transform_typed.hpp"
 
 #include <algorithm>

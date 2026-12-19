@@ -2,8 +2,8 @@
 #pragma once
 
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <array>
 #include <cstddef>

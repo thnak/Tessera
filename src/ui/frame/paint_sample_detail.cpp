@@ -4,9 +4,9 @@
 // (ADR-085 slice 7).
 
 #include "paint_sample_detail.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/typed_tables.hpp"
 
 #include <memory>
 #include <optional>

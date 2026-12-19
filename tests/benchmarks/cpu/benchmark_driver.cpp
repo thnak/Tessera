@@ -4,7 +4,7 @@
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/cascade.hpp"
-#include "tessera/ui/style/computed_value.hpp"
+#include "tessera/ui/style/typed_parse.hpp"
 
 #include <chrono>
 #include <string>

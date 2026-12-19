@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/ui/style/name_ids.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -12,10 +14,6 @@
 #include <unordered_map>
 
 namespace tessera::ui::style {
-
-// A small integer naming an interned identifier (ADR-086): a class, an id, a tag, a part. Equal
-// symbols from one table are equal names, so a pass compares four bytes instead of a string.
-enum class Symbol : std::uint32_t { None = 0 };
 
 // The append-only name table behind `Symbol`. Interning happens at the boundary where a name enters
 // the runtime (a stylesheet load, a setter, a generated call), on the UI thread; nothing after the

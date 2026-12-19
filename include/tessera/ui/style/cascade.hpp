@@ -3,16 +3,15 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registration.hpp"
-#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 #include "tessera/ui/style/style_environment.hpp"
 #include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/typed_theme_tokens.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -26,6 +25,11 @@
 #include <utility>
 #include <vector>
 namespace tessera::ui::style {
+
+struct AggregateValue;
+struct ColorRgba;
+struct SampledPaintValues;
+struct TypedTables;
 
 // A recognised declaration that cannot be honoured is never silent (stylesheet-v1 section 10).
 enum class StyleDiagnosticKind : std::uint8_t {

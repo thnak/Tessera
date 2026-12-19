@@ -7,6 +7,7 @@
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/blend_mode.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/sampled_paint_values.hpp"
 #include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/text_readers.hpp"
 

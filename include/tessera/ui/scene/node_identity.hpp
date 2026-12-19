@@ -10,9 +10,8 @@
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
 #include "tessera/ui/scene/node_types.hpp"
-#include "tessera/ui/style/class_list.hpp"
+#include "tessera/ui/style/name_ids.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
-#include "tessera/ui/style/symbol.hpp"
 #include "tessera/ui/style/touch_action.hpp"
 
 #include <algorithm>
@@ -48,18 +47,11 @@ public:
     [[nodiscard]] style::Symbol element_id_symbol() const {
         return element_id_;
     }
-    [[nodiscard]] std::string_view element_id() const {
-        return style::symbols().name(element_id_);
-    }
+    // Out of line with the other text overloads: they read the process-wide tables, and this
+    // header is on every node's include path (symbol.hpp holds locks and containers).
+    [[nodiscard]] std::string_view element_id() const;
     // `id` and `className` are selector inputs: setting or clearing them re-resolves the node.
-    Dirty set_element_id(std::string_view id) {
-        const style::Symbol next = style::symbols().intern(bounded_text(id, kMaxMetadataBytes));
-        if (next == element_id_) {
-            return Dirty::Clean;
-        }
-        element_id_ = next;
-        return Dirty::Style;
-    }
+    Dirty set_element_id(std::string_view id);
     // A symbol the generator wrote as a constant (static_names.hpp).
     Dirty set_element_id(style::Symbol id) {
         if (id == element_id_) {
@@ -81,18 +73,8 @@ public:
     [[nodiscard]] style::ClassList class_list() const {
         return class_list_;
     }
-    [[nodiscard]] std::string_view class_name() const {
-        return style::class_lists().text(class_list_);
-    }
-    Dirty set_class_name(std::string_view class_name) {
-        const style::ClassList next =
-            style::class_lists().intern(bounded_text(class_name, kMaxMetadataBytes));
-        if (next == class_list_) {
-            return Dirty::Clean;
-        }
-        class_list_ = next;
-        return Dirty::Style;
-    }
+    [[nodiscard]] std::string_view class_name() const;
+    Dirty set_class_name(std::string_view class_name);
     // A handle the generator wrote as a constant (static_names.hpp): no text, no table, no hash.
     Dirty set_class_name(style::ClassList list) {
         if (list == class_list_) {

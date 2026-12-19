@@ -9,9 +9,9 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/aggregate_values.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
-#include "tessera/ui/style/computed_value.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/style/scroll_style_sync.hpp"
+#include "tessera/ui/style/typed_value.hpp"
 
 #include <algorithm>
 #include <cctype>
