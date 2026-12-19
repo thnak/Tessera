@@ -547,23 +547,22 @@ That build's profile is the compiler stack: analyzer, lowering, codegen, IR and 
 the remaining cost is a long tail. That is why the broad PCH move is the right first framework lever;
 the per-TU and header-diet work below is where the rest is.
 
-Two follow-ups were measured and rejected. Extending `cmake/tessera_std_pch.hpp` with the rest of the
-widely reached heavy set (`<functional>`, `<map>`, `<unordered_map>`, `<variant>`, `<deque>`, ...)
-nearly doubled the shared PCH (52 -> 99 MB) and **regressed** the same build to 125.9 s wall /
-2,967 s CPU: the per-TU PCH load cost outweighs the removed parse. Removing five genuinely unused
-heavy includes (`<map>` from `computed_style.hpp`, 1,060-TU reach; `<cmath>` from
-`layer_filter.hpp`; `<functional>` from three headers; `<unordered_map>` from
-`image_decode_cache.hpp`) was **neutral** on this build (108.6 s / 2,547 s CPU against 108.9 s /
-2,549 s) because the same TUs reach those headers by other paths; the removal is kept as
-include-what-you-use cleanup, not as a build-time win.
+Header work beyond the PCH was measured and kept only for reach. Extending the std PCH with the heavy
+set nearly doubled it (52 -> 99 MB) and **regressed** the build to 125.9 s / 2,967 s CPU, so it was
+reverted. Five unused heavy includes removed, the `rhi/geometry.hpp` split (99 of 138 direct
+includers switched) and dropping `computed_style.hpp` from six TUs were all **neutral** (108.6-108.8 s
+wall / 2,547-2,550 s CPU). They stay for include reach — a `rhi/types.hpp` edit now rebuilds 1,399 TUs
+instead of 1,802 — not for cold compile; that cost is the long tail.
 
-The two widest project headers were split as well, and were also neutral: `rhi/types.hpp` into a
-light `rhi/geometry.hpp` (the extent/rect/colour/scissor/viewport/transform vocabulary, with 99 of
-138 direct includers switched to it) and `computed_style.hpp` dropped from the six translation
-units that only used its transitive includes. Both measured 108.6-108.8 s wall and 2,548-2,550 s CPU
-against the 108.6 s / 2,547 s baseline. They are kept for reach (a `rhi/types.hpp` edit no longer
-rebuilds the UI headers that only need geometry) and for header organisation; the cold-build cost is
-the long tail, as the profile says.
+### Toolchain: Clang builds the compiler stack about a quarter faster
+
+GCC 15 and Clang 21 on the same from-source framework build (PCH on, cache off, 28 cores): **GCC
+108.6 s wall / 2,549 s CPU, Clang 80.7 s / 1,875 s — 26% less**. GCC's `-ftime-report` on
+`binding_lowering.cpp` puts 71% of its 5.36 s in callgraph expansion (RTL codegen) against 3.07 s for
+Clang, and parsing is only 14%, so headers are not the compiler-stack lever. GCC `-O2`/`-O1` save
+8%/40% but trade compiler runtime; Clang's save 7-9%. The Clang- and GCC-built `tessera_codegen`
+produced byte-identical output for a 183-file workload at the same 0.18 s; the `dev-clang` and
+`release-clang` presets make Clang a one-line choice while GCC stays the default lane.
 
 Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
 without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
