@@ -109,6 +109,7 @@
         "TESSERA_BUILD_TESTS": "ON",
         "TESSERA_BUILD_GALLERY": "OFF",
         "TESSERA_ENABLE_ELEMENT_TEST_HOOKS": "ON",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "OFF",
         "TESSERA_SANITIZERS": "address,undefined"
       }
     },
@@ -148,6 +149,7 @@
         "TESSERA_BUILD_TESTS": "ON",
         "TESSERA_BUILD_GALLERY": "OFF",
         "TESSERA_ENABLE_ELEMENT_TEST_HOOKS": "ON",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "OFF",
         "TESSERA_SANITIZERS": "thread"
       }
     },
@@ -167,6 +169,7 @@
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=memory -stdlib=libc++ -L$env{TESSERA_MSAN_LIBCXX}/lib -Wl,-rpath,$env{TESSERA_MSAN_LIBCXX}/lib -lc++abi",
         "TESSERA_BUILD_TESTS": "ON",
         "TESSERA_ENABLE_ELEMENT_TEST_HOOKS": "ON",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "OFF",
         "TESSERA_SANITIZERS": "memory"
       }
     },
@@ -182,6 +185,7 @@
         "CMAKE_CXX_COMPILER": "clang++",
         "TESSERA_BUILD_TESTS": "ON",
         "TESSERA_ENABLE_ELEMENT_TEST_HOOKS": "ON",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "OFF",
         "TESSERA_SANITIZERS": "cfi"
       }
     },
@@ -200,6 +204,7 @@
         "TESSERA_BUILD_POC": "OFF",
         "TESSERA_BUILD_VULKAN": "OFF",
         "TESSERA_ENABLE_TRACING": "OFF",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "OFF",
         "TESSERA_USE_COMPILER_CACHE": "OFF",
         "TESSERA_WARNINGS_AS_ERRORS": "ON"
       }

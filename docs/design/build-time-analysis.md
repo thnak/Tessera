@@ -3,8 +3,9 @@
 Status: measurement note. Phase A (include graph, no build), Phase B (time trace, PCH trial, third-party
 flags) and Phase C (the shared PCH on every first-party target, whole-build numbers; below) are **done**. The
 product change is the CMake option `TESSERA_PRECOMPILE_STD_HEADERS`
-([`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake)): default **OFF**, **ON** in the `dev` and
-`ci` presets (not `release`, `asan`, `tsan`, `minimal`, wasm, mobile). With it OFF the build is what it was.
+([`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake)): default **ON** for native host
+builds, **OFF** when cross-compiling, for mobile and wasm, and explicitly in the `asan`, `tsan`, `msan`,
+`cfi` and wasm presets. With it OFF the build is what it was.
 
 ## Why
 
@@ -532,6 +533,20 @@ generated header but not the amalgamation left the app stale for one build (and 
 generated layout with new code). The rule now touches the amalgamation on every codegen run and the
 project's own sources depend on it (`OBJECT_DEPENDS`), so one build applies an edit.
 
+### Framework build: the standard-header PCH as the default
+
+The same from-source framework build (the minimal app through FetchContent, so every framework and
+compiler library is compiled; 1,177 steps) was then measured with the standard-header PCH on:
+**132.0 -> 108.9 s wall (-17.5%) and 3,154 -> 2,549 s CPU (-19.2%)**, matching Phase B's whole-libs
+result. The option now defaults ON for native host builds; cross-compiled, mobile and wasm toolchains
+keep their previous behaviour, and the sanitizer and wasm presets set it OFF explicitly because of
+their custom standard libraries.
+
+That build's profile is the compiler stack: analyzer, lowering, codegen, IR and rules are 2,179 s of
+3,643 s of edge time (60%), the UI 581 s (16%) and third-party 62 s; the slowest single TU is 14 s, so
+the remaining cost is a long tail. That is why the broad PCH move is the right first framework lever;
+the per-TU and header-diet work below is where the rest is.
+
 Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
 without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
 `PinInput.g.hpp` where GCC stays silent; the gallery is built with GCC, so the warning has not been
@@ -543,7 +558,7 @@ Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the res
 
 | # | Change | Saving | Risk |
 |---|---|---|---|
-| 1 | Shared std PCH (`TESSERA_PRECOMPILE_STD_HEADERS`, one PCH per flag group, every first-party target, ON in `dev` and `ci`) | **Measured, whole libs build (1996 steps)**: GCC 15 -18.1%, Clang 21 -33.8%, MSVC -19.7% CPU, cold; incremental edit of `cache_line.hpp` about -15% (GCC); 1821 of 1829 GCC objects byte-identical, the rest differ in function order only. A project-header second tier was measured and dropped (rebuilds 1550 of 1998 steps per edit) | Low: no source change; ccache needs sloppiness (set by the CMake launcher and the CI action); MSVC with a compiler cache stays OFF (sccache cannot cache MSVC PCH compiles) |
+| 1 | Shared std PCH (`TESSERA_PRECOMPILE_STD_HEADERS`, one PCH per flag group, every first-party target, ON by default on native host builds) | **Measured, whole libs build (1996 steps)**: GCC 15 -18.1%, Clang 21 -33.8%, MSVC -19.7% CPU, cold; incremental edit of `cache_line.hpp` about -15% (GCC); 1821 of 1829 GCC objects byte-identical, the rest differ in function order only. A project-header second tier was measured and dropped (rebuilds 1550 of 1998 steps per edit) | Low: no source change; ccache needs sloppiness (set by the CMake launcher and the CI action); MSVC with a compiler cache stays OFF (sccache cannot cache MSVC PCH compiles) |
 | 2 | Stop including heavy std headers from headers: `<functional>` (105 headers), `<map>` (42), `<unordered_map>` (38), `<iostream>` (51, mainly test support) | `<iostream>` costs about 0.68 s CPU per TU and 1084 test files include it directly (about 735 s of CPU); the fix is a light test output header (test-err-stream work) or adding `<iostream>` to a test-only PCH. Overlaps with 1: a PCH that holds `<iostream>` hides most of that cost | Low-medium |
 | 3 | Cut the widest project headers (`rhi/types.hpp`, `style/properties/cascade.hpp`, `scene/node_identity.hpp`) | Fewer TUs rebuilt per edit; in time a few percent; project headers did not appear among the leaders in the traces | Medium: public-API churn |
 | 4 | Fix the slow TU bodies | **Measured: not worth it.** The ten TUs are 38 s CPU in total (about 1%), 2.6-7.1 s each, and neither `std::format` nor streams appear in them. Only splitting the backend-heavy emitters (`emit_window`, `emit_forms`) would shorten the critical path, a few seconds | Low |

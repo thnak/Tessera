@@ -5,8 +5,18 @@
 # every target of that set; the root CMakeLists.txt calls tessera_apply_std_precompiled_headers() after
 # the last add_subdirectory(), so adding a target needs no line here. With the option OFF nothing in
 # this file changes the build.
+# ON by default: on a from-source Release framework build (GCC 15, 28 cores) it measured 132.0 ->
+# 108.9 s wall (-17.5%) and 3,154 -> 2,549 s CPU (-19.2%), consistent with the whole-libs numbers in
+# Phase B. Cross-compiled, mobile and wasm toolchains keep it OFF (a shared standard PCH is not
+# validated there); the sanitizer and wasm presets also set it OFF explicitly.
+if (EMSCRIPTEN OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "iOS" OR CMAKE_CROSSCOMPILING)
+    set(_tessera_std_pch_default OFF)
+else ()
+    set(_tessera_std_pch_default ON)
+endif ()
 option(TESSERA_PRECOMPILE_STD_HEADERS
-       "Precompile the common standard headers (cmake/tessera_std_pch.hpp) once per flag set and share it across the targets" OFF)
+       "Precompile the common standard headers (cmake/tessera_std_pch.hpp) once per flag set and share it across the targets" ${_tessera_std_pch_default})
+unset(_tessera_std_pch_default)
 
 set(_tessera_std_pch_header "${CMAKE_CURRENT_LIST_DIR}/tessera_std_pch.hpp")
 set(_tessera_std_pch_stub "${CMAKE_CURRENT_LIST_DIR}/tessera_std_pch.cpp")
